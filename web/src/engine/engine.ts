@@ -17,7 +17,7 @@ export type EngineEvent =
   | { readonly type: 'reset' | 'restore'; readonly version: number }
   | { readonly type: 'fault'; readonly fault: FaultPoint | null; readonly version: number }
 
-const SNAPSHOT_FORMAT = 'nexus400-simulation-1'
+const SNAPSHOT_FORMAT = 'nexus400-simulation-2'
 
 function randomCorrelationId(): string {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16))

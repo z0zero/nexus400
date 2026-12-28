@@ -198,6 +198,8 @@ describe('snapshots', () => {
     const seen: string[] = []
     const stop = engine.subscribe((event) => seen.push(`${event.type}:${event.version}`))
     expect(() => engine.restore('{"format":"other"}')).toThrow(TypeError)
+    // The first format had no till on approvals and no maker on orders.
+    expect(() => engine.restore(engine.snapshot().replace('nexus400-simulation-2', 'nexus400-simulation-1'))).toThrow(TypeError)
     run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer)
     engine.setFault('BEFORE_COMMIT')
     engine.reset()
