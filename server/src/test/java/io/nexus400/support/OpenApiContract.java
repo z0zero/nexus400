@@ -36,14 +36,23 @@ public final class OpenApiContract {
         }
     }
 
-    /** Permission by "METHOD path", for every query and control endpoint. Commands are judged by the engine. */
+    /**
+     * Permission by "METHOD path", for every query and control endpoint. Commands are judged by the engine. Where several
+     * permissions grant access they are separated by a comma, the main one first.
+     */
     public Map<String, String> permissions() {
         Map<String, String> permissions = new TreeMap<>();
         document.required("paths").properties().forEach(path -> path.getValue().properties().stream()
                 .filter(method -> method.getValue().has("x-permission") && !method.getValue().has("x-operation"))
                 .forEach(method -> permissions.put(method.getKey().toUpperCase(Locale.ROOT) + " " + path.getKey(),
-                        method.getValue().required("x-permission").stringValue())));
+                        permission(method.getValue()))));
         return permissions;
+    }
+
+    private static String permission(JsonNode operation) {
+        StringBuilder permission = new StringBuilder(operation.required("x-permission").stringValue());
+        operation.path("x-permission-alternatives").forEach(alternative -> permission.append(", ").append(alternative.stringValue()));
+        return permission.toString();
     }
 
     public void assertConforms(String method, String path, int status, String body) {
