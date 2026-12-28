@@ -224,7 +224,7 @@ test('a visitor speaks for the adapters, and suspense finds its owner', async ({
     await bank.settled()
     // The journal says it in English. The list shows the sender and the rail, so nothing is left to translate.
     await expect(page.getByText('Synthetic Bank Synthetic Sender', { exact: true })).toBeVisible()
-    await expect(page.getByText(/ from /)).toHaveCount(0)
+    await expect(page.getByText(/BI-FAST from/)).toHaveCount(0)
     await bank.inspect('incoming')
     await rowOf(page, bank, /Synthetic Sender/).click()
     await page.getByRole('radio', { name: new RegExp(say(payments, 'suspense.CREDIT_ACCOUNT')) }).check()

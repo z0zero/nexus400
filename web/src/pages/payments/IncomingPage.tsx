@@ -24,9 +24,10 @@ import styles from './Payments.module.css'
 const SIZE = 10
 
 /** The journal keeps an English sentence, "BI-FAST from Synthetic Bank Synthetic Sender". Its two parts read in either language. */
-function arrivalOf(narrative: string): { rail?: string; sender: string } {
-  const [, rail, sender] = /^(.+?) from (.+)$/.exec(narrative) ?? []
-  return rail && sender ? { rail, sender } : { sender: narrative }
+function arrivalOf(narrative: string | null): { rail?: string; sender: string } {
+  const text = narrative ?? ''
+  const [, rail, sender] = /^(.+?) from (.+)$/.exec(text) ?? []
+  return rail && sender ? { rail, sender } : { sender: text }
 }
 
 /** Incoming money that reached its account at once. */
