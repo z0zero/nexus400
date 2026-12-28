@@ -114,13 +114,10 @@ export default {
   'engine.ts.long': 'TypeScript',
   'engine.ts.about': 'This code answers when you try the demo without a server.',
   'engine.none': 'This engine has no code of its own for the rule.',
-  'excerpt': '{symbol}, {file}',
   'excerpt.lines': 'lines {start} to {end}',
   'excerpt.line': 'line {start}',
   'excerpt.all': 'Show all {count} lines',
   'excerpt.less': 'Show the first {count} lines',
   'next': 'Next: {name}',
   'more': 'More rules',
-  'link': 'Rule {rule}',
-  'link.long': 'Read rule {rule}',
 } as const

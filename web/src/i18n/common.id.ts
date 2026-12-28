@@ -129,6 +129,8 @@ export const common = dictionary(en, {
   'account.none': 'Tidak ada rekening yang cocok.',
   'account.matches': '{count} rekening tersedia.',
   'account.available': 'tersedia {amount}',
+  'rule': 'Aturan',
+  'rule.link': 'Aturan {rule}',
   'denomination.note': 'Pecahan',
   'denomination.count': 'Lembar atau keping',
   'denomination.amount': 'Jumlah',

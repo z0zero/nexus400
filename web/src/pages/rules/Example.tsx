@@ -67,6 +67,8 @@ function Step({ step, number }: { step: ExampleStep; number: number }) {
 }
 
 const SIGNS: Readonly<Record<string, string>> = { '*': '\u00d7', '-': '\u2212', ',': ';' }
+/** A name of several words stands apart from its brackets, a short one does not. */
+const named = (name: string) => (name.includes(' ') ? `${name} ` : name)
 const isName = (term: string) => /^[a-z]/.test(term)
 
 /** A calculation as a person writes it: round(1.233 × 10 / 100). The decimal comma leaves the semicolon to part the arguments. */
@@ -75,7 +77,7 @@ export function writeTerms(terms: readonly string[], word: (name: string) => str
     .map((term, index) => {
       const before = terms[index - 1]
       const joined = before === undefined || before === '(' || term === ')' || term === ',' || (term === '(' && isName(before))
-      const text = /^\d/.test(term) ? formatDecimal(term, 0) : isName(term) ? word(term) : (SIGNS[term] ?? term)
+      const text = /^\d/.test(term) ? formatDecimal(term, 0) : isName(term) ? named(word(term)) : (SIGNS[term] ?? term)
       return joined ? text : ` ${text}`
     })
     .join('')

@@ -12,6 +12,7 @@ import { ActAs } from './ActAs'
 import { Button } from './Button'
 import { CopyButton } from './CopyButton'
 import { cx } from './cx'
+import { RuleLink } from './RuleLink'
 import { StateHeading } from './StateHeading'
 import styles from './States.module.css'
 
@@ -102,7 +103,11 @@ export function FailedState({ symbol, detail, actions, takeFocus }: { symbol?: s
   return (
     <Notice tone="fail" title={symbol ? text(errorText(symbol)) : t('failed.title')} takeFocus={takeFocus} actions={actions}>
       {detail ? <p>{detail}</p> : !symbol && <p>{t('failed.body')}</p>}
-      {symbol && <p className="mono">{errorEntry(symbol).code}</p>}
+      {symbol && (
+        <p>
+          <span className="mono">{errorEntry(symbol).code}</span> <RuleLink error={symbol} />
+        </p>
+      )}
     </Notice>
   )
 }

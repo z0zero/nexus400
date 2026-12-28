@@ -117,13 +117,10 @@ export const rules = dictionary(en, {
   'engine.ts.long': 'TypeScript',
   'engine.ts.about': 'Kode ini yang menjawab saat Anda mencoba demo tanpa server.',
   'engine.none': 'Mesin ini tidak punya kode sendiri untuk aturan ini.',
-  'excerpt': '{symbol}, {file}',
   'excerpt.lines': 'baris {start} sampai {end}',
   'excerpt.line': 'baris {start}',
   'excerpt.all': 'Tampilkan semua {count} baris',
   'excerpt.less': 'Tampilkan {count} baris pertama',
   'next': 'Berikutnya: {name}',
   'more': 'Aturan lain',
-  'link': 'Aturan {rule}',
-  'link.long': 'Baca aturan {rule}',
 })

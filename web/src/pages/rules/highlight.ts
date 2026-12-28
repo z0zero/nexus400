@@ -11,7 +11,7 @@ type Language = 'rpg' | 'java' | 'ts' | 'sql'
 const words = (text: string) => new Set(text.split(' '))
 
 const SQL = words(
-  'add after all alter and as asc atomic before begin between by call case check column commit constraint count create cross current cursor declare default delete desc distinct do each else elseif end exec execute exists fetch first for foreign from function group having if in index inner insert into is join key language left like limit lock merge mode new next no not null of old on only open or order out over partition primary procedure raise references referencing replace return returns row rows schema select set share signal skip locked sqlstate sum table then trigger union unique update using values view when where while with without',
+  'add after all alter and as asc atomic before begin between by call case check column commit constraint create cross current cursor declare default delete desc distinct do each else elseif end exec execute exists fetch first for foreign from function group having if in inner insert into is join key language left like limit lock merge new next no not null of old on only open or order out over partition primary procedure raise references referencing replace return returns row rows schema select set share signal skip sqlstate table then trigger union unique update using values view when where while with without',
 )
 const KEYWORDS: Readonly<Record<Language, ReadonlySet<string>>> = {
   rpg: words(

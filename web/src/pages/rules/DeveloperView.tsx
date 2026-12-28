@@ -137,7 +137,9 @@ export function DeveloperView({ body, area }: { body: RuleBody; area: RuleArea }
         </div>
       ) : (
         <Tabs label={t('engine')} tabs={ENGINES.map((id) => ({ id, label: t(`engine.${id}`) }))} selected={engine} onSelect={setEngine}>
-          <Pane engine={engine} body={body} area={area} />
+          <div className={styles.single}>
+            <Pane engine={engine} body={body} area={area} />
+          </div>
         </Tabs>
       )}
     </>

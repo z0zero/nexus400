@@ -9,9 +9,10 @@ import { formatDate } from '@/lib/format'
 import { formatMoneyWithSymbol } from '@/lib/money'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { ProvenanceTag } from '@/ui/ProvenanceTag'
+import { RuleLink } from '@/ui/RuleLink'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Notice } from '@/ui/States'
-import { ALL, DATE, experimentOf, FAILING_STEP, type Experiment, type Place } from './experiments'
+import { ALL, DATE, experimentOf, FAILING_STEP, type Experiment, type ExperimentId, type Place } from './experiments'
 import styles from './Lab.module.css'
 import { Readings } from './Readings'
 import { useResults, useRunner } from './results'
@@ -24,6 +25,20 @@ const PLACES: Readonly<Record<Place, { path: string; name: 'transfer' | 'reconci
   journal: { path: '/journal', name: 'journal' },
   approvals: { path: '/approvals', name: 'approvals' },
   audit: { path: '/audit/seals', name: 'audit' },
+}
+
+/** The rule of the contract that each experiment tries to break. */
+const RULES: Readonly<Record<ExperimentId, string>> = {
+  interruption: 'CMD-ATOMIC',
+  'lost-reply': 'CMD-OUTCOME-UNKNOWN',
+  unanswered: 'PAY-ANSWER',
+  restart: 'BAT-RESTART',
+  repeat: 'CMD-IDEMPOTENCY',
+  changed: 'CMD-IDEMPOTENCY',
+  withdrawals: 'CMD-LOCK-ORDER',
+  'self-approval': 'CTL-DECISION',
+  unbalanced: 'JRN-BALANCE',
+  seal: 'BAT-SEAL',
 }
 
 /** Values every text of the experiment may name. */
@@ -83,7 +98,7 @@ function ExperimentSheet({ experiment }: { experiment: Experiment }) {
         <Section title={t('observed')} note={result && result !== 'ERROR' ? t('observed.note') : undefined}>
           <Observed key={runs} experiment={experiment} values={values} fresh={runs > 0} />
         </Section>
-        <Section title={t('rule')} note={t('rule.note')}>
+        <Section title={t('rule')} note={<>{t('rule.note')} <RuleLink rule={RULES[id]} /></>}>
           <p className={styles.statement}>{t(`${id}.rule`)}</p>
           <p className={styles.prose}>{t(`${id}.how`)}</p>
           <ButtonRow>
