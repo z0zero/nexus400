@@ -3185,7 +3185,7 @@ paths:
       tags:
         - Reference data
       summary: One reference data set
-      description: The body is the catalogue document of the set plus `set`. `parameters` holds the values in force.
+      description: The body is the catalogue document of the set plus `set`. `limits` leaves out the fees of `catalog/limits.json`, which are the set `fees`. `parameters` holds the values in force.
       x-permission: params:read
       parameters:
         - name: set
@@ -7390,6 +7390,7 @@ components:
       x-view: V_APPROVAL
       x-columns:
         status: approval_status
+        summary: request_summary
       required:
         - approvalId
         - operation
@@ -9011,7 +9012,17 @@ components:
         branch:
           $ref: "#/components/schemas/BranchCode"
         channel:
-          $ref: "#/components/schemas/ChannelCode"
+          type: string
+          enum:
+            - TELLER
+            - "5250"
+            - WEB
+            - MOBILE
+            - ATM
+            - RAIL
+            - BATCH
+            - NONE
+          description: "`NONE` when the command named no known channel"
         operation:
           $ref: "#/components/schemas/OperationCode"
         requestKey:
@@ -11243,8 +11254,9 @@ components:
           maxLength: 140
         lines:
           type: array
-          description: At least two lines that balance for every currency
+          description: Two to 500 lines that balance for every currency
           minItems: 2
+          maxItems: 500
           items:
             type: object
             additionalProperties: false

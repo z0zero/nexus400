@@ -13,6 +13,10 @@ from .operations import OPERATIONS
 
 REQUEST_KEY = re.compile(r"[A-Za-z0-9._:-]{8,64}")
 LENGTH_LIMITS = {"text": 140, "ref": 64}
+TEXT_KINDS = ("text", "ref")
+WHITESPACE = " \t\n\r"
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+MAX_LINES = 500
 STAFF_CHANNELS = ("TELLER", "5250")
 STORED = ("POSTED", "COMPLETED", "PENDING_APPROVAL")
 ROLLED_BACK = ("AFTER_DEBIT", "BEFORE_COMMIT")
@@ -47,7 +51,7 @@ class Oracle:
         bank, user, number = self.bank, self.bank.users.get(actor), len(self.bank.audit) + 1
         bank.audit.append({
             "audit_no": number, "business_date": str(bank.today), "user_id": actor, "role_code": user and user.role,
-            "branch_code": user and user.branch, "channel": channel, "operation": operation, "request_key": key,
+            "branch_code": user and user.branch, "channel": channel if channel in bank.channels else "NONE", "operation": operation, "request_key": key,
             "outcome": result["status"], "replayed": "Y" if result["replayed"] else "N", "error_code": result["error"],
             "reference": result["reference"], "approval_id": result["approvalId"], "correlation_id": f"oracle-{number}",
             "payload_digest": hashlib.sha256(compact_json(without_nulls(payload)).encode()).hexdigest()})
@@ -60,6 +64,7 @@ class Oracle:
         spent = operation
         try:
             rules = bank.operations[operation]
+            command.payload = payload = trimmed(rules["payload"], payload)
             require(user and rules["permission"] in bank.roles[user.role]["permissions"], "FORBIDDEN")
             require(isinstance(key, str) and REQUEST_KEY.fullmatch(key), "IDEMPOTENCY_KEY_REQUIRED")
             service = bank.roles[user.role].get("service", False)
@@ -158,8 +163,20 @@ def split_fields(text):
 def without_blanks(value):
     """Blank text and null count as missing, before the shape check and the fingerprint."""
     if isinstance(value, dict):
-        return {k: without_blanks(v) for k, v in value.items() if v is not None and not (isinstance(v, str) and not v.strip())}
+        return {k: without_blanks(v) for k, v in value.items() if v is not None and not (isinstance(v, str) and not v.strip(WHITESPACE))}
     return [without_blanks(v) for v in value] if isinstance(value, list) else value
+
+
+def trimmed(spec, payload):
+    """Remove whitespace around identifiers and free text, also inside lists."""
+    def tidy(kind, value):
+        if isinstance(value, str) and kind in TEXT_KINDS:
+            return value.strip(WHITESPACE)
+        if isinstance(value, list) and kind.startswith("list("):
+            fields = dict(field.split(":", 1) for field in split_fields(kind[5:-1]))
+            return [{k: tidy(fields.get(k, ""), v) for k, v in entry.items()} if isinstance(entry, dict) else entry for entry in value]
+        return value
+    return {name: tidy(spec.get(name, "").rstrip("?"), value) for name, value in payload.items()}
 
 
 def without_nulls(value):
@@ -188,7 +205,7 @@ def check_shape(spec, payload):
 
 def check_value(name, kind, value, amounts):
     if kind.startswith("list("):
-        require(isinstance(value, list) and value, "VALIDATION_FAILED")
+        require(isinstance(value, list) and 0 < len(value) <= MAX_LINES, "VALIDATION_FAILED")
         fields = dict(field.split(":", 1) for field in split_fields(kind[5:-1]))
         for entry in value:
             require(isinstance(entry, dict) and set(entry) <= set(fields), "VALIDATION_FAILED")
@@ -201,6 +218,7 @@ def check_value(name, kind, value, amounts):
         amounts.append((name, value))
     else:
         require(isinstance(value, str) and len(value) <= LENGTH_LIMITS.get(kind, 64), "VALIDATION_FAILED")
+        require(kind not in TEXT_KINDS or not CONTROL.search(value), "VALIDATION_FAILED")
         if kind == "date":
             try:
                 require(str(date.fromisoformat(value)) == value, "VALIDATION_FAILED")

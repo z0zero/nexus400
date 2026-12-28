@@ -1,0 +1,138 @@
+{
+ "id": "SC-067-text-handling",
+ "title": "Whitespace and control characters in request text",
+ "description": "Whitespace around identifiers and free text is removed before the check and the fingerprint, so the padded request and the plain one are the same request. 001400000001: 12500000 - 100000 - 50000 - 25000 = 12325000. 001400000002: 7800000 + 175000 = 7975000. Length is counted in code points, so 140 characters outside the basic plane fit. Inside the text a control character is refused, and an amount is not trimmed.",
+ "seed": "core",
+ "tags": [
+  "validation",
+  "idempotency"
+ ],
+ "steps": [
+  {
+   "id": "padded",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-padded",
+   "payload": {"fromAccountNo": " 001400000001\t", "toAccountNo": "\n001400000002 ", "amount": "100000.00", "narrative": "  Sewa Januari \r\n"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "same-without-padding",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-padded",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000", "narrative": "Sewa Januari"},
+   "expect": {"status": "POSTED", "replayed": true}
+  },
+  {
+   "id": "other-inner-space",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-padded",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000", "narrative": "Sewa  Januari"},
+   "expect": {"status": "REJECTED", "error": "IDEMPOTENCY_KEY_REUSED"}
+  },
+  {
+   "id": "tab-inside",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-tab-inside",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00", "narrative": "Sewa\tJanuari"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "delete-character",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-delete-character",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00", "narrative": "SewaJanuari"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "c1-control",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-c1-control",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00", "narrative": "Sewa\u0085Januari"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "line-feed-in-number",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-line-feed-in-number",
+   "payload": {"fromAccountNo": "001400\n000001", "toAccountNo": "001400000002", "amount": "100000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "padded-amount",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-padded-amount",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": " 100000.00"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "whitespace-only-account",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-whitespace-only-account",
+   "payload": {"fromAccountNo": " \t\r\n", "toAccountNo": "001400000002", "amount": "100000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "longest-text",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-longest-text",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "50000.00", "narrative": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "longest-text-outside-the-basic-plane",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-longest-text-outside-the-basic-plane",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "25000.00", "narrative": "🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "one-too-long-outside-the-basic-plane",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-one-too-long-outside-the-basic-plane",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "25000.00", "narrative": "🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "one-too-long",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-one-too-long",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "50000.00", "narrative": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "padded-journal-line",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc067-padded-journal-line",
+   "payload": {"narrative": " Penyesuaian ", "lines": [{"branch": "001 ", "gl": " 5900", "currency": "IDR ", "drCr": "D", "amount": "1000.00"}, {"branch": "001", "gl": "4010", "currency": "IDR", "drCr": "C", "amount": "1000.00"}]},
+   "expect": {"status": "PENDING_APPROVAL"}
+  }
+ ]
+}

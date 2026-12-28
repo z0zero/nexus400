@@ -41,6 +41,7 @@ class Bank:
     def _load_catalog(self):
         self.calendar = BusinessCalendar()
         self.branches = {b["code"] for b in catalog("branches")["branches"]}
+        self.channels = {c["code"] for c in catalog("channels")["channels"]}
         self.gl_accounts = {g["code"]: g for g in catalog("gl-accounts")["accounts"]}
         self.products = {p["code"]: p for p in catalog("products")["products"]}
         self.txn_codes = {t["code"]: t for t in catalog("txn-codes")["txnCodes"]}
@@ -288,11 +289,10 @@ class Bank:
 
     def reconcile(self):
         """Run every check, open one exception per failing check and business date, return [(check, result, difference)]."""
-        journal_net, branch_net, interbranch = (defaultdict(lambda: ZERO) for _ in range(3))
+        branch_net, interbranch = (defaultdict(lambda: ZERO) for _ in range(2))
         for journal in self.journals:
             for e in journal.lines:
                 signed = e.amount if e.side == "D" else -e.amount
-                journal_net[e.currency] += signed
                 branch_net[e.branch, e.currency] += signed
                 if e.gl == INTERBRANCH:
                     interbranch[e.currency] += signed
@@ -310,7 +310,7 @@ class Bank:
         suspense = {(HEAD_OFFICE, "IDR"): -sum((s.amount for s in self.suspense.values() if s.status == "OPEN"), ZERO)}
         control = {code for code, info in self.gl_accounts.items() if info.get("control")}
         differences = {
-            "TRIAL_BALANCE": self._difference({**journal_net, **branch_net}, {}),
+            "TRIAL_BALANCE": self._difference(branch_net, {}),
             "INTERBRANCH": self._difference(interbranch, {}),
             "SUBLEDGER": self._difference(subledger, {k: v for k, v in self.gl.items() if k[1] in control}),
             "TILL": self._difference(tills, self._gl_view("1020")),
