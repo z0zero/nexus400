@@ -1,0 +1,87 @@
+/* Interruption test. A job of its own sends the first step of a scenario and */
+/* stops between debit and credit. This program ends that job and checks that */
+/* nothing is left. The data must be fresh from NXRESET.                      */
+/*                                                                            */
+/* &SCENARIO  scenario whose first step posts a transfer                      */
+             PGM        PARM(&SCENARIO)
+             DCL        VAR(&SCENARIO) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&LIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&NBR) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&MSGQ) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&JOBDTA) TYPE(*CHAR) LEN(26) VALUE(' ')
+             DCL        VAR(&JOB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&JOBUSER) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&JOBNBR) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&ANSWER) TYPE(*CHAR) LEN(1)
+             DCL        VAR(&MSGID) TYPE(*CHAR) LEN(7)
+             DCL        VAR(&I) TYPE(*INT) LEN(4)
+             DCL        VAR(&TEXT) TYPE(*CHAR) LEN(80) VALUE('The +
+                          interruption test could not start')
+             MONMSG     MSGID(CPF0000 RNX0000 MCH0000) EXEC(GOTO +
+                          CMDLBL(FAILED))
+
+             RTVOBJD    OBJ(NXTESTQ) OBJTYPE(*JOBQ) RTNLIB(&LIB)
+             RTVJOBA    NBR(&NBR)
+             CHGVAR     VAR(&MSGQ) VALUE('NXI' *CAT &NBR)
+             CRTMSGQ    MSGQ(&LIB/&MSGQ) TEXT('Ended test job')
+             CALL       PGM(NXTST02) PARM('SEED' &SCENARIO &ANSWER)
+
+             CHGDTAARA  DTAARA(&LIB/NXFAULT *ALL) +
+                          VALUE('HOLD_AFTER_DEBIT')
+             SBMJOB     CMD(CALL PGM(&LIB/NXTSTW) PARM(&SCENARIO +
+                          '1' '001' '001')) JOB(NXTSTW) +
+                          JOBD(&LIB/NXBATCHD) JOBQ(&LIB/NXTESTQ) +
+                          INLLIBL(*JOBD) LOG(4 00 *SECLVL) +
+                          MSGQ(&LIB/&MSGQ)
+/* CPC1221 starts with name, user and number of the submitted job.            */
+             RCVMSG     MSGTYPE(*COMP) RMV(*NO) MSGDTA(&JOBDTA)
+             CHGVAR     VAR(&JOB) VALUE(%SST(&JOBDTA 1 10))
+             CHGVAR     VAR(&JOBUSER) VALUE(%SST(&JOBDTA 11 10))
+             CHGVAR     VAR(&JOBNBR) VALUE(%SST(&JOBDTA 21 6))
+
+             CHGVAR     VAR(&TEXT) VALUE('No open debit was seen +
+                          within a minute')
+             DOFOR      VAR(&I) FROM(1) TO(60)
+             DLYJOB     DLY(1)
+             CALL       PGM(NXTST02) PARM('HELD' &SCENARIO &ANSWER)
+             IF         COND(&ANSWER *EQ 'Y') THEN(LEAVE)
+             ENDDO
+             IF         COND(&ANSWER *NE 'Y') THEN(GOTO +
+                          CMDLBL(FAILED))
+
+/* The open unit of work, as evidence.                                        */
+             WRKCMTDFN  JOB(&JOBNBR/&JOBUSER/&JOB) STATUS(*ALL) +
+                          OUTPUT(*PRINT)
+             MONMSG     MSGID(CPF0000)
+             CHGVAR     VAR(&TEXT) VALUE('The waiting job could not +
+                          be ended')
+             ENDJOB     JOB(&JOBNBR/&JOBUSER/&JOB) OPTION(*IMMED)
+             RCVMSG     MSGQ(&LIB/&MSGQ) WAIT(300) MSGID(&MSGID)
+             IF         COND(&MSGID *EQ ' ') THEN(GOTO +
+                          CMDLBL(FAILED))
+             CHGVAR     VAR(&JOBDTA) VALUE(' ')
+
+             CHGVAR     VAR(&TEXT) VALUE('The state after the +
+                          interruption could not be read')
+             CHGDTAARA  DTAARA(&LIB/NXFAULT *ALL) VALUE(' ')
+             CALL       PGM(NXTST02) PARM('UNDONE' &SCENARIO &ANSWER)
+             CALLSUBR   SUBR(CLEANUP)
+             RETURN
+
+ FAILED:     CALLSUBR   SUBR(CLEANUP)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) MSGDTA(&TEXT) +
+                          MSGTYPE(*ESCAPE)
+             MONMSG     MSGID(CPF0000)
+             RETURN
+
+/* The fault must not stay armed, and no job may stay that waits for it.      */
+             SUBR       SUBR(CLEANUP)
+             CHGDTAARA  DTAARA(&LIB/NXFAULT *ALL) VALUE(' ')
+             MONMSG     MSGID(CPF0000)
+             IF         COND(&JOBDTA *NE ' ') THEN(ENDJOB +
+                          JOB(&JOBNBR/&JOBUSER/&JOB) OPTION(*IMMED))
+             MONMSG     MSGID(CPF0000)
+             DLTMSGQ    MSGQ(&LIB/&MSGQ)
+             MONMSG     MSGID(CPF0000)
+             ENDSUBR
+             ENDPGM

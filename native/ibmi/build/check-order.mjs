@@ -23,6 +23,7 @@ const OUTSIDE = {
   NXBUILD: 'compiled by build.sh, it runs the build',
   NXCLEAN: 'compiled by build.sh into another library, it deletes this one',
   NXSPIKE: 'compiled by build.sh spike, before anything else',
+  NXFIXT: 'loaded by NXTEST before the scenarios run',
 };
 const EXTERNAL = {
   QMHSNDPM: 'system API',
@@ -51,17 +52,21 @@ function clCommands(file) {
 function buildSteps() {
   const steps = [];
   const add = (type, name, source, modules) => steps.push({ type, name, source, modules });
+  let dir = 'qrpglesrc';
   let src = '';
   let obj = '';
   for (const c of clCommands('nxbuild.pgm.clle')) {
     if (/^SUBR\b/.test(c)) break;
-    const set = /^CHGVAR\s+VAR\(&(SRC|OBJ)\) VALUE\('([^']+)'\)/.exec(c);
-    if (set) { if (set[1] === 'SRC') src = set[2]; else obj = set[2]; continue; }
+    const set = /^CHGVAR\s+VAR\(&(DIR|SRC|OBJ)\) VALUE\('([^']+)'\)/.exec(c);
+    if (set) { if (set[1] === 'DIR') dir = set[2]; else if (set[1] === 'SRC') src = set[2]; else obj = set[2]; continue; }
     const sub = /^CALLSUBR\s+SUBR\((\w+)\)/.exec(c)?.[1];
-    if (sub === 'SQLMOD' || sub === 'RPGMOD') add('MODULE', obj, `qrpglesrc/${src}`);
-    else if (sub === 'SCREEN') { add('MODULE', obj, `qrpglesrc/${src}`); add('PGM', obj, `qrpglesrc/${src}`, [obj, 'NXSCREEN']); }
+    if (sub === 'SQLMOD' || sub === 'RPGMOD') add('MODULE', obj, `${dir}/${src}`);
+    else if (sub === 'SCREEN') { add('MODULE', obj, `${dir}/${src}`); add('PGM', obj, `${dir}/${src}`, [obj, 'NXSCREEN']); }
     else if (sub === 'DISPLAY') add('FILE', obj, `qddssrc/${src}`);
+    else if (sub === 'TESTPGM') add('PGM', obj, `${dir}/${src}`, [obj, 'NXTSTEP', 'NXTFACT']);
     else if (sub === 'CLPGM') add('PGM', obj, `qclsrc/${src}`, []);
+    const script = /^RUNSQLSTM\s+SRCSTMF\('(tests\/[^']+)'\)/.exec(c)?.[1];
+    if (script) add('SQL', path.basename(script).replace(/\..*$/, '').toUpperCase(), script);
     if (/^CALL\s+PGM\(&PGMLIB\/NXDDL\)/.test(c)) {
       const list = readFileSync(path.join(ROOT, 'qsqlsrc/install-order.txt'), 'utf8').split('\n').map((l) => l.trim());
       for (const f of list) if (f && !f.startsWith('#')) add('SQL', f.replace(/\..*$/, '').toUpperCase(), `qsqlsrc/${f}`);
@@ -137,11 +142,14 @@ for (const file of readdirSync(path.join(ROOT, 'qclsrc'))) {
   if (!OUTSIDE[name] && !steps.some((s) => s.source === `qclsrc/${file}`)) problems.push(`qclsrc/${file} has no build step`);
 }
 
+// sourceorbit reads one object per SQL source. The scripts of the tests create several.
+const scripted = new Set(steps.filter((s) => s.type === 'SQL' && s.source.startsWith('tests/'))
+  .flatMap((s) => [...readFileSync(path.join(ROOT, s.source), 'utf8').matchAll(/^create or replace table (\w+)/gm)].map((m) => m[1])));
 const known = new Set();
 for (const [file, list] of Object.entries(so.messages ?? {})) {
   for (const m of list) {
     const name = /No object found for reference '([^']+)'/.exec(m.text ?? m.message ?? '')?.[1];
-    if (!name) continue;
+    if (!name || (scripted.has(name) && file.startsWith('tests/'))) continue;
     if (EXTERNAL[name]) known.add(name); else problems.push(`${file}: reference ${name} is not resolved`);
   }
 }

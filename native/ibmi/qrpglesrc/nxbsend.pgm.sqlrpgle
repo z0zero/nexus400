@@ -75,7 +75,7 @@ dcl-proc readRun;
       into :found
       from V_BATCH_RUN
      where batch_kind = :kind
-       and char(business_date, iso) = :businessDate;
+       and char(business_date) = :businessDate;
   if sqlcode < 0 or sqlcode = 100;
     return *off;
   endif;

@@ -73,6 +73,12 @@
    {"keyword":"POOLID","required":false,"positional":null,"key":false,"special":[],"closed":false,"list":false},
    {"keyword":"THDRSCAFN","required":false,"positional":null,"key":false,"special":["*SYSVAL"],"closed":false,"list":false},
    {"keyword":"RSCAFNGRP","required":false,"positional":null,"key":false,"special":["*NO","*YES"],"closed":true,"list":false}],
+  "ALCOBJ": [
+   {"keyword":"OBJ","required":true,"positional":1,"key":false,"special":[],"closed":false,"list":true},
+   {"keyword":"WAIT","required":false,"positional":2,"key":false,"special":["*CLS"],"closed":false,"list":false},
+   {"keyword":"SCOPE","required":false,"positional":null,"key":false,"special":["*JOB","*THREAD","*LCKSPC"],"closed":true,"list":false},
+   {"keyword":"CONFLICT","required":false,"positional":null,"key":false,"special":["*NORQSRLS","*RQSRLS"],"closed":true,"list":false},
+   {"keyword":"MIRROR","required":false,"positional":null,"key":false,"special":["*YES","*NO"],"closed":true,"list":false}],
   "CALL": [
    {"keyword":"PGM","required":true,"positional":1,"key":false,"special":[],"closed":false,"list":false},
    {"keyword":"PARM","required":false,"positional":2,"key":false,"special":[],"closed":false,"list":true}],
@@ -894,6 +900,10 @@
    {"keyword":"ACTGRP","required":false,"positional":null,"key":false,"special":["*STGMDL","*NEW","*CALLER"],"closed":false,"list":false},
    {"keyword":"BNDSRVPGM","required":false,"positional":null,"key":false,"special":["*NONE"],"closed":false,"list":true},
    {"keyword":"BNDDIR","required":false,"positional":null,"key":false,"special":["*NONE"],"closed":false,"list":true}],
+  "DLCOBJ": [
+   {"keyword":"OBJ","required":true,"positional":1,"key":false,"special":[],"closed":false,"list":true},
+   {"keyword":"SCOPE","required":false,"positional":null,"key":false,"special":["*JOB","*THREAD","*LCKSPC"],"closed":true,"list":false},
+   {"keyword":"MIRROR","required":false,"positional":null,"key":false,"special":["*YES","*NO"],"closed":true,"list":false}],
   "DLTAUTL": [
    {"keyword":"AUTL","required":true,"positional":1,"key":false,"special":[],"closed":false,"list":false}],
   "DLTBNDDIR": [

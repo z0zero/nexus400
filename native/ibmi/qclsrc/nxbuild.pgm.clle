@@ -16,6 +16,8 @@
              DCL        VAR(&DATA) TYPE(*CHAR) LEN(4)
              DCL        VAR(&STEP) TYPE(*CHAR) LEN(60)
              DCL        VAR(&OBJ) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&DIR) TYPE(*CHAR) LEN(20) +
+                          VALUE('qrpglesrc')
              DCL        VAR(&SRC) TYPE(*CHAR) LEN(50)
              DCL        VAR(&STMF) TYPE(*CHAR) LEN(260)
              DCL        VAR(&MBR) TYPE(*CHAR) LEN(80)
@@ -431,6 +433,51 @@
              CHGVAR     VAR(&SRC) VALUE('nxday.pgm.clle')
              CALLSUBR   SUBR(CLPGM)
 
+/* Scenario tests. They empty the schema, so only a sandbox gets them.        */
+             IF         COND(&DATA *EQ '*YES') THEN(DO)
+             CHGVAR     VAR(&STEP) VALUE('creating the test tables')
+             RUNSQLSTM  SRCSTMF('tests/scenario/nxtables.sql') +
+                          COMMIT(*NONE) NAMING(*SQL) DATFMT(*ISO) +
+                          DFTRDBCOL(&DTALIB) DECMPT(*PERIOD)
+             CHKOBJ     OBJ(&PGMLIB/NXTSTGO) OBJTYPE(*DTAARA)
+             MONMSG     MSGID(CPF9801) EXEC(CRTDTAARA +
+                          DTAARA(&PGMLIB/NXTSTGO) TYPE(*CHAR) +
+                          LEN(10) TEXT('Start signal of test jobs'))
+             CHGVAR     VAR(&DIR) VALUE('tests/scenario')
+             CHGVAR     VAR(&SRC) VALUE('nxtstep.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXTSTEP')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('nxtfact.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXTFACT')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('nxtst01.pgm.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXTST01')
+             CALLSUBR   SUBR(SQLMOD)
+             CALLSUBR   SUBR(TESTPGM)
+             CHGVAR     VAR(&SRC) VALUE('nxtst02.pgm.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXTST02')
+             CALLSUBR   SUBR(SQLMOD)
+             CALLSUBR   SUBR(TESTPGM)
+             CHGVAR     VAR(&SRC) VALUE('nxtstw.pgm.rpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXTSTW')
+             CALLSUBR   SUBR(RPGMOD)
+             CALLSUBR   SUBR(TESTPGM)
+             CHGVAR     VAR(&SRC) VALUE('nxttap.pgm.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXTTAP')
+             CALLSUBR   SUBR(SQLMOD)
+             CALLSUBR   SUBR(TESTPGM)
+             CHGVAR     VAR(&USRPRF) VALUE('*USER')
+             CHGVAR     VAR(&OBJ) VALUE('NXTFAN')
+             CHGVAR     VAR(&SRC) VALUE('nxtfan.pgm.clle')
+             CALLSUBR   SUBR(CLPGM)
+             CHGVAR     VAR(&OBJ) VALUE('NXTINT')
+             CHGVAR     VAR(&SRC) VALUE('nxtint.pgm.clle')
+             CALLSUBR   SUBR(CLPGM)
+             CHGVAR     VAR(&OBJ) VALUE('NXTEST')
+             CHGVAR     VAR(&SRC) VALUE('nxtest.pgm.clle')
+             CALLSUBR   SUBR(CLPGM)
+             ENDDO
+
              SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
                           MSGDTA('Nexus400 was built in' *BCAT +
                           &PGMLIB *BCAT 'and' *BCAT &DTALIB) +
@@ -446,8 +493,8 @@
 
              SUBR       SUBR(SQLMOD)
              CHGVAR     VAR(&STEP) VALUE('compiling' *BCAT &SRC)
-             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT '/qrpglesrc/' +
-                          *CAT &SRC)
+             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT '/' *CAT &DIR +
+                          *TCAT '/' *CAT &SRC)
              CRTSQLRPGI OBJ(&PGMLIB/&OBJ) SRCSTMF(&STMF) +
                           COMMIT(*CS) OBJTYPE(*MODULE) +
                           OUTPUT(*PRINT) RPGPPOPT(*LVL2) +
@@ -460,8 +507,8 @@
 
              SUBR       SUBR(RPGMOD)
              CHGVAR     VAR(&STEP) VALUE('compiling' *BCAT &SRC)
-             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT '/qrpglesrc/' +
-                          *CAT &SRC)
+             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT '/' *CAT &DIR +
+                          *TCAT '/' *CAT &SRC)
              CRTRPGMOD  MODULE(&PGMLIB/&OBJ) SRCSTMF(&STMF) +
                           DBGVIEW(*SOURCE) OUTPUT(*PRINT) +
                           REPLACE(*YES) TGTRLS(V7R5M0) +
@@ -502,5 +549,15 @@
                           BNDSRVPGM((&PGMLIB/NXCORE)) +
                           ACTGRP(NXUI) USRPRF(*OWNER) +
                           TGTRLS(V7R5M0)
+             ENDSUBR
+
+             SUBR       SUBR(TESTPGM)
+             CHGVAR     VAR(&STEP) VALUE('binding' *BCAT &OBJ)
+             CRTPGM     PGM(&PGMLIB/&OBJ) +
+                          MODULE(&PGMLIB/&OBJ &PGMLIB/NXTSTEP +
+                            &PGMLIB/NXTFACT) +
+                          ENTMOD(*FIRST) TEXT('Nexus400 tests') +
+                          BNDSRVPGM((&PGMLIB/NXCORE)) +
+                          ACTGRP(NXTAG) TGTRLS(V7R5M0)
              ENDSUBR
              ENDPGM
