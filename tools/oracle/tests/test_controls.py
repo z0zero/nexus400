@@ -147,7 +147,7 @@ class Rules(unittest.TestCase):
     def test_an_unknown_channel_is_audited_as_none(self):
         payload = {"fromAccountNo": A, "toAccountNo": JAKARTA, "amount": "750000"}
         for channel in ("MOBILE", "FAX", None):
-            self.assertEqual(self.session.oracle.execute("TRANSFER_INTERNAL", "TELLER01", channel, f"key-{channel}", payload)["error"], "NXB1001")
+            self.assertEqual(self.session.oracle.execute("TRANSFER_INTERNAL", "TELLER01", channel, f"unknown-channel-{channel}", payload)["error"], "VALIDATION_FAILED")
         self.assertEqual([r["channel"] for r in self.bank.audit], ["MOBILE", "NONE", "NONE"])
 
     def test_vault_rule_of_manual_journals(self):
