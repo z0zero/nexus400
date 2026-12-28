@@ -113,3 +113,11 @@
     --slide: 0ms;
   }
 }
+
+/* Paper is white, whatever the screen shows. */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+}

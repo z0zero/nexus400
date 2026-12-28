@@ -30,7 +30,7 @@ export function Page({ title, code, sub, tools, children }: PageProps) {
             </p>
           )}
         </div>
-        {tools}
+        {tools && <div data-print="hide">{tools}</div>}
       </header>
       {children}
     </div>
