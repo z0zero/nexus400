@@ -15,9 +15,9 @@ compiled or run on one. What was checked, and how, is in [What was checked](#wha
 | `qrpglesrc` | `core` (NXCORE), `ops` (NXOPS), `rules` (NXRULES), `batch` (NXBATCH), `screen` (5250), `spike`, and the programs NXCMD and NXPING. |
 | `qsrvsrc` | Binder source. Exports are only appended. |
 | `qddssrc` | Display files and `screen-messages.json`, the source of the screen messages. |
-| `qclsrc` | NXBUILD, NXAUTH, NXRESET, NXDIAG, NXCLEAN, and the generated NXDDL and NXMSGS. |
+| `qclsrc` | Build: NXBUILD, NXAUTH, NXRESET, NXDIAG, NXCLEAN, and the generated NXDDL and NXMSGS. Batch: NXDAY, NXSOD, NXEOD, NXEOM, NXEOY. Tests: NXTEST, NXTCLN. |
 | `build` | `build.sh` for PASE, `order.txt`, and its check against sourceorbit. |
-| `tests` | Native tests. |
+| `tests` | Native tests: `rules` against the vectors, `scenario` against the contract fixtures. |
 | `evidence` | How to capture results on a real system. |
 
 Files carry their type in the name, as sourceorbit expects: `x.pgm.sqlrpgle` is a program, `x.sqlrpgle` a module,
@@ -42,8 +42,8 @@ HOLD_PLACE, HOLD_RELEASE, VA_OPEN and VA_CLOSE; TD_OPEN, TD_BREAK and TD_INSTRUC
 LOAN_PAYOFF; FX_DEAL and FX_RATE_SET; GL_JOURNAL; PARAMETER_UPDATE, EXCEPTION_RESOLVE and RISK_DISPOSITION; BATCH_RUN
 with every step of SOD, EOD, EOM and EOY. All other operations are stubs in `ops/nxstub.rpgle`.
 
-Menu `NXMENU` starts the transfer (`NXTRF01`), the posting inquiry (`NXINQ01`) and the approvals (`NXAPR01`: waiting requests
-with 1=Approve, 4=Reject, 5=Display). The screens only read the database and send every change through `NXCMD`.
+Menu `NXMENU` starts the transfer (`NXTRF01`), the posting inquiry (`NXINQ01`), the approvals (`NXAPR01`: waiting requests
+with 1=Approve, 4=Reject, 5=Display) and the batch monitor (`NXBCH01`). The screens only read the database and send every change through `NXCMD`.
 
 ## First run on a real system
 
@@ -56,11 +56,12 @@ Copy the repository to the IFS with stream files in UTF-8, then run from a PASE 
 2. **Build:** `build/build.sh build`. Libraries `NEXUS400` and `NXDATA` come from `PGMLIB` and `DTALIB`. `DATA=*NO` leaves out
    the synthetic data and the fault data area.
 3. **Close the objects:** `build/build.sh auth`.
-4. **Test the rules:** `system "CALL PGM(NEXUS400/NXRULET)"`.
+4. **Test:** `system "CALL PGM(NEXUS400/NXRULET)"` for the rules, then the [scenario tests](#scenario-tests).
 5. **Prove the round trip:** call `NXDATA.NX_PING(?, ?, ?, ?)` over JDBC.
 
-Other steps: `reset` loads the synthetic data again, `diag` collects job log, commitment definitions and journal entries,
-`CONFIRM=DELETE build/build.sh clean` removes everything.
+Other steps: `reset` loads the synthetic data again, `diag` collects job log, commitment definitions, batch state and journal
+entries, `CONFIRM=DELETE build/build.sh clean` removes everything. End the subsystem before that:
+`system "ENDSBS SBS(NXBATCHS) OPTION(*IMMED)"`. The profiles and authorization lists stay.
 
 The same without the script, for the build step:
 
@@ -73,6 +74,63 @@ CALL     PGM(QGPL/NXBUILD) PARM(('/path/native/ibmi' (*CHAR 200)) ('NEXUS400' (*
 
 SQL source lines stay within 100 characters because the 7.5 precompiler reads no further.
 
+## Running the bank's day
+
+Service program `NXBATCH` holds the steps of `contracts/SPEC.md` section 8, their order and which batch comes next. CL only
+submits, waits and reports. Each step is one unit of work with a record in `V_BATCH_STEP`.
+
+Build the objects, then start the subsystem once: `STRSBS SBSD(NEXUS400/NXBATCHS)`. Its job queue `NXBATCHQ` runs one job at a
+time. All programs below need `NEXUS400` in the library list, and a user profile with an application user that may run the
+batch: `insert into NXDATA.IBMI_PROFILE (profile_name, user_id) values ('JOPER', 'OPER01')`.
+
+| Command | Effect |
+| --- | --- |
+| `CALL PGM(NXDAY) PARM('*YES')` | Submits EOD, EOM and EOY when they are due, and SOD, one after the other. Waits for each and stops at a failure. |
+| `CALL PGM(NXDAY) PARM('*NO')` | Submits the next batch only and returns. |
+| `CALL PGM(NXEOD) PARM('*NEXT')` | Runs one batch in this job. The same for `NXSOD`, `NXEOM` and `NXEOY`. A date `YYYY-MM-DD` is also accepted. |
+| Menu option 5 | `NXBCH01` lists the runs with their counts. 5 shows the steps, F5 refreshes, F10 starts or restarts the next batch after a confirmation. |
+
+To run the day from the job scheduler, submit `NXDAY` to a queue other than `NXBATCHQ`, because it waits for jobs in that one:
+
+```
+ADDJOBSCDE JOB(NXDAY) CMD(CALL PGM(NEXUS400/NXDAY) PARM('*YES')) FRQ(*WEEKLY) SCDDATE(*NONE)
+           SCDDAY(*ALL) SCDTIME(220000) JOBD(NEXUS400/NXBATCHD) JOBQ(QGPL/QBATCH) USER(JOPER)
+```
+
+**After a failure** the completion or escape message names the error, the run, its failed step and the way to go on. The job
+that ran the batch has printed its job log and the holder of the run lock. Remove the cause and call the same program, or
+`NXDAY`, again. The run goes on with the first step that is not done; finished steps are not repeated. A job that ended
+abnormally is treated in the same way: Db2 for i rolls its open step back. `NXDIAG` also prints the runs, the steps, the jobs
+of `NXBATCHS` and the run lock.
+
+Only one batch can run. A second one is refused with BATCH_SEQUENCE, because the first holds an exclusive lock on data area
+`NXBCHRUN`. The system releases the lock when that job ends, however it ends.
+
+## Scenario tests
+
+They need a sandbox build (`DATA=*YES`) that nobody else uses, the active subsystem `NXBATCHS`, and a profile that may do what
+`build.sh reset` does. **They empty the schema before every scenario.**
+
+1. `system "STRSBS SBSD(NEXUS400/NXBATCHS)"`
+2. `build/build.sh test`, or `SCENARIO=SC-012 build/build.sh test` for one scenario.
+3. `build/build.sh testclean` empties the test tables and loads the synthetic data again.
+
+Test program `NXTST01` sends every request of a scenario through `NXCMD` and reads the state through the views: outcomes,
+journals, balances, contracts, open items and the business day. `NXTTAP` prints the comparison as TAP, with the differences
+below each failed test, and `NXTEST` ends with an escape message unless all passed. With `*ALL`, three more tests follow:
+
+- **SC-004 and SC-005 in ten jobs.** Hundred withdrawals of 100000 against 1000000 give ten successes. Fifty identical
+  requests post once. `NXTFAN` holds an exclusive lock until all jobs wait for it, so they start together.
+- **Interruption between debit and credit.** `NXTINT` submits the first transfer of SC-001 with fault point
+  `HOLD_AFTER_DEBIT`, waits until an uncommitted read sees the debit, prints the commitment definition and ends that job, its
+  own, with `ENDJOB OPTION(*IMMED)`. Then the state must equal the one before, and the same request must post once.
+
+The tests change the fault point `NXFAULT` for every job of the installation. `NXTCLN` and `NXRESET` clear it. If a run was
+cancelled, look for jobs `NXTSTW` with `WRKSBSJOB SBS(NXBATCHS)` before you clean up. Each job leaves its log in the output
+queue of the user.
+
+Operations that are still stubs make their scenarios fail. That is intended: a scenario passes or it does not.
+
 ## Authority
 
 | Profile or list | Purpose |
@@ -80,7 +138,8 @@ SQL source lines stay within 100 characters because the 7.5 precompiler reads no
 | `NXOWNER` | Owns every object, has no password. |
 | `NXRUN` | The application server. SELECT on the views, EXECUTE on the two procedures. |
 | `NXSCR` | Group of the 5250 users. Can start `NXMENU`. |
-| `NXWEBL`, `NXSCRL` | Authorization lists for the gate programs and for the menu. |
+| `NXOPR` | Group of the operators. Can start `NXDAY`, `NXSOD`, `NXEOD`, `NXEOM` and `NXEOY`. |
+| `NXWEBL`, `NXSCRL`, `NXOPRL` | Authorization lists for the gate programs, for the menu and for the batch programs. |
 
 Programs and service programs run with `USRPRF(*OWNER)`: during the call the owner's authority is added to that of the user.
 So the tables stay closed to every runtime profile, and the only way to change them is `NXCMD`. For the same reason
@@ -116,6 +175,7 @@ Set it with `CHGDTAARA DTAARA(NEXUS400/NXFAULT *ALL) VALUE('AFTER_DEBIT')` and c
 
 `python3 tools/seed/build_native_seed.py [--check]` writes `seed-catalog.sql`, `seed-core.sql`, `reset.sql`, `grants.sql`,
 `nxmsgs.pgm.clle`, `nxddl.pgm.clle` and `nxerr.rpgleinc` from `contracts/`, `install-order.txt` and `screen-messages.json`.
+`python3 tools/seed/build_native_tests.py [--check]` writes `tests/scenario/nxfixt.sql` from `contracts/fixtures`.
 `node native/ibmi/build/check-order.mjs [--check]` writes `build/order.txt`.
 
 ## What was checked
@@ -125,9 +185,11 @@ Set it with `CHGDTAARA DTAARA(NEXUS400/NXFAULT *ALL) VALUE('AFTER_DEBIT')` and c
 - `node tools/rpgcheck/cli.mjs check` parses RPG, embedded SQL, DDS, CL and binder source, and compares names, types, lengths
   and SQL columns.
 - `node native/ibmi/build/check-order.mjs --check` compares the build with the dependency graph of sourceorbit.
-- `python3 tools/seed/build_native_seed.py --check` compares the generated files with the contracts.
+- `python3 tools/seed/build_native_seed.py --check` and `build_native_tests.py --check` compare the generated files with the
+  contracts.
+- `python3 tools/evidence/native_manifest.py check` compares captures from a real system with their manifest. There are none.
 - `node tools/rpgcheck/cli.mjs run-vectors` interprets the rule modules against `tools/rules/vectors.json`, and the tests in
   `tools/rpgcheck/test` interpret the JSON sort of `core/nxsort.rpgle`. The interpreter covers a subset of RPG and no SQL.
 
-Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, recovery
-after an interruption, screens on a terminal, and performance.
+Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, submitted jobs
+and their messages, recovery after an interruption, screens on a terminal, and performance.
