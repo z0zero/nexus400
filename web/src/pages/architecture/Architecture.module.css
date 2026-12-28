@@ -15,7 +15,7 @@
     flex-wrap: wrap;
     gap: 0 16px;
     font-size: 13px;
-    line-height: 22px;
+    line-height: 24px;
   }
 
   /* Diagram */
@@ -255,7 +255,9 @@
     border-top: 1px solid var(--rule);
   }
 
+  /* The right column starts where it starts outside a transaction, whatever the bar and the padding take. */
   .transaction {
+    grid-template-columns: calc((100% - 12px) * 0.6 - 20px) minmax(0, 1fr);
     padding-bottom: 0;
     padding-left: 16px;
     border-left: 4px solid var(--rule-strong);
@@ -339,7 +341,7 @@
     flex-wrap: wrap;
     gap: 0 16px;
     font-size: 13px;
-    line-height: 22px;
+    line-height: 24px;
   }
 
   .decisions a {

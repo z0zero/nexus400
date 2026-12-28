@@ -44,7 +44,8 @@ test('a long excerpt opens, and every rule can be linked with its view', async (
 
 test('journals, refusals and experiments lead to their rule', async ({ page, bank, say }) => {
   await bank.open('/journal')
-  await page.getByText('NX40018').first().click()
+  await (bank.narrow ? page.getByRole('button', { name: /NX40018/ }) : page.getByRole('row', { name: /NX40018/ })).click()
+  await bank.inspect('journal-rule')
   await page.getByRole('dialog').getByRole('link', { name: /^POST-[A-Z]{3}$/ }).click()
   await expect(page.getByRole('heading', { name: say(rules, 'why') })).toBeVisible()
   await bank.open('/lab/restart')
@@ -71,7 +72,7 @@ test('the architecture reads with the keyboard, as a drawing or as a way through
     await page.getByText(say(architecture, 'diagram.words')).click()
   }
   await bank.inspect('architecture-part')
-  await page.getByRole('radio', { name: say(architecture, 'flow.external') }).check({ force: true })
+  await page.getByRole('radio', { name: say(architecture, 'flow.external') }).click()
   await page.getByText(say(architecture, 'commit.second')).scrollIntoViewIfNeeded()
   await bank.inspect('architecture-transfer')
   await page.locator('a[href="#/architecture/decisions/0004"]').last().click()
