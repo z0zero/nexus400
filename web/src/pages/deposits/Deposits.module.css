@@ -96,12 +96,12 @@
       padding-inline: var(--pad) 0;
     }
 
-    .ladder .end:last-of-type {
+    /* The last column is the hidden bar. */
+    .ladder .end:nth-last-child(2) {
       padding-right: var(--pad);
     }
 
-    .ladder thead th,
-    .ladder tbody th {
+    .ladder th {
       white-space: normal;
     }
 
