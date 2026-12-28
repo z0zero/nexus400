@@ -21,11 +21,12 @@ class EngineAutoConfigurationFilter implements AutoConfigurationImportFilter, En
         this.nativeEngine = "native".equals(environment.getProperty("nexus.engine"));
     }
 
+    /** Candidates another filter already removed arrive as null. */
     @Override
     public boolean[] match(String[] candidates, AutoConfigurationMetadata metadata) {
         boolean[] keep = new boolean[candidates.length];
         for (int index = 0; index < candidates.length; index++) {
-            keep[index] = !nativeEngine || !REFERENCE_ONLY.contains(candidates[index]);
+            keep[index] = candidates[index] != null && !(nativeEngine && REFERENCE_ONLY.contains(candidates[index]));
         }
         return keep;
     }
