@@ -75,7 +75,7 @@ class PayloadValidatorTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Se\twa", "Se\nwa", "\u0000Sewa", "Sewa\u001f", "Se\u007fwa", "\u000bSewa"})
+    @ValueSource(strings = {"Se\twa", "Se\nwa", "\u0000Sewa", "Sewa\u001f", "Se\u007fwa", "Se\u0085wa", "Se\u009fwa", "\u000bSewa"})
     void controlCharactersInsideTextAreRefused(String narrative) {
         assertThatThrownBy(() -> narrated(narrative)).isInstanceOfSatisfying(NxException.class, refusal -> {
             assertThat(refusal.code()).isEqualTo(ErrorCode.VALIDATION_FAILED);
