@@ -29,8 +29,8 @@ Files carry their type in the name, as sourceorbit expects: `x.pgm.sqlrpgle` is 
    JDBC goes through procedure `NX_COMMAND`.
 2. `NXCMD` runs in activation group `NXAG`. That gives it its own commitment definition, so the caller's transaction is
    never touched. It alone commits and rolls back.
-3. It locks the request key first, then the accounts in ascending order, writes journal, balances, usage, request
-   record and audit record, and commits once.
+3. It takes its locks in the order of `contracts/SPEC.md` section 4, writes journal, balances, usage, request record and
+   audit record, and commits once. Cash postings lock the vault row of the branch and the customer row as well.
 4. A lock conflict or a deadlock (SQLCODE -911 or -913, SQLSTATE 40001 or 57033) is rolled back and tried again, up to
    the bank parameter `retry.maxAttempts`.
 5. Every error is returned as a result, never as an exception. An operation without native code answers
@@ -114,12 +114,14 @@ Set it with `CHGDTAARA DTAARA(NEXUS400/NXFAULT *ALL) VALUE('AFTER_DEBIT')` and c
 
 ## What was checked
 
-These checks read the sources. None of them is an IBM compiler result.
+`tools/native-check.sh` runs all of these. They read or interpret the sources. None of them is an IBM compiler result.
 
 - `node tools/rpgcheck/cli.mjs check` parses RPG, embedded SQL, DDS, CL and binder source, and compares names, types, lengths
   and SQL columns.
 - `node native/ibmi/build/check-order.mjs --check` compares the build with the dependency graph of sourceorbit.
 - `python3 tools/seed/build_native_seed.py --check` compares the generated files with the contracts.
+- `node tools/rpgcheck/cli.mjs run-vectors` interprets the rule modules against `tools/rules/vectors.json`, and the tests in
+  `tools/rpgcheck/test` interpret the JSON sort of `core/nxsort.rpgle`. The interpreter covers a subset of RPG and no SQL.
 
 Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, recovery
 after an interruption, screens on a terminal, and performance.
