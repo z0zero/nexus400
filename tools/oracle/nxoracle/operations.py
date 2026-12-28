@@ -13,6 +13,7 @@ from .money import D, PLAIN_DECIMAL, SCALE, ZERO, instalment_plan, plus_months, 
 
 OPERATIONS = {}
 LIMITED_CHANNELS = ("WEB", "MOBILE", "ATM")
+MAX_FX_RATE = D("999999999.999999")
 
 
 def operation(*codes):
@@ -810,7 +811,7 @@ def fx_rate_set(bank, command):
     require(p["currency"] in SCALE and p["currency"] != "IDR" and day <= bank.today, "VALIDATION_FAILED")
     require(all(is_rate(p[name]) for name in ("buy", "mid", "sell")), "VALIDATION_FAILED")
     buy, mid, sell = D(p["buy"]), D(p["mid"]), D(p["sell"])
-    require(ZERO < buy <= mid <= sell, "VALIDATION_FAILED")
+    require(ZERO < buy <= mid <= sell <= MAX_FX_RATE, "VALIDATION_FAILED")
 
     def apply():
         bank.fx_rates[p["currency"], day] = (buy, sell)
