@@ -1,0 +1,142 @@
+{
+ "id": "SC-019-outgoing-rails",
+ "title": "Outgoing rails accepted, rejected, timed out and resolved",
+ "description": "Accepted 1000000 + 2500 leaves 11497500 because the rejected order returns 2000000 and its fee. Settled timeout 500000 + 2500 leaves 7297500. RTGS 100000001 + 30000 leaves 749969999. One order of 100000 stays in doubt, so clearing holds 100000 and the giro has 29300000 - 102500 = 29197500.",
+ "seed": "core",
+ "tags": ["rails", "fees", "exceptions", "risk"],
+ "steps": [
+  {
+   "id": "accepted",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc019-accepted",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "1000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "rejected",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc019-rejected",
+   "payload": {"rail": "SKNBI", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000999", "beneficiaryName": "Synthetic Beneficiary", "amount": "2000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "timeout-one",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc019-timeout-one",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000002", "toBank": "Synthetic Bank", "toAccountNo": "7700000888", "beneficiaryName": "Synthetic Beneficiary", "amount": "500000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "timeout-two",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc019-timeout-two",
+   "payload": {"rail": "SKNBI", "fromAccountNo": "001400000003", "toBank": "Synthetic Bank", "toAccountNo": "7700001888", "beneficiaryName": "Synthetic Beneficiary", "amount": "700000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "resolve-settled",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc019-resolve-settled",
+   "payload": {"orderId": "${timeout-one.result.orderId}", "outcome": "SETTLED"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "resolve-again",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc019-resolve-again",
+   "payload": {"orderId": "${timeout-one.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT"}
+  },
+  {
+   "id": "resolve-rejected",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc019-resolve-rejected",
+   "payload": {"orderId": "${timeout-two.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "resolve-unknown",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc019-resolve-unknown",
+   "payload": {"orderId": "PO999999", "outcome": "SETTLED"},
+   "expect": {"status": "REJECTED", "error": "ORDER_NOT_FOUND"}
+  },
+  {
+   "id": "rtgs-below-minimum",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc019-rtgs-below-minimum",
+   "payload": {"rail": "RTGS", "fromAccountNo": "003410000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "100000000.00"},
+   "expect": {"status": "REJECTED", "error": "RAIL_AMOUNT_RANGE"}
+  },
+  {
+   "id": "bifast-above-maximum",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc019-bifast-above-maximum",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "003410000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "250000001.00"},
+   "expect": {"status": "REJECTED", "error": "RAIL_AMOUNT_RANGE"}
+  },
+  {
+   "id": "rtgs-minimum",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc019-rtgs-minimum",
+   "payload": {"rail": "RTGS", "fromAccountNo": "003410000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "100000001.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "rtgs-approve", "actor": "HEADTLR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc019-rtgs-approve", "payload": {"approvalId": "${rtgs-minimum.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "fee-not-covered",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc019-fee-not-covered",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000005", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "1000000.00"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "timeout-open",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc019-timeout-open",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001410000001", "toBank": "Synthetic Bank", "toAccountNo": "7700002888", "beneficiaryName": "Synthetic Beneficiary", "amount": "100000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "reverse-rail-order",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc019-reverse-rail-order",
+   "payload": {"reference": "${accepted.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "NOT_REVERSIBLE"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc019-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001400000001": "11497500.00", "001400000002": "7297500.00", "001400000003": "5600000.00", "003410000001": "749969999.00", "001410000001": "29197500.00"},
+  "gl": {"000/2310/IDR": "-100000.00", "000/1110/IDR": "19998500000.00", "000/1120/IDR": "20000000000.00", "000/1130/IDR": "49899999999.00", "001/4010/IDR": "-7500.00", "003/4010/IDR": "-30000.00"},
+  "journalCount": 11
+ }
+}
