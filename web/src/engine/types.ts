@@ -2,7 +2,7 @@
  * Engine state. Plain JSON data: money, rates and accruals are decimal strings, dates are ISO strings.
  * Everything is read-only at compile time; only a UnitOfWork changes it, so every change can be undone.
  */
-import type { Rail } from './catalog'
+import type { ApprovalPolicy, Rail } from './catalog'
 import type { CommandResult, CommandStatus } from './command'
 
 export type * from './command'
@@ -162,7 +162,7 @@ export interface Approval {
   readonly maker: string
   readonly checker: string | null
   readonly status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED'
-  readonly policyReason: 'ALWAYS' | 'OVER_AUTHORITY'
+  readonly policyReason: Exclude<ApprovalPolicy, 'NEVER'>
   readonly amount: string | null
   readonly currency: string | null
   readonly payload: Readonly<Record<string, unknown>>

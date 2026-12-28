@@ -164,12 +164,13 @@ export class CommandPipeline {
 
   private storeApproval(context: CommandContext, definition: OperationDefinition, prepared: Prepared, payload: Readonly<Record<string, unknown>>): string {
     const { state, work } = this
+    if (definition.approval === 'NEVER') throw new RangeError(`${definition.code} has no approval policy`)
     const number = state.sequences.approval + 1
     const approvalId = `AP${number}`
     work.patch(state.sequences, { approval: number })
     work.put(state.approvals, approvalId, {
       approvalId, operation: definition.code, channel: context.channel, originBranch: prepared.originBranch, maker: context.user.userId, checker: null, status: 'PENDING',
-      policyReason: definition.approval === 'ALWAYS' ? 'ALWAYS' : 'OVER_AUTHORITY', amount: prepared.authority ? formatMoney(prepared.authority.amount) : null,
+      policyReason: definition.approval, amount: prepared.authority ? formatMoney(prepared.authority.amount) : null,
       currency: prepared.authority?.currency ?? null, payload, requestKey: context.requestKey, tillId: prepared.tillId ?? null, summary: prepared.summary, businessDate: state.day.businessDate,
       requestedAt: context.now(), decidedAt: null, decisionReason: null, reference: null,
     })

@@ -85,7 +85,7 @@ export const cashHandlers: HandlerTable = {
       summary: `Close till of ${till.userId} with ${amountText(counted, till.currency)}`,
       authority: { amount: difference, currency: till.currency },
       // Several small differences on one day count together, so closing in parts hides nothing.
-      needsSecondPerson: (forColleague && difference !== 0n) || differencesOfDay(context.state, till.userId) + difference > tillDifferenceAuthority(context.user.role),
+      needsSecondPerson: difference !== 0n && (forColleague || differencesOfDay(context.state, till.userId) + difference > tillDifferenceAuthority(context.user.role)),
       post: () => {
         const { journal, ...result } = closeTill(context, till, counted)
         return { journal, result }
