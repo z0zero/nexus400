@@ -77,7 +77,8 @@ The output starts and ends with:
 
 > Interpreted by the project subset interpreter. Not an IBM compiler result.
 
-The same machine can run the RPG test program `tests/rules/nxrulet.pgm.rpgle`. Files, SQL, system calls
+The same machine can run the RPG test program `tests/rules/nxrulet.pgm.rpgle`, and `test/native.test.mjs` runs the
+JSON sort of `qrpglesrc/core/nxsort.rpgle` on it. Files, SQL, system calls
 other than QMHSNDPM, floating point, timestamps and pointers are outside the subset. The interpreter
 stops with a position when it meets one. It never guesses.
 
