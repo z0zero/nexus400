@@ -102,6 +102,20 @@ dcl-pr nxHoldRelease;
   res     likeds(result_t);
 end-pr;
 
+// VA_OPEN
+dcl-pr nxVaOpen;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// VA_CLOSE
+dcl-pr nxVaClose;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
 // TILL_OPEN
 dcl-pr nxTillOpen;
   ctx     likeds(ctx_t);
@@ -221,6 +235,13 @@ dcl-pr nxTdBreak;
   res     likeds(result_t);
 end-pr;
 
+// TD_INSTRUCTION
+dcl-pr nxTdInstruct;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
 // LOAN_ORIGINATE
 dcl-pr nxLoanOpen;
   ctx     likeds(ctx_t);
@@ -244,6 +265,13 @@ end-pr;
 
 // FX_DEAL
 dcl-pr nxFxDeal;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// FX_RATE_SET
+dcl-pr nxFxRateSet;
   ctx     likeds(ctx_t);
   payload likeds(payload_t) const;
   res     likeds(result_t);

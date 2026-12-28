@@ -91,6 +91,26 @@ dcl-proc nxHoldRelease export;
   nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
 end-proc;
 
+dcl-proc nxVaOpen export;
+  dcl-pi *n;
+    ctx     likeds(ctx_t);
+    payload likeds(payload_t) const;
+    res     likeds(result_t);
+  end-pi;
+
+  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
+end-proc;
+
+dcl-proc nxVaClose export;
+  dcl-pi *n;
+    ctx     likeds(ctx_t);
+    payload likeds(payload_t) const;
+    res     likeds(result_t);
+  end-pi;
+
+  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
+end-proc;
+
 dcl-proc nxAtmWithdraw export;
   dcl-pi *n;
     ctx     likeds(ctx_t);
@@ -201,6 +221,16 @@ dcl-proc nxTdBreak export;
   nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
 end-proc;
 
+dcl-proc nxTdInstruct export;
+  dcl-pi *n;
+    ctx     likeds(ctx_t);
+    payload likeds(payload_t) const;
+    res     likeds(result_t);
+  end-pi;
+
+  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
+end-proc;
+
 dcl-proc nxLoanOpen export;
   dcl-pi *n;
     ctx     likeds(ctx_t);
@@ -232,6 +262,16 @@ dcl-proc nxLoanPayoff export;
 end-proc;
 
 dcl-proc nxFxDeal export;
+  dcl-pi *n;
+    ctx     likeds(ctx_t);
+    payload likeds(payload_t) const;
+    res     likeds(result_t);
+  end-pi;
+
+  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
+end-proc;
+
+dcl-proc nxFxRateSet export;
   dcl-pi *n;
     ctx     likeds(ctx_t);
     payload likeds(payload_t) const;
