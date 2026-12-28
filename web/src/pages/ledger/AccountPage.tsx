@@ -123,7 +123,7 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
         >
           {(book) => (
             <>
-              <Section title={t('movement')} note={from === to ? range.to : t('movement.note', range)}>
+              <Section title={t('movement')} note={<>{from === to ? range.to : t('movement.note', range)}{filters.branch && <><br />{name('branch', filters.branch)}</>}</>}>
                 <Position
                   currency={currency}
                   terms={

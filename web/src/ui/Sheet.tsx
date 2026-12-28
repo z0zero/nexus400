@@ -64,7 +64,7 @@ export function Section({ title, note, actions, flush, children }: SectionProps)
       <div className={styles.stub}>
         <h2 id={id}>{title}</h2>
         {note && <p className={styles.note}>{note}</p>}
-        {actions && <div className={styles.stubActions}>{actions}</div>}
+        {actions && <div className={styles.stubActions} data-print="hide">{actions}</div>}
       </div>
       <div className={cx(styles.body, flush && styles.flush)}>
         <InsideSection value>{children}</InsideSection>

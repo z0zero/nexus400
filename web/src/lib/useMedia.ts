@@ -12,8 +12,9 @@ export function useMedia(query: string): boolean {
   return useSyncExternalStore(subscribe, () => window.matchMedia?.(query).matches ?? false)
 }
 
-export const NARROW = '(max-width: 720px)'
+/** A sheet of paper is as narrow as a phone, but it is read like a desk: it keeps the tables. */
+export const NARROW = 'screen and (max-width: 720px)'
 export const DRAWER = '(max-width: 999px)'
 /** Wide enough for tables, too narrow for all their columns beside the menu and the section title. */
-export const COMPACT = '(min-width: 721px) and (max-width: 1199px)'
+export const COMPACT = 'screen and (min-width: 721px) and (max-width: 1199px), print'
 export const COMPARE = '(min-width: 1360px)'

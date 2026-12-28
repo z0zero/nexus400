@@ -138,7 +138,7 @@ export default function SnapshotPage() {
                     ) : (
                       <>
                         {kinds.length > 1 && kind && (
-                          <div className={styles.choice}>
+                          <div className={styles.choice} data-print="hide">
                             <Segments label={t('snapshots.batch')} options={kinds.map((one) => ({ value: one, label: t(`snapshots.kind.${one as Exclude<Kind, 'SOD'>}`) }))} value={kind} onChange={(next) => setFilters({ kind: next })} />
                           </div>
                         )}

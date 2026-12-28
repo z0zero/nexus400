@@ -49,7 +49,7 @@ export function ReportPage({ id, scope, busy, file, filters, children }: ReportP
   return (
     <Page title={t(id)} code={codeOf(id)} sub={scope} tools={file && <ExportActions name={file.name.filter(Boolean).join('-')} rows={file.rows} />}>
       <Sheet busy={busy}>
-        {filters && <div data-print="hide">{filters}</div>}
+        {filters}
         {children}
       </Sheet>
       <PrintOrigin />

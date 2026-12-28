@@ -11,13 +11,13 @@ export function FilterBar({ active, onClear, children }: { active: number; onCle
   const t = useT(common)
   const narrow = useMedia(NARROW)
   const bar = (
-    <div className={styles.bar} role="group" aria-label={t('filters')}>
+    <div className={styles.bar} role="group" aria-label={t('filters')} data-print="hide">
       {children}
       {active > 0 && <Button onClick={onClear}>{t('filters.clear')}</Button>}
     </div>
   )
   return narrow ? (
-    <details className={styles.details}>
+    <details className={styles.details} data-print="hide">
       <summary>{active > 0 ? `${t('filters')} (${active})` : t('filters')}</summary>
       {bar}
     </details>
