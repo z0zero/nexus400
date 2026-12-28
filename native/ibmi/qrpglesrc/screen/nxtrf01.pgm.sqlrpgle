@@ -37,6 +37,8 @@ dcl-ds answer likeds(answer_t);
 dcl-s rowNo zoned(4: 0);
 dcl-s screen varchar(7) inz('ENTRY');
 dcl-s requestKey varchar(64);
+// The last request ended without an answer and may have been posted.
+dcl-s outcomeUnknown ind;
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
@@ -85,7 +87,11 @@ dcl-proc enterTransfer;
       nxSay(PROGRAM: 'NXS0008');
     other;
       if checkEntry();
-        requestKey = nxNewRequestKey();
+        // With the key of the unanswered request, the same transfer returns the first result and a
+        // changed one is refused if the first was posted. A new key could post it twice.
+        if not outcomeUnknown;
+          requestKey = nxNewRequestKey();
+        endif;
         screen = 'CONFIRM';
       endif;
   endsl;
@@ -134,7 +140,7 @@ dcl-proc checkEntry;
     else;
       AMOUNTOUT = %dec(amountText: 14: 2);
       // The confirmation must not show a smaller amount than the one that is sent.
-      keys.amountError = (%dec(amountText: 20: 6) <> AMOUNTOUT);
+      keys.amountError = (%dec(amountText: 30: 14) <> AMOUNTOUT);
     endif;
   on-error *program;
     keys.amountError = *on;
@@ -216,10 +222,10 @@ dcl-proc postTransfer;
   endif;
   payload += '}';
   nxSendCommand(session: 'TRANSFER_INTERNAL': requestKey: payload: answer);
+  outcomeUnknown = (answer.status = '');
 
   select;
-    // The request may have been posted. Only the same key makes a second try safe.
-    when answer.status = '';
+    when outcomeUnknown;
       nxSay(PROGRAM: 'NXS0011');
       return;
     when answer.status = NX_POSTED and answer.replayed;

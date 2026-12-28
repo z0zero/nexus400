@@ -63,7 +63,7 @@ dcl-pr nxClearMessages;
 end-pr;
 
 dcl-pr nxInquiryProgram extpgm('NXINQ01');
-  search char(20) const options(*nopass);
+  initialSearch char(20) const options(*nopass);
 end-pr;
 
 dcl-pr nxTransferProgram extpgm('NXTRF01') end-pr;
