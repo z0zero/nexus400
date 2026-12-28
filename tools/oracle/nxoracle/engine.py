@@ -11,6 +11,7 @@ from .money import D, MAX_AMOUNT, PLAIN_DECIMAL, ZERO
 from .operations import OPERATIONS
 
 REQUEST_KEY = re.compile(r"[A-Za-z0-9._:-]{8,64}")
+LENGTH_LIMITS = {"text": 140, "ref": 64}
 STAFF_CHANNELS, SERVICE_CHANNELS = ("TELLER", "5250"), ("WEB", "MOBILE", "ATM", "RAIL")
 
 
@@ -23,6 +24,7 @@ class Oracle:
         bank, user = self.bank, self.bank.users.get(actor)
         command = Record(operation=operation, user=user, channel=channel, key=key, payload=payload, origin=None,
                          maker=actor, checker=None)
+        command.payload = payload = without_blanks(payload)
         spent = operation
         try:
             permission = bank.operations[operation]["permission"]
@@ -105,9 +107,17 @@ def split_fields(text):
     return re.findall(r"[^,()]+(?:\([^)]*\))?", text)
 
 
+def without_blanks(value):
+    """Blank text and null count as missing, before the shape check and the fingerprint."""
+    if isinstance(value, dict):
+        return {k: without_blanks(v) for k, v in value.items() if v is not None and not (isinstance(v, str) and not v.strip())}
+    return [without_blanks(v) for v in value] if isinstance(value, list) else value
+
+
 def check_shape(spec, payload):
     """Required fields, types, enumerations and dates first, then every amount."""
     amounts = []
+    require(set(payload) <= set(spec), "VALIDATION_FAILED")
     for name, kind in spec.items():
         value, optional, kind = payload.get(name), kind.endswith("?"), kind.rstrip("?")
         if value is None:
@@ -115,7 +125,7 @@ def check_shape(spec, payload):
         else:
             check_value(name, kind, value, amounts)
     for name, value in amounts:
-        require(PLAIN_DECIMAL.fullmatch(value), "AMOUNT_INVALID")
+        require(isinstance(value, str) and PLAIN_DECIMAL.fullmatch(value), "AMOUNT_INVALID")
         require(D(value) <= MAX_AMOUNT and (D(value) > 0 or name == "countedAmount"), "AMOUNT_INVALID")
     if "kind" in spec:
         fault = payload.get("failAtStep")
@@ -127,17 +137,17 @@ def check_value(name, kind, value, amounts):
         require(isinstance(value, list) and value, "VALIDATION_FAILED")
         fields = dict(field.split(":", 1) for field in split_fields(kind[5:-1]))
         for entry in value:
-            require(isinstance(entry, dict), "VALIDATION_FAILED")
+            require(isinstance(entry, dict) and set(entry) <= set(fields), "VALIDATION_FAILED")
             for field, field_kind in fields.items():
                 require(entry.get(field) is not None, "VALIDATION_FAILED")
                 check_value(field, field_kind, entry[field], amounts)
     elif kind == "int":
         require(type(value) is int, "VALIDATION_FAILED")
+    elif kind == "money":
+        amounts.append((name, value))
     else:
-        require(isinstance(value, str) and value.strip(), "VALIDATION_FAILED")
-        if kind == "money":
-            amounts.append((name, value))
-        elif kind == "date":
+        require(isinstance(value, str) and len(value) <= LENGTH_LIMITS.get(kind, 64), "VALIDATION_FAILED")
+        if kind == "date":
             try:
                 date.fromisoformat(value)
             except ValueError:
@@ -149,7 +159,7 @@ def check_value(name, kind, value, amounts):
 def fingerprint(command, spec):
     def canonical(name, value):
         if isinstance(value, dict):
-            return {k: canonical(k, v) for k, v in value.items() if v is not None}
+            return {k: canonical(k, v) for k, v in value.items()}
         if isinstance(value, list):
             return [canonical(name, v) for v in value]
         is_money = spec.get(name) == "money" or name == "amount"

@@ -202,7 +202,9 @@ def account_close(bank, command):
         any(h.account == account.no and h.status == "ACTIVE" for h in bank.holds.values())
         or any(t.linked == account.no and t.status == "ACTIVE" for t in bank.deposits.values())
         or any(n.settlement == account.no and n.status == "ACTIVE" for n in bank.loans.values())
-        or account.no in bank.virtual_accounts.values())
+        or account.no in bank.virtual_accounts.values()
+        or any(o.status in ("SENT", "IN_DOUBT") and account.no in {e.account for e in bank.by_reference[o.reference].lines}
+               for o in bank.orders.values()))
     require(not obligations, "BALANCE_NOT_ZERO")
     gross = account.posted
     tax = bank.interest_tax(gross, account.currency, account.ledger)
@@ -369,9 +371,8 @@ def reversal(bank, command):
     for entry in lines:
         if entry.account:
             debits[entry.account] = debits.get(entry.account, ZERO) + (entry.amount if entry.side == "D" else -entry.amount)
+    require(all(bank.accounts[number].status != "CLOSED" for number in debits), "ACCOUNT_CLOSED")
     to_debit = [(bank.accounts[number], amount) for number, amount in sorted(debits.items()) if amount > 0]
-    for account, _ in to_debit:
-        require(account.status != "CLOSED", "ACCOUNT_CLOSED")
     for account, amount in to_debit:
         check_funds(bank, account, amount)
     cash_amount = next((e.amount for e in lines if e.gl == "1020"), ZERO)
@@ -481,7 +482,10 @@ def settle_order(bank, command, order, outcome):
 def order_resolve(bank, command):
     order = bank.orders.get(command.payload["orderId"])
     require(order, "ORDER_NOT_FOUND")
-    require(order.status == "IN_DOUBT", "ORDER_NOT_IN_DOUBT")
+    require(order.status in ("SENT", "IN_DOUBT"), "ORDER_NOT_IN_DOUBT")
+    if command.payload["outcome"] == "REJECTED":
+        lines = bank.by_reference[order.reference].lines
+        require(all(bank.accounts[e.account].status != "CLOSED" for e in lines if e.account), "ACCOUNT_CLOSED")
 
     def apply():
         reference = settle_order(bank, command, order, command.payload["outcome"])
@@ -773,7 +777,7 @@ def parameter_update(bank, command):
     require(key in bank.parameters, "VALIDATION_FAILED")
     require(PLAIN_DECIMAL.fullmatch(value), "VALIDATION_FAILED")
     number, kind = D(value), bank.parameter_types[key]
-    valid = {"RATE": number <= 100 and number == round(number, 6), "INTEGER": number == int(number) and "." not in value,
+    valid = {"RATE": number <= 100 and len(value.partition(".")[2]) <= 6, "INTEGER": "." not in value and len(value) <= 9,
              "MONEY_IDR": number == to_posting(number)}
     require(valid[kind], "VALIDATION_FAILED")
 
