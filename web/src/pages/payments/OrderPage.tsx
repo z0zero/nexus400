@@ -1,0 +1,245 @@
+import type { PageProps } from '@/app/area'
+import { approverRolesOf, railOf } from '@/data/catalog'
+import type { JournalDetail } from '@/data/contract'
+import { useRead } from '@/data/query'
+import { useSession } from '@/data/session'
+import { useLanguage, useT } from '@/i18n/core'
+import { common } from '@/i18n/common.id'
+import { payments as words } from '@/i18n/payments.id'
+import { posting } from '@/i18n/posting.id'
+import { usePageMessage, usePrimaryAction, type Message } from '@/lib/dock'
+import { formatDate, formatTime } from '@/lib/format'
+import { add, formatMoneyWithSymbol, isZero, type Decimal } from '@/lib/money'
+import { navigate } from '@/lib/router'
+import { JournalEntries } from '@/pages/journal/lines'
+import { AccountName } from '@/ui/AccountName'
+import { Button } from '@/ui/Button'
+import { Entries } from '@/ui/Entries'
+import { Facts } from '@/ui/Facts'
+import { Identifier } from '@/ui/Identifier'
+import { problemsOf } from '@/ui/posting/checks'
+import { useEntries } from '@/ui/posting/useEntries'
+import { useRoleList, usePolicy } from '@/ui/posting/usePolicy'
+import { useWork } from '@/ui/posting/useWork'
+import { PolicyNote, WorkPage } from '@/ui/posting/WorkPage'
+import { ProvenanceTag } from '@/ui/ProvenanceTag'
+import { Page, Section, Sheet } from '@/ui/Sheet'
+import { EmptyState, Ready } from '@/ui/States'
+import { StatusWord } from '@/ui/StatusWord'
+import { Timeline, type TimelineEvent } from '@/ui/Timeline'
+import { useAccount } from '@/ui/useAccountOptions'
+import { Choice } from './Choice'
+import { EMPTY_OUTCOME, orderDesk } from './desks'
+import { SomeoneElse, usePerson, WaitingRequests } from './people'
+import { returnedLines, settlementLines } from './postings'
+import { isUnresolved, type PaymentOrder } from './rules'
+import { useOrder } from './useListed'
+import styles from './Payments.module.css'
+
+const CODE = 'NXPAY08'
+const rp = (amount: Decimal) => formatMoneyWithSymbol(amount, 'IDR')
+const TONE = { SETTLED: 'ok', REJECTED: 'fail', SENT: 'wait', IN_DOUBT: 'unknown' } as const
+
+/** Where the money is now, in one line. */
+function useOrderMessage({ status, amount, fee }: PaymentOrder): Message {
+  const t = useT(words)
+  return { text: t(`order.message.${status}`, { amount: rp(amount), total: rp(add(amount, fee)) }), tone: TONE[status] }
+}
+
+function useCourse(order: PaymentOrder, settlement: JournalDetail | undefined): readonly TimelineEvent[] {
+  const t = useT(words)
+  const person = usePerson()
+  const { status, rail, reference, settlementReference, createdAt, resolvedAt, maker } = order
+  const railName = railOf(rail)?.name ?? rail
+  const sent: TimelineEvent = {
+    id: 'sent',
+    time: formatTime(createdAt),
+    title: t('course.sent', { rail: railName }),
+    detail: (
+      <>
+        {person(maker)}, <Identifier value={reference} to={`/journal/${reference}`} />
+      </>
+    ),
+    mark: 'done',
+  }
+  if (status === 'SENT' || status === 'IN_DOUBT') return [sent, { id: 'open', time: t('course.now'), title: t(`course.${status}`), detail: t('course.open') }]
+  // People resolved it when the settling journal carries a checker of its own. Otherwise the adapter answered.
+  const byPeople = settlement !== undefined && settlement.maker !== maker
+  return [
+    sent,
+    {
+      id: 'answer',
+      time: resolvedAt ? formatTime(resolvedAt) : '',
+      title: t(byPeople ? `course.resolved.${status}` : `course.${status}`),
+      detail: (
+        <>
+          {byPeople && `${t('course.people', { maker: person(settlement.maker), checker: person(settlement.checker) })}, `}
+          {settlementReference && <Identifier value={settlementReference} to={`/journal/${settlementReference}`} />}
+        </>
+      ),
+      mark: status === 'SETTLED' ? 'done' : 'undone',
+    },
+  ]
+}
+
+function OrderSheet({ order, children }: { order: PaymentOrder; children?: React.ReactNode }) {
+  const t = useT(words)
+  const p = useT(posting)
+  const language = useLanguage()
+  const person = usePerson()
+  const { mode } = useSession()
+  const outgoing = useRead('journals/{reference}', { reference: order.reference }).data
+  const settlement = useRead('journals/{reference}', { reference: order.settlementReference ?? '' }, { when: order.settlementReference !== null }).data
+  const course = useCourse(order, settlement)
+  return (
+    <Sheet>
+      <Section title={t('order')} note={<StatusWord code={order.status} />} actions={<ProvenanceTag mode={mode ?? 'PENDING'} />}>
+        <p className={styles.orderId} data-order-status={order.status}>
+          {order.orderId}
+        </p>
+        <p className={styles.meaning}>{t(`order.meaning.${order.status}`, { amount: rp(order.amount), fee: rp(order.fee), total: rp(add(order.amount, order.fee)) })}</p>
+      </Section>
+      <Section title={t('order.details')}>
+        <Facts
+          layout="pairs"
+          items={[
+            { label: p('from'), value: <><AccountName accountNo={order.fromAccountNo} fallback="" /> <Identifier value={order.fromAccountNo} /></> },
+            { label: t('receiver'), value: <>{order.beneficiaryName}, {order.toBank} <span className="mono">{order.toAccountNo}</span></> },
+            { label: t('rail'), value: railOf(order.rail)?.name ?? order.rail },
+            { label: p('amount'), value: <strong>{rp(order.amount)}</strong> },
+            { label: p('fee'), value: isZero(order.fee) ? p('fee.none') : rp(order.fee) },
+            { label: t('total'), value: rp(add(order.amount, order.fee)) },
+            { label: p('receipt.businessDate'), value: formatDate(order.businessDate, language) },
+            { label: t('order.maker'), value: person(order.maker) },
+          ]}
+        />
+      </Section>
+      <Section title={t('course')}>
+        <Timeline label={t('course')} events={course} />
+      </Section>
+      {outgoing && (
+        <Section title={t('entries.sent')} note={<Identifier value={outgoing.reference} to={`/journal/${outgoing.reference}`} />} flush>
+          <JournalEntries title={t('entries.sent')} lines={outgoing.lines} />
+        </Section>
+      )}
+      {settlement && (
+        <Section title={t(order.status === 'REJECTED' ? 'entries.returned' : 'entries.settled')} note={<Identifier value={settlement.reference} to={`/journal/${settlement.reference}`} />} flush>
+          <JournalEntries title={t(order.status === 'REJECTED' ? 'entries.returned' : 'entries.settled')} lines={settlement.lines} />
+        </Section>
+      )}
+      {children}
+    </Sheet>
+  )
+}
+
+/** Without the right to resolve: the order as it stands, and who can act on it. */
+function ShowOrder({ order }: { order: PaymentOrder }) {
+  const t = useT(words)
+  const word = useT(common)
+  const list = useRoleList()
+  const { user, can } = useSession()
+  usePageMessage(useOrderMessage(order))
+  usePrimaryAction(can('payment:post') ? { label: t('EXTERNAL_TRANSFER.again'), run: () => navigate('/payments/transfer') } : undefined)
+  const own = order.maker === user?.userId
+  return (
+    <Page title={t('order.title', { id: order.orderId })} code={CODE} sub={t('order.sub')} tools={<Button onClick={() => window.print()}>{word('print')}</Button>}>
+      <WaitingRequests operation="ORDER_RESOLVE" field="orderId" value={order.orderId} />
+      <OrderSheet order={order}>
+        {isUnresolved(order) && (
+          <Section title={t('resolve')} note={t('resolve.note')}>
+            <SomeoneElse reason={t(own && can('payment:resolve') ? 'resolve.own' : 'resolve.others', { roles: list(approverRolesOf('ORDER_RESOLVE')) })} permission="payment:resolve" except={order.maker} />
+          </Section>
+        )}
+      </OrderSheet>
+    </Page>
+  )
+}
+
+/** Back office enters what it learned from the rail operator. A second person approves before anything is posted. */
+function ResolveOrder({ order }: { order: PaymentOrder }) {
+  const t = useT(words)
+  const p = useT(posting)
+  const toEntries = useEntries()
+  const { user } = useSession()
+  const { data: from } = useAccount(order.fromAccountNo)
+  const work = useWork({
+    desk: orderDesk(`${user?.userId}.${order.orderId}`),
+    empty: EMPTY_OUTCOME,
+    operation: 'ORDER_RESOLVE',
+    payload: ({ outcome }) => ({ orderId: order.orderId, outcome: outcome || 'SETTLED' }),
+    check: async ({ outcome }) => problemsOf([['outcome', outcome ? undefined : words.ref('error.outcome')]]),
+    onPosted: () => navigate('/payments/orders'), // the policy always asks for approval, so this is only a safeguard
+  })
+  const { outcome } = work.draft
+  const policy = usePolicy('ORDER_RESOLVE', undefined)
+  const { amount, fee, rail } = order
+  const lines = outcome === 'SETTLED' ? toEntries(settlementLines(rail, amount)) : outcome === 'REJECTED' && from ? toEntries(returnedLines(from, amount, fee)) : []
+  const entries = <Entries title={p('entries')} currency="IDR" lines={lines} waiting={t('resolve.waiting')} />
+  const FORM = 'order-resolve'
+  return (
+    <WorkPage
+      id={FORM}
+      work={work}
+      title={t('order.title', { id: order.orderId })}
+      code={CODE}
+      sub={t('resolve.sub')}
+      back="/payments/orders"
+      resting={{ text: t('resolve.message'), tone: 'unknown' }}
+      reviewLabel={t('resolve.review')}
+      before={<WaitingRequests operation="ORDER_RESOLVE" field="orderId" value={order.orderId} />}
+      review={{
+        title: t('resolve.review.title'),
+        post: p('submit'),
+        policy,
+        facts: [
+          { label: t('order'), value: order.orderId },
+          { label: t('receiver'), value: `${order.beneficiaryName}, ${order.toBank} ${order.toAccountNo}` },
+          { label: p('amount'), value: <strong>{rp(amount)}</strong> },
+          { label: t('resolve.outcome'), value: outcome && <StatusWord code={outcome} /> },
+        ],
+        children: entries,
+      }}
+      aside={
+        <>
+          {entries}
+          <PolicyNote policy={policy} />
+        </>
+      }
+      after={
+        <div className={styles.below}>
+          <OrderSheet order={order} />
+        </div>
+      }
+    >
+      <Choice
+        id={`${FORM}-outcome`}
+        title={t('resolve.question', { rail: railOf(rail)?.name ?? rail })}
+        value={outcome}
+        readOnly={work.readOnly}
+        error={work.errorOf('outcome')}
+        onChange={(next) => work.change({ outcome: next })}
+        options={[
+          { value: 'SETTLED', label: t('resolve.SETTLED'), text: t('resolve.SETTLED.text', { amount: rp(amount) }) },
+          { value: 'REJECTED', label: t('resolve.REJECTED'), text: t('resolve.REJECTED.text', { total: rp(add(amount, fee)) }) },
+        ]}
+      />
+    </WorkPage>
+  )
+}
+
+export default function OrderPage({ params }: PageProps) {
+  const id = params.orderId ?? ''
+  const t = useT(words)
+  const { user, can } = useSession()
+  const { query, order } = useOrder(id)
+  if (order) return isUnresolved(order) && can('payment:resolve') && order.maker !== user?.userId ? <ResolveOrder order={order} /> : <ShowOrder order={order} />
+  return (
+    <Page title={t('order.title', { id })} code={CODE}>
+      <Sheet>
+        <Ready query={query} permission="journal:read">
+          {() => <EmptyState title={t('order.missing', { id })}>{t('order.missingBody')}</EmptyState>}
+        </Ready>
+      </Sheet>
+    </Page>
+  )
+}
