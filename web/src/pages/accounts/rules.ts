@@ -41,7 +41,7 @@ export interface IdleCount {
   since: string
   inactiveAfter: number
   dormantAfter: number
-  /** Business dates whose end of day sets the status, if no customer transaction comes first. */
+  /** Business dates whose end of day sets the status, if no customer transaction comes first. For a status that is set already: the day after the limit. */
   inactiveOn: string
   dormantOn: string
 }
@@ -53,10 +53,12 @@ export function idleCount(account: Pick<Account, 'productCode' | 'lastCustomerTx
   const product = productOf(account.productCode)
   if (!product || account.status === 'CLOSED') return undefined
   const since = account.lastCustomerTxnOn ?? account.openedOn
-  // A limit that has passed without its change is met at the next end of day, which is today's.
   const changesOn = (after: number, changed: boolean) => {
-    const reached = firstBusinessDay(addDays(since, after))
-    return !changed && reached < businessDate ? businessDate : reached
+    const over = addDays(since, after)
+    if (changed) return over
+    // A limit that has passed without its change is met at the next end of day, which is today's.
+    const reached = firstBusinessDay(over)
+    return reached < businessDate ? businessDate : reached
   }
   return {
     day: daysBetween(since, businessDate) + 1,

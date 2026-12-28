@@ -7,6 +7,7 @@ import { useT, useText } from '@/i18n/core'
 import { posting } from '@/i18n/posting.id'
 import { digitsOnly, formatAccountNo } from '@/lib/format'
 import { isZero } from '@/lib/money'
+import { href } from '@/lib/router'
 import { AccountCombobox, AccountEcho } from '@/ui/AccountCombobox'
 import { FieldRow } from '@/ui/Field'
 import { Position } from '@/ui/Position'
@@ -14,9 +15,9 @@ import { CommandDialog } from '@/ui/posting/CommandDialog'
 import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import { ReasonField, useReason } from '@/ui/posting/ReasonField'
 import { LoadingState } from '@/ui/States'
-import { StatusWord } from '@/ui/StatusWord'
 import { useAccount } from '@/ui/useAccountOptions'
 import { useObligations } from './obligations'
+import { AlreadyAsked } from './OpenRequests'
 import { closingLines, closingOf, payoutProblem } from './rules'
 import styles from './Accounts.module.css'
 
@@ -31,7 +32,7 @@ export function CloseDialog({ account, onClose }: { account: AccountDetail; onCl
   const intent = useIntent()
   const reason = useReason(REASON)
   const tax = useTaxRule()
-  const open = useObligations(account.accountNo)
+  const open = useObligations(account)
   const [payoutNo, setPayoutNo] = useState('')
   const [problem, setProblem] = useState<string>()
   const { data: payout } = useAccount(payoutNo)
@@ -43,12 +44,12 @@ export function CloseDialog({ account, onClose }: { account: AccountDetail; onCl
     )
   }
   const obstacles = [
-    ...(account.restriction === 'DEBIT' || account.restriction === 'ALL' ? [t('close.first.restriction')] : []),
-    ...open.holds.filter(({ status }) => status === 'ACTIVE').map(({ holdId }) => t('close.first.hold', { hold: holdId })),
-    ...open.deposits.filter(({ status }) => status === 'ACTIVE').map(({ accountNo }) => t('close.first.deposit', { number: formatAccountNo(accountNo) })),
-    ...open.loans.filter(({ status }) => status === 'ACTIVE').map(({ accountNo }) => t('close.first.loan', { number: formatAccountNo(accountNo) })),
-    ...open.virtualAccounts.filter(({ status }) => status === 'ACTIVE').map(({ vaNo }) => t('close.first.va', { number: vaNo })),
-    ...open.orders.map(({ orderId }) => t('close.first.order', { order: orderId })),
+    ...(account.restriction === 'DEBIT' || account.restriction === 'ALL' ? [{ text: t('close.first.restriction') }] : []),
+    ...open.holds.filter(({ status }) => status === 'ACTIVE').map(({ holdId }) => ({ text: t('close.first.hold', { hold: holdId }) })),
+    ...open.deposits.filter(({ status }) => status === 'ACTIVE').map(({ accountNo }) => ({ text: t('close.first.deposit', { number: formatAccountNo(accountNo) }), to: `/deposits/${accountNo}` })),
+    ...open.loans.filter(({ status }) => status === 'ACTIVE').map(({ accountNo }) => ({ text: t('close.first.loan', { number: formatAccountNo(accountNo) }), to: `/loans/${accountNo}` })),
+    ...open.virtualAccounts.filter(({ status }) => status === 'ACTIVE').map(({ vaNo }) => ({ text: t('close.first.va', { number: vaNo }) })),
+    ...open.orders.map(({ orderId }) => ({ text: t('close.first.order', { order: orderId }), to: `/payments/orders/${orderId}` })),
   ]
   const closing = closingOf(account, tax)
   const paysOut = !isZero(closing.payout)
@@ -67,16 +68,15 @@ export function CloseDialog({ account, onClose }: { account: AccountDetail; onCl
           <>
             <p>{t('close.first')}</p>
             <ul className={styles.obstacles}>
-              {obstacles.map((obstacle) => (
-                <li key={obstacle}>
-                  <StatusWord code="REJECTED" word={obstacle} />
-                </li>
+              {obstacles.map(({ text: what, to }: { text: string; to?: string }) => (
+                <li key={what}>{to ? <a href={href(to)}>{what}</a> : what}</li>
               ))}
             </ul>
           </>
         ) : (
           <>
-            <p>{t('close.body')}</p>
+            <p>{t(paysOut ? 'close.body' : 'close.bodyEmpty')}</p>
+            <AlreadyAsked operation="ACCOUNT_CLOSE" number={account.accountNo} />
             {!open.seesLoans && <p>{t('close.loansHidden')}</p>}
             {!open.complete && <p>{t('close.incomplete')}</p>}
           </>
