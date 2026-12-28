@@ -242,6 +242,7 @@ export const payments = dictionary(en, {
   'line.nobody': 'Rekening tidak ditemukan',
   'line.noAccount': 'Nomor rekening belum ada.',
   'line.format': 'Pisahkan rekening dan jumlah dengan titik koma, tab atau koma.',
+  'line.columns': 'Isi hanya rekening, nama, dan jumlah, dengan jumlah di akhir. Pisahkan dengan titik koma.',
   'line.noAmount': 'Jumlah belum ada.',
   'line.unknown': 'Tidak ada rekening tabungan atau giro dengan nomor ini.',
   'line.otherName': 'Di daftar tertulis {name}, jadi pastikan orangnya benar.',

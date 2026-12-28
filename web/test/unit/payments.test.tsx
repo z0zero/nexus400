@@ -246,6 +246,12 @@ describe('payroll lines', () => {
     expect(line!.problem!.en).toBe('Put a semicolon, a tab or a comma between account and amount.')
   })
 
+  it.each([`${DINA},1.250.000,50`, `${DINA},Dina Laras,1250000,50`, `${DINA};1250000;Dina Laras`, `${DINA},Dina Laras,1,250,000`])('never takes a part of the amount for the amount: %s', (text) => {
+    const [line] = checkLines(parsePayroll(text), TIRTA, () => ({ data: undefined, failure: undefined, fetching: false }))
+    expect(line!.problem!.en).toBe('Use only account, name and amount, with the amount last. Separate them with a semicolon.')
+    expect(line!.amount).toBeUndefined()
+  })
+
   it('charges 1.000 for each line', () => expect([payrollFee(0), payrollFee(3), payrollFee(500)]).toEqual(['0.00', '3000.00', '500000.00']))
 })
 
@@ -434,6 +440,21 @@ describe('pages', () => {
     await user.click(await screen.findByRole('button', { name: 'Check status' }))
     expect(await screen.findByText('No posting found for this request yet. Retry with the same key.')).toBeInTheDocument()
     expect(screen.queryByText('No reply. The request may have posted.')).toBeNull()
+  })
+
+  it('asks nobody for a second resolution while one waits', async () => {
+    const client = createSimClient()
+    actAs(client, 'TELLER01')
+    const { result } = await compare(client, 'EXTERNAL_TRANSFER', draftOf({ ...abroad, to: '1234567888' }))
+    const orderId = result.result!.orderId!
+    actAs(client, 'BACKOFC01')
+    const { container, unmount } = openApp(`/payments/orders/${orderId}`, client)
+    await waitFor(() => expect(container.querySelector('#order-resolve-outcome')).toBeInTheDocument())
+    unmount()
+    await must(client, 'ORDER_RESOLVE', { orderId, outcome: 'SETTLED' })
+    openApp(`/payments/orders/${orderId}`, client)
+    expect(await screen.findByRole('group', { name: 'A resolution already waits for approval' })).toHaveTextContent('Requested by Fajar Nugroho.')
+    expect(screen.queryByRole('radio')).toBeNull()
   })
 
   it('shows the maker of an order in doubt who else resolves it', async () => {

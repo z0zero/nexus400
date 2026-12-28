@@ -239,6 +239,7 @@ export default {
   'line.nobody': 'No account found',
   'line.noAccount': 'The account number is missing.',
   'line.format': 'Put a semicolon, a tab or a comma between account and amount.',
+  'line.columns': 'Use only account, name and amount, with the amount last. Separate them with a semicolon.',
   'line.noAmount': 'The amount is missing.',
   'line.unknown': 'No savings or giro account has this number.',
   'line.otherName': 'Listed as {name}, so check the person.',
