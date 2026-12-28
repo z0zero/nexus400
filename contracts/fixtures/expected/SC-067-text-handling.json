@@ -7,6 +7,7 @@
   {"id": "other-inner-space", "status": "REJECTED", "error": "IDEMPOTENCY_KEY_REUSED", "replayed": false, "journal": null},
   {"id": "tab-inside", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "delete-character", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
+  {"id": "c1-control", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "line-feed-in-number", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "padded-amount", "status": "REJECTED", "error": "AMOUNT_INVALID", "replayed": false, "journal": null},
   {"id": "whitespace-only-account", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
