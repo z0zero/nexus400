@@ -17,6 +17,8 @@ dcl-c MAX_BLANK_VALUE 1000;
 dcl-c MAX_WHOLE     12;
 dcl-c MAX_CENTS     '99';
 dcl-c ALL_NINES     '999999999999';
+dcl-c MAX_RATE_WHOLE    9;
+dcl-c MAX_RATE_DECIMALS 6;
 
 // Raw text of one JSON value. 140 characters written as surrogate escapes need 1682 bytes.
 dcl-s raw_t varchar(2000) ccsid(*utf8) template;
@@ -497,7 +499,7 @@ dcl-proc takeAmount;
 
   if isString(raw) and isPrintable(text: MAX_TEXT);
     sent = text;
-    if parseAmount(sent: spec.zero: amount: decimals);
+    if nxReadAmount(sent: spec.zero: amount: decimals);
       return plainAmount(sent);
     endif;
   endif;
@@ -509,9 +511,7 @@ dcl-proc takeAmount;
   return '';
 end-proc;
 
-// Accepts digits with an optional fraction, up to 999999999999.99. decimals counts the digits of
-// the fraction without trailing zeros, because 10.005 is a scale error and 10.500 is not.
-dcl-proc parseAmount;
+dcl-proc nxReadAmount export;
   dcl-pi *n ind;
     text        varchar(560) const;
     zeroAllowed ind const;
@@ -519,10 +519,54 @@ dcl-proc parseAmount;
     decimals    int(10);
   end-pi;
 
-  dcl-s point int(10);
   dcl-s whole varchar(560);
   dcl-s fraction varchar(560);
 
+  if not splitDecimal(text: whole: fraction);
+    return *off;
+  endif;
+  fraction = %trimr(fraction: '0');
+  if %len(whole) > MAX_WHOLE or (whole = ALL_NINES and fraction > MAX_CENTS);
+    return *off;
+  endif;
+  if whole = '' and fraction = '' and not zeroAllowed;
+    return *off;
+  endif;
+  decimals = %len(fraction);
+  amount = %dec('0' + whole + '.' + %subst(fraction + '00': 1: 2): 19: 2);
+  return *on;
+end-proc;
+
+dcl-proc nxReadRate export;
+  dcl-pi *n ind;
+    text varchar(560) const;
+    rate like(fxRate_t);
+  end-pi;
+
+  dcl-s whole varchar(560);
+  dcl-s fraction varchar(560);
+
+  if not splitDecimal(text: whole: fraction)
+     or %len(whole) > MAX_RATE_WHOLE or %len(fraction) > MAX_RATE_DECIMALS;
+    return *off;
+  endif;
+  rate = %dec('0' + whole + '.' + fraction + '0': 15: 6);
+  return *on;
+end-proc;
+
+// *off when text is not digits with an optional fraction. whole loses its leading zeros, fraction
+// stays as written.
+dcl-proc splitDecimal;
+  dcl-pi *n ind;
+    text     varchar(560) const;
+    whole    varchar(560);
+    fraction varchar(560);
+  end-pi;
+
+  dcl-s point int(10);
+
+  whole = '';
+  fraction = '';
   if text = '' or %check(DIGITS + '.': text) > 0;
     return *off;
   endif;
@@ -538,17 +582,7 @@ dcl-proc parseAmount;
       return *off;
     endif;
   endif;
-
   whole = %triml(whole: '0');
-  fraction = %trimr(fraction: '0');
-  if %len(whole) > MAX_WHOLE or (whole = ALL_NINES and fraction > MAX_CENTS);
-    return *off;
-  endif;
-  if whole = '' and fraction = '' and not zeroAllowed;
-    return *off;
-  endif;
-  decimals = %len(fraction);
-  amount = %dec('0' + whole + '.' + %subst(fraction + '00': 1: 2): 19: 2);
   return *on;
 end-proc;
 

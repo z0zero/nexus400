@@ -49,6 +49,8 @@ dow not done;
       nxTransferProgram();
     when %trim(OPTION) = '2';
       nxInquiryProgram();
+    when %trim(OPTION) = '3';
+      nxApprovalProgram();
     when %trim(OPTION) = '4';
       nxOrderProgram();
     when OPTION <> '';

@@ -68,4 +68,6 @@ end-pr;
 
 dcl-pr nxTransferProgram extpgm('NXTRF01') end-pr;
 
+dcl-pr nxApprovalProgram extpgm('NXAPR01') end-pr;
+
 dcl-pr nxOrderProgram extpgm('NXORD01') end-pr;

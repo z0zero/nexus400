@@ -25,7 +25,7 @@ end-pr;
 
 dcl-proc nxPostingScale export;
   dcl-pi *n int(10);
-    currency char(3) const;
+    currency varchar(64) const;
   end-pi;
 
   select;
