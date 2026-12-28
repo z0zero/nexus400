@@ -6291,12 +6291,15 @@ components:
             - type: "null"
         depositsByCurrency:
           type: array
-          description: Ledger balances of savings, giro and term deposit accounts
+          description: Savings, giro and term deposit accounts for the current business date. opening + creditTotal - debitTotal = ledgerBalance
           items:
             type: object
             required:
               - currency
               - accountCount
+              - opening
+              - creditTotal
+              - debitTotal
               - ledgerBalance
             properties:
               currency:
@@ -6304,6 +6307,12 @@ components:
               accountCount:
                 type: integer
                 minimum: 0
+              opening:
+                $ref: "#/components/schemas/Money"
+              creditTotal:
+                $ref: "#/components/schemas/Money"
+              debitTotal:
+                $ref: "#/components/schemas/Money"
               ledgerBalance:
                 $ref: "#/components/schemas/Money"
         loansOutstandingIdr:
@@ -9858,14 +9867,12 @@ components:
             - string
             - "null"
           description: Synthetic e-mail address
-          pattern: \S
           maxLength: 140
         phone:
           type:
             - string
             - "null"
           description: Synthetic phone number
-          pattern: \S
           maxLength: 140
     CifUpdateRequest:
       description: Payload of CIF_UPDATE
@@ -9884,7 +9891,6 @@ components:
             - string
             - "null"
           description: Customer name
-          pattern: \S
           maxLength: 140
         riskRating:
           type:
@@ -9901,14 +9907,12 @@ components:
             - string
             - "null"
           description: Synthetic e-mail address
-          pattern: \S
           maxLength: 140
         phone:
           type:
             - string
             - "null"
           description: Synthetic phone number
-          pattern: \S
           maxLength: 140
     AccountOpenRequest:
       description: Payload of ACCOUNT_OPEN
@@ -10003,7 +10007,6 @@ components:
             - string
             - "null"
           description: Account that receives the remaining balance. Required when a balance or interest remains.
-          pattern: \S
           maxLength: 64
         reason:
           type: string
@@ -10085,7 +10088,6 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          pattern: \S
           maxLength: 140
     CashWithdrawalRequest:
       description: Payload of CASH_WITHDRAWAL
@@ -10108,7 +10110,6 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          pattern: \S
           maxLength: 140
     AtmWithdrawalRequest:
       description: Payload of ATM_WITHDRAWAL
@@ -10159,7 +10160,6 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          pattern: \S
           maxLength: 140
     ReversalRequest:
       description: Payload of REVERSAL
@@ -10411,7 +10411,6 @@ components:
             - string
             - "null"
           description: Account to credit. Required for `CREDIT_ACCOUNT`.
-          pattern: \S
           maxLength: 64
     TdOpenRequest:
       description: Payload of TD_OPEN

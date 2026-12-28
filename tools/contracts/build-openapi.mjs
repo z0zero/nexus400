@@ -84,8 +84,8 @@ class Commands {
       sample = this.lineSamples(operation, items.sample);
     } else {
       const scalars = {
-        ref: () => ({ type: "string", description, pattern: "\\S", maxLength: MAX_LENGTH.ref }),
-        text: () => ({ type: "string", description, pattern: "\\S", maxLength: MAX_LENGTH.text }),
+        ref: () => ({ type: "string", description, ...(!type.optional && { pattern: "\\S" }), maxLength: MAX_LENGTH.ref }),
+        text: () => ({ type: "string", description, ...(!type.optional && { pattern: "\\S" }), maxLength: MAX_LENGTH.text }),
         int: () => ({ type: "integer", format: "int32", description }),
         date: () => ({ type: "string", format: "date", description }),
         enum: () => ({ type: "string", description, enum: type.argument.split(",") }),

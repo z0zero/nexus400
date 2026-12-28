@@ -3,7 +3,8 @@ from .batch import STEPS
 from .money import catalog
 
 REASONS = {
-    "CUSTOMER_INACTIVE": "No operation deactivates a customer file and the core seed holds only active customers.",
+    "UNAUTHENTICATED": "Raised before a command exists. Covered by API security tests.",
+    "NOT_FOUND": "Raised by queries only. Covered by API query tests.",
     "CONCURRENCY_EXHAUSTED": "Needs repeated database conflicts. Covered by engine concurrency tests, not by a sequential oracle.",
     "NATIVE_UNAVAILABLE": "Transport state of the native mode. Covered by adapter tests.",
     "NATIVE_OPERATION_UNSUPPORTED": "Transport state of the native mode. Covered by adapter tests.",

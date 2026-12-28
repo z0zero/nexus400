@@ -34,15 +34,16 @@
   "SC-031": "Pending approvals across the end of day",
   "SC-032": "Close accounts with accrued interest and obligations",
   "SC-033": "FX rate usable for three days and then stale",
-  "SC-034": "Many instalments due, partial collection and full repayment"
+  "SC-034": "Many instalments due, partial collection and full repayment",
+  "SC-035": "Field rules, open orders at closure and closed-account reversal"
  },
  "operations": {
   "CIF_CREATE": {"succeeded": ["SC-022", "SC-028"], "rejected": ["SC-028"]},
   "CIF_UPDATE": {"succeeded": ["SC-028"], "rejected": ["SC-028"]},
-  "ACCOUNT_OPEN": {"succeeded": ["SC-011", "SC-028"], "rejected": ["SC-028"]},
+  "ACCOUNT_OPEN": {"succeeded": ["SC-011", "SC-028"], "rejected": ["SC-028", "SC-035"]},
   "ACCOUNT_RESTRICT": {"succeeded": ["SC-011", "SC-030", "SC-031"], "rejected": ["SC-011"], "pending": ["SC-011", "SC-030", "SC-031"]},
   "ACCOUNT_REACTIVATE": {"succeeded": ["SC-011", "SC-021", "SC-030"], "rejected": ["SC-011"], "pending": ["SC-011", "SC-021", "SC-030"]},
-  "ACCOUNT_CLOSE": {"succeeded": ["SC-011", "SC-032"], "rejected": ["SC-011", "SC-032"], "pending": ["SC-011", "SC-032"]},
+  "ACCOUNT_CLOSE": {"succeeded": ["SC-011", "SC-032", "SC-035"], "rejected": ["SC-011", "SC-032", "SC-035"], "pending": ["SC-011", "SC-032", "SC-035"]},
   "HOLD_PLACE": {"succeeded": ["SC-011"], "rejected": ["SC-011"]},
   "HOLD_RELEASE": {"succeeded": ["SC-011"], "rejected": ["SC-011"]},
   "TILL_OPEN": {"succeeded": ["SC-009", "SC-021", "SC-025"], "rejected": ["SC-009"]},
@@ -72,21 +73,21 @@
   "CASH_WITHDRAWAL": {"succeeded": ["SC-004", "SC-009", "SC-011", "SC-021", "SC-025"], "rejected": ["SC-004", "SC-009", "SC-011"]},
   "ATM_WITHDRAWAL": {"succeeded": ["SC-010"], "rejected": ["SC-010"]},
   "TRANSFER_INTERNAL": {
-   "succeeded": ["SC-001", "SC-002", "SC-003", "SC-005", "SC-006", "SC-007", "SC-010", "SC-016", "SC-021", "SC-024", "SC-025", "SC-026", "SC-030"],
-   "rejected": ["SC-006", "SC-010", "SC-013", "SC-014", "SC-015", "SC-022", "SC-027", "SC-030"],
+   "succeeded": ["SC-001", "SC-002", "SC-003", "SC-005", "SC-006", "SC-007", "SC-010", "SC-016", "SC-021", "SC-024", "SC-025", "SC-026", "SC-030", "SC-035"],
+   "rejected": ["SC-006", "SC-010", "SC-013", "SC-014", "SC-015", "SC-022", "SC-027", "SC-030", "SC-035"],
    "pending": ["SC-007"]
   },
   "REVERSAL": {
    "succeeded": ["SC-001", "SC-002", "SC-003", "SC-006", "SC-008", "SC-010", "SC-025"],
-   "rejected": ["SC-003", "SC-008", "SC-019", "SC-025"],
+   "rejected": ["SC-003", "SC-008", "SC-019", "SC-025", "SC-035"],
    "pending": ["SC-001", "SC-002", "SC-003", "SC-006", "SC-007", "SC-008", "SC-010", "SC-025", "SC-031"]
   },
   "VA_PAYMENT": {"succeeded": ["SC-018"], "rejected": ["SC-018"]},
   "BILL_PAYMENT": {"succeeded": ["SC-018"], "rejected": ["SC-018"]},
   "PAYROLL_BATCH": {"succeeded": ["SC-018"], "rejected": ["SC-018"], "pending": ["SC-018"]},
   "QRIS_PAYMENT": {"succeeded": ["SC-018"], "rejected": ["SC-010", "SC-018"]},
-  "EXTERNAL_TRANSFER": {"succeeded": ["SC-019"], "rejected": ["SC-019"], "pending": ["SC-019"]},
-  "ORDER_RESOLVE": {"succeeded": ["SC-019"], "rejected": ["SC-019"]},
+  "EXTERNAL_TRANSFER": {"succeeded": ["SC-019", "SC-035"], "rejected": ["SC-019"], "pending": ["SC-019"]},
+  "ORDER_RESOLVE": {"succeeded": ["SC-019", "SC-035"], "rejected": ["SC-019"]},
   "INCOMING_CREDIT": {"succeeded": ["SC-020"], "rejected": ["SC-020"]},
   "SUSPENSE_RESOLVE": {"succeeded": ["SC-020"], "rejected": ["SC-020"], "pending": ["SC-020"]},
   "TD_OPEN": {"succeeded": ["SC-015", "SC-026"], "rejected": ["SC-015"], "pending": ["SC-015"]},
@@ -140,13 +141,14 @@
     "SC-029",
     "SC-030",
     "SC-032",
-    "SC-034"
+    "SC-034",
+    "SC-035"
    ],
    "rejected": ["SC-022"]
   },
   "EXCEPTION_RESOLVE": {"succeeded": ["SC-009"], "rejected": ["SC-009"]},
   "RISK_DISPOSITION": {"succeeded": ["SC-021"], "rejected": ["SC-021"]},
-  "PARAMETER_UPDATE": {"succeeded": ["SC-024"], "rejected": ["SC-024"], "pending": ["SC-024"]},
+  "PARAMETER_UPDATE": {"succeeded": ["SC-024"], "rejected": ["SC-024", "SC-035"], "pending": ["SC-024"]},
   "APPROVE": {
    "succeeded": [
     "SC-001",
@@ -170,32 +172,35 @@
     "SC-030",
     "SC-031",
     "SC-032",
-    "SC-034"
+    "SC-034",
+    "SC-035"
    ],
    "rejected": ["SC-003", "SC-007", "SC-008", "SC-009", "SC-011", "SC-018", "SC-020", "SC-021", "SC-024", "SC-025", "SC-030", "SC-031"]
   },
   "REJECT": {"succeeded": ["SC-007", "SC-024", "SC-025"], "rejected": ["SC-007"]}
  },
  "errors": {
-  "VALIDATION_FAILED": ["SC-008", "SC-011", "SC-014", "SC-015", "SC-020", "SC-022", "SC-024", "SC-028"],
-  "AMOUNT_INVALID": ["SC-008", "SC-015", "SC-018", "SC-022"],
+  "VALIDATION_FAILED": ["SC-008", "SC-011", "SC-014", "SC-015", "SC-020", "SC-022", "SC-024", "SC-028", "SC-035"],
+  "AMOUNT_INVALID": ["SC-008", "SC-015", "SC-018", "SC-022", "SC-035"],
   "AMOUNT_SCALE": ["SC-008", "SC-017", "SC-020", "SC-022"],
   "SAME_ACCOUNT": ["SC-011", "SC-017", "SC-018", "SC-022"],
   "CURRENCY_MISMATCH": ["SC-009", "SC-010", "SC-011", "SC-015", "SC-016", "SC-018", "SC-022"],
+  "NOT_FOUND": [],
   "CUSTOMER_NOT_FOUND": ["SC-016", "SC-028"],
   "ACCOUNT_NOT_FOUND": ["SC-015", "SC-016", "SC-018", "SC-022"],
-  "ACCOUNT_CLOSED": ["SC-011"],
+  "ACCOUNT_CLOSED": ["SC-011", "SC-035"],
   "ACCOUNT_RESTRICTED": ["SC-011", "SC-022", "SC-032"],
   "ACCOUNT_DORMANT": ["SC-011", "SC-018", "SC-020", "SC-022"],
   "INSUFFICIENT_FUNDS": ["SC-004", "SC-006", "SC-007", "SC-010", "SC-011", "SC-015", "SC-016", "SC-017", "SC-018", "SC-019", "SC-022", "SC-025"],
-  "BALANCE_NOT_ZERO": ["SC-011", "SC-032"],
-  "CUSTOMER_INACTIVE": [],
+  "BALANCE_NOT_ZERO": ["SC-011", "SC-032", "SC-035"],
+  "CUSTOMER_INACTIVE": ["SC-035"],
   "HOLD_NOT_FOUND": ["SC-011"],
   "PRODUCT_NOT_ELIGIBLE": ["SC-015", "SC-016", "SC-022", "SC-028"],
   "ACCOUNT_INACTIVE": ["SC-030"],
   "IDEMPOTENCY_KEY_REUSED": ["SC-006"],
   "IDEMPOTENCY_KEY_REQUIRED": ["SC-006", "SC-022"],
   "CONCURRENCY_EXHAUSTED": [],
+  "UNAUTHENTICATED": [],
   "FORBIDDEN": ["SC-007", "SC-022", "SC-024", "SC-028"],
   "BRANCH_SCOPE": ["SC-003", "SC-007", "SC-008", "SC-016", "SC-025", "SC-028", "SC-030"],
   "SELF_APPROVAL_FORBIDDEN": ["SC-007", "SC-008", "SC-018", "SC-020", "SC-024"],
@@ -263,13 +268,13 @@
   "DEP": ["SC-009", "SC-011", "SC-021", "SC-025"],
   "WDL": ["SC-004", "SC-009", "SC-011", "SC-021", "SC-025"],
   "ATM": ["SC-010"],
-  "TRF": ["SC-001", "SC-002", "SC-003", "SC-005", "SC-006", "SC-007", "SC-010", "SC-016", "SC-021", "SC-024", "SC-025", "SC-026", "SC-030"],
+  "TRF": ["SC-001", "SC-002", "SC-003", "SC-005", "SC-006", "SC-007", "SC-010", "SC-016", "SC-021", "SC-024", "SC-025", "SC-026", "SC-030", "SC-035"],
   "VAP": ["SC-018"],
   "BIL": ["SC-018"],
   "PAY": ["SC-018"],
   "QRP": ["SC-018"],
-  "EXO": ["SC-019"],
-  "EXS": ["SC-019"],
+  "EXO": ["SC-019", "SC-035"],
+  "EXS": ["SC-019", "SC-035"],
   "EXI": ["SC-020"],
   "SUS": ["SC-020"],
   "SUR": ["SC-020"],
@@ -303,7 +308,7 @@
   "INC": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034"],
   "FEE": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034"],
   "GLJ": ["SC-008"],
-  "CLS": ["SC-011", "SC-032"],
+  "CLS": ["SC-011", "SC-032", "SC-035"],
   "YEC": ["SC-023", "SC-034"]
  },
  "batchSteps": {
@@ -491,8 +496,9 @@
   "SOD.OPEN_DAY": ["SC-012", "SC-016", "SC-023", "SC-026", "SC-027", "SC-029", "SC-030", "SC-032", "SC-033", "SC-034"]
  },
  "uncovered": {
-  "CUSTOMER_INACTIVE": "No operation deactivates a customer file and the core seed holds only active customers.",
+  "NOT_FOUND": "Raised by queries only. Covered by API query tests.",
   "CONCURRENCY_EXHAUSTED": "Needs repeated database conflicts. Covered by engine concurrency tests, not by a sequential oracle.",
+  "UNAUTHENTICATED": "Raised before a command exists. Covered by API security tests.",
   "NATIVE_UNAVAILABLE": "Transport state of the native mode. Covered by adapter tests.",
   "NATIVE_OPERATION_UNSUPPORTED": "Transport state of the native mode. Covered by adapter tests.",
   "FAULT_INJECTED": "Raised only by the sandbox fault control, which scenarios do not address.",
