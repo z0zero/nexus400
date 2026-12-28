@@ -8,7 +8,7 @@ import { useRemark } from '@/i18n/useRemark'
 import { usePageMessage } from '@/lib/dock'
 import { formatTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
-import { formatMoney, formatMoneyWithSymbol } from '@/lib/money'
+import { formatMoney } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { NARROW, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
@@ -16,8 +16,9 @@ import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Position } from '@/ui/Position'
+import { OwnRequests } from '@/ui/posting/OwnRequests'
 import { Page, Section, Sheet } from '@/ui/Sheet'
-import { Notice, Ready } from '@/ui/States'
+import { Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import BranchCashPage from './BranchCashPage'
 import { useSessions } from './desk'
@@ -37,23 +38,10 @@ function BranchLink() {
 /** Requests of this person that move cash and still wait for someone else. */
 function WaitingRequests() {
   const say = useT(words)
-  const name = useNames()
-  const { user } = useSession()
-  const waiting = (useRead('approvals', { status: 'PENDING', size: 50 }).data?.items ?? []).filter(({ maker, operation }) => maker === user?.userId && CASH_REQUESTS.includes(operation))
-  if (waiting.length === 0) return null
   return (
-    <Notice
-      tone="wait"
-      title={say('waiting.title', { count: waiting.length })}
-      actions={waiting.map(({ approvalId, operation, amount }) => (
-        <LinkButton key={approvalId} to={`/approvals/${approvalId}`}>
-          {name('op', operation)}
-          {amount !== null && ` ${formatMoneyWithSymbol(amount, 'IDR')}`}
-        </LinkButton>
-      ))}
-    >
+    <OwnRequests operations={CASH_REQUESTS} title={(count) => say('waiting.title', { count })}>
       <p>{say('waiting.body')}</p>
-    </Notice>
+    </OwnRequests>
   )
 }
 

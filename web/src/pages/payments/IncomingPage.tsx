@@ -42,7 +42,7 @@ function Credited() {
     { id: 'reference', header: p('receipt.reference'), slot: 'metaEnd', cell: ({ reference }) => <Identifier value={reference} to={`/journal/${reference}`} /> },
     { id: 'about', header: t('incoming.from'), slot: 'primary', cell: ({ narrative }) => <strong>{arrivalOf(narrative).sender}</strong> },
     { id: 'rail', header: t('rail.single'), slot: 'meta', cell: ({ narrative }) => <span className="nowrap">{arrivalOf(narrative).rail}</span> },
-    { id: 'at', header: t('orders.at'), slot: 'meta', cell: ({ businessDate, postedAt }) => <span className="nowrap">{`${formatDate(businessDate, language)}, ${formatTime(postedAt)}`}</span> },
+    { id: 'at', header: t('incoming.at'), slot: 'meta', cell: ({ businessDate, postedAt }) => <span className="nowrap">{`${formatDate(businessDate, language)}, ${formatTime(postedAt)}`}</span> },
     { id: 'amount', header: t('amount.idr'), align: 'end', slot: 'amount', cell: ({ amount }) => <Money value={amount} currency="IDR" /> },
     { id: 'status', header: t('status'), slot: 'status', cell: ({ status }) => <StatusWord code={status} /> },
   ]

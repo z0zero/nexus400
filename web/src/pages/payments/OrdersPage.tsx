@@ -22,7 +22,8 @@ export function useOpenOrders() {
   const sent = useRead('payments/orders', { status: 'SENT', size: 5 })
   const doubt = useRead('payments/orders', { status: 'IN_DOUBT', size: 5 })
   const known = sent.data !== undefined && doubt.data !== undefined
-  return { known, count: (sent.data?.total ?? 0) + (doubt.data?.total ?? 0), orders: [...(doubt.data?.items ?? []), ...(sent.data?.items ?? [])], query: doubt }
+  const status = doubt.data?.total ? 'IN_DOUBT' : 'SENT'
+  return { known, status, count: (sent.data?.total ?? 0) + (doubt.data?.total ?? 0), orders: [...(doubt.data?.items ?? []), ...(sent.data?.items ?? [])], query: doubt }
 }
 
 export default function OrdersPage() {

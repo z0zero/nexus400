@@ -77,6 +77,7 @@ const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').t
 /** One line against the account it names. The order of the checks is the order in which a clerk would correct them. */
 function problemOf({ accountNo, amountText }: PayrollLine, account: Account | undefined, from: string): TextRef | undefined {
   if (!accountNo) return words.ref('line.noAccount')
+  if (!amountText && accountNo.length > 12) return words.ref('line.format') // both numbers ran together
   if (accountNo === digitsOnly(from)) return errorText('SAME_ACCOUNT')
   if (!account || !isTransactional(account)) return words.ref('line.unknown')
   return accountProblem(formatAccountNo(accountNo), account, 'CREDIT') ?? (amountText ? amountProblem(amountText) : words.ref('line.noAmount'))

@@ -1,0 +1,46 @@
+import type { ReactNode } from 'react'
+import { useRead } from '@/data/query'
+import { useSession } from '@/data/session'
+import { useT } from '@/i18n/core'
+import { nav } from '@/i18n/nav.id'
+import { useNames } from '@/i18n/useNames'
+import { formatMoneyWithSymbol } from '@/lib/money'
+import { LinkButton } from '../Button'
+import { Notice } from '../States'
+
+const SHOWN = 5
+
+interface OwnRequestsProps {
+  operations: readonly string[]
+  title: (count: number) => string
+  children: ReactNode
+}
+
+/** Requests of the person on the screen that still wait for someone else, so that nobody enters the same thing twice. */
+export function OwnRequests({ operations, title, children }: OwnRequestsProps) {
+  const t = useT(nav)
+  const name = useNames()
+  const { user } = useSession()
+  const pending = useRead('approvals', { status: 'PENDING', size: 200 }) // everyone may read their own
+  const waiting = (pending.data?.items ?? []).filter(({ maker, operation }) => maker === user?.userId && operations.includes(operation))
+  if (waiting.length === 0) return null
+  return (
+    <Notice
+      tone="wait"
+      title={title(waiting.length)}
+      actions={
+        <>
+          {waiting.slice(0, SHOWN).map(({ approvalId, operation, amount, currency }) => (
+            <LinkButton key={approvalId} to={`/approvals/${approvalId}`}>
+              {name('op', operation)}
+              {amount !== null && ` ${formatMoneyWithSymbol(amount, currency ?? 'IDR')}`}
+            </LinkButton>
+          ))}
+          {waiting.length > SHOWN && <LinkButton to="/approvals">{t('approvals')}</LinkButton>}
+        </>
+      }
+    >
+      {children}
+    </Notice>
+  )
+}
