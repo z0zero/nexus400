@@ -17,7 +17,8 @@
     "test:coverage": "vitest run --coverage",
     "api:types": "openapi-typescript ../contracts/openapi/nexus400.yaml -o src/data/api.d.ts",
     "parity": "vitest run --config vitest.parity.config.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:server": "playwright test --config playwright.server.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/red-hat-mono": "6.0.0",
