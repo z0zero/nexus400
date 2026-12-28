@@ -3,7 +3,8 @@ import re
 
 from .postgres import validation_statements
 
-UNIT = {"journal": "journal_line"}  # Header and lines of a journal are written in the same transaction, the header first.
+# The loader writes journals and their lines in the same transactions, the header first.
+ROLES = {"journal": "header", "journal_line": "lines"}
 
 
 def one_line(statement):
@@ -20,10 +21,9 @@ def plan_lines(manifest, mapping, constants=None, **names):
         for key, value in {"schema": mapping.schema, **names}.items():
             sql = sql.replace(f"{{{key}}}", value)
         yield ["guard", guard["expected"], guard["message"], sql]
-    lines = {line for header, line in UNIT.items()}
     for table in mapping.tables:
-        file, unit = files[table["name"]], UNIT.get(table["name"], "")
-        yield ["table", table["name"], file["name"], str(file["rows"]), file["sha256"], "lines" if table["name"] in lines else "header" if unit else "plain"]
+        file = files[table["name"]]
+        yield ["table", table["name"], file["name"], str(file["rows"]), file["sha256"], ROLES.get(table["name"], "plain")]
         for target, position, column in mapping.fields(table):
             yield ["column", target, column["type"], str(position), "", ""]
         positions = {column["name"]: index for index, column in enumerate(mapping.definitions[table["name"]]["columns"])}

@@ -5,10 +5,11 @@ PROFILES = {"demo": (100, 150, 1_000), "small": (1_000, 1_500, 10_000), "medium"
             "large": (100_000, 150_000, 1_000_000)}
 DEFAULT_SEED = 400
 NUMBERS_PER_SERIES = 999_999
-# Measured with the four fixed profiles, see README.md. Used for the warnings only.
-BYTES_PER_TRANSACTION = 760
-BYTES_PER_ACCOUNT = 3_400
-DATABASE_FACTOR = 2.6
+# Rounded up from measurements of the fixed profiles and three stress runs, see README.md. Used for the warnings only.
+BYTES_PER_TRANSACTION = 400
+BYTES_PER_ACCOUNT = 2_100
+BYTES_PER_CUSTOMER = 1_700
+DATABASE_FACTOR = 3
 
 
 @dataclass(frozen=True)
@@ -32,11 +33,11 @@ class Profile:
 
     @property
     def csv_bytes(self):
-        return self.transactions * BYTES_PER_TRANSACTION + self.accounts * BYTES_PER_ACCOUNT
+        return self.transactions * BYTES_PER_TRANSACTION + self.accounts * BYTES_PER_ACCOUNT + self.customers * BYTES_PER_CUSTOMER
 
     @property
     def database_bytes(self):
-        return int(self.csv_bytes * DATABASE_FACTOR)
+        return self.csv_bytes * DATABASE_FACTOR
 
 
 def profile(name, seed=DEFAULT_SEED, open_tills=False, sizes=None):

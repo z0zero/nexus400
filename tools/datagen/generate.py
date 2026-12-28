@@ -30,8 +30,8 @@ def parse(arguments):
     return parser.parse_args(arguments)
 
 
-def gigabytes(count):
-    return f"{count / 1e9:,.1f} GB"
+def size(count):
+    return f"{count / 1e9:,.1f} GB" if count >= 1e9 else f"{count / 1e6:,.0f} MB"
 
 
 def check_size(plan, folder, confirmed):
@@ -39,8 +39,8 @@ def check_size(plan, folder, confirmed):
     existing = next(path for path in (folder.resolve(), *folder.resolve().parents) if path.exists())
     free = shutil.disk_usage(existing).free
     print(f"{plan.name}: {plan.customers:,} customers, {plan.accounts:,} accounts, {plan.transactions:,} financial transactions")
-    print(f"Needs about {gigabytes(plan.csv_bytes)} for the CSV files and {gigabytes(plan.database_bytes)} more in a database. "
-          f"Free on this disk: {gigabytes(free)}.")
+    print(f"Needs about {size(plan.csv_bytes)} for the CSV files and {size(plan.database_bytes)} more in a database. "
+          f"Free on this disk: {size(free)}.")
     if free < plan.csv_bytes * 11 // 10:
         print("Not enough free disk space.", file=sys.stderr)
         return False
@@ -80,10 +80,10 @@ def main(arguments=None):
         return 2
     started = time.monotonic()
     manifest = generate(plan, folder, options.contracts, (lambda text: None) if options.quiet else print)
-    counts, size = manifest["counts"], sum(file["bytes"] for file in manifest["files"])
+    counts, written = manifest["counts"], sum(file["bytes"] for file in manifest["files"])
     rows = sum(file["rows"] for file in manifest["files"])
     print(f"{counts['financialTransactions']:,} financial transactions and {counts['technicalJournals']:,} technical journals, "
-          f"{rows:,} rows, {size:,} bytes in {time.monotonic() - started:.1f} s")
+          f"{rows:,} rows, {written:,} bytes in {time.monotonic() - started:.1f} s")
     print(folder / "manifest.json")
     return 0
 

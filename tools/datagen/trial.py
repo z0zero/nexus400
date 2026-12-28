@@ -5,6 +5,7 @@ Everything it creates is its own: a folder, a PostgreSQL container with a random
 removed at the end.
 """
 import argparse
+import hashlib
 import json
 import os
 import secrets
@@ -174,7 +175,7 @@ def main():
             raise SystemExit("Two runs gave different manifests")
         print("Both runs gave the same manifest, which holds the SHA-256 of every file")
         shutil.rmtree(work / "second")
-        files = json.loads(first)["files"]
+        results["manifestSha256"], files = hashlib.sha256(first).hexdigest(), json.loads(first)["files"]
         results["rows"], results["csvBytes"] = sum(file["rows"] for file in files), sum(file["bytes"] for file in files)
         folder = work / "first"
         results["verify"] = step("Verify the files", [*python, HERE / "verify.py", folder])
