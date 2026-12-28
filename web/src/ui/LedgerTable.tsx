@@ -92,7 +92,7 @@ function ReceiptRows<Row>({ caption, columns, rows, rowKey, rowName, onOpen }: L
                 <span className={styles.amount}>{inSlot('amount', row)}</span>
                 <span className={styles.meta}>{inSlot('meta', row)}</span>
                 <span className={cx(styles.meta, styles.metaEnd)}>{inSlot('metaEnd', row)}</span>
-                <span>{inSlot('status', row)}</span>
+                <span className={styles.statuses}>{inSlot('status', row)}</span>
               </RowText>
             </button>
             {Boolean(actionOf(row)) && <div className={styles.rowAction}>{actionOf(row)}</div>}

@@ -1,0 +1,76 @@
+import { accounts } from '@/i18n/accounts.id'
+import { common } from '@/i18n/common.id'
+import { useLanguage, useT } from '@/i18n/core'
+import { useNames } from '@/i18n/useNames'
+import { formatDate } from '@/lib/format'
+import { formatMoney } from '@/lib/money'
+import { navigate } from '@/lib/router'
+import { NARROW, useMedia } from '@/lib/useMedia'
+import { remarkOf } from '@/pages/journal/lines'
+import { Identifier } from '@/ui/Identifier'
+import { LedgerTable, type Column } from '@/ui/LedgerTable'
+import { Money } from '@/ui/Money'
+import type { Statement } from './statement'
+import styles from './Accounts.module.css'
+
+type Line = Statement['lines'][number]
+
+/** The bank writes the description of these itself, and it only repeats the type and the date of the row. */
+const SELF_EVIDENT: ReadonlySet<string> = new Set(['OPN', 'TDM'])
+
+/** Lines of one account with the balance after each. With `totals` the table closes with the sums of the period. */
+export function StatementTable({ statement, totals }: { statement: Statement; totals?: boolean }) {
+  const t = useT(accounts)
+  const word = useT(common)
+  const name = useNames()
+  const language = useLanguage()
+  const narrow = useMedia(NARROW)
+  const { currency } = statement
+  const date: Column<Line> = { id: 'date', header: t('entry.date'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> }
+  const reference: Column<Line> = { id: 'reference', header: t('entry.reference'), slot: 'meta', cell: (row) => <Identifier value={row.reference} to={`/journal/${row.reference}`} /> }
+  const remark = (row: Line) => (SELF_EVIDENT.has(row.txnCode) ? '' : remarkOf({ txnCode: row.txnCode, narrative: row.narrative, reversalOf: null }))
+  const type: Column<Line> = {
+    id: 'type',
+    header: t('entry.type'),
+    slot: 'primary',
+    cell: (row) => (
+      <span className={styles.entry}>
+        {name('txn', row.txnCode)}
+        {remark(row) && <span className="help">{remark(row)}</span>}
+      </span>
+    ),
+  }
+  const side = (id: 'D' | 'C', header: string): Column<Line> => ({ id, header, align: 'end', cell: (row) => row.drCr === id && <Money value={row.amount} currency={currency} /> })
+  // A receipt row has one amount, so its sign tells the side.
+  const signed: Column<Line> = { id: 'amount', header: t('entry.amount', { currency }), align: 'end', slot: 'amount', cell: (row) => <span className="nowrap">{`${row.drCr === 'D' ? '\u2212' : '+'}${formatMoney(row.amount, currency)}`}</span> }
+  const balance: Column<Line> = {
+    id: 'balance',
+    header: `${t('entry.balance')}, ${currency}`,
+    align: 'end',
+    slot: 'metaEnd',
+    cell: (row) => (narrow ? <span className="nowrap">{t('entry.balanceIs', { amount: formatMoney(row.balanceAfter, currency) })}</span> : <strong><Money value={row.balanceAfter} currency={currency} /></strong>),
+  }
+  const columns = narrow ? [date, reference, type, signed, balance] : [date, reference, type, side('D', `${word('debit')}, ${currency}`), side('C', `${word('credit')}, ${currency}`), balance]
+  return (
+    <LedgerTable
+      caption={t('statement')}
+      columns={columns}
+      rows={statement.lines}
+      rowKey={(row) => `${row.reference}-${row.lineNo}`}
+      rowName={(row) => row.reference}
+      onOpen={(row) => navigate(`/journal/${row.reference}`)}
+      footer={
+        totals && (
+          <tr>
+            <th scope="row" colSpan={3} className={styles.start}>
+              {word('total')}
+            </th>
+            <td className={styles.end}>{formatMoney(statement.totals.debitAmount, currency)}</td>
+            <td className={styles.end}>{formatMoney(statement.totals.creditAmount, currency)}</td>
+            <td className={styles.end}>{formatMoney(statement.closing, currency)}</td>
+          </tr>
+        )
+      }
+    />
+  )
+}

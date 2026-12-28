@@ -51,34 +51,33 @@
     letter-spacing: -0.3px;
   }
 
-  @media (max-width: 720px) {
-    .equation {
-      display: grid;
-      gap: 0;
-    }
+  /* One line per term: on a small screen, and where the equation stands beside a form. */
+  .equation.stacked {
+    display: grid;
+    gap: 0;
+  }
 
-    .term,
-    .term[data-sign] {
-      grid-template-columns: 14px 1fr auto;
-      column-gap: 6px;
-    }
+  .stacked .term,
+  .stacked .term[data-sign] {
+    grid-template-columns: 14px 1fr auto;
+    column-gap: 6px;
+  }
 
-    .term > .label {
-      grid-column: 2;
-    }
+  .stacked .label {
+    grid-column: 2;
+  }
 
-    .term > .figure {
-      grid-column: 3;
-    }
+  .stacked .figure {
+    grid-column: 3;
+  }
 
-    .term[data-sign]::before {
-      grid-row: 1;
-      font-size: 16px;
-    }
+  .stacked .term[data-sign]::before {
+    grid-row: 1;
+    font-size: 16px;
+  }
 
-    .total .figure {
-      font-size: 22px;
-      line-height: 32px;
-    }
+  .stacked .total .figure {
+    font-size: 22px;
+    line-height: 32px;
   }
 }

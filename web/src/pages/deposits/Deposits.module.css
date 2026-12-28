@@ -1,0 +1,126 @@
+@layer page {
+  .ladder {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .ladder :is(th, td) {
+    height: var(--row);
+    padding: 2px 12px;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .ladder thead :is(th, td) {
+    background: var(--head);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .ladder tbody th {
+    font-weight: 400;
+  }
+
+  .ladder tbody button {
+    margin-left: -8px;
+  }
+
+  .ladder tfoot :is(th, td) {
+    border-top: 1px solid var(--ink);
+    font-weight: 700;
+  }
+
+  .ladder .end {
+    text-align: end;
+  }
+
+  .ladder .bar {
+    width: 50%;
+  }
+
+  .bar span {
+    display: block;
+    height: 14px;
+    background: var(--series-1);
+  }
+
+  /* Stands in for the bar column where that has no room. */
+  .thin {
+    display: none;
+    height: 3px;
+    background: var(--series-1);
+  }
+
+  .chosen {
+    background: var(--action-tint);
+  }
+
+  .date {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+  }
+
+  .cut {
+    padding: 10px 12px;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-2);
+  }
+
+  .sub {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
+  .stack {
+    display: grid;
+    gap: 16px;
+  }
+
+  .choice {
+    margin-top: 16px;
+  }
+
+  .effect {
+    border-top: 1px solid var(--rule);
+  }
+
+  .facts {
+    padding: 16px;
+  }
+
+  @media (max-width: 720px) {
+    .ladder :is(th, td) {
+      padding-inline: var(--pad) 0;
+    }
+
+    /* The last column is the hidden bar. */
+    .ladder .end:nth-last-child(2) {
+      padding-right: var(--pad);
+    }
+
+    .ladder th {
+      white-space: normal;
+    }
+
+    .ladder tbody button {
+      margin-left: 0;
+      padding-inline: 0;
+      text-align: start;
+    }
+
+    .ladder .bar {
+      display: none;
+    }
+
+    .thin {
+      display: block;
+    }
+
+    .facts {
+      padding: 12px var(--pad) 14px;
+    }
+  }
+}

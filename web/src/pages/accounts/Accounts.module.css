@@ -1,0 +1,114 @@
+@layer page {
+  .search {
+    padding: 12px 12px 0;
+  }
+
+  .search > div {
+    max-width: 496px;
+  }
+
+  .cut {
+    padding: 10px 12px;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-2);
+  }
+
+  .entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+    font-weight: inherit;
+  }
+
+  .entry > span {
+    font-weight: 400;
+  }
+
+  .sub {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
+  .start {
+    text-align: start;
+  }
+
+  .end {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .obstacles {
+    display: grid;
+    gap: 4px;
+  }
+
+  .period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px 24px;
+    padding: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .dates {
+    display: flex;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .dates > div {
+    flex: 0 1 180px;
+    min-width: 0;
+  }
+
+  .problem {
+    flex-basis: 100%;
+    color: var(--fail);
+    font-weight: 600;
+  }
+
+  .paper {
+    display: none;
+  }
+
+  .stack {
+    display: grid;
+    gap: 16px;
+  }
+
+  @media (max-width: 720px) {
+    .search,
+    .period {
+      padding: 12px var(--pad);
+    }
+
+    .dates {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+    }
+
+    .dates > div {
+      flex: 1 1 140px;
+    }
+  }
+
+  @media print {
+    .paper {
+      display: block;
+    }
+
+    /* A long statement runs over several pages. Only its rows stay whole. */
+    .statement section {
+      break-inside: auto;
+    }
+
+    .statement tr {
+      break-inside: avoid;
+    }
+  }
+}

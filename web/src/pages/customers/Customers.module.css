@@ -7,9 +7,71 @@
     max-width: 496px;
   }
 
+  .sub {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
+  .stack,
+  .changes {
+    display: grid;
+    gap: 10px;
+  }
+
+  .changes s {
+    margin-right: 8px;
+    color: var(--ink-2);
+  }
+
+  .changes strong {
+    display: inline-block;
+  }
+
+  .problem {
+    color: var(--fail);
+    font-weight: 600;
+  }
+
+  .namesake {
+    display: block;
+  }
+
+  /* Lines up with the controls of the slip, below the name it belongs to. */
+  .another {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 10px;
+    margin-left: 166px;
+    padding-block: 4px;
+  }
+
+  .another input {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    accent-color: var(--action);
+  }
+
+  .similar,
+  .obstacles {
+    display: grid;
+    gap: 6px;
+  }
+
+  .similar li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+
   @media (max-width: 720px) {
     .search {
       padding: 12px var(--pad);
+    }
+
+    .another {
+      margin-left: 0;
     }
   }
 }

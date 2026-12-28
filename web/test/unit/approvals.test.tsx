@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
 import { openApp } from '../support/app'
@@ -22,4 +22,18 @@ it('keeps the owner of a till away from its closing, although a supervisor asked
   client.demo!.actAs('HEADTLR02')
   openApp(`/approvals/${approvalId}`, client)
   expect(await screen.findByRole('button', { name: 'Approve and post' })).toBeInTheDocument()
+})
+
+it('shows the approver the entries a deposit request will post, and posts the same', async () => {
+  const client = createSimClient()
+  const { approvalId } = await must(client, 'TD_BREAK', { accountNo: '001500000001', reason: 'Hospital bill' })
+  client.demo!.actAs('HEADTLR01')
+  openApp(`/approvals/${approvalId}`, client)
+  const request = within(await screen.findByRole('region', { name: 'What is asked for' }))
+  expect(request.getByText('Account')).toBeInTheDocument()
+  expect(request.getByRole('link', { name: '001-500-000001' })).toBeInTheDocument()
+  const effect = within(await screen.findByRole('region', { name: 'Entries to post' }))
+  const amounts = effect.getAllByRole('row').slice(1, 5).map((row) => within(row).getAllByRole('cell').map(({ textContent }) => textContent))
+  // Accrued interest of 24,932 goes back to expense, the principal of 10,000,000 to the customer.
+  expect(amounts).toEqual([['24.932', ''], ['', '24.932'], ['10.000.000', ''], ['', '10.000.000']])
 })

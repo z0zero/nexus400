@@ -4,13 +4,6 @@ import { nav } from '../src/i18n/nav.id'
 import { transfer } from '../src/i18n/transfer.id'
 import { expect, test, type Bank } from './support'
 
-/** What the demo network does with the next command, set before the page reads it. */
-async function breakNetwork(bank: Bank, condition: string) {
-  await bank.page.evaluate((value) => sessionStorage.setItem('nexus400.network', JSON.stringify({ version: 1, value })), condition)
-  await bank.page.reload()
-  await bank.settled()
-}
-
 async function fillTransfer(bank: Bank) {
   await bank.page.locator('#web-from').fill('001-400-000001')
   await bank.page.locator('#web-to').fill('001-400-000002')
@@ -34,7 +27,7 @@ test('several problems are listed together, one problem goes to its field', asyn
 
 test('a lost reply is an unknown outcome until the status is checked', async ({ page, bank, say }) => {
   await bank.open('/transfer')
-  await breakNetwork(bank, 'LOSE_REPLY')
+  await bank.breakNetwork('LOSE_REPLY')
   await fillTransfer(bank)
   await page.locator('#web-amount').press('Enter')
   await page.getByRole('dialog').getByRole('button', { name: say(transfer, 'post') }).click()
@@ -48,7 +41,7 @@ test('a lost reply is an unknown outcome until the status is checked', async ({ 
 
 test('nothing leaves the browser while it is offline, and reading says so', async ({ page, bank, say }) => {
   await bank.open('/journal')
-  await breakNetwork(bank, 'OFFLINE')
+  await bank.breakNetwork('OFFLINE')
   await expect(page.getByRole('group', { name: say(common, 'offline.title') })).toBeVisible()
   await bank.inspect('offline')
 })

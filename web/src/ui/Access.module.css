@@ -1,0 +1,6 @@
+@layer ui {
+  .access {
+    display: grid;
+    gap: 10px;
+  }
+}
