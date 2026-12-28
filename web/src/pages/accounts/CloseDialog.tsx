@@ -11,13 +11,13 @@ import { href } from '@/lib/router'
 import { AccountCombobox, AccountEcho } from '@/ui/AccountCombobox'
 import { FieldRow } from '@/ui/Field'
 import { Position } from '@/ui/Position'
+import { AlreadyAsked } from '@/ui/posting/AlreadyAsked'
 import { CommandDialog } from '@/ui/posting/CommandDialog'
 import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import { ReasonField, useReason } from '@/ui/posting/ReasonField'
 import { LoadingState } from '@/ui/States'
 import { useAccount } from '@/ui/useAccountOptions'
 import { useObligations } from './obligations'
-import { AlreadyAsked } from './OpenRequests'
 import { closingLines, closingOf, payoutProblem } from './rules'
 import styles from './Accounts.module.css'
 
@@ -76,7 +76,7 @@ export function CloseDialog({ account, onClose }: { account: AccountDetail; onCl
         ) : (
           <>
             <p>{t(paysOut ? 'close.body' : 'close.bodyEmpty')}</p>
-            <AlreadyAsked operation="ACCOUNT_CLOSE" number={account.accountNo} />
+            <AlreadyAsked operation="ACCOUNT_CLOSE" field="accountNo" number={account.accountNo} />
             {!open.seesLoans && <p>{t('close.loansHidden')}</p>}
             {!open.complete && <p>{t('close.incomplete')}</p>}
           </>

@@ -3,6 +3,7 @@ import { useIntent } from '@/data/useIntent'
 import { useT } from '@/i18n/core'
 import { journal } from '@/i18n/journal.id'
 import { posting } from '@/i18n/posting.id'
+import { AlreadyAsked } from '@/ui/posting/AlreadyAsked'
 import { CommandDialog } from '@/ui/posting/CommandDialog'
 import { ReasonField, useReason } from '@/ui/posting/ReasonField'
 import { contra, JournalEntries } from './lines'
@@ -21,7 +22,12 @@ export function ReversalDialog({ transaction, onClose }: { transaction: JournalD
       operation="REVERSAL"
       intent={intent}
       submit={t('reverse')}
-      intro={<p>{t('reverse.body')}</p>}
+      intro={
+        <>
+          <p>{t('reverse.body')}</p>
+          <AlreadyAsked operation="REVERSAL" field="reference" number={reference} />
+        </>
+      }
       effect={<JournalEntries title={p('entries')} lines={contra(transaction.lines)} />}
       payload={() => {
         const why = reason.read()

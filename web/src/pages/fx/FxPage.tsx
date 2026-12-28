@@ -13,6 +13,7 @@ import { LinkButton } from '@/ui/Button'
 import { LineSeries } from '@/ui/charts/Plot'
 import { seriesColour } from '@/ui/charts/series'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
+import { OwnRequests } from '@/ui/posting/OwnRequests'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { Statement } from '@/ui/Statement'
@@ -24,6 +25,7 @@ import styles from './Fx.module.css'
 /** The newest dates of one currency, as many as the chart can still tell apart. */
 const HISTORY = 60
 const LISTED = 8
+const REQUESTS = ['FX_DEAL', 'FX_RATE_SET'] as const
 const negated = (value: string) => subtract('0.00', value)
 const isListed = (code: string): code is (typeof CURRENCIES)[number] => CURRENCIES.some((currency) => currency === code)
 const magnitude = (value: string) => (compare(value, '0.00') < 0 ? negated(value) : value)
@@ -178,6 +180,7 @@ export default function FxPage() {
 
   return (
     <Page title={t('title')} code="NXFXD01" sub={t('sub')}>
+      <OwnRequests operations={REQUESTS} />
       <Sheet>
         <Ready query={query} permission="params:read">
           {({ items }) =>

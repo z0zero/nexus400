@@ -28,6 +28,10 @@ export const posting = dictionary(en, {
   'approval.nobody': 'Jumlahnya melebihi wewenang semua peran yang menyetujui, jadi tidak ada yang dapat menyetujuinya.',
   'approval.noAuthority': 'Peran Anda tidak memiliki wewenang atas jumlah, jadi harus disetujui orang kedua: {roles}.',
 
+  'own.title': 'Anda memiliki {count} permintaan yang menunggu persetujuan',
+  'own.body': 'Belum ada yang berubah sebelum orang kedua memutuskan. Jangan masukkan lagi.',
+  'asked': 'Permintaan sejenis sudah menunggu persetujuan:',
+
   'reason': 'Alasan',
   'reason.hint': 'Disimpan bersama catatan dan dibaca oleh yang menyetujui.',
   'reason.left': 'Sisa {left} karakter.',

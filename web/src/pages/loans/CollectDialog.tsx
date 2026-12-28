@@ -9,6 +9,7 @@ import { digitsOnly, formatAccountNo } from '@/lib/format'
 import type { Decimal } from '@/lib/money'
 import { AccountCombobox, AccountEcho } from '@/ui/AccountCombobox'
 import { FieldRow } from '@/ui/Field'
+import { AlreadyAsked } from '@/ui/posting/AlreadyAsked'
 import { CommandDialog } from '@/ui/posting/CommandDialog'
 import type { PostingLine } from '@/ui/posting/lines'
 import { PreviewEntries } from '@/ui/posting/PreviewEntries'
@@ -64,6 +65,7 @@ export function CollectDialog({ operation, desk, loan, title, submit, amount, li
 
   return (
     <CommandDialog operation={operation} intent={intent} title={title} submit={submit} amount={amount} payload={payload} note={[other, note].filter(Boolean).join(' ')} onPosted={openJournal} onClose={onClose} effect={<PreviewEntries title={p('entries')} lines={lines} waiting={t('source.waiting')} />}>
+      <AlreadyAsked operation={operation} field="loanAccountNo" number={loan.accountNo} />
       <FieldRow id={SOURCE} label={t('source')} error={problem && text(problem)} hint={<AccountEcho text={draft.from} />}>
         <AccountCombobox
           id={SOURCE}

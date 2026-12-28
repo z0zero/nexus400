@@ -7,9 +7,9 @@ import { posting } from '@/i18n/posting.id'
 import { say } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
 import { add, formatMoneyWithSymbol, type Decimal } from '@/lib/money'
-import { AlreadyAsked } from '@/pages/accounts/OpenRequests'
 import { Choice } from '@/ui/Choice'
 import { Position } from '@/ui/Position'
+import { AlreadyAsked } from '@/ui/posting/AlreadyAsked'
 import { CommandDialog } from '@/ui/posting/CommandDialog'
 import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import { ReasonField, useReason } from '@/ui/posting/ReasonField'
@@ -84,7 +84,7 @@ export function BreakDialog({ deposit, projection, linked, onClose }: DepositDia
       intro={
         <>
           <p>{t('break.body', { number: formatAccountNo(linked.accountNo) })}</p>
-          <AlreadyAsked operation="TD_BREAK" number={deposit.accountNo} />
+          <AlreadyAsked operation="TD_BREAK" field="accountNo" number={deposit.accountNo} />
         </>
       }
       effect={

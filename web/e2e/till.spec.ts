@@ -105,7 +105,7 @@ test('a large float waits for approval and the head teller closes the till of a 
     await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
     await expect(page).toHaveURL(/#\/approvals\/AP/)
     await bank.open('/till')
-    await expect(page.getByRole('group', { name: say(till, 'waiting.title', { count: 1 }) })).toBeVisible()
+    await expect(page.getByRole('group', { name: say(posting, 'own.title', { count: 1 }) })).toBeVisible()
     await bank.inspect('opening-waits')
     await bank.open('/till/deposit')
     await expect(page.getByRole('heading', { name: say(till, 'noTill.title') })).toBeVisible()

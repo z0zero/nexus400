@@ -189,7 +189,6 @@ export const accounts = dictionary(en, {
   'requests': 'Permintaan terbuka',
   'requests.count': '{count} menunggu',
   'requests.none': 'Tidak ada permintaan yang menunggu keputusan.',
-  'requests.already': 'Permintaan sejenis sudah menunggu keputusan:',
   'requests.noneOwn': 'Tidak ada permintaan Anda yang menunggu. Permintaan rekan kerja hanya terlihat oleh pemberi persetujuan.',
 
   'details': 'Rincian',

@@ -405,7 +405,7 @@ describe('pages', () => {
     const client = createSimClient()
     const { approvalId } = await must(client, 'EXTERNAL_TRANSFER', { rail: 'SKNBI', fromAccountNo: BAHARI, toBank: 'Synthetic Bank', toAccountNo: '1234567890', beneficiaryName: 'Synthetic Beneficiary', amount: '60000000.00' })
     openApp('/payments', client)
-    expect(await screen.findByRole('heading', { name: '1 request waits for approval' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'You have 1 request waiting for approval' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Rp60\.000\.000/ })).toHaveAttribute('href', `#/approvals/${approvalId}`)
   })
 

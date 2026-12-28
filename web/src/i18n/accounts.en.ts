@@ -186,7 +186,6 @@ export default {
   'requests': 'Open requests',
   'requests.count': '{count} waiting',
   'requests.none': 'No request is waiting for a decision.',
-  'requests.already': 'A request of this kind already waits for a decision:',
   'requests.noneOwn': 'None of your own requests is waiting. Requests of colleagues are visible to approvers only.',
 
   'details': 'Details',

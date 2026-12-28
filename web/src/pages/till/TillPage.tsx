@@ -43,7 +43,7 @@ function BranchLink() {
 function WaitingRequests({ closing = false }: { closing?: boolean }) {
   const say = useT(words)
   return (
-    <OwnRequests operations={CASH_REQUESTS} title={(count) => say('waiting.title', { count })}>
+    <OwnRequests operations={CASH_REQUESTS}>
       <p>{say(closing ? 'waiting.closing' : 'waiting.body')}</p>
     </OwnRequests>
   )

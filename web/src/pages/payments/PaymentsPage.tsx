@@ -99,9 +99,7 @@ export default function PaymentsPage() {
         </ButtonRow>
       }
     >
-      <OwnRequests operations={REQUESTS} title={(count) => t('requests.title', { count })}>
-        <p>{t('requests.body')}</p>
-      </OwnRequests>
+      <OwnRequests operations={REQUESTS} />
       <Sheet>
         <Attention />
         <Section title={t('kinds')} note={t('kinds.note')} flush>

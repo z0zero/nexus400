@@ -165,8 +165,6 @@ export default {
   'resolve.review': 'Review resolution',
   'resolve.review.title': 'Review resolution',
 
-  'requests.title': '{count} {count|request waits|requests wait} for approval',
-  'requests.body': 'No money moves before a second person decides. Do not enter it again.',
   'waiting.title': 'A resolution already waits for approval',
   'waiting.body': 'Requested by {name}. Nothing is posted before a second person decides.',
   'waiting.open': 'Open request {id}',

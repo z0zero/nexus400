@@ -307,7 +307,7 @@ describe('account pages', () => {
     await must(client, 'HOLD_PLACE', { accountNo: DINA, amount: '1000.00', reason: 'Another one' })
     const { user } = openApp(`/accounts/${DINA}`, client)
     const first = await openDialog(user, 'Holds', 'Release, HD1')
-    expect(await first.findByText(/^A request of this kind already waits for a decision/)).toContainElement(first.getByRole('link', { name: 'AP1' }))
+    expect(await first.findByText(/^A request of this kind already waits for approval/)).toContainElement(first.getByRole('link', { name: 'AP1' }))
     await user.keyboard('{Escape}')
     const second = await openDialog(user, 'Holds', 'Release, HD2')
     expect(second.queryByText(/already waits/)).not.toBeInTheDocument()

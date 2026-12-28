@@ -16,11 +16,11 @@ import { Identifier } from '@/ui/Identifier'
 import { AmountEcho, MoneyInput, tidyAmount } from '@/ui/MoneyInput'
 import { Position } from '@/ui/Position'
 import { obstacleOf } from '@/ui/posting/checks'
+import { AlreadyAsked } from '@/ui/posting/AlreadyAsked'
 import { CommandDialog } from '@/ui/posting/CommandDialog'
 import { ReasonField, useReason } from '@/ui/posting/ReasonField'
 import { StatusWord } from '@/ui/StatusWord'
 import type { Hold, VirtualAccount } from './obligations'
-import { AlreadyAsked } from './OpenRequests'
 import { idleCount, type Restriction } from './rules'
 
 interface ServiceProps {
@@ -48,7 +48,7 @@ export function RestrictDialog({ account, onClose }: ServiceProps) {
       intro={
         <>
           <p>{t('restrict.body', { now: name('restriction', account.restriction) })}</p>
-          <AlreadyAsked operation="ACCOUNT_RESTRICT" number={account.accountNo} />
+          <AlreadyAsked operation="ACCOUNT_RESTRICT" field="accountNo" number={account.accountNo} />
         </>
       }
       payload={() => {
@@ -97,7 +97,7 @@ export function ReactivateDialog({ account, businessDate, onClose }: ServiceProp
         <>
           <p>{t('reactivate.body')}</p>
           {threshold && account.currency === 'IDR' && <p>{t('reactivate.risk', { amount: formatMoneyWithSymbol(threshold, 'IDR') })}</p>}
-          <AlreadyAsked operation="ACCOUNT_REACTIVATE" number={account.accountNo} />
+          <AlreadyAsked operation="ACCOUNT_REACTIVATE" field="accountNo" number={account.accountNo} />
         </>
       }
       payload={() => {
@@ -201,7 +201,7 @@ export function ReleaseHoldDialog({ account, hold, onClose }: ServiceProps & { h
       intro={
         <>
           <p>{t('release.body', { reason: hold.reason })}</p>
-          <AlreadyAsked operation="HOLD_RELEASE" number={hold.holdId} />
+          <AlreadyAsked operation="HOLD_RELEASE" field="holdId" number={hold.holdId} />
         </>
       }
       payload={() => ({ holdId: hold.holdId })}

@@ -5,11 +5,6 @@
     color: var(--ink-2);
   }
 
-  .asked {
-    color: var(--wait);
-    font-weight: 600;
-  }
-
   .entry {
     display: flex;
     flex-wrap: wrap;

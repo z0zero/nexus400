@@ -40,7 +40,6 @@ export const till = dictionary(en, {
   'book.incomplete': 'Rekan lain ikut mengubah kas laci ini, misalnya lewat pembalikan, jadi saldo berjalan tidak dapat disusun dari pembukuan Anda sendiri.',
   'book.journal': 'Buka jurnal hari ini',
 
-  'waiting.title': '{count} permintaan menunggu persetujuan',
   'waiting.body': 'Tidak ada uang yang bergerak sebelum kepala teller atau kepala cabang memutuskan.',
   'waiting.closing': 'Laci Anda tetap terbuka sampai kepala teller atau kepala cabang memutuskan. Jangan layani nasabah lagi dari laci ini, karena setiap mutasi mengubah selisihnya.',
   'closing.title': 'Penutupan laci ini sudah menunggu persetujuan',

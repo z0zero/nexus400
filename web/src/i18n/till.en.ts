@@ -37,7 +37,6 @@ export default {
   'book.incomplete': 'A colleague moved cash of this till, for example with a reversal, so a running balance cannot be built from your own postings.',
   'book.journal': 'Open the journal of today',
 
-  'waiting.title': '{count} {count|request waits|requests wait} for approval',
   'waiting.body': 'No cash moves before a head teller or branch manager decides.',
   'waiting.closing': 'Your till stays open until a head teller or branch manager decides. Serve no more customers from it, because every movement changes the difference.',
   'closing.title': 'A closing of this till already waits for approval',

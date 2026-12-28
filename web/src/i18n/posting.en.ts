@@ -26,6 +26,10 @@ export default {
   'approval.nobody': 'The amount is above the authority of every role that approves this, so nobody can approve it.',
   'approval.noAuthority': 'Your role has no authority of its own over amounts, so a second person has to approve: {roles}.',
 
+  'own.title': 'You have {count} {count|request|requests} waiting for approval',
+  'own.body': 'Nothing changes before a second person decides. Do not enter it again.',
+  'asked': 'A request of this kind already waits for approval:',
+
   'reason': 'Reason',
   'reason.hint': 'Kept with the record and read by whoever approves it.',
   'reason.left': '{left} characters left.',

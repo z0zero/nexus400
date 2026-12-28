@@ -168,8 +168,6 @@ export const payments = dictionary(en, {
   'resolve.review': 'Periksa penyelesaian',
   'resolve.review.title': 'Periksa penyelesaian',
 
-  'requests.title': '{count} permintaan menunggu persetujuan',
-  'requests.body': 'Dana belum bergerak sebelum orang kedua memutuskan. Jangan masukkan lagi.',
   'waiting.title': 'Sudah ada penyelesaian yang menunggu persetujuan',
   'waiting.body': 'Diminta oleh {name}. Tidak ada yang dibukukan sebelum orang kedua memutuskan.',
   'waiting.open': 'Buka permintaan {id}',

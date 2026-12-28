@@ -12,11 +12,14 @@ import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Pagination } from '@/ui/Pagination'
+import { OwnRequests } from '@/ui/posting/OwnRequests'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { Segments } from '@/ui/Tabs'
 import { LoanState } from './LoanState'
 import { nextInstalment, type Loan } from './rules'
+
+const REQUESTS = ['LOAN_ORIGINATE', 'LOAN_REPAY', 'LOAN_PAYOFF'] as const
 
 /** The largest page of the contract. The filter works on what is loaded, so a page has to hold as much as possible. */
 const SIZE = 200
@@ -84,6 +87,7 @@ export default function LoansPage() {
         />
       }
     >
+      <OwnRequests operations={REQUESTS} />
       <Sheet busy={query.fetching}>
         <Ready query={query} permission="loan:read">
           {({ items, total }) => {

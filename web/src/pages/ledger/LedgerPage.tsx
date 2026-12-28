@@ -19,6 +19,7 @@ import { FilterBar } from '@/ui/FilterBar'
 import { TotalRow } from '@/ui/keyColumns'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
+import { OwnRequests } from '@/ui/posting/OwnRequests'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
@@ -26,6 +27,8 @@ import { useScopeFilters } from '@/ui/useScopeFilters'
 import { GlCell } from './GlCell'
 import { Sided } from './Sided'
 import styles from './Ledger.module.css'
+
+const REQUESTS = ['GL_JOURNAL'] as const
 
 type Row = TrialBalance['rows'][number]
 type Total = TrialBalance['totals'][number]
@@ -141,6 +144,7 @@ export default function LedgerPage() {
         )
       }
     >
+      <OwnRequests operations={REQUESTS} />
       <Sheet busy={query.fetching}>
         <FilterBar active={[businessDate, branch].filter(Boolean).length} onClear={() => setFilters({ date: undefined, branch: undefined })}>
           <DateFilter id="ledger-date" label={word('scope.date')} value={businessDate ?? today} max={today} onChange={(date) => setFilters({ date: date === today ? undefined : date })} />

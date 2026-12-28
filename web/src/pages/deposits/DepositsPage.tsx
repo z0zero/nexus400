@@ -14,6 +14,7 @@ import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Pagination } from '@/ui/Pagination'
 import { BranchFilter } from '@/ui/ScopeFilter'
+import { OwnRequests } from '@/ui/posting/OwnRequests'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
@@ -21,6 +22,8 @@ import { Ladder } from './Ladder'
 import { BUCKETS, bucketOf, INSTRUCTIONS, ladderOf, type Bucket, type Deposit } from './rules'
 import { useWhen } from './useWhen'
 import styles from './Deposits.module.css'
+
+const REQUESTS = ['TD_OPEN', 'TD_BREAK'] as const
 
 const SIZE = 18
 /** Largest page of the contract. The list has no filter of its own, so it is read whole and filtered here. */
@@ -111,6 +114,7 @@ export default function DepositsPage() {
   useKeys(access.allowed ? [{ key: 'F6', label: t('place'), run: place }] : [])
   return (
     <Page title={t('title')} code="NXTDP01" sub={t('sub')}>
+      <OwnRequests operations={REQUESTS} />
       <Sheet busy={query.fetching}>
         <Ready query={query} permission="account:read">
           {({ items, total }) => <Ready query={day}>{({ businessDate }) => <Found found={items} total={total} businessDate={businessDate} />}</Ready>}
