@@ -29,10 +29,11 @@ info:
     **Extensions.** `x-permission` is the permission from `catalog/roles.json` a caller needs, `public` for no
     token or `authenticated` for any valid token. `x-permission-alternatives` lists permissions that also grant
     access. `x-permission-own` grants access to the caller's own records only. `x-permission-fields` lists payload
-    fields that need a further permission. `x-service-channels` lists the channels on which the service identity
-    may use a command; without it the command is for staff only. `x-view` names the read view in
-    `contracts/read-views.json` behind a schema, `x-columns` the columns that are not the snake-case form of the
-    property, and `x-derived` the properties computed from other data.
+    fields that need a further permission; with `exceptOwnUserId` the caller's own user identifier needs none.
+    `x-service-channels` lists the channels on which the service identity may use a command; without it the command
+    is for staff only. `x-view` names the read view in `contracts/read-views.json` behind a schema, `x-columns` the
+    columns that are not the snake-case form of the property, and `x-derived` the properties computed from other
+    data.
 servers:
   - { url: /, description: Same origin as the application }
 security:
@@ -110,7 +111,7 @@ x-commands:
     settlementAccountNo: { description: Customer account for disbursement and collection, example: "001400000002" }
     status: { description: Customer status. `INACTIVE` needs a customer without open accounts., example: ACTIVE }
     suspenseId: { description: Suspense item identifier, example: SU1 }
-    tellerId: { description: User whose till is closed. The user's own till when absent., permission: "till:supervise", example: null }
+    tellerId: { description: "User whose till is closed. The caller's own till when absent. Another user's till needs `till:supervise`, the caller's own user identifier does not.", permission: { permission: "till:supervise", exceptOwnUserId: true }, example: null }
     termMonths: { description: Term in months, example: 12 }
     terminalId: { description: ATM terminal identifier, example: ATM-0001 }
     toAccountNo: { description: Account to credit, example: "001400000002" }
@@ -158,7 +159,7 @@ x-commands:
     VA_OPEN: { tag: Payments, summary: Open a virtual account for a customer account, result: [vaNo] }
     VA_CLOSE: { tag: Payments, summary: Close a virtual account, result: [vaNo] }
     TILL_OPEN: { tag: Cash, summary: Open the user's till, result: [] }
-    TILL_CLOSE: { tag: Cash, summary: Close a till, description: A difference posts a shortage or overage and opens an exception. Its absolute value is the amount for authority., result: [tillDifference, "exceptionId?"] }
+    TILL_CLOSE: { tag: Cash, summary: Close a till, description: A difference posts a shortage or overage and opens an exception., result: [tillDifference, "exceptionId?"] }
     CASH_DEPOSIT: { tag: Cash, summary: Deposit cash, result: [] }
     CASH_WITHDRAWAL: { tag: Cash, summary: Withdraw cash, result: [] }
     ATM_WITHDRAWAL: { tag: Cash, summary: Withdraw cash at an ATM, result: [] }
@@ -169,7 +170,7 @@ x-commands:
     PAYROLL_BATCH: { tag: Payments, summary: Pay salaries in one journal, description: All lines post or none., result: [] }
     QRIS_PAYMENT: { tag: Payments, summary: Pay a QRIS merchant, result: [] }
     EXTERNAL_TRANSFER: { tag: Payments, summary: Send a transfer through a synthetic rail, description: "`POSTED` means the debit is committed. `orderStatus` tells whether the rail settled, rejected or did not answer. `SENT` means that the answer is still open.", result: [orderId, orderStatus, "exceptionId?"] }
-    ORDER_RESOLVE: { tag: Payments, summary: Settle or reject an order without a final answer, description: The user who made the order cannot resolve it., result: [orderId, orderStatus] }
+    ORDER_RESOLVE: { tag: Payments, summary: Settle or reject an order without a final answer, description: The user who made the order can neither request nor approve its resolution. `REJECTED` also corrects a settled order with an open `RAIL_MISMATCH` exception., result: [orderId, orderStatus] }
     INCOMING_CREDIT: { tag: Payments, summary: Receive a credit from a synthetic rail, description: "A credit that cannot reach its account goes to suspense and is still `POSTED`.", result: ["suspenseId?"] }
     SUSPENSE_RESOLVE: { tag: Control, summary: Clear a suspense item, result: [] }
     TD_OPEN: { tag: Term deposits, summary: Place a term deposit, result: [accountNo] }
@@ -907,7 +908,7 @@ components:
         branch: { $ref: "#/components/schemas/BranchCode" }
         scope: { type: string, enum: [BRANCH, BANK] }
         permissions: { type: array, items: { $ref: "#/components/schemas/PermissionCode" } }
-        authority: { type: array, description: Authority per currency. Empty means zero authority., items: { $ref: "#/components/schemas/CurrencyAmount" } }
+        authority: { type: array, description: "Posting authority per currency. Empty means zero authority. Till differences follow `tillDifferenceAuthority` of the set `limits`.", items: { $ref: "#/components/schemas/CurrencyAmount" } }
     SystemInfo:
       type: object
       properties:
@@ -1165,7 +1166,7 @@ components:
         maker: { $ref: "#/components/schemas/UserId" }
         checker: { oneOf: [{ $ref: "#/components/schemas/UserId" }, { type: "null" }] }
         status: { $ref: "#/components/schemas/ApprovalStatus" }
-        policyReason: { type: string, enum: [ALWAYS, OVER_AUTHORITY] }
+        policyReason: { type: string, enum: [ALWAYS, OVER_AUTHORITY, TILL_DIFFERENCE] }
         amount: { oneOf: [{ $ref: "#/components/schemas/Money" }, { type: "null" }], description: "Amount used for the authority check, null when the operation has none" }
         currency: { oneOf: [{ $ref: "#/components/schemas/CurrencyCode" }, { type: "null" }] }
         businessDate: { $ref: "#/components/schemas/BusinessDate" }
@@ -1312,7 +1313,7 @@ components:
         reference: { $ref: "#/components/schemas/JournalReference", description: Outgoing journal (`EXO`) }
         settlementReference: { oneOf: [{ $ref: "#/components/schemas/JournalReference" }, { type: "null" }], description: "`EXS` when settled, `REV` when rejected" }
         businessDate: { $ref: "#/components/schemas/BusinessDate" }
-        maker: { $ref: "#/components/schemas/UserId", description: User who made the order and so cannot resolve it }
+        maker: { $ref: "#/components/schemas/UserId", description: User who made the order and so can neither request nor approve its resolution }
         createdAt: { $ref: "#/components/schemas/Timestamp" }
         resolvedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
         adapterMessage: { type: [string, "null"], description: "Answer of the adapter, also one that came too late to be applied" }
@@ -1767,6 +1768,7 @@ components:
       properties:
         set: { type: string, const: limits }
         roleAuthority: { type: object, description: "Amount by currency, then role", additionalProperties: { type: object, additionalProperties: { $ref: "#/components/schemas/Money" } } }
+        tillDifferenceAuthority: { type: object, description: Largest till difference in IDR per till owner and business date that a role closes without approval. A role without an entry has zero., additionalProperties: { $ref: "#/components/schemas/Money" } }
         channelLimits: { type: array, items: { type: object, properties: { channel: { $ref: "#/components/schemas/ChannelCode" }, operation: { type: string, description: Operation code or `*` }, currency: { $ref: "#/components/schemas/CurrencyCode" }, perTransaction: { $ref: "#/components/schemas/Money" }, daily: { $ref: "#/components/schemas/Money" } } } }
         rails: { type: array, items: { type: object, properties: { rail: { type: string, enum: [BIFAST, SKNBI, RTGS, QRIS] }, name: { type: string }, settlementGl: { $ref: "#/components/schemas/GlCode" }, minAmount: { $ref: "#/components/schemas/Money" }, maxAmount: { $ref: "#/components/schemas/Money" }, fee: { $ref: "#/components/schemas/Money" } } } }
     FeeSet:
@@ -1823,7 +1825,7 @@ components:
               path: { type: string }
               permission: { $ref: "#/components/schemas/PermissionCode" }
               financial: { type: boolean }
-              approval: { type: string, enum: [NEVER, OVER_AUTHORITY, ALWAYS] }
+              approval: { type: string, enum: [NEVER, OVER_AUTHORITY, ALWAYS, TILL_DIFFERENCE] }
               serviceChannels: { type: array, description: Channels on which the service identity may use the operation. Absent for staff only., items: { $ref: "#/components/schemas/ChannelCode" } }
               txnCodes: { type: array, items: { $ref: "#/components/schemas/TxnCode" } }
               rpg: { type: string }

@@ -212,6 +212,7 @@ const APPROVAL_NOTES = {
   NEVER: "Takes effect without approval.",
   OVER_AUTHORITY: "Waits for approval when the amount exceeds the maker's authority.",
   ALWAYS: "Always waits for approval.",
+  TILL_DIFFERENCE: "Waits for approval when the till owner's differences of the business date exceed `tillDifferenceAuthority` of the maker's role, or when another user's till has a difference.",
 };
 
 function commandPath(operation, commands, approverRoles, errorResponses) {

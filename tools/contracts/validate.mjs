@@ -60,6 +60,8 @@ function* operationsOf(document) {
   }
 }
 
+const fieldPermissions = (operation) => Object.values(operation["x-permission-fields"] ?? {}).map((entry) => entry.permission);
+
 /** Compiles component schemas on demand. Unknown keywords fail, apart from the documented extensions. */
 export function schemaCompiler(document) {
   const ajv = new Ajv({ strict: true, strictTypes: false, strictRequired: false, allErrors: true });
@@ -109,7 +111,7 @@ export function checkOpenApiConsistency({ document, catalogue }) {
     const open = permission === "public";
     if (!open && permission !== "authenticated" && !permissions.has(permission)) problems.push(`${where} needs the unknown permission ${permission}`);
     if (open !== (operation.security?.length === 0)) problems.push(`${where} mixes public access and bearer security`);
-    const others = [...(operation["x-permission-alternatives"] ?? []), operation["x-permission-own"], ...Object.values(operation["x-permission-fields"] ?? {})].filter(Boolean);
+    const others = [...(operation["x-permission-alternatives"] ?? []), operation["x-permission-own"], ...fieldPermissions(operation)].filter(Boolean);
     for (const other of missing(others, permissions)) problems.push(`${where} names the unknown permission ${other}`);
     for (const tag of missing(operation.tags, tags)) problems.push(`${where} uses the undeclared tag ${tag}`);
     const declared = [...(item.parameters ?? []), ...(operation.parameters ?? [])].map((entry) => (entry.$ref ? pointer(document, entry.$ref) : entry)).filter((entry) => entry?.in === "path").map((entry) => entry.name);
@@ -245,7 +247,7 @@ export function checkCatalogueReferences({ document, catalogue }) {
   const produced = new Set(operations.flatMap((operation) => operation.txnCodes));
   for (const code of difference(txnCodes, produced)) if (code !== "OPN") problems.push(`No operation produces transaction code ${code}`);
 
-  const wanted = new Set([...operationsOf(document)].flatMap(({ operation }) => [operation["x-permission"], ...(operation["x-permission-alternatives"] ?? []), operation["x-permission-own"], ...Object.values(operation["x-permission-fields"] ?? {})]));
+  const wanted = new Set([...operationsOf(document)].flatMap(({ operation }) => [operation["x-permission"], ...(operation["x-permission-alternatives"] ?? []), operation["x-permission-own"], ...fieldPermissions(operation)]));
   for (const permission of difference(granted, wanted)) problems.push(`Permission ${permission} protects no endpoint`);
 
   for (const [currency, table] of Object.entries(catalogue.limits.roleAuthority)) {
