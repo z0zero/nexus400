@@ -44,6 +44,24 @@ public class LoanStore {
                 .params(state.name(), dueUntil).query(Instalment.class).list();
     }
 
+    /** Locks the loan and settlement accounts of all loans with such instalments, in one ascending order. */
+    void lockAccounts(State state, LocalDate dueUntil) {
+        jdbc.sql("""
+                        with concerned as (
+                            select l.account_no, l.settlement_account_no from loan l
+                            where exists (select 1 from loan_instalment i
+                                          where i.account_no = l.account_no and i.status = :state and i.due_date <= :dueUntil))
+                        select account_no from account
+                        where account_no in (select account_no from concerned union select settlement_account_no from concerned)
+                        order by account_no
+                        for no key update
+                        """)
+                .param("state", state.name())
+                .param("dueUntil", dueUntil)
+                .query(String.class)
+                .list();
+    }
+
     public void insert(Loan loan, List<Instalment> plan) {
         jdbc.sql("""
                         insert into loan (account_no, settlement_account_no, principal, rate, penalty_rate, term_months, start_date, payment,
