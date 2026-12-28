@@ -856,6 +856,17 @@
    "commit": "d6b091a0fddb7000201b250c30b115a7d1377aea"
   },
   {
+   "path": "evidence/tests/browser.json",
+   "bytes": 874,
+   "sha256": "a2ba18536b71ad536b736f849b1c4fb449daa7d4cd4b33dfe9aa5ec398ff380f",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-28T22:28:10+00:00",
+   "commit": "9e508c7939946cc2874f96ee92b1c1d128c38991",
+   "contract": "CURRENT"
+  },
+  {
    "path": "evidence/tests/data.json",
    "bytes": 847,
    "sha256": "c1b69f7a0aeccb7dd54739cef92210b4e4a5b7441a9004396b0342414848f10c",
@@ -880,12 +891,12 @@
   {
    "path": "evidence/tests/parity.json",
    "bytes": 904,
-   "sha256": "c6d29009666e41e176789378b4c46a0178c2e912cff0b235715377e4b06e3e2c",
+   "sha256": "2a0a0f4c33b1675ed332f0a1a941b9b4f1647d0f0264ceb12be556e6a2bfbf6e",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-28T21:37:38+00:00",
-   "commit": "6fa7a1e3f43d1a2c3c7f1e4b68cd6e1686a110d3",
+   "finishedAt": "2026-12-28T22:16:44+00:00",
+   "commit": "9e508c7939946cc2874f96ee92b1c1d128c38991",
    "contract": "CURRENT"
   },
   {
@@ -908,6 +919,28 @@
    "result": "PASSED",
    "finishedAt": "2026-12-28T21:26:29+00:00",
    "commit": "9f8838e00c382bab1505c040c1a8c5018f8c41a2",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/server.json",
+   "bytes": 788,
+   "sha256": "af44d8f8c5fa893672065149b95b7105f6ce0269dd0a8cf65c0b19924224ad1f",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-28T21:42:45+00:00",
+   "commit": "6fa7a1e3f43d1a2c3c7f1e4b68cd6e1686a110d3",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/web.json",
+   "bytes": 854,
+   "sha256": "783d88bc940d77b100d044666e523dcadfe1fa8ca945f63805cbaa1eceffaa1e",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-28T22:17:41+00:00",
+   "commit": "9e508c7939946cc2874f96ee92b1c1d128c38991",
    "contract": "CURRENT"
   }
  ]
