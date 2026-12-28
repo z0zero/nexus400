@@ -50,6 +50,8 @@ run "rule modules against the vectors, interpreted" node tools/rpgcheck/cli.mjs 
 run "generated vectors are current" python3 tools/rules/build_vectors.py --check
 run "generated seed, message and DDL files are current" python3 tools/seed/build_native_seed.py --check
 run "scenario tests are current" python3 tools/seed/build_native_tests.py --check
+run "tests of the evidence manifest" python3 -B tools/evidence/test_native_manifest.py
+run "captures from a real system" python3 tools/evidence/native_manifest.py check
 run "shell syntax of the build script" bash -n native/ibmi/build/build.sh
 if [ "$order" = yes ]; then
   run "build order against sourceorbit" node native/ibmi/build/check-order.mjs --check --so "$so"
