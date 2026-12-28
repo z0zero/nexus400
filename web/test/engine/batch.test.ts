@@ -77,6 +77,21 @@ describe('batch', () => {
     for (let count = 0; count < 2; count += 1) expect(run(engine, 'OPER01', 'RECONCILE', {}).result?.overall).toBe('FAIL')
     expect(Object.values(engine.state.exceptions).map((item) => item.type)).toEqual(['SUBLEDGER'])
   })
+
+  it('adds up the trial balance differences of every branch and currency', () => {
+    const engine = createEngine()
+    const snapshot = JSON.parse(engine.snapshot()) as { state: { journals: { lines: { branch: string; gl: string; currency: string; amount: string }[] }[] } }
+    // Three too much and one too little in rupiah, half a dollar too much: 3 + 1 + 0.50 without conversion.
+    for (const [branch, currency, change] of [['001', 'IDR', 3], ['002', 'IDR', -1], ['001', 'USD', 0.5]] as const) {
+      const vault = snapshot.state.journals.flatMap((journal) => journal.lines).find((line) => line.gl === '1010' && line.branch === branch && line.currency === currency)
+      if (!vault) throw new Error(`no vault line for ${branch} ${currency}`)
+      vault.amount = (Number(vault.amount) + change).toFixed(2)
+    }
+    engine.restore(JSON.stringify(snapshot))
+    expect(reconciliationChecks(engine.state).filter((check) => check.result === 'FAIL')).toMatchObject([{ code: 'TRIAL_BALANCE', difference: '4.50' }])
+    run(engine, 'OPER01', 'RECONCILE', {})
+    expect(Object.values(engine.state.exceptions)).toMatchObject([{ type: 'TRIAL_BALANCE', amount: '4.50', currency: null }])
+  })
 })
 
 describe('audit trail', () => {

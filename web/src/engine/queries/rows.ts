@@ -106,7 +106,7 @@ export const approvalRow = (approval: Approval) => ({
   amount: approval.amount,
   currency: approval.currency,
   payload_json: JSON.stringify(approval.payload),
-  summary: approval.summary,
+  request_summary: approval.summary,
   business_date: approval.businessDate,
   requested_at: approval.requestedAt,
   decided_at: approval.decidedAt,
