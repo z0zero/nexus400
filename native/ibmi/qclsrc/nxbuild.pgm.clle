@@ -179,6 +179,9 @@
              CHGVAR     VAR(&SRC) VALUE('ops/nxpay.sqlrpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXPAY')
              CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxrail.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXRAIL')
+             CALLSUBR   SUBR(SQLMOD)
              CHGVAR     VAR(&SRC) VALUE('ops/nxcash.sqlrpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXCASH')
              CALLSUBR   SUBR(SQLMOD)
@@ -200,7 +203,7 @@
              CHGVAR     VAR(&STEP) VALUE('binding NXOPS')
              CRTSRVPGM  SRVPGM(&PGMLIB/NXOPS) +
                           MODULE(&PGMLIB/NXDISP &PGMLIB/NXTRF +
-                            &PGMLIB/NXPAY +
+                            &PGMLIB/NXPAY &PGMLIB/NXRAIL +
                             &PGMLIB/NXCASH &PGMLIB/NXREV +
                             &PGMLIB/NXRECON &PGMLIB/NXDECIDE +
                             &PGMLIB/NXSTUB) +

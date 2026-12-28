@@ -111,46 +111,6 @@ dcl-proc nxVaClose export;
   nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
 end-proc;
 
-dcl-proc nxRailOut export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxRailResolve export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxRailIn export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxSuspResolve export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
 dcl-proc nxTdOpen export;
   dcl-pi *n;
     ctx     likeds(ctx_t);
@@ -266,15 +226,6 @@ dcl-proc nxParmUpdate export;
     ctx     likeds(ctx_t);
     payload likeds(payload_t) const;
     res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxRailAnswer export;
-  dcl-pi *n;
-    ctx likeds(ctx_t);
-    res likeds(result_t);
   end-pi;
 
   nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
