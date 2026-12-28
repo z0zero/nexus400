@@ -23,7 +23,9 @@
   {"id": "open-at-authority", "status": "POSTED", "error": null, "replayed": false, "journal": "J7"},
   {"id": "close-at-authority", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
   {"id": "close-at-authority-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J8"},
-  {"id": "close-rest", "status": "POSTED", "error": null, "replayed": false, "journal": "J9"},
+  {"id": "close-rest", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
+  {"id": "close-rest-head-teller", "status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT", "replayed": false, "journal": null},
+  {"id": "close-rest-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J9"},
   {"id": "close-small", "status": "POSTED", "error": null, "replayed": false, "journal": "J10"},
   {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
  ],
@@ -124,8 +126,9 @@
    "originBranch": "001",
    "reversalOf": null,
    "lines": [
-    {"branch": "001", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "1858999999.00"},
-    {"branch": "001", "gl": "1020", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1858999999.00"}
+    {"branch": "001", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "1608999998.00"},
+    {"branch": "001", "gl": "1020", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1858999999.00"},
+    {"branch": "001", "gl": "5030", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "250000001.00"}
    ]
   },
   {
@@ -320,7 +323,7 @@
   "000/1140/IDR": "1000000000.00",
   "000/3010/IDR": "-93000000000.00",
   "001/1010/EUR": "300.00",
-  "001/1010/IDR": "1960000000.00",
+  "001/1010/IDR": "1709999999.00",
   "001/1010/SGD": "500.00",
   "001/1010/USD": "1000.00",
   "001/1200/IDR": "12000000.00",
@@ -334,7 +337,7 @@
   "001/3010/IDR": "-1950800000.00",
   "001/4040/IDR": "-50000001.00",
   "001/5020/IDR": "24932.00",
-  "001/5030/IDR": "101000001.00",
+  "001/5030/IDR": "351000002.00",
   "002/1010/IDR": "5000000000.00",
   "002/1010/USD": "5000.00",
   "002/2010/IDR": "-19250000.00",
@@ -349,7 +352,7 @@
  "loans": [],
  "openItems": {
   "approvals": [],
-  "exceptions": ["CASH_DIFFERENCE", "CASH_DIFFERENCE", "CASH_DIFFERENCE"],
+  "exceptions": ["CASH_DIFFERENCE", "CASH_DIFFERENCE", "CASH_DIFFERENCE", "CASH_DIFFERENCE"],
   "suspense": [],
   "orders": [],
   "riskFlags": [],

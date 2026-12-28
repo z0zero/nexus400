@@ -1,7 +1,7 @@
 {
  "id": "SC-041-order-maker",
  "title": "The maker of an order cannot resolve it",
- "description": "The first order returns 1000000 + 2500, so 001400000001 keeps 12500000. RTGS 300000000 + 30000 leaves 850000000 - 300030000 = 549970000. The mobile order leaves 7800000 - 502500 = 7297500. The rule names the maker, who may neither request nor decide a resolution, also after another user approved the order and after the order was resolved. The second request for the mobile order comes too late.",
+ "description": "The first order returns 1000000 + 2500, so 001400000001 keeps 12500000. RTGS 300000000 + 30000 leaves 850000000 - 300030000 = 549970000. The mobile order leaves 7800000 - 502500 = 7297500. The rule names the maker, who may neither request nor decide a resolution, also after another user approved the order and after the order was resolved. The second request for the mobile order comes too late. The head teller is refused as the maker of the order before the role is looked at, and 001400000003 gets 300000 + 2500 back.",
  "seed": "core",
  "tags": ["rails", "exceptions", "maker-checker"],
  "steps": [
@@ -172,11 +172,56 @@
    "payload": {"approvalId": "${refund-mobile.approvalId}", "reason": "Not supported by documents"},
    "expect": {"status": "COMPLETED"}
   },
+  {
+   "id": "head-teller-order",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc041-head-teller-order",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000003", "toBank": "Synthetic Bank", "toAccountNo": "7700000888", "beneficiaryName": "Synthetic Beneficiary", "amount": "300000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "refund-head-teller",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-refund-head-teller",
+   "payload": {"orderId": "${head-teller-order.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "refund-by-head-teller",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc041-refund-by-head-teller",
+   "payload": {"approvalId": "${refund-head-teller.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "refund-by-other-head-teller",
+   "actor": "HEADTLR02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc041-refund-by-other-head-teller",
+   "payload": {"approvalId": "${refund-head-teller.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "refund-head-teller-approve",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc041-refund-head-teller-approve",
+   "payload": {"approvalId": "${refund-head-teller.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
   {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc041-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
  ],
  "anchors": {
-  "ledger": {"001400000001": "12500000.00", "001400000002": "7297500.00", "003410000001": "549970000.00"},
+  "ledger": {"001400000001": "12500000.00", "001400000002": "7297500.00", "001400000003": "5600000.00", "003410000001": "549970000.00"},
   "gl": {"000/2310/IDR": "0.00", "000/1130/IDR": "49700000000.00", "000/1110/IDR": "19999500000.00", "001/4010/IDR": "-2500.00", "003/4010/IDR": "-30000.00"},
-  "journalCount": 6
+  "journalCount": 8
  }
 }

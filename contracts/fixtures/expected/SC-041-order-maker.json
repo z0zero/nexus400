@@ -25,6 +25,11 @@
   {"id": "settle-mobile-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J6"},
   {"id": "refund-mobile-late", "status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT", "replayed": false, "journal": null},
   {"id": "refund-mobile-reject", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
+  {"id": "head-teller-order", "status": "POSTED", "error": null, "replayed": false, "journal": "J7"},
+  {"id": "refund-head-teller", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
+  {"id": "refund-by-head-teller", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
+  {"id": "refund-by-other-head-teller", "status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT", "replayed": false, "journal": null},
+  {"id": "refund-head-teller-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J8"},
   {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
  ],
  "journals": [
@@ -108,6 +113,36 @@
    "lines": [
     {"branch": "000", "gl": "1110", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "500000.00"},
     {"branch": "000", "gl": "2310", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "500000.00"}
+   ]
+  },
+  {
+   "label": "J7",
+   "txnCode": "EXO",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "300000.00"},
+    {"branch": "000", "gl": "2310", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "300000.00"},
+    {"branch": "001", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "300000.00"},
+    {"branch": "001", "gl": "2010", "accountNo": "001400000003", "currency": "IDR", "drCr": "D", "amount": "2500.00"},
+    {"branch": "001", "gl": "2010", "accountNo": "001400000003", "currency": "IDR", "drCr": "D", "amount": "300000.00"},
+    {"branch": "001", "gl": "4010", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2500.00"}
+   ]
+  },
+  {
+   "label": "J8",
+   "txnCode": "REV",
+   "businessDate": "2026-01-30",
+   "originBranch": "000",
+   "reversalOf": "J7",
+   "lines": [
+    {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "300000.00"},
+    {"branch": "000", "gl": "2310", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "300000.00"},
+    {"branch": "001", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "300000.00"},
+    {"branch": "001", "gl": "2010", "accountNo": "001400000003", "currency": "IDR", "drCr": "C", "amount": "2500.00"},
+    {"branch": "001", "gl": "2010", "accountNo": "001400000003", "currency": "IDR", "drCr": "C", "amount": "300000.00"},
+    {"branch": "001", "gl": "4010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "2500.00"}
    ]
   }
  ],
@@ -326,7 +361,7 @@
   "approvals": [],
   "exceptions": [],
   "suspense": [],
-  "orders": ["BIFAST:1000000.00:REJECTED", "BIFAST:500000.00:SETTLED", "RTGS:300000000.00:SETTLED"],
+  "orders": ["BIFAST:1000000.00:REJECTED", "BIFAST:300000.00:REJECTED", "BIFAST:500000.00:SETTLED", "RTGS:300000000.00:SETTLED"],
   "riskFlags": ["R05_HIGH_RISK_CIF"],
   "holds": [],
   "tills": ["TELLER01:100000000.00"]
