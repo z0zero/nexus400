@@ -109,7 +109,7 @@ dcl-proc nxAcctClose export;
       return;
     endif;
   elseif total <> 0;
-    nxFail(res: NXE_BALANCE_NOT_ZERO: 'payoutAccountNo');
+    nxFail(res: NXE_BALANCE_NOT_ZERO: 'accountNo': 'A payout account is needed.');
     return;
   endif;
 
