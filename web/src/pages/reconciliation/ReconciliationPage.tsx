@@ -13,6 +13,7 @@ import { Facts } from '@/ui/Facts'
 import { IntentOutcome } from '@/ui/IntentOutcome'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Pagination } from '@/ui/Pagination'
+import { Money } from '@/ui/Money'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, LoadingState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
@@ -53,7 +54,7 @@ function Exceptions({ status, page, onStatus, onPage, onOpen }: { status: Except
     { id: 'id', header: t('exc.id'), slot: 'metaEnd', cell: (row) => <span className="mono nowrap">{row.exceptionId}</span> },
     { id: 'type', header: t('exc.type'), slot: 'primary', cell: (row) => t(`check.${row.type}`) },
     { id: 'detail', header: status === 'OPEN' ? t('exc.detail') : t('exc.note'), cell: (row) => (status === 'OPEN' ? detailOf(row.detail) : row.resolutionNote) },
-    { id: 'amount', header: t('exc.amount'), slot: 'amount', align: 'end', cell: (row) => row.amount !== null && formatMoney(row.amount, row.currency ?? 'IDR') },
+    { id: 'amount', header: t('exc.amount'), slot: 'amount', align: 'end', cell: ({ amount, currency }) => amount !== null && <><Money value={amount} currency={currency ?? 'IDR'} /> <span className="help">{currency ?? 'IDR'}</span></> },
     { id: 'status', header: t('exc.status'), slot: 'status', cell: (row) => <StatusWord code={row.status} /> },
   ]
   const choice = (
@@ -88,7 +89,7 @@ function Runs({ runs, total, page, current, onOpen, onPage }: { runs: readonly R
   const columns: readonly Column<Run>[] = [
     { id: 'at', header: t('run.at'), slot: 'primary', cell: (row) => <span className="nowrap">{formatDateTime(row.runAt, language)}</span> },
     { id: 'id', header: t('run.id'), slot: 'metaEnd', cell: (row) => <span className="mono">{row.reconId}</span> },
-    { id: 'date', header: t('run.date'), cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> },
+    { id: 'date', header: t('run.date'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> },
     { id: 'by', header: t('run.by'), slot: 'meta', cell: (row) => starter(row.triggeredBy) },
     { id: 'result', header: t('result'), slot: 'status', cell: (row) => <StatusWord code={row.result} word={t(`result.${row.result}`, { count: countOf(row) })} /> },
   ]
