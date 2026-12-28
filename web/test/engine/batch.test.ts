@@ -1,0 +1,105 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import type { SimulationEngine } from '@/engine'
+import { batchStepNames, reconciliationChecks, verifySeals } from '@/engine/queries'
+import type { EngineState } from '@/engine/types'
+import { batch, createEngine, outcome, run } from './helpers'
+
+/**
+ * What a batch must produce, without attempts and timestamps. The number of sealed records is left
+ * out, because the failed command and its restart are audited as well.
+ */
+function effects(state: EngineState): unknown {
+  return {
+    day: state.day, accounts: state.accounts, termDeposits: state.termDeposits, loans: state.loans, tills: state.tills, snapshots: state.glSnapshots, approvals: Object.values(state.approvals).map((item) => item.status),
+    journals: state.journals.map(({ no, txnCode, businessDate, lines }) => ({ no, txnCode, businessDate, lines })),
+    steps: Object.values(state.batchRuns).map((item) => [item.kind, item.businessDate, item.status, item.steps.map((step) => [step.name, step.status, step.name === 'AUDIT_SEAL' ? null : step.itemCount, step.journalCount])]),
+  }
+}
+
+type Kind = Parameters<typeof batch>[1]
+const cycle: readonly (readonly [Kind, string])[] = [['EOD', '2026-01-30'], ['EOM', '2026-01-30'], ['SOD', '2026-02-02'], ['EOD', '2026-02-02'], ['SOD', '2026-02-03']]
+
+function prepared(): SimulationEngine {
+  const engine = createEngine()
+  run(engine, 'TELLER01', 'TILL_CLOSE', { countedAmount: '100000000.00' })
+  return engine
+}
+
+function runCycle(engine: SimulationEngine): SimulationEngine {
+  for (const [kind, date] of cycle) expect(outcome(batch(engine, kind, date))).toBe('COMPLETED')
+  return engine
+}
+
+describe('batch', () => {
+  const reference = effects(runCycle(prepared()).state)
+
+  it.each(cycle.flatMap(([kind, date], position) => batchStepNames(kind).map((step) => [kind, date, step, position] as const)))('%s %s restarted after a failure at %s gives the same books', (kind, date, step, position) => {
+    const engine = prepared()
+    for (const [earlierKind, earlierDate] of cycle.slice(0, position)) batch(engine, earlierKind, earlierDate)
+    const failed = batch(engine, kind, date, step)
+    expect(failed).toMatchObject({ status: 'FAILED', error: { symbol: 'BATCH_STEP_FAILED', detail: step } })
+    const resumed = batch(engine, kind, date)
+    expect(resumed.status).toBe('COMPLETED')
+    expect(resumed.result?.runId).toBe(failed.result?.runId)
+    expect(outcome(batch(engine, kind, date))).toBe('BATCH_ALREADY_COMPLETED')
+    for (const [laterKind, laterDate] of cycle.slice(position + 1)) batch(engine, laterKind, laterDate)
+    expect(effects(engine.state)).toEqual(reference)
+  })
+
+  it('keeps the calendar order', () => {
+    const engine = createEngine()
+    expect(outcome(batch(engine, 'EOD', '2026-01-30'))).toBe('TILLS_STILL_OPEN')
+    expect(engine.state.day.state).toBe('OPEN')
+    expect(outcome(batch(engine, 'EOD', '2026-01-29'))).toBe('NOT_BUSINESS_DAY')
+    expect(outcome(batch(engine, 'EOM', '2026-01-30'))).toBe('BATCH_SEQUENCE')
+    expect(outcome(batch(engine, 'SOD', '2026-02-02'))).toBe('BATCH_SEQUENCE')
+    expect(outcome(batch(engine, 'EOD', '2026-01-30', 'PL_CLOSE'))).toBe('VALIDATION_FAILED')
+  })
+
+  it('settles the doubt of an unanswered order at end of day', () => {
+    const engine = prepared()
+    engine.setFault('AFTER_OUTGOING_COMMIT')
+    run(engine, 'TELLER01', 'EXTERNAL_TRANSFER', { rail: 'BIFAST', fromAccountNo: '001400000001', toBank: 'BANK-B', toAccountNo: '7700001', beneficiaryName: 'Synthetic Person', amount: '100000' })
+    expect(outcome(batch(engine, 'EOD', '2026-01-30'))).toBe('COMPLETED')
+    expect(engine.state.orders.PO1?.status).toBe('IN_DOUBT')
+    expect(Object.values(engine.state.exceptions).map((item) => item.type)).toEqual(['RAIL_TIMEOUT'])
+  })
+
+  it('opens one exception per failed check and date when an account balance is altered', () => {
+    const engine = createEngine()
+    const snapshot = JSON.parse(engine.snapshot()) as { state: { accounts: Record<string, { ledgerBalance: string }> } }
+    const account = snapshot.state.accounts['001400000001']
+    if (account) account.ledgerBalance = '12500001.00'
+    engine.restore(JSON.stringify(snapshot))
+    expect(reconciliationChecks(engine.state).filter((check) => check.result === 'FAIL')).toMatchObject([{ code: 'SUBLEDGER', difference: '1.00' }])
+    for (let count = 0; count < 2; count += 1) expect(run(engine, 'OPER01', 'RECONCILE', {}).result?.overall).toBe('FAIL')
+    expect(Object.values(engine.state.exceptions).map((item) => item.type)).toEqual(['SUBLEDGER'])
+  })
+})
+
+describe('audit seals', () => {
+  const engine = runCycle(prepared())
+  type Snapshot = { state: { audit: Record<string, unknown>[]; seals: Record<string, unknown>[] } }
+  const tampered = (change: (state: Snapshot['state']) => void): boolean[] => {
+    const snapshot = JSON.parse(engine.snapshot()) as Snapshot
+    change(snapshot.state)
+    const copy = createEngine()
+    copy.restore(JSON.stringify(snapshot))
+    return verifySeals(copy.state).map((seal) => seal.intact)
+  }
+
+  it('chains one seal per end of day', () => {
+    expect(tampered(() => undefined)).toEqual([true, true])
+    expect(engine.state.seals[1]?.previousDigest).toBe(engine.state.seals[0]?.digest)
+  })
+
+  it.each([
+    ['changed', (state: Snapshot['state']) => { (state.audit[0] as { userId: string }).userId = 'TELLER02' }, [false, true]],
+    ['removed', (state: Snapshot['state']) => { state.audit.splice(0, 1) }, [false, true]],
+    ['changed later', (state: Snapshot['state']) => { (state.audit[1] as { outcome: string }).outcome = 'REJECTED' }, [true, false]],
+    ['resealed', (state: Snapshot['state']) => { (state.seals[0] as { digest: string }).digest = 'f'.repeat(64) }, [false, false]],
+  ] as const)('notices a %s record', (_name, change, expected) => {
+    expect(tampered(change)).toEqual(expected)
+  })
+})

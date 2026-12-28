@@ -1,0 +1,212 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { SimulationEngine } from '@/engine'
+import { assertBusinessBalance, onAccount, onGl, withInterBranchLines } from '@/engine/journal'
+import { reconciliationChecks, requestResult } from '@/engine/queries'
+import { approve, balance, businessState, createEngine, newKey, outcome, run } from './helpers'
+
+const RAKA = '001400000002'
+const DINA = '001400000001'
+const BIMA_002 = '002400000001'
+const BAHARI_003 = '003410000001'
+const transfer = { fromAccountNo: DINA, toAccountNo: RAKA, amount: '250000.00' }
+const external = { rail: 'BIFAST' as const, fromAccountNo: DINA, toBank: 'BANK-B', toAccountNo: '7700001', beneficiaryName: 'Synthetic Person', amount: '100000.00' }
+
+describe('posting', () => {
+  it('moves money between two accounts with a balanced pair of lines', () => {
+    const engine = createEngine()
+    const result = run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer)
+    expect(result).toMatchObject({ status: 'POSTED', reference: 'NX40019', executionMode: 'SIMULATION', replayed: false, error: null, businessDate: '2026-01-30' })
+    expect([balance(engine, DINA), balance(engine, RAKA)]).toEqual(['12250000.00', '8050000.00'])
+    expect(engine.state.journals.at(-1)?.lines).toEqual([
+      { branch: '001', gl: '2010', accountNo: DINA, currency: 'IDR', drCr: 'D', amount: '250000.00', balanceAfter: '12250000.00' },
+      { branch: '001', gl: '2010', accountNo: RAKA, currency: 'IDR', drCr: 'C', amount: '250000.00', balanceAfter: '8050000.00' },
+    ])
+  })
+
+  it('refuses a one-sided journal before inter-branch lines could hide it', () => {
+    const { accounts } = createEngine().state
+    const source = accounts[DINA]
+    if (!source) throw new Error('seed account missing')
+    const oneSided = [onAccount(source, 'D', 100n), onGl('001', '4010', 'IDR', 'C', 60n)]
+    expect(() => assertBusinessBalance(oneSided)).toThrow('')
+    expect(withInterBranchLines(oneSided)).toHaveLength(3)
+  })
+
+  it('freezes posted journals', () => {
+    const engine = createEngine()
+    run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer)
+    const line = engine.state.journals.at(-1)?.lines[0] as { amount: string }
+    expect(() => { line.amount = '1.00' }).toThrow(TypeError)
+  })
+})
+
+describe('checks in pipeline order', () => {
+  const engine = createEngine()
+  const attempt = (userId: string, payload: Record<string, unknown>, options: { channel?: string; key?: string | null } = {}): string =>
+    outcome(engine.execute({ operation: 'TRANSFER_INTERNAL', userId, payload, channel: options.channel ?? 'TELLER', requestKey: options.key === undefined ? newKey() : options.key }))
+
+  it.each([
+    ['an unknown user', 'NOBODY', {}, {}, 'UNAUTHENTICATED'],
+    ['a prototype name as user', 'constructor', {}, {}, 'UNAUTHENTICATED'],
+    ['a role without permission, before the missing key', 'AUDITOR01', {}, { key: null }, 'FORBIDDEN'],
+    ['a missing key, before the payload', 'TELLER01', {}, { key: null }, 'IDEMPOTENCY_KEY_REQUIRED'],
+    ['a short key', 'TELLER01', transfer, { key: 'short' }, 'IDEMPOTENCY_KEY_REQUIRED'],
+    ['a staff user on a customer channel', 'TELLER01', transfer, { channel: 'MOBILE' }, 'VALIDATION_FAILED'],
+    ['a missing field', 'TELLER01', { ...transfer, toAccountNo: undefined }, {}, 'VALIDATION_FAILED'],
+    ['a blank amount', 'TELLER01', { ...transfer, amount: ' ' }, {}, 'VALIDATION_FAILED'],
+    ['an unknown field', 'TELLER01', { ...transfer, fee: '1.00' }, {}, 'VALIDATION_FAILED'],
+    ['a text that is too long', 'TELLER01', { ...transfer, narrative: 'x'.repeat(141) }, {}, 'VALIDATION_FAILED'],
+    ['a JSON number as amount', 'TELLER01', { ...transfer, amount: 5 }, {}, 'AMOUNT_INVALID'],
+    ['a negative amount', 'TELLER01', { ...transfer, amount: '-5' }, {}, 'AMOUNT_INVALID'],
+    ['zero', 'TELLER01', { ...transfer, amount: '0.00' }, {}, 'AMOUNT_INVALID'],
+    ['an amount above the maximum', 'TELLER01', { ...transfer, amount: '1000000000000.00' }, {}, 'AMOUNT_INVALID'],
+    ['cents of a rupiah', 'TELLER01', { ...transfer, amount: '10.50' }, {}, 'AMOUNT_SCALE'],
+    ['the same account', 'TELLER01', { ...transfer, toAccountNo: DINA }, {}, 'SAME_ACCOUNT'],
+    ['more than the available balance', 'TELLER01', { ...transfer, amount: '12500001.00' }, {}, 'INSUFFICIENT_FUNDS'],
+  ] as const)('refuses %s', (_name, userId, payload, options, symbol) => {
+    const before = businessState(engine.state)
+    expect(attempt(userId, payload, options)).toBe(symbol)
+    expect(businessState(engine.state)).toEqual(before)
+  })
+
+  it('ignores null and blank optional values', () => {
+    expect(attempt('TELLER01', { ...transfer, narrative: '  ', fee: null })).toBe('POSTED')
+  })
+})
+
+describe('idempotency', () => {
+  it('returns the stored result once and refuses other content', () => {
+    const engine = createEngine()
+    const key = newKey()
+    const first = run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer, { key })
+    const again = run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { ...transfer, amount: '250000', narrative: '' }, { key })
+    expect(again).toEqual({ ...first, replayed: true })
+    expect(outcome(run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { ...transfer, amount: '250001' }, { key }))).toBe('IDEMPOTENCY_KEY_REUSED')
+    expect(outcome(run(engine, 'TELLER02', 'TRANSFER_INTERNAL', transfer, { key }))).toBe('IDEMPOTENCY_KEY_REUSED')
+    expect(balance(engine, DINA)).toBe('12250000.00')
+    expect(requestResult(engine.state, key, 'TELLER01')).toEqual({ ...first, replayed: true })
+    expect(requestResult(engine.state, key, 'TELLER02')).toBeNull()
+    expect(requestResult(engine.state, 'constructor', 'TELLER01')).toBeNull()
+  })
+
+  it('lets a rejected request use its key again', () => {
+    const engine = createEngine()
+    const key = newKey()
+    expect(outcome(run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { ...transfer, amount: '99000000' }, { key }))).toBe('INSUFFICIENT_FUNDS')
+    expect(outcome(run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer, { key }))).toBe('POSTED')
+  })
+})
+
+describe('sandbox faults', () => {
+  it.each(['AFTER_DEBIT', 'BEFORE_COMMIT'] as const)('%s rolls everything back and fires once', (point) => {
+    const engine = createEngine()
+    const before = businessState(engine.state)
+    const key = newKey()
+    engine.setFault(point)
+    const failed = run(engine, 'TELLER01', 'CASH_DEPOSIT', { accountNo: DINA, amount: '500000000' }, { key })
+    // A teller needs approval for this amount, so nothing is debited yet and only BEFORE_COMMIT fires.
+    if (point === 'AFTER_DEBIT') expect(failed.status).toBe('PENDING_APPROVAL')
+    else {
+      expect(failed).toMatchObject({ status: 'FAILED', error: { symbol: 'FAULT_INJECTED' } })
+      expect(businessState(engine.state)).toEqual(before)
+    }
+  })
+
+  it('undoes a debit, the till and the risk flags', () => {
+    const engine = createEngine()
+    const before = businessState(engine.state)
+    const key = newKey()
+    engine.setFault('AFTER_DEBIT')
+    expect(outcome(run(engine, 'TELLER01', 'CASH_WITHDRAWAL', { accountNo: DINA, amount: '500000' }, { key }))).toBe('FAULT_INJECTED')
+    expect(businessState(engine.state)).toEqual(before)
+    expect(engine.fault).toBeNull()
+    expect(outcome(run(engine, 'TELLER01', 'CASH_WITHDRAWAL', { accountNo: DINA, amount: '500000' }, { key }))).toBe('POSTED')
+  })
+
+  it('leaves the order SENT, keeps the books reconciled and turns the order into a doubt at engine start', () => {
+    const engine = createEngine()
+    engine.setFault('AFTER_OUTGOING_COMMIT')
+    const result = run(engine, 'TELLER01', 'EXTERNAL_TRANSFER', external)
+    expect(result).toMatchObject({ status: 'POSTED', result: { orderId: 'PO1', orderStatus: 'SENT' } })
+    expect(reconciliationChecks(engine.state).every((check) => check.result === 'PASS')).toBe(true)
+
+    const restarted = createEngine()
+    restarted.restore(engine.snapshot())
+    expect(restarted.state.orders.PO1?.status).toBe('IN_DOUBT')
+    expect(Object.values(restarted.state.exceptions)).toMatchObject([{ type: 'RAIL_TIMEOUT', sourceRef: 'PO1', status: 'OPEN' }])
+    restarted.restore(restarted.snapshot())
+    expect(Object.keys(restarted.state.exceptions)).toHaveLength(1)
+    expect(outcome(run(restarted, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'REJECTED' }))).toBe('POSTED')
+    expect(balance(restarted, DINA)).toBe('12500000.00')
+    expect(restarted.state.exceptions.EX1?.status).toBe('RESOLVED')
+
+    expect(outcome(run(engine, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'SETTLED' }))).toBe('POSTED')
+    expect(outcome(run(engine, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'SETTLED' }))).toBe('ORDER_NOT_IN_DOUBT')
+  })
+})
+
+describe('maker-checker', () => {
+  it('holds a large transfer until another authorised person decides', () => {
+    const engine = createEngine()
+    const pending = run(engine, 'HEADTLR31', 'TRANSFER_INTERNAL', { fromAccountNo: BAHARI_003, toAccountNo: '003400000001', amount: '300000000' })
+    expect(pending).toMatchObject({ status: 'PENDING_APPROVAL', reference: null })
+    expect(balance(engine, BAHARI_003)).toBe('850000000.00')
+    expect(outcome(approve(engine, 'HEADTLR31', pending))).toBe('SELF_APPROVAL_FORBIDDEN')
+    expect(outcome(approve(engine, 'BRMGR01', pending))).toBe('BRANCH_SCOPE')
+    expect(outcome(approve(engine, 'BRMGR31', pending))).toBe('POSTED')
+    expect(outcome(approve(engine, 'BRMGR31', pending))).toBe('APPROVAL_NOT_PENDING')
+    expect(engine.state.journals.at(-1)).toMatchObject({ maker: 'HEADTLR31', checker: 'BRMGR31', originBranch: '003' })
+  })
+
+  it('keeps the request pending when the checks fail at approval', () => {
+    const engine = createEngine()
+    const pending = run(engine, 'TELLER31', 'TRANSFER_INTERNAL', { fromAccountNo: BAHARI_003, toAccountNo: '003400000001', amount: '240000000' })
+    const hold = run(engine, 'BRMGR31', 'HOLD_PLACE', { accountNo: BAHARI_003, amount: '700000000', reason: 'test' })
+    expect(outcome(hold)).toBe('FORBIDDEN')
+    for (let count = 0; count < 3; count += 1) {
+      const big = run(engine, 'TELLER31', 'TRANSFER_INTERNAL', { fromAccountNo: BAHARI_003, toAccountNo: '003400000001', amount: '249000000' })
+      expect(outcome(approve(engine, 'HEADTLR31', big))).toBe('POSTED')
+    }
+    expect(outcome(approve(engine, 'HEADTLR31', pending))).toBe('INSUFFICIENT_FUNDS')
+    expect(engine.state.approvals[pending.approvalId ?? '']?.status).toBe('PENDING')
+  })
+
+  it('reverses once, at the head office when a bank-wide user asks', () => {
+    const engine = createEngine()
+    const original = run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { ...transfer, toAccountNo: BIMA_002 })
+    const pending = run(engine, 'BACKOFC01', 'REVERSAL', { reference: original.reference ?? '', reason: 'wrong beneficiary' })
+    expect(outcome(approve(engine, 'BACKOFC02', pending))).toBe('POSTED')
+    expect(engine.state.journals.at(-1)).toMatchObject({ txnCode: 'REV', originBranch: '000', reversalOf: original.reference })
+    expect([balance(engine, DINA), balance(engine, BIMA_002)]).toEqual(['12500000.00', '15000000.00'])
+    expect(outcome(run(engine, 'BACKOFC01', 'REVERSAL', { reference: original.reference ?? '', reason: 'again' }))).toBe('ALREADY_REVERSED')
+  })
+})
+
+describe('snapshots', () => {
+  it('continues from a snapshot exactly like the original engine', () => {
+    const engine = createEngine()
+    run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer)
+    const copy = createEngine()
+    copy.restore(engine.snapshot())
+    expect(copy.state).toEqual(engine.state)
+    for (const each of [engine, copy]) run(each, 'TELLER01', 'CASH_DEPOSIT', { accountNo: DINA, amount: '1000' }, { key: 'same-key-0001' })
+    expect(copy.state.accounts).toEqual(engine.state.accounts)
+    copy.reset()
+    expect(copy.state).toEqual(createEngine().state)
+  })
+
+  it('refuses foreign text and reports changes to subscribers', () => {
+    const engine = SimulationEngine.fromCoreSeed()
+    const seen: string[] = []
+    const stop = engine.subscribe((event) => seen.push(`${event.type}:${event.version}`))
+    expect(() => engine.restore('{"format":"other"}')).toThrow(TypeError)
+    run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer)
+    engine.setFault('BEFORE_COMMIT')
+    engine.reset()
+    stop()
+    engine.reset()
+    expect(seen).toEqual(['command:1', 'fault:2', 'reset:3'])
+    expect(engine.fault).toBeNull()
+  })
+})
