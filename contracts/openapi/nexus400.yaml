@@ -5001,7 +5001,8 @@ paths:
       x-approval: NEVER
       x-txn-codes: []
       x-rpg: nxTdInstruct
-      x-result: []
+      x-result:
+        - accountNo
       parameters:
         - $ref: "#/components/parameters/idempotencyKey"
         - $ref: "#/components/parameters/channel"
@@ -5020,7 +5021,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CommandDone"
+                allOf:
+                  - $ref: "#/components/schemas/CommandDone"
+                  - type: object
+                    required:
+                      - result
+                    properties:
+                      result:
+                        type: object
+                        required:
+                          - accountNo
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":

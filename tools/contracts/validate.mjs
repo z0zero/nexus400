@@ -15,7 +15,7 @@ import addFormats from "ajv-formats";
 import { buildDocument, isCurrent, loadSources, parseFieldType, render, ROOT } from "./build-openapi.mjs";
 
 const CONTRACTS = join(ROOT, "contracts");
-const SHAPE_ERRORS = new Set(["VALIDATION_FAILED", "AMOUNT_INVALID", "AMOUNT_SCALE", "FORBIDDEN", "IDEMPOTENCY_KEY_REQUIRED"]);
+const SHAPE_ERRORS = new Set(["VALIDATION_FAILED", "AMOUNT_INVALID", "AMOUNT_SCALE", "FORBIDDEN", "IDEMPOTENCY_KEY_REQUIRED", "IDEMPOTENCY_KEY_REUSED"]);
 /** View columns that stay inside the server. */
 const INTERNAL_COLUMNS = new Set(["V_USER.user_status", "V_JOURNAL.journal_no", "V_JOURNAL_LINE.journal_no", "V_GL_MOVEMENT.*", "V_REQUEST.*", "V_LOAN_INSTALMENT.account_no", "V_BATCH_STEP.run_id", "V_RECON_CHECK.recon_id"]);
 const VIEW_TYPES = {

@@ -174,7 +174,7 @@ x-commands:
     SUSPENSE_RESOLVE: { tag: Control, summary: Clear a suspense item, result: [] }
     TD_OPEN: { tag: Term deposits, summary: Place a term deposit, result: [accountNo] }
     TD_BREAK: { tag: Term deposits, summary: Break a term deposit early, description: Accrued interest is forfeited., result: [] }
-    TD_INSTRUCTION: { tag: Term deposits, summary: Change the maturity instruction, result: [] }
+    TD_INSTRUCTION: { tag: Term deposits, summary: Change the maturity instruction, result: [accountNo] }
     LOAN_ORIGINATE: { tag: Loans, summary: Originate and disburse a loan, result: [accountNo] }
     LOAN_REPAY: { tag: Loans, summary: Pay the oldest due instalment, description: The total debited is the amount for authority., result: [] }
     LOAN_PAYOFF: { tag: Loans, summary: Pay off a loan, description: The total debited is the amount for authority., result: [] }
