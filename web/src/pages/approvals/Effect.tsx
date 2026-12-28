@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ApprovalDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
+import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
 import en from '@/i18n/approvals.en'
 import { approvals } from '@/i18n/approvals.id'
@@ -27,8 +28,14 @@ import { ProductEffect } from './ProductEffects'
 function ReversalEffect({ approval: { payload } }: { approval: ApprovalDetail }) {
   const t = useT(approvals)
   const reference = textOf(payload, 'reference')
-  const { data } = useRead('journals/{reference}', { reference })
-  return <EffectSection note={t('effect.of', { reference })}>{data && <JournalEntries title={t('effect')} lines={contra(data.lines)} />}</EffectSection>
+  const readable = useSession().can('journal:read')
+  const { data } = useRead('journals/{reference}', { reference }, { when: readable })
+  return (
+    <EffectSection note={t('effect.of', { reference })}>
+      {data && <JournalEntries title={t('effect')} lines={contra(data.lines)} />}
+      {!readable && <p>{t('effect.closed')}</p>}
+    </EffectSection>
+  )
 }
 
 function TransferEffect({ approval: { payload } }: { approval: ApprovalDetail }) {

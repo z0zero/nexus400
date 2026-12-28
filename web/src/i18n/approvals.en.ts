@@ -36,6 +36,7 @@ export default {
   'decisionReason': 'Reason for the rejection',
   'posted': 'Journal posted',
   'effect': 'Entries to post',
+  'effect.closed': 'Only people who may read the journal see the entries.',
   'effect.of': 'Reverses {reference}',
   'effect.done': 'Entries posted',
   'effect.now': 'Calculated with the balances of now. The bank calculates again when it posts.',

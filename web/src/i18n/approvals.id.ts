@@ -39,6 +39,7 @@ export const approvals = dictionary(en, {
   'decisionReason': 'Alasan penolakan',
   'posted': 'Jurnal yang dibukukan',
   'effect': 'Entri yang akan dibukukan',
+  'effect.closed': 'Ayat jurnalnya hanya terlihat oleh pegawai yang boleh membaca jurnal.',
   'effect.of': 'Membalik {reference}',
   'effect.done': 'Entri yang dibukukan',
   'effect.now': 'Dihitung dengan saldo saat ini. Bank menghitung lagi saat dibukukan.',

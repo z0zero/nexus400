@@ -22,8 +22,9 @@ export function OwnRequests({ operations, children }: OwnRequestsProps) {
   const t = useT(nav)
   const p = useT(posting)
   const name = useNames()
-  const { user } = useSession()
-  const pending = useRead('approvals', { status: 'PENDING', size: 200 }) // everyone may read their own
+  const { user, can } = useSession()
+  // Whoever reads the journal may read their own requests. Nobody else can have made one.
+  const pending = useRead('approvals', { status: 'PENDING', size: 200 }, { when: can('approval:read') || can('journal:read') })
   const waiting = (pending.data?.items ?? []).filter(({ maker, operation }) => maker === user?.userId && operations.includes(operation))
   if (waiting.length === 0) return null
   return (

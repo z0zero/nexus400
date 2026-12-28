@@ -134,7 +134,11 @@ export function createHttpClient(options: HttpOptions = {}): BankClient {
   return {
     kind: 'http',
     engine,
-    read: async <R extends Resource>(resource: R, params: ParamsOf<R>, signal?: AbortSignal) => (await ask(buildUrl(resource, params as Record<string, unknown>), { signal })) as DataOf<R>,
+    async read<R extends Resource>(resource: R, params: ParamsOf<R>, signal?: AbortSignal) {
+      // Without a session only one question is worth asking, because the refusal of this one names the engine.
+      if (!session.get() && resource !== 'auth/me') throw new ClientFailure('UNAUTHENTICATED')
+      return (await ask(buildUrl(resource, params as Record<string, unknown>), { signal })) as DataOf<R>
+    },
 
     async command(operation, payload, { requestKey, channel }): Promise<CommandOutcome> {
       const path = operations.operations.find(({ code }) => code === operation)?.path

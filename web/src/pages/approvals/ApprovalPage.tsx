@@ -101,7 +101,7 @@ export default function ApprovalPage({ params }: PageProps) {
   const t = useT(approvals)
   const name = useNames()
   const language = useLanguage()
-  const { users } = useSession()
+  const { users, can } = useSession()
   const query = useRead('approvals/{approvalId}', { approvalId: id })
   const approval = query.data
   const person = (userId: string | null) => users.find((user) => user.userId === userId)?.name ?? userId ?? ''
@@ -131,14 +131,14 @@ export default function ApprovalPage({ params }: PageProps) {
                   { label: t('requestedAt'), value: formatDateTime(data.requestedAt, language) },
                   data.checker !== null && { label: t('checker'), value: person(data.checker) },
                   data.decidedAt !== null && { label: t('decidedAt'), value: formatDateTime(data.decidedAt, language) },
-                  data.reference !== null && { label: t('posted'), value: <Identifier value={data.reference} to={`/journal/${data.reference}`} /> },
+                  data.reference !== null && { label: t('posted'), value: <Identifier value={data.reference} to={can('journal:read') ? `/journal/${data.reference}` : undefined} /> },
                   { label: t('policy'), value: t(`policy.${data.policyReason}`), wide: true },
                   typeof data.payload.reason === 'string' && { label: t('reason'), value: data.payload.reason, wide: true },
                   Boolean(data.decisionReason) && { label: t('decisionReason'), value: data.decisionReason, wide: true },
                 ]}
               />
             </Section>
-            {data.reference ? <PostedEntries reference={data.reference} /> : <Effect approval={data} />}
+            {data.reference && can('journal:read') ? <PostedEntries reference={data.reference} /> : <Effect approval={data} />}
             {data.status === 'PENDING' && <Decision approval={data} intent={intent} />}
           </Sheet>
         )}

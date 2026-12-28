@@ -82,7 +82,7 @@ export default function PaymentsPage() {
   const [pays, reads] = [can('payment:post'), can('journal:read')]
   const latest = useRead('payments/orders', { size: LATEST }, { when: reads })
   const orders = useOpenOrders()
-  usePageMessage(orders.known ? { text: orders.count > 0 ? t('orders.open', { count: orders.count }) : t(pays || can('payroll:post') ? 'message.choose' : 'message.look'), ...(orders.count > 0 && { tone: 'unknown' as const }) } : undefined)
+  usePageMessage(orders.known || !reads ? { text: orders.count > 0 ? t('orders.open', { count: orders.count }) : t(pays || can('payroll:post') ? 'message.choose' : 'message.look'), ...(orders.count > 0 && { tone: 'unknown' as const }) } : undefined)
   useKeys([
     ...(pays ? [{ key: 'F6' as const, label: t('EXTERNAL_TRANSFER.again'), run: () => navigate('/payments/transfer') }] : []),
     ...(reads ? [{ key: 'F8' as const, label: t('orders'), run: () => navigate('/payments/orders') }] : []),

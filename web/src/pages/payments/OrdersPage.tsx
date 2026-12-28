@@ -19,8 +19,10 @@ const STATUSES = ['IN_DOUBT', 'SENT', 'SETTLED', 'REJECTED'] as const
 
 /** How many orders still have no final answer, for the message line and the start page. */
 export function useOpenOrders() {
-  const sent = useRead('payments/orders', { status: 'SENT', size: 5 })
-  const doubt = useRead('payments/orders', { status: 'IN_DOUBT', size: 5 })
+  const { can } = useSession()
+  const when = can('journal:read')
+  const sent = useRead('payments/orders', { status: 'SENT', size: 5 }, { when })
+  const doubt = useRead('payments/orders', { status: 'IN_DOUBT', size: 5 }, { when })
   const known = sent.data !== undefined && doubt.data !== undefined
   const status = doubt.data?.total ? 'IN_DOUBT' : 'SENT'
   return { known, status, count: (sent.data?.total ?? 0) + (doubt.data?.total ?? 0), orders: [...(doubt.data?.items ?? []), ...(sent.data?.items ?? [])], query: doubt }

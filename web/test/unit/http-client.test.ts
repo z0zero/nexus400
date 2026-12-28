@@ -79,7 +79,7 @@ describe('commands over HTTP', () => {
   it('are not sent while offline', async () => {
     const { client, send } = connect({ isOnline: () => false })
     expect(await client.command('TRANSFER_INTERNAL', TRANSFER, key())).toEqual({ kind: 'NOT_SENT' })
-    await expect(client.read('overview', {})).rejects.toMatchObject({ kind: 'OFFLINE' })
+    await expect(client.read('auth/me', {})).rejects.toMatchObject({ kind: 'OFFLINE' })
     expect(send).not.toHaveBeenCalled()
   })
 })
@@ -100,6 +100,12 @@ describe('reads over HTTP', () => {
     const { client, answer } = connect()
     answer(answered)
     await expect(client.read('auth/me', {})).rejects.toMatchObject({ kind })
+  })
+
+  it('ask nothing but who it is without a session', async () => {
+    const { client, send } = connect()
+    await expect(client.read('system/info', {})).rejects.toMatchObject({ kind: 'UNAUTHENTICATED' })
+    expect(send).not.toHaveBeenCalled()
   })
 
   it('find no stored result only when an engine says so', async () => {
