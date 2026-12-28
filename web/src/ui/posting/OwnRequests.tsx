@@ -27,22 +27,24 @@ export function OwnRequests({ operations, children }: OwnRequestsProps) {
   const waiting = (pending.data?.items ?? []).filter(({ maker, operation }) => maker === user?.userId && operations.includes(operation))
   if (waiting.length === 0) return null
   return (
-    <Notice
-      tone="wait"
-      title={p('own.title', { count: waiting.length })}
-      actions={
-        <>
-          {waiting.slice(0, SHOWN).map(({ approvalId, operation, amount, currency }) => (
-            <LinkButton key={approvalId} to={`/approvals/${approvalId}`}>
-              {name('op', operation)}
-              {amount !== null && ` ${formatMoneyWithSymbol(amount, currency ?? 'IDR')}`}
-            </LinkButton>
-          ))}
-          {waiting.length > SHOWN && <LinkButton to="/approvals">{t('approvals')}</LinkButton>}
-        </>
-      }
-    >
-      {children ?? <p>{p('own.body')}</p>}
-    </Notice>
+    <div data-print="hide">
+      <Notice
+        tone="wait"
+        title={p('own.title', { count: waiting.length })}
+        actions={
+          <>
+            {waiting.slice(0, SHOWN).map(({ approvalId, operation, amount, currency }) => (
+              <LinkButton key={approvalId} to={`/approvals/${approvalId}`}>
+                <span className="mono">{approvalId}</span> {name('op', operation)}
+                {amount !== null && ` ${formatMoneyWithSymbol(amount, currency ?? 'IDR')}`}
+              </LinkButton>
+            ))}
+            {waiting.length > SHOWN && <LinkButton to="/approvals">{t('approvals')}</LinkButton>}
+          </>
+        }
+      >
+        {children ?? <p>{p('own.body')}</p>}
+      </Notice>
+    </div>
   )
 }

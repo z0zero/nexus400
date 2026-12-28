@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cx } from './cx'
+import { wholeNumbers } from './wholeNumbers'
 import styles from './Facts.module.css'
 
 export interface Fact {
@@ -16,7 +17,7 @@ export function Facts({ items, layout = 'grid' }: { items: readonly (Fact | fals
         item ? (
           <div key={item.label} className={cx(item.wide && styles.wide)} style={layout === 'pairs' ? { display: 'contents' } : undefined}>
             <dt>{item.label}</dt>
-            <dd>{item.value}</dd>
+            <dd>{typeof item.value === 'string' ? wholeNumbers(item.value) : item.value}</dd>
           </div>
         ) : null,
       )}
