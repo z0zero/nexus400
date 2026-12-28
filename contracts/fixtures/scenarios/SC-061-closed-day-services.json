@@ -1,0 +1,76 @@
+{
+ "id": "SC-061-closed-day-services",
+ "title": "Services without a posting stay available after the end of day",
+ "description": "After the end of day 2026-01-30 every posting is refused before its own checks, while holds, virtual accounts, restrictions and customer data can still change. The hold of 500000 is released, one of 200000 is placed: 12500000 stays, 12300000 is available.",
+ "seed": "core",
+ "tags": ["batch", "accounts", "holds", "customers"],
+ "steps": [
+  {"id": "hold", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_PLACE", "requestKey": "sc061-hold", "payload": {"accountNo": "001400000001", "amount": "500000.00", "reason": "Dispute"}, "expect": {"status": "COMPLETED"}},
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc061-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc061-eod", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "till-open", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc061-till-open", "payload": {"amount": "0.50"}, "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}},
+  {
+   "id": "till-close-again",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TILL_CLOSE",
+   "requestKey": "sc061-till-close-again",
+   "payload": {"countedAmount": "0.00"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {
+   "id": "repay",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_REPAY",
+   "requestKey": "sc061-repay",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {
+   "id": "payoff",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_PAYOFF",
+   "requestKey": "sc061-payoff",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {
+   "id": "close",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc061-close",
+   "payload": {"accountNo": "001400009999", "payoutAccountNo": "001400000001", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {"id": "release", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_RELEASE", "requestKey": "sc061-release", "payload": {"holdId": "${hold.result.holdId}"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "release-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc061-release-approve", "payload": {"approvalId": "${release.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "hold-two", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_PLACE", "requestKey": "sc061-hold-two", "payload": {"accountNo": "001400000001", "amount": "200000.00", "reason": "Dispute"}, "expect": {"status": "COMPLETED"}},
+  {"id": "virtual-open", "actor": "CSR01", "channel": "TELLER", "operation": "VA_OPEN", "requestKey": "sc061-virtual-open", "payload": {"accountNo": "001400000005", "name": "Synthetic invoices"}, "expect": {"status": "COMPLETED"}},
+  {"id": "virtual-close", "actor": "CSR01", "channel": "TELLER", "operation": "VA_CLOSE", "requestKey": "sc061-virtual-close", "payload": {"vaNo": "${virtual-open.result.vaNo}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "update", "actor": "CSR01", "channel": "TELLER", "operation": "CIF_UPDATE", "requestKey": "sc061-update", "payload": {"cifNo": "0010000005", "name": "Synthetic Name"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "open",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc061-open",
+   "payload": {"cifNo": "0010000005", "productCode": "SAV-REG", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "restrict",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc061-restrict",
+   "payload": {"accountNo": "001400000005", "restriction": "ALL", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "restrict-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc061-restrict-approve", "payload": {"approvalId": "${restrict.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc061-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "12500000.00", "001400000008": "0.00"}}
+}

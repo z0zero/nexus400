@@ -1,0 +1,134 @@
+{
+ "id": "SC-066-risk-in-rupiah-only",
+ "title": "Amount rules for risk look at rupiah amounts only",
+ "description": "Both thresholds are 5. After a year without movement the accounts are inactive and are reactivated on 2027-01-26. 100 USD from a reactivated account and 40 USD of a high risk customer raise no flag, 5 IDR raise one for the reactivated account and two for the high risk giro. 12500000 + 27603 - 5521 - 5 + 5 = 12522082, 1000 - 100 = 900, 100 - 40 = 60, 5000 + 40 = 5040.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2027-01-25"},
+ "tags": ["risk", "accounts", "parameters", "batch"],
+ "steps": [
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc066-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc066-eod", "payload": {"kind": "EOD", "businessDate": "2027-01-25"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc066-sod", "payload": {"kind": "SOD", "businessDate": "2027-01-26"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "reactivated",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc066-reactivated",
+   "payload": {"key": "risk.reactivated.idr", "value": "5", "reason": "Policy review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "reactivated-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc066-reactivated-approve", "payload": {"approvalId": "${reactivated.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "high-risk",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc066-high-risk",
+   "payload": {"key": "risk.highRiskCif.idr", "value": "5", "reason": "Policy review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "high-risk-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc066-high-risk-approve", "payload": {"approvalId": "${high-risk.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "open-usd",
+   "actor": "CSR31",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc066-open-usd",
+   "payload": {"cifNo": "0030000001", "productCode": "SAV-FCY", "branch": "003", "currency": "USD"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "reactivate-usd",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_REACTIVATE",
+   "requestKey": "sc066-reactivate-usd",
+   "payload": {"accountNo": "001420000001", "reason": "Customer visit"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "reactivate-usd-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc066-reactivate-usd-approve",
+   "payload": {"approvalId": "${reactivate-usd.approvalId}"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "reactivate-savings",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_REACTIVATE",
+   "requestKey": "sc066-reactivate-savings",
+   "payload": {"accountNo": "001400000001", "reason": "Customer visit"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "reactivate-savings-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc066-reactivate-savings-approve",
+   "payload": {"approvalId": "${reactivate-savings.approvalId}"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "reactivate-giro",
+   "actor": "CSR31",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_REACTIVATE",
+   "requestKey": "sc066-reactivate-giro",
+   "payload": {"accountNo": "003410000001", "reason": "Customer visit"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "reactivate-giro-approve",
+   "actor": "HEADTLR31",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc066-reactivate-giro-approve",
+   "payload": {"approvalId": "${reactivate-giro.approvalId}"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "usd-reactivated",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc066-usd-reactivated",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "${open-usd.result.accountNo}", "amount": "100.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "usd-high-risk",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc066-usd-high-risk",
+   "payload": {"fromAccountNo": "${open-usd.result.accountNo}", "toAccountNo": "002420000001", "amount": "40.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "idr-reactivated",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc066-idr-reactivated",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "5.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "idr-high-risk",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc066-idr-high-risk",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "001400000001", "amount": "5.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc066-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "12522082.00", "003410000001": "849999995.00", "001420000001": "900.00", "002420000001": "5040.00", "003420000001": "60.00"}}
+}

@@ -93,14 +93,7 @@
    "channel": "TELLER",
    "operation": "EXTERNAL_TRANSFER",
    "requestKey": "sc035-timeout",
-   "payload": {
-    "rail": "SKNBI",
-    "fromAccountNo": "001400000003",
-    "toBank": "Synthetic Bank",
-    "toAccountNo": "7700000888",
-    "beneficiaryName": "Synthetic Beneficiary",
-    "amount": "700000.00"
-   },
+   "payload": {"rail": "SKNBI", "fromAccountNo": "001400000003", "toBank": "Synthetic Bank", "toAccountNo": "7700000888", "beneficiaryName": "Synthetic Beneficiary", "amount": "700000.00"},
    "expect": {"status": "POSTED"}
   },
   {
@@ -112,15 +105,8 @@
    "payload": {"accountNo": "001400000003", "payoutAccountNo": "001400000007", "reason": "Customer request"},
    "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
   },
-  {
-   "id": "resolve",
-   "actor": "BACKOFC01",
-   "channel": "TELLER",
-   "operation": "ORDER_RESOLVE",
-   "requestKey": "sc035-resolve",
-   "payload": {"orderId": "${timeout.result.orderId}", "outcome": "SETTLED"},
-   "expect": {"status": "POSTED"}
-  },
+  {"id": "resolve", "actor": "BACKOFC01", "channel": "TELLER", "operation": "ORDER_RESOLVE", "requestKey": "sc035-resolve", "payload": {"orderId": "${timeout.result.orderId}", "outcome": "SETTLED"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "resolve-approve", "actor": "BACKOFC02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc035-resolve-approve", "payload": {"approvalId": "${resolve.approvalId}"}, "expect": {"status": "POSTED"}},
   {
    "id": "close",
    "actor": "CSR01",
@@ -130,15 +116,7 @@
    "payload": {"accountNo": "001400000003", "payoutAccountNo": "001400000007", "reason": "Customer request"},
    "expect": {"status": "PENDING_APPROVAL"}
   },
-  {
-   "id": "close-approve",
-   "actor": "BRMGR01",
-   "channel": "TELLER",
-   "operation": "APPROVE",
-   "requestKey": "sc035-close-approve",
-   "payload": {"approvalId": "${close.approvalId}"},
-   "expect": {"status": "POSTED"}
-  },
+  {"id": "close-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc035-close-approve", "payload": {"approvalId": "${close.approvalId}"}, "expect": {"status": "POSTED"}},
   {
    "id": "reverse-closed-payer",
    "actor": "TELLER01",
@@ -193,15 +171,7 @@
    "payload": {"key": "risk.largeCash.idr", "value": "1000.50", "reason": "Policy review"},
    "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
   },
-  {
-   "id": "reconcile",
-   "actor": "OPER01",
-   "channel": "TELLER",
-   "operation": "RECONCILE",
-   "requestKey": "sc035-reconcile",
-   "payload": {},
-   "expect": {"status": "COMPLETED"}
-  }
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc035-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
  ],
  "anchors": {"ledger": {"001400000003": "0.00", "001400000005": "1200000.00"}}
 }

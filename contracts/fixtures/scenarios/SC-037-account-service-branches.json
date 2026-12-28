@@ -1,7 +1,7 @@
 {
  "id": "SC-037-account-service-branches",
  "title": "Account services stay inside the branch of the user",
- "description": "Every service of a 002 user on a 001 account gives BRANCH_SCOPE, also where a later check would fail as well. An unknown account is reported first. Postings stay open across branches: 12500000 - 1000000 = 11500000 and 15000000 + 1000000 = 16000000. The second release request finds the hold gone. The hold of 1000000 stays.",
+ "description": "Every service of a 002 user on a 001 account gives BRANCH_SCOPE, also where a later check would fail as well. An unknown account is reported first. Postings stay open across branches: 12500000 - 1000000 = 11500000 and 15000000 + 1000000 = 16000000. The second release request finds the hold gone, and a released hold is unknown before its branch matters. The hold of 1000000 stays.",
  "seed": "core",
  "tags": ["accounts", "holds", "branch-scope", "maker-checker"],
  "steps": [
@@ -39,6 +39,15 @@
    "operation": "ACCOUNT_CLOSE",
    "requestKey": "sc037-close-with-deposit",
    "payload": {"accountNo": "001400000001", "payoutAccountNo": "002400000001", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "close-restricted",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc037-close-restricted",
+   "payload": {"accountNo": "001400000007", "reason": "Customer request"},
    "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
   },
   {
@@ -135,6 +144,24 @@
    "requestKey": "sc037-release-twice-reject",
    "payload": {"approvalId": "${release-twice.approvalId}", "reason": "Not supported by documents"},
    "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "release-gone-other-branch",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "HOLD_RELEASE",
+   "requestKey": "sc037-release-gone-other-branch",
+   "payload": {"holdId": "${hold.result.holdId}"},
+   "expect": {"status": "REJECTED", "error": "HOLD_NOT_FOUND"}
+  },
+  {
+   "id": "release-by-teller",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "HOLD_RELEASE",
+   "requestKey": "sc037-release-by-teller",
+   "payload": {"holdId": "${hold-kept.result.holdId}"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
   },
   {
    "id": "transfer-other-branch",
