@@ -1,0 +1,100 @@
+@layer ui {
+  .choice {
+    display: grid;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .legend {
+    padding: 0 0 6px;
+  }
+
+  .option {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--rule-strong);
+    border-bottom: 0;
+    cursor: pointer;
+  }
+
+  .option:last-of-type {
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .option:hover {
+    background: var(--band);
+  }
+
+  .option:has(:checked) {
+    background: var(--action-tint);
+    box-shadow: inset 3px 0 0 var(--action);
+  }
+
+  .option:has(:focus-visible) {
+    position: relative;
+    z-index: 1;
+    outline: 3px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .option input {
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--action);
+  }
+
+  .option input:focus-visible {
+    outline: none;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .price {
+    white-space: nowrap;
+  }
+
+  .detail {
+    grid-column: 2 / -1;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .option:has(:checked) .detail {
+    color: var(--ink-2);
+  }
+
+  .fixed,
+  .impossible {
+    cursor: default;
+  }
+
+  .impossible {
+    color: var(--ink-3);
+  }
+
+  .impossible:not(:has(:checked)):hover {
+    background: none;
+  }
+
+  .error {
+    margin-top: 4px;
+    color: var(--fail);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+  }
+}

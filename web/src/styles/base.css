@@ -1,0 +1,144 @@
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-padding: 16px 0 calc(var(--dock) + 24px);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 400 14px/20px var(--text);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  dl,
+  dd,
+  ol,
+  ul,
+  figure {
+    margin: 0;
+    padding: 0;
+  }
+
+  h1 {
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    text-wrap: balance;
+    width: fit-content;
+  }
+
+  h2,
+  h3 {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+  }
+
+  ol,
+  ul {
+    list-style: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  a {
+    color: var(--action-strong);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  h1:focus-visible,
+  h2:focus-visible,
+  [tabindex='-1']:focus-visible {
+    outline-width: 2px;
+    outline-offset: 3px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (max-width: 720px) {
+    h1 {
+      font-size: 24px;
+      line-height: 30px;
+    }
+  }
+}
+
+@layer utilities {
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .mono {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .help {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .nowrap {
+    white-space: nowrap;
+  }
+}
+
+@media print {
+  body {
+    background: none;
+    color: #000;
+  }
+
+  [data-print='hide'] {
+    display: none !important;
+  }
+
+  :focus {
+    outline: none !important;
+  }
+}

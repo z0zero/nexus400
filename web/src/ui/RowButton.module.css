@@ -1,0 +1,19 @@
+@layer ui {
+  .button {
+    min-height: 22px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--action-strong);
+    font-family: var(--mono);
+    font-size: 13px;
+    text-align: start;
+    text-decoration: underline 1px;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .button:hover {
+    text-decoration-thickness: 2px;
+  }
+}

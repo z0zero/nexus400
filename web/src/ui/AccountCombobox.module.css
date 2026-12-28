@@ -1,0 +1,73 @@
+@layer ui {
+  .wrap {
+    position: relative;
+  }
+
+  .input {
+    padding-right: 44px;
+  }
+
+  .toggle {
+    position: absolute;
+    inset: 1px 1px 1px auto;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+  }
+
+  .toggle:hover {
+    color: var(--action-strong);
+  }
+
+  .list {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 332px;
+    overflow-y: auto;
+    border: 1px solid var(--ink);
+    background: var(--sheet);
+    box-shadow: var(--lift);
+  }
+
+  .option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 16px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--rule);
+    cursor: pointer;
+  }
+
+  .option:last-child {
+    border-bottom: 0;
+  }
+
+  .option[aria-selected='true'] {
+    background: var(--action-tint);
+    box-shadow: inset 3px 0 0 var(--action);
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .second {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+
+  .right {
+    text-align: end;
+  }
+
+  .empty {
+    padding: 12px;
+    color: var(--ink-3);
+  }
+}

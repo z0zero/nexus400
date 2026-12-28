@@ -1,0 +1,317 @@
+@layer ui {
+  .terminal {
+    min-width: 0;
+    background: var(--term-screen);
+    color: var(--grn);
+    color-scheme: dark;
+    font: 400 14px/20px var(--mono);
+    font-variant-numeric: normal;
+  }
+
+  /* Focus lands here when a record has no input field. A thin frame inside the screen is enough. */
+  .terminal:focus-visible {
+    outline: 1px solid var(--blu);
+    outline-offset: -5px;
+  }
+
+  .terminal ::selection {
+    background: var(--grn);
+    color: var(--term-screen);
+  }
+
+  .frame {
+    overflow-x: auto;
+    padding: 14px 16px 8px;
+  }
+
+  .screen {
+    display: grid;
+    grid-template-columns: repeat(80, 1ch);
+    grid-template-rows: repeat(24, minmax(20px, auto));
+    width: 80ch;
+    margin: 0 auto;
+  }
+
+  .cell {
+    grid-area: var(--row) / var(--col) / auto / span var(--span);
+    min-width: 0;
+    white-space: pre;
+  }
+
+  .grn {
+    color: var(--grn);
+  }
+  .wht {
+    color: var(--wht);
+  }
+  .trq {
+    color: var(--trq);
+  }
+  .ylw {
+    color: var(--ylw);
+  }
+  .red {
+    color: var(--red);
+  }
+  .blu {
+    color: var(--blu);
+  }
+
+  .end {
+    text-align: end;
+  }
+
+  .leader {
+    overflow: hidden;
+    white-space: pre;
+  }
+
+  .input {
+    width: 100%;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--term-field);
+    box-shadow: inset 0 -1px var(--term-line);
+    color: var(--grn);
+    font: inherit;
+    caret-color: var(--grn);
+    caret-shape: block;
+  }
+
+  .input:focus-visible {
+    outline: 2px solid var(--wht);
+    outline-offset: 1px;
+  }
+
+  .input[readonly] {
+    background: none;
+    box-shadow: none;
+    color: var(--trq);
+  }
+
+  /* Reverse image marks the field in error, as DSPATR(RI) does. Nothing blinks. */
+  .input[aria-invalid='true'] {
+    background: var(--red);
+    color: var(--term-screen);
+    caret-color: var(--term-screen);
+  }
+
+  .twin {
+    background: #14513a;
+    box-shadow: inset 0 -2px var(--wht);
+  }
+
+  .fieldWrap {
+    position: relative;
+  }
+
+  /* Two positions are narrower than a finger or an unsteady pointer needs, so the field takes a third one. */
+  .option .input {
+    width: 24px;
+    height: 24px;
+  }
+
+  .hotspot {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: start;
+  }
+
+  .hotspot:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 3ch;
+    white-space: normal;
+  }
+
+  .legend button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--blu);
+    font: inherit;
+    text-align: start;
+  }
+
+  .legend button:hover {
+    text-decoration: underline;
+  }
+
+  .legend button:focus-visible,
+  .tools button:focus-visible {
+    outline: 2px solid var(--wht);
+  }
+
+  .message {
+    white-space: normal;
+  }
+
+  .oia {
+    display: flex;
+    gap: 3ch;
+    width: 80ch;
+    margin: 6px auto 0;
+    padding-top: 4px;
+    border-top: 1px solid var(--term-line);
+    color: var(--trq);
+  }
+
+  .oia span:nth-child(3) {
+    margin: 0 auto;
+  }
+
+  .window {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 3px);
+    left: 0;
+    width: 47ch;
+    max-height: 206px;
+    overflow-y: auto;
+    border: 1px solid var(--blu);
+    background: var(--term-screen);
+  }
+
+  .choice {
+    display: grid;
+    grid-template-columns: 15ch minmax(0, 1fr) auto;
+    gap: 1ch;
+    padding: 2px 1ch;
+    color: var(--grn);
+    cursor: pointer;
+  }
+
+  .choice[aria-selected='true'] {
+    background: var(--grn);
+    color: var(--term-screen);
+  }
+
+  .choice span:nth-child(2) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .none {
+    padding: 2px 1ch;
+    color: var(--trq);
+  }
+
+  .tools {
+    padding: 8px 16px 0;
+  }
+
+  .tools button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--blu);
+    font: 400 14px/20px var(--mono);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Phone layout: same order, words and colours, readable at 16 pixels. */
+  .linear .frame {
+    padding: 8px 16px 14px;
+  }
+
+  .linear .screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    width: auto;
+    gap: 2px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .linear .cell {
+    grid-area: auto;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .linear .leader {
+    display: none;
+  }
+
+  .linear .label {
+    margin-top: 10px;
+  }
+
+  .linear .input {
+    height: 44px;
+    padding: 0 8px;
+  }
+
+  .linear .input[readonly] {
+    padding: 0;
+  }
+
+  .linear .right {
+    display: none;
+  }
+
+  .linear .hotspot {
+    min-height: 44px;
+  }
+
+  .linear .option {
+    flex: none;
+  }
+
+  .linear .option .input {
+    width: 48px;
+    height: 44px;
+  }
+
+  .linear .legend {
+    margin-top: 14px;
+    gap: 0;
+  }
+
+  .linear .legend button {
+    min-height: 44px;
+    padding-right: 3ch;
+  }
+
+  .linear .oia {
+    width: auto;
+    flex-wrap: wrap;
+    gap: 0 2ch;
+  }
+
+  .linear .oia span:nth-child(3) {
+    margin: 0;
+  }
+
+  .linear .window {
+    width: 100%;
+  }
+
+  .linear .choice {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 8px 1ch;
+  }
+
+  .linear .choice span:first-child {
+    grid-column: 1 / -1;
+  }
+
+  @media (forced-colors: active) {
+    .input {
+      border-bottom: 1px solid CanvasText;
+    }
+  }
+}

@@ -1,0 +1,106 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test as base, type Page } from '@playwright/test'
+import { translate, type Dictionary, type Language, type Values } from '../src/i18n/core'
+import { common } from '../src/i18n/common.id'
+import { nav } from '../src/i18n/nav.id'
+
+export interface Look {
+  /** Interface language of the run. Tests read their words from the same dictionaries as the pages. */
+  language: Language
+}
+
+/** The words of a sentence before the roles it names. */
+export const beforeRoles = (sentence: string): string => sentence.split('{roles}')[0]!.trim()
+
+export type Say = <Key extends string>(dictionary: Dictionary<Key>, key: Key, values?: Values) => string
+
+interface Fixtures {
+  say: Say
+  bank: Bank
+}
+
+/** Actions a person can take on any page, with keyboard and pointer paths that suit the width. */
+export class Bank {
+  private step = 0
+  constructor(
+    readonly page: Page,
+    private readonly say: Say,
+    private readonly project: string,
+  ) {}
+
+  get narrow(): boolean {
+    return (this.page.viewportSize()?.width ?? 0) <= 720
+  }
+
+  async open(path: string): Promise<void> {
+    await this.page.goto(`/#${path}`)
+    await this.settled()
+  }
+
+  async settled(): Promise<void> {
+    await expect(this.page.locator('[data-page-title]')).toBeVisible()
+    await expect(this.page.getByText(this.say(common, 'loading.title'), { exact: true })).toHaveCount(0)
+  }
+
+  /** Below 1000 pixels the numbered menu opens from a button. */
+  async choose(title: string): Promise<void> {
+    if ((this.page.viewportSize()?.width ?? 0) <= 999) await this.page.getByRole('button', { name: this.say(nav, 'menu.open') }).click()
+    await this.page.getByRole('navigation').getByRole('link', { name: title }).click()
+    await expect(this.page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+    await this.settled()
+  }
+
+  /** Function keys are pressed on a desktop and tapped in the legend on a phone. */
+  async functionKey(key: string): Promise<void> {
+    if (!this.narrow) return this.page.keyboard.press(key)
+    await this.page.getByRole('button', { name: this.say(common, 'key.more'), exact: true }).click()
+    await this.page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${key}\\b`) }).click()
+  }
+
+  /** Switches the demo user, for work that needs a second person. */
+  async actAs(userId: string): Promise<void> {
+    await this.page.getByRole('region', { name: this.say(nav, 'strip.label') }).getByRole('button').first().click()
+    await this.page.getByRole('dialog').getByRole('button', { name: new RegExp(`\\b${userId}\\b`) }).click()
+    await expect(this.page.getByRole('dialog')).toHaveCount(0)
+  }
+
+  /** What the demo network does with the next command, set before the page reads it. */
+  async breakNetwork(condition: 'LOSE_REPLY' | 'OFFLINE'): Promise<void> {
+    await this.page.evaluate((value) => sessionStorage.setItem('nexus400.network', JSON.stringify({ version: 1, value })), condition)
+    await this.page.reload()
+    await this.settled()
+  }
+
+  message() {
+    return this.page.locator('[role=status][data-tone]')
+  }
+
+  /** Screenshot for the visual review, plus the checks every view has to pass. */
+  async inspect(name: string): Promise<void> {
+    this.step += 1
+    await this.page.evaluate(() => document.fonts.ready)
+    await this.page.screenshot({ path: `test-results/screens/${this.project}/${String(this.step).padStart(2, '0')}-${name}.png` })
+    const wider = await this.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(wider, `${name} scrolls sideways`).toBeLessThanOrEqual(0)
+    const axe = new AxeBuilder({ page: this.page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    // Behind a modal dialog the page and its level one heading are inert, so axe cannot see the heading.
+    if (await this.page.locator('dialog[open]').count()) axe.disableRules('page-has-heading-one')
+    const { violations } = await axe.analyze()
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target, failureSummary }) => `${target.join(' ')} ${failureSummary ?? ''}`).join(' | ')}`)).toEqual([])
+  }
+}
+
+export const test = base.extend<Fixtures & Look>({
+  language: ['en', { option: true }],
+  say: async ({ language }, provide) => provide((dictionary, key, values) => translate(dictionary, language, key, values)),
+  bank: async ({ page, say, language }, provide, testInfo) => {
+    const problems: string[] = []
+    page.on('pageerror', (error) => problems.push(error.message))
+    page.on('console', (entry) => entry.type() === 'error' && problems.push(entry.text()))
+    await page.addInitScript((value) => localStorage.setItem('nexus400.language', JSON.stringify({ version: 1, value })), language)
+    await provide(new Bank(page, say, testInfo.project.name))
+    expect(problems, 'errors in the browser console').toEqual([])
+  },
+})
+
+export { expect }

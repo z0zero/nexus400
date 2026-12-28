@@ -1,0 +1,208 @@
+@layer ui {
+  .frame {
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+    padding-bottom: calc(var(--dock) + 24px);
+  }
+
+  .side {
+    padding: 20px 0 0 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    color: var(--ink);
+    font-size: 21px;
+    line-height: 24px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    text-decoration: none;
+  }
+
+  /* The darker fold of the mark is too faint on a dark sheet, so it stands on a light plate there. */
+  .plate {
+    display: grid;
+    padding: 3px;
+    background: light-dark(transparent, #ffffff);
+  }
+
+  .group + .group {
+    margin-top: 14px;
+  }
+
+  .groupName {
+    padding: 0 0 4px;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+  }
+
+  .option {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    align-items: center;
+    min-height: 36px;
+    margin-left: -10px;
+    padding: 4px 8px 4px 10px;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+
+  .option:hover {
+    color: var(--action-strong);
+    text-decoration: underline;
+  }
+
+  .option[aria-current] {
+    background: var(--sheet);
+    box-shadow: inset 3px 0 0 var(--action);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .number {
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+
+  .goto {
+    display: flex;
+    justify-content: space-between;
+    width: calc(100% - 8px);
+    min-height: 36px;
+    margin-bottom: 18px;
+    padding: 6px 10px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    background: var(--sheet);
+    color: var(--ink-3);
+    text-align: start;
+  }
+
+  .goto:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .goto kbd {
+    font: 500 13px/20px var(--mono);
+  }
+
+  @media (hover: none) {
+    .goto kbd {
+      display: none;
+    }
+  }
+
+  .storage:not(:empty) {
+    margin-bottom: 16px;
+  }
+
+  .main {
+    min-width: 0;
+    padding: 20px var(--gutter) 24px;
+  }
+
+  .topbar {
+    display: none;
+  }
+
+  .skip {
+    position: absolute;
+    z-index: 50;
+    top: -60px;
+    left: 8px;
+    padding: 10px 16px;
+    background: var(--action);
+    color: var(--on-action);
+    font-weight: 600;
+  }
+
+  .skip:focus {
+    top: 4px;
+  }
+
+  .settings {
+    display: grid;
+    grid-template-columns: minmax(110px, 30%) minmax(0, 1fr);
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .settings dt {
+    padding-top: 6px;
+  }
+
+  .reset p {
+    margin-bottom: 8px;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 999px) {
+    .frame {
+      display: block;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px var(--gutter) 0;
+    }
+
+    .topbar .brand {
+      margin: 0;
+    }
+
+    .side {
+      display: none;
+    }
+
+    .drawer .option {
+      min-height: 44px;
+      margin: 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .drawer .goto {
+      width: 100%;
+      min-height: 44px;
+      align-items: center;
+    }
+
+    .storage:not(:empty) {
+    margin-bottom: 16px;
+  }
+
+  .main {
+      padding: 14px var(--gutter) 24px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .settings {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+
+    .settings dd {
+      margin-bottom: 14px;
+    }
+  }
+
+  @media print {
+    .frame {
+      display: block;
+      padding: 0;
+    }
+
+    .side,
+    .topbar {
+      display: none;
+    }
+  }
+}

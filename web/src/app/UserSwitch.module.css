@@ -1,0 +1,53 @@
+@layer ui {
+  .intro {
+    margin-bottom: 16px;
+    color: var(--ink-2);
+  }
+
+  .branch + .branch {
+    margin-top: 18px;
+  }
+
+  .branch h3 {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .user {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 16px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    background: none;
+    text-align: start;
+  }
+
+  .user:hover {
+    background: var(--action-tint);
+  }
+
+  .user:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .current {
+    box-shadow: inset 3px 0 0 var(--action);
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .id,
+  .detail {
+    color: var(--ink-3);
+    text-align: end;
+  }
+
+  .detail {
+    font-size: 13px;
+  }
+}

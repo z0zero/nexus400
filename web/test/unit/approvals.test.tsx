@@ -1,0 +1,50 @@
+import { act, screen, within } from '@testing-library/react'
+import { expect, it } from 'vitest'
+import { createSimClient } from '@/data/sim-client'
+import { openApp } from '../support/app'
+import { must } from '../support/history'
+
+it('keeps the owner of a till away from its closing, although a supervisor asked for it', async () => {
+  const client = createSimClient()
+  client.demo!.actAs('HEADTLR01')
+  await must(client, 'TILL_OPEN', { amount: '5000000.00' })
+  client.demo!.actAs('BRMGR01')
+  const { status, approvalId } = await must(client, 'TILL_CLOSE', { countedAmount: '4900000.00', tellerId: 'HEADTLR01' })
+  expect(status).toBe('PENDING_APPROVAL')
+
+  client.demo!.actAs('HEADTLR01')
+  const owner = openApp(`/approvals/${approvalId}`, client)
+  expect(await screen.findByText(/This is your till/)).toBeInTheDocument()
+  expect(screen.getByText('The cash difference needs a second person.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Approve and post' })).not.toBeInTheDocument()
+  owner.unmount()
+
+  client.demo!.actAs('HEADTLR02')
+  openApp(`/approvals/${approvalId}`, client)
+  expect(await screen.findByRole('button', { name: 'Approve and post' })).toBeInTheDocument()
+})
+
+it('shows the approver the entries a deposit request will post, and posts the same', async () => {
+  const client = createSimClient()
+  const { approvalId } = await must(client, 'TD_BREAK', { accountNo: '001500000001', reason: 'Hospital bill' })
+  client.demo!.actAs('HEADTLR01')
+  openApp(`/approvals/${approvalId}`, client)
+  const request = within(await screen.findByRole('region', { name: 'What is asked for' }))
+  expect(request.getByRole('link', { name: '001-500-000001' })).toBeInTheDocument()
+  const entries = within(await request.findByRole('table', { name: /^Entries to post/ }))
+  const amounts = entries.getAllByRole('row').slice(1, 5).map((row) => within(row).getAllByRole('cell').map(({ textContent }) => textContent))
+  // Accrued interest of 24,932 goes back to expense, the principal of 10,000,000 to the customer.
+  expect(amounts).toEqual([['24.932', ''], ['', '24.932'], ['10.000.000', ''], ['', '10.000.000']])
+})
+
+it('promises no posting for a change that touches no account', async () => {
+  const client = createSimClient()
+  client.demo!.actAs('CSR01')
+  const { approvalId } = await must(client, 'ACCOUNT_RESTRICT', { accountNo: '001400000002', restriction: 'DEBIT', reason: 'Card reported lost' })
+  const { user } = openApp(`/approvals/${approvalId}`, client)
+  expect(await screen.findByText('Awaiting approval. Nothing has changed yet.')).toBeInTheDocument()
+  act(() => client.demo!.actAs('BRMGR01'))
+  await user.click(await screen.findByRole('button', { name: 'Approve' }))
+  expect(await screen.findByText('Approved. The change is in force.')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+})

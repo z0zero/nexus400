@@ -1,0 +1,119 @@
+@layer page {
+  /* The count is part of the slip: it runs to both edges of the form, under its own rule. */
+  .count {
+    position: relative;
+    min-width: 0;
+    margin: var(--pad) calc(-1 * var(--pad)) calc(-1 * var(--pad));
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  /* Without fields above it the count starts at the top edge of the form. */
+  .countOnly {
+    margin-top: calc(-1 * var(--pad));
+    border-top: 0;
+  }
+
+  .countHead {
+    float: left;
+    width: 100%;
+    min-height: calc(var(--button) + 16px);
+    padding: calc((var(--button) + 16px - 20px) / 2) var(--pad);
+    font-weight: 600;
+  }
+
+  .countHead + * {
+    clear: both;
+  }
+
+  .countHelp {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+  }
+
+  /* Too narrow for both on one line. */
+  @media (max-width: 420px) {
+    .countHelp {
+      position: static;
+      margin: 0 var(--pad) 12px;
+    }
+  }
+
+  .count input {
+    max-width: 120px;
+    min-height: var(--row);
+    padding-block: 2px;
+  }
+
+  .count td,
+  .count th {
+    vertical-align: middle;
+  }
+
+  .countError {
+    padding: 10px 12px;
+    color: var(--fail);
+    font-weight: 600;
+  }
+
+  /* One choice that is always needed, so it is never folded away like the filters of a list. */
+  .choice {
+    display: grid;
+    padding: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .hours {
+    display: block;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+
+  .stack {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+  }
+
+  .tillEffect {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+  }
+
+  .tillEffect > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .tillEffect dt {
+    color: var(--ink-3);
+  }
+
+  /* On the 24 by 80 grid every part finds its own cell. On a phone the three stand on one line. */
+  .noteRow {
+    display: contents;
+  }
+
+  .noteList {
+    margin-top: 10px;
+  }
+
+  .noteList .noteRow {
+    display: grid;
+    grid-template-columns: 7.5ch 8ch minmax(0, 1fr);
+    align-items: center;
+    gap: 1.5ch;
+    margin-bottom: 4px;
+  }
+
+  .noteList .noteRow > :first-child,
+  .noteList .noteRow > :last-child {
+    text-align: end;
+  }
+}

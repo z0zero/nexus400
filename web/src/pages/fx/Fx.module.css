@@ -1,0 +1,27 @@
+@layer page {
+  .chart {
+    display: grid;
+    gap: var(--pad);
+    justify-items: start;
+    padding: var(--pad);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .help {
+    max-width: 96ch;
+    padding: 10px 12px;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .lead {
+    font-size: 20px;
+    line-height: 26px;
+  }
+
+  .chart > figure {
+    justify-self: stretch;
+    min-width: 0;
+  }
+}

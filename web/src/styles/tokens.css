@@ -1,0 +1,123 @@
+/* Counterfoil tokens. Contrast ratios for every pair were computed against canvas, sheet, band and head. */
+:root {
+  color-scheme: light dark;
+
+  --canvas: light-dark(#e8edea, #0a111e);
+  --sheet: light-dark(#ffffff, #111b2c);
+  --band: light-dark(#eef5f0, #13262c);
+  --head: light-dark(#dce8e1, #1a323a);
+  --rule: light-dark(#c2cec7, #2c3c50);
+  --rule-strong: light-dark(#66756d, #71839a);
+  --ink: light-dark(#0d1b2e, #e9eef6);
+  --ink-2: light-dark(#3d4b5c, #b7c3d2);
+  --ink-3: light-dark(#55636f, #97a6b8);
+
+  --action: light-dark(#155cff, #2967ff);
+  --action-strong: light-dark(#1737b9, #8db0ff);
+  --action-tint: light-dark(#e6edff, #1a2c55);
+  --on-action: #ffffff;
+  --focus: light-dark(#1737b9, #a9c4ff);
+
+  --posted: light-dark(#0a6640, #6fdca6);
+  --posted-tint: light-dark(#dff2e7, #0f3328);
+  --wait: light-dark(#7a4a00, #f3c46b);
+  --wait-tint: light-dark(#fff0d2, #3a2c10);
+  --fail: light-dark(#b0231b, #ff9c94);
+  --fail-tint: light-dark(#fde9e7, #43191b);
+  --unknown: light-dark(#8a3b00, #ffb07a);
+  --unknown-tint: light-dark(#ffe9da, #43260f);
+  --neutral: light-dark(#4a5866, #b7c3d2);
+  --neutral-tint: light-dark(#e9edf0, #243246);
+
+  --strip: light-dark(#0d1b2e, #04140c);
+  --on-strip: light-dark(#ffffff, #e9eef6);
+  --on-strip-2: light-dark(#c9d3df, #b7c3d2);
+  --strip-rule: light-dark(#33445c, #1f3a2c);
+
+  /* Terminal colours follow the DDS colour names and stay dark in both themes. */
+  --grn: #4be38f;
+  --wht: #f2f7f4;
+  --trq: #5fe3da;
+  --ylw: #f5d76e;
+  --red: #ff8a80;
+  --pnk: #ff9fd0;
+  --blu: #8fb4ff;
+  --term-screen: #04140c;
+  --term-field: #0a2a1c;
+  --term-line: #3c9468;
+
+  /* Channel colours follow the entity, never its rank. */
+  --series-1: light-dark(#155cff, #4d82ff);
+  --series-2: light-dark(#c2571a, #d9702f);
+  --series-3: light-dark(#0b8a6a, #1e9e7c);
+  --series-4: light-dark(#8a3fc7, #a66be0);
+  --series-5: light-dark(#a67c00, #b08a1e);
+  --series-6: light-dark(#c22e6b, #d9558a);
+
+  --text: 'Red Hat Text', 'Segoe UI', Arial, sans-serif;
+  --mono: 'Red Hat Mono', Consolas, monospace;
+
+  --row: 32px;
+  --control: 40px;
+  --button: 36px;
+  --gap-row: 12px;
+  --pad: 16px;
+  --gutter: 24px;
+  --dock: 82px;
+  --stub: 168px;
+
+  --quick: 70ms;
+  --turn: 150ms;
+  --slide: 240ms;
+  --ease: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --lift: 0 8px 28px rgb(4 12 24 / 0.32);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:root[data-density='comfortable'] {
+  --row: 40px;
+  --control: 44px;
+  --button: 40px;
+  --gap-row: 16px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --row: 48px;
+    --control: 48px;
+    --button: 48px;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --control: 48px;
+    --button: 48px;
+    --pad: 12px;
+    --gutter: 16px;
+    --dock: 100px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --quick: 0ms;
+    --turn: 0ms;
+    --slide: 0ms;
+  }
+}
+
+/* Paper is white, whatever the screen shows. */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+}

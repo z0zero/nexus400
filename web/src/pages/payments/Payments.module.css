@@ -1,0 +1,111 @@
+@layer page {
+  .outcomes {
+    display: grid;
+    gap: 12px;
+  }
+
+  .outcomes dd {
+    margin-top: 2px;
+    color: var(--ink-2);
+  }
+
+  .lines {
+    display: block;
+    min-height: 190px;
+    padding-block: 8px;
+    line-height: 20px;
+    resize: vertical;
+    white-space: pre;
+    overflow: auto;
+  }
+
+  .fileRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 8px;
+  }
+
+  .verdict {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--posted);
+    font-weight: 600;
+  }
+
+  .wrong {
+    color: var(--fail);
+  }
+
+  .orderId {
+    font: 650 30px/38px var(--mono);
+    letter-spacing: -0.5px;
+  }
+
+  .meaning {
+    margin-top: 4px;
+    max-width: 68ch;
+  }
+
+  .answers:focus-visible {
+    outline-offset: 2px;
+  }
+
+  .choiceBar {
+    display: grid;
+    padding: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .adapter {
+    border-top: 2px solid var(--ink);
+    background: var(--sheet);
+  }
+
+  .synthetic {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--wait-tint);
+    color: var(--wait);
+    font-weight: 600;
+  }
+
+  .adapterText {
+    padding: 12px;
+    max-width: 80ch;
+  }
+
+  .examples {
+    display: grid;
+    gap: 6px;
+  }
+
+  .examples > span {
+    font-weight: 600;
+  }
+
+  .wire {
+    margin: 0;
+    overflow: auto;
+    font: 13px/20px var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* The button of a row stands at the lower right, so the column above it keeps that width free. */
+  @media (max-width: 720px) {
+    .evidence {
+      display: block;
+      min-width: 100px;
+      text-align: end;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .orderId {
+      font-size: 24px;
+      line-height: 32px;
+    }
+  }
+}

@@ -1,0 +1,13 @@
+@layer ui {
+  .login {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 48px 16px;
+  }
+
+  .form {
+    display: grid;
+    gap: 16px;
+    padding: 20px 16px;
+  }
+}

@@ -1,0 +1,213 @@
+@layer ui {
+  .frame {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .hint {
+    padding: 6px 12px;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table th,
+  .table td {
+    height: var(--row);
+    padding: 5px 12px;
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  .table thead th {
+    background: var(--head);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+  }
+
+  .table tbody th {
+    font-weight: 400;
+  }
+
+  .table .end {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .table tbody tr:nth-child(6n + 4),
+  .table tbody tr:nth-child(6n + 5),
+  .table tbody tr:nth-child(6n + 6) {
+    background: var(--band);
+  }
+
+  .table .openable {
+    cursor: pointer;
+  }
+
+  .table tbody .openable:hover,
+  .table tbody tr.current {
+    background: var(--action-tint);
+  }
+
+  .table tfoot td,
+  .table tfoot th {
+    border-top: 1px solid var(--ink);
+    font-weight: 700;
+  }
+
+  .sticky th:first-child,
+  .sticky td:first-child {
+    position: sticky;
+    left: 0;
+    background: inherit;
+  }
+
+  .sticky thead th:first-child {
+    background: var(--head);
+  }
+
+  .sticky tbody tr,
+  .sticky tfoot tr {
+    background: var(--sheet);
+  }
+
+  /* A phone gives the room to the figures: tighter columns, and a long header takes a second line. */
+  @media (max-width: 720px) {
+    .table :is(th, td):not(:first-child) {
+      padding-inline-start: 8px;
+    }
+
+    .table :is(th, td):not(:last-child) {
+      padding-inline-end: 8px;
+    }
+
+    .table thead .end {
+      white-space: normal;
+    }
+  }
+
+  /* On paper every column has to fit, and a total stands once, at the end. */
+  @media print {
+    .frame {
+      overflow: visible;
+    }
+
+    .table,
+    .table thead th {
+      font-size: 11px;
+      line-height: 15px;
+    }
+
+    .table th,
+    .table td {
+      height: auto;
+      padding: 3px 6px;
+    }
+
+    .table tfoot {
+      display: table-row-group;
+    }
+  }
+
+  /* Receipt rows below 720 pixels: name and amount, then time and reference, then the status. */
+  .receipts > li {
+    position: relative;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .receipts > li:first-child {
+    border-top: 1px solid var(--rule);
+  }
+
+  .receipt {
+    display: grid;
+    /* The left side keeps its longest word or number, so a long name on the right wraps beside it. */
+    grid-template-columns: minmax(min-content, 1fr) auto;
+    gap: 2px 16px;
+    width: 100%;
+    padding: 10px var(--pad);
+    border: 0;
+    background: none;
+    text-align: start;
+  }
+
+  @media (hover: hover) {
+    .receipt:hover {
+      background: var(--action-tint);
+    }
+  }
+
+  /* Stands beside the lower two lines of the row, so the row keeps its height. */
+  .withAction > .receipt {
+    padding-bottom: 20px;
+  }
+
+  .rowAction {
+    position: absolute;
+    right: var(--pad);
+    bottom: 8px;
+  }
+
+  .primary {
+    font-weight: 600;
+  }
+
+  .amount {
+    display: flex;
+    justify-content: flex-end;
+    gap: 5px;
+    font-weight: 600;
+    text-align: end;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+
+  .statuses {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
+  /* A column without a value in this row takes no gap, so amounts end at one edge. The slot itself keeps its place in the grid. */
+  .receipt > span > span:empty {
+    display: none;
+  }
+
+  .metaEnd {
+    justify-content: flex-end;
+    text-align: end;
+  }
+
+  /* A table without anything for the right side gives the description the whole width, unless a button stands there. */
+  .metaEnd:empty {
+    display: none;
+  }
+
+  .receipts > li:not(.withAction) .meta:has(+ .metaEnd:empty) {
+    grid-column: 1 / -1;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: minmax(96px, 38%) minmax(0, 1fr);
+    gap: 10px 16px;
+  }
+
+  .facts dt {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+}
