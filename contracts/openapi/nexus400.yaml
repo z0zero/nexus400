@@ -9867,14 +9867,12 @@ components:
             - string
             - "null"
           description: Synthetic e-mail address
-          pattern: \S
           maxLength: 140
         phone:
           type:
             - string
             - "null"
           description: Synthetic phone number
-          pattern: \S
           maxLength: 140
     CifUpdateRequest:
       description: Payload of CIF_UPDATE
@@ -9893,7 +9891,6 @@ components:
             - string
             - "null"
           description: Customer name
-          pattern: \S
           maxLength: 140
         riskRating:
           type:
@@ -9910,14 +9907,12 @@ components:
             - string
             - "null"
           description: Synthetic e-mail address
-          pattern: \S
           maxLength: 140
         phone:
           type:
             - string
             - "null"
           description: Synthetic phone number
-          pattern: \S
           maxLength: 140
     AccountOpenRequest:
       description: Payload of ACCOUNT_OPEN
@@ -10012,7 +10007,6 @@ components:
             - string
             - "null"
           description: Account that receives the remaining balance. Required when a balance or interest remains.
-          pattern: \S
           maxLength: 64
         reason:
           type: string
@@ -10094,7 +10088,6 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          pattern: \S
           maxLength: 140
     CashWithdrawalRequest:
       description: Payload of CASH_WITHDRAWAL
@@ -10117,7 +10110,6 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          pattern: \S
           maxLength: 140
     AtmWithdrawalRequest:
       description: Payload of ATM_WITHDRAWAL
@@ -10168,7 +10160,6 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          pattern: \S
           maxLength: 140
     ReversalRequest:
       description: Payload of REVERSAL
@@ -10420,7 +10411,6 @@ components:
             - string
             - "null"
           description: Account to credit. Required for `CREDIT_ACCOUNT`.
-          pattern: \S
           maxLength: 64
     TdOpenRequest:
       description: Payload of TD_OPEN
