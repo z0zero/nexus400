@@ -1,48 +1,75 @@
 @layer ui {
   .line {
     display: flex;
-    overflow-x: auto;
-    padding: 4px 0 8px;
   }
 
   .stop {
     position: relative;
-    flex: 1 0 108px;
-    padding: 22px 12px 0 0;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-right: 20px;
   }
 
-  .stop::before {
-    content: '';
-    position: absolute;
-    top: 7px;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: var(--rule-strong);
-  }
-
-  .stop:last-child::before {
-    display: none;
-  }
-
-  .mark {
-    position: absolute;
-    top: 0;
-    left: 0;
-    background: var(--sheet);
-    padding-right: 4px;
-    line-height: 16px;
+  .stop:last-child {
+    padding-right: 0;
   }
 
   .name {
-    font-size: 13px;
-    line-height: 18px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+
+  /* The status stands on the line, so the line reads from one status to the next. */
+  .mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 2px -10px 4px 0;
+    white-space: nowrap;
+  }
+
+  .stop:not(:last-child) > .mark::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: var(--rule-strong);
   }
 
   .restart {
     border-left: 3px solid var(--action);
     padding-left: 8px;
+  }
+
+  @container sheet (max-width: 760px) {
+    .line {
+      display: grid;
+      gap: 14px;
+    }
+
+    .stop {
+      padding: 0 0 0 18px;
+    }
+
+    .stop::before {
+      content: '';
+      position: absolute;
+      top: 40px;
+      bottom: -16px;
+      left: 5px;
+      width: 2px;
+      background: var(--rule-strong);
+    }
+
+    .stop:last-child::before,
+    .stop:not(:last-child) > .mark::after {
+      display: none;
+    }
+
+    .mark {
+      margin: 0 0 2px -18px;
+    }
+
+    .name {
+      margin-left: -18px;
+    }
   }
 }
