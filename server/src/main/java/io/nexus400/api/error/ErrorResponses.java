@@ -37,6 +37,10 @@ public class ErrorResponses {
         return error == null ? null : describe(catalog.error(error.code()), error.field(), error.detail(), locale);
     }
 
+    public ErrorDetail describe(HttpError error, Locale locale) {
+        return describe(error.definition(), null, null, locale);
+    }
+
     private static ErrorDetail describe(ErrorDefinition definition, String field, String detail, Locale locale) {
         return new ErrorDetail(definition.code(), definition.symbol(), definition.message(locale), field, detail);
     }

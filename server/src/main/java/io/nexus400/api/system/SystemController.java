@@ -32,7 +32,7 @@ class SystemController {
         this.sandbox = sandbox.getIfAvailable() != null;
     }
 
-    /** Asks neither the read views nor the engine's service, so it also answers while they are away. */
+    /** Uses only what the engine already knows about itself, so it also answers while the database or the IBM i is away. */
     @GetMapping("/info")
     @PreAuthorize("isAuthenticated()")
     SystemInfo info() {

@@ -15,9 +15,6 @@ import io.nexus400.core.command.UserContext;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.Locale;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -51,14 +48,11 @@ class CommandController {
     private final CommandService commands;
     private final ErrorResponses errors;
     private final Catalog catalog;
-    private final Map<String, OperationDefinition> operationsByPath;
 
     CommandController(CommandService commands, ErrorResponses errors, Catalog catalog) {
         this.commands = commands;
         this.errors = errors;
         this.catalog = catalog;
-        this.operationsByPath = catalog.operations().stream()
-                .collect(Collectors.toUnmodifiableMap(OperationDefinition::path, Function.identity()));
     }
 
     @PostMapping("/api/v1/commands/{path}")
@@ -67,10 +61,7 @@ class CommandController {
             @RequestHeader(name = "Idempotency-Key", required = false) String requestKey,
             @RequestHeader(name = "X-Nexus-Channel", defaultValue = "TELLER") String channel,
             @AuthenticationPrincipal UserContext user, HttpServletRequest http, Locale locale) throws IOException {
-        OperationDefinition definition = operationsByPath.get(path);
-        if (definition == null) {
-            throw new ApiException(HttpError.NOT_FOUND);
-        }
+        OperationDefinition definition = catalog.findOperationByPath(path).orElseThrow(() -> new ApiException(HttpError.NOT_FOUND));
         CommandResult result = commands.execute(new CommandRequest(Operation.valueOf(definition.code()),
                 Channel.find(channel).orElse(null), user, requestKey, payload(http), Correlation.id()));
         return ResponseEntity.status(status(result)).body(CommandEnvelope.of(result, errors.describe(result.error(), locale)));

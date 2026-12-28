@@ -1,13 +1,19 @@
 package io.nexus400.api.security;
 
+import io.nexus400.api.command.CommandEnvelope;
+import io.nexus400.api.command.UnauthenticatedCommands;
 import io.nexus400.api.error.ErrorResponses;
+import io.nexus400.api.error.ErrorWriter;
 import io.nexus400.api.error.HttpError;
 import io.nexus400.core.error.ErrorCode;
+import java.util.Locale;
+import java.util.Optional;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -50,9 +56,15 @@ class SecurityConfiguration {
     }
 
     @Bean
-    AuthenticationEntryPoint signInRequired(ErrorResponses responses, ErrorWriter writer, LocaleResolver locales) {
-        return (request, response, failure) ->
-                writer.write(response, responses.of(HttpError.UNAUTHENTICATED, locales.resolveLocale(request)));
+    AuthenticationEntryPoint signInRequired(ErrorResponses responses, UnauthenticatedCommands commands, ErrorWriter writer,
+            LocaleResolver locales) {
+        return (request, response, failure) -> {
+            Locale locale = locales.resolveLocale(request);
+            Optional<CommandEnvelope> refused = commands.refuse(request, locale);
+            writer.write(response, refused.isPresent()
+                    ? ResponseEntity.status(HttpError.UNAUTHENTICATED.definition().http()).body(refused.get())
+                    : responses.of(HttpError.UNAUTHENTICATED, locale));
+        };
     }
 
     @Bean

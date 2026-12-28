@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Wire format of contracts/schema/command-result.schema.json. */
-record CommandEnvelope(CommandStatus status, Operation operation, String requestKey, String reference, String approvalId,
+public record CommandEnvelope(CommandStatus status, Operation operation, String requestKey, String reference, String approvalId,
         LocalDate businessDate, ExecutionMode executionMode, boolean replayed, String correlationId, int attempts, ErrorDetail error,
         ObjectNode result) {
 

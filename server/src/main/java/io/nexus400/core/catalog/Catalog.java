@@ -30,6 +30,7 @@ public final class Catalog {
     private final Map<String, Role> roles;
     private final Map<String, TxnCode> txnCodes;
     private final Map<String, OperationDefinition> operations;
+    private final Map<String, OperationDefinition> operationsByPath;
     private final ErrorCatalog errors;
 
     Catalog(CatalogDocuments documents) {
@@ -41,6 +42,7 @@ public final class Catalog {
         this.roles = index(documents.roles().roles(), Role::code);
         this.txnCodes = index(documents.txnCodes().txnCodes(), TxnCode::code);
         this.operations = index(documents.operations().operations(), OperationDefinition::code);
+        this.operationsByPath = index(documents.operations().operations(), OperationDefinition::path);
         this.errors = new ErrorCatalog(documents.errors().errors());
     }
 
@@ -106,6 +108,11 @@ public final class Catalog {
 
     public Optional<Product> findProduct(String code) {
         return Optional.ofNullable(products.get(code));
+    }
+
+    /** The operation behind the last part of a command URL. */
+    public Optional<OperationDefinition> findOperationByPath(String path) {
+        return Optional.ofNullable(operationsByPath.get(path));
     }
 
     public Branch branch(String code) {
