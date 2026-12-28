@@ -128,6 +128,7 @@ export default {
   'meaning.RAIL_TIMEOUT': 'The payment rail did not answer. The money left the customer account and waits in GL 2310. Resolving the payment order also closes this exception.',
   'meaning.RAIL_MISMATCH': 'The payment rail gave two answers that contradict each other. Resolving the payment order also closes this exception.',
   'detail.differs': '{where} differs by {amount}',
+  'detail.total': 'The two sides differ by {amount} in total',
   'detail.shortage': 'Shortage at till close by {name}',
   'detail.overage': 'Overage at till close by {name}',
   'detail.silent': '{rail} did not confirm order {order}',

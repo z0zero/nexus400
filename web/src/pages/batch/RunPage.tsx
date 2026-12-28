@@ -68,7 +68,7 @@ function Stopped({ run }: { run: Run }) {
   return (
     <Notice tone="fail" title={t('stopped.title', { step: words.step(failed.step) })}>
       <p>{t('stopped.body')}</p>
-      <p>{reason.startsWith('FAULT_INJECTED') ? t('stopped.fault') : t('stopped.reason', { reason })}</p>
+      <p>{reason.includes('FAULT_INJECTED') ? t('stopped.fault') : t('stopped.reason', { reason })}</p>
       <p className="mono">NXB1703</p>
     </Notice>
   )

@@ -6,12 +6,13 @@ import { useNames } from '@/i18n/useNames'
 import styles from './ActAs.module.css'
 import { Button, ButtonRow } from './Button'
 
-/** Under a sentence that says why this user cannot do something: demo users who can. Behind a login there is nobody to offer. */
+/** Under a sentence that says why this user cannot do something: staff who can. Behind a login they are only named, because each signs in alone. */
 export function ActAs({ users }: { users: readonly ActingUser[] }) {
   const t = useT(common)
   const name = useNames()
   const { actAs } = useSession()
-  if (!actAs || users.length === 0) return null
+  if (users.length === 0) return null
+  if (!actAs) return <p className={styles.row}>{t('ask', { people: users.map((user) => `${user.name}, ${name('role', user.role)} (${user.userId})`).join('; ') })}</p>
   return (
     <div className={styles.row}>
       <ButtonRow>

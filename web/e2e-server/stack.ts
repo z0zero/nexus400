@@ -16,6 +16,16 @@ export const compose = (...command: string[]): string =>
 export const isThere = (): boolean => compose('ps', '--all', '--quiet') !== ''
 export const start = (...services: string[]): string => compose('up', '--detach', '--wait', '--no-build', ...services)
 
+/** Asks the database again and again until the answer is no longer empty. */
+export async function sqlUntil(statement: string): Promise<string> {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const answer = sql(statement)
+    if (answer !== '') return answer
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+  throw new Error(`No answer to: ${statement}`)
+}
+
 /** One statement as the administrator of the database, who may also end sessions and change settings. */
 export const sql = (statement: string): string =>
   compose('exec', '--no-TTY', '--env', 'PGOPTIONS=-csearch_path=nexus', 'database', 'psql', '--username', 'postgres', '--dbname', 'nexus400', '--no-psqlrc', '--quiet', '--tuples-only', '--no-align', '--set', 'ON_ERROR_STOP=1', '--command', statement)

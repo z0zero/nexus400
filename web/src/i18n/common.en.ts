@@ -72,6 +72,7 @@ export default {
   'denied.title': 'Your role cannot open this page',
   'denied.body': '{role} cannot open it.',
   'denied.who': 'It can be opened by: {roles}.',
+  'ask': 'In the sandbox: {people}.',
   'actAs': 'Act as {name}, {role}',
   'access.role': '{role} cannot do this. It can be done by: {roles}.',
   'access.branch': 'This record belongs to {branch}. Staff of {own} can read it, but only {branch} can change it.',

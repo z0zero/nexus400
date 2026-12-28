@@ -10,9 +10,9 @@ export interface Session {
   failure?: ClientFailure
   retry: () => void
   can: (permission: string) => boolean
-  /** Demo users who hold a permission, own branch first and one per role. Empty when the server needs a login. */
+  /** Staff who hold a permission, own branch first and one per role. Empty when nobody but the server knows the staff. */
   candidatesFor: (permission: string, except?: string) => readonly ActingUser[]
-  /** Demo users of the given roles, for example the approvers of an operation. */
+  /** Staff of the given roles, for example the approvers of an operation. */
   usersOf: (roles: readonly string[], except?: string) => readonly ActingUser[]
   users: readonly ActingUser[]
   actAs?: (userId: string) => void

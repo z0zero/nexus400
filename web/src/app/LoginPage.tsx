@@ -1,7 +1,7 @@
-import { users } from '@contracts/fixtures/seed-core.json'
 import { useEffect, useState } from 'react'
 import { ClientFailure, type FailureKind, type LoginControls, type SignInState } from '@/data/client'
 import { useSession } from '@/data/session'
+import { SANDBOX_STAFF } from '@/data/staff'
 import { common } from '@/i18n/common.id'
 import { errorText } from '@/i18n/errors'
 import { LANGUAGES, languageStore, useLanguage, useT, useText } from '@/i18n/core'
@@ -25,8 +25,6 @@ import { UserRow, UsersByBranch } from './UserList'
 const USER = 'login-user'
 const PASSWORD = 'login-password'
 const LANGUAGE_NAMES = { en: 'English', id: 'Indonesia' } as const
-/** The service identity of the channels is no person. */
-const STAFF = users.filter(({ role }) => role !== 'CHANNEL')
 
 type Problem = { kind: FailureKind; symbol?: string }
 
@@ -163,7 +161,7 @@ export function LoginPage({ login, state }: { login: LoginControls; state: Extra
             </Section>
             <EnginePart />
             <Section title={t('staff')} note={t('staff.note')}>
-              <UsersByBranch users={STAFF} beside>
+              <UsersByBranch users={SANDBOX_STAFF} beside>
                 {(user) => (
                   <UserRow
                     user={user}

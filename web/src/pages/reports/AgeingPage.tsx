@@ -64,7 +64,7 @@ function Exceptions({ rows, today }: { rows: readonly ExceptionItem[]; today: st
     { id: 'item', header: t('ageing.item'), slot: 'metaEnd', cell: ({ exceptionId }) => <Identifier value={exceptionId} to={`/reconciliation?exception=${exceptionId}`} /> },
     { id: 'opened', header: t('ageing.opened'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> },
     { id: 'type', header: t('ageing.type'), slot: 'primary', cell: ({ type }) => check(`check.${type}`) },
-    { id: 'detail', header: t('ageing.detail'), cell: ({ detail }) => detailOf(detail) },
+    { id: 'detail', header: t('ageing.detail'), cell: ({ detail, sourceRef }) => detailOf(detail, sourceRef) },
     { id: 'amount', header: t('amount'), align: 'end', slot: 'amount', cell: ({ amount, currency }) => amount !== null && <InCurrency amount={amount} currency={currency ?? 'IDR'} /> },
   ]
   return (
@@ -103,7 +103,7 @@ export default function AgeingPage() {
   const file = (): CsvRow[] => [
     [t('ageing.type'), t('ageing.item'), t('ageing.opened'), t('ageing.age'), t('currency'), t('amount'), t('ageing.journal'), t('ageing.detail')],
     ...suspense.map((row) => [t('ageing.suspense'), row.suspenseId, row.businessDate, ageOf(row.businessDate, today), row.currency, row.amount, row.reference, `${row.senderName}, ${row.toAccountNo}, ${text(errorText(row.reason))}`]),
-    ...exceptions.map((row) => [check(`check.${row.type}`), row.exceptionId, row.businessDate, ageOf(row.businessDate, today), row.currency, row.amount, '', detailOf(row.detail)]),
+    ...exceptions.map((row) => [check(`check.${row.type}`), row.exceptionId, row.businessDate, ageOf(row.businessDate, today), row.currency, row.amount, '', detailOf(row.detail, row.sourceRef)]),
   ]
   return (
     <ReportPage id="ageing" scope={today && t('ageing.sub', { date: formatDate(today, language) })} busy={query.fetching} file={query.data && { name: [t('ageing.file'), today], rows: file }}>

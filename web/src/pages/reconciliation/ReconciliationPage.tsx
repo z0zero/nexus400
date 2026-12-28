@@ -55,7 +55,7 @@ function Exceptions({ status, page, onStatus, onPage, onOpen }: { status: Except
     { id: 'opened', header: t('exc.opened'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDateTime(row.openedAt, language)}</span> },
     { id: 'id', header: t('exc.id'), slot: 'metaEnd', cell: (row) => <Pick className="mono nowrap" onClick={() => onOpen(row)}>{row.exceptionId}</Pick> },
     { id: 'type', header: t('exc.type'), slot: 'primary', cell: (row) => t(`check.${row.type}`) },
-    { id: 'detail', header: status === 'OPEN' ? t('exc.detail') : t('exc.note'), cell: (row) => (status === 'OPEN' ? detailOf(row.detail) : row.resolutionNote) },
+    { id: 'detail', header: status === 'OPEN' ? t('exc.detail') : t('exc.note'), cell: (row) => (status === 'OPEN' ? detailOf(row.detail, row.sourceRef) : row.resolutionNote) },
     { id: 'amount', header: t('exc.amount'), slot: 'amount', align: 'end', cell: ({ amount, currency }) => amount !== null && <><Money value={amount} currency={currency ?? 'IDR'} /> <span className="help">{currency ?? 'IDR'}</span></> },
     { id: 'status', header: t('exc.status'), slot: 'status', cell: (row) => <StatusWord code={row.status} /> },
   ]

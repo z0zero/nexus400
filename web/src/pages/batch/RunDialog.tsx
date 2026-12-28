@@ -17,10 +17,15 @@ import { useBatchWords } from './useBatchWords'
 const FAIL = 'batch-fail-at'
 
 /** The bank names the owners of the tills that are still open. An operator cannot see tills, so this is where they learn it. */
-function OpenTills({ owners }: { owners: string }) {
+function OpenTills({ detail }: { detail: string }) {
   const t = useT(batch)
   const { users, actAs } = useSession()
-  const known = users.filter(({ userId }) => owners.split(', ').includes(userId))
+  const owners: readonly string[] = detail.match(/\b[A-Z][A-Z0-9]+\b/g) ?? []
+  const known = users.filter(({ userId }) => owners.includes(userId))
+  const called = (owner: string) => {
+    const user = known.find(({ userId }) => userId === owner)
+    return user ? `${user.name} (${owner})` : owner
+  }
   return (
     <Notice
       tone="fail"
@@ -41,7 +46,7 @@ function OpenTills({ owners }: { owners: string }) {
         ))
       }
     >
-      <p>{t('tills.body', { owners: known.map(({ name, userId }) => `${name} (${userId})`).join(', ') || owners })}</p>
+      <p>{t('tills.body', { owners: owners.map(called).join(', ') })}</p>
       <p className="mono">NXB1505</p>
     </Notice>
   )
@@ -91,7 +96,7 @@ export function RunDialog({ kind, businessDate, resumeAt, onClose }: RunDialogPr
           {kind === 'EOD' && !resumeAt && <p>{t('dialog.tills')}</p>}
         </>
       }
-      outcome={openTills ? <OpenTills owners={phase.error.detail ?? ''} /> : stopped ? null : undefined}
+      outcome={openTills ? <OpenTills detail={phase.error.detail ?? ''} /> : stopped ? null : undefined}
       payload={() => ({ kind, businessDate, ...(failAtStep && { failAtStep }) })}
       onAnswer={(answer) => void follow(answer)}
       onClose={onClose}

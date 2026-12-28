@@ -4,6 +4,7 @@ import type { ActingUser, LoginControls, OutsideChange, SignInState } from '@/da
 import { useBank } from '@/data/context'
 import { useRead } from '@/data/query'
 import { SessionContext, type Session } from '@/data/session'
+import { SANDBOX_STAFF } from '@/data/staff'
 import { createStore, useStore } from '@/lib/store'
 import { resetWorkspace } from '@/lib/workspace'
 
@@ -51,7 +52,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return client.subscribe((change) => void react[change]())
   }, [client, cache])
 
-  const users = client.demo?.users() ?? NOBODY
+  // The contract has no query for staff. The staff of a sandbox is known, that of any other bank keeps its user ids.
+  const users = client.demo?.users() ?? (info?.sandbox ? SANDBOX_STAFF : NOBODY)
   const usersOf = useCallback((roles: readonly string[], except?: string) => onePerRole(users.filter((user) => roles.includes(user.role) && user.userId !== except), me?.branch), [users, me])
   const can = useCallback((permission: string) => (me?.permissions as readonly string[] | undefined)?.includes(permission) ?? false, [me])
   const session = useMemo<Session>(

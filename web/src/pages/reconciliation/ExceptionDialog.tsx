@@ -43,7 +43,7 @@ function About({ row, onRun }: Pick<ExceptionDialogProps, 'row' | 'onRun'>) {
           { label: t('exc.date'), value: formatDate(row.businessDate, language) },
           { label: t('exc.opened'), value: formatDateTime(row.openedAt, language) },
           sourceRef !== null && { label: t('exc.source'), value: <span className="mono">{sourceRef}</span> },
-          { label: t('exc.detail'), value: detailOf(row.detail), wide: true },
+          { label: t('exc.detail'), value: detailOf(row.detail, sourceRef), wide: true },
           row.resolvedBy !== null && { label: t('exc.resolvedBy'), value: users.find(({ userId }) => userId === row.resolvedBy)?.name ?? row.resolvedBy },
           row.resolvedAt !== null && { label: t('exc.resolvedAt'), value: formatDateTime(row.resolvedAt, language) },
           row.resolutionNote !== null && { label: t('exc.note'), value: row.resolutionNote, wide: true },

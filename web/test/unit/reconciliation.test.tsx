@@ -85,6 +85,11 @@ describe('the words of the bank', () => {
     expect(readDetail('Shortage at till close by TELLER01')).toEqual({ kind: 'shortage', userId: 'TELLER01' })
     expect(readDetail('BI-FAST did not confirm PO1')).toEqual({ kind: 'silent', rail: 'BI-FAST', order: 'PO1' })
     expect(readDetail('Something new')).toBeUndefined()
+    // The same in the words of the server.
+    expect(readDetail('Till of TELLER01 is short')).toEqual({ kind: 'shortage', userId: 'TELLER01' })
+    expect(readDetail('Till of TELLER01 is over')).toEqual({ kind: 'overage', userId: 'TELLER01' })
+    expect(readDetail('No answer from BIFAST.', 'PO1')).toEqual({ kind: 'silent', rail: 'BI-FAST', order: 'PO1' })
+    expect(readDetail('Reconciliation differs by 100.00')).toEqual({ kind: 'differsInTotal', amount: '100.00' })
   })
 
   it('come from the engine in exactly these forms', async () => {

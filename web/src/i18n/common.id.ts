@@ -75,6 +75,7 @@ export const common = dictionary(en, {
   'denied.title': 'Peran Anda tidak dapat membuka halaman ini',
   'denied.body': '{role} tidak dapat membukanya.',
   'denied.who': 'Dapat dibuka oleh: {roles}.',
+  'ask': 'Di sandbox: {people}.',
   'actAs': 'Bertindak sebagai {name}, {role}',
   'access.role': '{role} tidak dapat melakukan ini. Dapat dilakukan oleh: {roles}.',
   'access.branch': 'Data ini milik {branch}. Staf {own} dapat membacanya, tetapi hanya {branch} yang dapat mengubahnya.',
