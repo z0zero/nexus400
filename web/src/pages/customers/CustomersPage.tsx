@@ -2,10 +2,12 @@ import { useState } from 'react'
 import branches from '@contracts/catalog/branches.json'
 import type { Customer, ParamsOf } from '@/data/contract'
 import { useRead } from '@/data/query'
+import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
 import { customers } from '@/i18n/customers.id'
 import { useNames } from '@/i18n/useNames'
-import { usePageMessage } from '@/lib/dock'
+import { usePageMessage, usePrimaryAction } from '@/lib/dock'
+import { useKeys } from '@/lib/keys'
 import { navigate, useQueryState } from '@/lib/router'
 import { TextInput } from '@/ui/Field'
 import { Filter, FilterBar, SelectFilter } from '@/ui/FilterBar'
@@ -15,10 +17,10 @@ import { Pagination } from '@/ui/Pagination'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
+import { RISKS } from './rules'
 import styles from './Customers.module.css'
 
 const SIZE = 18
-const RISKS = ['LOW', 'MEDIUM', 'HIGH'] as const
 
 export default function CustomersPage() {
   const t = useT(customers)
@@ -27,7 +29,12 @@ export default function CustomersPage() {
   const [search, setSearch] = useState(filters.query ?? '')
   const page = Number(filters.page) || 0
   const query = useRead('customers', { query: filters.query, branch: filters.branch, risk: filters.risk, page, size: SIZE } as ParamsOf<'customers'>, { keepPrevious: true })
-  usePageMessage({ text: t('message') })
+  const { can } = useSession()
+  const registers = can('cif:write')
+  const register = () => navigate('/customers/new')
+  usePageMessage({ text: t(registers ? 'message.register' : 'message') })
+  usePrimaryAction(registers ? { label: t('register'), run: register } : undefined)
+  useKeys(registers ? [{ key: 'F6', label: t('register'), run: register }] : [])
 
   const change = (next: Readonly<Record<string, string | undefined>>) => setFilters({ page: undefined, ...next })
   const columns: readonly Column<Customer>[] = [

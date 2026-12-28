@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { PageProps } from '@/app/area'
 import type { Account, CustomerDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
@@ -5,79 +6,90 @@ import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
 import { customers } from '@/i18n/customers.id'
 import { useNames } from '@/i18n/useNames'
-import { usePageMessage } from '@/lib/dock'
-import { formatAccountNo, formatDate } from '@/lib/format'
-import { navigate } from '@/lib/router'
-import { JournalTable } from '@/pages/journal/JournalTable'
-import { startTransferFrom } from '@/pages/transfer/desk'
-import { Button, LinkButton } from '@/ui/Button'
+import { usePageMessage, usePrimaryAction, type Message } from '@/lib/dock'
+import { formatDate } from '@/lib/format'
+import { useKeys } from '@/lib/keys'
+import { navigate, useLocation } from '@/lib/router'
+import { OpenRequests } from '@/pages/accounts/OpenRequests'
+import { concerns } from '@/pages/accounts/rules'
+import { sourceProblem } from '@/pages/deposits/rules'
+import { AccessNote, useAccess } from '@/ui/Access'
+import { Button, ButtonRow, LinkButton } from '@/ui/Button'
 import { Facts } from '@/ui/Facts'
-import { Identifier } from '@/ui/Identifier'
-import { LedgerTable, type Column } from '@/ui/LedgerTable'
-import { Money } from '@/ui/Money'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
+import { EditDialog, StatusDialog } from './CustomerDialogs'
+import { Activity, Relationship } from './Relationship'
+import styles from './Customers.module.css'
 
-const RECENT = 5
-const isTransactional = ({ kind, status }: Account) => (kind === 'SAVINGS' || kind === 'GIRO') && status !== 'CLOSED'
-
-function Accounts({ customer }: { customer: CustomerDetail }) {
-  const t = useT(customers)
-  const name = useNames()
-  const { user, can } = useSession()
-  const query = useRead('customers/{cifNo}/accounts', { cifNo: customer.cifNo, size: 50 })
-  const start = (account: Account) => {
-    startTransferFrom(user?.userId ?? '', formatAccountNo(account.accountNo))
-    navigate('/transfer')
-  }
-  const columns: readonly Column<Account>[] = [
-    { id: 'number', header: t('acc.number'), slot: 'meta', cell: (row) => <Identifier value={row.accountNo} to={`/journal?account=${row.accountNo}`} /> },
-    { id: 'product', header: t('acc.product'), slot: 'primary', cell: (row) => name('product', row.productCode) },
-    { id: 'ledger', header: t('acc.ledger'), align: 'end', cell: (row) => <Money value={row.ledgerBalance} currency={row.currency} /> },
-    { id: 'available', header: t('acc.available'), align: 'end', slot: 'amount', cell: (row) => <strong data-available={row.accountNo}><Money value={row.availableBalance} currency={row.currency} /></strong> },
-    { id: 'currency', header: t('acc.currency'), slot: 'amount', cell: (row) => row.currency },
-    { id: 'status', header: t('acc.status'), slot: 'status', cell: (row) => <StatusWord code={row.status} word={row.restriction === 'NONE' ? undefined : name('restriction', row.restriction)} /> },
-    ...(can('transfer:post')
-      ? [
-          {
-            id: 'transfer',
-            header: t('acc.actions'),
-            slot: 'action' as const,
-            cell: (row: Account) =>
-              isTransactional(row) && (
-                <Button onClick={() => start(row)} aria-label={`${t('acc.start')}, ${formatAccountNo(row.accountNo)}`}>
-                  {t('acc.actions')}
-                </Button>
-              ),
-          },
-        ]
-      : []),
-  ]
-  return (
-    <Ready query={query} permission="account:read">
-      {({ items, total }) => (
-        <>
-          <Section title={t('accounts')} note={t('accounts.count', { count: total })} flush>
-            {total === 0 ? <EmptyState title={t('accounts.empty')} /> : <LedgerTable caption={t('accounts')} columns={columns} rows={items} rowKey={(row) => row.accountNo} rowName={(row) => formatAccountNo(row.accountNo)} />}
-          </Section>
-          <Activity account={items.find(isTransactional)} />
-        </>
-      )}
-    </Ready>
-  )
-}
-
-function Activity({ account }: { account: Account | undefined }) {
+function useMessage(file: CustomerDetail | undefined, businessDate: string | undefined): Message | undefined {
   const t = useT(customers)
   const { can } = useSession()
-  const visible = can('journal:read') && account !== undefined
-  const query = useRead('journals', { accountNo: account?.accountNo, size: RECENT }, { when: visible })
-  if (!visible) return null
+  const { query } = useLocation()
+  if (!file) return undefined
+  // The address alone proves nothing, so the file has to be as new as it claims.
+  if (query.has('registered') && file.openedOn === businessDate && file.accountCount === 0) return { text: t('file.registered', { name: file.name, cif: file.cifNo }), tone: 'ok' }
+  if (file.status !== 'ACTIVE') return { text: t('file.inactive'), tone: 'wait' }
+  if (file.accountCount === 0) return { text: t('file.noAccount', { name: file.name }) }
+  return { text: t(can('transfer:post') ? 'file.message' : 'file.look', { name: file.name, count: file.accountCount }) }
+}
+
+function Sections({ file, accounts }: { file: CustomerDetail; accounts: readonly Account[] }) {
+  const t = useT(customers)
+  const name = useNames()
+  const language = useLanguage()
+  const { can } = useSession()
+  const access = useAccess('cif:write', file.branch)
+  const [dialog, setDialog] = useState<'EDIT' | 'STATUS'>()
+  const active = file.status === 'ACTIVE'
+  const opens = can('account:write') && active
+  const open = () => navigate(`/accounts/open?cif=${file.cifNo}`)
+  usePrimaryAction(opens ? { label: t('openAccount'), run: open } : undefined)
+  useKeys(opens ? [{ key: 'F6', label: t('openAccount'), run: open }] : [])
+  const source = accounts.find((account) => sourceProblem(account) === undefined)
+  const close = () => setDialog(undefined)
   return (
-    <Section title={t('activity')} note={formatAccountNo(account.accountNo)} actions={<LinkButton to={`/journal?account=${account.accountNo}`}>{t('activity.all')}</LinkButton>} flush>
-      <Ready query={query}>{({ items }) => (items.length ? <JournalTable rows={items} onOpen={(row) => navigate(`/journal/${row.reference}`)} /> : <EmptyState title={t('activity.empty')} />)}</Ready>
-    </Section>
+    <>
+      <Sheet>
+        <Relationship
+          file={file}
+          accounts={accounts}
+          openAccount={opens && <Button onClick={open}>{t('openAccount')}</Button>}
+          placeDeposit={can('deposit:write') && source && <LinkButton to={`/deposits/new?from=${source.accountNo}`}>{t('deposits.place')}</LinkButton>}
+        />
+        {/* A loan application names the customer, but none of the accounts. */}
+        <OpenRequests concerning={({ operation, summary }) => concerns(summary, [file.cifNo, ...accounts.map(({ accountNo }) => accountNo)]) || (operation === 'LOAN_ORIGINATE' && summary.includes(file.name))} />
+        <Activity accounts={accounts} />
+        <Section title={t('profile')} actions={access.allowed && <Button onClick={() => setDialog('EDIT')}>{t('edit')}</Button>}>
+          <Facts
+            items={[
+              { label: t('profile.type'), value: name('customerType', file.type) },
+              { label: t('profile.risk'), value: name('risk', file.riskRating) },
+              { label: t('profile.opened'), value: formatDate(file.openedOn, language) },
+              { label: t('profile.email'), value: file.email },
+              { label: t('profile.phone'), value: file.phone },
+            ]}
+          />
+        </Section>
+        {access.allowed ? (
+          <Section title={t('status')} note={<StatusWord code={file.status} />}>
+            <div className={styles.stack}>
+              <p>{t(active ? 'status.section' : 'status.section.inactive')}</p>
+              <ButtonRow>
+                <Button onClick={() => setDialog('STATUS')}>{t(active ? 'status.INACTIVE' : 'status.ACTIVE')}</Button>
+              </ButtonRow>
+            </div>
+          </Section>
+        ) : (
+          <Section title={t('services')} note={t('services.note')}>
+            <AccessNote access={access} />
+          </Section>
+        )}
+      </Sheet>
+      {dialog === 'EDIT' && <EditDialog file={file} onClose={close} />}
+      {dialog === 'STATUS' && <StatusDialog file={file} accounts={accounts} onClose={close} />}
+    </>
   )
 }
 
@@ -85,12 +97,24 @@ export default function CustomerPage({ params }: PageProps) {
   const cifNo = params.cifNo ?? ''
   const t = useT(customers)
   const name = useNames()
-  const language = useLanguage()
   const query = useRead('customers/{cifNo}', { cifNo })
-  const customer = query.data
-  usePageMessage(customer && { text: t('file.message', { name: customer.name, count: customer.accountCount }) })
+  const accounts = useRead('customers/{cifNo}/accounts', { cifNo, size: 200 })
+  const day = useRead('system/business-day', {})
+  const file = query.data
+  usePageMessage(useMessage(file, day.data?.businessDate))
   return (
-    <Page title={customer?.name ?? t('title')} code="NXCIF02" sub={customer && t('file.sub', { cif: customer.cifNo, branch: name('branch', customer.branch) })}>
+    <Page
+      title={file?.name ?? t('title')}
+      code="NXCIF02"
+      sub={
+        file && (
+          <span className={styles.sub}>
+            {t('file.sub', { cif: file.cifNo, branch: name('branch', file.branch) })}
+            <StatusWord code={file.status} />
+          </span>
+        )
+      }
+    >
       <Ready
         query={query}
         permission="cif:read"
@@ -102,30 +126,10 @@ export default function CustomerPage({ params }: PageProps) {
           </Sheet>
         }
       >
-        {(file) => (
-          <Sheet>
-            <Accounts customer={file} />
-            <Section title={t('position')} note={t('position.note')}>
-              <Facts
-                items={[
-                  ...file.deposits.map(({ currency, amount }) => ({ label: t('position.deposits', { currency }), value: <strong><Money value={amount} currency={currency} /></strong> })),
-                  { label: t('position.loans'), value: <strong><Money value={file.loansOutstandingIdr} currency="IDR" /></strong> },
-                ]}
-              />
-            </Section>
-            <Section title={t('profile')}>
-              <Facts
-                items={[
-                  { label: t('profile.status'), value: <StatusWord code={file.status} /> },
-                  { label: t('profile.type'), value: name('customerType', file.type) },
-                  { label: t('profile.risk'), value: name('risk', file.riskRating) },
-                  { label: t('profile.opened'), value: formatDate(file.openedOn, language) },
-                  { label: t('profile.email'), value: file.email },
-                  { label: t('profile.phone'), value: file.phone },
-                ]}
-              />
-            </Section>
-          </Sheet>
+        {(customer) => (
+          <Ready query={accounts} permission="account:read">
+            {({ items }) => <Sections file={customer} accounts={items} />}
+          </Ready>
         )}
       </Ready>
     </Page>
