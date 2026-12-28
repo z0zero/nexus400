@@ -108,6 +108,13 @@
     border-bottom: 1px solid var(--rule);
   }
 
+  /* The section ends with a line of its own. */
+  .readings tbody tr:last-child > *,
+  .measures li:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
   .measure {
     font-weight: 600;
   }

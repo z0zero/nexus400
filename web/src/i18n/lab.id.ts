@@ -28,7 +28,7 @@ export const lab = dictionary(en, {
   'verdict.broken': 'Dilanggar',
   'verdict.error': 'Tidak selesai',
 
-  'limits': 'Yang tidak bisa ditunjukkan browser',
+  'limits': 'Yang tidak bisa ditunjukkan peramban',
   'limits.note': 'Permintaan pada saat yang sama',
   'limits.order': 'Di tab ini setiap perintah berjalan sampai selesai sebelum perintah berikutnya dimulai. Permintaan berulang di sini datang satu per satu, tidak pernah bersamaan, sehingga kunci data tidak pernah diperebutkan.',
   'limits.server': 'Apakah aturan juga bertahan saat banyak proses bersaing diukur pada mesin server. Kontrak meminta mesin yang bisa bekerja paralel menjalankan skenario bersama dengan paling sedikit 16 proses. Halaman ini tidak menampilkan hasil pengukuran itu.',
@@ -55,6 +55,7 @@ export const lab = dictionary(en, {
   'rule': 'Aturan',
   'rule.note': 'Yang dibuktikan percobaan ini',
   'next': 'Berikutnya: {name}',
+  'all': 'Semua percobaan',
   'place': 'Buka {page}',
 
   'col.measure': 'Angka',

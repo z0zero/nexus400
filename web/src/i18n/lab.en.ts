@@ -52,6 +52,7 @@ export default {
   'rule': 'Rule',
   'rule.note': 'What this experiment proves',
   'next': 'Next: {name}',
+  'all': 'All experiments',
   'place': 'Open {page}',
 
   'col.measure': 'Figure',

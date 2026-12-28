@@ -70,7 +70,7 @@ function ExperimentSheet({ experiment }: { experiment: Experiment }) {
   }
   usePageMessage(!result ? { text: t('message.ready') } : result === 'ERROR' ? { text: t('error'), tone: 'unknown' } : { text: t(result.held ? 'held' : 'broken'), tone: result.held ? 'ok' : 'fail' })
   usePrimaryAction({ label: result ? t('run.again') : t(`${id}.action`), run: () => void start(), busy: running })
-  const next = ALL[(ALL.indexOf(experiment) + 1) % ALL.length]!
+  const next = ALL[ALL.indexOf(experiment) + 1]
   return (
     <Page title={t(`${id}.title`)} code="NXLAB02" sub={t('experiment.sub')} tools={<ProvenanceTag mode="SIMULATION" />}>
       <Sheet busy={running}>
@@ -87,7 +87,7 @@ function ExperimentSheet({ experiment }: { experiment: Experiment }) {
           <p className={styles.statement}>{t(`${id}.rule`)}</p>
           <p className={styles.prose}>{t(`${id}.how`)}</p>
           <ButtonRow>
-            <LinkButton to={`/lab/${next.id}`}>{t('next', { name: t(`${next.id}.title`) })}</LinkButton>
+            {next ? <LinkButton to={`/lab/${next.id}`}>{t('next', { name: t(`${next.id}.title`) })}</LinkButton> : <LinkButton to="/lab">{t('all')}</LinkButton>}
             <LinkButton to={PLACES[place].path}>{t('place', { page: page(PLACES[place].name) })}</LinkButton>
           </ButtonRow>
         </Section>
