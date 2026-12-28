@@ -74,6 +74,21 @@ describe('simulation client', () => {
     expect(records.every(({ replayed }) => replayed === false)).toBe(true)
   })
 
+  it('leaves the reversal of a manual journal to finance, and every other one to the other roles', async () => {
+    const client = createSimClient()
+    await must(client, 'TRANSFER_INTERNAL', TRANSFER)
+    const { approvalId } = await must(client, 'REVERSAL', { reference: 'NX40019', reason: 'Wrong beneficiary' })
+    client.demo!.actAs('AUDITOR01')
+    expect((await client.read('approvals/{approvalId}', { approvalId: approvalId! })).approverRoles).toEqual(['HEAD_TELLER', 'BRANCH_MANAGER', 'BACK_OFFICE'])
+    client.demo!.actAs('FINANCE01')
+    const journal = await must(client, 'GL_JOURNAL', { narrative: 'Manual entry', lines: [{ branch: '001', gl: '5900', currency: 'IDR', drCr: 'D', amount: '1000.00' }, { branch: '001', gl: '2990', currency: 'IDR', drCr: 'C', amount: '1000.00' }] })
+    client.demo!.actAs('FINANCE02')
+    const { reference } = await must(client, 'APPROVE', { approvalId: journal.approvalId! })
+    client.demo!.actAs('FINANCE01')
+    const manual = await must(client, 'REVERSAL', { reference: reference!, reason: 'Wrong branch' })
+    expect((await client.read('approvals/{approvalId}', { approvalId: manual.approvalId! })).approverRoles).toEqual(['FINANCE'])
+  })
+
   it('explains a flagged journal only to those who may read risk flags', async () => {
     const client = createSimClient()
     client.demo!.actAs('HEADTLR31')
