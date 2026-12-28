@@ -3,7 +3,7 @@ import { common } from '../src/i18n/common.id'
 import { fx } from '../src/i18n/fx.id'
 import { posting } from '../src/i18n/posting.id'
 import { closeDays, must } from '../test/support/history'
-import { breakNetwork, openAfter } from './books'
+import { openAfter } from './history'
 import { expect, test } from './support'
 
 const DINA_USD = '001-420-000001'
@@ -92,7 +92,7 @@ test('a deal above the authority of the teller waits for the head teller', async
 })
 
 test('rates that are too old stop deals', async ({ page, bank, say }) => {
-  await openAfter(bank, 'TELLER01', '/fx', async (client) => {
+  await openAfter(bank, 'TELLER01', '/fx', async ({ client }) => {
     await must(client, 'TILL_CLOSE', { countedAmount: '100000000.00' }).catch(() => undefined)
     await closeDays(client, 3)
   })
@@ -114,7 +114,7 @@ test('a deal whose reply was lost is checked, not repeated', async ({ page, bank
   await page.keyboard.press('Tab')
   await page.locator('#fx-deal-to').selectOption('001400000001')
   await page.locator('#fx-deal-amount').fill('100')
-  await breakNetwork(bank, 'LOSE_REPLY')
+  await bank.breakNetwork('LOSE_REPLY')
   await page.getByRole('button', { name: say(fx, 'deal.review') }).last().click()
   await page.getByRole('dialog').getByRole('button', { name: say(fx, 'deal.send') }).click()
   await expect(page.getByRole('group', { name: say(common, 'unknown.title') })).toBeFocused()

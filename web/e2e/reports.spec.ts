@@ -1,7 +1,7 @@
 import { common } from '../src/i18n/common.id'
 import { reports } from '../src/i18n/reports.id'
 import { closeDays, must } from '../test/support/history'
-import { openAfter } from './books'
+import { openAfter } from './history'
 import { beforeRoles, expect, test } from './support'
 
 const DINA = '001400000001'
@@ -30,7 +30,7 @@ test('a branch manager reads the reports of the branch and sees who reads the re
 })
 
 test('finance follows a figure of the balance sheet to its lines', async ({ page, bank, say }) => {
-  await openAfter(bank, 'FINANCE01', '/reports/balance-sheet', async (client) => {
+  await openAfter(bank, 'FINANCE01', '/reports/balance-sheet', async ({ client }) => {
     await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: DINA, toAccountNo: '002400000001', amount: '500000.00' })
     await closeDays(client, 1)
   })
@@ -55,7 +55,7 @@ test('open items are shown by age', async ({ page, bank, say }) => {
   await bank.open('/reports/ageing')
   await expect(bank.message()).toHaveText(say(reports, 'ageing.message.none'))
   await bank.inspect('report-ageing-none')
-  await openAfter(bank, 'BACKOFC01', '/reports/ageing', async (client) => {
+  await openAfter(bank, 'BACKOFC01', '/reports/ageing', async ({ client }) => {
     await must(client, 'TILL_CLOSE', { countedAmount: '99950000.00' })
     client.demo!.actAs('SVCCHNL')
     await must(client, 'INCOMING_CREDIT', { rail: 'BIFAST', toAccountNo: '009400000009', amount: '1250000', senderBank: 'BANK-C', senderName: 'Toko Sinar Abadi' }, 'RAIL')

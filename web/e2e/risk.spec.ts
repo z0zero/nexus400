@@ -1,11 +1,11 @@
 import { common } from '../src/i18n/common.id'
 import { nav } from '../src/i18n/nav.id'
 import { risk } from '../src/i18n/risk.id'
-import { startAfter, type Run } from './history'
+import { openAfter, type History } from './history'
 import { expect, test } from './support'
 
 /** One flag of the amount kind, one that adds up cash and one that counts debits. */
-function threeFlags(run: Run) {
+function threeFlags({ run }: Pick<History, 'run'>) {
   run('SVCCHNL', 'TRANSFER_INTERNAL', { fromAccountNo: '003410000001', toAccountNo: '003400000001', amount: '100000000.00' }, 'MOBILE')
   run('TELLER21', 'TILL_OPEN', { amount: '10000000.00' })
   for (let count = 0; count < 10; count += 1) run('TELLER21', 'CASH_DEPOSIT', { accountNo: '002400000001', amount: '50000000.00' })
@@ -19,7 +19,7 @@ test('the back office reads why a flag was raised and decides on it', async ({ p
   await expect(page.getByRole('heading', { name: say(risk, 'flags.none') })).toBeVisible()
   await bank.inspect('risk-none')
 
-  await startAfter(bank, 'BACKOFC01', '/risk', threeFlags)
+  await openAfter(bank, 'BACKOFC01', '/risk', threeFlags)
   await expect(bank.message()).toHaveText(say(risk, 'message', { count: 3 }))
   await bank.inspect('risk')
   await (bank.narrow ? page.getByRole('button', { name: /RF2/ }) : page.getByRole('link', { name: 'RF2' })).click()
@@ -38,7 +38,7 @@ test('the back office reads why a flag was raised and decides on it', async ({ p
 })
 
 test('a branch manager reads a flag and a teller cannot', async ({ page, bank, say }) => {
-  await startAfter(bank, 'BRMGR01', '/risk/RF1', threeFlags)
+  await openAfter(bank, 'BRMGR01', '/risk/RF1', threeFlags)
   await expect(page.getByText(say(risk, 'decision.denied'))).toBeVisible()
   await bank.inspect('risk-read-only')
   await bank.actAs('TELLER01')

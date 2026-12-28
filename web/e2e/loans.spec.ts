@@ -4,7 +4,7 @@ import { loans } from '../src/i18n/loans.id'
 import { nav } from '../src/i18n/nav.id'
 import { posting } from '../src/i18n/posting.id'
 import { closeDays, must } from '../test/support/history'
-import { breakNetwork, openAfter } from './books'
+import { openAfter } from './history'
 import { expect, test } from './support'
 
 const DINA = '001-400-000001'
@@ -51,7 +51,7 @@ test('a loan officer requests a loan with its whole schedule in view, and the ma
 })
 
 test('a missed instalment is paid with its penalty', async ({ page, bank, say }) => {
-  await openAfter(bank, 'TELLER01', '/loans?show=due', async (client) => {
+  await openAfter(bank, 'TELLER01', '/loans?show=due', async ({ client }) => {
     await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: '001400000002', toAccountNo: '001400000001', amount: '7000000.00' })
     await closeDays(client, 4)
   })
@@ -82,7 +82,7 @@ test('a missed instalment is paid with its penalty', async ({ page, bank, say })
 
 test('a payoff shows every component, asks for approval above the authority and survives a lost reply', async ({ page, bank, say }) => {
   await bank.open('/loans/001700000001')
-  await breakNetwork(bank, 'LOSE_REPLY')
+  await bank.breakNetwork('LOSE_REPLY')
   await expect(page.getByText('12.110.466').first()).toBeVisible()
   await bank.inspect('loan')
   await page.getByRole('button', { name: say(loans, 'payoff.action') }).click()

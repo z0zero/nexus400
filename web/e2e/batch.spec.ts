@@ -2,7 +2,7 @@ import { batch } from '../src/i18n/batch.id'
 import { nav } from '../src/i18n/nav.id'
 import { translate } from '../src/i18n/core'
 import { names } from '../src/i18n/names.id'
-import { closeTill, startAfter } from './history'
+import { closeTill, openAfter } from './history'
 import { expect, test } from './support'
 
 test('an open till stops end of day before anything runs', async ({ page, bank, say }) => {
@@ -23,7 +23,7 @@ test('a stopped end of day resumes where it stopped, then the month and the next
   const kind = (code: 'EOD' | 'EOM' | 'SOD') => translate(names, language, `batch.${code}`).toLowerCase()
   const press = async (name: string) => page.getByRole('button', { name, exact: true }).click()
   const confirm = async (name: string) => page.getByRole('dialog').getByRole('button', { name, exact: true }).click()
-  await startAfter(bank, 'OPER01', '/batch', closeTill)
+  await openAfter(bank, 'OPER01', '/batch', closeTill)
 
   await press(say(batch, 'start', { kind: kind('EOD') }))
   await page.getByRole('dialog').getByRole('combobox').selectOption('SAVINGS_ACCRUAL')

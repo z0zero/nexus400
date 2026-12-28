@@ -1,7 +1,7 @@
 import { nav } from '../src/i18n/nav.id'
 import { session } from '../src/i18n/session.id'
 import { transfer } from '../src/i18n/transfer.id'
-import { closeTill, startAfter } from './history'
+import { closeTill, openAfter } from './history'
 import { expect, test } from './support'
 
 test('a teller works a whole session without leaving the terminal', async ({ page, bank, say }) => {
@@ -52,7 +52,7 @@ test('a teller works a whole session without leaving the terminal', async ({ pag
 })
 
 test('approval requests fill two screens of a list', async ({ page, bank, say }) => {
-  await startAfter(bank, 'HEADTLR01', '/terminal', (run) => {
+  await openAfter(bank, 'HEADTLR01', '/terminal', ({ run }) => {
     for (let count = 1; count <= 12; count += 1) run('TELLER01', 'TRANSFER_INTERNAL', { fromAccountNo: '003410000001', toAccountNo: '001400000002', amount: `${50 + count}000000.00` })
   })
   const panel = (code: string) => page.getByRole('region', { name: new RegExp(code) })
@@ -75,8 +75,8 @@ test('approval requests fill two screens of a list', async ({ page, bank, say })
 })
 
 test('an operator sees the steps of a batch but may not post', async ({ page, bank, say }) => {
-  await startAfter(bank, 'OPER01', '/terminal', (run) => {
-    closeTill(run)
+  await openAfter(bank, 'OPER01', '/terminal', ({ run }) => {
+    closeTill({ run })
     run('OPER01', 'BATCH_RUN', { kind: 'EOD', businessDate: '2026-01-30' })
   })
   const panel = (code: string) => page.getByRole('region', { name: new RegExp(code) })

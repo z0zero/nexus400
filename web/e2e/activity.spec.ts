@@ -1,7 +1,7 @@
 import { activity } from '../src/i18n/activity.id'
 import { common } from '../src/i18n/common.id'
 import { nav } from '../src/i18n/nav.id'
-import { closeTill, startAfter } from './history'
+import { closeTill, openAfter } from './history'
 import { expect, test } from './support'
 
 test('demo traffic arrives command by command in the monitor', async ({ page, bank, say }) => {
@@ -28,8 +28,8 @@ test('demo traffic arrives command by command in the monitor', async ({ page, ba
 })
 
 test('an operator sees the batches and who may read commands', async ({ page, bank, say }) => {
-  await startAfter(bank, 'OPER01', '/activity', (run) => {
-    closeTill(run)
+  await openAfter(bank, 'OPER01', '/activity', ({ run }) => {
+    closeTill({ run })
     run('OPER01', 'BATCH_RUN', { kind: 'EOD', businessDate: '2026-01-30' })
     run('OPER01', 'BATCH_RUN', { kind: 'EOM', businessDate: '2026-01-30', failAtStep: 'MONTHLY_FEE' })
   })

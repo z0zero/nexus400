@@ -3,7 +3,7 @@ import { common } from '../src/i18n/common.id'
 import { ledger } from '../src/i18n/ledger.id'
 import { posting } from '../src/i18n/posting.id'
 import { closeDays, must } from '../test/support/history'
-import { breakNetwork, openAfter } from './books'
+import { openAfter } from './history'
 import { expect, test } from './support'
 
 test('the trial balance proves itself and leads to the lines and their journals', async ({ page, bank, say }) => {
@@ -92,7 +92,7 @@ test('a request whose reply was lost is checked, not repeated', async ({ page, b
   await page.locator('#gl-entry-lines-1-credit').press('Enter')
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
-  await breakNetwork(bank, 'LOSE_REPLY')
+  await bank.breakNetwork('LOSE_REPLY')
   await page.locator('#gl-entry-lines-1-credit').press('Enter')
   await page.getByRole('dialog').getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page.getByText(say(common, 'unknown.title')).first()).toBeVisible()
@@ -107,7 +107,7 @@ test('snapshots stand beside the ledger of their date', async ({ page, bank, say
   await bank.open('/ledger/snapshots')
   await expect(page.getByText(say(ledger, 'snapshots.none'))).toBeVisible()
   await bank.inspect('snapshots-none')
-  await openAfter(bank, 'FINANCE01', '/ledger/snapshots', async (client) => {
+  await openAfter(bank, 'FINANCE01', '/ledger/snapshots', async ({ client }) => {
     await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '002400000001', amount: '500000.00' })
     await closeDays(client, 1)
   })

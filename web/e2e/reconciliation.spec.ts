@@ -2,7 +2,7 @@ import { common } from '../src/i18n/common.id'
 import { posting } from '../src/i18n/posting.id'
 import { reconciliation } from '../src/i18n/reconciliation.id'
 import { alterBalance, closeDays, must } from '../test/support/history'
-import { openAfter } from './books'
+import { openAfter } from './history'
 import { beforeRoles, expect, test } from './support'
 
 const DINA = '001400000001'
@@ -26,7 +26,7 @@ test('back office runs the checks and reads both sides of one', async ({ page, b
 })
 
 test('finance sees both sides and earlier runs', async ({ page, bank, say }) => {
-  await openAfter(bank, 'FINANCE01', '/reconciliation', async (client) => {
+  await openAfter(bank, 'FINANCE01', '/reconciliation', async ({ client }) => {
     client.demo!.actAs('OPER01')
     await must(client, 'RECONCILE', {})
     client.demo!.actAs('TELLER01')
@@ -54,7 +54,7 @@ test('finance sees both sides and earlier runs', async ({ page, bank, say }) => 
 })
 
 test('a failed check opens an exception that is closed with a reason', async ({ page, bank, say }) => {
-  await openAfter(bank, 'BACKOFC01', '/reconciliation', async (client, engine) => {
+  await openAfter(bank, 'BACKOFC01', '/reconciliation', async ({ client, engine }) => {
     await must(client, 'TILL_CLOSE', { countedAmount: '99950000.00' })
     alterBalance(engine, DINA, '12500007.00')
     client.demo!.actAs('BACKOFC01')
@@ -86,7 +86,7 @@ test('a failed check opens an exception that is closed with a reason', async ({ 
 })
 
 test('an auditor reads an exception and sees who resolves it', async ({ page, bank }) => {
-  await openAfter(bank, 'AUDITOR01', '/reconciliation?exception=EX1', async (client) => {
+  await openAfter(bank, 'AUDITOR01', '/reconciliation?exception=EX1', async ({ client }) => {
     await client.command('EXTERNAL_TRANSFER', { rail: 'BIFAST', fromAccountNo: DINA, toBank: 'BANK-B', toAccountNo: '7700888', beneficiaryName: 'Sari Dewi', amount: '100000.00' }, { requestKey: 'order-without-answer', channel: 'TELLER' })
   })
   await expect(page.getByRole('dialog').getByRole('button', { name: /Fajar Nugroho/ })).toBeVisible()

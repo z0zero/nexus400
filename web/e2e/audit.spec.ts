@@ -1,18 +1,18 @@
 import { audit } from '../src/i18n/audit.id'
 import { common } from '../src/i18n/common.id'
 import { nav } from '../src/i18n/nav.id'
-import { closeTill, startAfter, type Run } from './history'
+import { closeTill, openAfter, type History } from './history'
 import { expect, test } from './support'
 
 /** Two closed days with a posting, a replay, a refusal and an approval in them. */
-function twoDays(run: Run) {
+function twoDays({ run }: Pick<History, 'run'>) {
   const transfer = { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '250000.00' }
   run('TELLER01', 'TRANSFER_INTERNAL', transfer)
   run('TELLER01', 'TRANSFER_INTERNAL', transfer, '5250')
   run('TELLER01', 'CASH_WITHDRAWAL', { accountNo: '001400000005', amount: '2000000.00' })
   run('TELLER01', 'TRANSFER_INTERNAL', { ...transfer, fromAccountNo: '003410000001', amount: '60000000.00' })
   run('HEADTLR01', 'APPROVE', { approvalId: 'AP1' })
-  closeTill(run)
+  closeTill({ run })
   run('OPER01', 'BATCH_RUN', { kind: 'EOD', businessDate: '2026-01-30' })
   run('OPER01', 'BATCH_RUN', { kind: 'EOM', businessDate: '2026-01-30' })
   run('OPER01', 'BATCH_RUN', { kind: 'SOD', businessDate: '2026-02-02' })
@@ -28,7 +28,7 @@ test('an auditor filters the trail and reads one record', async ({ page, bank, s
   await expect(page.getByRole('heading', { name: say(audit, 'none.title') })).toBeVisible()
   await bank.inspect('audit-empty')
 
-  await startAfter(bank, 'AUDITOR01', '/audit', twoDays)
+  await openAfter(bank, 'AUDITOR01', '/audit', twoDays)
   await bank.inspect('audit')
   if (bank.narrow) await page.getByText(say(common, 'filters'), { exact: true }).click()
   await page.getByLabel(say(audit, 'filter.outcome')).selectOption('REJECTED')
@@ -40,7 +40,7 @@ test('an auditor filters the trail and reads one record', async ({ page, bank, s
 })
 
 test('the seal is verified in the browser and a changed copy is found', async ({ page, bank, say }) => {
-  await startAfter(bank, 'AUDITOR01', '/audit/seals', twoDays)
+  await openAfter(bank, 'AUDITOR01', '/audit/seals', twoDays)
   await page.getByRole('button', { name: say(audit, 'verify') }).click()
   await expect(bank.message()).toHaveText(say(audit, 'message.intact', { count: 2 }))
   await bank.inspect('audit-seal')
