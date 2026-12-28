@@ -24,6 +24,11 @@ export class SqlRuntime {
     this.model = model;
     this.client = client;
     this.trace = trace;
+    /** @type {((statement: any) => import('./status.mjs').SqlStatus|null)|null} */
+    this.intercept = null;
+    // One diagnostics area per activation group, so a procedure of another module can read it. Embedded SQL
+    // Programming, "Using the SQL diagnostics area".
+    this.conditions = [];
     this.translated = new Map();
     for (const m of machine.modules) for (const info of m.env?.embedded?.statements ?? []) this.translated.set(info.stmt, { info });
   }
@@ -42,7 +47,7 @@ export class SqlRuntime {
     }
     let status;
     try {
-      status = this.perform(entry, frame) ?? OK;
+      status = this.planned(sql, s) ?? this.perform(entry, frame);
     } catch (e) {
       if (e instanceof Ended) status = e.status;
       else if (e instanceof PgError) status = statusOf(e) ?? this.refused(e, s, entry);
@@ -51,7 +56,14 @@ export class SqlRuntime {
     this.trace?.({ pos: s.pos, kind: sql.t, status });
     save(sqlca.code, D.num(BigInt(status.code), 0, 10, true));
     save(sqlca.state, encode(status.state));
-    sqlca.conditions = [status.state, ...(status.cause ? [status.cause] : [])];
+    this.conditions = [status.state, ...(status.cause ? [status.cause] : [])];
+  }
+
+  /** An error that a fault run wants at this statement instead of its execution. */
+  planned(sql, s) {
+    const status = this.intercept?.(s) ?? null;
+    if (status && sql.t === 'commit') { this.client.script('rollback'); this.closeCursors(() => true); }
+    return status;
   }
 
   refused(e, s, entry) {
@@ -224,7 +236,7 @@ export class SqlRuntime {
   /** GET DIAGNOSTICS reads the answer of the previous statement and leaves it unchanged. */
   diagnostics(s, frame, { scope }) {
     const n = s.condition ? Number(s.condition.v ?? this.fail('This condition number', s.pos)) : 0;
-    const { conditions } = frame.module.sqlca;
+    const { conditions } = this;
     for (const i of s.items) {
       if (i.item !== 'RETURNED_SQLSTATE' || !n) this.fail(`GET DIAGNOSTICS ${i.item}`, i.pos);
       // A condition that does not exist gives an empty value.

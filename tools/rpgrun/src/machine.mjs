@@ -44,7 +44,7 @@ export class Machine {
     this.exports = new Map();
     this.modules = modules.map((x) => ({
       a: x.analyzer, file: x.file, name: x.name, env: x.env, exports: x.exports, globals: new Map(), statics: new Map(), cursors: new Map(),
-      sqlca: { code: allocate({ b: 'int', d: 10 }), state: allocate({ b: 'char', len: 5 }), conditions: [] },
+      sqlca: { code: allocate({ b: 'int', d: 10 }), state: allocate({ b: 'char', len: 5 }) },
     }));
     for (const m of this.modules) {
       save(m.sqlca.state, encode('00000'));

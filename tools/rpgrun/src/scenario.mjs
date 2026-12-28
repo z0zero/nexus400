@@ -9,7 +9,7 @@ const MAX_DIFFERENCES = 40;
 const load = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
 /** STATUS:replayed for a replay, STATUS:SYMBOL for an error, STATUS otherwise. */
-const countKey = (r) => (r.replayed ? `${r.status}:replayed` : r.error ? `${r.status}:${r.error.symbol}` : r.status);
+export const countKey = (r) => (r.replayed ? `${r.status}:replayed` : r.error ? `${r.status}:${r.error.symbol}` : r.status);
 
 /** Places where two JSON values differ. */
 export function differences(expected, actual, at = '') {
@@ -45,8 +45,8 @@ export class Contracts {
   expected(id) { return load(path.join(this.dir, 'fixtures/expected', `${id}.json`)); }
 }
 
-/** One scenario in a session of its own. */
-class Run {
+/** The steps of one scenario in a session. */
+export class Run {
   constructor(contracts, session, scenario) {
     this.contracts = contracts;
     this.session = session;

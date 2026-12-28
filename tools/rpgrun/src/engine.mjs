@@ -39,30 +39,41 @@ export class Engine {
     this.sessions = 0;
   }
 
-  /** A fresh database with the seed state and a job that has not run a command yet. */
+  /**
+   * A fresh database and a job that has not run a command yet.
+   * @param {{trace?: (entry: any) => void, from?: string}} [options] from is the database to copy, by default the seed
+   */
   session(options) { return new Session(this, options); }
-}
 
-/** One job on one database: the activation group of NXCMD lives as long as the session. */
-export class Session {
-  constructor(engine, { trace } = {}) {
-    this.engine = engine;
-    this.database = `run_${++engine.sessions}`;
-    this.create();
-    this.client = engine.server.connect(this.database);
-    this.system = new SystemStandIn({ library: LIBRARY, areas: { NXFAULT: ''.padEnd(24) } });
-    this.machine = new Machine(engine.modules, { ...this.system.host(), sql: (m) => new SqlRuntime(m, { model: engine.project.model, client: this.client, trace }) });
-    this.gate = this.machine.main(GATE);
-  }
-
-  /** The connection that filled the template may need a moment to end. */
-  create() {
+  /** The connections to the source may need a moment to end. */
+  copy(from, to) {
     for (let i = 0; ; i++) {
-      try { this.engine.admin.script(`create database ${this.database} template ${TEMPLATE}`); return; } catch (e) {
+      try { this.admin.script(`create database ${to} template ${from}`); return; } catch (e) {
         if (e.code !== '55006' || i > 100) throw e;
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
       }
     }
+  }
+
+  /** The parsed form of an EXEC SQL statement. */
+  parsed(statement) {
+    this.statements ??= new Map(this.modules.flatMap((m) => (m.env.embedded?.statements ?? []).map((i) => [i.stmt, i.sql])));
+    return this.statements.get(statement);
+  }
+
+  drop(database) { this.admin.script(`drop database ${database} with (force)`); }
+}
+
+/** One job on one database: the activation group of NXCMD lives as long as the session. */
+export class Session {
+  constructor(engine, { trace, from = TEMPLATE } = {}) {
+    this.engine = engine;
+    this.database = `run_${++engine.sessions}`;
+    engine.copy(from, this.database);
+    this.client = engine.server.connect(this.database);
+    this.system = new SystemStandIn({ library: LIBRARY, areas: { NXFAULT: ''.padEnd(24) } });
+    this.machine = new Machine(engine.modules, { ...this.system.host(), sql: (m) => new SqlRuntime(m, { model: engine.project.model, client: this.client, trace }) });
+    this.gate = this.machine.main(GATE);
   }
 
   /**
@@ -108,10 +119,9 @@ export class Session {
     return rows.map((r) => Object.fromEntries(cols.map((c, i) => [c.name, r[i]])));
   }
 
-  close() {
+  /** Ends the job. Its database stays for `session({from})` when it is kept. */
+  close({ keep = false } = {}) {
     this.client.close();
-    for (let i = 0; i < 100; i++) {
-      try { this.engine.admin.script(`drop database ${this.database} with (force)`); return; } catch (e) { if (e.code !== '55006') throw e; }
-    }
+    if (!keep) this.engine.drop(this.database);
   }
 }
