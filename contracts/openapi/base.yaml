@@ -938,8 +938,16 @@ components:
         branch: { oneOf: [{ $ref: "#/components/schemas/BranchCode" }, { type: "null" }] }
         depositsByCurrency:
           type: array
-          description: Ledger balances of savings, giro and term deposit accounts
-          items: { type: object, properties: { currency: { $ref: "#/components/schemas/CurrencyCode" }, accountCount: { type: integer, minimum: 0 }, ledgerBalance: { $ref: "#/components/schemas/Money" } } }
+          description: Savings, giro and term deposit accounts for the current business date. opening + creditTotal - debitTotal = ledgerBalance
+          items:
+            type: object
+            properties:
+              currency: { $ref: "#/components/schemas/CurrencyCode" }
+              accountCount: { type: integer, minimum: 0 }
+              opening: { $ref: "#/components/schemas/Money" }
+              creditTotal: { $ref: "#/components/schemas/Money" }
+              debitTotal: { $ref: "#/components/schemas/Money" }
+              ledgerBalance: { $ref: "#/components/schemas/Money" }
         loansOutstandingIdr: { $ref: "#/components/schemas/Money" }
         today:
           description: Journals of the current business date

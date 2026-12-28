@@ -6291,12 +6291,15 @@ components:
             - type: "null"
         depositsByCurrency:
           type: array
-          description: Ledger balances of savings, giro and term deposit accounts
+          description: Savings, giro and term deposit accounts for the current business date. opening + creditTotal - debitTotal = ledgerBalance
           items:
             type: object
             required:
               - currency
               - accountCount
+              - opening
+              - creditTotal
+              - debitTotal
               - ledgerBalance
             properties:
               currency:
@@ -6304,6 +6307,12 @@ components:
               accountCount:
                 type: integer
                 minimum: 0
+              opening:
+                $ref: "#/components/schemas/Money"
+              creditTotal:
+                $ref: "#/components/schemas/Money"
+              debitTotal:
+                $ref: "#/components/schemas/Money"
               ledgerBalance:
                 $ref: "#/components/schemas/Money"
         loansOutstandingIdr:
