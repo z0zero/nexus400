@@ -1,0 +1,62 @@
+@layer ui {
+  .statement {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .statement th,
+  .statement td {
+    height: var(--row);
+    padding: 5px 12px;
+    text-align: start;
+    vertical-align: top;
+    font-weight: 400;
+  }
+
+  .statement thead th {
+    background: var(--head);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    vertical-align: middle;
+  }
+
+  .statement td,
+  .statement thead th:last-child {
+    text-align: end;
+  }
+
+  .statement td {
+    white-space: nowrap;
+  }
+
+  .statement tfoot > tr > * {
+    border-top: 1px solid var(--ink);
+    border-bottom: 3px double var(--ink);
+    font-weight: 700;
+    vertical-align: middle;
+  }
+
+  .part {
+    display: grid;
+    column-gap: 24px;
+  }
+
+  .detail {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  /* Room enough to read the reason between the name and the amount. */
+  @container sheet (min-width: 760px) {
+    .part {
+      grid-template-columns: minmax(180px, 30%) minmax(0, 1fr);
+      align-items: baseline;
+    }
+
+    .detail {
+      line-height: 20px;
+    }
+  }
+}
