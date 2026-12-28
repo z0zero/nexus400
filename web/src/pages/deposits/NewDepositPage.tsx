@@ -1,6 +1,6 @@
 import { readFresh, useRead } from '@/data/query'
 import { useSession } from '@/data/session'
-import { useTaxRule } from '@/data/tax'
+import { useTaxRule } from '@/data/parameters'
 import { useLanguage, useT } from '@/i18n/core'
 import { deposits } from '@/i18n/deposits.id'
 import { posting } from '@/i18n/posting.id'

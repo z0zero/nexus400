@@ -27,7 +27,7 @@ import { Effect } from './Effect'
 function Decision({ approval }: { approval: ApprovalDetail }) {
   const t = useT(approvals)
   const name = useNames()
-  const { user, users, actAs } = useSession()
+  const { user, users } = useSession()
   const { query, order } = useOrder(textOf(approval.payload, 'orderId'), approval.operation === 'ORDER_RESOLVE')
   const obstacle = user && obstacleFor(user, approval, order?.maker)
   const roles = useRoleList()(approval.approverRoles)
@@ -49,7 +49,6 @@ function Decision({ approval }: { approval: ApprovalDetail }) {
           obstacle={obstacle && texts[obstacle]}
           note={approval.operation === 'ORDER_RESOLVE' && !order ? t('orderUnread') : undefined}
           deciders={decidersOf(users, approval, order?.maker)}
-          onActAs={actAs}
         />
       )}
     </Section>

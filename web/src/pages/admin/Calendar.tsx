@@ -1,5 +1,6 @@
 import catalogue from '@contracts/catalog/calendar.json'
-import { addDays, coveredUntil, dayKindOf, daysOfMonth, holidayOf, lastBusinessDayOfMonth, weekdayOf } from '@/data/calendar'
+import { coveredUntil, dayKindOf, daysOfMonth, holidayOf, lastBusinessDayOfMonth, weekdayOf } from '@/data/calendar'
+import { addDays } from '@/lib/dates'
 import { useRead } from '@/data/query'
 import { admin } from '@/i18n/admin.id'
 import { useLanguage, useT, type Language } from '@/i18n/core'

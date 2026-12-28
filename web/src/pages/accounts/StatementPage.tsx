@@ -1,26 +1,27 @@
 import { useState } from 'react'
 import type { PageProps } from '@/app/area'
 import { useRead } from '@/data/query'
-import { useSession } from '@/data/session'
 import { accounts } from '@/i18n/accounts.id'
 import { common } from '@/i18n/common.id'
 import { useLanguage, useT } from '@/i18n/core'
 import { useNames } from '@/i18n/useNames'
-import { say, usePageMessage, usePrimaryAction } from '@/lib/dock'
+import { useRemark } from '@/i18n/useRemark'
+import type { CsvRow } from '@/lib/csv'
+import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
-import { useKeys } from '@/lib/keys'
 import { useQueryState } from '@/lib/router'
-import { Button, ButtonRow, LinkButton } from '@/ui/Button'
+import { ButtonRow, LinkButton } from '@/ui/Button'
+import { ExportActions } from '@/ui/ExportActions'
 import { Facts } from '@/ui/Facts'
 import { TextInput } from '@/ui/Field'
 import { Filter } from '@/ui/FilterBar'
 import { Identifier } from '@/ui/Identifier'
 import { Position } from '@/ui/Position'
-import { ProvenanceTag } from '@/ui/ProvenanceTag'
+import { PrintOrigin } from '@/ui/PrintOrigin'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { Segments } from '@/ui/Tabs'
-import { csvName, download, MAX_DAYS, periodRange, PERIODS, rangeProblem, statementCsv, type Period, type Range } from './statement'
+import { MAX_DAYS, periodRange, PERIODS, rangeProblem, type Period, type Range, type Statement } from './statement'
 import { StatementTable } from './StatementTable'
 import styles from './Accounts.module.css'
 
@@ -30,9 +31,8 @@ function Paper({ range, customer, accountNo, product, branch, currency }: { rang
   const t = useT(accounts)
   const name = useNames()
   const language = useLanguage()
-  const { user, mode } = useSession()
   return (
-    <Section title={t('paper')} note={mode && <ProvenanceTag mode={mode} />}>
+    <Section title={t('paper')}>
       <Facts
         items={[
           { label: t('col.customer'), value: <strong>{customer}</strong> },
@@ -40,7 +40,6 @@ function Paper({ range, customer, accountNo, product, branch, currency }: { rang
           { label: t('col.product'), value: `${name('product', product)}, ${currency}` },
           { label: t('col.branch'), value: name('branch', branch) },
           { label: t('statement.period'), value: t('statement.range', { from: formatDate(range.from, language), to: formatDate(range.to, language) }) },
-          { label: t('paper.printedBy'), value: user?.name ?? '' },
           { label: t('paper.note'), value: t('paper.noteText'), wide: true },
         ]}
       />
@@ -51,6 +50,8 @@ function Paper({ range, customer, accountNo, product, branch, currency }: { rang
 function Content({ accountNo, businessDate }: { accountNo: string; businessDate: string }) {
   const t = useT(accounts)
   const word = useT(common)
+  const name = useNames()
+  const remark = useRemark()
   const language = useLanguage()
   const [query, setQuery] = useQueryState()
   const initial: Range = { ...periodRange('MONTH', businessDate), ...(query.to ? { to: query.to } : {}), ...(query.from ? { from: query.from } : {}) }
@@ -70,15 +71,13 @@ function Content({ accountNo, businessDate }: { accountNo: string; businessDate:
     return from === typed.from && to === typed.to
   })
   const { data } = statement
-  const print = () => window.print()
-  const save = () => {
-    if (!data) return
-    download(csvName(data), statementCsv(data))
-    say({ text: t('statement.exported', { file: csvName(data) }), tone: 'ok' })
-  }
+  const file = (found: Statement): CsvRow[] => [
+    [t('entry.date'), t('entry.reference'), t('entry.type'), t('entry.description'), word('debit'), word('credit'), t('entry.balance')],
+    [found.from, '', t('opening'), '', '', '', found.opening],
+    ...found.lines.map((line) => [line.businessDate, line.reference, name('txn', line.txnCode), remark(line), line.drCr === 'D' ? line.amount : '', line.drCr === 'C' ? line.amount : '', line.balanceAfter]),
+  ]
   usePageMessage(problem ? { text: t(`range.${problem}`, { days: MAX_DAYS }), tone: 'fail' } : data && { text: t('statement.message', { count: data.lines.length, from: formatDate(range.from, language), to: formatDate(range.to, language) }) })
-  usePrimaryAction(data && !problem ? { label: t('statement.print'), run: print } : undefined)
-  useKeys(data && !problem ? [{ key: 'F6', label: t('statement.export'), run: save }, { key: 'F8', label: word('print'), run: print }] : [])
+  usePrimaryAction(data && !problem ? { label: t('statement.print'), run: () => window.print() } : undefined)
   const invalid = (field: keyof Range) => problem !== undefined && (problem !== 'FUTURE' || field === 'to')
   return (
     <div className={styles.statement}>
@@ -116,7 +115,7 @@ function Content({ accountNo, businessDate }: { accountNo: string; businessDate:
                 />
               </Section>
               {found.lines.length > 0 ? (
-                <Section title={t('entries')} note={t('entries.count', { count: found.lines.length })} actions={<div data-print="hide"><Button onClick={save}>{t('statement.export')}</Button></div>} flush>
+                <Section title={t('entries')} note={t('entries.count', { count: found.lines.length })} actions={<ExportActions name={['statement', found.accountNo, found.from, found.to].join('-')} rows={() => file(found)} />} flush>
                   <StatementTable statement={found} totals />
                 </Section>
               ) : (
@@ -126,6 +125,7 @@ function Content({ accountNo, businessDate }: { accountNo: string; businessDate:
           )}
         </Ready>
       </Sheet>
+      <PrintOrigin />
     </div>
   )
 }

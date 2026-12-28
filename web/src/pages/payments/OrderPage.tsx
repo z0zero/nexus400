@@ -14,6 +14,7 @@ import { add, formatMoneyWithSymbol, isZero, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { JournalEntries } from '@/pages/journal/lines'
 import { AccountName } from '@/ui/AccountName'
+import { ActAs } from '@/ui/ActAs'
 import { Button } from '@/ui/Button'
 import { Choice } from '@/ui/Choice'
 import { Facts } from '@/ui/Facts'
@@ -31,7 +32,7 @@ import { StatusWord } from '@/ui/StatusWord'
 import { Timeline, type TimelineEvent } from '@/ui/Timeline'
 import { useAccount } from '@/ui/useAccountOptions'
 import { orderDesk } from './desks'
-import { SomeoneElse, usePerson, WaitingRequests } from './people'
+import { usePerson, WaitingRequests } from './people'
 import { returnedLines, settlementLines } from './postings'
 import { isUnresolved, type PaymentOrder } from './rules'
 import { useOrder } from './useListed'
@@ -139,7 +140,7 @@ function ShowOrder({ order }: { order: PaymentOrder }) {
   const t = useT(words)
   const word = useT(common)
   const list = useRoleList()
-  const { user, can } = useSession()
+  const { user, can, candidatesFor } = useSession()
   usePageMessage(useOrderMessage(order))
   // While the outcome is open, a new transfer is the wrong next step: it could pay twice.
   usePrimaryAction(can('payment:post') && !isUnresolved(order) ? { label: t('EXTERNAL_TRANSFER.again'), run: () => navigate('/payments/transfer') } : { label: t('orders'), run: () => navigate('/payments/orders') })
@@ -150,7 +151,8 @@ function ShowOrder({ order }: { order: PaymentOrder }) {
       <OrderSheet order={order}>
         {isUnresolved(order) && (
           <Section title={t('resolve')} note={t('resolve.note')}>
-            <SomeoneElse reason={t(own && can('payment:resolve') ? 'resolve.own' : 'resolve.others', { roles: list(approverRolesOf('ORDER_RESOLVE')) })} permission="payment:resolve" except={order.maker} />
+            <p>{t(own && can('payment:resolve') ? 'resolve.own' : 'resolve.others', { roles: list(approverRolesOf('ORDER_RESOLVE')) })}</p>
+            <ActAs users={candidatesFor('payment:resolve', order.maker)} />
           </Section>
         )}
       </OrderSheet>

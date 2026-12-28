@@ -38,12 +38,6 @@
     color: var(--fail);
   }
 
-  .stack {
-    display: grid;
-    gap: 12px;
-    justify-items: start;
-  }
-
   .orderId {
     font: 650 30px/38px var(--mono);
     letter-spacing: -0.5px;

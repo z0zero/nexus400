@@ -5,8 +5,8 @@ import type { Decimal } from '@/lib/money'
 
 /** Read-only lookups in the shared catalogue. Screens never repeat a limit or a permission by hand. */
 export const permissionsOf = (role: string): readonly string[] => roles.roles.find(({ code }) => code === role)?.permissions ?? []
-/** Staff roles that hold a permission. The service identity is no person, so it is left out. */
-export const rolesWith = (permission: string): readonly string[] => roles.roles.filter(({ code, permissions }) => code !== 'CHANNEL' && permissions.includes(permission)).map(({ code }) => code)
+/** Staff roles that hold one of the permissions. The service identity is no person, so it is left out. */
+export const rolesWith = (...wanted: readonly string[]): readonly string[] => roles.roles.filter(({ code, permissions }) => code !== 'CHANNEL' && wanted.some((permission) => permissions.includes(permission))).map(({ code }) => code)
 export const scopeOf = (role: string): string => roles.roles.find(({ code }) => code === role)?.scope ?? 'BRANCH'
 
 /** Authority of a role for a currency. A role without an entry has none. */

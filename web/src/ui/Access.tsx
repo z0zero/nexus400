@@ -1,12 +1,11 @@
-import roles from '@contracts/catalog/roles.json'
-import { permissionsOf, scopeOf } from '@/data/catalog'
+import { permissionsOf, rolesWith, scopeOf } from '@/data/catalog'
 import type { ActingUser } from '@/data/client'
 import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { useNames } from '@/i18n/useNames'
-import { Button, ButtonRow } from './Button'
-import styles from './Access.module.css'
+import { useRoleList } from '@/i18n/useRoleList'
+import { ActAs } from './ActAs'
 
 export interface Access {
   allowed: boolean
@@ -30,25 +29,16 @@ export function useAccess(permission: string, branch?: string): Access {
 }
 
 /** Why the current user cannot do it, and who can. */
-export function AccessNote({ access }: { access: Access }) {
+export function AccessNote({ access: { obstacle, branch, permission, candidates } }: { access: Access }) {
   const t = useT(common)
   const name = useNames()
-  const { user, actAs } = useSession()
-  const { obstacle, branch, permission, candidates } = access
+  const roles = useRoleList()
+  const { user } = useSession()
   if (!obstacle) return null
-  const able = roles.roles.filter(({ permissions }) => permissions.includes(permission)).map(({ code }) => name('role', code)).join(', ')
   return (
-    <div className={styles.access}>
-      <p>{obstacle === 'ROLE' ? t('access.role', { role: name('role', user?.role ?? ''), roles: able }) : t('access.branch', { branch: name('branch', branch ?? ''), own: name('branch', user?.branch ?? '') })}</p>
-      {actAs && candidates.length > 0 && (
-        <ButtonRow>
-          {candidates.map((candidate) => (
-            <Button key={candidate.userId} onClick={() => actAs(candidate.userId)}>
-              {t('denied.actAs', { name: candidate.name, role: name('role', candidate.role) })}
-            </Button>
-          ))}
-        </ButtonRow>
-      )}
-    </div>
+    <>
+      <p>{obstacle === 'ROLE' ? t('access.role', { role: name('role', user?.role ?? ''), roles: roles(rolesWith(permission)) }) : t('access.branch', { branch: name('branch', branch ?? ''), own: name('branch', user?.branch ?? '') })}</p>
+      <ActAs users={candidates} />
+    </>
   )
 }

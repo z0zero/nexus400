@@ -14,6 +14,7 @@ import { formatMoneyWithSymbol, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { JournalEntries } from '@/pages/journal/lines'
 import { AccountCombobox, AccountEcho } from '@/ui/AccountCombobox'
+import { ActAs } from '@/ui/ActAs'
 import { Choice } from '@/ui/Choice'
 import { Facts } from '@/ui/Facts'
 import { FieldRow } from '@/ui/Field'
@@ -29,7 +30,7 @@ import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { useAccount } from '@/ui/useAccountOptions'
 import { suspenseDesk } from './desks'
-import { SomeoneElse, WaitingRequests } from './people'
+import { WaitingRequests } from './people'
 import { suspenseLines } from './postings'
 import { canReceive, type SuspenseItem } from './rules'
 import { useSuspenseItem } from './useListed'
@@ -85,6 +86,7 @@ function ItemSheet({ item, children }: { item: SuspenseItem; children?: React.Re
 
 function ShowItem({ item }: { item: SuspenseItem }) {
   const t = useT(words)
+  const { candidatesFor } = useSession()
   const list = useRoleList()
   const open = item.status === 'OPEN'
   usePageMessage(open ? { text: t('suspense.message.OPEN', { amount: rp(item.amount) }), tone: 'wait' } : { text: t('suspense.message.RESOLVED', { reference: item.resolutionReference ?? '' }), tone: 'ok' })
@@ -94,7 +96,8 @@ function ShowItem({ item }: { item: SuspenseItem }) {
       <ItemSheet item={item}>
         {open && (
           <Section title={t('resolve')} note={t('resolve.note')}>
-            <SomeoneElse reason={t('suspense.others', { roles: list(approverRolesOf('SUSPENSE_RESOLVE')) })} permission="suspense:resolve" />
+            <p>{t('suspense.others', { roles: list(approverRolesOf('SUSPENSE_RESOLVE')) })}</p>
+            <ActAs users={candidatesFor('suspense:resolve')} />
           </Section>
         )}
       </ItemSheet>

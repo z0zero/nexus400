@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import type { Account, CustomerDetail } from '@/data/contract'
+import { useParameter } from '@/data/parameters'
 import { useIntent } from '@/data/useIntent'
 import { useT, useText } from '@/i18n/core'
 import { customers } from '@/i18n/customers.id'
 import { useNames } from '@/i18n/useNames'
 import { say } from '@/lib/dock'
+import { formatMoneyWithSymbol } from '@/lib/money'
 import { Facts } from '@/ui/Facts'
 import { FormGrid } from '@/ui/Field'
 import { Identifier } from '@/ui/Identifier'
@@ -13,7 +15,6 @@ import { CommandDialog } from '@/ui/posting/CommandDialog'
 import { StatusWord } from '@/ui/StatusWord'
 import { ProfileFields, useNamesakes } from './ProfileFields'
 import { changesOf, openAccounts, profileProblems, type Changes, type Profile, type ProfileField } from './rules'
-import { useRiskThreshold } from './useRiskThreshold'
 import styles from './Customers.module.css'
 
 const ID = 'edit'
@@ -24,7 +25,7 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
   const text = useText()
   const name = useNames()
   const intent = useIntent()
-  const threshold = useRiskThreshold()
+  const threshold = useParameter('risk.highRiskCif.idr')
   const [profile, setProfile] = useState<Profile>({ name: file.name, riskRating: file.riskRating, email: file.email, phone: file.phone })
   const [another, setAnother] = useState(false)
   const [problems, setProblems] = useState<readonly Problem<ProfileField>[]>([])
@@ -60,7 +61,7 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
           ) : (
             <Facts layout="pairs" items={fields.map((field) => ({ label: label[field], value: <><s>{shown(field, file[field])}</s> <strong>{shown(field, profile[field])}</strong></> }))} />
           )}
-          {changes.riskRating === 'HIGH' && threshold && <p>{t('new.risk.high', { amount: threshold })}</p>}
+          {changes.riskRating === 'HIGH' && threshold && <p>{t('new.risk.high', { amount: formatMoneyWithSymbol(threshold, 'IDR') })}</p>}
         </div>
       }
       onClose={onClose}

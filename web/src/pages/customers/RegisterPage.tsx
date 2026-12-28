@@ -1,10 +1,12 @@
 import { readAll } from '@/data/collect'
+import { useParameter } from '@/data/parameters'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
 import { customers } from '@/i18n/customers.id'
 import { useNames } from '@/i18n/useNames'
 import { formatDate } from '@/lib/format'
+import { formatMoneyWithSymbol } from '@/lib/money'
 import { href, navigate } from '@/lib/router'
 import { Facts } from '@/ui/Facts'
 import { FieldRow, Select, TextInput } from '@/ui/Field'
@@ -16,7 +18,6 @@ import { StatusWord } from '@/ui/StatusWord'
 import { registrationDesk } from './desk'
 import { ProfileFields, useNamesakes } from './ProfileFields'
 import { profileProblems, RISKS, sameName, TYPES } from './rules'
-import { useRiskThreshold } from './useRiskThreshold'
 import styles from './Customers.module.css'
 
 const FORM = 'customer'
@@ -44,11 +45,11 @@ export default function RegisterPage() {
   const { draft, change, errorOf, readOnly } = work
   const { data: day } = useRead('system/business-day', {})
   const { similar, same } = useNamesakes(draft.name)
-  const threshold = useRiskThreshold()
+  const threshold = useParameter('risk.highRiskCif.idr')
   const policy = usePolicy('CIF_CREATE')
   const riskRating = RISKS.find((risk) => risk === draft.riskRating) ?? 'LOW'
   const type = TYPES.find((one) => one === draft.type) ?? 'INDIVIDUAL'
-  const risk = riskRating === 'HIGH' && threshold !== undefined && { label: t('new.risk'), value: t('new.risk.high', { amount: threshold }) }
+  const risk = riskRating === 'HIGH' && threshold !== undefined && { label: t('new.risk'), value: t('new.risk.high', { amount: formatMoneyWithSymbol(threshold, 'IDR') }) }
   return (
     <WorkPage
       id={FORM}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { AccountDetail } from '@/data/contract'
-import { useTaxRule } from '@/data/tax'
+import { useTaxRule } from '@/data/parameters'
 import { useIntent } from '@/data/useIntent'
 import { accounts } from '@/i18n/accounts.id'
 import { useT, useText } from '@/i18n/core'

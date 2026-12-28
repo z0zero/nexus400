@@ -4,6 +4,13 @@
     overscroll-behavior-x: contain;
   }
 
+  .hint {
+    padding: 6px 12px;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
   .table {
     width: 100%;
     border-collapse: collapse;

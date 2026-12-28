@@ -6,7 +6,7 @@ import { useT } from '@/i18n/core'
 import { approvals } from '@/i18n/approvals.id'
 import { common } from '@/i18n/common.id'
 import { posting } from '@/i18n/posting.id'
-import { useNames } from '@/i18n/useNames'
+import { ActAs } from './ActAs'
 import { Button, ButtonRow } from './Button'
 import { IntentOutcome } from './IntentOutcome'
 import { ReasonField, useReason } from './posting/ReasonField'
@@ -19,18 +19,16 @@ interface ApprovalPanelProps {
   note?: string
   /** Demo users who can, offered next to the obstacle. */
   deciders: readonly ActingUser[]
-  onActAs?: (userId: string) => void
   onDecided?: (phase: IntentPhase) => void
 }
 
 const REASON = 'rejection-reason'
 
 /** Approve or reject with one request key per decision. The maker sees who can decide instead of dead buttons. */
-export function ApprovalPanel({ approvalId, obstacle, note, deciders, onActAs, onDecided }: ApprovalPanelProps) {
+export function ApprovalPanel({ approvalId, obstacle, note, deciders, onDecided }: ApprovalPanelProps) {
   const t = useT(approvals)
   const word = useT(common)
   const p = useT(posting)
-  const name = useNames()
   const intent = useIntent()
   const [rejecting, setRejecting] = useState(false)
   const reason = useReason(REASON)
@@ -43,15 +41,7 @@ export function ApprovalPanel({ approvalId, obstacle, note, deciders, onActAs, o
     return (
       <>
         <p>{obstacle}</p>
-        {onActAs && (
-          <ButtonRow>
-            {deciders.map((user) => (
-              <Button key={user.userId} onClick={() => onActAs(user.userId)}>
-                {t('actAs', { name: user.name, role: name('role', user.role) })}
-              </Button>
-            ))}
-          </ButtonRow>
-        )}
+        <ActAs users={deciders} />
       </>
     )
   }

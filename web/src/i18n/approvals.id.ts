@@ -61,7 +61,6 @@ export const approvals = dictionary(en, {
   'notApprover': '{role} tidak dapat menyetujui operasi ini.',
   'authority': 'Wewenang Anda sampai {limit}.',
   'approvers': 'Dapat disetujui oleh: {roles}.',
-  'actAs': 'Bertindak sebagai {name}, {role}',
   'message.pending': 'Menunggu persetujuan. Belum ada yang dibukukan.',
   'message.approved': 'Disetujui dan dibukukan. Referensi {reference}.',
   'message.rejected': 'Ditolak. Tidak ada yang dibukukan.',

@@ -1,7 +1,8 @@
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { useId, useState, type MouseEvent, type ReactNode } from 'react'
 import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { NARROW, useMedia } from '@/lib/useMedia'
+import { useOverflow } from '@/lib/useOverflow'
 import { cx } from './cx'
 import { Dialog } from './Dialog'
 import { RowText } from './rowText'
@@ -38,40 +39,51 @@ const cameFromControl = (event: MouseEvent) => (event.target as HTMLElement).clo
 
 export function LedgerTable<Row>(props: LedgerTableProps<Row>) {
   const narrow = useMedia(NARROW)
-  return narrow && !props.tabular ? <ReceiptRows {...props} /> : <Table {...props} scrolls={Boolean(props.tabular) && narrow} />
+  return narrow && !props.tabular ? <ReceiptRows {...props} /> : <Table {...props} />
 }
 
-function Table<Row>({ caption, columns, rows, rowKey, onOpen, currentKey, footer, tabular, scrolls }: LedgerTableProps<Row> & { scrolls: boolean }) {
+/** A table wider than its place scrolls inside its frame. Then the frame takes the focus, so the arrow keys reach every column. */
+function Table<Row>({ caption, columns, rows, rowKey, onOpen, currentKey, footer, tabular }: LedgerTableProps<Row>) {
+  const t = useT(common)
+  const hint = useId()
+  const [frame, scrolls] = useOverflow<HTMLDivElement>()
   return (
-    <div className={styles.frame} {...(scrolls ? { role: 'region', tabIndex: 0, 'aria-label': caption } : {})}>
-      <table className={cx(styles.table, tabular && styles.sticky)}>
-        <caption className="visually-hidden">{caption}</caption>
-        <thead>
-          <tr>
-            {columns.map(({ id, header, align, width }) => (
-              <th key={id} scope="col" className={cx(align === 'end' && styles.end)} style={width ? { width } : undefined}>
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => {
-            const key = rowKey(row)
-            return (
-              <tr key={key} className={cx(onOpen && styles.openable, key === currentKey && styles.current)} onClick={onOpen && ((event) => !cameFromControl(event) && onOpen(row))}>
-                {columns.map(({ id, cell, align }) => (
-                  <td key={id} className={cx(align === 'end' && styles.end)}>
-                    {cell(row)}
-                  </td>
-                ))}
-              </tr>
-            )
-          })}
-        </tbody>
-        {footer && <tfoot>{footer}</tfoot>}
-      </table>
-    </div>
+    <>
+      <div ref={frame} className={styles.frame} {...(scrolls ? { role: 'region', tabIndex: 0, 'aria-label': caption, 'aria-describedby': hint } : {})}>
+        <table className={cx(styles.table, tabular && styles.sticky)}>
+          <caption className="visually-hidden">{caption}</caption>
+          <thead>
+            <tr>
+              {columns.map(({ id, header, align, width }) => (
+                <th key={id} scope="col" className={cx(align === 'end' && styles.end)} style={width ? { width } : undefined}>
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const key = rowKey(row)
+              return (
+                <tr key={key} className={cx(onOpen && styles.openable, key === currentKey && styles.current)} onClick={onOpen && ((event) => !cameFromControl(event) && onOpen(row))}>
+                  {columns.map(({ id, cell, align }) => (
+                    <td key={id} className={cx(align === 'end' && styles.end)}>
+                      {cell(row)}
+                    </td>
+                  ))}
+                </tr>
+              )
+            })}
+          </tbody>
+          {footer && <tfoot>{footer}</tfoot>}
+        </table>
+      </div>
+      {scrolls && (
+        <p id={hint} className={styles.hint} data-print="hide">
+          {t('table.scroll')}
+        </p>
+      )}
+    </>
   )
 }
 

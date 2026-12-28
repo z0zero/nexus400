@@ -172,10 +172,11 @@ function Commands({ records }: { records: readonly AuditRecord[] }) {
 /** A batch operator may open this page, but only an auditor reads who sent which command. */
 function HiddenCommands() {
   const t = useT(activity)
+  const { candidatesFor } = useSession()
   return (
     <Section title={t('commands')}>
       <p>{t('commands.hidden')}</p>
-      <ActAs permission="audit:read" />
+      <ActAs users={candidatesFor('audit:read')} />
     </Section>
   )
 }

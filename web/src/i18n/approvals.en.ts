@@ -58,7 +58,6 @@ export default {
   'notApprover': '{role} cannot approve this operation.',
   'authority': 'Your authority ends at {limit}.',
   'approvers': 'It can be approved by: {roles}.',
-  'actAs': 'Act as {name}, {role}',
   'message.pending': 'Awaiting approval. Nothing is posted yet.',
   'message.approved': 'Approved and posted. Reference {reference}.',
   'message.rejected': 'Rejected. Nothing was posted.',

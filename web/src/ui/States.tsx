@@ -3,9 +3,12 @@ import { useT, useText } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { errorEntry, errorText } from '@/i18n/errors'
 import { useNames } from '@/i18n/useNames'
+import { useRoleList } from '@/i18n/useRoleList'
+import { rolesWith } from '@/data/catalog'
 import type { ClientFailure } from '@/data/client'
 import type { QueryState } from '@/data/query'
 import { useSession } from '@/data/session'
+import { ActAs } from './ActAs'
 import { Button } from './Button'
 import { CopyButton } from './CopyButton'
 import { cx } from './cx'
@@ -55,24 +58,20 @@ export function Notice({ tone, title, children, actions, takeFocus }: NoticeProp
   )
 }
 
-/** Permission is missing. In the demo it offers the users who have it. */
-export function DeniedState({ permission }: { permission: string }) {
+/** Says who has the right that is missing, and in the demo offers those people. One of the permissions is enough. */
+export function DeniedState({ permissions }: { permissions: readonly string[] }) {
   const t = useT(common)
   const name = useNames()
-  const { user, candidatesFor, actAs } = useSession()
+  const list = useRoleList()
+  const { user, usersOf } = useSession()
+  const roles = rolesWith(...permissions)
   return (
     <div className={styles.state}>
       <h2>{t('denied.title')}</h2>
-      <p>{t('denied.body', { role: name('role', user?.role ?? ''), permission })}</p>
-      {actAs && (
-        <div className={styles.actions}>
-          {candidatesFor(permission).map((candidate) => (
-            <Button key={candidate.userId} onClick={() => actAs(candidate.userId)}>
-              {t('denied.actAs', { name: candidate.name, role: name('role', candidate.role) })}
-            </Button>
-          ))}
-        </div>
-      )}
+      <p>
+        {t('denied.body', { role: name('role', user?.role ?? '') })} {roles.length > 0 && t('denied.who', { roles: list(roles) })}
+      </p>
+      <ActAs users={usersOf(roles)} />
     </div>
   )
 }
@@ -145,7 +144,7 @@ export function OutcomeUnknownState({ requestKey, checked, unreachable, onCheck,
 
 export function failureView(failure: ClientFailure, permission: string | undefined, retry: () => void): ReactNode {
   if (failure.kind === 'OFFLINE') return <OfflineState onRetry={retry} reading />
-  if (failure.kind === 'DENIED') return <DeniedState permission={permission ?? ''} />
+  if (failure.kind === 'DENIED') return <DeniedState permissions={permission ? [permission] : []} />
   return <RetryableFailure symbol={failure.symbol} onRetry={retry} />
 }
 

@@ -98,7 +98,7 @@ test('a dormant account is reactivated only by request', async ({ page, bank, sa
 test('a statement keeps its period, prints on white paper and exports the same lines', async ({ page, bank, say }) => {
   await bank.open(`/accounts/${DINA}/statement`)
   await bank.inspect('statement')
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: say(accounts, 'statement.export'), exact: true }).click()])
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: say(common, 'csv'), exact: true }).click()])
   const rows = (await readFile(await download.path(), 'utf8')).trim().split(/\r?\n/)
   // One row of headings, one with the opening balance, then the entries of the page.
   const count = rows.length - 2
@@ -107,7 +107,7 @@ test('a statement keeps its period, prints on white paper and exports the same l
   if (bank.narrow) return
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
   await expect(page.getByRole('navigation')).toBeHidden()
-  await expect(page.getByRole('button', { name: say(accounts, 'statement.export'), exact: true })).toBeHidden()
+  await expect(page.getByRole('button', { name: say(common, 'csv'), exact: true })).toBeHidden()
   await expect(page.getByText(say(common, 'mode.SIMULATION')).locator('visible=true')).toHaveCount(1)
   await page.screenshot({ path: 'test-results/screens/desktop/02-statement-print.png', fullPage: true })
 })

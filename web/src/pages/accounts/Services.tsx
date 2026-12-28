@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { AccountDetail } from '@/data/contract'
-import { useRead } from '@/data/query'
+import { useParameter } from '@/data/parameters'
 import { useIntent } from '@/data/useIntent'
 import { accounts } from '@/i18n/accounts.id'
 import { common } from '@/i18n/common.id'
@@ -79,8 +79,7 @@ export function ReactivateDialog({ account, businessDate, onClose }: ServiceProp
   const intent = useIntent()
   const id = 'reactivate-reason'
   const reason = useReason(id)
-  const { data } = useRead('params/{set}', { set: 'parameters' })
-  const threshold = data?.set === 'parameters' ? data.parameters.find(({ key }) => key === 'risk.reactivated.idr')?.value : undefined
+  const threshold = useParameter('risk.reactivated.idr')
   const count = idleCount({ ...account, status: 'ACTIVE', lastCustomerTxnOn: businessDate }, businessDate)
   return (
     <CommandDialog

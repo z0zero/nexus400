@@ -1,3 +1,4 @@
+import { useParameter } from '@/data/parameters'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
@@ -163,8 +164,7 @@ export default function FxPage() {
   const { can } = useSession()
   const query = useRead('fx/rates', {})
   const history = useRead('fx/rates/history', { size: HISTORY })
-  const { data: parameters } = useRead('params/{set}', { set: 'parameters' })
-  const maxAge = parameters?.set === 'parameters' ? parameters.parameters.find(({ key }) => key === 'fx.rate.maxAgeDays')?.value : undefined
+  const maxAge = useParameter('fx.rate.maxAgeDays')
   const rates = query.data?.items ?? []
   const unusable = rates.filter(({ usable }) => !usable).length
   const newest = rates.filter(({ usable }) => usable).map(({ rateDate }) => rateDate).toSorted().at(-1)

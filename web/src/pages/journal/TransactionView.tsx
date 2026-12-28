@@ -2,6 +2,7 @@ import type { JournalDetail } from '@/data/contract'
 import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
 import { journal } from '@/i18n/journal.id'
+import { risk } from '@/i18n/risk.id'
 import { useNames } from '@/i18n/useNames'
 import { useRemark } from '@/i18n/useRemark'
 import { formatDate, formatDateTime, formatTime } from '@/lib/format'
@@ -21,9 +22,10 @@ import styles from './Journal.module.css'
 /** The whole story of one journal: what, by whom, which lines, in which order. Used by the page and by the sheet. */
 export function TransactionView({ transaction }: { transaction: JournalDetail }) {
   const t = useT(journal)
+  const r = useT(risk)
   const name = useNames()
   const language = useLanguage()
-  const { mode, users } = useSession()
+  const { can, mode, users } = useSession()
   const { reference, currency, amount, status, reversalOf, reversedBy, checker, approvalId, orderId, requestKey, correlationId, lines, events, riskFlags } = transaction
   const person = (userId: string) => users.find((user) => user.userId === userId)?.name ?? userId
   const { difference } = totalsOf(lines)
@@ -77,7 +79,7 @@ export function TransactionView({ transaction }: { transaction: JournalDetail })
           <ul>
             {riskFlags.map((flag) => (
               <li key={flag.flagId}>
-                <Identifier value={flag.flagId} /> {flag.detail}
+                <Identifier value={flag.flagId} to={can('risk:read') ? `/risk/${flag.flagId}` : undefined} /> {r(`rule.${flag.rule}`)}
               </li>
             ))}
           </ul>

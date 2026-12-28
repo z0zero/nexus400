@@ -4,6 +4,7 @@ import { useRead } from '@/data/query'
 import { useLanguage, useT } from '@/i18n/core'
 import { reports } from '@/i18n/reports.id'
 import { useNames } from '@/i18n/useNames'
+import { useRemark } from '@/i18n/useRemark'
 import type { CsvRow } from '@/lib/csv'
 import { usePageMessage } from '@/lib/dock'
 import { formatDate, formatTime } from '@/lib/format'
@@ -87,6 +88,7 @@ export default function DayPage() {
   const t = useT(reports)
   const name = useNames()
   const language = useLanguage()
+  const remark = useRemark()
   const scopeText = useScopeText()
   const { client } = useBank()
   const { filters, setFilters, branch, date } = useScope()
@@ -101,7 +103,7 @@ export default function DayPage() {
 
   const file = async (): Promise<CsvRow[]> => [
     [t('day.journals'), t('day.time'), t('branch.column'), t('day.type'), t('day.channel'), t('currency'), t('amount'), t('day.narrative')],
-    ...(await readAll(client, 'journals', scope)).map((row) => [row.reference, formatTime(row.postedAt), row.originBranch, row.txnCode, row.channel, row.currency, row.amount, row.narrative]),
+    ...(await readAll(client, 'journals', scope)).map((row) => [row.reference, formatTime(row.postedAt), row.originBranch, name('txn', row.txnCode), name('channel', row.channel), row.currency, row.amount, remark(row)]),
   ]
   const list = journals.data
   return (

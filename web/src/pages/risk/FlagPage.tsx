@@ -76,7 +76,7 @@ function Decided({ flag }: { flag: RiskFlag }) {
 
 function Flag({ flag }: { flag: RiskFlag }) {
   const t = useT(risk)
-  const { can } = useSession()
+  const { can, candidatesFor } = useSession()
   const found = useEvidence(flag)
   const evidence = found === 'UNREAD' ? undefined : found
   return (
@@ -93,7 +93,7 @@ function Flag({ flag }: { flag: RiskFlag }) {
         ) : (
           <>
             <p>{t('decision.denied')}</p>
-            <ActAs permission="risk:dispose" />
+            <ActAs users={candidatesFor('risk:dispose')} />
           </>
         )}
       </Section>

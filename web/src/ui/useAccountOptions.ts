@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { digitsOnly, formatAccountNo } from '@/lib/format'
 import type { Account } from '@/data/contract'
 import { useRead } from '@/data/query'
+import { isTransactional } from './posting/checks'
 import { useCombobox } from './useCombobox'
-
-const isTransactional = (account: Account) => account.kind === 'SAVINGS' || account.kind === 'GIRO'
 
 /** Search text for the accounts query: digits for a number, words for a name. */
 export function searchText(text: string): string {

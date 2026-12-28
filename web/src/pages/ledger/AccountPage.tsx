@@ -72,6 +72,7 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
   const name = useNames()
   const language = useLanguage()
   const { client } = useBank()
+  const remark = useRemark()
   const { can } = useSession()
   const [filters, setFilters] = useQueryState()
   const { data: day } = useRead('system/business-day', {})
@@ -91,7 +92,7 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
   const change = (next: Readonly<Record<string, string | undefined>>) => setFilters({ page: undefined, ...next })
   const file = async (): Promise<CsvRow[]> => [
     [t('line.date'), t('line.reference'), t('line.what'), t('line.branch'), t('line.account'), t('line.debit'), t('line.credit'), t('line.balance')],
-    ...(await readAll(client, 'gl/ledger/{gl}', { gl, ...scope })).map((line) => [line.businessDate, line.reference, line.narrative, line.branch, line.accountNo, line.drCr === 'D' ? line.amount : '', line.drCr === 'C' ? line.amount : '', line.balance]),
+    ...(await readAll(client, 'gl/ledger/{gl}', { gl, ...scope })).map((line) => [line.businessDate, line.reference, [name('txn', line.txnCode), remark(line)].filter(Boolean).join(', '), line.branch, line.accountNo, line.drCr === 'D' ? line.amount : '', line.drCr === 'C' ? line.amount : '', line.balance]),
   ]
   const opposite = (value: string) => subtract('0.00', value)
   const normal = account?.normal ?? 'D'

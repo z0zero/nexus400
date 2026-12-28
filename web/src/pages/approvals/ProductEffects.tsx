@@ -1,6 +1,6 @@
 import type { ApprovalDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
-import { useTaxRule } from '@/data/tax'
+import { useTaxRule } from '@/data/parameters'
 import { accounts } from '@/i18n/accounts.id'
 import { approvals } from '@/i18n/approvals.id'
 import { useLanguage, useT } from '@/i18n/core'
