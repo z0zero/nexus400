@@ -79,7 +79,7 @@ dcl-proc createOrder;
   dcl-pi *n;
     ctx       likeds(ctx_t) const;
     payload   likeds(payload_t) const;
-    rail      likeds(rail_t) const;
+    carrier   likeds(rail_t) const;
     journalNo int(20) const;
     res       likeds(result_t);
   end-pi;
@@ -106,8 +106,8 @@ dcl-proc createOrder;
     insert into PAYMENT_ORDER
            (order_id, rail, account_no, to_bank, to_account_no, beneficiary_name, amount, fee,
             journal_no, business_date, created_at)
-    values (:orderId, :rail.code, :accountNo, :toBank, :toAccountNo, :beneficiaryName, :amount,
-            :rail.fee, :journalNo, :ctx.businessDate, :createdAt);
+    values (:orderId, :carrier.code, :accountNo, :toBank, :toAccountNo, :beneficiaryName, :amount,
+            :carrier.fee, :journalNo, :ctx.businessDate, :createdAt);
   if nxSqlOk(sqlstate: sqlcode: 'insert payment order': res);
     reportOrder(res: orderId: ORDER_SENT);
     res.followUp = *on;

@@ -134,6 +134,12 @@ brokenSnippets('view DDL', { files, target: 'sql/v_account.view', config }, [
   ['view on a missing table', 'from ACCOUNT a', 'from ACCOUNTX a', 'SQL-UNDEF', { cascade: true }],
 ]);
 
+test('a qualified host variable must not be the end of a longer name', () => {
+  const nested = PROGRAM.replace('  dcl-s closedOn date(*iso);', '  dcl-ds report qualified;\n    total packed(19: 2);\n    row   likeds(row) dim(9);\n  end-ds;\n  dcl-s closedOn date(*iso);').replace('total = 0;', 'total = report.total;');
+  const found = check({ ...files, 'src/balance.pgm.sqlrpgle': nested }, { config }).map((d) => `${d.line} ${d.rule} ${d.message}`);
+  assert.deepEqual(found.map((x) => x.split(',')[0]), ['26 SQL-HOST :row.name also ends the name report.row.name', '26 SQL-HOST :row.amount also ends the name report.row.amount']);
+});
+
 test('a script that empties a table empties the ones that refer to it before', () => {
   const found = (script) => check({ ...files, 'sql/reset.sql': script }, { config }).filter((d) => d.rule === 'SQL-FK').map((d) => `${d.line} ${d.message}`);
   assert.deepEqual(found('delete from ACCOUNT;\ndelete from BRANCH;\n'), []);

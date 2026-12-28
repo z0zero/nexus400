@@ -30,6 +30,8 @@ export class EmbeddedSql {
     this.prepared = new Map();
     this.first = null;
     this.statements = [];
+    /** First use of every host variable of the form structure.subfield. */
+    this.qualified = new Map();
   }
 
   statement(an, info) {
@@ -121,6 +123,7 @@ export class EmbeddedSql {
       const sub = t.ds.subs.get(parts[1]);
       if (!sub) return bad(`:${h.name}: ${sym.name} has no subfield ${h.name.split('.')[1]}`, 'SQL-UNDEF');
       t = sub.type;
+      if (!this.qualified.has(h.u)) this.qualified.set(h.u, h);
       if (sym.kind === 'var' && !sym.qualified && !sym.decl?.like && sym.decl && !sym.parm && sym.isDs && !sym.decl.kws.some((k) => k.name === 'QUALIFIED' || k.name === 'LIKEDS')) { /* DS.field is accepted for unqualified structures too */ }
     }
     if (!t) return null;
@@ -400,7 +403,25 @@ export class EmbeddedSql {
         });
       }
     }
-    void analysis;
+    this.uniqueNames(analysis);
+  }
+
+  /**
+   * The precompiler accepts one level of qualification: it also reads S1.S2 as the end of DS.S1.S2, so no other name of the
+   * module may end like that. Embedded SQL programming, "Using host structures in ILE RPG applications that use SQL",
+   * https://www.ibm.com/docs/en/ssw_ibm_i_75/pdf/rzajppdf.pdf
+   */
+  uniqueNames({ global, analyzer }) {
+    const nested = new Map();
+    const collect = (type, path) => {
+      for (const sub of type?.ds?.subs.values() ?? []) {
+        if (sub.type?.b !== 'ds') continue;
+        for (const f of sub.type.ds.subs.values()) nested.set(`${sub.u}.${f.u}`, `${path}.${sub.name}.${f.name}`);
+        collect(sub.type, `${path}.${sub.name}`);
+      }
+    };
+    for (const scope of [global, ...analyzer.mod.procs.map((p) => p.scope)]) for (const sym of scope?.map.values() ?? []) if (sym.kind === 'var' && !sym.template) collect(analyzer.decls.typeOf(sym), sym.name);
+    for (const [u, h] of this.qualified) if (nested.has(u)) this.diags.error('SQL-HOST', h.pos, `:${h.name} also ends the name ${nested.get(u)}, so the precompiler may call it ambiguous; use another name for the structure or copy the field`);
   }
 }
 

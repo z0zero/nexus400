@@ -421,20 +421,20 @@ end-proc;
 
 dcl-proc markPaid;
   dcl-pi *n ind;
-    ctx       likeds(ctx_t) const;
-    due       likeds(instalment_t) const;
-    journalNo int(20) const;
-    res       likeds(result_t);
+    ctx        likeds(ctx_t) const;
+    instalment likeds(instalment_t) const;
+    journalNo  int(20) const;
+    res        likeds(result_t);
   end-pi;
 
   exec sql
     update LOAN_INSTALMENT
        set status = 'PAID',
-           penalty = :due.penalty,
+           penalty = :instalment.penalty,
            paid_on = :ctx.businessDate,
            paid_journal_no = :journalNo
-     where account_no = :due.accountNo
-       and instalment_no = :due.number;
+     where account_no = :instalment.accountNo
+       and instalment_no = :instalment.number;
   return nxSqlOk(sqlstate: sqlcode: 'pay instalment': res);
 end-proc;
 
