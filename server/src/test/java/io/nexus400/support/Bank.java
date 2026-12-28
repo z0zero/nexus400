@@ -69,6 +69,11 @@ public class Bank {
         return List.of(TELLER, "TELLER02", HEAD_TELLER, "HEADTLR02");
     }
 
+    public CommandResult approve(String checker, CommandResult request) {
+        assertThat(request.status()).as("%s", request).isEqualTo(CommandStatus.PENDING_APPROVAL);
+        return execute(checker, Operation.APPROVE, Map.of("approvalId", request.approvalId()));
+    }
+
     public CommandResult transfer(String from, String to, String amount) {
         return execute(TELLER, Operation.TRANSFER_INTERNAL, transferPayload(from, to, amount));
     }
@@ -89,6 +94,10 @@ public class Bank {
         assertThat(result.error()).isNull();
         assertThat(result.status()).isEqualTo(CommandStatus.POSTED);
         assertThat(result.reference()).startsWith("NX");
+    }
+
+    public static void assertCompleted(CommandResult result) {
+        assertThat(result.status()).as("%s", result).isEqualTo(CommandStatus.COMPLETED);
     }
 
     public static void assertRefused(CommandResult result, ErrorCode code) {

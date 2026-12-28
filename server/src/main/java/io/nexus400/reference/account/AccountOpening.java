@@ -3,6 +3,9 @@ package io.nexus400.reference.account;
 import io.nexus400.core.catalog.Product;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
+import io.nexus400.reference.customer.Customer;
+import io.nexus400.reference.customer.CustomerStore;
+import io.nexus400.reference.numbering.NumberSeries;
 import java.time.LocalDate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -12,19 +15,19 @@ import org.springframework.stereotype.Repository;
 public class AccountOpening {
 
     private final JdbcClient jdbc;
+    private final CustomerStore customers;
     private final NumberSeries numbers;
 
-    AccountOpening(JdbcClient jdbc, NumberSeries numbers) {
+    AccountOpening(JdbcClient jdbc, CustomerStore customers, NumberSeries numbers) {
         this.jdbc = jdbc;
+        this.customers = customers;
         this.numbers = numbers;
     }
 
-    /** Keeps the customer from being closed until the transaction ends. Take this lock after all account locks. */
+    /** Keeps the customer from becoming inactive until the transaction ends. Take this lock after all account locks. */
     public void requireActiveCustomer(String cifNo, String field) {
-        String status = jdbc.sql("select status from customer where cif_no = ? for no key update").param(cifNo).query(String.class)
-                .optional()
-                .orElseThrow(() -> NxException.onField(ErrorCode.CUSTOMER_NOT_FOUND, field));
-        if (!"ACTIVE".equals(status)) {
+        Customer customer = customers.lock(cifNo).orElseThrow(() -> NxException.onField(ErrorCode.CUSTOMER_NOT_FOUND, field));
+        if (!customer.active()) {
             throw NxException.onField(ErrorCode.CUSTOMER_INACTIVE, field);
         }
     }

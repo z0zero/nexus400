@@ -38,9 +38,7 @@ class AccountOpenHandler implements CommandHandler<AccountOpenHandler.Payload> {
     @Override
     public Prepared prepare(CommandContext context, Payload payload) {
         accounts.requireActiveCustomer(payload.cifNo(), "cifNo");
-        if (!context.maker().mayActFor(payload.branch())) {
-            throw NxException.onField(ErrorCode.BRANCH_SCOPE, "branch");
-        }
+        context.requireOwnBranch(payload.branch(), "branch");
         Product product = catalog.findProduct(payload.productCode())
                 .filter(found -> found.kind().transactional() && found.currencies().contains(payload.currency()))
                 .orElseThrow(() -> NxException.onField(ErrorCode.PRODUCT_NOT_ELIGIBLE, "productCode"));
