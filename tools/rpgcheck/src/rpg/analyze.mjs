@@ -307,7 +307,13 @@ class Analyzer {
         break;
       }
       case 'op': this.operation(s, cx); break;
-      case 'sql': this.sql.push({ stmt: s, scope: cx.scope, proc: cx.proc, siblings, index, outer: cx.outer, loop: cx.loop }); break;
+      case 'sql': {
+        const info = { stmt: s, scope: cx.scope, proc: cx.proc, siblings, index, outer: cx.outer, loop: cx.loop };
+        this.sql.push(info);
+        if (this.env.sqlStatement) this.env.sqlStatement(this, info);
+        else d.error('SQL-EXEC', s.pos, 'EXEC SQL is only valid in SQLRPGLE source');
+        break;
+      }
       default: d.error('RPG-UNSUPPORTED', s.pos, `Statement kind ${s.t} is not analysed`);
     }
   }
@@ -728,6 +734,18 @@ class Analyzer {
       case 'SND-MSG': for (const x of s.args) if (x.t !== 'special') this.expr(x, cx); break;
       case 'DATA-INTO': if (a) this.lvalue(a, cx, 'DATA-INTO target'); for (const x of s.args.slice(1)) this.expr(x, cx); break;
       case 'COMMIT': case 'ROLBK': this.commit(s.op, s.pos); break;
+      case 'IN': case 'OUT': {
+        const lock = a?.t === 'special' && ['*LOCK', '*UNLOCK'].includes(a.name);
+        const target = lock ? b : a;
+        if (!count(lock ? 2 : 1, lock ? 2 : 1)) break;
+        const sym = target?.t === 'name' ? cx.scope.lookup(target.u) : null;
+        const area = sym?.decl?.kws?.find((k) => k.name === 'DTAARA');
+        if (s.op === 'IN') this.lvalue(target, cx, 'IN target'); else this.expr(target, cx);
+        if (sym && !area) d.error('RPG-OPARGS', target.pos, `${s.op} needs a field defined with DTAARA, ${sym.name} has none`);
+        const ref = area?.args?.find((x) => x.t === 'name');
+        if (ref) this.expr(ref, cx);
+        break;
+      }
       case 'EXFMT': case 'READC': case 'WRITE': case 'UPDATE': case 'READ': case 'CHAIN': case 'OPEN': case 'CLOSE': case 'UNLOCK': case 'FEOD': case 'SETLL': case 'SETGT': case 'READE': case 'READP': case 'READPE': case 'DELETE': this.fileOperation(s, cx); break;
       default: d.error('RPG-UNSUPPORTED', s.pos, `Operation ${s.op} is not analysed`);
     }

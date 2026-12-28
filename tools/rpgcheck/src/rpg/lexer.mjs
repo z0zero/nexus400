@@ -1,3 +1,4 @@
+import { OPCODES } from './keywords.mjs';
 /**
  * Lexer for fully free-form RPG (`**FREE`). Produces a flat token list per file; compiler directives
  * and embedded SQL statements are single tokens because both follow their own grammar.
@@ -212,9 +213,17 @@ export function lex(text, file, diags) {
     // `status *STATUS;` in a program status structure and `dcl-c NAME *ON;` put a special word after a name.
     if (prev.k === 'id' && (!before || before.k === 'semi' || before.k === 'sql' || before.u === 'DCL-C' || before.u === 'DCL-SUBF')) return true;
     if (prev.k === 'num' || prev.k === 'str' || prev.k === 'typed' || prev.k === 'bif' || prev.k === 'special') return false;
-    if (prev.k === 'op') return prev.v !== ')';
+    if (prev.k === 'op') return prev.v !== ')' || afterExtender();
     if (prev.k === 'id') return OPERAND_FOLLOWS.has(prev.u);
     return true;
+  }
+
+  /** `test(de) *iso field;` puts a special word after the extender of an operation code. */
+  function afterExtender() {
+    const n0 = out.length;
+    const head = out[n0 - 4];
+    const lead = out[n0 - 5];
+    return !!head && head.k === 'id' && Object.hasOwn(OPCODES, head.u) && out[n0 - 3].v === '(' && (!lead || lead.k === 'semi' || lead.k === 'sql' || lead.k === 'dir');
   }
 
   function readString(start) {

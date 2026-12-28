@@ -63,7 +63,13 @@ export class Declarations {
 
   add(scope, d, where) {
     switch (d.t) {
-      case 'var': this.declare(scope, { kind: 'var', name: d.name, pos: d.pos, decl: d, where, template: has(d, 'TEMPLATE'), isConst: has(d, 'CONST') }); break;
+      case 'var': {
+        const sym = { kind: 'var', name: d.name, pos: d.pos, decl: d, where, template: has(d, 'TEMPLATE'), isConst: has(d, 'CONST') };
+        this.declare(scope, sym);
+        // The precompiler turns a LOB declaration into a structure with these two subfields.
+        if (lobKind(d)) for (const part of ['_LEN', '_DATA']) this.declare(scope, { kind: 'var', name: `${d.name}${part}`, pos: d.pos, subOf: sym, where });
+        break;
+      }
       case 'const': this.declare(scope, { kind: 'const', name: d.name, pos: d.pos, decl: d, where }); break;
       case 'ds': {
         const sym = { kind: 'var', name: d.name ?? `*N@${d.pos.line}:${d.pos.col}`, unnamed: !d.name, pos: d.pos, decl: d, isDs: true, where, template: has(d, 'TEMPLATE') };
@@ -241,7 +247,16 @@ export class Declarations {
       return true;
     };
     const range = (v, lo, hi, what) => { if (v !== null && (v < lo || v > hi)) this.diags.error('RPG-SIZE', k.pos, `${what} ${v} of ${label} is outside ${lo} to ${hi}`); };
+    // The SQL precompiler cannot resolve these; it matters only when the item is a host variable.
+    const unresolved = args.some((a) => a.t === 'bif') ? 'bif' : args.some((a) => a.t === 'name') ? 'constant' : undefined;
+    const type = this.elementaryType(k, args, { int, need, range }, label);
+    if (type && unresolved && k.name !== 'SQLTYPE') type.unresolved = unresolved;
+    return type;
+  }
+
+  elementaryType(k, args, { int, need, range }, label) {
     switch (k.name) {
+      case 'SQLTYPE': return this.sqlType(k, args, int, range, label);
       case 'CHAR': { if (!need(1, 1)) return null; const len = int(0, `Length of ${label}`); range(len, 1, MAX_CHAR, 'Length'); return { b: 'char', len: len ?? 1 }; }
       case 'VARCHAR': {
         if (!need(1, 2)) return null;
@@ -282,6 +297,26 @@ export class Declarations {
         this.diags.error('RPG-UNSUPPORTED', k.pos, `Data type ${k.name} is outside the subset this project uses`);
         return null;
     }
+  }
+
+  /** Host variable declarations that the SQL precompiler rewrites; embedded SQL programming, "Declaring LOB host variables". */
+  sqlType(k, args, int, range, label) {
+    if (!this.env.sql) { this.diags.error('RPG-TYPE', k.pos, `SQLTYPE of ${label} is understood only by the SQL precompiler; the source must be SQLRPGLE`); return null; }
+    const what = args[0]?.u ?? '';
+    if (['CLOB', 'BLOB'].includes(what)) {
+      const len = int(1, `Length of ${label}`);
+      if (len === null) { this.diags.error('RPG-TYPE', k.pos, `SQLTYPE(${what}) of ${label} needs a length`); return null; }
+      range(len, 1, 16773100, 'Length');
+      const subs = new Map([
+        [`${label.toUpperCase()}_LEN`, { name: `${label}_LEN`, u: `${label.toUpperCase()}_LEN`, type: { b: 'uns', d: 10 }, pos: k.pos, offset: 0, kws: [] }],
+        [`${label.toUpperCase()}_DATA`, { name: `${label}_DATA`, u: `${label.toUpperCase()}_DATA`, type: { b: 'char', len }, pos: k.pos, offset: 4, kws: [] }],
+      ]);
+      return { b: 'ds', ds: { name: label, root: `${k.pos.file}:${k.pos.line}:${k.pos.col}`, qualified: false, subs, size: len + 4, template: false }, lob: what, lobLen: len };
+    }
+    if (what === 'BINARY' || what === 'VARBINARY') { const len = int(1, `Length of ${label}`) ?? 1; range(len, 1, what === 'BINARY' ? 32766 : 32740, 'Length'); return { b: what === 'BINARY' ? 'char' : 'varchar', len, binary: true }; }
+    if (['CLOB_LOCATOR', 'BLOB_LOCATOR', 'RESULT_SET_LOCATOR'].includes(what)) return { b: what === 'RESULT_SET_LOCATOR' ? 'int' : 'uns', d: what === 'RESULT_SET_LOCATOR' ? 20 : 10, locator: what.split('_')[0] };
+    this.diags.error('RPG-UNSUPPORTED', k.pos, `SQLTYPE(${args[0]?.name ?? ''}) is outside the subset this project uses`);
+    return null;
   }
 
   fromLike(k, scope, label) {
@@ -427,6 +462,11 @@ export class Declarations {
     if (!caseKept && external && !(pgm && pgm.args)) external = external.toUpperCase();
     return { ret: hasType ? this.fromKeywords(node, scope, node.name) : null, parms, isPgm: !!pgm, external, opdesc: !!kw('OPDESC'), rtnparm: !!kw('RTNPARM'), overload: kw('OVERLOAD')?.args ?? null, dims: null };
   }
+}
+
+export function lobKind(d) {
+  const k = d.kws?.find((x) => x.name === 'SQLTYPE');
+  return k && ['CLOB', 'BLOB'].includes(k.args?.[0]?.u) ? k.args[0].u : null;
 }
 
 export function has(decl, name) { return decl.kws.some((k) => k.name === name); }
