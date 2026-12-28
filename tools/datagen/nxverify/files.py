@@ -32,18 +32,10 @@ class DataSet:
                 self.findings.add("FILES", f"{path.name} is missing")
                 usable = False
                 continue
-            digest, size, lines, first = hashlib.sha256(), 0, 0, b""
-            with path.open("rb") as file:
-                while block := file.read(1 << 20):
-                    first = first or block.split(b"\n", 1)[0]
-                    digest.update(block)
-                    size += len(block)
-                    lines += block.count(b"\n")
-            entry = listed[path.name]
-            for what, found in (("rows", lines - 1), ("bytes", size), ("sha256", digest.hexdigest())):
-                self.findings.compare("FILES", f"{path.name} {what}", found, entry[what])
-            header = ",".join(column["name"] for column in self.tables[name]["columns"])
-            if first.decode("utf-8", "replace") != header:
+            found, header = measure(path)
+            for what, value in found.items():
+                self.findings.compare("FILES", f"{path.name} {what}", value, listed[path.name][what])
+            if header != ",".join(column["name"] for column in self.tables[name]["columns"]):
                 self.findings.add("FILES", f"{path.name} has another header than columns.json")
                 usable = False
         for name in sorted(set(listed) - {f"{table}.csv" for table in self.tables}):
@@ -51,14 +43,12 @@ class DataSet:
         return usable
 
     def rows(self, name):
-        """Rows as lists of texts, in file order. Checks the number of fields, required fields and the order of the keys."""
+        """Rows as lists of texts, in file order. Checks the number of fields, required fields and the order of the rows."""
         columns = self.tables[name]["columns"]
-        names = [column["name"] for column in columns]
+        names, width = [column["name"] for column in columns], len(columns)
         required = [index for index, column in enumerate(columns) if not column.get("nullable")]
-        keys, width, previous = [names.index(column) for column in self.tables[name]["key"]], len(columns), None
-        numeric = [columns[index]["type"] in ("int", "bigint") for index in keys]
-        ordered = name not in ("branch", "currency", "gl_account", "txn_code", "product", "parameter", "app_user", "biller", "merchant",
-                               "fx_rate")
+        order = [names.index(column) for column in self.tables[name]["order"]]
+        numeric, previous = [columns[index]["type"] in ("int", "bigint") for index in order], None
         with (self.folder / f"{name}.csv").open(encoding="utf-8", newline="") as file:
             reader = csv.reader(file)
             next(reader)
@@ -69,8 +59,8 @@ class DataSet:
                 for index in required:
                     if not row[index]:
                         self.findings.add("FILES", f"{name}.csv line {reader.line_num} has no {names[index]}")
-                if ordered:
-                    key = [int(row[index]) if number else number_of(row[index]) for index, number in zip(keys, numeric)]
+                if order:
+                    key = [int(row[index]) if number else number_of(row[index]) for index, number in zip(order, numeric)]
                     if previous is not None and key <= previous:
                         self.findings.add("FILES", f"{name}.csv line {reader.line_num} is out of order")
                     previous = key
@@ -80,3 +70,29 @@ class DataSet:
         """Rows as dictionaries, for the smaller tables."""
         names = [column["name"] for column in self.tables[name]["columns"]]
         return (dict(zip(names, row)) for row in self.rows(name))
+
+
+def measure(path):
+    """Rows, bytes and digest of a file, and its header."""
+    digest, size, lines, first = hashlib.sha256(), 0, 0, b""
+    with path.open("rb") as file:
+        while block := file.read(1 << 20):
+            first = first or block.split(b"\n", 1)[0]
+            digest.update(block)
+            size += len(block)
+            lines += block.count(b"\n")
+    return {"rows": lines - 1, "bytes": size, "sha256": digest.hexdigest()}, first.decode("utf-8", "replace")
+
+
+class Cursor:
+    """The rows of one table, taken in step with the journals. peek and take return None at the end."""
+
+    def __init__(self, rows):
+        self.rows, self.head = rows, next(rows, None)
+
+    def peek(self):
+        return self.head
+
+    def take(self):
+        row, self.head = self.head, next(self.rows, None)
+        return row
