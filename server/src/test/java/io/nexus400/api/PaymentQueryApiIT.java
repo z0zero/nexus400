@@ -48,7 +48,8 @@ class PaymentQueryApiIT {
 
     private void receive(String toAccountNo) {
         assertPosted(bank.executeOn(Channel.RAIL, Operation.INCOMING_CREDIT, Bank.newKey(),
-                Map.of("rail", "SKNBI", "toAccountNo", toAccountNo, "amount", "300000", "senderBank", "SYNBANK", "senderName", "Synthetic Sender")));
+                Map.of("rail", "SKNBI", "toAccountNo", toAccountNo, "amount", "300000", "senderBank", "SYNBANK",
+                        "senderName", "Synthetic Sender")));
     }
 
     private static UnaryOperator<MockHttpServletRequestBuilder> status(String status) {
