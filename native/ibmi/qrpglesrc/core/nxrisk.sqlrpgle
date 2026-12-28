@@ -70,6 +70,10 @@ dcl-proc assessCash;
   if not nxSqlOk(sqlstate: sqlcode: 'read cash journal': res);
     return *off;
   endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_INTERNAL_ERROR: '': 'The cash journal has no account line.');
+    return *off;
+  endif;
 
   if item.amount >= threshold;
     return addFlag(ctx: 'R01_LARGE_CASH': 'Cash at or above the reporting threshold.': item: res);
@@ -83,6 +87,10 @@ dcl-proc assessCash;
      where cif_no = :item.cifNo
       with rs use and keep exclusive locks;
   if not nxSqlOk(sqlstate: sqlcode: 'lock customer': res);
+    return *off;
+  endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_INTERNAL_ERROR: '': 'The customer is missing.');
     return *off;
   endif;
 

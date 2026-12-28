@@ -165,6 +165,10 @@ dcl-proc nxCheckDay export;
   if not nxSqlOk(sqlstate: sqlcode: 'lock business day': res);
     return *off;
   endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_INTERNAL_ERROR: '': 'No business day is set.');
+    return *off;
+  endif;
   if ctx.financial and ctx.dayState <> 'OPEN';
     nxFail(res: NXE_BUSINESS_DAY_CLOSED);
     return *off;
@@ -252,6 +256,9 @@ dcl-proc nxNow export;
   dcl-s now timestamp;
 
   exec sql set :now = current timestamp - current timezone + 7 hours;
+  if sqlcode < 0;
+    return %timestamp();
+  endif;
   return now;
 end-proc;
 
@@ -318,6 +325,10 @@ dcl-proc nxNextSeries export;
       from NUMBER_SERIES
      where series = :series;
   if not nxSqlOk(sqlstate: sqlcode: 'read number series': res);
+    return 0;
+  endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_INTERNAL_ERROR: '': 'Unknown number series.');
     return 0;
   endif;
   return number;

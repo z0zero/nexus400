@@ -54,6 +54,10 @@ dcl-proc nxRunRecon export;
   if not nxSqlOk(sqlstate: sqlcode: 'lock day for reconciliation': res);
     return *off;
   endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_INTERNAL_ERROR: '': 'No business day is set.');
+    return *off;
+  endif;
 
   checkCode(1) = 'TRIAL_BALANCE';
   checkCode(2) = 'INTERBRANCH';

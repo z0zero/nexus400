@@ -72,13 +72,15 @@ dcl-proc readAuthority;
     res       likeds(result_t);
   end-pi;
 
-  authority = 0;
   exec sql
     select amount
       into :authority
       from ROLE_AUTHORITY
      where role_code = :ctx.roleCode
        and currency = :currency;
+  if sqlcode = 100;
+    authority = 0;
+  endif;
   return nxSqlOk(sqlstate: sqlcode: 'read authority': res);
 end-proc;
 

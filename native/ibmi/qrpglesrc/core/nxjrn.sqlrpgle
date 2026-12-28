@@ -277,6 +277,10 @@ dcl-proc applyBalances;
   if not nxSqlOk(sqlstate: sqlcode: 'read transaction code': res);
     return *off;
   endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_INTERNAL_ERROR: '': 'Unknown transaction code.');
+    return *off;
+  endif;
 
   for index = 1 to draft.lineCount;
     line = draft.lines(index);
@@ -303,6 +307,10 @@ dcl-proc applyBalances;
           from ACCOUNT
          where account_no = :line.accountNo;
       if not nxSqlOk(sqlstate: sqlcode: 'read new balance': res);
+        return *off;
+      endif;
+      if sqlcode = 100;
+        nxFail(res: NXE_INTERNAL_ERROR: '': 'The account is missing.');
         return *off;
       endif;
       draft.lines(index).balanceAfter = line.balanceAfter;

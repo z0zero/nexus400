@@ -115,6 +115,10 @@ dcl-proc lockAccount;
   if not nxSqlOk(sqlstate: sqlcode: 'read account': res);
     return *off;
   endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_INTERNAL_ERROR: '': 'The account has no product, currency or customer.');
+    return *off;
+  endif;
 
   if reactivated < 0;
     found.reactivatedOn = *loval;
