@@ -38,8 +38,9 @@ class ConcurrencyIT {
 
     @Test
     void aHundredWithdrawalsCannotDrawMoreThanTheBalance() throws Exception {
+        List<String> cashiers = bank.openAllTills();
         long journals = bank.count("journal");
-        List<CommandResult> results = Together.run(100, number -> bank.execute(TELLER, Operation.CASH_WITHDRAWAL,
+        List<CommandResult> results = Together.run(100, number -> bank.execute(cashiers.get(number % 4), Operation.CASH_WITHDRAWAL,
                 Map.of("accountNo", SARI, "amount", "100000.00")));
 
         assertThat(results.stream().filter(result -> result.status() == CommandStatus.POSTED)).hasSize(10);

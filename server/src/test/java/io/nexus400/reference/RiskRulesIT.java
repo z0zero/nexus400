@@ -39,7 +39,11 @@ class RiskRulesIT {
     }
 
     private CommandResult deposit(String accountNo, String amount) {
-        return bank.execute(TELLER, Operation.CASH_DEPOSIT, Map.of("accountNo", accountNo, "amount", amount));
+        return deposit(TELLER, accountNo, amount);
+    }
+
+    private CommandResult deposit(String cashier, String accountNo, String amount) {
+        return bank.execute(cashier, Operation.CASH_DEPOSIT, Map.of("accountNo", accountNo, "amount", amount));
     }
 
     private List<String> flagged(CommandResult result) {
@@ -72,7 +76,9 @@ class RiskRulesIT {
         List<String> accounts = List.of(SAVINGS, SECOND_SAVINGS);
         lowerThreshold("risk.largeCash.idr", "1000000.00");
 
-        List<CommandResult> results = Together.run(10, number -> deposit(accounts.get(number % 2), "100000.00"));
+        List<String> cashiers = bank.openAllTills();
+        List<CommandResult> results = Together.run(10,
+                number -> deposit(cashiers.get(number % 4), accounts.get(number % 2), "100000.00"));
         assertThat(results.stream().flatMap(result -> flagged(result).stream())).containsExactly("R02_STRUCTURING");
     }
 

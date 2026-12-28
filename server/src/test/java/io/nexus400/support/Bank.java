@@ -13,6 +13,7 @@ import io.nexus400.core.identity.StaffDirectory;
 import io.nexus400.sandbox.SandboxControl;
 import io.nexus400.sandbox.SeedOverrides;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.boot.test.context.TestComponent;
@@ -56,6 +57,16 @@ public class Bank {
     public CommandResult execute(String user, Operation operation, String requestKey, Map<String, ?> payload) {
         return engine.execute(new CommandRequest(operation, Channel.TELLER, staff.find(user).orElseThrow().user(), requestKey,
                 mapper.valueToTree(payload), "test"));
+    }
+
+    /**
+     * Opens a till for everybody at branch 001 who may handle cash and returns them. A test that wants postings to meet at the
+     * account has to use several cashiers, because one till is a queue of its own.
+     */
+    public List<String> openAllTills() {
+        List.of("TELLER02", HEAD_TELLER, "HEADTLR02")
+                .forEach(user -> assertPosted(execute(user, Operation.TILL_OPEN, Map.of("amount", "20000000.00"))));
+        return List.of(TELLER, "TELLER02", HEAD_TELLER, "HEADTLR02");
     }
 
     public CommandResult transfer(String from, String to, String amount) {
