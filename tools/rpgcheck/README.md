@@ -58,6 +58,7 @@ A command that is not in the table is an error.
 |---|---|
 | `commitModules`, `commitProcedures` | Modules that may end a transaction, and the procedures that do it |
 | `statusProcedures` | Procedures that test SQLCODE for their caller |
+| `rowProcedures` | Those of them that also tell a missing row from a row |
 | `noReturn` | Procedures that always end with an escape message |
 | `setOption` | Values that `SET OPTION` must have. A list allows several values. |
 | `servicePrograms` | Service program to the directory of its modules |
