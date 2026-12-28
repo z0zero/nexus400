@@ -21,6 +21,7 @@ def number_of(identifier):
 class DataSet:
     def __init__(self, folder, findings):
         self.folder, self.findings, self.tables = Path(folder), findings, table_definitions()
+        self.last_numbers = {}
         self.manifest = json.loads((self.folder / "manifest.json").read_text(encoding="utf-8"))
 
     def check_files(self):
@@ -43,7 +44,10 @@ class DataSet:
         return usable
 
     def rows(self, name):
-        """Rows as lists of texts, in file order. Checks the number of fields, required fields and the order of the rows."""
+        """Rows as lists of texts, in file order. Checks the number of fields, required fields and the order of the rows.
+
+        Identifiers such as AP1, AP2 must not have a gap. last_numbers holds the last one of each kind that was read.
+        """
         columns = self.tables[name]["columns"]
         names, width = [column["name"] for column in columns], len(columns)
         required = [index for index, column in enumerate(columns) if not column.get("nullable")]
@@ -64,7 +68,15 @@ class DataSet:
                     if previous is not None and key <= previous:
                         self.findings.add("FILES", f"{name}.csv line {reader.line_num} is out of order")
                     previous = key
+                    if len(order) == 1 and NUMBERED.fullmatch(row[order[0]]):
+                        self._count(name, row[order[0]])
                 yield row
+
+    def _count(self, name, identifier):
+        series, number = identifier[:2], int(identifier[2:])
+        if number > self.last_numbers.get(series, 0) + 1:
+            self.findings.add("COUNTS", f"{name}.csv has a gap before {identifier}")
+        self.last_numbers[series] = max(number, self.last_numbers.get(series, 0))
 
     def records(self, name):
         """Rows as dictionaries, for the smaller tables."""

@@ -14,6 +14,11 @@ CATALOGUES = {"branch": ("branches", "branches", ("code", "name", "city", "kind"
               "parameter": ("parameters", "parameters", ("key", "value", "type", "min", "max", "description"))}
 SEEDED = {"app_user": ("users", ("userId", "name", "role", "branch")), "biller": ("billers", ("billerCode", "name")),
           "merchant": ("merchants", ("merchantId", "name", "city"))}
+SEEDED_PRODUCTS = {"term_deposit": ("termDeposits", ("accountNo", "linkedAccountNo", "principal", "rate", "termMonths", "startDate",
+                                                     "maturityDate", "instruction", "status")),
+                   "loan": ("loans", ("accountNo", "settlementAccountNo", "principal", "rate", "penaltyRate", "termMonths", "startDate",
+                                      "payment", "status")),
+                   "virtual_account": ("virtualAccounts", ("vaNo", "name", "accountNo", "status"))}
 
 
 def as_text(value):
@@ -101,6 +106,20 @@ class MasterData:
             wanted = (row["status"], row["restriction"], money(row["ledgerBalance"]), six(row["accruedInterest"]), money(row["accruedPosted"]),
                       None, date.fromisoformat(row["lastCustomerTxnOn"]).toordinal(), None)
             self.findings.compare("REFERENCE_DATA", f"Seed account {row['accountNo']}", account and account.final, wanted)
+        for table, (key, fields) in SEEDED_PRODUCTS.items():
+            found = {row[0]: row for row in self.data.rows(table)}
+            for row in self.rules.seed[key]:
+                wanted = [str(row[field]) for field in fields]
+                self.findings.compare("REFERENCE_DATA", f"Seed row of {table}", found.get(wanted[0], [])[:len(fields)], wanted)
+        for row in self.rules.seed["loans"]:
+            wanted = [(money(item["principal"]), money(item["interest"])) for item in row["instalments"]]
+            loan = self.state.loans.get(row["accountNo"])
+            self.findings.compare("REFERENCE_DATA", f"Plan of seed loan {row['accountNo']}", loan and loan.plan, wanted)
+        for number, contract in {**self.state.deposits, **self.state.loans}.items():
+            product = self.rules.products[contract.account.product]
+            found = [contract.rate] + ([contract.penalty_rate] if contract.account.kind == "LOAN" else [contract.months])
+            wanted = [six(product["rate"])] + ([six(product["penaltyRate"])] if contract.account.kind == "LOAN" else [product["termMonths"]])
+            self.findings.compare("MASTER_DATA", f"Terms of {number}", found, wanted)
 
 
 def check_closing_state(data, state, business, findings):
@@ -111,6 +130,8 @@ def check_closing_state(data, state, business, findings):
                          f"{account.number}: replayed {account.state()}, account.csv says {account.final}")
     for deposit in state.deposits.values():
         findings.compare("TERM_DEPOSITS", deposit.account.number, deposit.final, deposit.state())
+        if deposit.status == "ACTIVE" and deposit.principal != deposit.account.ledger:
+            findings.add("TERM_DEPOSITS", f"{deposit.account.number}: principal and balance differ")
     _check_loans(data, state, findings)
     usage = [[number, channel, state.last_day, show(amount)] for (number, channel), amount in sorted(business.usage.items())]
     findings.compare("CLOSING_STATE", "channel_usage.csv", list(data.rows("channel_usage")), usage)

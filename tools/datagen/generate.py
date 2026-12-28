@@ -36,7 +36,8 @@ def gigabytes(count):
 
 def check_size(plan, folder, confirmed):
     """Says what the data set needs before anything is written. Returns False when the run must not start."""
-    free = shutil.disk_usage(folder).free
+    existing = next(path for path in (folder.resolve(), *folder.resolve().parents) if path.exists())
+    free = shutil.disk_usage(existing).free
     print(f"{plan.name}: {plan.customers:,} customers, {plan.accounts:,} accounts, {plan.transactions:,} financial transactions")
     print(f"Needs about {gigabytes(plan.csv_bytes)} for the CSV files and {gigabytes(plan.database_bytes)} more in a database. "
           f"Free on this disk: {gigabytes(free)}.")
@@ -58,7 +59,7 @@ def prepare(folder, may_replace):
     if not may_replace:
         print(f"{folder} is not empty. Use --replace to overwrite an earlier data set.", file=sys.stderr)
         return False
-    foreign = [entry.name for entry in found if entry.name != "manifest.json" and entry.suffix != ".csv"]
+    foreign = [entry.name for entry in found if entry.name != "manifest.json" and entry.suffix not in (".csv", ".plan")]
     if foreign:
         print(f"{folder} holds other files, for example {foreign[0]}. Nothing was changed.", file=sys.stderr)
         return False
@@ -75,7 +76,7 @@ def main(arguments=None):
     except ValueError as problem:
         print(problem, file=sys.stderr)
         return 2
-    if not prepare(folder, options.replace) or not check_size(plan, folder, options.yes):
+    if not check_size(plan, folder, options.yes) or not prepare(folder, options.replace):
         return 2
     started = time.monotonic()
     manifest = generate(plan, folder, options.contracts, (lambda text: None) if options.quiet else print)

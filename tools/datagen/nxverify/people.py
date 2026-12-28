@@ -65,7 +65,10 @@ class People:
             self.add(f"{name} is still pending after the end of {approval['business_date']}")
         elif status == "APPROVED":
             if approval["operation"] in SILENT:
-                getattr(self, f"_{approval['operation'].lower()}")(approval, json.loads(approval["payload"]))
+                try:
+                    getattr(self, f"_{approval['operation'].lower()}")(approval, json.loads(approval["payload"]))
+                except (KeyError, ValueError, TypeError) as problem:
+                    self.add(f"{name}: the payload names something that does not exist ({type(problem).__name__} {problem})")
             else:
                 self.add(f"{name}: {approval['operation']} was approved without a journal")
 

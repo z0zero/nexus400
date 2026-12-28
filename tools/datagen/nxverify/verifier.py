@@ -27,13 +27,22 @@ class Verifier:
     def run(self, report=lambda text: None):
         if not self.data.check_files():
             return self.findings
+        self.journals = None
+        try:
+            self._replay(report)
+        except (KeyError, IndexError, ValueError, TypeError, AttributeError) as problem:
+            # Data so damaged that the replay cannot go on. Everything after this point is unchecked.
+            place = self.journals and self.journals.peek()
+            self.findings.add("JOURNAL", f"The replay stopped before {place or 'the first journal'}: {type(problem).__name__} {problem}")
+        return self.findings
+
+    def _replay(self, report):
         self._prepare()
         self._play_opening()
         for index, day in enumerate(self.days):
             self._play_day(index, day)
             report(f"{day}: {self.state.journals:,} journals, {self.findings.total:,} findings")
         self._finish()
-        return self.findings
 
     # ---- frame --------------------------------------------------------------------------------
 
@@ -232,7 +241,8 @@ class Verifier:
         compare("COUNTS", "Journals by code", {**counts["financialTransactionsByCode"], **counts["technicalJournalsByCode"]}, state.by_code)
         compare("COUNTS", "Journals by channel", counts["journalsByChannel"], state.by_channel)
         compare("COUNTS", "Approvals by status", counts["approvalsByStatus"], state.approvals)
-        compare("COUNTS", "Last journal number", manifest["sequences"]["journal"], state.last_journal)
+        sequences = {**dict.fromkeys(manifest["sequences"], 0), **self.data.last_numbers, "journal": state.last_journal}
+        compare("COUNTS", "Last number of every sequence", manifest["sequences"], sequences)
 
     def _check_totals(self):
         currencies, codes = defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0])
