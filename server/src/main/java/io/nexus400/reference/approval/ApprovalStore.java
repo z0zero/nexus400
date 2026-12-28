@@ -69,4 +69,8 @@ class ApprovalStore {
                 .param("id", approvalId)
                 .update();
     }
+
+    int expirePending() {
+        return jdbc.sql("update approval set status = 'EXPIRED', decided_at = now() where status = 'PENDING'").update();
+    }
 }

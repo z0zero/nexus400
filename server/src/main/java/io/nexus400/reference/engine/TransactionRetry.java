@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Runs work in a transaction and starts it over when the database picked it as deadlock or serialization victim. */
@@ -20,10 +21,13 @@ public class TransactionRetry {
     private static final int MAX_DELAY_MS = 40;
 
     private final TransactionTemplate transactions;
+    private final TransactionTemplate separateTransactions;
     private final ParameterStore parameters;
 
     TransactionRetry(PlatformTransactionManager transactionManager, ParameterStore parameters) {
         this.transactions = new TransactionTemplate(transactionManager);
+        this.separateTransactions = new TransactionTemplate(transactionManager);
+        this.separateTransactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.parameters = parameters;
     }
 
@@ -37,6 +41,15 @@ public class TransactionRetry {
     }
 
     public <T> T run(Attempts attempts, Supplier<T> work) {
+        return run(transactions, attempts, work);
+    }
+
+    /** Commits independently of the transaction the caller is in, which keeps its own locks meanwhile. */
+    public <T> T runSeparately(Supplier<T> work) {
+        return run(separateTransactions, new Attempts(), work);
+    }
+
+    private <T> T run(TransactionTemplate transactions, Attempts attempts, Supplier<T> work) {
         for (int attempt = 1; ; attempt++) {
             attempts.count++;
             try {

@@ -1,5 +1,6 @@
 package io.nexus400.reference.day;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -30,5 +31,19 @@ public class BusinessDayStore {
      */
     public BusinessDay hold() {
         return jdbc.sql(SELECT + " for share").query(BusinessDay.class).single();
+    }
+
+    /** Waits for every posting that saw the current state and lets no new one start until the transaction ends. */
+    public BusinessDay lockForChange() {
+        return jdbc.sql(SELECT + " for update").query(BusinessDay.class).single();
+    }
+
+    public void changeState(BusinessDay.State state) {
+        jdbc.sql("update business_day set state = ?").param(state.name()).update();
+    }
+
+    /** Moves the bank to the next business date. Postings stay closed until the state becomes OPEN. */
+    public void rollTo(LocalDate nextDate) {
+        jdbc.sql("update business_day set previous_date = business_date, business_date = ?, state = 'OPENING'").param(nextDate).update();
     }
 }

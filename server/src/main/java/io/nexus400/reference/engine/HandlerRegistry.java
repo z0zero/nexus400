@@ -6,6 +6,7 @@ import io.nexus400.core.error.NxException;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
@@ -40,7 +41,8 @@ public class HandlerRegistry implements SmartInitializingSingleton {
     }
 
     public Set<Operation> operations() {
-        return Set.copyOf(handlers.keySet());
+        return handlers.entrySet().stream().filter(handler -> handler.getValue().complete()).map(Map.Entry::getKey)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     public Prepared prepare(CommandContext context, ObjectNode payload) {

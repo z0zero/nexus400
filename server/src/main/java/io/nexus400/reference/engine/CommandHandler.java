@@ -14,8 +14,14 @@ public interface CommandHandler<P> {
     Class<P> payloadType();
 
     /**
-     * Takes the locks (till, then accounts ascending; request key and business day are held already), runs the operation's checks in contract order and returns what would
-     * be posted. It must not change data: the request may still be parked for approval.
+     * Takes the locks (till, accounts ascending, customer; request key and business day are held already), runs the
+     * operation's checks in contract order and returns what would be posted. It must not change data: the request may still
+     * be parked for approval.
      */
     Prepared prepare(CommandContext context, P payload);
+
+    /** False while parts of the operation are missing. The engine then does not claim to support it. */
+    default boolean complete() {
+        return true;
+    }
 }
