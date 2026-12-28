@@ -75,7 +75,11 @@ test('a Bandung transfer is posted, reversed by a second person and reconciled',
     await bank.inspect('receipt')
     if (from5250 && page.viewportSize()!.width < 1360) await bank.functionKey('F9')
     await expect(page.locator(`[data-balance="${DINA}"]`)).toHaveText('Rp12.000.000')
-    await expect(page.locator(`[data-balance="${RAKA}"]`)).toHaveText('Rp8.300.000')
+    // The paper goes to Dina, so the balance of Raka stays off it. His file shows the credit.
+    await expect(page.locator(`[data-balance="${RAKA}"]`)).toHaveCount(0)
+    await bank.open('/customers/0010000002')
+    await expect(availableOf(RAKA)).toHaveText('8.300.000')
+    await bank.open('/receipt/NX40019')
   })
 
   await test.step('request the reversal', async () => {
