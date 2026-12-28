@@ -58,8 +58,8 @@ class NativeEngineStandInTest {
 
         assertThat(jdbc.executions).isEqualTo(1);
         assertThat(result.status()).isEqualTo(CommandStatus.FAILED);
-        assertThat(result.error().code()).isEqualTo(ErrorCode.NATIVE_UNAVAILABLE);
-        assertThat(result.error().detail()).startsWith(NativeEngine.OUTCOME_UNKNOWN).endsWith("The IBM i did not answer in time.");
+        assertThat(result.error().code()).isEqualTo(ErrorCode.OUTCOME_UNKNOWN);
+        assertThat(result.error().detail()).isEqualTo("The IBM i did not answer in time.");
         assertThat(result.requestKey()).as("the client looks the outcome up with it").isEqualTo(Envelopes.KEY);
         assertThat(result.executionMode()).isEqualTo(ExecutionMode.NATIVE);
         assertThat(result.reference()).isNull();
@@ -72,8 +72,7 @@ class NativeEngineStandInTest {
         jdbc.outputs.putAll(Map.of(8, "{\"status\":", 9, 200));
         CommandResult result = engine.execute(Envelopes.transfer());
         assertThat(result.error().code()).as("INTERNAL_ERROR would promise that nothing was committed")
-                .isEqualTo(ErrorCode.NATIVE_UNAVAILABLE);
-        assertThat(result.error().detail()).startsWith(NativeEngine.OUTCOME_UNKNOWN);
+                .isEqualTo(ErrorCode.OUTCOME_UNKNOWN);
         assertThat(jdbc.executions).isEqualTo(1);
     }
 

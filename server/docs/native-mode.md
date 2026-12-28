@@ -58,8 +58,8 @@ The server sends a command once and never repeats it.
 
 - **Not sent.** The detail starts with "The command was not sent." Nothing happened on the IBM i.
 - **Unknown outcome.** The connection ended or the time ran out after the call was sent, or the answer cannot be read. The program
-  commits on its own, so the command may have posted. The result is `FAILED` with `NATIVE_UNAVAILABLE`, keeps the request key and
-  its detail starts with "The outcome is unknown."
+  commits on its own, so the command may have posted. The result is `FAILED` with `OUTCOME_UNKNOWN` and keeps the
+  request key.
 
 After an unknown outcome the client asks `GET /api/v1/requests/{requestKey}`. If that answers 404, it repeats the command with the
 same key. That is safe while the first one still runs: the second waits for it and then returns its result.

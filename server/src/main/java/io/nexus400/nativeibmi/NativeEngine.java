@@ -24,9 +24,6 @@ import org.springframework.stereotype.Component;
 @Component
 class NativeEngine implements BankingEngine {
 
-    static final String OUTCOME_UNKNOWN =
-            "The outcome is unknown. Look it up with GET /api/v1/requests/{requestKey}; when nothing is found, repeat the command"
-                    + " with the same key. ";
     static final String NOT_SENT = "The command was not sent. ";
 
     private static final Logger LOG = LoggerFactory.getLogger(NativeEngine.class);
@@ -80,8 +77,8 @@ class NativeEngine implements BankingEngine {
                 .addKeyValue("outcomeUnknown", submitted)
                 .log("NX_COMMAND {} correlation {} in job {} failed {}: {} [{}]", request.operation(), request.correlationId(), serverJob,
                         submitted ? "with unknown outcome" : "before it was sent", failure.reason(), failure.identifiers());
-        CommandError error = new CommandError(ErrorCode.NATIVE_UNAVAILABLE, null,
-                (submitted ? OUTCOME_UNKNOWN : NOT_SENT) + failure.reason());
+        CommandError error = submitted ? new CommandError(ErrorCode.OUTCOME_UNKNOWN, null, failure.reason())
+                : new CommandError(ErrorCode.NATIVE_UNAVAILABLE, null, NOT_SENT + failure.reason());
         return CommandResult.refused(request, CommandStatus.FAILED, error, null, ExecutionMode.NATIVE, 1);
     }
 

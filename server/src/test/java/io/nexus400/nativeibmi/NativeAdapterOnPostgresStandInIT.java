@@ -118,8 +118,7 @@ class NativeAdapterOnPostgresStandInIT {
 
     private static void assertUnknown(CommandResult result) {
         assertThat(result.status()).isEqualTo(CommandStatus.FAILED);
-        assertThat(result.error().code()).isEqualTo(ErrorCode.NATIVE_UNAVAILABLE);
-        assertThat(result.error().detail()).startsWith(NativeEngine.OUTCOME_UNKNOWN);
+        assertThat(result.error().code()).isEqualTo(ErrorCode.OUTCOME_UNKNOWN);
         assertThat(result.requestKey()).isEqualTo(Envelopes.KEY);
     }
 
