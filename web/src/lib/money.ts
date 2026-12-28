@@ -32,6 +32,12 @@ export function percentOf(part: Decimal, total: Decimal): number {
   return whole === 0n ? 0 : Number((toMinor(part) * 1000n) / whole + 5n) / 10 | 0
 }
 
+/** The same share as text. A small part is not nothing, so it never reads as 0%. */
+export function shareOf(part: Decimal, total: Decimal): string {
+  const percent = percentOf(part, total)
+  return percent === 0 && !isZero(part) ? '<1%' : `${percent}%`
+}
+
 export function currencyOf(code: string) {
   return catalogue.currencies.find((currency) => currency.code === code)
 }
