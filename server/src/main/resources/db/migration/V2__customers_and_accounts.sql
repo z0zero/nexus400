@@ -52,10 +52,10 @@ alter sequence account_hold_seq owned by account_hold.hold_id;
 create index account_hold_active on account_hold (account_no) where status = 'ACTIVE';
 
 create table virtual_account (
-    va_no      varchar(20) primary key,
-    name       varchar(60) not null,
-    account_no varchar(12) not null references account,
-    status     varchar(8)  not null default 'ACTIVE' check (status in ('ACTIVE', 'INACTIVE'))
+    va_no      varchar(14) primary key,
+    name       varchar(140) not null,
+    account_no varchar(12)  not null references account,
+    status     varchar(6)   not null default 'ACTIVE' check (status in ('ACTIVE', 'CLOSED'))
 );
 create index virtual_account_by_account on virtual_account (account_no);
 

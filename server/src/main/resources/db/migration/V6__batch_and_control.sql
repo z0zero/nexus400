@@ -18,7 +18,7 @@ create table batch_step (
     run_id        varchar(20) not null references batch_run,
     step_no       integer     not null check (step_no > 0),
     step_name     varchar(24) not null,
-    status        varchar(9)  not null default 'PENDING' check (status in ('PENDING', 'COMPLETED', 'FAILED')),
+    status        varchar(9)  not null default 'PENDING' check (status in ('PENDING', 'RUNNING', 'COMPLETED', 'FAILED')),
     item_count    integer     not null default 0 check (item_count >= 0),
     journal_count integer     not null default 0 check (journal_count >= 0),
     attempt_count integer     not null default 0 check (attempt_count >= 0),
@@ -30,12 +30,13 @@ create table batch_step (
 );
 
 create table gl_snapshot (
-    business_date date           not null,
-    batch_kind    varchar(3)     not null check (batch_kind in ('EOD', 'EOM', 'EOY')),
-    branch_code   varchar(3)     not null references branch,
-    gl_code       varchar(4)     not null references gl_account,
-    currency      varchar(3)     not null references currency,
-    net_debit     numeric(19, 2) not null,
+    business_date   date           not null,
+    batch_kind      varchar(3)     not null check (batch_kind in ('EOD', 'EOM', 'EOY')),
+    branch_code     varchar(3)     not null references branch,
+    gl_code         varchar(4)     not null references gl_account,
+    currency        varchar(3)     not null references currency,
+    -- Debit minus credit since the first journal.
+    closing_balance numeric(19, 2) not null,
     primary key (business_date, batch_kind, branch_code, gl_code, currency)
 );
 

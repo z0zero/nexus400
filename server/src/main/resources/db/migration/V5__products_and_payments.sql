@@ -100,8 +100,10 @@ create table payment_order (
     journal_no            bigint         not null unique references journal,
     settlement_journal_no bigint unique references journal,
     business_date         date           not null,
+    maker                 varchar(10)    not null references app_user,
     created_at            timestamptz    not null default clock_timestamp(),
     resolved_at           timestamptz,
+    -- Answer of the payment rail, also one that came too late to be applied.
     adapter_message       varchar(140),
     check ((status in ('SETTLED', 'REJECTED')) = (settlement_journal_no is not null and resolved_at is not null))
 );
@@ -118,7 +120,7 @@ create table suspense_item (
     reason                varchar(40)    not null,
     sender_bank           varchar(140)   not null,
     sender_name           varchar(140)   not null,
-    status                varchar(8)     not null default 'OPEN' check (status in ('OPEN', 'CREDITED', 'RETURNED')),
+    status                varchar(8)     not null default 'OPEN' check (status in ('OPEN', 'RESOLVED')),
     journal_no            bigint         not null unique references journal,
     resolution_journal_no bigint unique references journal,
     business_date         date           not null,

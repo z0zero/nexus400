@@ -41,9 +41,12 @@ create table parameter (
     parameter_key   varchar(64) primary key,
     parameter_value varchar(140) not null,
     parameter_type  varchar(10)  not null check (parameter_type in ('RATE', 'MONEY_IDR', 'INTEGER')),
+    min_value       integer,
+    max_value       integer,
     description     varchar(140) not null,
     updated_by      varchar(10),
-    updated_at      timestamptz
+    updated_at      timestamptz,
+    check ((parameter_type = 'INTEGER') = (min_value is not null and max_value is not null))
 );
 
 create table app_user (
@@ -85,7 +88,7 @@ create table merchant (
     city        varchar(40) not null
 );
 
--- Gap-free numbering per branch and class for customer files and accounts.
+-- Gap-free numbering per branch and class for customer files, accounts and virtual accounts.
 create table number_series (
     series      varchar(12) primary key,
     last_number bigint not null check (last_number >= 0)

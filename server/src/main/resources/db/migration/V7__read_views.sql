@@ -59,6 +59,10 @@ select business_date, branch_code, gl_code, currency,
 from journal_line
 group by business_date, branch_code, gl_code, currency;
 
+create view v_gl_snapshot as
+select business_date, batch_kind, branch_code, gl_code, currency, closing_balance
+from gl_snapshot;
+
 create view v_approval as
 select approval_id, operation, channel, origin_branch, maker, checker, status as approval_status, policy_reason, amount, currency,
        payload as payload_json, summary, business_date, bank_time(requested_at) as requested_at,
@@ -73,7 +77,8 @@ create view v_till as
 select till_id, user_id, branch_code, business_date, currency, opening_amount, cash_in, cash_out,
        (opening_amount + cash_in - cash_out)::numeric(19, 2) as expected_amount, counted_amount,
        (counted_amount - (opening_amount + cash_in - cash_out))::numeric(19, 2) as difference_amount,
-       status as till_status, bank_time(opened_at) as opened_at, bank_time(closed_at) as closed_at
+       status as till_status, bank_time(opened_at) as opened_at, bank_time(closed_at) as closed_at,
+       closed_by
 from till;
 
 create view v_term_deposit as
@@ -103,7 +108,7 @@ from loan_instalment i
 
 create view v_payment_order as
 select o.order_id, o.rail, o.account_no, o.to_bank, o.to_account_no, o.beneficiary_name, o.amount, o.fee,
-       o.status as order_status, j.reference, s.reference as settlement_reference, o.business_date,
+       o.status as order_status, j.reference, s.reference as settlement_reference, o.business_date, o.maker,
        bank_time(o.created_at) as created_at, bank_time(o.resolved_at) as resolved_at, o.adapter_message
 from payment_order o
          join journal j on j.journal_no = o.journal_no
@@ -167,7 +172,8 @@ from risk_flag f
 
 create view v_audit as
 select audit_no, bank_time(occurred_at) as occurred_at, business_date, user_id, role_code, branch_code, channel, operation,
-       request_key, outcome, error_code, reference, approval_id, correlation_id, payload_digest, execution_ms
+       request_key, outcome, (case when replayed then 'Y' else 'N' end)::varchar(1) as replayed, error_code, reference, approval_id,
+       correlation_id, payload_digest, execution_ms
 from audit_log;
 
 create view v_audit_seal as
@@ -175,5 +181,5 @@ select business_date, record_count, first_audit_no, last_audit_no, digest, previ
 from audit_seal;
 
 create view v_parameter as
-select parameter_key, parameter_value, parameter_type, description, updated_by, bank_time(updated_at) as updated_at
+select parameter_key, parameter_value, parameter_type, min_value, max_value, description, updated_by, bank_time(updated_at) as updated_at
 from parameter;

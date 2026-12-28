@@ -47,6 +47,8 @@ create table journal_line (
     constraint journal_line_balance check ((account_no is null) = (balance_after is null))
 );
 create index journal_line_by_account on journal_line (account_no, journal_no) where account_no is not null;
+-- Vault cash is summed under the vault lock.
+create index journal_line_vault on journal_line (branch_code, currency) include (dr_cr, amount) where gl_code = '1010';
 create index journal_line_by_gl on journal_line (business_date, branch_code, gl_code, currency) include (dr_cr, amount);
 
 create function refuse_change() returns trigger language plpgsql as
