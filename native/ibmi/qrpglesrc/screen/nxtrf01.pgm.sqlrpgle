@@ -133,6 +133,8 @@ dcl-proc checkEntry;
       keys.amountError = *on;
     else;
       AMOUNTOUT = %dec(amountText: 14: 2);
+      // The confirmation must not show a smaller amount than the one that is sent.
+      keys.amountError = (%dec(amountText: 20: 6) <> AMOUNTOUT);
     endif;
   on-error *program;
     keys.amountError = *on;
