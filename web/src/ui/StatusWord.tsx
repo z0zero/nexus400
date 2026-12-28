@@ -28,6 +28,9 @@ const LOOK = {
   CLOSED: ['back', 'neutral'],
   EXPIRED: ['back', 'neutral'],
   EVIDENCE_PENDING: ['diamond', 'wait'],
+  SENT: ['half', 'action'],
+  SETTLED: ['square', 'posted'],
+  IN_DOUBT: ['triangle', 'unknown'],
 } as const satisfies Record<string, readonly [Shape, Tone]>
 
 export type StatusCode = keyof typeof LOOK

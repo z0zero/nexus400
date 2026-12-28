@@ -52,6 +52,9 @@ export default {
   'status.APPROVED': 'Approved',
   'status.EXPIRED': 'Expired',
   'status.EVIDENCE_PENDING': 'Native evidence pending',
+  'status.SENT': 'Sent, no answer yet',
+  'status.SETTLED': 'Settled',
+  'status.IN_DOUBT': 'In doubt',
 
   'loading': 'Loading',
   'loading.title': 'Loading data',

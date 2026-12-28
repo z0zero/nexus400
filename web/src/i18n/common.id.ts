@@ -55,6 +55,9 @@ export const common = dictionary(en, {
   'status.APPROVED': 'Disetujui',
   'status.EXPIRED': 'Kedaluwarsa',
   'status.EVIDENCE_PENDING': 'Bukti native belum ada',
+  'status.SENT': 'Terkirim, belum ada jawaban',
+  'status.SETTLED': 'Diterima bank tujuan',
+  'status.IN_DOUBT': 'Belum pasti',
 
   'loading': 'Memuat',
   'loading.title': 'Memuat data',
