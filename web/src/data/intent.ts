@@ -16,7 +16,8 @@ export type IntentPhase =
   | { at: 'FAILED'; error: CommandError }
   | { at: 'CONFLICT' }
   | { at: 'OFFLINE' }
-  | { at: 'UNKNOWN'; checked: boolean }
+  /** checked: no result was stored. unreachable: the check itself got no answer, so nothing new is known. */
+  | { at: 'UNKNOWN'; checked: boolean; unreachable?: boolean }
 
 export interface SentRequest {
   operation: Operation
@@ -72,10 +73,12 @@ export function phaseAfter(outcome: CommandOutcome): IntentPhase {
 }
 
 async function dispatch(store: IntentStore, client: BankClient): Promise<IntentPhase> {
-  const { requestKey, sent } = store.get()
+  const { requestKey, sent, phase: before } = store.get()
   if (!sent) throw new Error('Nothing to send')
   store.set((intent) => ({ ...intent, phase: { at: 'SENDING' } }))
-  const phase = phaseAfter(await client.command(sent.operation, sent.payload as PayloadOf<Operation>, { requestKey, channel: sent.channel }))
+  const outcome = await client.command(sent.operation, sent.payload as PayloadOf<Operation>, { requestKey, channel: sent.channel })
+  // A retry that never left says nothing about the earlier attempt, which may still have posted.
+  const phase: IntentPhase = outcome.kind === 'NOT_SENT' && before.at === 'UNKNOWN' ? { at: 'UNKNOWN', checked: false, unreachable: true } : phaseAfter(outcome)
   store.set((intent) => (intent.requestKey === requestKey ? { ...intent, phase } : intent))
   return phase
 }
@@ -99,8 +102,10 @@ export async function retryIntent(store: IntentStore, client: BankClient): Promi
 /** Looks for a stored result without sending anything. */
 export async function checkIntent(store: IntentStore, client: BankClient): Promise<IntentPhase> {
   const { requestKey } = store.get()
-  const result = await client.storedResult(requestKey)
-  const phase: IntentPhase = result ? { at: 'DONE', result } : { at: 'UNKNOWN', checked: true }
+  const phase = await client.storedResult(requestKey).then(
+    (result): IntentPhase => (result ? phaseAfter({ kind: 'RESULT', result }) : { at: 'UNKNOWN', checked: true }),
+    (): IntentPhase => ({ at: 'UNKNOWN', checked: false, unreachable: true }),
+  )
   store.set((intent) => (intent.requestKey === requestKey ? { ...intent, phase } : intent))
   return phase
 }

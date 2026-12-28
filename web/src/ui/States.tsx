@@ -109,12 +109,13 @@ export function FailedState({ symbol, detail, actions, takeFocus }: { symbol?: s
 interface OutcomeUnknownProps {
   requestKey: string
   checked: boolean
+  unreachable?: boolean
   onCheck: () => void
   onRetry: () => void
 }
 
 /** Never called a failure: the request may have posted. Both actions keep the request key. */
-export function OutcomeUnknownState({ requestKey, checked, onCheck, onRetry }: OutcomeUnknownProps) {
+export function OutcomeUnknownState({ requestKey, checked, unreachable, onCheck, onRetry }: OutcomeUnknownProps) {
   const t = useT(common)
   return (
     <Notice
@@ -132,7 +133,7 @@ export function OutcomeUnknownState({ requestKey, checked, onCheck, onRetry }: O
         </>
       }
     >
-      <p role="status">{checked ? t('unknown.notFound') : t('unknown.body')}</p>
+      <p role="status">{t(checked ? 'unknown.notFound' : unreachable ? 'unknown.unreachable' : 'unknown.body')}</p>
       <p className={styles.key}>
         {t('unknown.key')} <span className="mono">{requestKey}</span> <CopyButton value={requestKey} />
       </p>

@@ -21,7 +21,7 @@ export function IntentOutcome({ intent, onSettled, refused }: IntentOutcomeProps
   const check = async () => onSettled(await intent.check())
   switch (phase.at) {
     case 'UNKNOWN':
-      return <OutcomeUnknownState requestKey={requestKey} checked={phase.checked} onCheck={() => void check()} onRetry={() => void retry()} />
+      return <OutcomeUnknownState requestKey={requestKey} checked={phase.checked} unreachable={phase.unreachable} onCheck={() => void check()} onRetry={() => void retry()} />
     case 'OFFLINE':
       return <OfflineState onRetry={() => void retry()} />
     case 'CONFLICT':

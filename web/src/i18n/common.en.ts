@@ -69,6 +69,7 @@ export default {
   'failed.body': 'The server did not return a usable answer. Try again, or refresh with F5.',
   'unknown.title': 'No reply from the server',
   'unknown.body': 'The request may have posted. Check its status before you do anything else. A retry uses the same key, so it cannot post twice.',
+  'unknown.unreachable': 'The status check got no reply either. Check again when the connection is back.',
   'unknown.check': 'Check status',
   'unknown.retry': 'Retry with same key',
   'unknown.key': 'Request key',

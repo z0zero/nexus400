@@ -72,6 +72,7 @@ export const common = dictionary(en, {
   'failed.body': 'Server tidak memberi jawaban yang dapat dipakai. Coba lagi, atau segarkan dengan F5.',
   'unknown.title': 'Tidak ada balasan dari server',
   'unknown.body': 'Permintaan mungkin sudah dibukukan. Periksa statusnya sebelum melakukan hal lain. Percobaan ulang memakai kunci yang sama, jadi tidak dapat dibukukan dua kali.',
+  'unknown.unreachable': 'Pemeriksaan status juga tidak mendapat balasan. Periksa lagi setelah koneksi pulih.',
   'unknown.check': 'Periksa status',
   'unknown.retry': 'Coba lagi dengan kunci sama',
   'unknown.key': 'Kunci permintaan',
