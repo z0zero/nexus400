@@ -5,6 +5,7 @@
     "en": "Instalments are collected from the settlement account, so an account that cannot be debited is refused at the start.",
     "id": "Angsuran ditagih dari rekening itu, jadi rekening yang tidak bisa didebit ditolak sejak awal."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -132,6 +133,7 @@
     "en": "The formula is written down step by step, because another order of rounding would give another payment.",
     "id": "Rumusnya ditulis langkah demi langkah, karena urutan pembulatan lain akan memberi angsuran lain."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Annuity for 12,000,000 at 12 percent over 12 months"
@@ -230,6 +232,7 @@
     "en": "The share of interest falls from month to month. The last instalment absorbs the rounding of all earlier ones.",
     "id": "Porsi bunga menurun dari bulan ke bulan. Angsuran terakhir menampung pembulatan semua angsuran sebelumnya."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Interest of the first month",
@@ -335,6 +338,7 @@
     "en": "A due date on a holiday is recognised on the next business day. Penalty days count from there.",
     "id": "Jatuh tempo pada hari libur diakui pada hari kerja berikutnya. Hari denda dihitung dari sana."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -401,6 +405,7 @@
     "en": "A later instalment is never paid before an earlier one, even if only the later one would fit.",
     "id": "Angsuran yang lebih baru tidak pernah dibayar sebelum yang lebih lama, walaupun hanya yang baru yang cukup dananya."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -516,6 +521,7 @@
     "en": "An instalment paid on its due date has zero days and therefore no penalty.",
     "id": "Angsuran yang dibayar pada tanggal jatuh temponya terlambat nol hari, jadi tanpa denda."
    },
+   "decisions": [],
    "work": {
     "en": [
      "One day late at 5 percent"
@@ -626,6 +632,7 @@
     "en": "The customer pays interest for the days the money was used, not for the months that no longer happen.",
     "id": "Nasabah membayar bunga untuk hari-hari dananya dipakai, bukan untuk bulan yang tidak lagi terjadi."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Interest of one day",

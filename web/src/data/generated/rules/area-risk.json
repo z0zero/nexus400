@@ -5,6 +5,7 @@
     "en": "The threshold is inspired by the public rule on cash reports. The flag is no report to an authority.",
     "id": "Ambangnya terinspirasi aturan publik tentang laporan transaksi tunai. Tanda ini bukan laporan ke otoritas."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -86,6 +87,7 @@
     "en": "Splitting is the obvious way around a threshold.",
     "id": "Memecah jumlah adalah cara paling mudah menghindari ambang."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Ten deposits reach the threshold"
@@ -180,6 +182,7 @@
     "en": "Many small debits in a short time can mean that somebody else is using the account.",
     "id": "Banyak debit kecil dalam waktu singkat bisa berarti orang lain memakai rekening itu."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -231,6 +234,7 @@
     "en": "Waking a dormant account and emptying it the same day is a known pattern of internal fraud.",
     "id": "Membangunkan rekening dorman lalu mengosongkannya pada hari yang sama adalah pola penipuan internal yang dikenal."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -322,6 +326,7 @@
     "en": "The rating of the customer lowers the amount that deserves a look.",
     "id": "Penilaian nasabah menurunkan jumlah yang patut diperiksa."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -405,6 +410,7 @@
     "en": "A rule can suspect, only a person can judge. A reversed journal still counts, because the event took place.",
     "id": "Aturan bisa mencurigai, hanya manusia yang bisa menilai. Jurnal yang dibalik tetap dihitung, karena peristiwanya terjadi."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [

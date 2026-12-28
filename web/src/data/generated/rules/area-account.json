@@ -5,6 +5,7 @@
     "en": "A hold keeps money in place without posting. The ledger balance stays, only the available part falls.",
     "id": "Blokir menahan dana tanpa pembukuan. Saldo buku tetap, hanya bagian yang tersedia berkurang."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Balance less the hold"
@@ -90,6 +91,7 @@
     "en": "A credit to an inactive account does no harm, a debit might be somebody else's.",
     "id": "Kredit ke rekening tidak aktif tidak merugikan, sedangkan debit bisa saja dilakukan orang lain."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -207,6 +209,7 @@
     "en": "If the fee could overdraw the account, a payment of the full balance would leave it below zero.",
     "id": "Jika biaya boleh membuat saldo negatif, pembayaran seluruh saldo akan meninggalkan rekening di bawah nol."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -317,6 +320,7 @@
     "en": "Services change what a customer may do, so the branch that knows the customer decides.",
     "id": "Layanan ini mengubah apa yang boleh dilakukan nasabah, jadi cabang yang mengenal nasabah yang memutuskan."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -429,6 +433,7 @@
     "en": "Placing a hold protects the bank or the customer. Releasing it lets money go, so that step is controlled.",
     "id": "Memasang blokir melindungi bank atau nasabah. Melepasnya membuat dana bisa keluar, jadi langkah itu dikendalikan."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -515,6 +520,7 @@
     "en": "Quiet accounts are a target for fraud. The two steps block debits first and later credits too.",
     "id": "Rekening yang sepi menjadi sasaran penipuan. Tahap pertama menahan debit, tahap kedua juga menahan kredit."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -591,6 +597,7 @@
     "en": "Both steps decide whether money can leave, so one person alone cannot take them.",
     "id": "Kedua langkah menentukan apakah uang boleh keluar, jadi satu orang saja tidak cukup."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -699,6 +706,7 @@
     "en": "Account numbers have no gaps after a failed attempt, because the next one is read under a lock.",
     "id": "Nomor rekening tidak berlubang setelah percobaan yang gagal, karena nomor berikutnya dibaca di bawah kunci."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -790,6 +798,7 @@
     "en": "An inactive customer with an open account would be a balance without an owner.",
     "id": "Nasabah nonaktif dengan rekening terbuka berarti saldo tanpa pemilik."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -871,6 +880,7 @@
     "en": "Each of these would later need an account that no longer exists.",
     "id": "Masing-masing nanti akan memerlukan rekening yang sudah tidak ada."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [

@@ -51,6 +51,15 @@ export function BankerView({ rule, body, index }: { rule: RuleHead; body: RuleBo
       </Section>
       <Section title={t('why')}>
         <p className={styles.prose}>{body.why[language]}</p>
+        {body.decisions.length > 0 && (
+          <p className={styles.decisions}>
+            {body.decisions.map((number) => (
+              <a key={number} href={href(`/architecture/decisions/${number}`)}>
+                {t('why.decision', { number })}
+              </a>
+            ))}
+          </p>
+        )}
       </Section>
       {example && (
         <Section title={t('example')} note={t('example.note', { scenario: example.scenario })}>

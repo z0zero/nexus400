@@ -29,7 +29,7 @@ export const architecture = dictionary(en, {
   'part.screens.sub': 'Berkas tampilan di IBM i',
   'part.screens.about': 'Layar native untuk transfer, penelusuran, persetujuan, perintah yang diragukan, dan batch. Layar hanya membaca basis data dan mengirim setiap perubahan lewat gerbang perintah.',
   'part.api': 'Server',
-  'part.api.sub': 'REST API, satu mesin per start',
+  'part.api.sub': 'REST API, satu mesin yang dipilih',
   'part.api.about': 'Meneruskan setiap perintah ke satu mesin yang dipilih saat server dijalankan, dan menjawab pertanyaan dari view baca. Setiap jawaban menyebut mesin yang memberikannya.',
   'part.ts': 'Mesin TypeScript',
   'part.ts.sub': 'Simulasi peramban',

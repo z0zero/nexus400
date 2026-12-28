@@ -5,6 +5,7 @@
     "en": "A stolen card or phone can do limited harm. A teller sees the customer, and the authority of the role applies instead.",
     "id": "Kartu atau ponsel yang dicuri hanya dapat menimbulkan kerugian terbatas. Teller melihat nasabahnya, dan di sana wewenang peran yang berlaku."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Four withdrawals reach the daily limit"
@@ -124,6 +125,7 @@
     "en": "Routine work flows, large amounts get a second pair of eyes. A role without an entry has no authority at all.",
     "id": "Pekerjaan rutin tetap lancar, jumlah besar dilihat orang kedua. Peran tanpa entri tidak punya wewenang sama sekali."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -223,6 +225,7 @@
     "en": "Two people are only a control when neither can stand in for the other.",
     "id": "Dua orang baru menjadi kendali jika keduanya tidak bisa saling menggantikan."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -326,6 +329,7 @@
     "en": "Hours may lie between request and decision. A balance, a limit or a rate can have changed.",
     "id": "Antara permintaan dan keputusan bisa lewat berjam-jam. Saldo, limit, atau kurs bisa sudah berubah."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -432,6 +436,7 @@
     "en": "A request was made for the figures of its day. Nobody should approve it a week later.",
     "id": "Permintaan dibuat untuk angka pada harinya. Tidak ada yang seharusnya menyetujuinya seminggu kemudian."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -494,6 +499,7 @@
     "en": "A shortage in the morning and an overage in the afternoon do not cancel out. Counting them together also stops a difference from being split.",
     "id": "Kekurangan di pagi hari dan kelebihan di sore hari tidak saling menghapus. Dengan menghitungnya bersama, selisih juga tidak bisa dipecah."
    },
+   "decisions": [],
    "work": {
     "en": [
      "First session, short",
@@ -612,6 +618,7 @@
     "en": "With one till per person, each difference has one owner. Cash that is not in the vault cannot be handed out.",
     "id": "Dengan satu laci kas per orang, setiap selisih punya satu pemilik. Uang yang tidak ada di khazanah tidak bisa diserahkan."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -699,6 +706,7 @@
     "en": "A tax rate or a risk threshold changes every later calculation, so a typing error must not get through.",
     "id": "Tarif pajak atau ambang risiko mengubah semua perhitungan berikutnya, jadi salah ketik tidak boleh lolos."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [

@@ -5,6 +5,7 @@
     "en": "A reversal undoes an entry in the books. It cannot bring back cash or a payment that has already gone out.",
     "id": "Pembalikan membatalkan entri di buku. Uang tunai atau pembayaran yang sudah keluar tidak bisa ditarik kembali."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -138,6 +139,7 @@
     "en": "The branch knows its customers, finance knows the ledger. Neither corrects the work of the other.",
     "id": "Cabang mengenal nasabahnya, keuangan mengenal buku besarnya. Tidak ada yang mengoreksi pekerjaan pihak lain."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [

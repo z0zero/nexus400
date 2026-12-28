@@ -5,6 +5,7 @@
     "en": "Cash changes hands inside the branch, so no customer balance moves. The teller answers for the amount from this journal on.",
     "id": "Uang berpindah tangan di dalam cabang, jadi saldo nasabah tidak berubah. Mulai dari jurnal ini teller bertanggung jawab atas jumlah itu."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -76,6 +77,7 @@
     "en": "The ledger must show the cash that was really counted. A difference is booked openly instead of being carried in the till.",
     "id": "Buku besar harus menunjukkan uang yang benar-benar dihitung. Selisih dibukukan terbuka, tidak disimpan di dalam laci."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Expected cash: opening, plus cash in, minus cash out",
@@ -240,6 +242,7 @@
     "en": "The bank holds more cash and owes the customer the same amount.",
     "id": "Bank memegang uang tunai lebih banyak dan berutang jumlah yang sama kepada nasabah."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -319,6 +322,7 @@
     "en": "A teller cannot hand out cash that is not in the till, even when the customer's balance would cover it.",
     "id": "Teller tidak bisa menyerahkan uang yang tidak ada di laci kas, walaupun saldo nasabah mencukupi."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -409,6 +413,7 @@
     "en": "The machines belong to no branch, so their cash is one central position.",
     "id": "Mesin ATM bukan milik satu cabang, jadi kasnya menjadi satu posisi terpusat."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -506,6 +511,7 @@
     "en": "Money moves from one customer to another. The bank owes the same total as before.",
     "id": "Uang berpindah dari satu nasabah ke nasabah lain. Total utang bank kepada nasabah tetap sama."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Balance of the sender after the transfer"
@@ -620,6 +626,7 @@
     "en": "A virtual account is only a number that points to a real account. It has no balance.",
     "id": "Virtual account hanyalah nomor yang menunjuk ke rekening sebenarnya. Nomor itu tidak punya saldo."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -727,6 +734,7 @@
     "en": "The bank collects for the biller and settles later with a manual journal. Separate lines keep the bill apart from the bank's own income.",
     "id": "Bank menerima uang untuk biller dan menyelesaikannya kemudian dengan jurnal manual. Baris terpisah membedakan tagihan dari pendapatan bank sendiri."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -852,6 +860,7 @@
     "en": "The company sees one debit, each employee sees one credit, and the whole file is one journal.",
     "id": "Perusahaan melihat satu debit, setiap karyawan melihat satu kredit, dan seluruh berkas menjadi satu jurnal."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Total of the salaries",
@@ -1030,6 +1039,7 @@
     "en": "The merchant is paid through the settlement of the scheme, not from a customer account of this bank.",
     "id": "Merchant dibayar lewat penyelesaian QRIS, bukan lewat rekening nasabah di bank ini."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -1150,6 +1160,7 @@
     "en": "The money has left the customer but has not arrived anywhere yet. Clearing shows exactly that.",
     "id": "Uang sudah meninggalkan rekening nasabah tetapi belum sampai ke mana pun. Kliring menunjukkan keadaan itu."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -1263,6 +1274,7 @@
     "en": "The customer was debited before the rail was asked, so the answer needs a posting of its own.",
     "id": "Nasabah didebit sebelum jalur pembayaran dihubungi, jadi jawabannya memerlukan pembukuan sendiri."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -1344,6 +1356,7 @@
     "en": "The other bank has already paid. The only question here is where the money belongs.",
     "id": "Bank pengirim sudah membayar. Yang perlu diputuskan hanya ke mana uang itu harus masuk."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -1442,6 +1455,7 @@
     "en": "Money that has arrived must be booked, even when nobody can be credited yet.",
     "id": "Uang yang sudah datang harus dibukukan, walaupun belum ada yang dapat dikredit."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -1534,6 +1548,7 @@
     "en": "Suspense is a waiting place. Each amount leaves it by one deliberate decision of two people.",
     "id": "Suspense adalah tempat menunggu. Setiap jumlah keluar dari sana lewat satu keputusan dua orang."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -1647,6 +1662,7 @@
     "en": "The bank owes the same amount, now for a fixed term at a fixed rate.",
     "id": "Bank berutang jumlah yang sama, sekarang untuk jangka waktu dan suku bunga tetap."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -1738,6 +1754,7 @@
     "en": "The interest was recognised day by day, so at maturity it is paid from the payable and not expensed again.",
     "id": "Bunga sudah diakui dari hari ke hari, jadi saat jatuh tempo dibayar dari utang bunga dan tidak dibebankan lagi."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Interest of the full term, 31 days",
@@ -1871,6 +1888,7 @@
     "en": "A deposit broken before its end earns nothing in this sandbox, so the accrual must disappear from both sides.",
     "id": "Dalam sandbox ini deposito yang dicairkan lebih awal tidak mendapat bunga, jadi akrualnya harus hilang dari kedua sisi."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Interest accrued until the break, 28 days"
@@ -2006,6 +2024,7 @@
     "en": "The customer owes the full principal from the first day. The fee is income at disbursement.",
     "id": "Nasabah berutang seluruh pokok sejak hari pertama. Biaya provisi menjadi pendapatan saat pencairan."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Provision fee, 1 percent of the principal"
@@ -2132,6 +2151,7 @@
     "en": "Loan interest is not accrued daily in this sandbox. The due date is the day it is earned.",
     "id": "Dalam sandbox ini bunga pinjaman tidak diakru harian. Bunga diakui pada tanggal jatuh temponya."
    },
+   "decisions": [],
    "work": {
     "en": [
      "One month of interest on the outstanding principal"
@@ -2232,6 +2252,7 @@
     "en": "Only the principal reduces the loan. The interest was income when it fell due, the penalty is income now.",
     "id": "Hanya pokok yang mengurangi pinjaman. Bunga sudah menjadi pendapatan saat jatuh tempo, denda menjadi pendapatan sekarang."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Principal, interest and penalty together"
@@ -2356,6 +2377,7 @@
     "en": "After this journal nothing is owed, so the loan and its account close.",
     "id": "Setelah jurnal ini tidak ada lagi utang, jadi pinjaman dan rekeningnya ditutup."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Principal plus interest of one day"
@@ -2469,6 +2491,7 @@
     "en": "Dollars cannot offset rupiah. Two position accounts at head office link the halves and show the open currency risk.",
     "id": "Dolar tidak bisa mengimbangi rupiah. Dua rekening posisi di kantor pusat menghubungkan kedua sisi dan menunjukkan risiko kurs yang terbuka."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Rupiah amount at the bank's buying rate"
@@ -2630,6 +2653,7 @@
     "en": "The bank owes interest each day, long before it pays it. One journal per branch keeps the ledger readable.",
     "id": "Bank berutang bunga setiap hari, jauh sebelum membayarnya. Satu jurnal per cabang membuat buku besar tetap mudah dibaca."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Accrued on the first account of the branch, 3 days",
@@ -2761,6 +2785,7 @@
     "en": "Because every day is calculated from the start of the deposit, rounding never adds up.",
     "id": "Setiap hari dihitung ulang dari awal deposito, jadi pembulatan tidak pernah menumpuk."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Interest until the next business date, capped at maturity",
@@ -2892,6 +2917,7 @@
     "en": "The customer sees gross interest and tax as two entries, as on a real statement.",
     "id": "Nasabah melihat bunga kotor dan pajak sebagai dua entri, seperti pada rekening koran sebenarnya."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Interest for 3 days in the highest tier reached",
@@ -3024,6 +3050,7 @@
     "en": "It is taken after the interest is paid, and never more than the account holds.",
     "id": "Biaya diambil setelah bunga dibayarkan, dan tidak pernah lebih dari isi rekening."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -3101,6 +3128,7 @@
     "en": "A closed account must have no balance and no interest waiting, so everything is settled in one journal.",
     "id": "Rekening yang ditutup tidak boleh menyisakan saldo atau bunga, jadi semuanya diselesaikan dalam satu jurnal."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Tax on the interest of the last days"
@@ -3258,6 +3286,7 @@
     "en": "Customer balances, tills, clearing and suspense have their own operations. A manual line there would break their reconciliation.",
     "id": "Saldo nasabah, laci kas, kliring, dan suspense punya operasi sendiri. Baris manual di sana akan merusak rekonsiliasinya."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -3372,6 +3401,7 @@
     "en": "The books are corrected by adding, never by deleting. Both journals stay visible and refer to each other.",
     "id": "Buku dikoreksi dengan menambah, tidak pernah dengan menghapus. Kedua jurnal tetap terlihat dan saling merujuk."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -3487,6 +3517,7 @@
     "en": "The new year starts with empty income and expense accounts. The result of the old one becomes equity.",
     "id": "Tahun baru dimulai dengan akun pendapatan dan beban yang kosong. Hasil tahun lama menjadi ekuitas."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Income minus expense of the branch"

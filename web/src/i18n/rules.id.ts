@@ -74,6 +74,7 @@ export const rules = dictionary(en, {
   'applies.codes': 'Kode transaksi',
   'applies.operations': 'Permintaan',
   'why': 'Alasan',
+  'why.decision': 'Keputusan {number}',
   'messages': 'Pesan',
   'messages.note': 'Jawaban bank ketika aturan ini menolak',
   'example': 'Contoh',

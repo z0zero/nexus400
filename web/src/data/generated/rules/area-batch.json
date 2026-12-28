@@ -5,6 +5,7 @@
     "en": "Interest must be accrued before it is paid, and paid before the year is closed.",
     "id": "Bunga harus diakru sebelum dibayarkan, dan dibayarkan sebelum tahun ditutup."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -115,6 +116,7 @@
     "en": "The bank's date moves only when a person moves it, so a batch that runs after midnight still belongs to its day.",
     "id": "Tanggal bank hanya berpindah jika seseorang memindahkannya, jadi batch yang berjalan lewat tengah malam tetap milik harinya."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -199,6 +201,7 @@
     "en": "The state changes under a lock that every financial command shares, so no late posting slips in.",
     "id": "Status berubah di bawah kunci yang dipegang bersama oleh semua perintah keuangan, jadi tidak ada pembukuan terlambat yang menyelinap."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -279,6 +282,7 @@
     "en": "Dormancy comes after the accrual, and the comparison after everything that posts. The seal comes last before the day closes.",
     "id": "Penandaan dorman dilakukan setelah akrual, pencocokan setelah semua pembukuan. Segel menjadi yang terakhir sebelum hari ditutup."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -390,6 +394,7 @@
     "en": "Each effect commits together with a marker of its work, so a step that stopped halfway knows what is done.",
     "id": "Setiap hasil disimpan bersama penandanya, jadi langkah yang berhenti di tengah tahu apa yang sudah selesai."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -490,6 +495,7 @@
     "en": "Two end-of-day runs side by side would accrue the same day twice.",
     "id": "Dua proses akhir hari yang berjalan berdampingan akan mengakru hari yang sama dua kali."
    },
+   "decisions": [],
    "work": {},
    "notes": {
     "en": {
@@ -560,6 +566,7 @@
     "en": "A report about a past day reads the stored balance. It does not change when later journals are posted.",
     "id": "Laporan tentang hari yang lewat membaca saldo tersimpan. Laporan itu tidak berubah jika ada jurnal baru."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -613,6 +620,7 @@
     "en": "If somebody changes an old record, its seal and every later one no longer fit. Only a copy kept outside the bank exposes someone who rewrites them all.",
     "id": "Jika seseorang mengubah catatan lama, segelnya dan semua segel sesudahnya tidak cocok lagi. Hanya salinan di luar bank yang mengungkap orang yang menulis ulang semuanya."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [

@@ -371,6 +371,10 @@
     gap: 6px;
   }
 
+  .follows :global(.mono) {
+    white-space: nowrap;
+  }
+
   @media (max-width: 720px) {
     .boundaries,
     .boundaries tbody,

@@ -5,6 +5,9 @@
     "en": "The first check runs before inter-branch lines are added, because those lines would hide a journal that is one-sided. The database checks again on its own.",
     "id": "Pemeriksaan pertama berjalan sebelum baris antar cabang ditambahkan, karena baris itu akan menutupi jurnal yang berat sebelah. Basis data memeriksanya sekali lagi."
    },
+   "decisions": [
+    "0008"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -70,6 +73,9 @@
     "en": "Every branch keeps books that balance by themselves. Together the inter-branch accounts net to zero.",
     "id": "Setiap cabang punya buku yang seimbang sendiri. Jika dijumlahkan, semua rekening antar cabang menjadi nol."
    },
+   "decisions": [
+    "0008"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -155,6 +161,7 @@
     "en": "The branch that serves a customer carries the income and cost of that customer, wherever the transaction was entered.",
     "id": "Cabang yang melayani nasabah menanggung pendapatan dan beban nasabah itu, di mana pun transaksinya dimasukkan."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -257,6 +264,7 @@
     "en": "An empty line says nothing. Closing an empty account is still a valid command.",
     "id": "Baris kosong tidak menyatakan apa-apa. Menutup rekening kosong tetap perintah yang sah."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -311,6 +319,9 @@
     "en": "A ledger that can be edited proves nothing. The rule holds for every program, not only for this one.",
     "id": "Buku besar yang bisa disunting tidak membuktikan apa pun. Aturan ini berlaku untuk setiap program, bukan hanya program ini."
    },
+   "decisions": [
+    "0008"
+   ],
    "work": {},
    "notes": {
     "en": {
@@ -394,6 +405,7 @@
     "en": "This branch decides who may approve or reverse the journal.",
     "id": "Cabang ini menentukan siapa yang boleh menyetujui atau membalik jurnal."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -448,6 +460,7 @@
     "en": "An account must not stay active only because the bank itself posts to it.",
     "id": "Rekening tidak boleh tetap aktif hanya karena bank sendiri membukukan sesuatu di sana."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [

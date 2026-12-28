@@ -5,6 +5,9 @@
     "en": "With a fixed order every engine gives the same answer to the same request, also when several things are wrong at once.",
     "id": "Dengan urutan tetap, setiap mesin memberi jawaban yang sama untuk permintaan yang sama, juga jika beberapa hal salah sekaligus."
    },
+   "decisions": [
+    "0001"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -121,6 +124,7 @@
     "en": "Permission is checked before anything else, so a refusal reveals nothing about accounts.",
     "id": "Izin diperiksa sebelum hal lain, jadi penolakan tidak membocorkan apa pun tentang rekening."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -207,6 +211,9 @@
     "en": "Only a key makes it possible to ask later what became of a request.",
     "id": "Hanya dengan kunci orang dapat menanyakan kemudian apa yang terjadi pada sebuah permintaan."
    },
+   "decisions": [
+    "0003"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -274,6 +281,9 @@
     "en": "Clients send twice when a reply is lost. The result is stored together with the effect, so a repeat can never post again.",
     "id": "Klien mengirim dua kali jika jawabannya hilang. Hasil disimpan bersama pembukuannya, jadi pengulangan tidak bisa membukukan lagi."
    },
+   "decisions": [
+    "0003"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -409,6 +419,9 @@
     "en": "A JSON number passes through binary fractions in many programs. A text arrives exactly as it was written.",
     "id": "Di banyak program angka JSON melewati pecahan biner. Teks tiba persis seperti yang ditulis."
    },
+   "decisions": [
+    "0006"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -512,6 +525,7 @@
     "en": "Between end of day and the period-end batches the figures must stand still.",
     "id": "Antara akhir hari dan batch akhir periode, angka-angka harus diam."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -595,6 +609,9 @@
     "en": "Half a posting would be worse than none. A network cannot be rolled back, so it is never asked inside the transaction.",
     "id": "Pembukuan separuh lebih buruk daripada tidak ada. Jaringan tidak bisa dibatalkan, jadi tidak pernah dihubungi di dalam transaksi."
    },
+   "decisions": [
+    "0004"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -729,6 +746,9 @@
     "en": "Two commands that lock in the same order cannot wait for each other in a circle. The balance is read after the lock, so it cannot be spent twice.",
     "id": "Dua perintah dengan urutan kunci yang sama tidak bisa saling menunggu. Saldo dibaca setelah dikunci, jadi tidak bisa dipakai dua kali."
    },
+   "decisions": [
+    "0007"
+   ],
    "work": {
     "en": [
      "Ten of the hundred withdrawals fit into the balance"
@@ -803,6 +823,10 @@
     "en": "Such a conflict is no fault of the request. Without a limit, a busy hour would make every command wait for ever.",
     "id": "Benturan seperti itu bukan kesalahan permintaan. Tanpa batas, jam sibuk membuat setiap perintah menunggu tanpa akhir."
    },
+   "decisions": [
+    "0004",
+    "0007"
+   ],
    "work": {},
    "notes": {
     "en": {
@@ -865,6 +889,9 @@
     "en": "Guessing would either lose a payment or make it twice. The key turns the doubt into a question with an answer.",
     "id": "Menebak berarti kehilangan pembayaran atau membayar dua kali. Dengan kunci itu, keraguan menjadi pertanyaan yang bisa dijawab."
    },
+   "decisions": [
+    "0003"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -962,6 +989,7 @@
     "en": "Refused attempts tell an auditor as much as postings do.",
     "id": "Bagi auditor, percobaan yang ditolak sama pentingnya dengan pembukuan."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -1034,6 +1062,9 @@
     "en": "An answer from another engine would look like proof of something that did not run.",
     "id": "Jawaban dari mesin lain akan tampak seperti bukti untuk sesuatu yang tidak pernah berjalan."
    },
+   "decisions": [
+    "0002"
+   ],
    "work": {},
    "notes": {
     "en": {

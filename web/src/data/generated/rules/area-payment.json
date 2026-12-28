@@ -5,6 +5,7 @@
     "en": "Large value transfers belong on RTGS, small ones on BI-FAST or SKNBI. The amounts are those of the catalogue of this sandbox.",
     "id": "Transfer bernilai besar lewat RTGS, yang kecil lewat BI-FAST atau SKNBI. Batasnya adalah batas katalog sandbox ini."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -73,6 +74,7 @@
     "en": "The rail is synthetic: the last three digits of the target account decide its answer, so every case can be shown on purpose.",
     "id": "Jalur pembayarannya sintetis: tiga angka terakhir rekening tujuan menentukan jawabannya, jadi setiap kasus bisa diperlihatkan dengan sengaja."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -205,6 +207,9 @@
     "en": "An answer can be late. It must never undo what two people have decided meanwhile.",
     "id": "Jawaban bisa terlambat. Jawaban itu tidak boleh membatalkan keputusan yang sudah diambil dua orang."
    },
+   "decisions": [
+    "0007"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -307,6 +312,7 @@
     "en": "Whoever sent the money must not be the one who declares it returned.",
     "id": "Orang yang mengirim uang tidak boleh menjadi orang yang menyatakannya kembali."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -446,6 +452,7 @@
     "en": "The sender's bank has paid. Refusing would leave money without a booking.",
     "id": "Bank pengirim sudah membayar. Menolak berarti ada uang tanpa pembukuan."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -539,6 +546,7 @@
     "en": "A half-paid payroll has to be sorted out by hand. A refused file is corrected and sent again.",
     "id": "Gaji yang terbayar separuh harus dibereskan dengan tangan. Berkas yang ditolak cukup diperbaiki dan dikirim lagi."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [

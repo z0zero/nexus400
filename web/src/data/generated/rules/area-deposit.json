@@ -5,6 +5,7 @@
     "en": "Later rate changes touch only new deposits and rollovers.",
     "id": "Perubahan suku bunga sesudahnya hanya mengenai deposito baru dan perpanjangan."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -117,6 +118,7 @@
     "en": "At maturity the posted interest equals the interest of the contract to the last rupiah.",
     "id": "Saat jatuh tempo, bunga yang dibukukan sama dengan bunga menurut kontrak sampai rupiah terakhir."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Interest of a full cycle of 29 days"
@@ -241,6 +243,7 @@
     "en": "If maturity falls on a holiday, the deposit is handled on the next business day but its new cycle loses no day.",
     "id": "Jika jatuh tempo pada hari libur, deposito diproses pada hari kerja berikutnya tetapi siklus barunya tidak kehilangan satu hari pun."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Net interest added to the principal"
@@ -343,6 +346,7 @@
     "en": "The rate was agreed for the full term. A real bank may pay a part, this sandbox pays none.",
     "id": "Suku bunga disepakati untuk jangka waktu penuh. Bank sebenarnya mungkin membayar sebagian, sandbox ini tidak membayar."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [

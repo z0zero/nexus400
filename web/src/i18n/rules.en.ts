@@ -71,6 +71,7 @@ export default {
   'applies.codes': 'Transaction code',
   'applies.operations': 'Request',
   'why': 'Reason',
+  'why.decision': 'Decision {number}',
   'messages': 'Messages',
   'messages.note': 'What the bank answers when the rule says no',
   'example': 'Example',

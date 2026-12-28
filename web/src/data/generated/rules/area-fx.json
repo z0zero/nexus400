@@ -5,6 +5,7 @@
     "en": "An old rate would let customers trade against yesterday's market.",
     "id": "Dengan kurs lama, nasabah bisa bertransaksi terhadap pasar kemarin."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -144,6 +145,7 @@
     "en": "The spread between the two rates is the margin of the bank. It stays in the position account.",
     "id": "Selisih kedua kurs adalah margin bank. Margin itu tetap berada di rekening posisi."
    },
+   "decisions": [],
    "work": {
     "en": [
      "1,953,752.50 is rounded away from zero"

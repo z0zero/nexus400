@@ -5,6 +5,9 @@
     "en": "Rounding in between would give another result in each engine. Refusing extra decimals keeps the bank from changing what the customer wrote.",
     "id": "Pembulatan di tengah jalan akan memberi hasil berbeda di setiap mesin. Dengan menolak desimal berlebih, bank tidak mengubah apa yang ditulis nasabah."
    },
+   "decisions": [
+    "0006"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -164,6 +167,7 @@
     "en": "A Friday carries three days. The balance at end of day decides, not an average.",
     "id": "Hari Jumat membawa tiga hari. Yang menentukan adalah saldo akhir hari, bukan rata-rata."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Accrued with six decimals",
@@ -267,6 +271,9 @@
     "en": "Rounding each day on its own would drift. This way the payable always equals what will be paid later.",
     "id": "Jika setiap hari dibulatkan sendiri, hasilnya akan bergeser. Dengan cara ini utang bunga selalu sama dengan yang nanti dibayarkan."
    },
+   "decisions": [
+    "0006"
+   ],
    "work": {
     "en": [
      "Rounded total minus the amount already posted"
@@ -349,6 +356,7 @@
     "en": "Each account and month has a marker, so a restarted batch never pays twice.",
     "id": "Setiap rekening dan bulan punya penanda, jadi batch yang diulang tidak pernah membayar dua kali."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Interest less tax"
@@ -449,6 +457,7 @@
     "en": "The tax follows the size of the deposit, not the size of the interest. Testing each account by itself is a simplification.",
     "id": "Pajak mengikuti besarnya simpanan, bukan besarnya bunga. Memeriksa setiap rekening sendiri-sendiri adalah penyederhanaan."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Tax after the rate was changed to 10 percent"
@@ -562,6 +571,7 @@
     "en": "A fee must not overdraw an account. Inactive and dormant accounts pay none.",
     "id": "Biaya tidak boleh membuat saldo negatif. Rekening tidak aktif dan dorman tidak membayar."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -629,6 +639,7 @@
     "en": "Fees do not count towards channel limits, so they must stay recognisable as lines of their own.",
     "id": "Biaya tidak dihitung dalam limit kanal, jadi harus tetap dikenali sebagai baris tersendiri."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [

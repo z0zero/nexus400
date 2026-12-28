@@ -16,6 +16,13 @@
     color: var(--ink-2);
   }
 
+  .decisions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin-top: 6px;
+  }
+
   .quiet {
     color: var(--ink-3);
   }

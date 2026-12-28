@@ -22,6 +22,10 @@ describe('declarations', () => {
     expect(FAILURES.flatMap(({ experiment }) => experiment ?? []).filter((id) => !(EXPERIMENT_IDS as readonly string[]).includes(id))).toEqual([])
   })
 
+  it('show every decision as accepted, which is what the page says', () => {
+    expect(decisions.filter(({ status }) => status !== 'accepted')).toEqual([])
+  })
+
   it('lead every command from the page to the data of its engine without a gap', () => {
     for (const edges of Object.values(PATHS)) {
       expect(EDGES[edges[0]!][0]).toBe('web')

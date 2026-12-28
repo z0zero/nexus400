@@ -79,6 +79,8 @@ export interface Example {
 
 export interface RuleBody {
   why: TextRef
+  /** Architecture decisions this rule follows from. */
+  decisions: readonly string[]
   work: Readonly<Record<'en' | 'id', readonly string[]>>
   notes: Partial<Readonly<Record<'en' | 'id', Partial<Readonly<Record<Engine, string>>>>>>
   spec: readonly Passage[]

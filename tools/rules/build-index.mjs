@@ -152,6 +152,7 @@ export function buildIndex(files) {
     const example = rule.example ? problems.try(rule.id, () => resolveExample(rule.example, scenario(rule.example.scenario))) : null;
     detail.rules[rule.id] = {
       why: inBoth(texts, rule.id, "why"),
+      decisions: Object.keys(links.decisions).filter((number) => links.decisions[number].includes(rule.id)).sort(),
       work: inBoth(texts, rule.id, "work"),
       notes: inBoth(texts, rule.id, "notes"),
       spec: passages,

@@ -13,6 +13,7 @@ import { openApp, setWidth } from '../support/app'
 
 const { rules: heads, areas, scenarios } = index as RuleIndex
 const parts = import.meta.glob<{ default: RuleArea }>('../../src/data/generated/rules/area-*.json', { eager: true })
+const pages = import.meta.glob<string>('../../src/{pages,ui}/**/*.{ts,tsx}', { eager: true, query: '?raw', import: 'default' })
 const areaOf = (area: string) => Object.entries(parts).find(([file]) => file.endsWith(`area-${area}.json`))![1].default
 const en = (key: keyof typeof rules.en & string, values = {}) => translate(rules, 'en', key, values)
 const idsOf = (found: readonly { id: string }[]) => found.map(({ id }) => id)
@@ -68,6 +69,13 @@ describe('index', () => {
     const signs = [{ code: 'TRF' }, { error: 'INSUFFICIENT_FUNDS' }, { check: 'TILL' }, { flag: 'R02_STRUCTURING' }]
     expect(signs.map(ruleOf)).toEqual(['POST-TRF', 'ACC-FUNDS', 'REC-TILL', 'RISK-STRUCTURING'])
     expect(ruleOf({ code: 'OPN' })).toBeUndefined()
+  })
+
+  it('has every rule that a page names by hand', () => {
+    const families = new Set(heads.map(({ id }) => id.split('-')[0]))
+    const named = Object.values(pages).flatMap((source) => [...source.matchAll(/['"/]([A-Z]+)(-[A-Z][A-Z0-9-]*)['"?]/g)].filter(([, family]) => families.has(family)).map(([, family, rest]) => `${family}${rest}`))
+    expect(named.length).toBeGreaterThan(40)
+    expect(named.filter((id) => !heads.some((head) => head.id === id))).toEqual([])
   })
 
   it('keeps every example journal in balance', () => {
@@ -164,6 +172,11 @@ describe('pages', () => {
     await user.keyboard('{F9}')
     expect(await screen.findByRole('region', { name: en('why') })).toBeInTheDocument()
     expect(window.location.hash).toBe('#/rules/POST-TRF')
+  })
+
+  it('names the architecture decision a rule follows from', async () => {
+    openApp('/rules/CMD-LOCK-ORDER')
+    expect(await screen.findByRole('link', { name: en('why.decision', { number: '0007' }) })).toHaveAttribute('href', '#/architecture/decisions/0007')
   })
 
   it('leads from a journal to its rule', async () => {

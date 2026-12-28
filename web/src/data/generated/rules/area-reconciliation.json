@@ -5,6 +5,7 @@
     "en": "A person has to find the cause. Stopping the bank would not explain anything.",
     "id": "Seseorang harus menemukan penyebabnya. Menghentikan bank tidak menjelaskan apa pun."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -88,6 +89,7 @@
     "en": "If this fails, a journal was stored that the ledger should have refused.",
     "id": "Jika ini gagal, ada jurnal tersimpan yang seharusnya ditolak buku besar."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -135,6 +137,9 @@
     "en": "What one branch owes, another one must be owed.",
     "id": "Yang menjadi utang satu cabang harus menjadi piutang cabang lain."
    },
+   "decisions": [
+    "0008"
+   ],
    "work": {
     "en": [
      "Bandung owes, Jakarta is owed"
@@ -213,6 +218,7 @@
     "en": "Customer balances and the ledger are stored apart. This check proves that they tell the same story.",
     "id": "Saldo nasabah dan buku besar disimpan terpisah. Pemeriksaan ini membuktikan bahwa keduanya cocok."
    },
+   "decisions": [],
    "work": {
     "en": [
      "The two savings accounts of Jakarta"
@@ -285,6 +291,7 @@
     "en": "It shows that every cash journal also moved a till.",
     "id": "Ini menunjukkan bahwa setiap jurnal tunai juga menggerakkan sebuah laci kas."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -340,6 +347,7 @@
     "en": "What the bank says it owes must be exactly what the accounts will receive.",
     "id": "Yang diakui bank sebagai utang harus sama persis dengan yang akan diterima rekening."
    },
+   "decisions": [],
    "work": {
     "en": [
      "Savings and giro, plus term deposits"
@@ -412,6 +420,7 @@
     "en": "An instalment that was paid but still open, or the reverse, would show here.",
     "id": "Angsuran yang sudah dibayar tetapi masih terbuka, atau sebaliknya, akan terlihat di sini."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -467,6 +476,7 @@
     "en": "Each rupiah in clearing belongs to one order that somebody can look up.",
     "id": "Setiap rupiah di kliring milik satu perintah yang bisa dicari."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
@@ -533,6 +543,7 @@
     "en": "An amount without an item would be money nobody is looking for.",
     "id": "Jumlah tanpa pos berarti uang yang tidak dicari siapa pun."
    },
+   "decisions": [],
    "work": {},
    "notes": {},
    "spec": [
