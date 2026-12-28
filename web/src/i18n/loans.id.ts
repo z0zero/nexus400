@@ -14,6 +14,7 @@ export const loans = dictionary(en, {
 
   'book': 'Portofolio',
   'book.note': 'Semua cabang, IDR',
+  'book.part': 'Hanya {count} pinjaman di halaman ini, dari {total} seluruhnya',
   'book.outstanding': 'Sisa pokok, IDR',
   'book.active': 'Pinjaman aktif',
   'book.dueLoans': 'Pinjaman dengan tunggakan',
@@ -113,6 +114,7 @@ export const loans = dictionary(en, {
   'terms.term.value': '{count} bulan',
   'terms.payment': 'Angsuran bulanan, IDR',
   'journals': 'Jurnal',
+  'journals.all': 'Semua jurnal pinjaman ini',
   'journals.note': '{count} pada pinjaman ini',
 
   'repay': 'Bayar angsuran {number}',

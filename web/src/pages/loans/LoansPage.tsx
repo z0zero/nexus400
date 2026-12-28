@@ -91,7 +91,7 @@ export default function LoansPage() {
             const rows = onlyDue ? due : items
             return (
               <>
-                <Section title={t('book')} note={t('book.note')}>
+                <Section title={t('book')} note={total > items.length ? t('book.part', { count: items.length, total }) : t('book.note')}>
                   <Facts
                     items={[
                       { label: t('book.outstanding'), value: <strong><Money value={add(...items.map(({ outstanding }) => outstanding))} currency="IDR" /></strong> },
