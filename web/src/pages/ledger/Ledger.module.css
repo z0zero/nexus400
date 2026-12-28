@@ -60,10 +60,11 @@
     border-bottom: 3px double var(--ink);
   }
 
-  /* Beside wide amounts the name runs on under its number. */
-  @media (max-width: 999px) {
+  /* Beside wide amounts the name runs on under its number, in two lines at most. The table scrolls before it gets narrower. */
+  @media (max-width: 1199px) {
     .gl {
       display: block;
+      min-width: 168px;
     }
   }
 

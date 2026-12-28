@@ -86,7 +86,9 @@
     font: 650 13px/20px var(--mono);
   }
 
+  /* The keys may take a second line, the command does not. */
   .primary {
+    flex: none;
     margin-left: auto;
   }
 
