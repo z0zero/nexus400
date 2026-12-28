@@ -22,9 +22,9 @@ async function signIn(userId: string): Promise<BankClient> {
 }
 
 /** Forgets every session, because a new server accepts none of the old ones and may listen on another port. */
-export function forgetSessions(): void {
+export function forgetSessions(nextAddress?: string): void {
   signedIn.clear()
-  address = undefined
+  address = nextAddress
 }
 
 /** The client of the web pages, signed in as one member of staff without a browser. */

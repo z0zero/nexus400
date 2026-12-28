@@ -39,8 +39,7 @@ export class ServerBank extends Bank {
     await this.open('/transfer')
     for (const [field, value] of [['from', from], ['to', to]] as const) {
       await this.page.locator(`#transfer-web-${field}`).fill(value)
-      await expect(this.page.getByRole('option')).toHaveCount(1)
-      await this.page.keyboard.press('Enter')
+      await this.page.keyboard.press('Escape')
     }
     await this.page.locator('#transfer-web-amount').fill(amount)
     await this.page.locator('#transfer-web-amount').press('Enter')

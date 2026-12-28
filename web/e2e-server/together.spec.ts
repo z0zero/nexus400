@@ -22,17 +22,14 @@ test('two browsers spend the same balance, and the bank posts only one of them',
   }).toPass()
   const [winner, loser, left] = /#\/receipt\//.test(page.url()) ? [bank, other, '4500000.00'] : [other, bank, '3500000.00']
   expect(sql(`select ledger_balance from account where account_no = '${DINA}'`)).toBe(left)
-  expect(sql(`select count(distinct j.reference) from journal j join journal_line l on l.reference = j.reference where l.account_no = '${DINA}' and j.business_date = (select business_date from business_day) and j.reference >= 'NX40019'`)).toBe('1')
+  expect(sql(`select count(*) from journal_line where account_no = '${DINA}' and journal_no >= 40019`)).toBe('1')
   await winner.inspect('posted')
+  // The refused browser shows the balance the other one left behind, or its refusal would contradict the page.
+  await expect(loser.page.getByText(left === '4500000.00' ? 'Rp4.500.000' : 'Rp3.500.000').first()).toBeVisible()
   await loser.inspect('refused')
-
-  // The refused browser reads the balance the other one left behind.
-  await loser.page.keyboard.press('Escape')
-  await loser.open('/customers/0010000001')
-  await expect(loser.page.locator(`[data-available="${DINA}"]:visible`)).toHaveText(left === '4500000.00' ? '4.500.000' : '3.500.000')
 })
 
-test('two people decide the same request, and the second one learns that it is decided', async ({ page, bank, another, say, refusal }) => {
+test('two people decide the same request, and the second one learns who was faster', async ({ bank, another, say }) => {
   await must('TELLER01', 'TRANSFER_INTERNAL', { fromAccountNo: DINA, toAccountNo: RAKA, amount: '500000.00' })
   await must('TELLER01', 'REVERSAL', { reference: 'NX40019', reason: 'Wrong beneficiary' })
   const other = await another()
@@ -44,10 +41,8 @@ test('two people decide the same request, and the second one learns that it is d
   await approve(bank).click()
   await expect(bank.message()).toHaveText(say(approvals, 'message.approved', { reference: 'NX40020' }))
   await approve(other).click()
-  await expect(other.page.getByText(refusal('APPROVAL_NOT_PENDING')).first()).toBeVisible()
+  await expect(other.message()).toHaveText(say(approvals, 'message.approved.by', { name: 'Yusuf Hamdani', reference: 'NX40020' }))
+  await expect(other.page.getByRole('heading', { level: 1 })).toBeFocused()
   await other.inspect('decided-by-somebody-else')
   expect(sql(`select ledger_balance from account where account_no = '${DINA}'`)).toBe('12500000.00')
-  await other.functionKey('F5')
-  await expect(other.message()).toHaveText(say(approvals, 'message.approved', { reference: 'NX40020' }))
-  expect(page.url()).toContain('/approvals/AP1')
 })

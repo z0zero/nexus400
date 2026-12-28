@@ -28,7 +28,7 @@ test('nobody approves a request of their own, not even past the pages', async ({
 
   // The first browser learns it with the next reading.
   await bank.functionKey('F5')
-  await expect(bank.message()).toHaveText(say(approvals, 'message.approved', { reference: 'NX40020' }))
+  await expect(bank.message()).toHaveText(say(approvals, 'message.approved.by', { name: 'Rini Astuti', reference: 'NX40020' }))
 })
 
 test('an amount above the authority goes to somebody whose authority covers it', async ({ page, bank, say }) => {
@@ -46,6 +46,7 @@ test('an amount above the authority goes to somebody whose authority covers it',
   await page.getByRole('button', { name: say(approvals, 'reject.send') }).click()
   await expect(bank.message()).toHaveText(say(approvals, 'message.rejected'))
   await bank.actAs('TELLER31')
+  await expect(bank.message()).toHaveText(say(approvals, 'message.rejected.by', { name: 'Siti Rahmah' }))
   await expect(page.getByText('Papers are missing')).toBeVisible()
   await expect(page.getByText(say(posting, 'submit'))).toHaveCount(0)
   await bank.inspect('rejected')
