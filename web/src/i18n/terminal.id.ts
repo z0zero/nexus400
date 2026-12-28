@@ -10,4 +10,5 @@ export const terminal = dictionary(en, {
   'linear': 'Tata letak ponsel',
   'grid': 'Layar 24 kali 80',
   'enter': 'Enter',
+  'reset': 'Reset',
 })

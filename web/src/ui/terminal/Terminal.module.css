@@ -107,6 +107,25 @@
     position: relative;
   }
 
+  /* Two positions are narrower than a finger or an unsteady pointer needs, so the field takes a third one. */
+  .option .input {
+    width: 24px;
+    height: 24px;
+  }
+
+  .hotspot {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: start;
+  }
+
+  .hotspot:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .legend {
     display: flex;
     flex-wrap: wrap;
@@ -242,6 +261,19 @@
 
   .linear .right {
     display: none;
+  }
+
+  .linear .hotspot {
+    min-height: 44px;
+  }
+
+  .linear .option {
+    flex: none;
+  }
+
+  .linear .option .input {
+    width: 48px;
+    height: 44px;
   }
 
   .linear .legend {

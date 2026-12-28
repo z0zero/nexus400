@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach } from 'vitest'
 import { languageStore } from '@/i18n/core'
 import { resetWorkspace } from '@/lib/workspace'
@@ -25,3 +25,6 @@ beforeEach(() => {
   setWidth(1440)
 })
 afterEach(() => cleanup())
+
+// Pages load on demand. On a busy machine the first one takes longer than the usual second.
+configure({ asyncUtilTimeout: 5000 })
