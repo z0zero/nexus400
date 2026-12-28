@@ -5,7 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Core banking sandbox and IBM i modernization portfolio with synthetic data." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <title>Nexus400</title>
+    <!-- Pages load their styles on demand, so the cascade order has to be fixed before the first of them. -->
+    <style>
+      @layer base, ui, page, utilities;
+    </style>
   </head>
   <body>
     <div id="root"></div>

@@ -43,6 +43,21 @@ export function goBack(fallback: string): void {
   } else navigate(fallback, { replace: true })
 }
 
+/** Filters and page numbers live in the address, so a filtered list can be linked and survives a reload. */
+export function useQueryState(): [Readonly<Record<string, string>>, (changes: Readonly<Record<string, string | undefined>>) => void] {
+  const { path, query } = useLocation()
+  const update = (changes: Readonly<Record<string, string | undefined>>) => {
+    const next = new URLSearchParams(query)
+    for (const [name, value] of Object.entries(changes)) {
+      if (value) next.set(name, value)
+      else next.delete(name)
+    }
+    const text = next.toString()
+    navigate(text ? `${path}?${text}` : path, { replace: true })
+  }
+  return [Object.fromEntries(query), update]
+}
+
 export type RouteParams = Readonly<Record<string, string>>
 
 /** Matches '/journal/:reference' and returns the named parts. */
