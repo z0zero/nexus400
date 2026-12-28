@@ -1,4 +1,4 @@
-package io.nexus400.reference.deposit;
+package io.nexus400.support;
 
 import java.sql.Connection;
 import java.sql.ResultSet;

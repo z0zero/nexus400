@@ -27,9 +27,4 @@ public interface CommandHandler<P> {
      * request may still be parked for approval.
      */
     Prepared prepare(CommandContext context, P payload);
-
-    /** False while parts of the operation are missing. The engine then does not claim to support it. */
-    default boolean complete() {
-        return true;
-    }
 }

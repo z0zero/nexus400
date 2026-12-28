@@ -31,6 +31,6 @@ final class BatchProcess {
     }
 
     public static void main(String[] arguments) {
-        SpringApplication.from(Nexus400Application::main).with(EmptySteps.class, EndOfDay.class).run(arguments);
+        SpringApplication.from(Nexus400Application::main).with(EndOfDay.class).run(arguments);
     }
 }

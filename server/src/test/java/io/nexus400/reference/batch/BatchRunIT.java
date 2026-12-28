@@ -26,12 +26,10 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** The mechanics of a batch: order, refusal, stop, resume and exclusion. Steps without implementation do nothing here. */
+/** The mechanics of a batch: order, refusal, stop, resume and exclusion. */
 @SandboxTest
-@Import(EmptySteps.class)
 class BatchRunIT {
 
     @Autowired
@@ -48,14 +46,6 @@ class BatchRunIT {
         bank.reset();
     }
 
-    private CommandResult batch(String kind, String businessDate) {
-        return bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", kind, "businessDate", businessDate));
-    }
-
-    private void closeTill() {
-        assertPosted(bank.execute(TELLER, Operation.TILL_CLOSE, Map.of("countedAmount", "100000000.00")));
-    }
-
     private static void assertCompleted(CommandResult result) {
         assertThat(result.status()).as("%s", result).isEqualTo(CommandStatus.COMPLETED);
         assertThat(result.result().required("runStatus").stringValue()).isEqualTo("COMPLETED");
@@ -68,25 +58,25 @@ class BatchRunIT {
     @Test
     void aMonthEndIsClosedAndTheNextDayOpened() {
         String pending = bank.execute(TELLER, Operation.REVERSAL, Map.of("reference", "NX40013", "reason", "Too late")).approvalId();
-        closeTill();
-        assertCompleted(batch("EOD", "2026-01-30"));
+        bank.closeSeededTill();
+        assertCompleted(bank.batch("EOD", "2026-01-30"));
         assertThat(day()).isEqualTo("2026-01-30 CLOSED");
         assertThat(jdbc.sql("select status from approval where approval_id = ?").param(pending).query(String.class).single())
                 .isEqualTo("EXPIRED");
         assertRefused(bank.transfer("001400000001", "001400000002", "1.00"), ErrorCode.BUSINESS_DAY_CLOSED);
 
-        assertRefused(batch("SOD", "2026-02-02"), ErrorCode.BATCH_SEQUENCE);
-        assertCompleted(batch("EOM", "2026-01-30"));
-        assertRefused(batch("EOY", "2026-01-30"), ErrorCode.BATCH_SEQUENCE);
-        assertCompleted(batch("SOD", "2026-02-02"));
+        assertRefused(bank.batch("SOD", "2026-02-02"), ErrorCode.BATCH_SEQUENCE);
+        assertCompleted(bank.batch("EOM", "2026-01-30"));
+        assertRefused(bank.batch("EOY", "2026-01-30"), ErrorCode.BATCH_SEQUENCE);
+        assertCompleted(bank.batch("SOD", "2026-02-02"));
         assertThat(day()).isEqualTo("2026-02-02 OPEN");
         assertPosted(bank.transfer("001400000001", "001400000002", "1.00"));
-        assertRefused(batch("EOD", "2026-01-30"), ErrorCode.BATCH_ALREADY_COMPLETED);
+        assertRefused(bank.batch("EOD", "2026-01-30"), ErrorCode.BATCH_ALREADY_COMPLETED);
     }
 
     @Test
     void anOpenTillRefusesTheEndOfDayWithoutATrace() {
-        CommandResult refused = batch("EOD", "2026-01-30");
+        CommandResult refused = bank.batch("EOD", "2026-01-30");
         assertRefused(refused, ErrorCode.TILLS_STILL_OPEN);
         assertThat(refused.status()).isEqualTo(CommandStatus.REJECTED);
         assertThat(day()).isEqualTo("2026-01-30 OPEN");
@@ -95,24 +85,22 @@ class BatchRunIT {
 
     @Test
     void theDateIsCheckedBeforeTheSequence() {
-        assertRefused(batch("EOM", "2026-01-31"), ErrorCode.NOT_BUSINESS_DAY);
-        assertRefused(batch("SOD", "2026-01-31"), ErrorCode.NOT_BUSINESS_DAY);
-        assertRefused(batch("EOM", "2026-01-30"), ErrorCode.BATCH_SEQUENCE);
+        assertRefused(bank.batch("EOM", "2026-01-31"), ErrorCode.NOT_BUSINESS_DAY);
+        assertRefused(bank.batch("SOD", "2026-01-31"), ErrorCode.NOT_BUSINESS_DAY);
+        assertRefused(bank.batch("EOM", "2026-01-30"), ErrorCode.BATCH_SEQUENCE);
         assertRefused(bank.execute(OPERATOR, Operation.BATCH_RUN,
                 Map.of("kind", "EOD", "businessDate", "2026-01-30", "failAtStep", "OPEN_DAY")), ErrorCode.VALIDATION_FAILED);
     }
 
     @Test
     void aStoppedRunResumesAtTheFailedStep() {
-        closeTill();
-        CommandResult stopped = bank.execute(OPERATOR, Operation.BATCH_RUN,
-                Map.of("kind", "EOD", "businessDate", "2026-01-30", "failAtStep", "CLOSE_DAY"));
-        assertRefused(stopped, ErrorCode.BATCH_STEP_FAILED);
+        bank.closeSeededTill();
+        CommandResult stopped = bank.batchFailingAt("CLOSE_DAY", "EOD", "2026-01-30");
         assertThat(stopped.status()).isEqualTo(CommandStatus.FAILED);
         assertThat(stopped.result().required("runStatus").stringValue()).isEqualTo("FAILED");
         assertThat(day()).isEqualTo("2026-01-30 CLOSING");
 
-        CommandResult resumed = batch("EOD", "2026-01-30");
+        CommandResult resumed = bank.batch("EOD", "2026-01-30");
         assertCompleted(resumed);
         assertThat(resumed.result().required("runId")).isEqualTo(stopped.result().required("runId"));
         assertThat(day()).isEqualTo("2026-01-30 CLOSED");
@@ -124,26 +112,26 @@ class BatchRunIT {
     /** What the database looks like after the process died: its locks are gone, the run still says RUNNING. */
     @Test
     void aRunLeftBehindByADeadProcessIsResumed() throws SQLException {
-        closeTill();
-        bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", "EOD", "businessDate", "2026-01-30", "failAtStep", "GL_SNAPSHOT"));
+        bank.closeSeededTill();
+        bank.batchFailingAt("GL_SNAPSHOT", "EOD", "2026-01-30");
         jdbc.sql("update batch_step set status = 'RUNNING', error_detail = null where status = 'FAILED'").update();
         jdbc.sql("update batch_run set status = 'RUNNING', error_detail = null").update();
         try (Connection other = dataSource.getConnection(); Statement statement = other.createStatement()) {
             other.setAutoCommit(false);
             statement.execute("select pg_advisory_xact_lock(400401)");
-            assertRefused(batch("EOD", "2026-01-30"), ErrorCode.BATCH_SEQUENCE);
+            assertRefused(bank.batch("EOD", "2026-01-30"), ErrorCode.BATCH_SEQUENCE);
             other.rollback();
         }
-        assertCompleted(batch("EOD", "2026-01-30"));
+        assertCompleted(bank.batch("EOD", "2026-01-30"));
         assertThat(jdbc.sql("select count(*) from recon_run").query(Long.class).single()).isEqualTo(1);
     }
 
     @Test
     void everyClosingBatchKeepsTheBalancesOfThatMoment() {
         sandbox.reset(new SeedOverrides(LocalDate.of(2026, 12, 31), true));
-        assertCompleted(batch("EOD", "2026-12-31"));
-        assertCompleted(batch("EOM", "2026-12-31"));
-        assertCompleted(batch("EOY", "2026-12-31"));
+        assertCompleted(bank.batch("EOD", "2026-12-31"));
+        assertCompleted(bank.batch("EOM", "2026-12-31"));
+        assertCompleted(bank.batch("EOY", "2026-12-31"));
         assertThat(jdbc.sql("select batch_kind || ' ' || closing_balance from v_gl_snapshot where gl_code = '1020' order by batch_kind")
                 .query(String.class).list()).containsExactly("EOD 0.00", "EOM 0.00", "EOY 0.00");
         assertThat(jdbc.sql("select sum(closing_balance) from v_gl_snapshot group by batch_kind, currency").query(BigDecimal.class).list())
@@ -152,8 +140,8 @@ class BatchRunIT {
 
     @Test
     void onlyOneOfManySimultaneousRunsWorks() throws Exception {
-        closeTill();
-        List<CommandResult> results = Together.run(8, number -> batch("EOD", "2026-01-30"));
+        bank.closeSeededTill();
+        List<CommandResult> results = Together.run(8, number -> bank.batch("EOD", "2026-01-30"));
         assertThat(results.stream().filter(result -> result.status() == CommandStatus.COMPLETED)).hasSize(1);
         assertThat(results.stream().filter(result -> result.error() != null))
                 .allSatisfy(result -> assertThat(result.error().code())
@@ -163,8 +151,8 @@ class BatchRunIT {
 
     @Test
     void noTransferCommitsAfterTheDayStartedToClose() throws Exception {
-        closeTill();
-        List<CommandResult> results = Together.run(12, number -> number == 0 ? batch("EOD", "2026-01-30")
+        bank.closeSeededTill();
+        List<CommandResult> results = Together.run(12, number -> number == 0 ? bank.batch("EOD", "2026-01-30")
                 : bank.transfer("001400000001", "001400000002", "1.00"));
         assertCompleted(results.getFirst());
         assertThat(results.stream().skip(1)).allSatisfy(result ->

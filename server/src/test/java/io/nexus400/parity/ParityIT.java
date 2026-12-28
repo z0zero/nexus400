@@ -14,7 +14,6 @@ import io.nexus400.support.SandboxTest;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +21,7 @@ import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Runs every scenario on the reference engine. Scenarios with operations that have no handler yet are reported as skipped. */
+/** Runs every scenario on the reference engine and compares the outcome with the expected document of the contract. */
 @SandboxTest
 class ParityIT {
 
@@ -46,8 +45,7 @@ class ParityIT {
     }
 
     private void verify(Outcome outcome) throws Exception {
-        Assumptions.assumeTrue(outcome.verdict() != Verdict.PENDING, outcome.details()::toString);
-
+        assertThat(outcome.verdict()).as("%s", outcome.details()).isNotEqualTo(Verdict.PENDING);
         String document = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(outcome.document());
         Files.createDirectories(OUTPUT);
         Files.writeString(OUTPUT.resolve(outcome.scenario() + ".json"), document);

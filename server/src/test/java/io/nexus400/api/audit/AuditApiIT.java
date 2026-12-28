@@ -3,11 +3,9 @@ package io.nexus400.api.audit;
 import static io.nexus400.support.Bank.OPERATOR;
 import static io.nexus400.support.Bank.TELLER;
 import static io.nexus400.support.Bank.assertCompleted;
-import static io.nexus400.support.Bank.assertPosted;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.nexus400.core.command.Operation;
-import io.nexus400.reference.batch.EmptySteps;
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
 import io.nexus400.support.Items;
@@ -19,10 +17,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 
 @SandboxTest
-@Import(EmptySteps.class)
 class AuditApiIT {
 
     private static final String AUDIT = "/api/v1/audit";
@@ -96,21 +92,17 @@ class AuditApiIT {
     @Test
     void theSealOfADayChainsToTheOneBefore() {
         assertThat(api.get(AUDITOR, SEALS).expect(200).body().required("items")).isEmpty();
-        assertPosted(bank.execute(TELLER, Operation.TILL_CLOSE, Map.of("countedAmount", "100000000.00")));
-        batch("EOD", "2026-01-30");
-        batch("EOM", "2026-01-30");
-        batch("SOD", "2026-02-02");
-        batch("EOD", "2026-02-02");
+        bank.closeSeededTill();
+        assertCompleted(bank.batch("EOD", "2026-01-30"));
+        assertCompleted(bank.batch("EOM", "2026-01-30"));
+        assertCompleted(bank.batch("SOD", "2026-02-02"));
+        assertCompleted(bank.batch("EOD", "2026-02-02"));
 
         Api.Answer seals = api.get(AUDITOR, SEALS).expect(200);
         assertThat(Items.of(seals, "businessDate")).containsExactly("2026-02-02", "2026-01-30");
         assertThat(seals.text("/items/0/previousDigest")).isEqualTo(seals.text("/items/1/digest"));
         assertThat(seals.body().at("/items/1/previousDigest").isNull()).isTrue();
         assertThat(seals.body().at("/items/0/firstAuditNo").longValue()).isEqualTo(seals.body().at("/items/1/lastAuditNo").longValue() + 1);
-    }
-
-    private void batch(String kind, String businessDate) {
-        assertCompleted(bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", kind, "businessDate", businessDate)));
     }
 
     @Test

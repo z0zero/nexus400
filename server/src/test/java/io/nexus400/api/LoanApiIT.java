@@ -1,7 +1,6 @@
 package io.nexus400.api;
 
 import static io.nexus400.support.Bank.HEAD_TELLER;
-import static io.nexus400.support.Bank.OPERATOR;
 import static io.nexus400.support.Bank.TELLER;
 import static io.nexus400.support.Bank.assertCompleted;
 import static io.nexus400.support.Bank.assertPosted;
@@ -9,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
-import io.nexus400.reference.batch.EmptySteps;
 import io.nexus400.sandbox.SandboxControl;
 import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Api;
@@ -21,11 +19,9 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SandboxTest
-@Import(EmptySteps.class)
 class LoanApiIT {
 
     private static final String LOAN = "001700000001";
@@ -50,7 +46,7 @@ class LoanApiIT {
         jdbc.sql("update account set restriction = 'DEBIT' where account_no = '001400000002'").update();
         for (List<String> batch : List.of(List.of("EOD", "2026-02-02"), List.of("SOD", "2026-02-03"), List.of("EOD", "2026-02-03"),
                 List.of("SOD", "2026-02-04"))) {
-            assertCompleted(bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", batch.get(0), "businessDate", batch.get(1))));
+            assertCompleted(bank.batch(batch.get(0), batch.get(1)));
         }
     }
 

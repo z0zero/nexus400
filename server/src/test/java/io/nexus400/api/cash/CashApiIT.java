@@ -39,10 +39,7 @@ class CashApiIT {
     }
 
     private static List<String> rows(Api.Answer report) {
-        return report.body().required("rows").valueStream()
-                .map(row -> String.join(" ", List.of("branch", "currency", "vault", "tellers", "total", "openTills").stream()
-                        .map(field -> row.required(field).asString()).toList()))
-                .toList();
+        return Items.rows(report.body().required("rows"), "branch", "currency", "vault", "tellers", "total", "openTills");
     }
 
     @Test
