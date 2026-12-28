@@ -65,6 +65,10 @@
     background: inherit;
   }
 
+  .sticky thead th:first-child {
+    background: var(--head);
+  }
+
   .sticky tbody tr {
     background: var(--sheet);
   }

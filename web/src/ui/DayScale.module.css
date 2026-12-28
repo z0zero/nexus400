@@ -1,0 +1,67 @@
+@layer ui {
+  .scale {
+    display: grid;
+    gap: 8px;
+  }
+
+  .line {
+    position: relative;
+    height: 8px;
+    margin: 4px 0;
+    background: var(--head);
+  }
+
+  .passed {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--neutral);
+  }
+
+  .tick {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    background: var(--ink);
+    transform: translateX(-1px);
+  }
+
+  .tick:first-of-type {
+    transform: none;
+  }
+
+  .now {
+    position: absolute;
+    top: -4px;
+    width: 0;
+    height: 16px;
+    border-left: 4px solid var(--ink);
+    transform: translateX(-2px);
+  }
+
+  .stops {
+    display: grid;
+    gap: 0 16px;
+  }
+
+  .stops > li {
+    display: grid;
+    align-content: start;
+    grid-row: 1;
+  }
+
+  .stops > .last {
+    justify-self: end;
+    text-align: end;
+  }
+
+  .title {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .detail {
+    font-weight: 600;
+  }
+}

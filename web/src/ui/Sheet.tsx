@@ -2,6 +2,7 @@ import { useEffect, useId, type ReactNode } from 'react'
 import { focusHeading } from '@/lib/arrival'
 import { cx } from './cx'
 import { InsideSection } from './StateHeading'
+import { wholeNumbers } from './wholeNumbers'
 import styles from './Sheet.module.css'
 
 interface PageProps {
@@ -21,7 +22,7 @@ export function Page({ title, code, sub, tools, children }: PageProps) {
       <header className={styles.header}>
         <div>
           <h1 tabIndex={-1} data-page-title>
-            {title}
+            {wholeNumbers(title)}
           </h1>
           {(code || sub) && (
             <p className={styles.sub}>

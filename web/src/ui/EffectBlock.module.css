@@ -1,0 +1,44 @@
+@layer ui {
+  .block {
+    display: grid;
+    gap: 10px;
+    padding: 14px 12px 16px;
+  }
+
+  .flush {
+    padding: 14px 0 0;
+  }
+
+  .flush > .title {
+    padding-inline: 12px;
+  }
+
+  .title {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .note {
+    padding: 10px 12px;
+    font-weight: 600;
+  }
+
+  .waits {
+    color: var(--wait);
+  }
+
+  @media (max-width: 720px) {
+    .block {
+      padding: 12px var(--pad) 14px;
+    }
+
+    .flush {
+      padding: 12px 0 0;
+    }
+
+    .flush > .title,
+    .note {
+      padding-inline: var(--pad);
+    }
+  }
+}

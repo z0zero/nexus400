@@ -5,6 +5,7 @@ import { useKeys } from '@/lib/keys'
 import { Button } from './Button'
 import { cx } from './cx'
 import { Icon } from './icons'
+import { wholeNumbers } from './wholeNumbers'
 import styles from './Dialog.module.css'
 
 interface DialogProps {
@@ -56,7 +57,7 @@ export function Dialog({ title, onClose, size = 'normal', flush, footer, locked 
     >
       <div className={styles.head}>
         <h2 id={titleId} ref={heading} tabIndex={-1} className={styles.title}>
-          {title}
+          {wholeNumbers(title)}
         </h2>
         <Button look="quiet" iconOnly aria-label={t('close')} onClick={close} aria-disabled={locked || undefined}>
           <Icon name="close" />
