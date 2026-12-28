@@ -75,7 +75,7 @@ class BatchRunStore {
 
     void startStep(String runId, StepName step) {
         jdbc.sql("""
-                        update batch_step set status = 'PENDING', attempt_count = attempt_count + 1, started_at = clock_timestamp(),
+                        update batch_step set status = 'RUNNING', attempt_count = attempt_count + 1, started_at = clock_timestamp(),
                                               error_detail = null
                         where run_id = ? and step_name = ?
                         """)

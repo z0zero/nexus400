@@ -13,8 +13,8 @@ public enum StepName {
         return switch (kind) {
             case EOD -> List.of(PRECHECK, EXPIRE_APPROVALS, LOAN_AUTODEBIT, SAVINGS_ACCRUAL, TD_ACCRUAL, DORMANCY, RECONCILE, GL_SNAPSHOT,
                     AUDIT_SEAL, CLOSE_DAY);
-            case EOM -> List.of(PRECHECK, INTEREST_CAPITALISATION, MONTHLY_FEE, GL_SNAPSHOT);
-            case EOY -> List.of(PRECHECK, PL_CLOSE, GL_SNAPSHOT);
+            case EOM -> List.of(PRECHECK, INTEREST_CAPITALISATION, MONTHLY_FEE, RECONCILE, GL_SNAPSHOT);
+            case EOY -> List.of(PRECHECK, PL_CLOSE, RECONCILE, GL_SNAPSHOT);
             case SOD -> List.of(PRECHECK, ROLL_DATE, TD_MATURITY, LOAN_DUE, OPEN_DAY);
         };
     }

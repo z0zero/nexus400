@@ -10,53 +10,38 @@ import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
+import io.nexus400.sandbox.SandboxControl;
+import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
 import io.nexus400.support.Together;
-import java.util.ArrayList;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** The mechanics of a batch: order, refusal, stop, resume and exclusion. Steps without implementation do nothing here. */
 @SandboxTest
-@Import(BatchRunIT.EmptySteps.class)
+@Import(EmptySteps.class)
 class BatchRunIT {
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class EmptySteps {
-
-        @Bean
-        @Primary
-        BatchSteps completeSteps(ObjectProvider<BatchStep> implemented) {
-            List<BatchStep> steps = new ArrayList<>(implemented.stream().toList());
-            List<StepName> present = steps.stream().map(BatchStep::name).toList();
-            Stream.of(StepName.values()).filter(name -> !present.contains(name)).forEach(name -> steps.add(new EmptyStep(name)));
-            return new BatchSteps(steps);
-        }
-    }
-
-    private record EmptyStep(StepName name) implements BatchStep {
-
-        @Override
-        public Tally run(BatchContext context, Part part) {
-            return new Tally(0, 0);
-        }
-    }
 
     @Autowired
     private Bank bank;
     @Autowired
     private JdbcClient jdbc;
+    @Autowired
+    private DataSource dataSource;
+    @Autowired
+    private SandboxControl sandbox;
 
     @BeforeEach
     void reset() {
@@ -134,6 +119,35 @@ class BatchRunIT {
         assertThat(jdbc.sql("select step_name || ' ' || attempt_count from batch_step where attempt_count <> 1").query(String.class).list())
                 .containsExactly("CLOSE_DAY 2");
         assertThat(jdbc.sql("select attempt_count from batch_run").query(Integer.class).single()).isEqualTo(2);
+    }
+
+    /** What the database looks like after the process died: its locks are gone, the run still says RUNNING. */
+    @Test
+    void aRunLeftBehindByADeadProcessIsResumed() throws SQLException {
+        closeTill();
+        bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", "EOD", "businessDate", "2026-01-30", "failAtStep", "GL_SNAPSHOT"));
+        jdbc.sql("update batch_step set status = 'RUNNING', error_detail = null where status = 'FAILED'").update();
+        jdbc.sql("update batch_run set status = 'RUNNING', error_detail = null").update();
+        try (Connection other = dataSource.getConnection(); Statement statement = other.createStatement()) {
+            other.setAutoCommit(false);
+            statement.execute("select pg_advisory_xact_lock(400401)");
+            assertRefused(batch("EOD", "2026-01-30"), ErrorCode.BATCH_SEQUENCE);
+            other.rollback();
+        }
+        assertCompleted(batch("EOD", "2026-01-30"));
+        assertThat(jdbc.sql("select count(*) from recon_run").query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void everyClosingBatchKeepsTheBalancesOfThatMoment() {
+        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 12, 31), true));
+        assertCompleted(batch("EOD", "2026-12-31"));
+        assertCompleted(batch("EOM", "2026-12-31"));
+        assertCompleted(batch("EOY", "2026-12-31"));
+        assertThat(jdbc.sql("select batch_kind || ' ' || closing_balance from v_gl_snapshot where gl_code = '1020' order by batch_kind")
+                .query(String.class).list()).containsExactly("EOD 0.00", "EOM 0.00", "EOY 0.00");
+        assertThat(jdbc.sql("select sum(closing_balance) from v_gl_snapshot group by batch_kind, currency").query(BigDecimal.class).list())
+                .isNotEmpty().allMatch(sum -> sum.signum() == 0);
     }
 
     @Test

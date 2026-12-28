@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Runs the steps of a batch one after the other. Steps commit separately, while the transaction of the command stays open
- * around them and holds the run lock.
+ * around them and holds the run lock. That outer transaction also completes the run, together with the stored result of the command.
  */
 @Component
 class BatchRunner {
@@ -48,10 +48,7 @@ class BatchRunner {
                 return stopped(run, step.name(), failure);
             }
         }
-        transactions.runSeparately(() -> {
-            runs.complete(run.runId());
-            return run;
-        });
+        runs.complete(run.runId());
         return describe(Effect.completed(), run, BatchRun.Status.COMPLETED);
     }
 
