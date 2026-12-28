@@ -71,7 +71,7 @@ function useMessage(approval: ApprovalDetail | undefined): Message | undefined {
     case 'PENDING':
       return { text: t('message.pending'), tone: 'wait' }
     case 'APPROVED':
-      return { text: t('message.approved', { reference: approval.reference ?? '' }), tone: 'ok' }
+      return { text: approval.reference ? t('message.approved', { reference: approval.reference }) : t('message.approvedOnly'), tone: 'ok' }
     case 'REJECTED':
       return { text: t('message.rejected'), tone: 'fail' }
     case 'EXPIRED':

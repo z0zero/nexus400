@@ -8,7 +8,7 @@ import { EffectSection } from '@/ui/posting/EffectSection'
 import { textOf } from '@/ui/posting/payload'
 import { useAccount } from '@/ui/useAccountOptions'
 import { Comparison } from './Comparison'
-import { CURRENCIES, dealLines, dealOf, isForeign, rateText, type Rate } from './rules'
+import { CURRENCIES, dealLines, dealOf, isForeign, rateText, SIDES, type Rate } from './rules'
 
 const REQUESTS: readonly string[] = ['FX_DEAL', 'FX_RATE_SET']
 export const isFxRequest = (operation: string): boolean => REQUESTS.includes(operation)
@@ -40,17 +40,23 @@ function DealEffect({ approval: { payload } }: { approval: ApprovalDetail }) {
   )
 }
 
-/** The rate beside the one in use. */
-function RateEffect({ approval: { payload } }: { approval: ApprovalDetail }) {
+/** The rate beside the one it is held against, as the maker saw it. Once decided, only what was asked for: the rate in use may be this one. */
+function RateEffect({ approval: { payload, status } }: { approval: ApprovalDetail }) {
   const t = useT(fx)
   const language = useLanguage()
-  const { data: rates } = useRead('fx/rates', {})
   const currency = CURRENCIES.find((code) => code === textOf(payload, 'currency'))
-  if (!rates || !currency) return null
-  const after: Rate = { currency, rateDate: textOf(payload, 'rateDate'), buy: textOf(payload, 'buy'), mid: textOf(payload, 'mid'), sell: textOf(payload, 'sell') }
+  if (!currency) return null
+  const wanted: Rate = { currency, rateDate: textOf(payload, 'rateDate'), buy: textOf(payload, 'buy'), mid: textOf(payload, 'mid'), sell: textOf(payload, 'sell') }
+  const open = status === 'PENDING'
   return (
-    <EffectSection facts={[{ label: t('set.currency'), value: `${currency}, ${t(`currency.${currency}`)}` }, { label: t('set.date'), value: formatDate(after.rateDate, language) }]}>
-      <Comparison before={rates.items.find((rate) => rate.currency === currency)} after={after} />
+    <EffectSection
+      facts={[
+        { label: t('set.currency'), value: `${currency}, ${t(`currency.${currency}`)}` },
+        { label: t('set.date'), value: formatDate(wanted.rateDate, language) },
+        ...(open ? [] : SIDES.map((side) => ({ label: t(`col.${side}`), value: rateText(wanted[side]) }))),
+      ]}
+    >
+      {open && <Comparison wanted={wanted} />}
     </EffectSection>
   )
 }

@@ -60,6 +60,7 @@ export default {
   'approvers': 'It can be approved by: {roles}.',
   'message.pending': 'Awaiting approval. Nothing is posted yet.',
   'message.approved': 'Approved and posted. Reference {reference}.',
+  'message.approvedOnly': 'Approved. The change is in force.',
   'message.rejected': 'Rejected. Nothing was posted.',
   'message.expired': 'Expired at end of day. Nothing was posted.',
 } as const

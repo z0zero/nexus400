@@ -63,6 +63,7 @@ export const approvals = dictionary(en, {
   'approvers': 'Dapat disetujui oleh: {roles}.',
   'message.pending': 'Menunggu persetujuan. Belum ada yang dibukukan.',
   'message.approved': 'Disetujui dan dibukukan. Referensi {reference}.',
+  'message.approvedOnly': 'Disetujui. Perubahannya sudah berlaku.',
   'message.rejected': 'Ditolak. Tidak ada yang dibukukan.',
   'message.expired': 'Kedaluwarsa pada akhir hari. Tidak ada yang dibukukan.',
 })
