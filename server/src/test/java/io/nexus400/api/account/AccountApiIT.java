@@ -10,6 +10,7 @@ import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Items;
 import io.nexus400.support.SandboxTest;
 import java.util.List;
 import java.util.Map;
@@ -38,12 +39,8 @@ class AccountApiIT {
         bank.reset();
     }
 
-    private static List<String> texts(Api.Answer answer, String list, String field) {
-        return answer.body().required(list).valueStream().map(item -> item.required(field).stringValue()).toList();
-    }
-
     private List<String> found(String parameter, String value) {
-        return texts(api.get(TELLER, ACCOUNTS, request -> request.param(parameter, value)).expect(200), "items", "accountNo");
+        return Items.of(api.get(TELLER, ACCOUNTS, request -> request.param(parameter, value)).expect(200), "accountNo");
     }
 
     @Test
@@ -55,8 +52,8 @@ class AccountApiIT {
         assertThat(found("branch", "003")).containsExactly("003400000001", "003410000001");
         assertThat(found("product", "TD-01M")).containsExactly("001500000001");
         assertThat(found("status", "DORMANT")).containsExactly("001400000006");
-        assertThat(texts(api.get(TELLER, ACCOUNTS, request -> request.param("branch", "001").param("product", "SAV-REG")
-                .param("status", "ACTIVE").param("query", "sari")).expect(200), "items", "accountNo")).containsExactly("001400000005");
+        assertThat(Items.of(api.get(TELLER, ACCOUNTS, request -> request.param("branch", "001").param("product", "SAV-REG")
+                .param("status", "ACTIVE").param("query", "sari")).expect(200), "accountNo")).containsExactly("001400000005");
     }
 
     @ParameterizedTest
@@ -72,8 +69,8 @@ class AccountApiIT {
         Api.Answer day = api.get(TELLER, STATEMENT, request -> request.param("from", "2026-01-30"), SAVINGS).expect(200);
         assertThat(day.text("/opening")).isEqualTo("13150000.00");
         assertThat(day.text("/closing")).isEqualTo("12500000.00");
-        assertThat(texts(day, "lines", "reference")).containsExactly("NX40014", "NX40015", "NX40018");
-        assertThat(texts(day, "lines", "balanceAfter")).containsExactly("12450000.00", "12750000.00", "12500000.00");
+        assertThat(Items.of(day, "lines", "reference")).containsExactly("NX40014", "NX40015", "NX40018");
+        assertThat(Items.of(day, "lines", "balanceAfter")).containsExactly("12450000.00", "12750000.00", "12500000.00");
         assertThat(day.body().required("totals").toString())
                 .isEqualTo("{\"debitAmount\":\"950000.00\",\"creditAmount\":\"300000.00\",\"debitCount\":2,\"creditCount\":1}");
 
@@ -130,7 +127,7 @@ class AccountApiIT {
         assertCompleted(bank.approve(HEAD_TELLER, bank.execute("CSR01", Operation.HOLD_RELEASE, Map.of("holdId", placed.getFirst()))));
 
         Api.Answer holds = api.get(TELLER, HOLDS, SAVINGS).expect(200);
-        assertThat(texts(holds, "items", "holdId")).containsExactlyElementsOf(placed.reversed());
+        assertThat(Items.of(holds, "holdId")).containsExactlyElementsOf(placed.reversed());
         assertThat(holds.text("/items/0/status")).isEqualTo("ACTIVE");
         assertThat(holds.text("/items/10/status")).isEqualTo("RELEASED");
         assertThat(holds.text("/items/10/releasedBy")).isEqualTo("CSR01");

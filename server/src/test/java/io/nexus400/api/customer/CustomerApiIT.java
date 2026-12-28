@@ -9,6 +9,7 @@ import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Items;
 import io.nexus400.support.SandboxTest;
 import java.util.List;
 import java.util.Map;
@@ -35,11 +36,7 @@ class CustomerApiIT {
     }
 
     private List<String> found(String parameter, String value) {
-        return texts(api.get(TELLER, CUSTOMERS, request -> request.param(parameter, value)).expect(200), "cifNo");
-    }
-
-    private static List<String> texts(Api.Answer page, String field) {
-        return page.body().required("items").valueStream().map(item -> item.required(field).stringValue()).toList();
+        return Items.of(api.get(TELLER, CUSTOMERS, request -> request.param(parameter, value)).expect(200), "cifNo");
     }
 
     @Test
@@ -50,14 +47,14 @@ class CustomerApiIT {
         assertThat(found("query", "%")).as("no wildcards").isEmpty();
         assertThat(found("query", "")).hasSize(12);
         assertThat(found("risk", "HIGH")).containsExactly("0030000001");
-        assertThat(texts(api.get(TELLER, CUSTOMERS, request -> request.param("branch", "002").param("query", "santoso").param("risk", "LOW"))
+        assertThat(Items.of(api.get(TELLER, CUSTOMERS, request -> request.param("branch", "002").param("query", "santoso").param("risk", "LOW"))
                 .expect(200), "cifNo")).containsExactly("0020000001");
     }
 
     @Test
     void pagesAscendByNumber() {
         Api.Answer second = api.get(TELLER, CUSTOMERS, request -> request.param("size", "5").param("page", "2")).expect(200);
-        assertThat(texts(second, "cifNo")).containsExactly("0030000001", "0030000002");
+        assertThat(Items.of(second, "cifNo")).containsExactly("0030000001", "0030000002");
         assertThat(second.body().required("total").intValue()).isEqualTo(12);
     }
 
@@ -92,16 +89,16 @@ class CustomerApiIT {
         assertPosted(bank.approve("BRMGR31", closing));
         assertThat(api.get(TELLER, CUSTOMER, "0030000002").expect(200).body().required("deposits")).isEmpty();
         Api.Answer accounts = api.get(TELLER, CUSTOMER + "/accounts", "0030000002").expect(200);
-        assertThat(texts(accounts, "status")).containsExactly("CLOSED");
+        assertThat(Items.of(accounts, "status")).containsExactly("CLOSED");
     }
 
     @Test
     void theAccountsOfACustomerAscendByNumber() {
-        assertThat(texts(api.get(TELLER, CUSTOMER + "/accounts", "0010000001").expect(200), "accountNo"))
+        assertThat(Items.of(api.get(TELLER, CUSTOMER + "/accounts", "0010000001").expect(200), "accountNo"))
                 .containsExactly("001400000001", "001420000001", "001500000001");
-        assertThat(texts(api.get(TELLER, CUSTOMER + "/accounts", request -> request.param("size", "1").param("page", "1"), "0010000001")
+        assertThat(Items.of(api.get(TELLER, CUSTOMER + "/accounts", request -> request.param("size", "1").param("page", "1"), "0010000001")
                 .expect(200), "accountNo")).containsExactly("001420000001");
-        assertThat(texts(api.get(TELLER, CUSTOMER + "/accounts", "0020000003").expect(200), "accountNo")).isEmpty();
+        assertThat(Items.of(api.get(TELLER, CUSTOMER + "/accounts", "0020000003").expect(200), "accountNo")).isEmpty();
         api.get(TELLER, CUSTOMER + "/accounts", "0019999999").expectError(404, "CUSTOMER_NOT_FOUND");
     }
 
