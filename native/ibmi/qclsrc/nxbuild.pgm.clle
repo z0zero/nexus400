@@ -185,6 +185,9 @@
              CHGVAR     VAR(&SRC) VALUE('ops/nxrecon.sqlrpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXRECON')
              CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxopen.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXOPEN')
+             CALLSUBR   SUBR(SQLMOD)
              CHGVAR     VAR(&SRC) VALUE('ops/nxdecide.rpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXDECIDE')
              CALLSUBR   SUBR(RPGMOD)
@@ -199,6 +202,7 @@
                           MODULE(&PGMLIB/NXDISP &PGMLIB/NXTRF +
                             &PGMLIB/NXCASH &PGMLIB/NXREV +
                             &PGMLIB/NXRECON &PGMLIB/NXDECIDE +
+                            &PGMLIB/NXOPEN +
                             &PGMLIB/NXSTUB) +
                           EXPORT(*SRCFILE) +
                           SRCSTMF('qsrvsrc/nxops.bnd') +

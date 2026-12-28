@@ -31,16 +31,6 @@ dcl-proc nxCifUpdate export;
   nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
 end-proc;
 
-dcl-proc nxAcctOpen export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
 dcl-proc nxAcctRestrict export;
   dcl-pi *n;
     ctx     likeds(ctx_t);
