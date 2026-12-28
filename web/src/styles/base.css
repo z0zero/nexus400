@@ -39,6 +39,7 @@
     font-weight: 700;
     letter-spacing: -0.3px;
     text-wrap: balance;
+    width: fit-content;
   }
 
   h2,
@@ -85,7 +86,7 @@
   h2:focus-visible,
   [tabindex='-1']:focus-visible {
     outline-width: 2px;
-    outline-offset: 4px;
+    outline-offset: 3px;
   }
 
   [hidden] {

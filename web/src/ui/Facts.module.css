@@ -23,6 +23,7 @@
     display: grid;
     grid-template-columns: minmax(110px, 34%) minmax(0, 1fr);
     gap: 8px 16px;
+    align-items: baseline;
   }
 
   @media (max-width: 420px) {

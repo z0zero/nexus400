@@ -39,6 +39,7 @@ function fieldExit(event: KeyboardEvent<HTMLFormElement>): void {
   inputs[(inputs.indexOf(event.target as HTMLInputElement) + 1) % inputs.length]?.focus()
 }
 
+const HOME: CursorPosition = { row: 1, column: 1 }
 const CONTROLS = 'a, button, input, select, textarea, summary, dialog'
 
 /** Takes the focus the removed input fields left behind and answers Enter. A held-down key never confirms. */
@@ -73,6 +74,7 @@ export function Panel({ id, code, title, message, enter, onEnter, inhibited = fa
   const [wantsGrid, setWantsGrid] = useState(false)
   const [cursor, setCursor] = useState<CursorPosition>({ row: 1, column: 1 })
   const linear = narrow && !wantsGrid
+  const { row, column } = confirms ? HOME : cursor
   const follow = (event: SyntheticEvent) => {
     const position = event.target instanceof HTMLInputElement ? cursorIn(event.target) : undefined
     if (position && (position.row !== cursor.row || position.column !== cursor.column)) setCursor(position)
@@ -133,10 +135,10 @@ export function Panel({ id, code, title, message, enter, onEnter, inhibited = fa
           <span>S1</span>
           <span>{keyboard}</span>
           <span>
-            {String(cursor.row).padStart(2, '0')}/{String(cursor.column).padStart(3, '0')}
+            {String(row).padStart(2, '0')}/{String(column).padStart(3, '0')}
           </span>
         </div>
-        <p className="visually-hidden">{t('status', { keyboard, row: cursor.row, column: cursor.column })}</p>
+        <p className="visually-hidden">{t('status', { keyboard, row, column })}</p>
       </div>
     </section>
   )

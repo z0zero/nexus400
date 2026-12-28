@@ -1,6 +1,7 @@
 import { useEffect, useId, type ReactNode } from 'react'
 import { focusHeading } from '@/lib/arrival'
 import { cx } from './cx'
+import { InsideSection } from './StateHeading'
 import styles from './Sheet.module.css'
 
 interface PageProps {
@@ -64,7 +65,9 @@ export function Section({ title, note, actions, flush, children }: SectionProps)
         {note && <p className={styles.note}>{note}</p>}
         {actions && <div className={styles.stubActions}>{actions}</div>}
       </div>
-      <div className={cx(styles.body, flush && styles.flush)}>{children}</div>
+      <div className={cx(styles.body, flush && styles.flush)}>
+        <InsideSection value>{children}</InsideSection>
+      </div>
     </section>
   )
 }

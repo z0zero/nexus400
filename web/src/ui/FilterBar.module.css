@@ -33,4 +33,10 @@
     flex-basis: 40%;
     max-width: none;
   }
+
+  @media (min-width: 721px) {
+    .filter :is(input, select) {
+      font-size: 14px;
+    }
+  }
 }

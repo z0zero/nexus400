@@ -48,6 +48,15 @@
     line-height: 28px;
   }
 
+  /* The cross sits on the first line of the title, however tall its touch area is. */
+  .head > button {
+    --cross: max(36px, var(--button));
+    flex: none;
+    height: var(--cross);
+    min-height: 0;
+    margin-block: calc((28px - var(--cross)) / 2);
+  }
+
   .body {
     padding: 16px 20px 20px;
   }

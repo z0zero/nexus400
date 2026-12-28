@@ -20,7 +20,7 @@
   .notice {
     max-width: none;
     padding: 14px var(--pad);
-    border-left: 4px solid var(--neutral);
+    border: 2px solid var(--neutral);
     background: var(--neutral-tint);
   }
 
@@ -35,7 +35,7 @@
 
   .unknown {
     border-color: var(--unknown);
-    border-left-style: dashed;
+    border-style: dashed;
     background: var(--unknown-tint);
   }
 

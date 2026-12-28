@@ -80,12 +80,12 @@ function ReceiptRows<Row>({ caption, columns, rows, rowKey, rowName, onOpen }: L
   const t = useT(common)
   const [open, setOpen] = useState<Row>()
   const inSlot = (slot: Slot, row: Row) => columns.filter((column) => column.slot === slot).map(({ id, cell }) => <span key={id}>{cell(row)}</span>)
-  const hasAction = columns.some(({ slot }) => slot === 'action')
+  const actionOf = (row: Row) => columns.find(({ slot }) => slot === 'action')?.cell(row)
   return (
     <>
       <ul className={styles.receipts} aria-label={caption}>
         {rows.map((row) => (
-          <li key={rowKey(row)} className={cx(hasAction && styles.withAction)}>
+          <li key={rowKey(row)} className={cx(Boolean(actionOf(row)) && styles.withAction)}>
             <button type="button" className={styles.receipt} onClick={() => (onOpen ? onOpen(row) : setOpen(row))} aria-haspopup={onOpen ? undefined : 'dialog'}>
               <RowText value={true}>
                 <span className={styles.primary}>{inSlot('primary', row)}</span>
@@ -95,7 +95,7 @@ function ReceiptRows<Row>({ caption, columns, rows, rowKey, rowName, onOpen }: L
                 <span>{inSlot('status', row)}</span>
               </RowText>
             </button>
-            {hasAction && <div className={styles.rowAction}>{inSlot('action', row)}</div>}
+            {Boolean(actionOf(row)) && <div className={styles.rowAction}>{actionOf(row)}</div>}
           </li>
         ))}
       </ul>

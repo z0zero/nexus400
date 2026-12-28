@@ -59,6 +59,7 @@ export default {
   'denied.body': '{role} does not have the permission {permission}. Switch to a user who has it.',
   'denied.actAs': 'Act as {name}, {role}',
   'offline.title': 'No network connection',
+  'offline.reading': 'This page has to load from the server. Connect again, then try again.',
   'offline.body': 'Nothing was sent. What you typed is still here. Reconnect, then try again.',
   'conflict.title': 'This request key was used for a different request',
   'conflict.body': 'Open the original to see what was posted, or start a new request with a new key.',

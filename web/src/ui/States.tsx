@@ -9,13 +9,14 @@ import { useSession } from '@/data/session'
 import { Button } from './Button'
 import { CopyButton } from './CopyButton'
 import { cx } from './cx'
+import { StateHeading } from './StateHeading'
 import styles from './States.module.css'
 
 /** Nothing to show, and what would fill it. */
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className={styles.state}>
-      <h3>{title}</h3>
+      <StateHeading>{title}</StateHeading>
       {children && <p>{children}</p>}
       {action && <div className={styles.actions}>{action}</div>}
     </div>
@@ -47,7 +48,7 @@ export function Notice({ tone, title, children, actions, takeFocus }: NoticeProp
   }, [takeFocus])
   return (
     <div ref={box} tabIndex={-1} role="group" aria-label={title} className={cx(styles.state, styles.notice, tone && styles[tone])}>
-      <h3>{title}</h3>
+      <StateHeading>{title}</StateHeading>
       {children}
       {actions && <div className={styles.actions}>{actions}</div>}
     </div>
@@ -76,11 +77,12 @@ export function DeniedState({ permission }: { permission: string }) {
   )
 }
 
-export function OfflineState({ onRetry }: { onRetry?: () => void }) {
+/** reading: a page could not load. Otherwise a command stayed in this browser and the entries are kept. */
+export function OfflineState({ onRetry, reading }: { onRetry?: () => void; reading?: boolean }) {
   const t = useT(common)
   return (
     <Notice tone="wait" title={t('offline.title')} takeFocus actions={onRetry && <Button onClick={onRetry}>{t('tryAgain')}</Button>}>
-      <p>{t('offline.body')}</p>
+      <p>{t(reading ? 'offline.reading' : 'offline.body')}</p>
     </Notice>
   )
 }
@@ -142,7 +144,7 @@ export function OutcomeUnknownState({ requestKey, checked, unreachable, onCheck,
 }
 
 export function failureView(failure: ClientFailure, permission: string | undefined, retry: () => void): ReactNode {
-  if (failure.kind === 'OFFLINE') return <OfflineState onRetry={retry} />
+  if (failure.kind === 'OFFLINE') return <OfflineState onRetry={retry} reading />
   if (failure.kind === 'DENIED') return <DeniedState permission={permission ?? ''} />
   return <RetryableFailure symbol={failure.symbol} onRetry={retry} />
 }
