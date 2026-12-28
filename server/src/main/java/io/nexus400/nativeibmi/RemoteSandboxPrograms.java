@@ -6,6 +6,7 @@ import com.ibm.as400.access.AS400Message;
 import com.ibm.as400.access.AS400SecurityException;
 import com.ibm.as400.access.AS400Text;
 import com.ibm.as400.access.CharacterDataArea;
+import com.ibm.as400.access.CommandCall;
 import com.ibm.as400.access.ProgramCall;
 import com.ibm.as400.access.ProgramParameter;
 import com.ibm.as400.access.SocketProperties;
@@ -78,26 +79,31 @@ class RemoteSandboxPrograms implements SandboxPrograms {
         return new ProgramParameter(new AS400Text(length, system).toBytes(value));
     }
 
-    /** The texts come from NXRESET itself and name libraries only. */
+    /** The texts name objects of the installation and no customer. */
     private static String messages(AS400Message[] messages) {
         return Arrays.stream(messages).map(message -> message.getID() + " " + message.getText()).collect(Collectors.joining("; "));
     }
 
     @Override
     public String fault() {
-        return run("NXFAULT", system -> faultArea(system).read().strip());
+        return run("NXFAULT", system -> new CharacterDataArea(system, library + "NXFAULT.DTAARA").read().strip());
     }
 
     @Override
     public void setFault(String value) {
         run("NXFAULT", system -> {
-            faultArea(system).write(value);
+            CommandCall command = new CommandCall(system, faultCommand(properties.reset().programLibrary(), value));
+            if (!command.run()) {
+                throw new NxException(ErrorCode.NATIVE_UNAVAILABLE, null,
+                        "NXFAULT cannot be changed: " + messages(command.getMessageList()));
+            }
             return null;
         });
     }
 
-    private CharacterDataArea faultArea(AS400 system) {
-        return new CharacterDataArea(system, library + "NXFAULT.DTAARA");
+    /** The data area class of JTOpen replaces only as many characters as it is given, so a shorter value would leave a rest. */
+    static String faultCommand(String programLibrary, String value) {
+        return "CHGDTAARA DTAARA(" + programLibrary + "/NXFAULT *ALL) VALUE('" + value + "')";
     }
 
     private <T> T run(String object, Work<T> work) {
