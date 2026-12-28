@@ -1,7 +1,6 @@
 export default {
   'menu': 'Main menu',
   'menu.open': 'Menu',
-  'menu.close': 'Close menu',
   'group.branch': 'Branch',
   'group.products': 'Products',
   'group.books': 'Books',

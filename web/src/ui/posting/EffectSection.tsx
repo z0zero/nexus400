@@ -19,7 +19,7 @@ interface EffectSectionProps {
 export function EffectSection({ note, facts = [], lines = [], children }: EffectSectionProps) {
   const t = useT(approvals)
   return (
-    <Section title={t('effect')} note={note} flush>
+    <Section title={t('change')} note={note} flush>
       {facts.length > 0 && (
         <div className={styles.effectFacts}>
           <Facts layout="pairs" items={facts} />

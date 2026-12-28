@@ -1,12 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { BankClient } from '@/data/client'
-import { completeLines } from '@/data/posting'
 import { createSimClient } from '@/data/sim-client'
 import { accrualBasis, checkApplication, collectionOf, disbursementLines, dueInstalments, nextInstalment, payoffLines, planOf, repaymentLines, TERMS } from '@/pages/loans/rules'
 import { openApp } from '../support/app'
 import { closeDays, must } from '../support/history'
-import { essence } from '../support/posting'
+import { posted, previewed } from '../support/lines'
 
 const LOAN = '001700000001'
 const DINA = '001400000001'
@@ -80,7 +79,7 @@ describe('previews equal the postings', () => {
     const { reference } = await must(client, 'APPROVE', { approvalId: approvalId! })
     const journal = await client.read('journals/{reference}', { reference: reference! })
     const accountNo = journal.lines[0]!.accountNo!
-    expect(essence(journal.lines)).toEqual(essence(completeLines(disbursementLines(settlement, '24000000.00', plan.fee))).map((line, index) => (index === 0 ? { ...line, accountNo } : line)))
+    expect(previewed(disbursementLines(settlement, '24000000.00', plan.fee), accountNo)).toEqual(await posted(client, reference))
     const loan = await client.read('loans/{accountNo}', { accountNo })
     expect([loan.payment, loan.instalments.map(({ principal, interest, dueDate }) => [principal, interest, dueDate])]).toEqual([plan.payment, plan.instalments.map(({ principal, interest, dueDate }) => [principal, interest, dueDate])])
   })
@@ -94,9 +93,9 @@ describe('previews equal the postings', () => {
     expect([businessDate, due?.penalty, later]).toEqual(['2026-02-03', '146.00', []])
     const from = await client.read('accounts/{accountNo}', { accountNo: BAHARI })
     const { reference } = await must(client, 'LOAN_REPAY', { loanAccountNo: LOAN, fromAccountNo: BAHARI })
-    const journal = await client.read('journals/{reference}', { reference: reference! })
-    expect(essence(journal.lines)).toEqual(essence(completeLines(repaymentLines(from, loan, due!))))
-    expect(journal.lines).toHaveLength(6)
+    const lines = await posted(client, reference)
+    expect(previewed(repaymentLines(from, loan, due!))).toEqual(lines)
+    expect(lines).toHaveLength(6)
   })
 
   it('of a payoff with an unpaid instalment', async () => {
@@ -109,8 +108,7 @@ describe('previews equal the postings', () => {
     expect(accrualBasis(loan, quote.businessDate)).toEqual({ principal: '11053815.00', days: 1, from: '2026-02-02' })
     const from = await client.read('accounts/{accountNo}', { accountNo: DINA })
     const { reference } = await must(client, 'LOAN_PAYOFF', { loanAccountNo: LOAN, fromAccountNo: DINA })
-    const journal = await client.read('journals/{reference}', { reference: reference! })
-    expect(essence(journal.lines)).toEqual(essence(completeLines(payoffLines(from, loan, quote))))
+    expect(previewed(payoffLines(from, loan, quote))).toEqual(await posted(client, reference))
   })
 })
 
@@ -194,11 +192,11 @@ describe('loan pages', () => {
     await user.keyboard('{Enter}')
     const dialog = within(await screen.findByRole('dialog'))
     expect(dialog.getByRole('row', { name: /Fee income/ })).toHaveTextContent('240.000')
-    await user.click(dialog.getByRole('button', { name: 'Request approval' }))
+    await user.click(dialog.getByRole('button', { name: 'Send for approval' }))
     expect(await screen.findByRole('heading', { level: 1, name: /^Approval request AP/ })).toBeVisible()
     expect((await client.read('loans', {})).total).toBe(1)
     // The manager sees the same terms and entries.
-    expect(await screen.findByText('2.132.371')).toBeVisible()
+    expect(await screen.findByText('Rp2.132.371')).toBeVisible()
     expect(screen.getByRole('row', { name: /Fee income/ })).toHaveTextContent('240.000')
   })
 })

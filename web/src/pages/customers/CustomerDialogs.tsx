@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import type { Account, CustomerDetail } from '@/data/contract'
 import { useIntent } from '@/data/useIntent'
-import { useT } from '@/i18n/core'
+import { useT, useText } from '@/i18n/core'
 import { customers } from '@/i18n/customers.id'
 import { useNames } from '@/i18n/useNames'
 import { say } from '@/lib/dock'
-import { CommandDialog } from '@/ui/ServiceDialog'
 import { Facts } from '@/ui/Facts'
+import { FormGrid } from '@/ui/Field'
 import { Identifier } from '@/ui/Identifier'
+import type { Problem } from '@/ui/posting/checks'
+import { CommandDialog } from '@/ui/posting/CommandDialog'
 import { StatusWord } from '@/ui/StatusWord'
-import { ProfileFields, useNamesakes, type ProfileErrors } from './ProfileFields'
-import { changesOf, openAccounts, profileProblems, type Changes, type Profile } from './rules'
+import { ProfileFields, useNamesakes } from './ProfileFields'
+import { changesOf, openAccounts, profileProblems, type Changes, type Profile, type ProfileField } from './rules'
 import { useRiskThreshold } from './useRiskThreshold'
 import styles from './Customers.module.css'
 
@@ -19,13 +21,15 @@ const ID = 'edit'
 /** Shows each change as old and new value, so a wrong field is seen before it is sent. */
 export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: () => void }) {
   const t = useT(customers)
+  const text = useText()
   const name = useNames()
   const intent = useIntent()
   const threshold = useRiskThreshold()
   const [profile, setProfile] = useState<Profile>({ name: file.name, riskRating: file.riskRating, email: file.email, phone: file.phone })
   const [another, setAnother] = useState(false)
-  const [errors, setErrors] = useState<ProfileErrors>({})
+  const [problems, setProblems] = useState<readonly Problem<ProfileField>[]>([])
   const [unchanged, setUnchanged] = useState(false)
+  const clear = (...fields: readonly string[]) => setProblems((current) => current.filter(({ field }) => !fields.includes(field)))
   const { same } = useNamesakes(profile.name, file.cifNo)
   const changes = changesOf(file, profile)
   const shown = (field: keyof Changes, value: string) => (field === 'riskRating' ? name('risk', value) : value.trim() || t('edit.blank'))
@@ -37,16 +41,14 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
       operation="CIF_UPDATE"
       intent={intent}
       submit={t('edit.save')}
-      sending={t('sending')}
       size="wide"
       intro={<p>{t('edit.body')}</p>}
       payload={() => {
         const found = profileProblems(profile, { namesake: changes.name !== undefined && same.length > 0 && !another, blankAllowed: false })
-        setErrors(found)
+        setProblems(found)
         setUnchanged(fields.length === 0)
-        const [first] = Object.keys(found)
-        if (first ?? fields.length === 0) {
-          document.getElementById(`${ID}-${first ?? 'name'}`)?.focus()
+        if (found.length > 0 || fields.length === 0) {
+          document.getElementById(`${ID}-${found[0]?.field ?? 'name'}`)?.focus()
           return undefined
         }
         return { cifNo: file.cifNo, ...changes }
@@ -61,28 +63,32 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
           {changes.riskRating === 'HIGH' && threshold && <p>{t('new.risk.high', { amount: threshold })}</p>}
         </div>
       }
-      note={t('noApproval')}
       onClose={onClose}
-      onDone={() => say({ text: t('edit.done', { fields: fields.map((field) => label[field]).join(', ') }), tone: 'ok' })}
+      onPosted={() => say({ text: t('edit.done', { fields: fields.map((field) => label[field]).join(', ') }), tone: 'ok' })}
     >
-      <ProfileFields
-        id={ID}
-        profile={profile}
-        errors={errors}
-        readOnly={intent.locked}
-        same={changes.name === undefined ? [] : same}
-        another={another}
-        onAnother={(next) => {
-          setAnother(next)
-          setErrors((current) => ({ ...current, name: undefined }))
-        }}
-        onChange={(next) => {
-          setProfile((current) => ({ ...current, ...next }))
-          if ('name' in next) setAnother(false)
-          setUnchanged(false)
-          setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in next))))
-        }}
-      />
+      <FormGrid>
+        <ProfileFields
+          id={ID}
+          profile={profile}
+          errorOf={(field) => {
+            const found = problems.find((problem) => problem.field === field)
+            return found && text(found.text)
+          }}
+          readOnly={intent.locked}
+          same={changes.name === undefined ? [] : same}
+          another={another}
+          onAnother={(next) => {
+            setAnother(next)
+            clear('another')
+          }}
+          onChange={(next) => {
+            setProfile((current) => ({ ...current, ...next }))
+            if ('name' in next) setAnother(false)
+            setUnchanged(false)
+            clear(...Object.keys(next), ...('name' in next ? ['another'] : []))
+          }}
+        />
+      </FormGrid>
     </CommandDialog>
   )
 }
@@ -101,7 +107,6 @@ export function StatusDialog({ file, accounts, onClose }: { file: CustomerDetail
       operation="CIF_UPDATE"
       intent={intent}
       submit={open.length === 0 ? title : undefined}
-      sending={t('sending')}
       intro={
         open.length === 0 ? (
           <p>{t(`status.${next}.body`, { name: file.name })}</p>
@@ -129,11 +134,9 @@ export function StatusDialog({ file, accounts, onClose }: { file: CustomerDetail
           />
         )
       }
-      note={open.length === 0 ? t('noApproval') : undefined}
       payload={() => ({ cifNo: file.cifNo, status: next })}
       onClose={onClose}
-      onDone={() => say({ text: t(`status.${next}.done`), tone: 'ok' })}
+      onPosted={() => say({ text: t(`status.${next}.done`), tone: 'ok' })}
     />
   )
 }
-

@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BankClient } from '@/data/client'
 import { createSimClient } from '@/data/sim-client'
 import { interestOf, interestTax, tierRate } from '@/lib/interest'
-import { closingLines, closingOf, concerns, creditObstacle, debitObstacle, idleCount, payoutProblem, productOf } from '@/pages/accounts/rules'
+import { closingLines, closingOf, concerns, idleCount, payoutProblem, productOf } from '@/pages/accounts/rules'
 import { periodRange, rangeProblem, statementCsv, type Statement } from '@/pages/accounts/statement'
+import { errorText } from '@/i18n/errors'
+import { obstacleOf } from '@/ui/posting/checks'
 import { openApp } from '../support/app'
 import { closeDays, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
@@ -44,11 +46,11 @@ describe('interest', () => {
 
 describe('what an account allows', () => {
   it('names the obstacle the bank checks first', () => {
-    expect(debitObstacle({ status: 'DORMANT', restriction: 'DEBIT' })).toBe('RESTRICTED')
-    expect(debitObstacle({ status: 'ACTIVE', restriction: 'CREDIT' })).toBeUndefined()
-    expect(creditObstacle({ status: 'INACTIVE', restriction: 'NONE' })).toBeUndefined()
-    expect(creditObstacle({ status: 'DORMANT', restriction: 'NONE' })).toBe('DORMANT')
-    expect(creditObstacle({ status: 'CLOSED', restriction: 'ALL' })).toBe('CLOSED')
+    expect(obstacleOf({ status: 'DORMANT', restriction: 'DEBIT' }, 'DEBIT')).toBe('RESTRICTED')
+    expect(obstacleOf({ status: 'ACTIVE', restriction: 'CREDIT' }, 'DEBIT')).toBeUndefined()
+    expect(obstacleOf({ status: 'INACTIVE', restriction: 'NONE' }, 'CREDIT')).toBeUndefined()
+    expect(obstacleOf({ status: 'DORMANT', restriction: 'NONE' }, 'CREDIT')).toBe('DORMANT')
+    expect(obstacleOf({ status: 'CLOSED', restriction: 'ALL' }, 'CREDIT')).toBe('CLOSED')
   })
   it('finds the requests of an account in either spelling of the summary', () => {
     expect(concerns('Set restriction DEBIT on 001-400-000001', [DINA])).toBe(true)
@@ -97,13 +99,13 @@ describe('closing', () => {
     expect(closingOf({ ledgerBalance: '15000000.00', accruedPosted: '2466.00', currency: 'IDR' }, TAX)).toEqual({ interest: '2466.00', tax: '493.00', payout: '15001973.00' })
   })
 
-  it('refuses a payout account the bank would refuse', () => {
-    const from = { accountNo: DINA, currency: 'IDR' as const }
-    const to = { accountNo: RAKA, currency: 'IDR' as const, status: 'ACTIVE' as const, restriction: 'NONE' as const }
-    expect(payoutProblem(from, to)).toBeUndefined()
-    expect(payoutProblem(from, { ...to, accountNo: DINA })).toBe('SAME_ACCOUNT')
-    expect(payoutProblem(from, { ...to, currency: 'USD' })).toBe('CURRENCY_MISMATCH')
-    expect(payoutProblem(from, { ...to, restriction: 'ALL' })).toBe('ACCOUNT_RESTRICTED')
+  it('refuses a payout account the bank would refuse', async () => {
+    const client = createSimClient()
+    const [from, to] = [await accountOf(client, DINA), await accountOf(client, RAKA)]
+    expect(payoutProblem(from, RAKA, to)).toBeUndefined()
+    expect(payoutProblem(from, DINA, from)?.en).toBe('Choose an account other than the one that closes.')
+    expect(payoutProblem(from, RAKA, { ...to, currency: 'USD' })).toEqual(errorText('CURRENCY_MISMATCH'))
+    expect(payoutProblem(from, RAKA, { ...to, restriction: 'ALL' })).toEqual(errorText('ACCOUNT_RESTRICTED'))
   })
 })
 
@@ -226,7 +228,8 @@ describe('account pages', () => {
     await user.selectOptions(screen.getByLabelText('Product'), 'SAV-FCY')
     expect(screen.getByLabelText('Currency')).toHaveValue('USD')
     await user.selectOptions(screen.getByLabelText('Currency'), 'EUR')
-    await user.click(screen.getByRole('button', { name: /Open account/ }))
+    await user.click(screen.getByRole('button', { name: /Review account/ }))
+    await user.click(within(await screen.findByRole('dialog', { name: 'Open this account' })).getByRole('button', { name: 'Open account' }))
     expect(await screen.findByText('Account 001-420-000004 is open. Its balance is zero until the first deposit.')).toBeInTheDocument()
     expect(await accountOf(client, '001420000004')).toMatchObject({ cifNo: '0010000002', currency: 'EUR', ledgerBalance: '0.00' })
   })
@@ -235,9 +238,9 @@ describe('account pages', () => {
     client.demo!.actAs('CSR21')
     const { user } = openApp('/accounts/open?cif=0020000003', client)
     await screen.findAllByText(/Hasan Basri/)
-    await user.click(screen.getByRole('button', { name: /Open account/ }))
+    await user.click(screen.getByRole('button', { name: /Review account/ }))
+    await vi.waitFor(() => expect(screen.getByRole('combobox', { name: 'Customer' })).toHaveFocus())
     expect(screen.getByRole('combobox', { name: 'Customer' })).toHaveAccessibleDescription(/The customer file is not active/)
-    expect(screen.getByRole('combobox', { name: 'Customer' })).toHaveFocus()
   })
 
   it('tells a teller who can serve the account, and another branch why it cannot', async () => {

@@ -30,10 +30,9 @@ it('shows the approver the entries a deposit request will post, and posts the sa
   client.demo!.actAs('HEADTLR01')
   openApp(`/approvals/${approvalId}`, client)
   const request = within(await screen.findByRole('region', { name: 'What is asked for' }))
-  expect(request.getByText('Account')).toBeInTheDocument()
   expect(request.getByRole('link', { name: '001-500-000001' })).toBeInTheDocument()
-  const effect = within(await screen.findByRole('region', { name: 'Entries to post' }))
-  const amounts = effect.getAllByRole('row').slice(1, 5).map((row) => within(row).getAllByRole('cell').map(({ textContent }) => textContent))
+  const entries = within(await request.findByRole('table', { name: /^Entries to post/ }))
+  const amounts = entries.getAllByRole('row').slice(1, 5).map((row) => within(row).getAllByRole('cell').map(({ textContent }) => textContent))
   // Accrued interest of 24,932 goes back to expense, the principal of 10,000,000 to the customer.
   expect(amounts).toEqual([['24.932', ''], ['', '24.932'], ['10.000.000', ''], ['', '10.000.000']])
 })

@@ -4,6 +4,7 @@ import { useParameters } from '@/data/parameters'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
+import { posting } from '@/i18n/posting.id'
 import { risk } from '@/i18n/risk.id'
 import { useNames } from '@/i18n/useNames'
 import { usePageMessage } from '@/lib/dock'
@@ -58,6 +59,7 @@ function Why({ flag, evidence }: { flag: RiskFlag; evidence: readonly Journal[] 
 
 function Decided({ flag }: { flag: RiskFlag }) {
   const t = useT(risk)
+  const p = useT(posting)
   const language = useLanguage()
   const { users } = useSession()
   return (
@@ -66,7 +68,7 @@ function Decided({ flag }: { flag: RiskFlag }) {
         { label: t('col.status'), value: <FlagStatus status={flag.status} /> },
         { label: t('decision.by'), value: users.find(({ userId }) => userId === flag.disposedBy)?.name ?? flag.disposedBy },
         flag.disposedAt !== null && { label: t('decision.at'), value: formatDateTime(flag.disposedAt, language) },
-        { label: t('decision.note'), value: flag.dispositionNote, wide: true },
+        { label: p('reason'), value: flag.dispositionNote, wide: true },
       ]}
     />
   )

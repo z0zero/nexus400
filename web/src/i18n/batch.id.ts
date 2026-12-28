@@ -142,7 +142,6 @@ export const batch = dictionary(en, {
   'dialog.fail.none': 'Jalankan semua langkah',
   'dialog.fail.step': 'Berhenti pada {step}',
   'dialog.fail.hint': 'Hanya di sandbox. Langkah gagal sebelum menyimpan apa pun.',
-  'dialog.running': 'Batch sedang berjalan. Jangan menjalankannya lagi.',
   'tills.title': 'Laci kas masih terbuka',
   'tills.body': 'Tidak ada yang dijalankan. Laci kas berikut harus ditutup dahulu: {owners}.',
   'tills.open': 'Bertindak sebagai {name} dan buka halaman laci kas',

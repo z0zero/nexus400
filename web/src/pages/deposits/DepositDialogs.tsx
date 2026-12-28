@@ -3,17 +3,15 @@ import type { Account } from '@/data/contract'
 import { useIntent } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
 import { deposits } from '@/i18n/deposits.id'
+import { posting } from '@/i18n/posting.id'
 import { say } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
 import { add, formatMoneyWithSymbol, type Decimal } from '@/lib/money'
-import { ReasonField, useReason } from '@/pages/accounts/ReasonField'
-import { useApprovers } from '@/pages/accounts/Services'
-import { accounts } from '@/i18n/accounts.id'
 import { Choice } from '@/ui/Choice'
-import { CommandDialog } from '@/ui/ServiceDialog'
-import { Entries } from '@/ui/Entries'
 import { Position } from '@/ui/Position'
-import { usePreviewEntries } from '@/ui/usePreviewEntries'
+import { CommandDialog } from '@/ui/posting/CommandDialog'
+import { PreviewEntries } from '@/ui/posting/PreviewEntries'
+import { ReasonField, useReason } from '@/ui/posting/ReasonField'
 import { breakLines, INSTRUCTIONS, outcomeOf, postsOn, type DepositDetail, type Instruction, type Yield } from './rules'
 
 interface DepositDialogProps {
@@ -27,6 +25,7 @@ export function InstructionDialog({ deposit, projection, onClose }: DepositDialo
   const t = useT(deposits)
   const language = useLanguage()
   const intent = useIntent()
+  const id = 'instruction'
   const [instruction, setInstruction] = useState<Instruction>(deposit.instruction)
   const [unchanged, setUnchanged] = useState(false)
   const symbol = (value: Decimal) => formatMoneyWithSymbol(value, 'IDR')
@@ -36,20 +35,18 @@ export function InstructionDialog({ deposit, projection, onClose }: DepositDialo
       operation="TD_INSTRUCTION"
       intent={intent}
       submit={t('instruction.change')}
-      sending={t('sending')}
       intro={<p>{t('instruction.body', { date: formatDate(postsOn(deposit.maturityDate), language) })}</p>}
-      note={t('instruction.after')}
       payload={() => {
         if (instruction !== deposit.instruction) return { accountNo: deposit.accountNo, instruction }
         setUnchanged(true)
-        document.getElementById(`new-instruction-${instruction}`)?.focus()
+        document.getElementById(id)?.focus()
         return undefined
       }}
       onClose={onClose}
-      onDone={() => say({ text: t('instruction.changed', { instruction: t(`instruction.${instruction}`) }), tone: 'ok' })}
+      onPosted={() => say({ text: t('instruction.changed', { instruction: t(`instruction.${instruction}`) }), tone: 'ok' })}
     >
       <Choice
-        id="new-instruction"
+        id={id}
         label={t('new.instruction')}
         readOnly={intent.locked}
         value={instruction}
@@ -70,12 +67,11 @@ export function InstructionDialog({ deposit, projection, onClose }: DepositDialo
 /** What waiting would pay, what breaking gives up and what is left, before anything is asked for. */
 export function BreakDialog({ deposit, projection, linked, onClose }: DepositDialogProps & { linked: Account }) {
   const t = useT(deposits)
-  const reasons = useT(accounts)
+  const p = useT(posting)
   const language = useLanguage()
-  const toEntries = usePreviewEntries()
-  const approvers = useApprovers()
   const intent = useIntent()
-  const reason = useReason('break-reason')
+  const id = 'break-reason'
+  const reason = useReason(id)
   const { principal, accruedPosted } = deposit
   return (
     <CommandDialog
@@ -83,8 +79,7 @@ export function BreakDialog({ deposit, projection, linked, onClose }: DepositDia
       operation="TD_BREAK"
       intent={intent}
       size="wide"
-      submit={reasons('sendForApproval')}
-      sending={t('sending')}
+      submit={t('break')}
       intro={<p>{t('break.body', { number: formatAccountNo(linked.accountNo) })}</p>}
       effect={
         <>
@@ -96,18 +91,17 @@ export function BreakDialog({ deposit, projection, linked, onClose }: DepositDia
             ]}
             total={{ label: t('break.now'), value: principal }}
           />
-          <Entries title={t('break.entries')} currency="IDR" lines={toEntries(breakLines({ deposit, linked }, accruedPosted))} />
+          <PreviewEntries title={p('entries')} lines={breakLines({ deposit, linked }, accruedPosted)} />
         </>
       }
-      note={t('break.note', { roles: approvers('TD_BREAK') })}
-      waits
+      note={t('break.note')}
       payload={() => {
         const why = reason.read()
         return why ? { accountNo: deposit.accountNo, reason: why } : undefined
       }}
       onClose={onClose}
     >
-      <ReasonField id="break-reason" reason={reason} readOnly={intent.locked} />
+      <ReasonField id={id} reason={reason} readOnly={intent.locked} />
     </CommandDialog>
   )
 }

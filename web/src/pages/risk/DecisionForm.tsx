@@ -6,12 +6,15 @@ import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { risk } from '@/i18n/risk.id'
 import { say, usePrimaryAction } from '@/lib/dock'
-import { FieldRow, TextInput } from '@/ui/Field'
+import { Choice } from '@/ui/Choice'
 import { IntentOutcome } from '@/ui/IntentOutcome'
+import { ReasonField, useReason } from '@/ui/posting/ReasonField'
+import { EnterButton } from '@/ui/posting/WorkPage'
 import styles from './Risk.module.css'
 
 const FORM = 'risk-decision'
 const NOTE = 'risk-note'
+const CHOICE = 'risk-choice'
 const DECISIONS = ['CLEARED', 'ESCALATED'] as const
 type Decision = (typeof DECISIONS)[number]
 
@@ -21,10 +24,9 @@ export function DecisionForm({ flagId }: { flagId: string }) {
   const word = useT(common)
   const { cache } = useBank()
   const intent = useIntent()
-  const [decision, setDecision] = useState<Decision>()
-  const [note, setNote] = useState('')
-  const [checked, setChecked] = useState(false)
-  const missing = { decision: checked && !decision, note: checked && !note.trim() }
+  const note = useReason(NOTE)
+  const [decision, setDecision] = useState<Decision | ''>('')
+  const [missing, setMissing] = useState(false)
 
   const settle = (phase: IntentPhase) => {
     say(phase.at === 'UNKNOWN' ? { text: word('unknown.title'), tone: 'unknown' } : undefined)
@@ -32,10 +34,10 @@ export function DecisionForm({ flagId }: { flagId: string }) {
     if (phase.at === 'REJECTED' && phase.error.symbol === 'RISK_FLAG_NOT_OPEN') void cache.refresh()
   }
   const submit = async () => {
-    setChecked(true)
-    if (!decision) document.getElementById(`${FORM}-CLEARED`)?.focus()
-    else if (!note.trim()) document.getElementById(NOTE)?.focus()
-    else settle(await intent.send('RISK_DISPOSITION', { flagId, disposition: decision, note: note.trim() }))
+    setMissing(!decision)
+    if (!decision) return document.getElementById(CHOICE)?.focus()
+    const text = note.read()
+    if (text) settle(await intent.send('RISK_DISPOSITION', { flagId, disposition: decision, note: text }))
   }
   usePrimaryAction(intent.phase.at === 'UNKNOWN' ? undefined : { label: t('decision.record'), form: FORM, busy: intent.phase.at === 'SENDING' })
   return (
@@ -50,25 +52,21 @@ export function DecisionForm({ flagId }: { flagId: string }) {
           void submit()
         }}
       >
-        <fieldset className={styles.choice} disabled={intent.locked} aria-describedby={missing.decision ? `${FORM}-problem` : undefined}>
-          <legend>{t('decision.choose')}</legend>
-          {DECISIONS.map((option) => (
-            <label key={option} className={styles.option}>
-              <input id={`${FORM}-${option}`} type="radio" name={FORM} value={option} checked={decision === option} onChange={() => setDecision(option)} />
-              <strong>{t(`decision.${option}`)}</strong>
-              <small>{t(`decision.${option}.hint`)}</small>
-            </label>
-          ))}
-          {missing.decision && (
-            <p id={`${FORM}-problem`} className={styles.problem}>
-              {t('decision.choose.empty')}
-            </p>
-          )}
-        </fieldset>
-        <FieldRow id={NOTE} label={t('decision.note')} hint={t('decision.note.hint')} error={missing.note ? t('decision.note.empty') : undefined}>
-          <TextInput id={NOTE} hinted invalid={missing.note} maxLength={140} readOnly={intent.locked} value={note} onChange={(event) => setNote(event.target.value)} />
-        </FieldRow>
+        <Choice
+          id={CHOICE}
+          label={t('decision.choose')}
+          readOnly={intent.locked}
+          value={decision}
+          error={missing ? t('decision.choose.empty') : undefined}
+          onChange={(next) => {
+            setDecision(next)
+            setMissing(false)
+          }}
+          options={DECISIONS.map((option) => ({ value: option, label: t(`decision.${option}`), detail: t(`decision.${option}.hint`) }))}
+        />
+        <ReasonField id={NOTE} reason={note} readOnly={intent.locked} hint={t('decision.note.hint')} />
         <p>{t('decision.once')}</p>
+        <EnterButton />
       </form>
     </>
   )

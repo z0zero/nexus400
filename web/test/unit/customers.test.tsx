@@ -22,9 +22,10 @@ describe('rules of a customer file', () => {
   })
   it('allows an empty address in a new file only', () => {
     const blank = { name: 'Rani Kartika', riskRating: 'LOW' as const, email: ' ', phone: '' }
-    expect(profileProblems(blank, { namesake: false, blankAllowed: true })).toEqual({})
-    expect(profileProblems(blank, { namesake: true, blankAllowed: false })).toEqual({ name: 'name.same', email: 'email.empty', phone: 'phone.empty' })
-    expect(profileProblems({ ...blank, name: '  ' }, { namesake: true, blankAllowed: true })).toEqual({ name: 'name.empty' })
+    const fields = (...args: Parameters<typeof profileProblems>) => profileProblems(...args).map(({ field }) => field)
+    expect(fields(blank, { namesake: false, blankAllowed: true })).toEqual([])
+    expect(fields(blank, { namesake: true, blankAllowed: false })).toEqual(['another', 'email', 'phone'])
+    expect(fields({ ...blank, name: '  ' }, { namesake: true, blankAllowed: true })).toEqual(['name'])
   })
   it('sends only what differs', () => {
     const file = { name: 'Rani Kartika', riskRating: 'LOW' as const, email: 'rani@example.invalid', phone: 'SYN-1234' }
@@ -40,7 +41,11 @@ describe('customer pages', () => {
     client.demo!.actAs('CSR01')
   })
   type User = ReturnType<typeof openApp>['user']
-  const register = (user: User) => user.click(screen.getByRole('button', { name: /Register customer/ }))
+  const review = (user: User) => user.click(screen.getByRole('button', { name: /Review customer file/ }))
+  const register = async (user: User) => {
+    await review(user)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Register this customer' })).getByRole('button', { name: 'Register customer' }))
+  }
 
   it('registers a customer and leads to the first account', async () => {
     const { user } = openApp('/customers/new', client)
@@ -58,13 +63,13 @@ describe('customer pages', () => {
     const { user } = openApp('/customers/new', client)
     await user.type(await screen.findByLabelText('Full name'), 'dina laras')
     await screen.findByRole('checkbox', { name: 'This is a different customer with the same name' })
-    await register(user)
-    const name = screen.getByLabelText('Full name')
-    await waitFor(() => expect(name).toHaveFocus())
-    expect(name).toBeInvalid()
+    await review(user)
+    const question = screen.getByRole('checkbox')
+    await waitFor(() => expect(question).toHaveFocus())
+    expect(question).toHaveAccessibleDescription('A file with this name exists. Open it, or confirm that this is a different customer.')
     expect(screen.getByRole('link', { name: `Open ${DINA}` })).toHaveAttribute('href', `#/customers/${DINA}`)
     expect((await client.read('customers', {})).total).toBe(12)
-    await user.click(screen.getByRole('checkbox'))
+    await user.click(question)
     await register(user)
     await waitFor(() => expect(window.location.hash).toBe('#/customers/0010000008?registered=1'))
   })
@@ -73,7 +78,7 @@ describe('customer pages', () => {
     const { user } = openApp('/customers/new', client)
     await user.type(await screen.findByLabelText(/^Email/), 'rani@invalid')
     await user.type(screen.getByLabelText(/^Phone/), '12')
-    await register(user)
+    await review(user)
     const summary = await screen.findByRole('alert')
     expect(within(summary).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Enter the name of the customer.', 'An email address looks like name@example.invalid.', 'Use SYN- and digits, or a number of 8 to 15 digits.'])
     expect((await client.read('customers', {})).total).toBe(12)

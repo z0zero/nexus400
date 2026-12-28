@@ -5,8 +5,6 @@ export default {
   'to': 'to',
   'status': 'Status',
   'action': 'Action',
-  'view': 'View',
-  'view.compare': 'Side by side',
 
   'message.open': 'Your till is open. Press F6 for a deposit or F8 for a withdrawal.',
   'message.openNoCash': 'Your till is open. Tellers post cash, your role only opens and closes a till.',

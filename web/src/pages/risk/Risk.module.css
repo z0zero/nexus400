@@ -24,44 +24,4 @@
   * + .form {
     margin-top: 16px;
   }
-
-  .choice {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .choice legend {
-    padding: 0;
-    font-weight: 600;
-  }
-
-  .option {
-    display: grid;
-    grid-template-columns: 18px minmax(0, 1fr);
-    gap: 0 10px;
-    align-items: start;
-    min-height: 44px;
-    padding-top: 10px;
-    cursor: pointer;
-  }
-
-  .option input {
-    width: 18px;
-    height: 18px;
-    margin: 1px 0 0;
-    accent-color: var(--action);
-  }
-
-  .option small {
-    grid-column: 2;
-    color: var(--ink-2);
-    font-size: 14px;
-    line-height: 20px;
-  }
-
-  .problem {
-    margin-top: 6px;
-    color: var(--fail);
-  }
 }

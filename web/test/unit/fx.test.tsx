@@ -1,12 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { completeLines } from '@/data/posting'
 import { createSimClient } from '@/data/sim-client'
 import { changeText, checkDeal, checkRate, dealLines, dealOf, otherSides, parseRate, positionOf, rateDifference, rateOf, tidyRate } from '@/pages/fx/rules'
 import { axisAround, axisFromZero } from '@/ui/charts/series'
 import { openApp } from '../support/app'
 import { must } from '../support/history'
-import { essence } from '../support/posting'
+import { posted, previewed } from '../support/lines'
 
 const DINA = '001400000001'
 const DINA_USD = '001420000001'
@@ -38,9 +37,9 @@ describe('a deal', () => {
     const { items } = await client.read('fx/rates', {})
     const deal = dealOf(items.find(({ currency }) => currency === 'USD')!, from.currency === 'USD', foreign)
     const { reference, result } = await must(client, 'FX_DEAL', { fromAccountNo: fromNo, toAccountNo: toNo, foreignAmount: foreign })
-    const journal = await client.read('journals/{reference}', { reference: reference! })
-    expect(essence(journal.lines)).toEqual(essence(completeLines(dealLines(from, to, deal))))
-    expect(journal.lines).toHaveLength(8)
+    const lines = await posted(client, reference)
+    expect(previewed(dealLines(from, to, deal))).toEqual(lines)
+    expect(lines).toHaveLength(8)
     expect(result).toMatchObject({ rate: deal.rate, idrAmount: deal.idr })
   })
 
@@ -131,7 +130,7 @@ describe('exchange pages', () => {
     expect(await screen.findByRole('row', { name: 'Middle 16.750,00 16.800,00 +50,00' })).toBeVisible()
     expect(screen.getByText(/USD already has a rate for 30 Jan 2026/)).toBeVisible()
     await user.keyboard('{Enter}')
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Request approval' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Send for approval' }))
     expect(await screen.findByRole('heading', { level: 1, name: /^Approval request AP/ })).toBeVisible()
     client.demo!.actAs('FINANCE02')
     await must(client, 'APPROVE', { approvalId: 'AP1' })

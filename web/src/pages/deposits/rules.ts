@@ -2,9 +2,10 @@ import products from '@contracts/catalog/products.json'
 import type { Account, DataOf } from '@/data/contract'
 import { addMonths, daysBetween, isBusinessDay, nextBusinessDay } from '@/engine/calendar'
 import { interestOf, interestTax, type TaxRule } from '@/lib/interest'
-import { add, compare, fromMinor, isZero, subtract, toMinor, type Decimal } from '@/lib/money'
-import { debitObstacle, isTransactional } from '@/pages/accounts/rules'
-import type { PreviewLine } from '@/ui/usePreviewEntries'
+import { add, compare, formatMoneyWithSymbol, fromMinor, subtract, toMinor, type Decimal } from '@/lib/money'
+import { deposits as words } from '@/i18n/deposits.id'
+import { accountProblem, amountOf, amountProblem, fundsProblem, messageOf, problemsOf, type Problem } from '@/ui/posting/checks'
+import { completeJournal, onAccount, onGl, type PostingLine } from '@/ui/posting/lines'
 
 export type Deposit = DataOf<'term-deposits'>['items'][number]
 export type DepositDetail = DataOf<'term-deposits/{accountNo}'>
@@ -87,48 +88,35 @@ export function yieldOf(principal: Decimal, rate: Decimal, days: number, tax: Ta
   return { gross, tax: withheld, net: subtract(gross, withheld) }
 }
 
-/** The customer side of a posting: name and number are enough to print a line. */
-type Party = Pick<Account, 'accountNo' | 'customerName'>
-
 const DEPOSIT_GL = '2030'
-const visible = (lines: readonly PreviewLine[]): PreviewLine[] => lines.filter(({ amount }) => !isZero(amount))
 
 /** The placement journal. The new account gets its number when it posts, at the branch of the source. */
-export const placementLines = (from: Pick<Account, 'accountNo' | 'customerName' | 'branch' | 'controlGl'>, amount: Decimal, future: { name: string; detail: string }): PreviewLine[] => [
-  { gl: from.controlGl, branch: from.branch, drCr: 'D', amount, account: from },
-  { gl: DEPOSIT_GL, branch: from.branch, drCr: 'C', amount, future },
-]
+export const placementLines = (from: Account, amount: Decimal): readonly PostingLine[] => completeJournal([onAccount(from, 'D', amount), { ...onGl(from.branch, DEPOSIT_GL, 'C', amount), opens: true }])
 
 interface Sides {
-  deposit: Party & { branch: string; principal: Decimal }
-  linked: Party & { controlGl: string }
+  deposit: Pick<DepositDetail, 'accountNo' | 'customerName' | 'branch' | 'principal'>
+  linked: Account
 }
 
-const sidesOf = ({ deposit, linked }: Sides) => ({
-  onGl: (gl: string, drCr: 'D' | 'C', amount: Decimal): PreviewLine => ({ gl, branch: deposit.branch, drCr, amount }),
-  onDeposit: (drCr: 'D' | 'C', amount: Decimal): PreviewLine => ({ gl: DEPOSIT_GL, branch: deposit.branch, drCr, amount, account: deposit }),
-  onLinked: (drCr: 'D' | 'C', amount: Decimal): PreviewLine => ({ gl: linked.controlGl, branch: deposit.branch, drCr, amount, account: linked }),
-})
+const onDeposit = ({ deposit }: Sides, drCr: 'D' | 'C', amount: Decimal): PostingLine => onAccount({ ...deposit, controlGl: DEPOSIT_GL, currency: 'IDR' }, drCr, amount)
 
 /** The maturity journal under one instruction, after SPEC section 6. */
-export function maturityLines(sides: Sides, instruction: Instruction, { gross, tax }: Pick<Yield, 'gross' | 'tax'>): PreviewLine[] {
-  const { onGl, onDeposit, onLinked } = sidesOf(sides)
-  const { principal } = sides.deposit
-  const receives = instruction === 'ROLLOVER_ALL' ? onDeposit : onLinked
-  return visible([
-    onGl('2100', 'D', gross),
+export function maturityLines(sides: Sides, instruction: Instruction, { gross, tax }: Pick<Yield, 'gross' | 'tax'>): readonly PostingLine[] {
+  const { deposit, linked } = sides
+  const receives = (drCr: 'D' | 'C', amount: Decimal) => (instruction === 'ROLLOVER_ALL' ? onDeposit(sides, drCr, amount) : onAccount(linked, drCr, amount))
+  return completeJournal([
+    onGl(deposit.branch, '2100', 'D', gross),
     receives('C', gross),
     receives('D', tax),
-    onGl('2200', 'C', tax),
-    ...(instruction === 'PAYOUT' ? [onDeposit('D', principal), onLinked('C', principal)] : []),
+    onGl(deposit.branch, '2200', 'C', tax),
+    ...(instruction === 'PAYOUT' ? [onDeposit(sides, 'D', deposit.principal), onAccount(linked, 'C', deposit.principal)] : []),
   ])
 }
 
 /** The journal of an early break: accrued interest goes back to expense, the principal to the customer. */
-export function breakLines(sides: Sides, forfeited: Decimal): PreviewLine[] {
-  const { onGl, onDeposit, onLinked } = sidesOf(sides)
-  const { principal } = sides.deposit
-  return visible([onGl('2100', 'D', forfeited), onGl('5020', 'C', forfeited), onDeposit('D', principal), onLinked('C', principal)])
+export function breakLines(sides: Sides, forfeited: Decimal): readonly PostingLine[] {
+  const { deposit, linked } = sides
+  return completeJournal([onGl(deposit.branch, '2100', 'D', forfeited), onGl(deposit.branch, '5020', 'C', forfeited), onDeposit(sides, 'D', deposit.principal), onAccount(linked, 'C', deposit.principal)])
 }
 
 export interface Outcome {
@@ -146,12 +134,22 @@ export function outcomeOf(deposit: Pick<Deposit, 'principal' | 'maturityDate' | 
   return instruction === 'ROLLOVER_ALL' ? { paid: '0.00', next: { ...next, principal: add(deposit.principal, net) } } : { paid: net, next: { ...next, principal: deposit.principal } }
 }
 
-/** Why an account cannot fund a deposit, as the symbol the bank would refuse with, in its order. */
-export function sourceProblem(account: Pick<Account, 'kind' | 'status' | 'restriction' | 'currency'>): 'ACCOUNT_CLOSED' | 'ACCOUNT_RESTRICTED' | 'ACCOUNT_INACTIVE' | 'ACCOUNT_DORMANT' | 'CURRENCY_MISMATCH' | 'ACCOUNT_NOT_FOUND' | undefined {
-  if (!isTransactional(account)) return 'ACCOUNT_NOT_FOUND'
-  const obstacle = debitObstacle(account)
-  return obstacle ? `ACCOUNT_${obstacle}` : account.currency === 'IDR' ? undefined : 'CURRENCY_MISMATCH'
+export interface PlacementDraft {
+  from: string
+  product: string
+  amount: string
+  instruction: string
 }
 
-/** Whether a role may place this amount alone. A role without an amount limit always needs a second person. */
-export const needsApproval = (amount: Decimal, authority: Decimal): boolean => compare(amount, authority) > 0
+/** Checks that can be explained at a field. The engine repeats them and has the last word. */
+export function checkPlacement({ from, product, amount }: PlacementDraft, account: Account | undefined): readonly Problem<keyof PlacementDraft>[] {
+  const source = accountProblem(from, account, 'DEBIT')
+  const minimum = depositProduct(product)?.minPlacement ?? '0.00'
+  const value = amountOf(amount)
+  return problemsOf<keyof PlacementDraft>([
+    ['from', source],
+    ['amount', amountProblem(amount)],
+    ['amount', value && compare(value, minimum) < 0 ? messageOf(words, 'error.amount.minimum', { minimum: formatMoneyWithSymbol(minimum, 'IDR') }) : undefined],
+    ['amount', source ? undefined : fundsProblem(account, value)],
+  ])
+}

@@ -45,7 +45,7 @@ it('keeps the note of a risk decision until the network is back', async () => {
     client.demo!.senderAs().command('TRANSFER_INTERNAL', { fromAccountNo: '003410000001', toAccountNo: '003400000001', amount: '100000000.00' }, { requestKey: 'offline-high-risk', channel: 'MOBILE' }),
   )
   await user.click(await screen.findByRole('radio', { name: /Clear/ }))
-  await user.type(screen.getByRole('textbox', { name: /Note/ }), 'Contract seen')
+  await user.type(screen.getByRole('textbox', { name: 'Reason' }), 'Contract seen')
   away()
   await user.keyboard('{Enter}')
   const notice = await offline()

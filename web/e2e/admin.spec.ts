@@ -1,6 +1,7 @@
 import { admin } from '../src/i18n/admin.id'
 import { approvals } from '../src/i18n/approvals.id'
 import { nav } from '../src/i18n/nav.id'
+import { posting } from '../src/i18n/posting.id'
 import { expect, test } from './support'
 
 const LARGE_CASH = 'param.risk.largeCash.idr'
@@ -14,13 +15,13 @@ test('one administrator asks for a new value and another approves it', async ({ 
   await bank.inspect('admin-parameters')
   await change.click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: say(admin, 'dialog.send') }).click()
+  await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
   await bank.inspect('admin-incomplete')
   await page.locator('#parameter-value').fill('400.000.000')
   await page.locator('#parameter-reason').fill('Threshold of the new cash policy')
   await bank.inspect('admin-ask')
-  await dialog.getByRole('button', { name: say(admin, 'dialog.send') }).click()
-  await expect(page.getByRole('heading', { name: say(admin, 'effect') })).toBeVisible()
+  await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
+  await expect(page.getByRole('heading', { name: say(approvals, 'change') })).toBeVisible()
   await bank.inspect('admin-waiting')
 
   await page.getByRole('button', { name: /Reza Fadillah/ }).click()

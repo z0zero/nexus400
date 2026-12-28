@@ -1,4 +1,6 @@
 import type { Account, CustomerDetail, PayloadOf } from '@/data/contract'
+import { customers } from '@/i18n/customers.id'
+import { problemsOf, type Problem } from '@/ui/posting/checks'
 
 export const RISKS = ['LOW', 'MEDIUM', 'HIGH'] as const
 export type Risk = (typeof RISKS)[number]
@@ -28,15 +30,25 @@ export function phoneFits(phone: string): boolean {
   return /^\+?\d[\d -]*\d$/.test(text) && digits >= 8 && digits <= 15
 }
 
-export type ProfileProblem = 'name.empty' | 'name.same' | 'email.format' | 'phone.format' | 'email.empty' | 'phone.empty'
+/** What is typed for a new file. */
+export interface RegistrationDraft extends Omit<Profile, 'riskRating'> {
+  type: string
+  riskRating: string
+  /** Confirmed: this is a different customer with the same name. */
+  another: boolean
+}
 
-/** Problems per field. An existing file cannot go back to an empty address, because the bank ignores a blank field. */
-export function profileProblems(profile: Profile, options: { namesake: boolean; blankAllowed: boolean }): Partial<Record<'name' | 'email' | 'phone', ProfileProblem>> {
-  const { name, email, phone } = profile
-  const nameProblem = !name.trim() ? 'name.empty' : options.namesake ? 'name.same' : undefined
-  const emailProblem = !email.trim() ? (options.blankAllowed ? undefined : 'email.empty') : emailFits(email) ? undefined : 'email.format'
-  const phoneProblem = !phone.trim() ? (options.blankAllowed ? undefined : 'phone.empty') : phoneFits(phone) ? undefined : 'phone.format'
-  return { ...(nameProblem && { name: nameProblem }), ...(emailProblem && { email: emailProblem }), ...(phoneProblem && { phone: phoneProblem }) }
+export type ProfileField = 'name' | 'another' | 'email' | 'phone'
+
+/** What to correct. An existing file cannot go back to an empty address, because the bank ignores a blank field. */
+export function profileProblems({ name, email, phone }: Pick<Profile, 'name' | 'email' | 'phone'>, { namesake, blankAllowed }: { namesake: boolean; blankAllowed: boolean }): readonly Problem<ProfileField>[] {
+  const address = (field: 'email' | 'phone', text: string, fits: (text: string) => boolean) => (text.trim() ? !fits(text) && customers.ref(`error.${field}.format`) : !blankAllowed && customers.ref(`error.${field}.empty`)) || undefined
+  return problemsOf<ProfileField>([
+    ['name', name.trim() ? undefined : customers.ref('error.name.empty')],
+    ['another', name.trim() && namesake ? customers.ref('error.name.same') : undefined],
+    ['email', address('email', email, emailFits)],
+    ['phone', address('phone', phone, phoneFits)],
+  ])
 }
 
 export type Changes = Omit<PayloadOf<'CIF_UPDATE'>, 'cifNo'>

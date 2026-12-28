@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { AccountDetail } from '@/data/contract'
-import { approverRolesOf } from '@/data/catalog'
 import { useRead } from '@/data/query'
 import { useIntent } from '@/data/useIntent'
 import { accounts } from '@/i18n/accounts.id'
@@ -11,26 +10,21 @@ import { say } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
 import { compare, formatMoneyWithSymbol, parseAmount, subtract } from '@/lib/money'
 import { Choice } from '@/ui/Choice'
-import { CommandDialog } from '@/ui/ServiceDialog'
 import { Facts } from '@/ui/Facts'
 import { FieldRow, TextInput } from '@/ui/Field'
 import { Identifier } from '@/ui/Identifier'
 import { AmountEcho, MoneyInput, tidyAmount } from '@/ui/MoneyInput'
 import { Position } from '@/ui/Position'
+import { obstacleOf } from '@/ui/posting/checks'
+import { CommandDialog } from '@/ui/posting/CommandDialog'
+import { ReasonField, useReason } from '@/ui/posting/ReasonField'
 import { StatusWord } from '@/ui/StatusWord'
 import type { Hold, VirtualAccount } from './obligations'
-import { ReasonField, useReason } from './ReasonField'
-import { creditObstacle, debitObstacle, idleCount, type Restriction } from './rules'
+import { idleCount, type Restriction } from './rules'
 
 interface ServiceProps {
   account: AccountDetail
   onClose: () => void
-}
-
-/** Who decides, for the last line of a dialog that sends a request instead of a change. */
-export function useApprovers(): (operation: string) => string {
-  const name = useNames()
-  return (operation) => approverRolesOf(operation).map((role) => name('role', role)).join(', ')
 }
 
 const RESTRICTIONS = ['NONE', 'DEBIT', 'CREDIT', 'ALL'] as const satisfies readonly Restriction[]
@@ -38,7 +32,6 @@ const RESTRICTIONS = ['NONE', 'DEBIT', 'CREDIT', 'ALL'] as const satisfies reado
 export function RestrictDialog({ account, onClose }: ServiceProps) {
   const t = useT(accounts)
   const name = useNames()
-  const approvers = useApprovers()
   const intent = useIntent()
   const id = 'restrict-reason'
   const reason = useReason(id)
@@ -50,8 +43,7 @@ export function RestrictDialog({ account, onClose }: ServiceProps) {
       title={t('restrict.title', { number: formatAccountNo(account.accountNo) })}
       operation="ACCOUNT_RESTRICT"
       intent={intent}
-      submit={t('sendForApproval')}
-      sending={t('sending')}
+      submit={t('restrict')}
       intro={<p>{t('restrict.body', { now: name('restriction', account.restriction) })}</p>}
       payload={() => {
         const text = reason.read()
@@ -60,13 +52,11 @@ export function RestrictDialog({ account, onClose }: ServiceProps) {
       effect={
         <Facts
           items={[
-            { label: t('restrict.after.debits'), value: word(debitObstacle(after)) },
-            { label: t('restrict.after.credits'), value: word(creditObstacle(after)) },
+            { label: t('restrict.after.debits'), value: word(obstacleOf(after, 'DEBIT')) },
+            { label: t('restrict.after.credits'), value: word(obstacleOf(after, 'CREDIT')) },
           ]}
         />
       }
-      note={t('approval.note', { roles: approvers('ACCOUNT_RESTRICT') })}
-      waits
       onClose={onClose}
     >
       <Choice
@@ -86,7 +76,6 @@ export function ReactivateDialog({ account, businessDate, onClose }: ServiceProp
   const t = useT(accounts)
   const word = useT(common)
   const language = useLanguage()
-  const approvers = useApprovers()
   const intent = useIntent()
   const id = 'reactivate-reason'
   const reason = useReason(id)
@@ -98,8 +87,7 @@ export function ReactivateDialog({ account, businessDate, onClose }: ServiceProp
       title={t('reactivate.title', { number: formatAccountNo(account.accountNo) })}
       operation="ACCOUNT_REACTIVATE"
       intent={intent}
-      submit={t('sendForApproval')}
-      sending={t('sending')}
+      submit={t('reactivate')}
       intro={
         <>
           <p>{t('reactivate.body')}</p>
@@ -122,8 +110,6 @@ export function ReactivateDialog({ account, businessDate, onClose }: ServiceProp
           />
         )
       }
-      note={t('approval.note', { roles: approvers('ACCOUNT_REACTIVATE') })}
-      waits
       onClose={onClose}
     >
       <ReasonField id={id} reason={reason} readOnly={intent.locked} />
@@ -153,7 +139,6 @@ export function PlaceHoldDialog({ account, onClose }: ServiceProps) {
       operation="HOLD_PLACE"
       intent={intent}
       submit={t('hold.place')}
-      sending={t('sending')}
       intro={<p>{t('hold.body')}</p>}
       payload={() => {
         setText(tidyAmount(text, currency))
@@ -176,9 +161,8 @@ export function PlaceHoldDialog({ account, onClose }: ServiceProps) {
           total={{ label: t('available.after'), value: subtract(availableBalance, amount ?? '0.00') }}
         />
       }
-      note={t('noApproval')}
       onClose={onClose}
-      onDone={({ result }) => say({ text: t('hold.placed', { hold: result?.holdId ?? '' }), tone: 'ok' })}
+      onPosted={({ result }) => say({ text: t('hold.placed', { hold: result?.holdId ?? '' }), tone: 'ok' })}
     >
       <FieldRow id={amountId} label={t('hold.amount', { currency })} error={problem} hint={problem ? undefined : <AmountEcho text={text} currency={currency} />}>
         <MoneyInput
@@ -201,15 +185,13 @@ export function PlaceHoldDialog({ account, onClose }: ServiceProps) {
 
 export function ReleaseHoldDialog({ account, hold, onClose }: ServiceProps & { hold: Hold }) {
   const t = useT(accounts)
-  const approvers = useApprovers()
   const intent = useIntent()
   return (
     <CommandDialog
       title={t('release.title', { hold: hold.holdId })}
       operation="HOLD_RELEASE"
       intent={intent}
-      submit={t('sendForApproval')}
-      sending={t('sending')}
+      submit={t('release')}
       intro={<p>{t('release.body', { reason: hold.reason })}</p>}
       payload={() => ({ holdId: hold.holdId })}
       effect={
@@ -222,8 +204,6 @@ export function ReleaseHoldDialog({ account, hold, onClose }: ServiceProps & { h
           total={{ label: t('available.after'), value: subtract(account.availableBalance, `-${hold.amount}`) }}
         />
       }
-      note={t('approval.note', { roles: approvers('HOLD_RELEASE') })}
-      waits
       onClose={onClose}
     />
   )
@@ -241,7 +221,6 @@ export function OpenVirtualAccountDialog({ account, onClose }: ServiceProps) {
       operation="VA_OPEN"
       intent={intent}
       submit={t('va.open')}
-      sending={t('sending')}
       intro={<p>{t('va.open.body', { number: formatAccountNo(account.accountNo) })}</p>}
       payload={() => {
         if (name.trim()) return { accountNo: account.accountNo, name: name.trim() }
@@ -249,9 +228,8 @@ export function OpenVirtualAccountDialog({ account, onClose }: ServiceProps) {
         document.getElementById(id)?.focus()
         return undefined
       }}
-      note={t('noApproval')}
       onClose={onClose}
-      onDone={({ result }) => say({ text: t('va.opened', { number: result?.vaNo ?? '' }), tone: 'ok' })}
+      onPosted={({ result }) => say({ text: t('va.opened', { number: result?.vaNo ?? '' }), tone: 'ok' })}
     >
       <FieldRow id={id} label={t('va.name')} hint={t('va.name.hint')} error={missing ? t('va.name.empty') : undefined}>
         <TextInput
@@ -280,7 +258,6 @@ export function CloseVirtualAccountDialog({ item, onClose }: { item: VirtualAcco
       operation="VA_CLOSE"
       intent={intent}
       submit={t('va.close')}
-      sending={t('sending')}
       intro={<p>{t('va.close.body')}</p>}
       payload={() => ({ vaNo: item.vaNo })}
       effect={
@@ -292,9 +269,8 @@ export function CloseVirtualAccountDialog({ item, onClose }: { item: VirtualAcco
           ]}
         />
       }
-      note={t('noApproval')}
       onClose={onClose}
-      onDone={() => say({ text: t('va.closed', { number: item.vaNo }), tone: 'ok' })}
+      onPosted={() => say({ text: t('va.closed', { number: item.vaNo }), tone: 'ok' })}
     />
   )
 }

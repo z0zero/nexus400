@@ -1,7 +1,6 @@
 import { railOf } from '@/data/catalog'
 import type { ApprovalDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
-import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
 import { payments as words } from '@/i18n/payments.id'
 import { posting } from '@/i18n/posting.id'
@@ -100,19 +99,16 @@ function PayrollEffect({ approval: { payload } }: EffectProps) {
   )
 }
 
-/** The maker of the order may not decide either. The engine refuses that, so the page says it before anyone tries. */
 function OrderEffect({ approval: { payload } }: EffectProps) {
   const t = useT(words)
   const p = useT(posting)
   const person = usePerson()
-  const { user } = useSession()
   const [orderId, outcome] = [textOf(payload, 'orderId'), textOf(payload, 'outcome')]
   const { order } = useOrder(orderId)
   const { data: from } = useAccount(order?.fromAccountNo ?? '')
   const lines = !order ? [] : outcome === 'SETTLED' ? settlementLines(order.rail, order.amount) : from ? returnedLines(from, order.amount, order.fee) : []
   return (
     <EffectSection
-      note={order?.maker === user?.userId && order ? t('effect.ownOrder') : undefined}
       facts={[
         { label: t('order'), value: <a href={`#/payments/orders/${orderId}`}>{orderId}</a> },
         order && { label: t('receiver'), value: `${order.beneficiaryName}, ${order.toBank} ${order.toAccountNo}` },

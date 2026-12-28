@@ -7,19 +7,16 @@ export default {
   'copy': 'Copy',
   'copied': 'Copied',
   'copyValue': 'Copy {value}',
-  'refresh': 'Refresh',
   'refreshed': 'Refreshed at {time}.',
   'tryAgain': 'Try again',
   'optional': 'optional',
   'none': 'None',
   'list.or': '{list} or {last}',
-  'noValue': 'not set',
   'total': 'Total',
   'difference': 'Difference',
   'debit': 'Debit',
   'credit': 'Credit',
   'table': 'Table',
-  'chart': 'Chart',
   'value': 'Value',
   'share': 'Share',
   'previousPage': 'Previous page',
@@ -94,7 +91,6 @@ export default {
 
   'problem.title': 'There is a problem',
   'problem.count': '{count} {count|field needs|fields need} attention.',
-
 
   'key.exit': 'Exit',
   'key.prompt': 'Prompt',

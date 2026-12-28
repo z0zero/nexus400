@@ -1,21 +1,42 @@
+import type { BankClient } from '@/data/client'
+import { readAll, useCollected } from '@/data/collect'
 import type { Approval } from '@/data/contract'
-import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { accounts } from '@/i18n/accounts.id'
 import { useT } from '@/i18n/core'
 import { ApprovalTable } from '@/pages/approvals/ApprovalTable'
+import { textOf } from '@/ui/posting/payload'
 import { Section } from '@/ui/Sheet'
 import { Ready } from '@/ui/States'
+import { concerns } from './rules'
 
-/** Requests that wait for a decision about one account or customer. Until then nothing has changed. */
-export function OpenRequests({ concerning }: { concerning: (request: Approval) => boolean }) {
+interface Pending {
+  request: Approval
+  /** Text with every number the request is about. */
+  about: string
+}
+
+/** The summary of a loan application gives a name but no number, and names repeat. Its details have both numbers. */
+async function readPending(client: BankClient, _: object, signal: AbortSignal): Promise<readonly Pending[]> {
+  const requests = await readAll(client, 'approvals', { status: 'PENDING' }, signal)
+  return Promise.all(
+    requests.map(async (request) => {
+      if (request.operation !== 'LOAN_ORIGINATE') return { request, about: request.summary }
+      const { payload } = await client.read('approvals/{approvalId}', { approvalId: request.approvalId }, signal)
+      return { request, about: `${textOf(payload, 'cifNo')} ${textOf(payload, 'settlementAccountNo')}` }
+    }),
+  )
+}
+
+/** Requests that wait for a decision about these customers, accounts or holds. Until then nothing has changed. */
+export function OpenRequests({ numbers }: { numbers: readonly string[] }) {
   const t = useT(accounts)
   const { can } = useSession()
   const seesAll = can('approval:read')
   const visible = seesAll || can('journal:read')
-  const query = useRead('approvals', { status: 'PENDING', size: 200 }, { when: visible })
+  const query = useCollected('pending requests', {}, readPending, visible)
   if (!visible) return null
-  const found = query.data?.items.filter(concerning) ?? []
+  const found = query.data?.filter(({ about }) => concerns(about, numbers)).map(({ request }) => request) ?? []
   return (
     <Section title={t('requests')} note={query.data && t('requests.count', { count: found.length })} flush={found.length > 0}>
       <Ready query={query}>

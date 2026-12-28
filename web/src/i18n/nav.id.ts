@@ -4,7 +4,6 @@ import en from './nav.en'
 export const nav = dictionary(en, {
   'menu': 'Menu utama',
   'menu.open': 'Menu',
-  'menu.close': 'Tutup menu',
   'group.branch': 'Cabang',
   'group.products': 'Produk',
   'group.books': 'Pembukuan',

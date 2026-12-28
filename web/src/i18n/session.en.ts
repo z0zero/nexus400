@@ -76,7 +76,6 @@ export default {
   'approval.branch': 'Branch',
   'approval.requested': 'Requested',
   'approval.posted': 'Posted as',
-  'approval.summary': 'Summary',
   'approval.pending': 'Nothing is posted until another person approves.',
   'approval.sent': 'Sent for approval as {id}. Nothing is posted yet.',
   'approval.message.PENDING': 'Awaiting approval.',

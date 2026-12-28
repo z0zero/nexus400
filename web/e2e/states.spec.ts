@@ -5,9 +5,9 @@ import { transfer } from '../src/i18n/transfer.id'
 import { expect, test, type Bank } from './support'
 
 async function fillTransfer(bank: Bank) {
-  await bank.page.locator('#web-from').fill('001-400-000001')
-  await bank.page.locator('#web-to').fill('001-400-000002')
-  await bank.page.locator('#web-amount').fill('500000')
+  await bank.page.locator('#transfer-web-from').fill('001-400-000001')
+  await bank.page.locator('#transfer-web-to').fill('001-400-000002')
+  await bank.page.locator('#transfer-web-amount').fill('500000')
 }
 
 test('several problems are listed together, one problem goes to its field', async ({ page, bank, say }) => {
@@ -18,10 +18,10 @@ test('several problems are listed together, one problem goes to its field', asyn
   await expect(summary.getByRole('link')).toHaveCount(3)
   await bank.inspect('problems')
   await fillTransfer(bank)
-  await page.locator('#web-amount').fill('500,000')
-  await page.locator('#web-amount').press('Enter')
-  await expect(page.locator('#web-amount')).toBeFocused()
-  await expect(page.locator('#web-amount')).toHaveAttribute('aria-invalid', 'true')
+  await page.locator('#transfer-web-amount').fill('500,000')
+  await page.locator('#transfer-web-amount').press('Enter')
+  await expect(page.locator('#transfer-web-amount')).toBeFocused()
+  await expect(page.locator('#transfer-web-amount')).toHaveAttribute('aria-invalid', 'true')
   await bank.inspect('one-problem')
 })
 
@@ -29,7 +29,7 @@ test('a lost reply is an unknown outcome until the status is checked', async ({ 
   await bank.open('/transfer')
   await bank.breakNetwork('LOSE_REPLY')
   await fillTransfer(bank)
-  await page.locator('#web-amount').press('Enter')
+  await page.locator('#transfer-web-amount').press('Enter')
   await page.getByRole('dialog').getByRole('button', { name: say(transfer, 'post') }).click()
   await expect(page.getByRole('group', { name: say(common, 'unknown.title') })).toBeFocused()
   await bank.inspect('outcome-unknown')
@@ -56,7 +56,7 @@ test('a full browser storage is announced after the posting', async ({ page, ban
     }
   })
   await fillTransfer(bank)
-  await page.locator('#web-amount').press('Enter')
+  await page.locator('#transfer-web-amount').press('Enter')
   await page.getByRole('dialog').getByRole('button', { name: say(transfer, 'post') }).click()
   await expect(page).toHaveURL(/#\/receipt\/NX40019$/)
   await expect(page.getByRole('group', { name: say(nav, 'storage.FAILED') })).toBeVisible()

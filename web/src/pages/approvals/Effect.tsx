@@ -4,99 +4,83 @@ import { useRead } from '@/data/query'
 import { useT } from '@/i18n/core'
 import en from '@/i18n/approvals.en'
 import { approvals } from '@/i18n/approvals.id'
-import { deposits } from '@/i18n/deposits.id'
+import { posting } from '@/i18n/posting.id'
 import { useNames } from '@/i18n/useNames'
 import { formatAccountNo } from '@/lib/format'
-import { formatMoney } from '@/lib/money'
+import { formatMoneyWithSymbol } from '@/lib/money'
 import { ParameterEffect } from '@/pages/admin/ParameterEffect'
-import { isInstruction } from '@/pages/deposits/rules'
-import { DealEffect, RateEffect } from '@/pages/fx/effects'
+import { FxEffect, isFxRequest } from '@/pages/fx/effects'
 import { contra, JournalEntries } from '@/pages/journal/lines'
 import { JournalEffect } from '@/pages/ledger/effects'
-import { CollectionEffect, OriginationEffect } from '@/pages/loans/effects'
+import { isLoanRequest, LoanEffect } from '@/pages/loans/effects'
 import { isPaymentRequest, PaymentEffect } from '@/pages/payments/effects'
 import { CashEffect, isCashRequest } from '@/pages/till/effects'
-import { previewLines } from '@/pages/transfer/rules'
-import { Entries } from '@/ui/Entries'
+import { transferLines } from '@/pages/transfer/rules'
 import { Facts } from '@/ui/Facts'
 import { Identifier } from '@/ui/Identifier'
-import { Section } from '@/ui/Sheet'
+import { EffectSection } from '@/ui/posting/EffectSection'
 import { textOf } from '@/ui/posting/payload'
+import { Section } from '@/ui/Sheet'
 import { useAccount } from '@/ui/useAccountOptions'
 import { ProductEffect } from './ProductEffects'
 
-function ReversalEffect({ reference }: { reference: string }) {
+function ReversalEffect({ approval: { payload } }: { approval: ApprovalDetail }) {
   const t = useT(approvals)
+  const reference = textOf(payload, 'reference')
   const { data } = useRead('journals/{reference}', { reference })
+  return <EffectSection note={t('effect.of', { reference })}>{data && <JournalEntries title={t('effect')} lines={contra(data.lines)} />}</EffectSection>
+}
+
+function TransferEffect({ approval: { payload } }: { approval: ApprovalDetail }) {
+  const p = useT(posting)
+  const [fromNo, toNo, amount, narrative] = [textOf(payload, 'fromAccountNo'), textOf(payload, 'toAccountNo'), textOf(payload, 'amount'), textOf(payload, 'narrative')]
+  const { data: from } = useAccount(fromNo)
+  const { data: to } = useAccount(toNo)
   return (
-    <Section title={t('effect')} note={t('effect.of', { reference })} flush>
-      {data && <JournalEntries title={t('effect')} lines={contra(data.lines)} />}
-    </Section>
+    <EffectSection
+      facts={[
+        { label: p('from'), value: `${from?.customerName ?? ''} ${formatAccountNo(fromNo)}`.trim() },
+        { label: p('to'), value: `${to?.customerName ?? ''} ${formatAccountNo(toNo)}`.trim() },
+        { label: p('amount'), value: formatMoneyWithSymbol(amount, from?.currency ?? 'IDR') },
+        narrative !== '' && { label: p('receipt.description'), value: narrative },
+      ]}
+      lines={transferLines(from, to, amount)}
+    />
   )
 }
 
-function TransferEffect({ payload }: { payload: ApprovalDetail['payload'] }) {
-  const t = useT(approvals)
-  const name = useNames()
-  const { data: from } = useAccount(textOf(payload, 'fromAccountNo'))
-  const { data: to } = useAccount(textOf(payload, 'toAccountNo'))
-  const lines = previewLines(from, to, textOf(payload, 'amount')).map(({ account, branch, gl, drCr, amount }) => ({
-    id: `${gl}-${branch}-${drCr}`,
-    name: account?.customerName ?? name('gl', gl),
-    detail: account ? formatAccountNo(account.accountNo) : `GL ${gl}, ${name('branch', branch)}`,
-    drCr,
-    amount,
-  }))
-  return (
-    <Section title={t('effect')} flush>
-      <Entries title={t('effect')} currency={from?.currency ?? 'IDR'} lines={lines} />
-    </Section>
-  )
-}
-
-const isField = (field: string): field is Field => Object.hasOwn(en, `field.${field}`)
 type Field = Extract<keyof typeof en, `field.${string}`> extends `field.${infer Name}` ? Name : never
+const isField = (field: string): field is Field => Object.hasOwn(en, `field.${field}`)
 
-/** The request in the words of the desk. The reason is already printed above it. */
-function Request({ approval: { payload, currency } }: { approval: ApprovalDetail }) {
+/** A request about one account or hold, in the words of the desk. The reason is already printed above it. */
+function Request({ approval: { payload } }: { approval: ApprovalDetail }) {
   const t = useT(approvals)
-  const deposit = useT(deposits)
   const name = useNames()
-  const shown = (field: string, value: unknown): ReactNode => {
-    if (typeof value !== 'string') return JSON.stringify(value)
-    if (field === 'restriction') return name('restriction', value)
-    if (field === 'productCode') return name('product', value)
-    if (field === 'instruction' && isInstruction(value)) return deposit(`instruction.${value}`)
-    if (/amount|principal/i.test(field) && /^\d+\.\d{2}$/.test(value)) return formatMoney(value, currency ?? 'IDR')
-    return /^\d{12}$/.test(value) ? <Identifier value={value} to={`/accounts/${value}`} /> : value
+  const shown = (field: string, value: string | number): ReactNode => {
+    if (field === 'restriction') return name('restriction', String(value))
+    return /^\d{12}$/.test(String(value)) ? <Identifier value={String(value)} to={`/accounts/${value}`} /> : String(value)
   }
   return (
     <Section title={t('change')}>
       <Facts
         layout="pairs"
-        items={Object.entries(payload).map(([field, value]) => value !== null && field !== 'reason' && { label: isField(field) ? t(`field.${field}`) : field, value: shown(field, value) })}
+        items={Object.entries(payload).map(([field, value]) => (typeof value === 'string' || typeof value === 'number') && field !== 'reason' && { label: isField(field) ? t(`field.${field}`) : field, value: shown(field, value) })}
       />
     </Section>
   )
 }
 
-/** What approving would post. An operation without a preview shows its request, field by field. */
+/** What approving would post or change. */
 export function Effect({ approval }: { approval: ApprovalDetail }) {
-  const { operation, payload } = approval
-  if (operation === 'REVERSAL') return <ReversalEffect reference={textOf(payload, 'reference')} />
-  if (operation === 'TRANSFER_INTERNAL') return <TransferEffect payload={payload} />
+  const { operation } = approval
+  if (operation === 'REVERSAL') return <ReversalEffect approval={approval} />
+  if (operation === 'TRANSFER_INTERNAL') return <TransferEffect approval={approval} />
+  if (operation === 'GL_JOURNAL') return <JournalEffect approval={approval} />
+  if (operation === 'PARAMETER_UPDATE') return <ParameterEffect approval={approval} />
   if (isCashRequest(operation)) return <CashEffect approval={approval} />
   if (isPaymentRequest(operation)) return <PaymentEffect approval={approval} />
-  if (operation === 'LOAN_ORIGINATE') return <OriginationEffect payload={payload} />
-  if (operation === 'LOAN_REPAY' || operation === 'LOAN_PAYOFF') return <CollectionEffect operation={operation} payload={payload} />
-  if (operation === 'FX_DEAL') return <DealEffect payload={payload} />
-  if (operation === 'GL_JOURNAL') return <JournalEffect payload={payload} />
-  if (operation === 'PARAMETER_UPDATE') return <ParameterEffect approval={approval} />
-  if (operation === 'FX_RATE_SET') return <RateEffect payload={payload} />
-  return (
-    <>
-      <Request approval={approval} />
-      <ProductEffect approval={approval} />
-    </>
-  )
+  if (isLoanRequest(operation)) return <LoanEffect approval={approval} />
+  if (isFxRequest(operation)) return <FxEffect approval={approval} />
+  if (operation === 'TD_OPEN' || operation === 'TD_BREAK' || operation === 'ACCOUNT_CLOSE') return <ProductEffect approval={approval} />
+  return <Request approval={approval} />
 }

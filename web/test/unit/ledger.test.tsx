@@ -2,12 +2,11 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { balanceIn, closingOf, GL_ACCOUNTS, ledgerPath, readBranchBooks } from '@/data/books'
 import { readAll } from '@/data/collect'
-import { completeLines } from '@/data/posting'
 import { createSimClient } from '@/data/sim-client'
-import { checkEntry, closedReason, emptyLine, entryLines, fieldId, payloadLines, totalsOf, type EntryLineDraft } from '@/pages/ledger/rules'
+import { checkEntry, closedReason, emptyLine, entryLines, fieldOf, payloadLines, totalsOf, type EntryLineDraft } from '@/pages/ledger/rules'
 import { openApp } from '../support/app'
 import { closeDays, must } from '../support/history'
-import { essence } from '../support/posting'
+import { posted, previewed } from '../support/lines'
 
 const line = (gl: string, side: 'debit' | 'credit', amount: string, branch = '000', currency = 'IDR'): EntryLineDraft => ({ ...emptyLine(branch), gl, currency, [side]: amount })
 const finance = () => {
@@ -64,7 +63,7 @@ describe('a manual journal', () => {
       { currency: 'USD', debit: '20.00', credit: '0.00', difference: '20.00' },
     ])
     const problems = checkEntry({ narrative: 'Tax', lines }, [])
-    expect(problems.map(({ field }) => field)).toEqual([fieldId(1, 'credit'), fieldId(2, 'credit')])
+    expect(problems.map(({ field }) => field)).toEqual([fieldOf(1, 'credit'), fieldOf(2, 'credit')])
     expect(problems[0]!.text.en).toBe('IDR does not balance. The difference is Rp100.000.')
   })
 
@@ -92,7 +91,7 @@ describe('a manual journal', () => {
     const send = (lines: EntryLineDraft[], key: string) => client.command('GL_JOURNAL', { narrative: 'Cash', lines: payloadLines(lines) }, { requestKey: `vault-journal-${key}`, channel: 'TELLER' })
     expect(checkEntry({ narrative: 'Cash', lines: enough }, books)).toEqual([])
     expect(await send(enough, 'enough')).toMatchObject({ result: { status: 'PENDING_APPROVAL' } })
-    expect(checkEntry({ narrative: 'Cash', lines: short }, books)).toMatchObject([{ field: fieldId(1, 'credit') }])
+    expect(checkEntry({ narrative: 'Cash', lines: short }, books)).toMatchObject([{ field: fieldOf(1, 'credit') }])
     expect(await send(short, 'short')).toMatchObject({ result: { error: { symbol: 'VAULT_INSUFFICIENT_CASH' } } })
     expect(checkEntry({ narrative: 'Cash', lines: netted }, books)).toEqual([])
     expect(await send(netted, 'netted')).toMatchObject({ result: { status: 'PENDING_APPROVAL' } })
@@ -104,13 +103,9 @@ describe('a manual journal', () => {
     const { approvalId } = await must(client, 'GL_JOURNAL', { narrative: 'Building maintenance', lines: payload })
     client.demo!.actAs('FINANCE02')
     const { reference } = await must(client, 'APPROVE', { approvalId: approvalId! })
-    const journal = await client.read('journals/{reference}', { reference: reference! })
-    expect(essence(journal.lines)).toEqual(essence(completeLines(entryLines(payload))))
-    expect(essence(journal.lines).slice(3)).toEqual([
-      { branch: '000', gl: '1900', accountNo: null, currency: 'IDR', drCr: 'D', amount: '3500000.00' },
-      { branch: '001', gl: '1900', accountNo: null, currency: 'IDR', drCr: 'C', amount: '2500000.00' },
-      { branch: '002', gl: '1900', accountNo: null, currency: 'IDR', drCr: 'C', amount: '1000000.00' },
-    ])
+    const lines = await posted(client, reference)
+    expect(previewed(entryLines(payload))).toEqual(lines)
+    expect(lines.slice(3)).toEqual(['D 000 1900 3500000.00', 'C 001 1900 2500000.00', 'C 002 1900 1000000.00'])
   })
 })
 

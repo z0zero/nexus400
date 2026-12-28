@@ -54,10 +54,6 @@
     font-weight: 700;
   }
 
-  .caption {
-    padding: 0;
-  }
-
   .sticky th:first-child,
   .sticky td:first-child {
     position: sticky;

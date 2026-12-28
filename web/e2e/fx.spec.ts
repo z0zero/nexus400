@@ -1,6 +1,7 @@
 import { approvals } from '../src/i18n/approvals.id'
 import { common } from '../src/i18n/common.id'
 import { fx } from '../src/i18n/fx.id'
+import { posting } from '../src/i18n/posting.id'
 import { closeDays, must } from '../test/support/history'
 import { breakNetwork, openAfter } from './books'
 import { expect, test } from './support'
@@ -22,13 +23,13 @@ test('a customer sells dollars, and the margin stays visible in the position', a
   await page.getByRole('button', { name: say(fx, 'deal.review') }).last().click()
   await expect(page.getByRole('alert')).toBeFocused()
 
-  await page.locator('#fx-from').fill(DINA_USD)
+  await page.locator('#fx-deal-from').fill(DINA_USD)
   await page.keyboard.press('Tab')
-  await page.locator('#fx-to').selectOption('001400000001')
-  await page.locator('#fx-amount').fill('100')
+  await page.locator('#fx-deal-to').selectOption('001400000001')
+  await page.locator('#fx-deal-amount').fill('100')
   await expect(page.getByText('1.665.000').first()).toBeVisible()
   await bank.inspect('deal')
-  await page.locator('#fx-amount').press('Enter')
+  await page.locator('#fx-deal-amount').press('Enter')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: say(fx, 'deal.reviewTitle') })).toBeFocused()
   await bank.inspect('deal-review')
@@ -62,7 +63,7 @@ test('finance requests a rate and a second officer approves it', async ({ page, 
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('+100,50')).toBeVisible()
   await bank.inspect('rate-review')
-  await dialog.getByRole('button', { name: say(fx, 'request.send') }).click()
+  await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.settled()
   await bank.inspect('rate-approval')
@@ -75,18 +76,18 @@ test('finance requests a rate and a second officer approves it', async ({ page, 
 
 test('a deal above the authority of the teller waits for the head teller', async ({ page, bank, say }) => {
   await bank.open('/fx/deal')
-  await page.locator('#fx-from').fill('002-420-000001')
+  await page.locator('#fx-deal-from').fill('002-420-000001')
   await page.keyboard.press('Tab')
-  await page.locator('#fx-to').selectOption('002400000001')
-  await page.locator('#fx-amount').fill('4.000')
-  await page.locator('#fx-amount').press('Enter')
+  await page.locator('#fx-deal-to').selectOption('002400000001')
+  await page.locator('#fx-deal-amount').fill('4.000')
+  await page.locator('#fx-deal-amount').press('Enter')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('66.600.000').first()).toBeVisible()
   await bank.inspect('deal-over-authority')
-  await dialog.getByRole('button', { name: say(fx, 'request.send') }).click()
+  await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.settled()
-  await expect(page.getByRole('heading', { name: say(fx, 'deal.entries') })).toBeVisible()
+  await expect(page.getByRole('heading', { name: say(posting, 'entries') })).toBeVisible()
   await bank.inspect('deal-approval')
 })
 
@@ -98,21 +99,21 @@ test('rates that are too old stop deals', async ({ page, bank, say }) => {
   await expect(bank.message()).toHaveText(say(fx, 'message.unusable', { count: 3 }))
   await bank.inspect('fx-old')
   await bank.open('/fx/deal')
-  await page.locator('#fx-from').fill(DINA_USD)
+  await page.locator('#fx-deal-from').fill(DINA_USD)
   await page.keyboard.press('Tab')
-  await page.locator('#fx-to').selectOption('001400000001')
-  await page.locator('#fx-amount').fill('100')
-  await page.locator('#fx-amount').press('Enter')
-  await expect(page.locator('#fx-amount')).toBeFocused()
+  await page.locator('#fx-deal-to').selectOption('001400000001')
+  await page.locator('#fx-deal-amount').fill('100')
+  await page.locator('#fx-deal-amount').press('Enter')
+  await expect(page.locator('#fx-deal-amount')).toBeFocused()
   await bank.inspect('deal-refused')
 })
 
 test('a deal whose reply was lost is checked, not repeated', async ({ page, bank, say }) => {
   await bank.open('/fx/deal')
-  await page.locator('#fx-from').fill(DINA_USD)
+  await page.locator('#fx-deal-from').fill(DINA_USD)
   await page.keyboard.press('Tab')
-  await page.locator('#fx-to').selectOption('001400000001')
-  await page.locator('#fx-amount').fill('100')
+  await page.locator('#fx-deal-to').selectOption('001400000001')
+  await page.locator('#fx-deal-amount').fill('100')
   await breakNetwork(bank, 'LOSE_REPLY')
   await page.getByRole('button', { name: say(fx, 'deal.review') }).last().click()
   await page.getByRole('dialog').getByRole('button', { name: say(fx, 'deal.send') }).click()

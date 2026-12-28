@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { BankClient, CommandSender } from '@/data/client'
 import { useBank } from '@/data/context'
 import type { CommandChannel, CommandResult, Operation, PayloadOf } from '@/data/contract'
@@ -48,6 +48,16 @@ export function prepare<Draft extends object>({ empty, draft, intent }: WorkDesk
   if (at === 'SENDING' || at === 'UNKNOWN') return
   intent.set(freshIntent())
   draft.set({ ...empty, ...next })
+}
+
+/**
+ * The record named in the address, as in /deposits/new?from=301100000017, goes into the draft once per address.
+ * Typing another one afterwards is not undone, and an open outcome keeps its own entries.
+ */
+export function useGiven<Draft extends object>(desk: WorkDesk<Draft>, field: keyof Draft & string, value: string | undefined): void {
+  useEffect(() => {
+    if (value && desk.draft.get()[field] !== value) prepare(desk, { [field]: value } as Partial<Draft>)
+  }, [desk, field, value])
 }
 
 export interface DeskControls<Draft> {
@@ -145,11 +155,11 @@ export function useWork<Draft extends object, O extends Operation>({ desk, opera
   const change = (next: Partial<Draft>) => {
     if (readOnly) return
     const before = desk.draft.get()
-    const changed = (Object.keys(next) as (keyof Draft & string)[]).filter((name) => next[name] !== before[name])
-    if (changed.length === 0) return // leaving a field reports it too, and must not clear what is wrong with it
+    const named = Object.keys(next) as (keyof Draft & string)[]
+    if (named.every((name) => next[name] === before[name])) return // leaving a field reports it too, and must not clear what is wrong with it
     write(next)
     // A list keeps its problems per row, as in lines-3, so changing the list clears them all.
-    setProblems((current) => current.filter(({ field }) => !changed.some((name) => field === name || field.startsWith(`${name}-`))))
+    setProblems((current) => current.filter(({ field }) => !named.some((name) => field === name || field.startsWith(`${name}-`))))
   }
 
   const review = async () => {

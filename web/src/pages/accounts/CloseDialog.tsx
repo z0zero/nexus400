@@ -3,23 +3,21 @@ import type { AccountDetail } from '@/data/contract'
 import { useTaxRule } from '@/data/tax'
 import { useIntent } from '@/data/useIntent'
 import { accounts } from '@/i18n/accounts.id'
-import { errorText } from '@/i18n/errors'
 import { useT, useText } from '@/i18n/core'
+import { posting } from '@/i18n/posting.id'
 import { digitsOnly, formatAccountNo } from '@/lib/format'
 import { isZero } from '@/lib/money'
 import { AccountCombobox, AccountEcho } from '@/ui/AccountCombobox'
-import { CommandDialog } from '@/ui/ServiceDialog'
-import { Entries } from '@/ui/Entries'
 import { FieldRow } from '@/ui/Field'
 import { Position } from '@/ui/Position'
+import { CommandDialog } from '@/ui/posting/CommandDialog'
+import { PreviewEntries } from '@/ui/posting/PreviewEntries'
+import { ReasonField, useReason } from '@/ui/posting/ReasonField'
 import { LoadingState } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { useAccount } from '@/ui/useAccountOptions'
-import { usePreviewEntries } from '@/ui/usePreviewEntries'
 import { useObligations } from './obligations'
-import { ReasonField, useReason } from './ReasonField'
-import { useApprovers } from './Services'
-import { closingLines, closingOf, isTransactional, payoutProblem } from './rules'
+import { closingLines, closingOf, payoutProblem } from './rules'
 import styles from './Accounts.module.css'
 
 const REASON = 'close-reason'
@@ -28,9 +26,8 @@ const PAYOUT = 'close-payout'
 /** Closing pays out everything the bank owes. What is still open is listed first, because then nothing can be sent. */
 export function CloseDialog({ account, onClose }: { account: AccountDetail; onClose: () => void }) {
   const t = useT(accounts)
+  const p = useT(posting)
   const text = useText()
-  const toEntries = usePreviewEntries()
-  const approvers = useApprovers()
   const intent = useIntent()
   const reason = useReason(REASON)
   const tax = useTaxRule()
@@ -42,7 +39,7 @@ export function CloseDialog({ account, onClose }: { account: AccountDetail; onCl
 
   if (!tax || !open.ready) {
     return (
-      <CommandDialog title={title} operation="ACCOUNT_CLOSE" intent={intent} sending="" intro={<LoadingState />} payload={() => undefined} onClose={onClose} />
+      <CommandDialog title={title} operation="ACCOUNT_CLOSE" intent={intent} intro={<LoadingState />} payload={() => undefined} onClose={onClose} />
     )
   }
   const obstacles = [
@@ -55,23 +52,15 @@ export function CloseDialog({ account, onClose }: { account: AccountDetail; onCl
   ]
   const closing = closingOf(account, tax)
   const paysOut = !isZero(closing.payout)
-  const usable = payout && payoutProblem(account, payout) === undefined ? payout : undefined
+  const usable = payout && !payoutProblem(account, payoutNo, payout) ? payout : undefined
   const lines = paysOut && !usable ? [] : closingLines(account, usable, closing)
 
-  const checkPayout = (): string | undefined => {
-    if (!paysOut) return undefined
-    if (digitsOnly(payoutNo).length !== 12) return t('close.payout.empty')
-    if (!payout || !isTransactional(payout)) return t('close.payout.unknown', { number: payoutNo })
-    const found = payoutProblem(account, payout)
-    return found && (found === 'SAME_ACCOUNT' ? t('close.payout.same') : text(errorText(found)))
-  }
   return (
     <CommandDialog
       title={title}
       operation="ACCOUNT_CLOSE"
       intent={intent}
-      submit={obstacles.length === 0 ? t('sendForApproval') : undefined}
-      sending={t('sending')}
+      submit={obstacles.length === 0 ? t('close') : undefined}
       size="wide"
       intro={
         obstacles.length > 0 ? (
@@ -94,8 +83,8 @@ export function CloseDialog({ account, onClose }: { account: AccountDetail; onCl
         )
       }
       payload={() => {
-        const found = checkPayout()
-        setProblem(found)
+        const found = paysOut ? payoutProblem(account, payoutNo, payout) : undefined
+        setProblem(found && text(found))
         if (found) {
           document.getElementById(PAYOUT)?.focus()
           return undefined
@@ -115,12 +104,11 @@ export function CloseDialog({ account, onClose }: { account: AccountDetail; onCl
               ]}
               total={{ label: t('close.payout'), value: closing.payout }}
             />
-            {paysOut && <Entries title={t('entries.preview')} currency={account.currency} lines={toEntries(lines)} waiting={t('close.waiting')} />}
+            {paysOut && <PreviewEntries title={p('entries')} currency={account.currency} lines={lines} waiting={t('close.waiting')} />}
           </>
         )
       }
-      note={obstacles.length === 0 ? t('close.note', { roles: approvers('ACCOUNT_CLOSE') }) : undefined}
-      waits
+      note={t('close.note')}
       onClose={onClose}
     >
       {obstacles.length === 0 && (

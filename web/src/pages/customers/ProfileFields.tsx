@@ -5,11 +5,9 @@ import { useT } from '@/i18n/core'
 import { customers } from '@/i18n/customers.id'
 import { useNames } from '@/i18n/useNames'
 import { href } from '@/lib/router'
-import { FieldRow, FormGrid, Select, TextInput } from '@/ui/Field'
-import { RISKS, sameName, type Profile, type ProfileProblem, type Risk } from './rules'
+import { errorId, FieldRow, Select, TextInput } from '@/ui/Field'
+import { RISKS, sameName, type Profile, type ProfileField, type Risk } from './rules'
 import styles from './Customers.module.css'
-
-export type ProfileErrors = Partial<Record<'name' | 'email' | 'phone', ProfileProblem>>
 
 const ENOUGH = 3
 
@@ -25,7 +23,7 @@ interface ProfileFieldsProps {
   /** Start of the ids of the controls. */
   id: string
   profile: Profile
-  errors: ProfileErrors
+  errorOf: (field: ProfileField) => string | undefined
   readOnly: boolean
   /** Files with exactly this name. The question below the name is asked only then. */
   same: readonly Customer[]
@@ -39,25 +37,24 @@ interface ProfileFieldsProps {
 }
 
 /** What a customer file says about a person or company, for a new file and for a change. */
-export function ProfileFields({ id, profile, errors, readOnly, same, another, onAnother, onChange, blank, children }: ProfileFieldsProps) {
+export function ProfileFields({ id, profile, errorOf, readOnly, same, another, onAnother, onChange, blank, children }: ProfileFieldsProps) {
   const t = useT(customers)
   const name = useNames()
-  const text = (field: 'name' | 'email' | 'phone') => (errors[field] ? t(`error.${errors[field]}`) : undefined)
   const control = (field: 'name' | 'email' | 'phone') => ({
     id: `${id}-${field}`,
     hinted: true,
-    invalid: errors[field] !== undefined,
+    invalid: errorOf(field) !== undefined,
     readOnly,
     maxLength: 140,
     value: profile[field],
     onChange: (event: { target: { value: string } }) => onChange({ [field]: event.target.value }),
   })
   return (
-    <FormGrid>
+    <>
       <FieldRow
         id={`${id}-name`}
         label={t('form.name')}
-        error={text('name')}
+        error={errorOf('name')}
         hint={
           same.length === 0
             ? t('form.name.hint')
@@ -71,14 +68,29 @@ export function ProfileFields({ id, profile, errors, readOnly, same, another, on
         <TextInput {...control('name')} />
       </FieldRow>
       {same.length > 0 && (
-        <label className={styles.another}>
-          <input type="checkbox" checked={another} disabled={readOnly} onChange={(event) => onAnother(event.target.checked)} />
-          <span>{t('form.another')}</span>
-        </label>
+        <div className={styles.another}>
+          <label>
+            <input
+              id={`${id}-another`}
+              type="checkbox"
+              checked={another}
+              disabled={readOnly}
+              aria-invalid={errorOf('another') !== undefined || undefined}
+              aria-describedby={errorOf('another') && errorId(`${id}-another`)}
+              onChange={(event) => onAnother(event.target.checked)}
+            />
+            <span>{t('form.another')}</span>
+          </label>
+          {errorOf('another') && (
+            <p id={errorId(`${id}-another`)} className={styles.problem}>
+              {errorOf('another')}
+            </p>
+          )}
+        </div>
       )}
       {children}
-      <FieldRow id={`${id}-risk`} label={t('profile.risk')} hint={t(`form.risk.${profile.riskRating}`)}>
-        <Select id={`${id}-risk`} hinted disabled={readOnly} value={profile.riskRating} onChange={(event) => onChange({ riskRating: event.target.value as Risk })}>
+      <FieldRow id={`${id}-riskRating`} label={t('profile.risk')} hint={t(`form.risk.${profile.riskRating}`)}>
+        <Select id={`${id}-riskRating`} hinted disabled={readOnly} value={profile.riskRating} onChange={(event) => onChange({ riskRating: event.target.value as Risk })}>
           {RISKS.map((risk) => (
             <option key={risk} value={risk}>
               {name('risk', risk)}
@@ -86,12 +98,12 @@ export function ProfileFields({ id, profile, errors, readOnly, same, another, on
           ))}
         </Select>
       </FieldRow>
-      <FieldRow id={`${id}-email`} label={t('profile.email')} optional={blank !== undefined} error={text('email')} hint={blank?.email ?? t('form.email.hint')}>
+      <FieldRow id={`${id}-email`} label={t('profile.email')} optional={blank !== undefined} error={errorOf('email')} hint={blank?.email ?? t('form.email.hint')}>
         <TextInput {...control('email')} inputMode="email" />
       </FieldRow>
-      <FieldRow id={`${id}-phone`} label={t('profile.phone')} optional={blank !== undefined} error={text('phone')} hint={blank?.phone ?? t('form.phone.hint')}>
+      <FieldRow id={`${id}-phone`} label={t('profile.phone')} optional={blank !== undefined} error={errorOf('phone')} hint={blank?.phone ?? t('form.phone.hint')}>
         <TextInput {...control('phone')} inputMode="tel" />
       </FieldRow>
-    </FormGrid>
+    </>
   )
 }

@@ -139,7 +139,6 @@ export default {
   'dialog.fail.none': 'Run every step',
   'dialog.fail.step': 'Stop at {step}',
   'dialog.fail.hint': 'Sandbox only. The step fails before it saves anything.',
-  'dialog.running': 'The batch is running. Do not start it again.',
   'tills.title': 'Tills are still open',
   'tills.body': 'Nothing was run. These tills have to be closed first: {owners}.',
   'tills.open': 'Act as {name} and open the till page',

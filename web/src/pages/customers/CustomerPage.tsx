@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { PageProps } from '@/app/area'
+import { useCollected } from '@/data/collect'
 import type { Account, CustomerDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
@@ -11,16 +12,15 @@ import { formatDate } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { navigate, useLocation } from '@/lib/router'
 import { OpenRequests } from '@/pages/accounts/OpenRequests'
-import { concerns } from '@/pages/accounts/rules'
-import { sourceProblem } from '@/pages/deposits/rules'
 import { AccessNote, useAccess } from '@/ui/Access'
 import { Button, ButtonRow, LinkButton } from '@/ui/Button'
 import { Facts } from '@/ui/Facts'
+import { accountProblem } from '@/ui/posting/checks'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { EditDialog, StatusDialog } from './CustomerDialogs'
-import { Activity, Relationship } from './Relationship'
+import { Activity, readAccounts, Relationship } from './Relationship'
 import styles from './Customers.module.css'
 
 /** An address may break after its at sign, and only there. */
@@ -59,7 +59,7 @@ function Sections({ file, accounts }: { file: CustomerDetail; accounts: readonly
   const open = () => navigate(`/accounts/open?cif=${file.cifNo}`)
   usePrimaryAction(opens ? { label: t('openAccount'), run: open } : undefined)
   useKeys(opens ? [{ key: 'F6', label: t('openAccount'), run: open }] : [])
-  const source = accounts.find((account) => sourceProblem(account) === undefined)
+  const source = accounts.find((account) => accountProblem(account.accountNo, account, 'DEBIT') === undefined)
   const close = () => setDialog(undefined)
   return (
     <>
@@ -70,8 +70,7 @@ function Sections({ file, accounts }: { file: CustomerDetail; accounts: readonly
           openAccount={opens && <Button onClick={open}>{t('openAccount')}</Button>}
           placeDeposit={can('deposit:write') && source && <LinkButton to={`/deposits/new?from=${source.accountNo}`}>{t('deposits.place')}</LinkButton>}
         />
-        {/* A loan application names the customer, but none of the accounts. */}
-        <OpenRequests concerning={({ operation, summary }) => concerns(summary, [file.cifNo, ...accounts.map(({ accountNo }) => accountNo)]) || (operation === 'LOAN_ORIGINATE' && summary.includes(file.name))} />
+        <OpenRequests numbers={[file.cifNo, ...accounts.map(({ accountNo }) => accountNo)]} />
         <Activity accounts={accounts} />
         <Section title={t('profile')} actions={access.allowed && <Button onClick={() => setDialog('EDIT')}>{t('edit')}</Button>}>
           <Facts
@@ -110,7 +109,7 @@ export default function CustomerPage({ params }: PageProps) {
   const t = useT(customers)
   const name = useNames()
   const query = useRead('customers/{cifNo}', { cifNo })
-  const accounts = useRead('customers/{cifNo}/accounts', { cifNo, size: 200 })
+  const accounts = useCollected('customer accounts', { cifNo }, readAccounts)
   const day = useRead('system/business-day', {})
   const file = query.data
   usePageMessage(useMessage(file, day.data?.businessDate))
@@ -140,7 +139,7 @@ export default function CustomerPage({ params }: PageProps) {
       >
         {(customer) => (
           <Ready query={accounts} permission="account:read">
-            {({ items }) => <Sections file={customer} accounts={items} />}
+            {(all) => <Sections file={customer} accounts={all} />}
           </Ready>
         )}
       </Ready>

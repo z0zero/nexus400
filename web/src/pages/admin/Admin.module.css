@@ -5,12 +5,6 @@
     color: var(--ink-2);
   }
 
-  .form {
-    display: grid;
-    gap: 14px;
-    padding: 16px 20px 20px;
-  }
-
   .becomes {
     font-weight: 600;
   }
@@ -175,10 +169,6 @@
   }
 
   @media (max-width: 720px) {
-    .form {
-      padding-inline: 16px;
-    }
-
     .change {
       min-height: 40px;
     }

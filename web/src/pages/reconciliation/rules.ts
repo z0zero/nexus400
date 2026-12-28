@@ -181,8 +181,4 @@ export function readDetail(text: string): Detail | undefined {
   return silent ? { kind: 'silent', rail: silent[1]!, order: silent[2]! } : undefined
 }
 
-export const MAX_NOTE = 140
-/** The text rule of the contract: at most 140 characters after trimming. */
-export const noteProblem = (note: string): 'EMPTY' | 'LONG' | undefined => (note.trim() === '' ? 'EMPTY' : [...note.trim()].length > MAX_NOTE ? 'LONG' : undefined)
-
 export type ExceptionStatus = Schemas['ExceptionStatus']

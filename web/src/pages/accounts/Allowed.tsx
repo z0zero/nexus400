@@ -4,8 +4,9 @@ import { useT } from '@/i18n/core'
 import { useNames } from '@/i18n/useNames'
 import { formatMoney, isZero } from '@/lib/money'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
+import { obstacleOf, type AccountObstacle } from '@/ui/posting/checks'
 import { StatusWord } from '@/ui/StatusWord'
-import { creditObstacle, debitObstacle, productOf, type Obstacle } from './rules'
+import { productOf } from './rules'
 
 interface Rule {
   id: string
@@ -20,9 +21,9 @@ const LOOK = { ALLOWED: 'ACTIVE', BLOCKED: 'REJECTED', RUNS: 'ACTIVE', PAUSED: '
 export function Allowed({ account }: { account: Pick<Account, 'status' | 'restriction' | 'productCode' | 'currency'> }) {
   const t = useT(accounts)
   const name = useNames()
-  const reason = (obstacle: Obstacle | undefined, free: string) => (obstacle === undefined ? free : obstacle === 'RESTRICTED' ? t('allowed.RESTRICTED', { restriction: name('restriction', account.restriction) }) : t(`allowed.${obstacle}`))
-  const debit = debitObstacle(account)
-  const credit = creditObstacle(account)
+  const reason = (obstacle: AccountObstacle | undefined, free: string) => (obstacle === undefined ? free : obstacle === 'RESTRICTED' ? t('allowed.RESTRICTED', { restriction: name('restriction', account.restriction) }) : t(`allowed.${obstacle}`))
+  const debit = obstacleOf(account, 'DEBIT')
+  const credit = obstacleOf(account, 'CREDIT')
   const fee = productOf(account.productCode)?.monthlyFee ?? '0.00'
   const closed = account.status === 'CLOSED'
   const rules: Rule[] = [

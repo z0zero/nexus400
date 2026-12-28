@@ -1,31 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { completeLines } from '@/data/posting'
 import { toCsv } from '@/lib/csv'
 import { addDays, addMonths, daysBetween, isIsoDate } from '@/lib/dates'
 import { divideHalfUp, fromScaled, toMoney, toScaled } from '@/lib/exact'
+import { completeJournal, onAccount, onGl, reversed } from '@/ui/posting/lines'
+import { lengthOf } from '@/ui/posting/ReasonField'
+import { previewed } from '../support/lines'
+
+const customer = (branch: string, currency: 'IDR' | 'USD' = 'IDR') => ({ accountNo: `${branch}400000001`, customerName: 'Dina Laras', branch, controlGl: '2010', currency })
 
 describe('inter-branch lines', () => {
-  const debit = { branch: '001', gl: '2010', accountNo: '001400000001', currency: 'IDR', drCr: 'D', amount: '1500000.00' } as const
-  const credit = { branch: '002', gl: '2010', accountNo: '002400000001', currency: 'IDR', drCr: 'C', amount: '1500000.00' } as const
+  const debit = onAccount(customer('001'), 'D', '1500000.00')
 
   it('leaves a posting inside one branch as it is', () => {
-    expect(completeLines([debit, { ...credit, branch: '001' }])).toHaveLength(2)
+    expect(completeJournal([debit, onAccount(customer('001'), 'C', '1500000.00')])).toHaveLength(2)
   })
 
   it('balances every branch and currency on its own', () => {
-    const dollar = { ...debit, currency: 'USD', amount: '100.00' } as const
-    const lines = completeLines([debit, credit, dollar, { ...dollar, branch: '000', gl: '1300', accountNo: undefined, drCr: 'C' }])
-    expect(lines.slice(4).map(({ branch, gl, currency, drCr, amount }) => [branch, gl, currency, drCr, amount])).toEqual([
-      ['000', '1900', 'USD', 'D', '100.00'],
-      ['001', '1900', 'IDR', 'C', '1500000.00'],
-      ['001', '1900', 'USD', 'C', '100.00'],
-      ['002', '1900', 'IDR', 'D', '1500000.00'],
-    ])
-    expect(lines.map(({ lineNo }) => lineNo)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    const lines = completeJournal([debit, onAccount(customer('002'), 'C', '1500000.00'), onAccount(customer('001', 'USD'), 'D', '100.00'), onGl('001', '1300', 'C', '100.00', 'USD')])
+    expect(previewed(lines).slice(3)).toEqual(['C 000 1300 100.00 USD', 'D 000 1900 100.00 USD', 'C 001 1900 1500000.00', 'C 001 1900 100.00 USD', 'D 002 1900 1500000.00'])
   })
 
   it('drops lines without an amount', () => {
-    expect(completeLines([debit, { ...credit, branch: '001' }, { ...debit, gl: '4030', amount: '0.00' }])).toHaveLength(2)
+    expect(completeJournal([debit, onAccount(customer('001'), 'C', '1500000.00'), onGl('001', '4030', 'C', '0.00')])).toHaveLength(2)
+  })
+
+  it('exchanges debit and credit for a reversal', () => {
+    expect(previewed(reversed([debit]))).toEqual(['C 001 2010 001400000001 1500000.00'])
+  })
+})
+
+describe('reasons', () => {
+  it('counts characters, not code units, after trimming', () => {
+    expect([lengthOf('  Card lost '), lengthOf('\u{1F600}'.repeat(140))]).toEqual([9, 140])
   })
 })
 

@@ -3,6 +3,7 @@ import { common } from '../src/i18n/common.id'
 import { customers } from '../src/i18n/customers.id'
 import { journal } from '../src/i18n/journal.id'
 import { nav } from '../src/i18n/nav.id'
+import { posting } from '../src/i18n/posting.id'
 import { reconciliation } from '../src/i18n/reconciliation.id'
 import { transfer } from '../src/i18n/transfer.id'
 import { expect, test } from './support'
@@ -36,28 +37,28 @@ test('a Bandung transfer is posted, reversed by a second person and reconciled',
 
   await test.step('fill the web form', async () => {
     await expect(page.getByRole('combobox', { name: say(transfer, 'from') }).first()).toHaveValue(/001-400-000001/)
-    const to = page.locator('#web-to')
+    const to = page.locator('#transfer-web-to')
     await to.fill('Raka')
     await expect(page.getByRole('option').first()).toContainText('Raka Putra')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(to).toHaveValue(/001-400-000002/)
-    await page.locator('#web-amount').fill('500000')
+    await page.locator('#transfer-web-amount').fill('500000')
     await expect(page.getByText('Rp500.000').first()).toBeVisible()
     await bank.inspect('transfer-web')
   })
 
   await test.step('F9 shows the same draft on the 5250 panel', async () => {
-    await page.locator('#web-amount').focus()
+    await page.locator('#transfer-web-amount').focus()
     await bank.functionKey('F9')
-    await expect(page.locator('#tn-from')).toHaveValue(/001-?400-?000001/)
-    await expect(page.locator('#tn-to')).toHaveValue(/001-?400-?000002/)
-    await expect(page.locator('#tn-amount')).toHaveValue('500.000')
-    await expect(page.locator('#tn-amount')).toBeFocused()
+    await expect(page.locator('#transfer-5250-from')).toHaveValue(/001-?400-?000001/)
+    await expect(page.locator('#transfer-5250-to')).toHaveValue(/001-?400-?000002/)
+    await expect(page.locator('#transfer-5250-amount')).toHaveValue('500.000')
+    await expect(page.locator('#transfer-5250-amount')).toBeFocused()
     await bank.inspect('transfer-5250')
     if (!from5250) {
       await bank.functionKey('F9')
-      await expect(page.locator('#web-amount')).toBeFocused()
+      await expect(page.locator('#transfer-web-amount')).toBeFocused()
     }
   })
 
@@ -84,12 +85,12 @@ test('a Bandung transfer is posted, reversed by a second person and reconciled',
     await bank.inspect('transaction')
     await page.getByRole('button', { name: say(journal, 'reverse') }).click()
     await expect(dialog.getByRole('heading', { name: say(journal, 'reverse.title', { reference: 'NX40019' }) })).toBeFocused()
-    await dialog.getByRole('button', { name: say(journal, 'reverse.send') }).click()
+    await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
     await expect(dialog.getByRole('textbox')).toBeFocused()
-    await expect(dialog.getByText(say(journal, 'reverse.reason.empty'))).toBeVisible()
+    await expect(dialog.getByText(say(posting, 'reason.empty'))).toBeVisible()
     await dialog.getByRole('textbox').fill('Wrong beneficiary')
     await bank.inspect('reversal-request')
-    await dialog.getByRole('button', { name: say(journal, 'reverse.send') }).click()
+    await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
     await expect(page).toHaveURL(/#\/approvals\/AP/)
     await expect(bank.message()).toHaveText(say(approvals, 'message.pending'))
     await bank.settled()

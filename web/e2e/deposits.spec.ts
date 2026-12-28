@@ -1,7 +1,7 @@
-import { accounts } from '../src/i18n/accounts.id'
 import { common } from '../src/i18n/common.id'
 import { deposits } from '../src/i18n/deposits.id'
 import { nav } from '../src/i18n/nav.id'
+import { posting } from '../src/i18n/posting.id'
 import { expect, test, type Bank } from './support'
 
 const DEPOSIT = '001500000001'
@@ -42,7 +42,7 @@ test('an amount above the limit waits for a second person', async ({ page, bank,
   await fillPlacement(bank, '003-410-000001', '75000000')
   await page.locator('#deposit-amount').press('Enter')
   await bank.inspect('placement-above-limit')
-  await page.getByRole('dialog').getByRole('button', { name: say(deposits, 'new.submit') }).click()
+  await page.getByRole('dialog').getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.settled()
   await bank.inspect('placement-waiting')
@@ -62,7 +62,7 @@ test('the instruction changes at once, a break needs a decision', async ({ page,
   await page.getByRole('button', { name: say(deposits, 'break'), exact: true }).click()
   await page.locator('#break-reason').fill('Hospital bill')
   await bank.inspect('break')
-  await dialog.getByRole('button', { name: say(accounts, 'sendForApproval') }).click()
+  await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.actAs('HEADTLR01')
   await bank.open(`/deposits/${DEPOSIT}`)

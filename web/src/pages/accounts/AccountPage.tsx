@@ -22,6 +22,7 @@ import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Position } from '@/ui/Position'
+import { isTransactional, obstacleOf } from '@/ui/posting/checks'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
@@ -30,7 +31,7 @@ import { Allowed } from './Allowed'
 import { CloseDialog } from './CloseDialog'
 import { useObligations, type Hold, type Obligations, type VirtualAccount } from './obligations'
 import { OpenRequests } from './OpenRequests'
-import { concerns, creditObstacle, debitObstacle, idleCount, isTransactional, productOf, rateOf } from './rules'
+import { idleCount, productOf, rateOf } from './rules'
 import { CloseVirtualAccountDialog, OpenVirtualAccountDialog, PlaceHoldDialog, ReactivateDialog, ReleaseHoldDialog, RestrictDialog } from './Services'
 import { StatementTable } from './StatementTable'
 import styles from './Accounts.module.css'
@@ -80,7 +81,7 @@ function Holds({ account, access, serve, held }: PartProps & { held: Obligations
   const person = (userId: string) => users.find((user) => user.userId === userId)?.name ?? userId
   const { holds } = held
   const active = holds.filter(({ status }) => status === 'ACTIVE')
-  const debit = debitObstacle(account)
+  const debit = obstacleOf(account, 'DEBIT')
   const canPlace = access.allowed && debit !== 'CLOSED' && debit !== 'RESTRICTED'
   const columns: readonly Column<Hold>[] = [
     { id: 'hold', header: t('hold.id'), slot: 'metaEnd', cell: (row) => <Identifier value={row.holdId} /> },
@@ -207,7 +208,7 @@ function LinkedProducts({ held }: { held: Obligations }) {
 
 function VirtualAccounts({ account, access, serve, held }: PartProps & { held: Obligations }) {
   const t = useT(accounts)
-  const canOpen = access.allowed && creditObstacle(account) === undefined
+  const canOpen = access.allowed && obstacleOf(account, 'CREDIT') === undefined
   const active = held.virtualAccounts.filter(({ status }) => status === 'ACTIVE')
   const columns: readonly Column<VirtualAccount>[] = [
     { id: 'number', header: t('va.number'), slot: 'meta', cell: (row) => <Identifier value={row.vaNo} /> },
@@ -254,8 +255,8 @@ function useMessage(account: AccountDetail | undefined, businessDate: string | u
   if (!account) return undefined
   if (query.has('opened') && account.openedOn === businessDate) return { text: t('message.opened', { number: formatAccountNo(account.accountNo) }), tone: 'ok' }
   if (!isTransactional(account)) return { text: t(account.kind === 'LOAN' ? 'message.loan' : 'message.deposit') }
-  const debit = debitObstacle(account)
-  const credit = creditObstacle(account)
+  const debit = obstacleOf(account, 'DEBIT')
+  const credit = obstacleOf(account, 'CREDIT')
   if (debit === 'CLOSED') return { text: t('message.CLOSED') }
   if (!debit && !credit) return { text: t('message.free') }
   return { text: t(debit && credit ? 'message.both' : debit ? 'message.debit' : 'message.credit'), tone: 'wait' }
@@ -273,7 +274,7 @@ function Sections({ account, day }: { account: AccountDetail; day: DataOf<'syste
   const transactional = isTransactional(account)
   const open = account.status !== 'CLOSED'
   const idle = account.status === 'INACTIVE' || account.status === 'DORMANT'
-  const debit = debitObstacle(account)
+  const debit = obstacleOf(account, 'DEBIT')
   const transfers = can('transfer:post') && transactional && debit === undefined
   const statement = () => navigate(`/accounts/${accountNo}/statement`)
   usePrimaryAction(
@@ -299,7 +300,7 @@ function Sections({ account, day }: { account: AccountDetail; day: DataOf<'syste
       <Sheet>
         <Today {...part} />
         {transactional && open && held.ready && <Available account={account} held={held} />}
-        <OpenRequests concerning={({ summary }) => concerns(summary, [accountNo, ...holdIds])} />
+        <OpenRequests numbers={[accountNo, ...holdIds]} />
         {transactional && (
           <Section
             title={t('allowed')}

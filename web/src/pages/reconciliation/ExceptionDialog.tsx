@@ -1,6 +1,4 @@
-import { useState } from 'react'
 import { findRoute } from '@/app/routes'
-import type { IntentPhase } from '@/data/intent'
 import { useSession } from '@/data/session'
 import { useIntent } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
@@ -10,12 +8,12 @@ import { say } from '@/lib/dock'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { Button, ButtonRow, LinkButton } from '@/ui/Button'
-import { CommandDialog } from '@/ui/CommandDialog'
 import { Dialog } from '@/ui/Dialog'
 import { Facts } from '@/ui/Facts'
-import { FieldRow, TextInput } from '@/ui/Field'
+import { CommandDialog } from '@/ui/posting/CommandDialog'
+import { ReasonField, useReason } from '@/ui/posting/ReasonField'
 import { StatusWord } from '@/ui/StatusWord'
-import { isCheck, MAX_NOTE, noteProblem, type ExceptionRow } from './rules'
+import { isCheck, type ExceptionRow } from './rules'
 import { useDetail } from './useDetail'
 import styles from './Reconciliation.module.css'
 
@@ -72,8 +70,7 @@ export function ExceptionDialog({ row, onRun, onClose }: ExceptionDialogProps) {
   const t = useT(reconciliation)
   const { can } = useSession()
   const intent = useIntent()
-  const [note, setNote] = useState('')
-  const [problem, setProblem] = useState<'EMPTY' | 'LONG'>()
+  const reason = useReason(NOTE)
   const title = t('exc.title', { id: row.exceptionId })
   if (row.status !== 'OPEN' || !can('recon:resolve'))
     return (
@@ -82,44 +79,22 @@ export function ExceptionDialog({ row, onRun, onClose }: ExceptionDialogProps) {
         {row.status === 'OPEN' && <p className={styles.who}>{t('exc.who')}</p>}
       </Dialog>
     )
-  const settled = (phase: IntentPhase) => {
-    if (phase.at !== 'DONE') return
-    onClose()
-    say({ text: t('exc.done', { id: row.exceptionId }), tone: 'ok' })
-  }
-  const send = async () => {
-    const found = noteProblem(note)
-    setProblem(found)
-    if (found) return document.getElementById(NOTE)?.focus()
-    settled(await intent.send('EXCEPTION_RESOLVE', { exceptionId: row.exceptionId, note: note.trim() }))
-  }
   return (
     <CommandDialog
       title={title}
+      operation="EXCEPTION_RESOLVE"
       intent={intent}
       submit={t('exc.resolve')}
-      onSubmit={() => void send()}
-      onSettled={settled}
-      onClose={onClose}
       note={t('exc.effect')}
-      fields={
-        <>
-          <About row={row} onRun={onRun} />
-          <FieldRow id={NOTE} label={t('exc.note')} error={problem && t(`exc.note.${problem}`)} hint={t('exc.note.hint', { left: Math.max(MAX_NOTE - [...note.trim()].length, 0) })}>
-            <TextInput
-              id={NOTE}
-              hinted
-              invalid={problem !== undefined}
-              readOnly={intent.locked}
-              value={note}
-              onChange={({ target }) => {
-                setNote(target.value)
-                setProblem(undefined)
-              }}
-            />
-          </FieldRow>
-        </>
-      }
-    />
+      payload={() => {
+        const note = reason.read()
+        return note ? { exceptionId: row.exceptionId, note } : undefined
+      }}
+      onClose={onClose}
+      onPosted={() => say({ text: t('exc.done', { id: row.exceptionId }), tone: 'ok' })}
+    >
+      <About row={row} onRun={onRun} />
+      <ReasonField id={NOTE} reason={reason} readOnly={intent.locked} hint={t('exc.note.hint')} />
+    </CommandDialog>
   )
 }

@@ -2,6 +2,7 @@ import { approvals } from '../src/i18n/approvals.id'
 import { common } from '../src/i18n/common.id'
 import { loans } from '../src/i18n/loans.id'
 import { nav } from '../src/i18n/nav.id'
+import { posting } from '../src/i18n/posting.id'
 import { closeDays, must } from '../test/support/history'
 import { breakNetwork, openAfter } from './books'
 import { expect, test } from './support'
@@ -20,23 +21,23 @@ test('a loan officer requests a loan with its whole schedule in view, and the ma
   await expect(page.getByRole('alert')).toBeFocused()
   await bank.inspect('loan-problems')
 
-  await page.locator('#loan-settlement').fill(DINA)
-  await page.locator('#loan-principal').fill('24000000')
-  await page.locator('#loan-term').fill('12')
+  await page.locator('#loan-application-settlement').fill(DINA)
+  await page.locator('#loan-application-principal').fill('24000000')
+  await page.locator('#loan-application-term').fill('12')
   await expect(page.getByText('2.132.371').first()).toBeVisible()
   await expect(page.getByRole('table', { name: say(loans, 'schedule.table') }).getByRole('row')).toHaveCount(14)
   await bank.inspect('loan-application')
   await page.getByRole('table', { name: say(loans, 'schedule.table') }).scrollIntoViewIfNeeded()
   await bank.inspect('loan-application-schedule')
 
-  await page.locator('#loan-principal').press('Enter')
+  await page.locator('#loan-application-principal').press('Enter')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: say(loans, 'apply.reviewTitle') })).toBeFocused()
   await bank.inspect('loan-review')
-  await dialog.getByRole('button', { name: say(loans, 'request.send') }).click()
+  await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.settled()
-  await expect(page.getByText('2.132.371')).toBeVisible()
+  await expect(page.getByText('Rp2.132.371')).toBeVisible()
   await bank.inspect('loan-approval')
   await page.getByRole('button', { name: /Hendra Wijaya/ }).click()
   await page.getByRole('button', { name: say(approvals, 'approve') }).click()

@@ -293,7 +293,6 @@ export const payments = dictionary(en, {
   'answer.IN_DOUBT': 'Bank tujuan tidak menjawab. Back office perlu mencari tahu.',
 
   'effect.outgoing': 'Transfer dikirim segera setelah disetujui.',
-  'effect.ownOrder': 'Anda yang mengirim perintah ini, jadi Anda tidak dapat memutuskan penyelesaiannya.',
 
   'error.bank': 'Isi nama banknya.',
   'error.toAccount': 'Isi nomor rekeningnya.',

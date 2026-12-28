@@ -18,11 +18,12 @@ import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Pagination } from '@/ui/Pagination'
+import { isTransactional } from '@/ui/posting/checks'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { searchText } from '@/ui/useAccountOptions'
 import { AccountStatus } from './AccountStatus'
-import { ACCOUNT_PRODUCTS, CURRENCIES, isTransactional, PRODUCT_CODES } from './rules'
+import { ACCOUNT_PRODUCTS, CURRENCIES, PRODUCT_CODES } from './rules'
 import styles from './Accounts.module.css'
 
 const SIZE = 18

@@ -1,56 +1,94 @@
 import type { ApprovalDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useTaxRule } from '@/data/tax'
+import { accounts } from '@/i18n/accounts.id'
 import { approvals } from '@/i18n/approvals.id'
-import { useT } from '@/i18n/core'
+import { useLanguage, useT } from '@/i18n/core'
 import { deposits } from '@/i18n/deposits.id'
+import { posting } from '@/i18n/posting.id'
 import { useNames } from '@/i18n/useNames'
+import { formatAccountNo, formatDate } from '@/lib/format'
+import { formatMoneyWithSymbol } from '@/lib/money'
 import { closingLines, closingOf } from '@/pages/accounts/rules'
-import { breakLines, placementLines } from '@/pages/deposits/rules'
-import { Entries } from '@/ui/Entries'
-import { Section } from '@/ui/Sheet'
+import { breakLines, isInstruction, placementLines } from '@/pages/deposits/rules'
+import { Identifier } from '@/ui/Identifier'
+import { EffectSection } from '@/ui/posting/EffectSection'
+import { textOf } from '@/ui/posting/payload'
 import { useAccount } from '@/ui/useAccountOptions'
-import { usePreviewEntries, type PreviewLine } from '@/ui/usePreviewEntries'
 
-type Payload = ApprovalDetail['payload']
-const textOf = (payload: Payload, field: string): string => (typeof payload[field] === 'string' ? payload[field] : '')
+interface EffectProps {
+  approval: ApprovalDetail
+}
 
-function Preview({ currency, lines }: { currency: string; lines: readonly PreviewLine[] }) {
-  const t = useT(approvals)
-  const toEntries = usePreviewEntries()
+function PlacementEffect({ approval: { payload } }: EffectProps) {
+  const t = useT(deposits)
+  const p = useT(posting)
+  const name = useNames()
+  const { data: from } = useAccount(textOf(payload, 'fromAccountNo'))
+  const [amount, instruction] = [textOf(payload, 'amount'), textOf(payload, 'instruction')]
   return (
-    <Section title={t('effect')} note={t('effect.now')} flush>
-      <Entries title={t('effect')} currency={currency} lines={toEntries(lines)} />
-    </Section>
+    <EffectSection
+      facts={[
+        { label: p('from'), value: `${from?.customerName ?? ''} ${formatAccountNo(textOf(payload, 'fromAccountNo'))}`.trim() },
+        { label: t('new.product'), value: name('product', textOf(payload, 'productCode')) },
+        { label: t('principal'), value: formatMoneyWithSymbol(amount, 'IDR') },
+        isInstruction(instruction) && { label: t('new.instruction'), value: t(`instruction.${instruction}`) },
+      ]}
+      lines={from ? placementLines(from, amount) : []}
+    />
   )
 }
 
-function PlacementEffect({ payload }: { payload: Payload }) {
-  const t = useT(deposits)
-  const name = useNames()
-  const { data: from } = useAccount(textOf(payload, 'fromAccountNo'))
-  return from ? <Preview currency="IDR" lines={placementLines(from, textOf(payload, 'amount'), { name: t('new.account'), detail: t('new.account.detail', { branch: name('branch', from.branch) }) })} /> : null
-}
-
-function BreakEffect({ payload }: { payload: Payload }) {
-  const { data: deposit } = useRead('term-deposits/{accountNo}', { accountNo: textOf(payload, 'accountNo') })
+/** Balances and interest move while a request waits, so the entries are worked out from the account as it is now. */
+function BreakEffect({ approval: { payload, status } }: EffectProps) {
+  const t = useT(approvals)
+  const words = useT(deposits)
+  const language = useLanguage()
+  const accountNo = textOf(payload, 'accountNo')
+  const { data: deposit } = useRead('term-deposits/{accountNo}', { accountNo })
   const { data: linked } = useAccount(deposit?.linkedAccountNo ?? '')
-  return deposit?.status === 'ACTIVE' && linked ? <Preview currency="IDR" lines={breakLines({ deposit, linked }, deposit.accruedPosted)} /> : null
+  const waits = status === 'PENDING' && deposit?.status === 'ACTIVE'
+  return (
+    <EffectSection
+      note={waits && t('effect.now')}
+      facts={[
+        { label: t('field.accountNo'), value: <Identifier value={accountNo} to={`/deposits/${accountNo}`} /> },
+        deposit && { label: words('terms.customer'), value: deposit.customerName },
+        deposit && { label: words('maturity'), value: formatDate(deposit.maturityDate, language) },
+        linked && { label: words('terms.linked'), value: <Identifier value={linked.accountNo} to={`/accounts/${linked.accountNo}`} /> },
+      ]}
+      lines={waits && linked ? breakLines({ deposit, linked }, deposit.accruedPosted) : []}
+    />
+  )
 }
 
-function ClosingEffect({ payload }: { payload: Payload }) {
-  const { data: account } = useAccount(textOf(payload, 'accountNo'))
-  const { data: payout } = useAccount(textOf(payload, 'payoutAccountNo'))
+function ClosingEffect({ approval: { payload, status } }: EffectProps) {
+  const t = useT(approvals)
+  const words = useT(accounts)
+  const [accountNo, payoutNo] = [textOf(payload, 'accountNo'), textOf(payload, 'payoutAccountNo')]
+  const { data: account } = useAccount(accountNo)
+  const { data: payout } = useAccount(payoutNo)
   const tax = useTaxRule()
-  if (!account || account.status === 'CLOSED' || !tax) return null
-  const lines = closingLines(account, payout, closingOf(account, tax))
-  return lines.length > 0 ? <Preview currency={account.currency} lines={lines} /> : null
+  const waits = status === 'PENDING' && account !== undefined && account.status !== 'CLOSED' && tax !== undefined
+  const closing = waits ? closingOf(account, tax) : undefined
+  return (
+    <EffectSection
+      note={waits && t('effect.now')}
+      facts={[
+        { label: t('field.accountNo'), value: <Identifier value={accountNo} to={`/accounts/${accountNo}`} /> },
+        account && { label: words('col.customer'), value: account.customerName },
+        payoutNo !== '' && { label: words('close.to'), value: `${payout?.customerName ?? ''} ${formatAccountNo(payoutNo)}`.trim() },
+        account && closing && { label: words('close.payout'), value: <strong>{formatMoneyWithSymbol(closing.payout, account.currency)}</strong> },
+      ]}
+      lines={waits && closing ? closingLines(account, payout, closing) : []}
+    />
+  )
 }
 
 const EFFECTS = { TD_OPEN: PlacementEffect, TD_BREAK: BreakEffect, ACCOUNT_CLOSE: ClosingEffect }
 
-/** Entries of an account or deposit request while it waits. They use the rules of the page that sent it. */
-export function ProductEffect({ approval: { operation, payload, status } }: { approval: ApprovalDetail }) {
-  const Known = status === 'PENDING' && operation in EFFECTS ? EFFECTS[operation as keyof typeof EFFECTS] : undefined
-  return Known ? <Known payload={payload} /> : null
+/** An account or deposit request while it waits. The entries follow the rules of the page that sent it. */
+export function ProductEffect({ approval }: EffectProps) {
+  const Known = EFFECTS[approval.operation as keyof typeof EFFECTS]
+  return <Known approval={approval} />
 }

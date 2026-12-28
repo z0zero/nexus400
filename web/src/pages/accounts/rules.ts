@@ -1,13 +1,15 @@
 import products from '@contracts/catalog/products.json'
-import type { Account } from '@/data/contract'
+import type { Account, Customer } from '@/data/contract'
 import { addDays, daysBetween, isBusinessDay, nextBusinessDay } from '@/engine/calendar'
+import { accounts } from '@/i18n/accounts.id'
+import type { TextRef } from '@/i18n/core'
+import { errorText } from '@/i18n/errors'
 import { interestTax, tierRate, type TaxRule } from '@/lib/interest'
-import { add, fromMinor, isZero, subtract, toMinor, type Decimal } from '@/lib/money'
-import type { PreviewLine } from '@/ui/usePreviewEntries'
+import { add, subtract, type Decimal } from '@/lib/money'
+import { accountProblem, messageOf, problemsOf, type Problem } from '@/ui/posting/checks'
+import { completeJournal, onAccount, onGl, type PostingLine } from '@/ui/posting/lines'
 
 export type Restriction = Account['restriction']
-
-export const isTransactional = ({ kind }: Pick<Account, 'kind'>): boolean => kind === 'SAVINGS' || kind === 'GIRO'
 
 /** Terms of an account product from the shared catalogue. A tier is ascending by balance. */
 export interface AccountProduct {
@@ -31,23 +33,6 @@ export const productOf = (code: string): AccountProduct | undefined => ACCOUNT_P
 export const PRODUCT_CODES: readonly string[] = products.products.map(({ code }) => code)
 export const CURRENCIES: readonly string[] = [...new Set(products.products.flatMap(({ currencies }) => currencies))]
 export const rateOf = (account: Pick<Account, 'productCode' | 'ledgerBalance'>): Decimal => tierRate(productOf(account.productCode)?.rateTiers ?? [], account.ledgerBalance)
-
-export type Obstacle = 'CLOSED' | 'RESTRICTED' | 'INACTIVE' | 'DORMANT'
-type Postable = Pick<Account, 'status' | 'restriction'>
-
-/** What stops money from leaving, in the order of the account checks of SPEC section 5. */
-export function debitObstacle({ status, restriction }: Postable): Obstacle | undefined {
-  if (status === 'CLOSED') return 'CLOSED'
-  if (restriction === 'DEBIT' || restriction === 'ALL') return 'RESTRICTED'
-  return status === 'INACTIVE' || status === 'DORMANT' ? status : undefined
-}
-
-/** What stops money from arriving. An inactive account still takes credits. */
-export function creditObstacle({ status, restriction }: Postable): Obstacle | undefined {
-  if (status === 'CLOSED') return 'CLOSED'
-  if (restriction === 'CREDIT' || restriction === 'ALL') return 'RESTRICTED'
-  return status === 'DORMANT' ? 'DORMANT' : undefined
-}
 
 export interface IdleCount {
   /** Day number of the business date. The date of the last customer transaction is day 1. */
@@ -82,6 +67,20 @@ export function idleCount(account: Pick<Account, 'productCode' | 'lastCustomerTx
   }
 }
 
+export interface OpeningDraft {
+  customer: string
+  product: string
+  currency: string
+}
+
+/** Only an active customer file can get an account. */
+export const checkOpening = ({ customer }: OpeningDraft, file: Customer | undefined): readonly Problem<keyof OpeningDraft>[] =>
+  problemsOf<keyof OpeningDraft>([
+    ['customer', customer.trim() ? undefined : accounts.ref('open.customer.empty')],
+    ['customer', file ? undefined : messageOf(accounts, 'open.customer.unknown', { number: customer.trim() })],
+    ['customer', file?.status === 'ACTIVE' ? undefined : errorText('CUSTOMER_INACTIVE')],
+  ])
+
 export interface Closing {
   /** Interest accrued since the last capitalisation. It is paid on closing. */
   interest: Decimal
@@ -96,39 +95,24 @@ export function closingOf(account: Pick<Account, 'ledgerBalance' | 'accruedPoste
   return { interest, tax: withheld, payout: subtract(add(account.ledgerBalance, interest), withheld) }
 }
 
-/** Why an account cannot take the payout, as the symbol of the refusal the bank would give, in its order. */
-export function payoutProblem(account: Pick<Account, 'accountNo' | 'currency'>, payout: Pick<Account, 'accountNo' | 'currency' | 'status' | 'restriction'>): 'SAME_ACCOUNT' | 'ACCOUNT_CLOSED' | 'ACCOUNT_RESTRICTED' | 'ACCOUNT_DORMANT' | 'CURRENCY_MISMATCH' | undefined {
-  if (payout.accountNo === account.accountNo) return 'SAME_ACCOUNT'
-  const obstacle = creditObstacle(payout)
-  if (obstacle === 'CLOSED') return 'ACCOUNT_CLOSED'
-  if (obstacle === 'RESTRICTED') return 'ACCOUNT_RESTRICTED'
-  if (obstacle === 'DORMANT') return 'ACCOUNT_DORMANT'
-  return payout.currency === account.currency ? undefined : 'CURRENCY_MISMATCH'
+/** Why an account cannot take the payout, in the order of the engine. */
+export function payoutProblem(account: Pick<Account, 'accountNo' | 'currency'>, text: string, payout: Account | undefined): TextRef | undefined {
+  const problem = accountProblem(text, payout, 'CREDIT', 'ANY')
+  if (!payout) return problem
+  if (payout.accountNo === account.accountNo) return accounts.ref('close.payout.same')
+  return problem ?? (payout.currency === account.currency ? undefined : errorText('CURRENCY_MISMATCH'))
 }
 
-/** One GL 1900 line per branch that would not balance on its own, in branch order, after SPEC section 3. */
-export function interBranchLines(lines: readonly PreviewLine[]): PreviewLine[] {
-  const net = new Map<string, bigint>()
-  for (const { branch, drCr, amount } of lines) net.set(branch, (net.get(branch) ?? 0n) + (drCr === 'D' ? toMinor(amount) : -toMinor(amount)))
-  return [...net]
-    .filter(([, value]) => value !== 0n)
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([branch, value]) => ({ gl: '1900', branch, drCr: value > 0n ? 'C' : 'D', amount: fromMinor(value < 0n ? -value : value) }))
-}
-
-/** The closing journal. Lines of zero are not posted. */
-export function closingLines(account: Account, payout: Account | undefined, { interest, tax, payout: total }: Closing): readonly PreviewLine[] {
-  const { branch, controlGl } = account
-  const lines: PreviewLine[] = [
-    { gl: '2100', branch, drCr: 'D', amount: interest },
-    { gl: controlGl, branch, drCr: 'C', amount: interest, account },
-    { gl: controlGl, branch, drCr: 'D', amount: tax, account },
-    { gl: '2200', branch, drCr: 'C', amount: tax },
-    { gl: controlGl, branch, drCr: 'D', amount: total, account },
-    ...(payout ? [{ gl: payout.controlGl, branch: payout.branch, drCr: 'C' as const, amount: total, account: payout }] : []),
-  ].filter(({ amount }) => !isZero(amount)) as PreviewLine[]
-  return payout ? [...lines, ...interBranchLines(lines)] : lines
-}
+/** The closing journal. Without a payout account it is missing its last line, so the page shows it only when there is one. */
+export const closingLines = (account: Account, payout: Account | undefined, { interest, tax, payout: total }: Closing): readonly PostingLine[] =>
+  completeJournal([
+    onGl(account.branch, '2100', 'D', interest, account.currency),
+    onAccount(account, 'C', interest),
+    onAccount(account, 'D', tax),
+    onGl(account.branch, '2200', 'C', tax, account.currency),
+    onAccount(account, 'D', total),
+    ...(payout ? [onAccount(payout, 'C', total)] : []),
+  ])
 
 /** Whether the summary of a request names this account or one of its holds. Lists carry no payload. */
 export function concerns(summary: string, numbers: readonly string[]): boolean {

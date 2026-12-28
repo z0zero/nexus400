@@ -97,7 +97,7 @@ it('changes a parameter only after a second administrator approved', async () =>
   expect(dialog.getByText('Rp500.000.000 becomes Rp400.000.000.')).toBeInTheDocument()
   await user.type(dialog.getByRole('textbox', { name: 'Reason' }), 'New threshold')
   await user.click(dialog.getByRole('button', { name: 'Send for approval' }))
-  expect(await screen.findByRole('heading', { name: 'What approving changes' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'What is asked for' })).toBeInTheDocument()
   expect(screen.getByRole('main')).toHaveTextContent('Rp400.000.000')
   const valueNow = async () => (await parametersOf(client)).find(({ key }) => key === 'risk.largeCash.idr')?.value
   expect(await valueNow()).toBe('500000000.00')

@@ -2,6 +2,7 @@ import { accounts } from '../src/i18n/accounts.id'
 import { common } from '../src/i18n/common.id'
 import { customers } from '../src/i18n/customers.id'
 import { nav } from '../src/i18n/nav.id'
+import { posting } from '../src/i18n/posting.id'
 import { expect, test } from './support'
 
 const DINA = '0010000001'
@@ -19,8 +20,7 @@ test('a new customer is registered once and gets an account', async ({ page, ban
   await page.locator('#customer-name').fill('Dina Laras')
   await expect(page.getByRole('checkbox', { name: say(customers, 'form.another') })).toBeVisible()
   await page.locator('#customer-name').press('Enter')
-  await expect(page.locator('#customer-name')).toBeFocused()
-  await expect(page.locator('#customer-name')).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByRole('checkbox')).toBeFocused()
   await bank.inspect('register-namesake')
 
   await page.locator('#customer-name').fill('')
@@ -37,12 +37,14 @@ test('a new customer is registered once and gets an account', async ({ page, ban
   await expect(page.getByText(say(customers, 'new.similar.none'))).toBeVisible()
   await bank.inspect('register')
   await page.locator('#customer-phone').press('Enter')
+  await bank.inspect('register-review')
+  await page.getByRole('dialog').getByRole('button', { name: say(customers, 'register') }).click()
   await expect(page).toHaveURL(/#\/customers\/0010000008\?registered=1$/)
   await bank.settled()
   await expect(bank.message()).toHaveAttribute('data-tone', 'ok')
   await bank.inspect('registered')
   await bank.functionKey('F6')
-  await expect(page.locator('#open-customer')).toHaveValue('0010000008')
+  await expect(page.locator('#opening-customer')).toHaveValue('0010000008')
 })
 
 test('a change shows old and new value before it is saved', async ({ page, bank, say }) => {
@@ -75,7 +77,7 @@ test('an inactive file says what it cannot do, and a request shows on the file',
   await page.getByRole('button', { name: say(accounts, 'restrict') }).click()
   await page.getByRole('dialog').getByRole('radio').nth(1).check()
   await page.locator('#restrict-reason').fill('Card lost')
-  await page.getByRole('dialog').getByRole('button', { name: say(accounts, 'sendForApproval') }).click()
+  await page.getByRole('dialog').getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.open(`/customers/${DINA}`)
   await expect(page.getByRole(bank.narrow ? 'button' : 'link', { name: /AP1\b/ })).toBeVisible()
@@ -89,6 +91,7 @@ test('a role without the service is told who has it, and a lost reply makes no s
   await bank.breakNetwork('LOSE_REPLY')
   await page.locator('#customer-name').fill('Rani Kartika')
   await page.locator('#customer-name').press('Enter')
+  await page.getByRole('dialog').getByRole('button', { name: say(customers, 'register') }).click()
   await expect(page.getByRole('group', { name: say(common, 'unknown.title') })).toBeFocused()
   await bank.inspect('register-unknown')
   await page.getByRole('button', { name: say(common, 'unknown.check') }).click()

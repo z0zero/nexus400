@@ -1,4 +1,5 @@
 import { common } from '../src/i18n/common.id'
+import { posting } from '../src/i18n/posting.id'
 import { reconciliation } from '../src/i18n/reconciliation.id'
 import { alterBalance, closeDays, must } from '../test/support/history'
 import { openAfter } from './books'
@@ -69,7 +70,7 @@ test('a failed check opens an exception that is closed with a reason', async ({ 
   await page.getByText('EX1', { exact: true }).locator('visible=true').click()
   const dialog = page.getByRole('dialog', { name: say(reconciliation, 'exc.title', { id: 'EX1' }) })
   await dialog.getByRole('button', { name: say(reconciliation, 'exc.resolve') }).click()
-  await expect(dialog.getByText(say(reconciliation, 'exc.note.EMPTY'))).toBeVisible()
+  await expect(dialog.getByText(say(posting, 'reason.empty'))).toBeVisible()
   await bank.inspect('recon-exception-reason')
   await dialog.locator('#exception-note').fill('Selisih 50.000 diganti oleh teller')
   await dialog.getByRole('button', { name: say(reconciliation, 'exc.resolve') }).click()

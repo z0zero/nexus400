@@ -13,19 +13,17 @@ import { useKeys } from '@/lib/keys'
 import { add, formatDecimal, formatMoney, formatMoneyWithSymbol, isZero } from '@/lib/money'
 import { useLocation } from '@/lib/router'
 import { OpenRequests } from '@/pages/accounts/OpenRequests'
-import { concerns } from '@/pages/accounts/rules'
 import { JournalTable } from '@/pages/journal/JournalTable'
 import { AccessNote, useAccess, type Access } from '@/ui/Access'
 import { Button, ButtonRow, LinkButton } from '@/ui/Button'
 import { DayScale } from '@/ui/DayScale'
-import { Entries } from '@/ui/Entries'
 import { Facts } from '@/ui/Facts'
 import { Identifier } from '@/ui/Identifier'
 import { Position } from '@/ui/Position'
+import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
-import { usePreviewEntries } from '@/ui/usePreviewEntries'
 import { BreakDialog, InstructionDialog } from './DepositDialogs'
 import { maturityLines, outcomeOf, postsOn, type DepositDetail, type Yield } from './rules'
 import { useWhen } from './useWhen'
@@ -46,7 +44,6 @@ interface RunningProps {
 function Running({ deposit, linked, projection, businessDate, access, serve }: RunningProps) {
   const t = useT(deposits)
   const language = useLanguage()
-  const toEntries = usePreviewEntries()
   const date = (value: string) => formatDate(value, language)
   const symbol = (value: string) => formatMoneyWithSymbol(value, 'IDR')
   const { principal, startDate, maturityDate, instruction } = deposit
@@ -102,7 +99,7 @@ function Running({ deposit, linked, projection, businessDate, access, serve }: R
           </div>
         </div>
         <div className={styles.effect}>
-          <Entries title={t('atMaturity.entries')} currency="IDR" lines={toEntries(maturityLines({ deposit, linked }, instruction, projection))} />
+          <PreviewEntries title={t('atMaturity.entries')} lines={maturityLines({ deposit, linked }, instruction, projection)} />
         </div>
       </Section>
       {access.allowed && (
@@ -174,7 +171,7 @@ function Sections({ deposit, linked, businessDate }: { deposit: DepositDetail; l
     <>
       <Sheet>
         {active && deposit.projection && <Running deposit={deposit} linked={linked} projection={yieldFrom(deposit.projection)} businessDate={businessDate} access={access} serve={setService} />}
-        {status === 'ACTIVE' && <OpenRequests concerning={({ summary }) => concerns(summary, [accountNo])} />}
+        {status === 'ACTIVE' && <OpenRequests numbers={[accountNo]} />}
         <Terms deposit={deposit} linked={linked} />
         {can('journal:read') && (
           <Section title={t('journals')} note={journals.data && t('journals.count', { count: journals.data.total })} flush={rows.length > 0}>

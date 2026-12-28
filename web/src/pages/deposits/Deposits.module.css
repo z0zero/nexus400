@@ -79,10 +79,6 @@
     gap: 16px;
   }
 
-  .choice {
-    margin-top: 16px;
-  }
-
   .effect {
     border-top: 1px solid var(--rule);
   }

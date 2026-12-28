@@ -6,17 +6,20 @@ import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
 import { approvals } from '@/i18n/approvals.id'
 import { useNames } from '@/i18n/useNames'
+import { useRoleList } from '@/i18n/useRoleList'
 import { usePageMessage, type Message } from '@/lib/dock'
 import { formatDateTime } from '@/lib/format'
 import { formatMoneyWithSymbol } from '@/lib/money'
 import { JournalEntries } from '@/pages/journal/lines'
+import { useOrder } from '@/pages/payments/useListed'
 import { ApprovalPanel } from '@/ui/ApprovalPanel'
 import { LinkButton } from '@/ui/Button'
 import { Facts } from '@/ui/Facts'
 import { Identifier } from '@/ui/Identifier'
 import { Money } from '@/ui/Money'
+import { textOf } from '@/ui/posting/payload'
 import { Page, Section, Sheet } from '@/ui/Sheet'
-import { EmptyState, Ready } from '@/ui/States'
+import { EmptyState, LoadingState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { decidersOf, obstacleFor } from './deciders'
 import { Effect } from './Effect'
@@ -25,18 +28,30 @@ function Decision({ approval }: { approval: ApprovalDetail }) {
   const t = useT(approvals)
   const name = useNames()
   const { user, users, actAs } = useSession()
-  const obstacle = user && obstacleFor(user, approval)
-  const roles = approval.approverRoles.map((role) => name('role', role)).join(', ')
+  const { query, order } = useOrder(textOf(approval.payload, 'orderId'), approval.operation === 'ORDER_RESOLVE')
+  const obstacle = user && obstacleFor(user, approval, order?.maker)
+  const roles = useRoleList()(approval.approverRoles)
   const texts = {
     SELF: `${t('self')} ${t('approvers', { roles })}`,
     TILL: `${t('ownTill')} ${t('approvers', { roles })}`,
+    ORDER: `${t('ownOrder')} ${t('approvers', { roles })}`,
     ROLE: `${t('notApprover', { role: name('role', user?.role ?? '') })} ${t('approvers', { roles })}`,
     BRANCH: t('approvers', { roles: `${roles} (${name('branch', approval.originBranch)})` }),
     AUTHORITY: t('authority', { limit: formatMoneyWithSymbol(authorityOf(user?.role ?? '', approval.currency ?? 'IDR'), approval.currency ?? 'IDR') }),
   }
   return (
     <Section title={t('decide')} note={t('decide.note')}>
-      <ApprovalPanel approvalId={approval.approvalId} obstacle={obstacle && texts[obstacle]} deciders={decidersOf(users, approval)} onActAs={actAs} />
+      {query.fetching && !order ? (
+        <LoadingState />
+      ) : (
+        <ApprovalPanel
+          approvalId={approval.approvalId}
+          obstacle={obstacle && texts[obstacle]}
+          note={approval.operation === 'ORDER_RESOLVE' && !order ? t('orderUnread') : undefined}
+          deciders={decidersOf(users, approval, order?.maker)}
+          onActAs={actAs}
+        />
+      )}
     </Section>
   )
 }

@@ -8,8 +8,6 @@ export const till = dictionary(en, {
   'to': 'sampai',
   'status': 'Status',
   'action': 'Tindakan',
-  'view': 'Tampilan',
-  'view.compare': 'Berdampingan',
 
   'message.open': 'Laci Anda terbuka. Tekan F6 untuk setoran atau F8 untuk penarikan.',
   'message.openNoCash': 'Laci Anda terbuka. Transaksi tunai dilakukan teller, peran Anda hanya membuka dan menutup laci.',

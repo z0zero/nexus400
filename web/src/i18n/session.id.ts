@@ -79,7 +79,6 @@ export const session = dictionary(en, {
   'approval.branch': 'Cabang',
   'approval.requested': 'Diminta',
   'approval.posted': 'Dibukukan sebagai',
-  'approval.summary': 'Ringkasan',
   'approval.pending': 'Belum ada yang dibukukan sebelum orang lain menyetujui.',
   'approval.sent': 'Dikirim untuk persetujuan sebagai {id}. Belum ada yang dibukukan.',
   'approval.message.PENDING': 'Menunggu persetujuan.',

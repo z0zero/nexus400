@@ -5,15 +5,18 @@ import { useIntent } from '@/data/useIntent'
 import { useT } from '@/i18n/core'
 import { approvals } from '@/i18n/approvals.id'
 import { common } from '@/i18n/common.id'
+import { posting } from '@/i18n/posting.id'
 import { useNames } from '@/i18n/useNames'
 import { Button, ButtonRow } from './Button'
-import { FieldRow, TextInput } from './Field'
 import { IntentOutcome } from './IntentOutcome'
+import { ReasonField, useReason } from './posting/ReasonField'
 
 interface ApprovalPanelProps {
   approvalId: string
   /** Why the current user cannot decide. */
   obstacle?: string
+  /** What to know before deciding, beside the buttons. */
+  note?: string
   /** Demo users who can, offered next to the obstacle. */
   deciders: readonly ActingUser[]
   onActAs?: (userId: string) => void
@@ -23,14 +26,14 @@ interface ApprovalPanelProps {
 const REASON = 'rejection-reason'
 
 /** Approve or reject with one request key per decision. The maker sees who can decide instead of dead buttons. */
-export function ApprovalPanel({ approvalId, obstacle, deciders, onActAs, onDecided }: ApprovalPanelProps) {
+export function ApprovalPanel({ approvalId, obstacle, note, deciders, onActAs, onDecided }: ApprovalPanelProps) {
   const t = useT(approvals)
   const word = useT(common)
+  const p = useT(posting)
   const name = useNames()
   const intent = useIntent()
   const [rejecting, setRejecting] = useState(false)
-  const [reason, setReason] = useState('')
-  const [missing, setMissing] = useState(false)
+  const reason = useReason(REASON)
   const sending = intent.phase.at === 'SENDING'
   const settle = (phase: IntentPhase) => {
     if (phase.at === 'DONE') onDecided?.(phase)
@@ -54,16 +57,13 @@ export function ApprovalPanel({ approvalId, obstacle, deciders, onActAs, onDecid
   }
 
   const reject = async () => {
-    if (!reason.trim()) {
-      setMissing(true)
-      document.getElementById(REASON)?.focus()
-      return
-    }
-    settle(await intent.send('REJECT', { approvalId, reason: reason.trim() }))
+    const why = reason.read()
+    if (why) settle(await intent.send('REJECT', { approvalId, reason: why }))
   }
   return (
     <>
       <IntentOutcome intent={intent} onSettled={settle} />
+      {note && <p>{note}</p>}
       {rejecting ? (
         <form
           noValidate
@@ -72,20 +72,7 @@ export function ApprovalPanel({ approvalId, obstacle, deciders, onActAs, onDecid
             void reject()
           }}
         >
-          <FieldRow id={REASON} label={t('reject.reason')} error={missing ? t('reject.reason.empty') : undefined}>
-            <TextInput
-              id={REASON}
-              autoFocus
-              invalid={missing}
-              maxLength={140}
-              readOnly={intent.locked}
-              value={reason}
-              onChange={(event) => {
-                setReason(event.target.value)
-                setMissing(false)
-              }}
-            />
-          </FieldRow>
+          <ReasonField id={REASON} reason={reason} readOnly={intent.locked} label={t('reject.reason')} hint={t('reject.reason.hint')} autoFocus />
           <ButtonRow>
             <Button type="submit" look="primary" busy={sending}>
               {t('reject.send')}
@@ -106,7 +93,7 @@ export function ApprovalPanel({ approvalId, obstacle, deciders, onActAs, onDecid
         )
       )}
       <p className="visually-hidden" role="status">
-        {sending ? t('deciding') : ''}
+        {sending ? p('message.sending') : ''}
       </p>
     </>
   )

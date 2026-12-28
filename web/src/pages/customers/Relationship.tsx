@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { findRoute } from '@/app/routes'
-import type { Account, CustomerDetail, DataOf } from '@/data/contract'
+import type { BankClient } from '@/data/client'
+import { readAll, useCollected } from '@/data/collect'
+import type { Account, CustomerDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
@@ -9,7 +11,6 @@ import { useNames } from '@/i18n/useNames'
 import { formatAccountNo, formatDate } from '@/lib/format'
 import { navigate } from '@/lib/router'
 import { AccountStatus } from '@/pages/accounts/AccountStatus'
-import { debitObstacle } from '@/pages/accounts/rules'
 import { JournalTable } from '@/pages/journal/JournalTable'
 import { startTransferFrom } from '@/pages/transfer/desk'
 import { Button, LinkButton } from '@/ui/Button'
@@ -17,18 +18,22 @@ import { Facts } from '@/ui/Facts'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
+import { isTransactional, obstacleOf } from '@/ui/posting/checks'
 import { Section } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 
 const RECENT = 5
-/** Largest page of the contract. Deposits and loans have no customer filter, so they are matched here. */
-const ALL = 200
 
-type Deposit = DataOf<'term-deposits'>['items'][number]
-type Loan = DataOf<'loans'>['items'][number]
+export const readAccounts = (client: BankClient, { cifNo }: { cifNo: string }, signal: AbortSignal) => readAll(client, 'customers/{cifNo}/accounts', { cifNo }, signal)
 
-const isTransactional = ({ kind }: Account) => kind === 'SAVINGS' || kind === 'GIRO'
+/** The lists of deposits and loans have no customer filter, so each one is read by its number. That way none is missing. */
+type Numbers = { numbers: readonly string[] }
+const numbersOf = (accounts: readonly Account[]): Numbers => ({ numbers: accounts.map(({ accountNo }) => accountNo) })
+const readDeposits = (client: BankClient, { numbers }: Numbers, signal: AbortSignal) => Promise.all(numbers.map((accountNo) => client.read('term-deposits/{accountNo}', { accountNo }, signal)))
+const readLoans = (client: BankClient, { numbers }: Numbers, signal: AbortSignal) => Promise.all(numbers.map((accountNo) => client.read('loans/{accountNo}', { accountNo }, signal)))
+type Deposit = Awaited<ReturnType<typeof readDeposits>>[number]
+type Loan = Awaited<ReturnType<typeof readLoans>>[number]
 
 interface PartProps {
   accounts: readonly Account[]
@@ -57,7 +62,7 @@ function Accounts({ accounts, action }: PartProps) {
             header: t('acc.actions'),
             slot: 'action' as const,
             cell: (row: Account) =>
-              debitObstacle(row) === undefined && (
+              obstacleOf(row, 'DEBIT') === undefined && (
                 <Button onClick={() => start(row)} aria-label={`${t('acc.start')}, ${formatAccountNo(row.accountNo)}`}>
                   {t('acc.actions')}
                 </Button>
@@ -82,8 +87,8 @@ function Deposits({ accounts, action }: PartProps) {
   const t = useT(customers)
   const name = useNames()
   const language = useLanguage()
-  const query = useRead('term-deposits', { size: ALL }, { when: accounts.length > 0 })
-  const rows: DepositRow[] = accounts.map((account) => ({ account, deposit: query.data?.items.find(({ accountNo }) => accountNo === account.accountNo) }))
+  const query = useCollected('customer deposits', numbersOf(accounts), readDeposits, accounts.length > 0)
+  const rows: DepositRow[] = accounts.map((account) => ({ account, deposit: query.data?.find(({ accountNo }) => accountNo === account.accountNo) }))
   const to = ({ account }: DepositRow) => `/deposits/${account.accountNo}`
   const columns: readonly Column<DepositRow>[] = [
     { id: 'number', header: t('dep.number'), slot: 'meta', cell: (row) => <Identifier value={row.account.accountNo} to={to(row)} /> },
@@ -111,8 +116,8 @@ function Loans({ accounts }: PartProps) {
   const language = useLanguage()
   const { can } = useSession()
   const sees = can('loan:read') || can('loan:repay')
-  const query = useRead('loans', { size: ALL }, { when: sees && accounts.length > 0 })
-  const rows: LoanRow[] = accounts.map((account) => ({ account, loan: query.data?.items.find(({ accountNo }) => accountNo === account.accountNo) }))
+  const query = useCollected('customer loans', numbersOf(accounts), readLoans, sees && accounts.length > 0)
+  const rows: LoanRow[] = accounts.map((account) => ({ account, loan: query.data?.find(({ accountNo }) => accountNo === account.accountNo) }))
   const to = ({ account }: LoanRow) => (sees && findRoute(`/loans/${account.accountNo}`) ? `/loans/${account.accountNo}` : `/accounts/${account.accountNo}`)
   const columns: readonly Column<LoanRow>[] = [
     { id: 'number', header: t('loan.number'), slot: 'meta', cell: (row) => <Identifier value={row.account.accountNo} to={to(row)} /> },

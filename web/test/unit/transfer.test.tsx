@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { transferDesk } from '@/pages/transfer/desk'
 import { openApp, setWidth } from '../support/app'
 
-const web = (id: string) => document.getElementById(`web-${id}`) as HTMLInputElement
-const terminal = (id: string) => document.getElementById(`tn-${id}`) as HTMLInputElement
+const web = (id: string) => document.getElementById(`transfer-web-${id}`) as HTMLInputElement
+const terminal = (id: string) => document.getElementById(`transfer-5250-${id}`) as HTMLInputElement
 const draft = { from: '001-400-000001', to: '001-400-000002', amount: '500000', narrative: 'Rent' }
 
 async function openTransfer() {

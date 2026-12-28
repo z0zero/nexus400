@@ -4,7 +4,7 @@ import { createSimClient } from '@/data/sim-client'
 import type { BankClient } from '@/data/client'
 import { SimulationEngine } from '@/engine'
 import { add } from '@/lib/money'
-import { noteProblem, readDetail, readSides, type CheckCode, type SideRow } from '@/pages/reconciliation/rules'
+import { readDetail, readSides, type CheckCode, type SideRow } from '@/pages/reconciliation/rules'
 import { openApp } from '../support/app'
 import { alterBalance, closeDays, must } from '../support/history'
 
@@ -92,13 +92,6 @@ describe('the words of the bank', () => {
     const { items } = await client.read('recon/exceptions', {})
     expect(items.length).toBeGreaterThan(0)
     for (const { detail } of items) expect(readDetail(detail), detail).toBeDefined()
-  })
-
-  it('accept a reason of 1 to 140 characters', () => {
-    expect(noteProblem('  ')).toBe('EMPTY')
-    expect(noteProblem('x'.repeat(140))).toBeUndefined()
-    expect(noteProblem('x'.repeat(141))).toBe('LONG')
-    expect(noteProblem('😀'.repeat(140))).toBeUndefined()
   })
 })
 

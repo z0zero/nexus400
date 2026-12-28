@@ -2,7 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { BankClient } from '@/data/client'
 import { createSimClient } from '@/data/sim-client'
-import { bucketOf, breakLines, ladderOf, maturityLines, needsApproval, outcomeOf, placementLines, postsOn, sourceProblem, termOf, yieldOf, type Deposit, type Instruction } from '@/pages/deposits/rules'
+import { bucketOf, breakLines, checkPlacement, ladderOf, maturityLines, outcomeOf, placementLines, postsOn, termOf, yieldOf, type Deposit, type Instruction } from '@/pages/deposits/rules'
+import { errorText } from '@/i18n/errors'
 import { openApp } from '../support/app'
 import { closeDays, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
@@ -69,10 +70,8 @@ describe('what the bank posts', () => {
     const client = createSimClient()
     const from = await accountOf(client, '003410000001')
     const { reference, result } = await must(client, 'TD_OPEN', { fromAccountNo: from.accountNo, productCode: 'TD-03M', amount: '25000000.00', instruction: 'PAYOUT' })
-    const preview = placementLines(from, '25000000.00', { name: '', detail: '' })
     // Only the number of the new account cannot be known before.
-    const numbered = preview.map((line) => (line.future ? { ...line, account: { accountNo: result!.accountNo!, customerName: '' } } : line))
-    expect(previewed(numbered)).toEqual(await posted(client, reference!))
+    expect(previewed(placementLines(from, '25000000.00'), result!.accountNo)).toEqual(await posted(client, reference))
   })
 
   it.each<[Instruction, string, string | undefined, string]>([
@@ -110,14 +109,15 @@ describe('what the bank posts', () => {
     expect((await accountOf(client, DINA)).ledgerBalance).toBe('22500000.00')
   })
 
-  it('refuses a source the bank would refuse, and knows the limit of a role', () => {
-    const source = { kind: 'SAVINGS' as const, status: 'ACTIVE' as const, restriction: 'NONE' as const, currency: 'IDR' as const }
-    expect(sourceProblem(source)).toBeUndefined()
-    expect(sourceProblem({ ...source, currency: 'USD' })).toBe('CURRENCY_MISMATCH')
-    expect(sourceProblem({ ...source, status: 'INACTIVE' })).toBe('ACCOUNT_INACTIVE')
-    expect(sourceProblem({ ...source, restriction: 'DEBIT', status: 'DORMANT' })).toBe('ACCOUNT_RESTRICTED')
-    expect(sourceProblem({ ...source, kind: 'LOAN' })).toBe('ACCOUNT_NOT_FOUND')
-    expect([needsApproval('50000000.00', '50000000.00'), needsApproval('50000001.00', '50000000.00')]).toEqual([false, true])
+  it('explains a source or an amount the bank would refuse', async () => {
+    const source = await accountOf(createSimClient(), DINA)
+    const text = (amount: string, account = source) => checkPlacement({ from: DINA, product: 'TD-03M', amount, instruction: 'PAYOUT' }, account).map(({ field, text: { en } }) => `${field}: ${en}`)
+    expect(text('8.000.000')).toEqual([])
+    expect(text('7.999.999')).toEqual(['amount: The smallest placement is Rp8.000.000.'])
+    expect(text('12.500.001')).toEqual(['amount: Available balance is Rp12.500.000. Enter that amount or less.'])
+    expect(text('8.000.000', { ...source, currency: 'USD' })).toHaveLength(1)
+    expect(text('8.000.000', { ...source, restriction: 'DEBIT', status: 'DORMANT' })).toEqual([`from: ${errorText('ACCOUNT_RESTRICTED').en}`])
+    expect(text('8.000.000', { ...source, kind: 'LOAN' })).toHaveLength(1)
   })
 })
 
@@ -127,12 +127,12 @@ describe('deposit pages', () => {
     client = createSimClient()
   })
   const fill = async (user: ReturnType<typeof openApp>['user'], from: string, amount: string) => {
-    await user.type(await screen.findByRole('combobox', { name: 'From account' }), from)
-    await user.type(screen.getByLabelText('Amount, IDR'), amount)
+    await user.type(await screen.findByRole('combobox', { name: 'Debit account' }), from)
+    await user.type(screen.getByLabelText('Amount'), amount)
   }
   const review = async (user: ReturnType<typeof openApp>['user']) => {
-    await user.click(screen.getByRole('button', { name: /Review$/ }))
-    return within(await screen.findByRole('dialog', { name: 'Review placement' }))
+    await user.click(screen.getByRole('button', { name: /Review placement/ }))
+    return within(await screen.findByRole('dialog', { name: 'Place this deposit' }))
   }
 
   it('places a deposit within the limit and shows the reference as evidence', async () => {
@@ -144,7 +144,7 @@ describe('deposit pages', () => {
     expect(value.getByText('43.151')).toBeInTheDocument()
     expect(value.getByText('25.172.602')).toBeInTheDocument()
     const dialog = await review(user)
-    expect(dialog.getByText('Within your limit of Rp50.000.000. It posts at once.')).toBeInTheDocument()
+    expect(dialog.getByText('Within your authority of Rp50.000.000, so it posts as soon as you confirm.')).toBeInTheDocument()
     await user.click(dialog.getByRole('button', { name: 'Place deposit' }))
     expect(await screen.findByText('Placed with reference NX40019. The deposit earns interest from today.')).toBeInTheDocument()
     expect(window.location.hash).toBe('#/deposits/003500000001?reference=NX40019')
@@ -154,7 +154,7 @@ describe('deposit pages', () => {
     const { user } = openApp('/deposits/new', client)
     await fill(user, '003410000001', '50000001')
     const dialog = await review(user)
-    expect(dialog.getByText(/^Above your limit of Rp50\.000\.000\. .*Head teller, Branch manager\.$/)).toBeInTheDocument()
+    expect(dialog.getByText('Your authority ends at Rp50.000.000. A second person has to approve: head teller or branch manager.')).toBeInTheDocument()
     await user.click(dialog.getByRole('button', { name: 'Send for approval' }))
     await waitFor(() => expect(window.location.hash).toBe('#/approvals/AP1'))
     expect((await client.read('term-deposits', {})).total).toBe(1)
@@ -163,9 +163,9 @@ describe('deposit pages', () => {
   it('explains a small amount and a missing account before anything is sent', async () => {
     const { user } = openApp('/deposits/new', client)
     // With Enter the focus is still in the field. Leaving it for the summary must not drop its error.
-    await user.type(await screen.findByLabelText('Amount, IDR'), '7999999{Enter}')
+    await user.type(await screen.findByLabelText('Amount'), '7999999{Enter}')
     const summary = await screen.findByRole('alert', { name: /problem/i })
-    expect(within(summary).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Choose the account that pays for the deposit.', 'The smallest placement is Rp8.000.000.'])
+    expect(within(summary).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Choose the account to debit.', 'The smallest placement is Rp8.000.000.'])
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -175,7 +175,7 @@ describe('deposit pages', () => {
     await fill(user, DINA, '8000000')
     await user.click((await review(user)).getByRole('button', { name: 'Place deposit' }))
     expect((await screen.findAllByText('No reply from the server')).length).toBeGreaterThan(0)
-    expect(screen.getByLabelText('Amount, IDR')).toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Amount')).toHaveAttribute('readonly')
     await user.click(screen.getByRole('button', { name: 'Check status' }))
     await waitFor(() => expect(window.location.hash).toBe('#/deposits/001500000002?reference=NX40019'))
     expect((await client.read('term-deposits', {})).total).toBe(2)
@@ -189,7 +189,7 @@ describe('deposit pages', () => {
     await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: DINA, toAccountNo: '001400000002', amount: '5000000.00' })
     await user.click(dialog.getByRole('button', { name: 'Place deposit' }))
     expect((await screen.findAllByText('The available balance is not sufficient.')).length).toBeGreaterThan(0)
-    expect(screen.getByLabelText('Amount, IDR')).not.toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Amount')).not.toHaveAttribute('readonly')
     expect((await client.read('term-deposits', {})).total).toBe(1)
   })
 
@@ -198,7 +198,7 @@ describe('deposit pages', () => {
     await user.click(await screen.findByRole('button', { name: 'Change instruction' }))
     const dialog = within(await screen.findByRole('dialog'))
     await user.click(dialog.getByRole('button', { name: 'Change instruction' }))
-    expect(dialog.getByRole('alert')).toHaveTextContent('This is already the instruction. Choose another one.')
+    expect(dialog.getByRole('group', { name: 'At maturity' })).toHaveAccessibleDescription('This is already the instruction. Choose another one.')
     await user.click(dialog.getByRole('radio', { name: 'Pay out' }))
     expect(dialog.getByText('The linked account receives Rp10.022.082. The deposit ends.')).toBeInTheDocument()
     await user.click(dialog.getByRole('button', { name: 'Change instruction' }))

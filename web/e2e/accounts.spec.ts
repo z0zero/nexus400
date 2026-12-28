@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { accounts } from '../src/i18n/accounts.id'
 import { common } from '../src/i18n/common.id'
 import { nav } from '../src/i18n/nav.id'
+import { posting } from '../src/i18n/posting.id'
 import { expect, test } from './support'
 
 const DINA = '001400000001'
@@ -48,7 +49,7 @@ test('a hold follows its request from the desk to the release of the approver', 
 
   await page.getByRole('button', { name: new RegExp(`^${say(accounts, 'hold.release')}, `) }).click()
   await bank.inspect('hold-release')
-  await dialog.getByRole('button', { name: say(accounts, 'sendForApproval') }).click()
+  await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.open(`/accounts/${DINA}`)
   await expect(page.getByRole('region', { name: say(accounts, 'requests') }).getByRole(bank.narrow ? 'button' : 'link', { name: /AP1\b/ })).toBeVisible()
@@ -59,7 +60,7 @@ test('closing shows the obstacles, then interest, tax and payout', async ({ page
   await bank.open(`/accounts/${DINA}`)
   await bank.actAs('CSR01')
   await page.getByRole('button', { name: say(accounts, 'close'), exact: true }).click()
-  await expect(page.getByRole('dialog').getByRole('button', { name: say(accounts, 'sendForApproval') })).toHaveCount(0)
+  await expect(page.getByRole('dialog').getByRole('button', { name: say(posting, 'submit') })).toHaveCount(0)
   await bank.inspect('close-obstacles')
   await page.keyboard.press('Escape')
   await bank.open('/accounts/001400000005')
@@ -68,7 +69,7 @@ test('closing shows the obstacles, then interest, tax and payout', async ({ page
   await page.keyboard.press('Escape')
   await page.locator('#close-reason').fill('Moves abroad')
   await bank.inspect('close')
-  await page.getByRole('dialog').getByRole('button', { name: say(accounts, 'sendForApproval') }).click()
+  await page.getByRole('dialog').getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
 })
 
@@ -79,7 +80,7 @@ test('the bank has the last word on a loan that customer service cannot see', as
   await page.locator('#close-payout').fill('001-400-000001')
   await page.keyboard.press('Escape')
   await page.locator('#close-reason').fill('Moves abroad')
-  await page.getByRole('dialog').getByRole('button', { name: say(accounts, 'sendForApproval') }).click()
+  await page.getByRole('dialog').getByRole('button', { name: say(posting, 'submit') }).click()
   const refusal = page.getByRole('dialog').getByRole('group', { name: await catalogueText('BALANCE_NOT_ZERO', language) })
   await expect(refusal).toBeFocused()
   await bank.inspect('close-refused')
@@ -116,10 +117,12 @@ test('opening an account survives a lost reply', async ({ page, bank, say }) => 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await bank.inspect('open-denied')
   await bank.actAs('CSR01')
-  await expect(page.locator('#open-customer')).toHaveValue('0010000004')
+  await expect(page.locator('#opening-customer')).toHaveValue('0010000004')
   await bank.breakNetwork('LOSE_REPLY')
   await bank.inspect('open')
-  await page.locator('#open-customer').press('Enter')
+  await page.locator('#opening-customer').press('Enter')
+  await bank.inspect('open-review')
+  await page.getByRole('dialog').getByRole('button', { name: say(accounts, 'open'), exact: true }).click()
   await expect(page.getByRole('group', { name: say(common, 'unknown.title') })).toBeFocused()
   await bank.inspect('open-unknown')
   await page.getByRole('button', { name: say(common, 'unknown.check') }).click()

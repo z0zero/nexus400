@@ -1,10 +1,4 @@
 @layer page {
-  .reversal {
-    display: grid;
-    gap: 14px;
-    padding: 14px 20px;
-  }
-
   .entry {
     display: flex;
     flex-wrap: wrap;
@@ -25,11 +19,5 @@
     font-size: 22px;
     line-height: 30px;
     font-weight: 700;
-  }
-
-  @media (max-width: 720px) {
-    .reversal {
-      padding: 14px 16px;
-    }
   }
 }

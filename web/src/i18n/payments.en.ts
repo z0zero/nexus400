@@ -290,7 +290,6 @@ export default {
   'answer.IN_DOUBT': 'The other bank did not answer. The back office has to find out.',
 
   'effect.outgoing': 'The transfer leaves right after the approval.',
-  'effect.ownOrder': 'You sent this order, so you cannot decide its resolution.',
 
   'error.bank': 'Enter the bank.',
   'error.toAccount': 'Enter the account number.',

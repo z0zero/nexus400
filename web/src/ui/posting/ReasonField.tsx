@@ -43,14 +43,16 @@ interface ReasonFieldProps {
   label?: string
   /** Who reads it. */
   hint?: string
+  /** For a field that appears on demand. */
+  autoFocus?: boolean
 }
 
 /** Every command that changes something without moving money asks why, because the next reader sees nothing else about it. */
-export function ReasonField({ id, reason, readOnly, label, hint }: ReasonFieldProps) {
+export function ReasonField({ id, reason, readOnly, label, hint, autoFocus }: ReasonFieldProps) {
   const t = useT(posting)
   return (
     <FieldRow id={id} label={label ?? t('reason')} hint={`${hint ?? t('reason.hint')} ${t('reason.left', { left: Math.max(MAX_REASON - lengthOf(reason.text), 0) })}`} error={reason.problem && t(`reason.${reason.problem}`)}>
-      <TextInput id={id} hinted invalid={reason.problem !== undefined} readOnly={readOnly} value={reason.text} onChange={(event) => reason.type(event.target.value)} />
+      <TextInput id={id} hinted autoFocus={autoFocus} invalid={reason.problem !== undefined} readOnly={readOnly} value={reason.text} onChange={(event) => reason.type(event.target.value)} />
     </FieldRow>
   )
 }

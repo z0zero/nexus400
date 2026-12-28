@@ -10,19 +10,16 @@ export const common = dictionary(en, {
   'copy': 'Salin',
   'copied': 'Tersalin',
   'copyValue': 'Salin {value}',
-  'refresh': 'Segarkan',
   'refreshed': 'Disegarkan pukul {time}.',
   'tryAgain': 'Coba lagi',
   'optional': 'opsional',
   'none': 'Tidak ada',
   'list.or': '{list} atau {last}',
-  'noValue': 'belum diisi',
   'total': 'Total',
   'difference': 'Selisih',
   'debit': 'Debit',
   'credit': 'Kredit',
   'table': 'Tabel',
-  'chart': 'Grafik',
   'value': 'Nilai',
   'share': 'Porsi',
   'previousPage': 'Halaman sebelumnya',
@@ -97,7 +94,6 @@ export const common = dictionary(en, {
 
   'problem.title': 'Ada masalah',
   'problem.count': '{count} isian perlu diperbaiki.',
-
 
   'key.exit': 'Keluar',
   'key.prompt': 'Pilihan',
