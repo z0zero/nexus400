@@ -1861,7 +1861,7 @@ components:
       type: object
       additionalProperties: false
       properties:
-        point: { type: string, enum: [AFTER_DEBIT, BEFORE_COMMIT, AFTER_OUTGOING_COMMIT], description: "`AFTER_DEBIT` follows the debit line, `BEFORE_COMMIT` precedes the commit, `AFTER_OUTGOING_COMMIT` lies between the outgoing rail journal and the adapter call" }
+        point: { $ref: "#/components/schemas/FaultPoint", description: "`AFTER_DEBIT` follows the debit line, `BEFORE_COMMIT` precedes the commit, `AFTER_OUTGOING_COMMIT` lies between the outgoing rail journal and the adapter call" }
         remaining: { type: integer, minimum: 0, maximum: 1000 }
     SandboxFaults:
       type: object
