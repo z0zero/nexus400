@@ -1,0 +1,69 @@
+{
+ "id": "SC-029-holiday-calendar",
+ "title": "Accrual and roll over a long weekend with holidays",
+ "description": "From Friday 2026-02-13 the next business date is Wednesday 2026-02-18, five days. Branch 001: 2568 + 534 + 384 + 68 + 137 + 205 + 2007 = 5903. The seeded deposit matured on 2026-02-02 and pays 27603 - 5521 = 22082 at the next start of day: 12500000 + 22082 = 12522082.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2026-02-13"},
+ "tags": ["batch", "calendar", "interest"],
+ "steps": [
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc029-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "eod-weekend",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc029-eod-weekend",
+   "payload": {"kind": "EOD", "businessDate": "2026-02-14"},
+   "expect": {"status": "REJECTED", "error": "NOT_BUSINESS_DAY"}
+  },
+  {
+   "id": "eod-other-day",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc029-eod-other-day",
+   "payload": {"kind": "EOD", "businessDate": "2026-02-12"},
+   "expect": {"status": "REJECTED", "error": "NOT_BUSINESS_DAY"}
+  },
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc029-eod", "payload": {"kind": "EOD", "businessDate": "2026-02-13"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "eom-inside-month",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc029-eom-inside-month",
+   "payload": {"kind": "EOM", "businessDate": "2026-02-13"},
+   "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}
+  },
+  {
+   "id": "eoy-inside-year",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc029-eoy-inside-year",
+   "payload": {"kind": "EOY", "businessDate": "2026-02-13"},
+   "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}
+  },
+  {
+   "id": "sod-on-leave-day",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc029-sod-on-leave-day",
+   "payload": {"kind": "SOD", "businessDate": "2026-02-16"},
+   "expect": {"status": "REJECTED", "error": "NOT_BUSINESS_DAY"}
+  },
+  {
+   "id": "sod-skipping-a-day",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc029-sod-skipping-a-day",
+   "payload": {"kind": "SOD", "businessDate": "2026-02-19"},
+   "expect": {"status": "REJECTED", "error": "NOT_BUSINESS_DAY"}
+  },
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc029-sod", "payload": {"kind": "SOD", "businessDate": "2026-02-18"}, "expect": {"status": "COMPLETED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc029-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "12522082.00"}, "gl": {"001/2100/IDR": "-5903.00", "001/1210/IDR": "120000.00"}}
+}

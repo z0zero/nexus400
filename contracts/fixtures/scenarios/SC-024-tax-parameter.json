@@ -1,0 +1,96 @@
+{
+ "id": "SC-024-tax-parameter",
+ "title": "Tax rate change under maker-checker applies at month end",
+ "description": "Tax falls from 20 to 10 percent; a rejected exemption change has no effect. 001400000001 starts the 1.5 percent tier at exactly 10000000: 1233 - 123 - 10000 gives 9991110. 001400000002 is exempt at exactly 7500000: 308 - 10000 gives 7490308. Giro 31800000: 1307 - 131 - 25000 gives 31776176. 123 + 131 = 254. 15000000 + 1849 - 185 - 10000 = 14991664. 850000000 + 34932 - 3493 - 25000 = 850006439.",
+ "seed": "core",
+ "tags": ["parameters", "maker-checker", "tax", "batch"],
+ "steps": [
+  {
+   "id": "finance-changes",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc024-finance-changes",
+   "payload": {"key": "tax.interest.ratePercent", "value": "10", "reason": "Rate review"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "unknown-key",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc024-unknown-key",
+   "payload": {"key": "tax.interest.unknown", "value": "10", "reason": "Rate review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "not-a-number",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc024-not-a-number",
+   "payload": {"key": "tax.interest.ratePercent", "value": "ten", "reason": "Rate review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "tax-rate",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc024-tax-rate",
+   "payload": {"key": "tax.interest.ratePercent", "value": "10.000000", "reason": "Rate review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "self-approval",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc024-self-approval",
+   "payload": {"approvalId": "${tax-rate.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {"id": "tax-rate-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc024-tax-rate-approve", "payload": {"approvalId": "${tax-rate.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "exemption",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc024-exemption",
+   "payload": {"key": "tax.interest.exemptUpTo", "value": "999999999.00", "reason": "Rate review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "exemption-reject",
+   "actor": "ADMIN02",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc024-exemption-reject",
+   "payload": {"approvalId": "${exemption.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "to-tier-start",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc024-to-tier-start",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001410000001", "amount": "2500000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "to-exemption-limit",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc024-to-exemption-limit",
+   "payload": {"fromAccountNo": "001400000002", "toAccountNo": "001400000005", "amount": "300000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc024-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc024-eod", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc024-eom", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc024-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "9991110.00", "001400000002": "7490308.00", "001400000005": "1290053.00", "001410000001": "31776176.00", "002400000001": "14991664.00", "003410000001": "850006439.00"}, "gl": {"001/2200/IDR": "-254.00"}}
+}

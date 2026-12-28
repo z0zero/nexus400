@@ -1,0 +1,334 @@
+{
+ "scenario": "SC-013-repeated-interest-batch",
+ "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
+ "steps": [
+  {"id": "till-still-open", "status": "REJECTED", "error": "TILLS_STILL_OPEN", "replayed": false, "journal": null},
+  {"id": "till-close", "status": "POSTED", "error": null, "replayed": false, "journal": "J1"},
+  {"id": "eod", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
+  {"id": "eod-new-key", "status": "REJECTED", "error": "BATCH_ALREADY_COMPLETED", "replayed": false, "journal": null},
+  {"id": "eod-same-key", "status": "COMPLETED", "error": null, "replayed": true, "journal": null},
+  {"id": "transfer-closed-day", "status": "REJECTED", "error": "BUSINESS_DAY_CLOSED", "replayed": false, "journal": null},
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
+ ],
+ "journals": [
+  {
+   "label": "J1",
+   "txnCode": "TIC",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "100000000.00"},
+    {"branch": "001", "gl": "1020", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "100000000.00"}
+   ]
+  },
+  {
+   "label": "J2",
+   "txnCode": "ACS",
+   "businessDate": "2026-01-30",
+   "originBranch": "000",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "2100", "accountNo": null, "currency": "EUR", "drCr": "C", "amount": "0.01"},
+    {"branch": "001", "gl": "5010", "accountNo": null, "currency": "EUR", "drCr": "D", "amount": "0.01"}
+   ]
+  },
+  {
+   "label": "J3",
+   "txnCode": "ACS",
+   "businessDate": "2026-01-30",
+   "originBranch": "000",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "3542.00"},
+    {"branch": "001", "gl": "5010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "3542.00"}
+   ]
+  },
+  {
+   "label": "J4",
+   "txnCode": "ACS",
+   "businessDate": "2026-01-30",
+   "originBranch": "000",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
+    {"branch": "001", "gl": "5010", "accountNo": null, "currency": "SGD", "drCr": "D", "amount": "0.01"}
+   ]
+  },
+  {
+   "label": "J5",
+   "txnCode": "ACS",
+   "businessDate": "2026-01-30",
+   "originBranch": "000",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.02"},
+    {"branch": "001", "gl": "5010", "accountNo": null, "currency": "USD", "drCr": "D", "amount": "0.02"}
+   ]
+  },
+  {
+   "label": "J6",
+   "txnCode": "ACS",
+   "businessDate": "2026-01-30",
+   "originBranch": "000",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2024.00"},
+    {"branch": "002", "gl": "5010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "2024.00"}
+   ]
+  },
+  {
+   "label": "J7",
+   "txnCode": "ACS",
+   "businessDate": "2026-01-30",
+   "originBranch": "000",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.10"},
+    {"branch": "002", "gl": "5010", "accountNo": null, "currency": "USD", "drCr": "D", "amount": "0.10"}
+   ]
+  },
+  {
+   "label": "J8",
+   "txnCode": "ACS",
+   "businessDate": "2026-01-30",
+   "originBranch": "000",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "35195.00"},
+    {"branch": "003", "gl": "5010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "35195.00"}
+   ]
+  },
+  {
+   "label": "J9",
+   "txnCode": "ACT",
+   "businessDate": "2026-01-30",
+   "originBranch": "000",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2671.00"},
+    {"branch": "001", "gl": "5020", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "2671.00"}
+   ]
+  }
+ ],
+ "accounts": [
+  {
+   "accountNo": "001400000001",
+   "currency": "IDR",
+   "ledger": "12500000.00",
+   "available": "12500000.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "1541.095890",
+   "accruedPosted": "1541.00"
+  },
+  {
+   "accountNo": "001400000002",
+   "currency": "IDR",
+   "ledger": "7800000.00",
+   "available": "7800000.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "320.547945",
+   "accruedPosted": "321.00"
+  },
+  {
+   "accountNo": "001400000003",
+   "currency": "IDR",
+   "ledger": "5600000.00",
+   "available": "5600000.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "230.136986",
+   "accruedPosted": "230.00"
+  },
+  {
+   "accountNo": "001400000005",
+   "currency": "IDR",
+   "ledger": "1000000.00",
+   "available": "1000000.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "41.095890",
+   "accruedPosted": "41.00"
+  },
+  {
+   "accountNo": "001400000006",
+   "currency": "IDR",
+   "ledger": "2000000.00",
+   "available": "2000000.00",
+   "status": "DORMANT",
+   "restriction": "NONE",
+   "accruedInterest": "82.191781",
+   "accruedPosted": "82.00"
+  },
+  {
+   "accountNo": "001400000007",
+   "currency": "IDR",
+   "ledger": "3000000.00",
+   "available": "3000000.00",
+   "status": "ACTIVE",
+   "restriction": "DEBIT",
+   "accruedInterest": "123.287671",
+   "accruedPosted": "123.00"
+  },
+  {
+   "accountNo": "001410000001",
+   "currency": "IDR",
+   "ledger": "29300000.00",
+   "available": "29300000.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "1204.109589",
+   "accruedPosted": "1204.00"
+  },
+  {
+   "accountNo": "001420000001",
+   "currency": "USD",
+   "ledger": "1000.00",
+   "available": "1000.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "0.020548",
+   "accruedPosted": "0.02"
+  },
+  {
+   "accountNo": "001420000002",
+   "currency": "SGD",
+   "ledger": "500.00",
+   "available": "500.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "0.010274",
+   "accruedPosted": "0.01"
+  },
+  {
+   "accountNo": "001420000003",
+   "currency": "EUR",
+   "ledger": "300.00",
+   "available": "300.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "0.006164",
+   "accruedPosted": "0.01"
+  },
+  {
+   "accountNo": "001500000001",
+   "currency": "IDR",
+   "ledger": "10000000.00",
+   "available": "0.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "27602.739726",
+   "accruedPosted": "27603.00"
+  },
+  {
+   "accountNo": "001700000001",
+   "currency": "IDR",
+   "ledger": "12000000.00",
+   "available": "0.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00"
+  },
+  {
+   "accountNo": "002400000001",
+   "currency": "IDR",
+   "ledger": "15000000.00",
+   "available": "15000000.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "1849.315068",
+   "accruedPosted": "1849.00"
+  },
+  {
+   "accountNo": "002400000002",
+   "currency": "IDR",
+   "ledger": "4250000.00",
+   "available": "4250000.00",
+   "status": "INACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "174.657534",
+   "accruedPosted": "175.00"
+  },
+  {
+   "accountNo": "002420000001",
+   "currency": "USD",
+   "ledger": "5000.00",
+   "available": "5000.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "0.102740",
+   "accruedPosted": "0.10"
+  },
+  {
+   "accountNo": "003400000001",
+   "currency": "IDR",
+   "ledger": "6400000.00",
+   "available": "6400000.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "263.013699",
+   "accruedPosted": "263.00"
+  },
+  {
+   "accountNo": "003410000001",
+   "currency": "IDR",
+   "ledger": "850000000.00",
+   "available": "850000000.00",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "accruedInterest": "34931.506849",
+   "accruedPosted": "34932.00"
+  }
+ ],
+ "gl": {
+  "000/1030/IDR": "2000000000.00",
+  "000/1110/IDR": "20000000000.00",
+  "000/1120/IDR": "20000000000.00",
+  "000/1130/IDR": "50000000000.00",
+  "000/1140/IDR": "1000000000.00",
+  "000/3010/IDR": "-93000000000.00",
+  "001/1010/EUR": "300.00",
+  "001/1010/IDR": "2010000000.00",
+  "001/1010/SGD": "500.00",
+  "001/1010/USD": "1000.00",
+  "001/1200/IDR": "12000000.00",
+  "001/2010/EUR": "-300.00",
+  "001/2010/IDR": "-31900000.00",
+  "001/2010/SGD": "-500.00",
+  "001/2010/USD": "-1000.00",
+  "001/2020/IDR": "-29300000.00",
+  "001/2030/IDR": "-10000000.00",
+  "001/2100/EUR": "-0.01",
+  "001/2100/IDR": "-31145.00",
+  "001/2100/SGD": "-0.01",
+  "001/2100/USD": "-0.02",
+  "001/3010/IDR": "-1950800000.00",
+  "001/5010/EUR": "0.01",
+  "001/5010/IDR": "3542.00",
+  "001/5010/SGD": "0.01",
+  "001/5010/USD": "0.02",
+  "001/5020/IDR": "27603.00",
+  "002/1010/IDR": "5000000000.00",
+  "002/1010/USD": "5000.00",
+  "002/2010/IDR": "-19250000.00",
+  "002/2010/USD": "-5000.00",
+  "002/2100/IDR": "-2024.00",
+  "002/2100/USD": "-0.10",
+  "002/3010/IDR": "-4980750000.00",
+  "002/5010/IDR": "2024.00",
+  "002/5010/USD": "0.10",
+  "003/1010/IDR": "1500000000.00",
+  "003/2010/IDR": "-6400000.00",
+  "003/2020/IDR": "-850000000.00",
+  "003/2100/IDR": "-35195.00",
+  "003/3010/IDR": "-643600000.00",
+  "003/5010/IDR": "35195.00"
+ },
+ "termDeposits": [],
+ "loans": [],
+ "openItems": {"approvals": [], "exceptions": [], "suspense": [], "orders": [], "riskFlags": [], "holds": [], "tills": []},
+ "day": {"businessDate": "2026-01-30", "state": "CLOSED"}
+}

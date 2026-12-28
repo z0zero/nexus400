@@ -1,0 +1,125 @@
+{
+ "id": "SC-015-term-deposits",
+ "title": "Place deposits with each instruction and break one",
+ "description": "Source accounts: 12500000 - 8000000 + 10000000 returned = 14500000; 29300000 - 10000000 - 9000000 = 10300000. Deposit GL: 10000000 - 10000000 + 10000000 + 8000000 + 9000000 = 27000000. Breaking forfeits the accrued 24932, so payable and expense return to zero.",
+ "seed": "core",
+ "tags": ["term-deposit", "maker-checker"],
+ "steps": [
+  {
+   "id": "rollover-all",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_OPEN",
+   "requestKey": "sc015-rollover-all",
+   "payload": {"fromAccountNo": "001410000001", "productCode": "TD-03M", "amount": "10000000.00", "instruction": "ROLLOVER_ALL"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "payout-minimum",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_OPEN",
+   "requestKey": "sc015-payout-minimum",
+   "payload": {"fromAccountNo": "001400000001", "productCode": "TD-12M", "amount": "8000000.00", "instruction": "PAYOUT"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "customer-service",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "TD_OPEN",
+   "requestKey": "sc015-customer-service",
+   "payload": {"fromAccountNo": "001410000001", "productCode": "TD-06M", "amount": "9000000.00", "instruction": "ROLLOVER_PRINCIPAL"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "customer-service-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc015-customer-service-approve",
+   "payload": {"approvalId": "${customer-service.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "below-minimum",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_OPEN",
+   "requestKey": "sc015-below-minimum",
+   "payload": {"fromAccountNo": "001410000001", "productCode": "TD-01M", "amount": "7999999.00", "instruction": "PAYOUT"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "savings-product",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_OPEN",
+   "requestKey": "sc015-savings-product",
+   "payload": {"fromAccountNo": "001410000001", "productCode": "SAV-REG", "amount": "8000000.00", "instruction": "PAYOUT"},
+   "expect": {"status": "REJECTED", "error": "PRODUCT_NOT_ELIGIBLE"}
+  },
+  {
+   "id": "usd-source",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_OPEN",
+   "requestKey": "sc015-usd-source",
+   "payload": {"fromAccountNo": "001420000001", "productCode": "TD-01M", "amount": "8000000.00", "instruction": "PAYOUT"},
+   "expect": {"status": "REJECTED", "error": "CURRENCY_MISMATCH"}
+  },
+  {
+   "id": "no-funds",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_OPEN",
+   "requestKey": "sc015-no-funds",
+   "payload": {"fromAccountNo": "001400000005", "productCode": "TD-01M", "amount": "8000000.00", "instruction": "PAYOUT"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "bad-instruction",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_OPEN",
+   "requestKey": "sc015-bad-instruction",
+   "payload": {"fromAccountNo": "001410000001", "productCode": "TD-01M", "amount": "8000000.00", "instruction": "RENEW"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "transfer-from-deposit",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc015-transfer-from-deposit",
+   "payload": {"fromAccountNo": "001500000001", "toAccountNo": "001400000001", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "PRODUCT_NOT_ELIGIBLE"}
+  },
+  {"id": "break", "actor": "TELLER01", "channel": "TELLER", "operation": "TD_BREAK", "requestKey": "sc015-break", "payload": {"accountNo": "001500000001", "reason": "Customer request"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "break-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc015-break-approve", "payload": {"approvalId": "${break.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "break-again",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_BREAK",
+   "requestKey": "sc015-break-again",
+   "payload": {"accountNo": "001500000001", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "TD_NOT_ACTIVE"}
+  },
+  {
+   "id": "break-unknown",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_BREAK",
+   "requestKey": "sc015-break-unknown",
+   "payload": {"accountNo": "001500009999", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_NOT_FOUND"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc015-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001400000001": "14500000.00", "001410000001": "10300000.00", "001500000001": "0.00", "001500000002": "10000000.00", "001500000003": "8000000.00", "001500000004": "9000000.00"},
+  "gl": {"001/2030/IDR": "-27000000.00", "001/2100/IDR": "0.00", "001/5020/IDR": "0.00"},
+  "journalCount": 4
+ }
+}

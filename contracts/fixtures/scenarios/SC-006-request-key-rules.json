@@ -1,0 +1,121 @@
+{
+ "id": "SC-006-request-key-rules",
+ "title": "Request key reuse, replay and retry",
+ "description": "The first transfer is reversed and the retried one of 50000 stays. Hand: 12500000 - 50000 = 12450000 and 7800000 + 50000 = 7850000.",
+ "seed": "core",
+ "tags": ["idempotency"],
+ "steps": [
+  {
+   "id": "first",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc006-first",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "changed-amount",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc006-first",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "200000.00"},
+   "expect": {"status": "REJECTED", "error": "IDEMPOTENCY_KEY_REUSED"}
+  },
+  {
+   "id": "other-user",
+   "actor": "TELLER02",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc006-first",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00"},
+   "expect": {"status": "REJECTED", "error": "IDEMPOTENCY_KEY_REUSED"}
+  },
+  {
+   "id": "other-channel",
+   "actor": "TELLER01",
+   "channel": "5250",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc006-first",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00"},
+   "expect": {"status": "REJECTED", "error": "IDEMPOTENCY_KEY_REUSED"}
+  },
+  {
+   "id": "same-content",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc006-first",
+   "payload": {"amount": "100000", "toAccountNo": "001400000002", "fromAccountNo": "001400000001", "narrative": null},
+   "expect": {"status": "POSTED", "replayed": true}
+  },
+  {
+   "id": "rejected",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc006-rejected",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "20000000.00"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "retry-rejected-key",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc006-rejected",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "50000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "missing-key",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": null,
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "IDEMPOTENCY_KEY_REQUIRED"}
+  },
+  {
+   "id": "short-key",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc006-1",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "IDEMPOTENCY_KEY_REQUIRED"}
+  },
+  {
+   "id": "bad-characters",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc006 with spaces",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "IDEMPOTENCY_KEY_REQUIRED"}
+  },
+  {"id": "request", "actor": "TELLER01", "channel": "TELLER", "operation": "REVERSAL", "requestKey": "sc006-request", "payload": {"reference": "${first.reference}", "reason": "Customer correction"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "request-replay",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc006-request",
+   "payload": {"reference": "${first.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL", "replayed": true}
+  },
+  {"id": "approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc006-approve", "payload": {"approvalId": "${request.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "approve-replay", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc006-approve", "payload": {"approvalId": "${request.approvalId}"}, "expect": {"status": "POSTED", "replayed": true}},
+  {
+   "id": "request-after-decision",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc006-request",
+   "payload": {"reference": "${first.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL", "replayed": true}
+  }
+ ],
+ "anchors": {"ledger": {"001400000001": "12450000.00", "001400000002": "7850000.00"}, "journalCount": 3}
+}

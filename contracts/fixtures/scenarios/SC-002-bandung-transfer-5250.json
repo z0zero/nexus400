@@ -1,0 +1,39 @@
+{
+ "id": "SC-002-bandung-transfer-5250",
+ "title": "Bandung transfer entered on the 5250 channel",
+ "description": "Transfer 500000, reverse it under maker-checker, then enter it again and reconcile. Hand: the reversal restores the first transfer, so 12500000 - 500000 = 12000000 and 7800000 + 500000 = 8300000. Savings GL at 001 stays 31900000 credit because both accounts share it.",
+ "seed": "core",
+ "tags": ["slice", "transfer", "reversal", "5250"],
+ "steps": [
+  {
+   "id": "transfer",
+   "actor": "TELLER01",
+   "channel": "5250",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc002-transfer",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "500000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "reversal-request",
+   "actor": "TELLER01",
+   "channel": "5250",
+   "operation": "REVERSAL",
+   "requestKey": "sc002-reversal-request",
+   "payload": {"reference": "${transfer.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "reversal-approve", "actor": "HEADTLR01", "channel": "5250", "operation": "APPROVE", "requestKey": "sc002-reversal-approve", "payload": {"approvalId": "${reversal-request.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "transfer-again",
+   "actor": "TELLER01",
+   "channel": "5250",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc002-transfer-again",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "500000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc002-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "12000000.00", "001400000002": "8300000.00"}, "gl": {"001/2010/IDR": "-31900000.00"}, "journalCount": 3}
+}

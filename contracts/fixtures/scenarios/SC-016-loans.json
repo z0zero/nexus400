@@ -1,0 +1,176 @@
+{
+ "id": "SC-016-loans",
+ "title": "Originate, collect late with penalty and pay off",
+ "description": "Seed loan: instalment 1066185 is one day late on 2026-02-03, penalty 1066185*5*1/36500 = 146. Payoff 11053815 + 11053815*12*1/36500 = 3634 gives 11057449. Giro: 29275963 after month end - 1066331 - 11057449 = 17152183. New loan 6000000, fee 60000: 11540000 earns 1423 less tax 285 less fee 10000 = 11531138, payoff after 4 days 6000000 + 7890 leaves 5523248. Loan interest income: 120000 + 3634 + 7890 = 131524.",
+ "seed": "core",
+ "tags": ["loan", "batch", "maker-checker"],
+ "steps": [
+  {
+   "id": "short-term",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc016-short-term",
+   "payload": {"cifNo": "0010000003", "productCode": "LN-ANN", "principal": "6000000.00", "termMonths": 2, "settlementAccountNo": "001400000003"},
+   "expect": {"status": "REJECTED", "error": "LOAN_TERMS_INVALID"}
+  },
+  {
+   "id": "small-principal",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc016-small-principal",
+   "payload": {"cifNo": "0010000003", "productCode": "LN-ANN", "principal": "999999.00", "termMonths": 3, "settlementAccountNo": "001400000003"},
+   "expect": {"status": "REJECTED", "error": "LOAN_TERMS_INVALID"}
+  },
+  {
+   "id": "unknown-customer",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc016-unknown-customer",
+   "payload": {"cifNo": "0010009999", "productCode": "LN-ANN", "principal": "6000000.00", "termMonths": 3, "settlementAccountNo": "001400000003"},
+   "expect": {"status": "REJECTED", "error": "CUSTOMER_NOT_FOUND"}
+  },
+  {
+   "id": "savings-product",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc016-savings-product",
+   "payload": {"cifNo": "0010000003", "productCode": "SAV-REG", "principal": "6000000.00", "termMonths": 3, "settlementAccountNo": "001400000003"},
+   "expect": {"status": "REJECTED", "error": "PRODUCT_NOT_ELIGIBLE"}
+  },
+  {
+   "id": "foreign-settlement",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc016-foreign-settlement",
+   "payload": {"cifNo": "0010000003", "productCode": "LN-ANN", "principal": "6000000.00", "termMonths": 3, "settlementAccountNo": "001400000002"},
+   "expect": {"status": "REJECTED", "error": "PRODUCT_NOT_ELIGIBLE"}
+  },
+  {
+   "id": "eur-settlement",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc016-eur-settlement",
+   "payload": {"cifNo": "0010000003", "productCode": "LN-ANN", "principal": "6000000.00", "termMonths": 3, "settlementAccountNo": "001420000003"},
+   "expect": {"status": "REJECTED", "error": "CURRENCY_MISMATCH"}
+  },
+  {
+   "id": "other-branch",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc016-other-branch",
+   "payload": {"cifNo": "0020000001", "productCode": "LN-ANN", "principal": "6000000.00", "termMonths": 3, "settlementAccountNo": "002400000001"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "originate",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc016-originate",
+   "payload": {"cifNo": "0010000003", "productCode": "LN-ANN", "principal": "6000000.00", "termMonths": 3, "settlementAccountNo": "001400000003"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "originate-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc016-originate-approve", "payload": {"approvalId": "${originate.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "nothing-due",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_REPAY",
+   "requestKey": "sc016-nothing-due",
+   "payload": {"loanAccountNo": "${originate-approve.result.accountNo}", "fromAccountNo": "001400000003"},
+   "expect": {"status": "REJECTED", "error": "NO_INSTALMENT_DUE"}
+  },
+  {
+   "id": "not-a-loan",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_REPAY",
+   "requestKey": "sc016-not-a-loan",
+   "payload": {"loanAccountNo": "001700009999", "fromAccountNo": "001400000003"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_NOT_FOUND"}
+  },
+  {
+   "id": "drain-settlement",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc016-drain-settlement",
+   "payload": {"fromAccountNo": "001400000002", "toAccountNo": "001400000005", "amount": "7000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc016-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod-january", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc016-eod-january", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom-january", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc016-eom-january", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-february-2", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc016-sod-february-2", "payload": {"kind": "SOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "repay-no-funds",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_REPAY",
+   "requestKey": "sc016-repay-no-funds",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001400000002"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {"id": "eod-february-2", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc016-eod-february-2", "payload": {"kind": "EOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-february-3", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc016-sod-february-3", "payload": {"kind": "SOD", "businessDate": "2026-02-03"}, "expect": {"status": "COMPLETED"}},
+  {"id": "repay-late", "actor": "TELLER01", "channel": "TELLER", "operation": "LOAN_REPAY", "requestKey": "sc016-repay-late", "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "repay-again",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_REPAY",
+   "requestKey": "sc016-repay-again",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"},
+   "expect": {"status": "REJECTED", "error": "NO_INSTALMENT_DUE"}
+  },
+  {
+   "id": "payoff-no-funds",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_PAYOFF",
+   "requestKey": "sc016-payoff-no-funds",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001400000002"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {"id": "payoff", "actor": "TELLER01", "channel": "TELLER", "operation": "LOAN_PAYOFF", "requestKey": "sc016-payoff", "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "payoff-again",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_PAYOFF",
+   "requestKey": "sc016-payoff-again",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"},
+   "expect": {"status": "REJECTED", "error": "LOAN_NOT_ACTIVE"}
+  },
+  {
+   "id": "repay-closed",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_REPAY",
+   "requestKey": "sc016-repay-closed",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"},
+   "expect": {"status": "REJECTED", "error": "LOAN_NOT_ACTIVE"}
+  },
+  {
+   "id": "payoff-new-loan",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_PAYOFF",
+   "requestKey": "sc016-payoff-new-loan",
+   "payload": {"loanAccountNo": "${originate-approve.result.accountNo}", "fromAccountNo": "001400000003"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc016-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001700000001": "0.00", "001700000002": "0.00", "001410000001": "17152183.00", "001400000003": "5523248.00", "001400000002": "790033.00"},
+  "gl": {"001/1200/IDR": "0.00", "001/1210/IDR": "0.00", "001/4020/IDR": "-131524.00", "001/4030/IDR": "-146.00"}
+ }
+}

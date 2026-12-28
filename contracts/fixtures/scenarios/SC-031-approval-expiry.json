@@ -1,0 +1,58 @@
+{
+ "id": "SC-031-approval-expiry",
+ "title": "Pending approvals across the end of day",
+ "description": "While the day is closing a financial approval is refused and a restriction can still be approved. The end of day then expires what is left, so no transfer is reversed.",
+ "seed": "core",
+ "tags": ["maker-checker", "batch", "recovery"],
+ "steps": [
+  {
+   "id": "reversal-request",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc031-reversal-request",
+   "payload": {"reference": "NX40018", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "restrict",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc031-restrict",
+   "payload": {"accountNo": "001400000005", "restriction": "ALL", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc031-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "eod-fails",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc031-eod-fails",
+   "payload": {"kind": "EOD", "businessDate": "2026-01-30", "failAtStep": "EXPIRE_APPROVALS"},
+   "expect": {"status": "FAILED", "error": "BATCH_STEP_FAILED"}
+  },
+  {
+   "id": "approve-while-closing",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc031-approve-while-closing",
+   "payload": {"approvalId": "${reversal-request.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {"id": "restrict-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc031-restrict-approve", "payload": {"approvalId": "${restrict.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eod-resumes", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc031-eod-resumes", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "approve-expired",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc031-approve-expired",
+   "payload": {"approvalId": "${reversal-request.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "APPROVAL_NOT_PENDING"}
+  }
+ ],
+ "anchors": {"ledger": {"001400000001": "12500000.00", "001400000002": "7800000.00"}, "journalCount": 9}
+}
