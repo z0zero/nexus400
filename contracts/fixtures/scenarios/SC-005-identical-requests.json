@@ -1,0 +1,21 @@
+{
+ "id": "SC-005-identical-requests",
+ "title": "Fifty identical requests with one key post once",
+ "description": "Hand: one posting only, 12500000 - 100000 = 12400000 and 7800000 + 100000 = 7900000.",
+ "seed": "core",
+ "tags": ["concurrency", "idempotency", "transfer"],
+ "steps": [
+  {
+   "id": "transfer",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc005-transfer",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00"},
+   "repeat": 50,
+   "distinctKeys": false,
+   "expect": {"counts": {"POSTED": 1, "POSTED:replayed": 49}}
+  }
+ ],
+ "anchors": {"ledger": {"001400000001": "12400000.00", "001400000002": "7900000.00"}, "journalCount": 1}
+}
