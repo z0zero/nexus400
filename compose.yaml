@@ -37,12 +37,15 @@ services:
       <<: *database-login
       NEXUS_DB_HOST: database
       NEXUS_ENGINE: reference
+      # Inside the container only. The published port below stays on the loopback interface.
+      NEXUS_MANAGEMENT_ADDRESS: 0.0.0.0
       NEXUS_DEMO_PASSWORD: ${NEXUS_DEMO_PASSWORD:-nexus400-sandbox}
       NEXUS_JWT_SECRET: ${NEXUS_JWT_SECRET:-}
       SPRING_PROFILES_ACTIVE: sandbox
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     ports:
       - "127.0.0.1:${NEXUS_SERVER_HOST_PORT:-8080}:8080"
+      - "127.0.0.1:${NEXUS_MANAGEMENT_HOST_PORT:-8081}:8081"
     depends_on:
       database:
         condition: service_healthy

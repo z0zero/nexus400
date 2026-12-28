@@ -1,58 +1,77 @@
 package io.nexus400.api;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.matchesPattern;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
-import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalManagementPort;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
+/** Health and metrics answer on the management port only. That needs real ports. */
 @SandboxTest
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
 class ObservabilityIT {
 
-    @Autowired
-    private MockMvc mvc;
     @Autowired
     private Api api;
     @Autowired
     private Bank bank;
+    @LocalServerPort
+    private int serverPort;
+    @LocalManagementPort
+    private int actuatorPort;
 
-    @Test
-    void healthCoversEngineAndDatabase() throws Exception {
-        mvc.perform(get("/actuator/health")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.components.engine.status").value("UP"))
-                .andExpect(jsonPath("$.components.db.status").value("UP"));
-        mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
-        mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.components.engine.status").value("UP"));
+    private RestTestClient publicPort;
+    private RestTestClient managementPort;
+
+    @BeforeEach
+    void connect() {
+        publicPort = RestTestClient.bindToServer().baseUrl("http://127.0.0.1:" + serverPort).build();
+        managementPort = RestTestClient.bindToServer().baseUrl("http://127.0.0.1:" + actuatorPort).build();
     }
 
     @Test
-    void commandsAreCountedByOperationAndStatus() throws Exception {
+    void healthCoversEngineAndDatabase() {
+        managementPort.get().uri("/actuator/health").exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.components.engine.status").isEqualTo("UP")
+                .jsonPath("$.components.db.status").isEqualTo("UP");
+        managementPort.get().uri("/actuator/health/liveness").exchange().expectStatus().isOk();
+        managementPort.get().uri("/actuator/health/readiness").exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.components.engine.status").isEqualTo("UP");
+        managementPort.get().uri("/actuator/info").exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void commandsAreCountedByOperationAndStatus() {
         bank.reset();
         String key = Bank.newKey();
         for (int attempt = 0; attempt < 2; attempt++) {
             api.command(Bank.TELLER, "transfer-internal", key, Bank.transferPayload("001400000001", "001400000002", "1.00")).expect(200);
         }
-        mvc.perform(get("/actuator/prometheus")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("nexus_command_retries_total")))
-                .andExpect(content().string(matchesPattern(Pattern.compile(
-                        ".*nexus_commands_seconds_count\\{[^}]*operation=\"TRANSFER_INTERNAL\",status=\"POSTED\"} [1-9].*", Pattern.DOTALL))))
-                .andExpect(content().string(matchesPattern(Pattern.compile(
-                        ".*nexus_command_replays_total\\{[^}]*operation=\"TRANSFER_INTERNAL\"[^}]*} [1-9].*", Pattern.DOTALL))));
+        String metrics = managementPort.get().uri("/actuator/prometheus").exchange().expectStatus().isOk()
+                .expectBody(String.class).returnResult().getResponseBody();
+        assertThat(metrics).contains("nexus_command_retries_total")
+                .containsPattern("nexus_commands_seconds_count\\{[^}]*operation=\"TRANSFER_INTERNAL\",status=\"POSTED\"} [1-9]")
+                .containsPattern("nexus_command_replays_total\\{[^}]*operation=\"TRANSFER_INTERNAL\"[^}]*} [1-9]");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/actuator/health", "/actuator/info", "/actuator/prometheus", "/index.html"})
+    void thePublicPortServesTheRestInterfaceOnly(String path) {
+        publicPort.get().uri(path).exchange().expectStatus().isUnauthorized();
     }
 
     @Test
-    void otherActuatorEndpointsStayClosed() throws Exception {
-        mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/index.html")).andExpect(status().isUnauthorized());
+    void otherActuatorEndpointsStayClosed() {
+        managementPort.get().uri("/actuator/env").exchange().expectStatus().isUnauthorized();
     }
 }

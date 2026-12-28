@@ -1,9 +1,6 @@
 package io.nexus400.nativeibmi;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
@@ -14,14 +11,16 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 /** Native mode without an IBM i. It starts without PostgreSQL, says what is missing and never answers with another engine. */
-@SpringBootTest(properties = "nexus.engine=native")
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = {"nexus.engine=native", "management.server.port=0"})
 @AutoConfigureMockMvc
 @ActiveProfiles("sandbox")
 @Import(Api.class)
@@ -30,9 +29,9 @@ class NativeModeIT {
     @Autowired
     private ApplicationContext context;
     @Autowired
-    private MockMvc mvc;
-    @Autowired
     private Api api;
+    @LocalManagementPort
+    private int managementPort;
 
     @Test
     void noBeanOfTheReferenceEngineExists() {
@@ -47,11 +46,12 @@ class NativeModeIT {
     }
 
     @Test
-    void healthIsDownAndTheProcessStaysAlive() throws Exception {
-        mvc.perform(get("/actuator/health")).andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.components.engine.status").value("DOWN"));
-        mvc.perform(get("/actuator/health/readiness")).andExpect(status().isServiceUnavailable());
-        mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
+    void healthIsDownAndTheProcessStaysAlive() {
+        RestTestClient management = RestTestClient.bindToServer().baseUrl("http://127.0.0.1:" + managementPort).build();
+        management.get().uri("/actuator/health").exchange().expectStatus().isEqualTo(503).expectBody()
+                .jsonPath("$.components.engine.status").isEqualTo("DOWN");
+        management.get().uri("/actuator/health/readiness").exchange().expectStatus().isEqualTo(503);
+        management.get().uri("/actuator/health/liveness").exchange().expectStatus().isOk();
     }
 
     @Test

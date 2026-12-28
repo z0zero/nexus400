@@ -19,6 +19,8 @@ spring:
     hikari:
       schema: nexus
       maximum-pool-size: 20
+      # A longer wait for a lock counts as a conflict and the command is tried again.
+      connection-init-sql: set lock_timeout = '10s'
       # A caller learns within seconds that the database is away.
       connection-timeout: 5000
   flyway:
@@ -38,6 +40,10 @@ server:
       enabled: false
 
 management:
+  # Health, build details and metrics are for the operator and never appear on the port of the REST interface.
+  server:
+    port: ${NEXUS_MANAGEMENT_PORT:8081}
+    address: ${NEXUS_MANAGEMENT_ADDRESS:127.0.0.1}
   endpoints:
     web:
       exposure:
