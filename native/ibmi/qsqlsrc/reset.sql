@@ -4,6 +4,7 @@
 delete from RISK_FLAG;
 delete from EXCEPTION_ITEM;
 delete from RECON_CHECK;
+delete from RECON_LEDGER;
 delete from RECON_RUN;
 delete from YEAR_END_CLOSE;
 delete from GL_SNAPSHOT;

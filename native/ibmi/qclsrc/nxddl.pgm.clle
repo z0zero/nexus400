@@ -156,6 +156,8 @@
              CALLSUBR   SUBR(CREATE)
              CHGVAR     VAR(&OBJECT) VALUE('recon_run.table')
              CALLSUBR   SUBR(CREATE)
+             CHGVAR     VAR(&OBJECT) VALUE('reconledg.table')
+             CALLSUBR   SUBR(CREATE)
              CHGVAR     VAR(&OBJECT) VALUE('reccheck.table')
              CALLSUBR   SUBR(CREATE)
              CHGVAR     VAR(&OBJECT) VALUE('excitem.table')

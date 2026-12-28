@@ -56,6 +56,12 @@
     },
     {
       "rule": "SQL-NOWHERE",
+      "file": "qrpglesrc/ops/nxrecon.sqlrpgle",
+      "match": "RECON_LEDGER",
+      "reason": "The rows of this work table belong to one reconciliation, which removes them all."
+    },
+    {
+      "rule": "SQL-NOWHERE",
       "file": "tests/scenario/nxfixt.sql",
       "reason": "The script loads all scenarios again, so it empties the test tables first."
     },

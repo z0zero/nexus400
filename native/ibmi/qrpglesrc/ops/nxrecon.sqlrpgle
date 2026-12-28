@@ -44,7 +44,8 @@ dcl-proc nxRunRecon export;
   dcl-s index int(10);
 
   // No isolation level of Db2 for i gives a snapshot across tables. The exclusive lock keeps
-  // financial commands out while the checks read.
+  // financial commands out while the checks read. They wait until commit, so the ledger is read
+  // only once.
   exec sql
     select business_date
       into :businessDate
@@ -67,6 +68,9 @@ dcl-proc nxRunRecon export;
   checkCode(6) = 'LOAN_INTEREST';
   checkCode(7) = 'CLEARING';
   checkCode(8) = 'SUSPENSE';
+  if not sumLedger(res);
+    return *off;
+  endif;
   passed = *on;
   for index = 1 to CHECK_COUNT;
     difference(index) = measure(checkCode(index): res);
@@ -75,6 +79,9 @@ dcl-proc nxRunRecon export;
     endif;
     passed = passed and difference(index) = 0;
   endfor;
+  if not clearLedger(res);
+    return *off;
+  endif;
 
   reconId = nxNextId('RC': res);
   if reconId = '';
@@ -97,6 +104,31 @@ dcl-proc nxRunRecon export;
     endif;
   endfor;
   return *on;
+end-proc;
+
+// Fills the work table with one row per branch, GL and currency. It is empty outside a
+// reconciliation, and the lock of the day allows only one at a time.
+dcl-proc sumLedger;
+  dcl-pi *n ind;
+    res likeds(result_t);
+  end-pi;
+
+  exec sql
+    insert into RECON_LEDGER (branch_code, gl_code, currency, net_debit)
+    select branch_code, gl_code, currency,
+           sum(case dr_cr when 'D' then amount else - amount end)
+      from JOURNAL_LINE
+     group by branch_code, gl_code, currency;
+  return nxSqlOk(sqlstate: sqlcode: 'sum the ledger': res);
+end-proc;
+
+dcl-proc clearLedger;
+  dcl-pi *n ind;
+    res likeds(result_t);
+  end-pi;
+
+  exec sql delete from RECON_LEDGER;
+  return nxSqlOk(sqlstate: sqlcode: 'clear the ledger sums': res);
 end-proc;
 
 dcl-proc storeCheck;
@@ -151,16 +183,16 @@ dcl-proc measure;
       exec sql
         select coalesce(sum(abs(net)), 0)
           into :total
-          from (select sum(case dr_cr when 'D' then amount else - amount end) as net
-                  from JOURNAL_LINE
+          from (select sum(net_debit) as net
+                  from RECON_LEDGER
                  group by branch_code, currency) as grouped;
 
     when checkCode = 'INTERBRANCH';
       exec sql
         select coalesce(sum(abs(net)), 0)
           into :total
-          from (select sum(case dr_cr when 'D' then amount else - amount end) as net
-                  from JOURNAL_LINE
+          from (select sum(net_debit) as net
+                  from RECON_LEDGER
                  where gl_code = '1900'
                  group by currency) as grouped;
 
@@ -169,9 +201,8 @@ dcl-proc measure;
         select coalesce(sum(abs(net)), 0)
           into :total
           from (select sum(amount) as net
-                  from (select branch_code, gl_code, currency,
-                               case dr_cr when 'D' then amount else - amount end as amount
-                          from JOURNAL_LINE
+                  from (select branch_code, gl_code, currency, net_debit as amount
+                          from RECON_LEDGER
                          where gl_code in (select control_gl from PRODUCT)
                         union all
                         select a.branch_code, a.control_gl, a.currency,
@@ -186,9 +217,8 @@ dcl-proc measure;
         select coalesce(sum(abs(net)), 0)
           into :total
           from (select sum(amount) as net
-                  from (select branch_code, currency,
-                               case dr_cr when 'D' then amount else - amount end as amount
-                          from JOURNAL_LINE
+                  from (select branch_code, currency, net_debit as amount
+                          from RECON_LEDGER
                          where gl_code = '1020'
                         union all
                         select branch_code, currency, - (opening_amount + cash_in - cash_out)
@@ -201,9 +231,8 @@ dcl-proc measure;
         select coalesce(sum(abs(net)), 0)
           into :total
           from (select sum(amount) as net
-                  from (select branch_code, currency,
-                               case dr_cr when 'D' then amount else - amount end as amount
-                          from JOURNAL_LINE
+                  from (select branch_code, currency, net_debit as amount
+                          from RECON_LEDGER
                          where gl_code = '2100'
                         union all
                         select branch_code, currency, accrued_posted
@@ -215,9 +244,8 @@ dcl-proc measure;
         select coalesce(sum(abs(net)), 0)
           into :total
           from (select sum(amount) as net
-                  from (select branch_code, currency,
-                               case dr_cr when 'D' then amount else - amount end as amount
-                          from JOURNAL_LINE
+                  from (select branch_code, currency, net_debit as amount
+                          from RECON_LEDGER
                          where gl_code = '1210'
                         union all
                         select a.branch_code, a.currency, - i.interest
@@ -230,8 +258,8 @@ dcl-proc measure;
       exec sql
         select abs(coalesce(sum(amount), 0))
           into :total
-          from (select case dr_cr when 'D' then amount else - amount end as amount
-                  from JOURNAL_LINE
+          from (select net_debit as amount
+                  from RECON_LEDGER
                  where gl_code = '2310'
                 union all
                 select amount
@@ -242,8 +270,8 @@ dcl-proc measure;
       exec sql
         select abs(coalesce(sum(amount), 0))
           into :total
-          from (select case dr_cr when 'D' then amount else - amount end as amount
-                  from JOURNAL_LINE
+          from (select net_debit as amount
+                  from RECON_LEDGER
                  where gl_code = '2300'
                 union all
                 select amount
