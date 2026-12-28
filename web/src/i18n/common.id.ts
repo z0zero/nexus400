@@ -61,6 +61,8 @@ export const common = dictionary(en, {
   'denied.title': 'Peran Anda tidak dapat membuka halaman ini',
   'denied.body': '{role} tidak memiliki izin {permission}. Beralihlah ke pengguna yang memilikinya.',
   'denied.actAs': 'Bertindak sebagai {name}, {role}',
+  'access.role': '{role} tidak dapat melakukan ini. Peran yang dapat: {roles}.',
+  'access.branch': 'Data ini milik {branch}. Staf {own} dapat membacanya, tetapi hanya {branch} yang dapat mengubahnya.',
   'offline.title': 'Tidak ada koneksi jaringan',
   'offline.reading': 'Halaman ini harus dimuat dari server. Sambungkan kembali, lalu coba lagi.',
   'offline.body': 'Tidak ada yang terkirim. Isian Anda masih ada. Sambungkan kembali, lalu coba lagi.',

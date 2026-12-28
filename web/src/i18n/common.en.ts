@@ -58,6 +58,8 @@ export default {
   'denied.title': 'Your role cannot open this page',
   'denied.body': '{role} does not have the permission {permission}. Switch to a user who has it.',
   'denied.actAs': 'Act as {name}, {role}',
+  'access.role': '{role} cannot do this. Roles that can: {roles}.',
+  'access.branch': 'This record belongs to {branch}. Staff of {own} can read it, but only {branch} can change it.',
   'offline.title': 'No network connection',
   'offline.reading': 'This page has to load from the server. Connect again, then try again.',
   'offline.body': 'Nothing was sent. What you typed is still here. Reconnect, then try again.',
