@@ -146,8 +146,11 @@ class Analyzer {
       const pr = this.sigOf(sym.pr);
       compareSignatures(this.diags, p.pos, `Procedure interface of ${p.name}`, p.sig, pr, `prototype at ${sym.pr.pos.file}:${sym.pr.pos.line}`);
       if (!p.export && !this.isMain(p)) this.diags.warning('RPG-EXPORT', p.pos, `${p.name} has a prototype but no EXPORT keyword; other modules cannot bind to it`);
-    } else if (p.export) {
-      this.diags.warning('RPG-NOPROTO', p.pos, `Exported procedure ${p.name} has no prototype in this module, so its callers' copy member is not checked by the compiler`);
+    } else if (p.export || this.isMain(p)) {
+      const need = this.mod.ctl.find((k) => k.name === 'REQPREXP')?.args?.[0]?.name;
+      const required = String(need).toUpperCase() === '*REQUIRE' && !p.kws?.some((k) => k.name === 'REQPROTO');
+      if (this.isMain(p) && !required) return;
+      this.diags[required ? 'error' : 'warning']('RPG-NOPROTO', p.pos, `${this.isMain(p) ? 'Main' : 'Exported'} procedure ${p.name} has no prototype in this module, so its callers' copy member is not checked by the compiler`);
     }
     if (p.export && this.isMain(p)) this.diags.error('RPG-MAIN', p.pos, `MAIN procedure ${p.name} cannot be exported`);
   }
