@@ -16,6 +16,10 @@ export function auditLayout({ touch, paper = false, wide = false }: { touch: boo
   const width = root.clientWidth
   if (!paper && root.scrollWidth > width) add('sideways', document.title, `${root.scrollWidth} of ${width} pixels`)
 
+  // A tablet may scroll a wide table inside its frame. A desktop has the room to show it whole.
+  if (!paper && width >= 1200)
+    for (const frame of document.querySelectorAll('main :has(> table)')) if (frame.scrollWidth > frame.clientWidth + 1) add('sideways', frame.querySelector('caption')?.textContent ?? 'table', `the table needs ${frame.scrollWidth} of ${frame.clientWidth} pixels`)
+
   const styles = new Map<Element, CSSStyleDeclaration>()
   const styleOf = (element: Element) => {
     let style = styles.get(element)

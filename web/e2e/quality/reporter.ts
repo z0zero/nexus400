@@ -11,7 +11,7 @@ const git = (...args: string[]) => execFileSync('git', args, { cwd: at('.'), enc
 
 /** What is counted, and the rules that belong to it. A rule that nothing names makes the last line of the result fail. */
 const CHECKS: readonly [statement: string, rule: RegExp, looks: RegExp][] = [
-  ['no page scrolls sideways', /^sideways$/, /./],
+  ['no page scrolls sideways, and no table on a desktop', /^sideways$/, /./],
   ['no text or value is cut off', /^(cut|outside|spill)$/, /./],
   ['no text lies on another', /^overlap$/, /./],
   ['the message line hides nothing at the end of a page', /^covered$/, /./],
