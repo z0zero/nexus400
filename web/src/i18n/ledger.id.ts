@@ -124,7 +124,6 @@ export const ledger = dictionary(en, {
   'entry.totals.waiting': 'Total tampil begitu jumlah pertama diisi.',
   'entry.totals.off.D': 'Debit lebih besar {amount}',
   'entry.totals.off.C': 'Kredit lebih besar {amount}',
-  'entry.effect': 'Entri saat disetujui',
   'entry.waiting': 'Entri tampil di sini setelah semua baris lengkap dan jurnal seimbang.',
 
   'error.lines': 'Masukkan paling sedikit dua baris.',

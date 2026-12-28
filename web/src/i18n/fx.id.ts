@@ -111,7 +111,7 @@ export const fx = dictionary(en, {
   'set.waiting': 'Pilih mata uang dan masukkan ketiga kurs. Setelah itu perubahannya tampil di sini.',
   'set.review': 'Periksa kurs',
   'set.reviewTitle': 'Ajukan kurs ini',
-  'set.message': 'Belum diajukan. Isi form, lalu tekan Enter untuk memeriksa.',
+  'set.message': 'Belum diajukan. Isi formulir, lalu tekan Enter untuk memeriksa.',
 
   'error.to.empty': 'Pilih rekening kredit.',
   'error.funds': 'Saldo tersedia {amount}. Masukkan jumlah yang lebih kecil atau pilih rekening lain.',

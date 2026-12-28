@@ -48,7 +48,7 @@ export function ReviewDialog<Draft>({ work, review }: { work: Work<Draft>; revie
       <div className={styles.facts}>
         <Facts layout="pairs" items={facts} />
       </div>
-      {children}
+      <div className={styles.result}>{children}</div>
       <div className={styles.lastWord} role="status">
         {sending ? <p>{t('message.sending')}</p> : <PolicyNote policy={policy} note={note} />}
       </div>

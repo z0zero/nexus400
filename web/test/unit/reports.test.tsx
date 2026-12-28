@@ -87,7 +87,7 @@ describe('the report pages', () => {
     await openApp('/reports', as('BRMGR01'))
     expect(await screen.findByRole('link', { name: 'Balance sheet' })).toHaveAttribute('href', '#/reports/balance-sheet')
     expect(screen.queryByRole('link', { name: 'Ageing of open items' })).not.toBeInTheDocument()
-    expect(screen.getByText(/Needs recon:read\./)).toBeInTheDocument()
+    expect(screen.getByText(/^Can be opened by: .*back office/)).toBeInTheDocument()
     expect(REPORTS).toHaveLength(6)
   })
 

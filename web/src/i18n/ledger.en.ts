@@ -121,7 +121,6 @@ export default {
   'entry.totals.waiting': 'Totals appear with the first amount.',
   'entry.totals.off.D': 'Debits are higher by {amount}',
   'entry.totals.off.C': 'Credits are higher by {amount}',
-  'entry.effect': 'Entries on approval',
   'entry.waiting': 'The entries appear here once every line is complete and the journal balances.',
 
   'error.lines': 'Enter at least two lines.',

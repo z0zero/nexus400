@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
+import { rolesWith } from '@/data/catalog'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { reports } from '@/i18n/reports.id'
 import { useNames } from '@/i18n/useNames'
+import { useRoleList } from '@/i18n/useRoleList'
 import type { CsvRow } from '@/lib/csv'
 import { formatDate } from '@/lib/format'
 import { useQueryState } from '@/lib/router'
@@ -74,5 +76,6 @@ export function DateBranchFilters({ id, dated = true }: { id: string; dated?: bo
 export function LinesNote() {
   const t = useT(reports)
   const { can } = useSession()
-  return can('gl:read') ? null : <p className={styles.help}>{t('lines.closed')}</p>
+  const list = useRoleList()
+  return can('gl:read') ? null : <p className={styles.help}>{t('lines.closed', { roles: list(rolesWith('gl:read')) })}</p>
 }

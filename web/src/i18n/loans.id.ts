@@ -137,7 +137,7 @@ export const loans = dictionary(en, {
   'apply.term': 'Jangka waktu, bulan',
   'apply.term.hint': '{min} sampai {max} bulan',
   'apply.review': 'Periksa pengajuan',
-  'apply.message': 'Belum diajukan. Isi form, lalu tekan Enter untuk memeriksa.',
+  'apply.message': 'Belum diajukan. Isi formulir, lalu tekan Enter untuk memeriksa.',
   'apply.payment': 'Angsuran bulanan',
   'apply.first': 'Jatuh tempo pertama',
   'apply.last': 'Jatuh tempo terakhir',

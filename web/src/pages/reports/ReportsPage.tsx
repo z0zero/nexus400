@@ -1,8 +1,8 @@
-import roleFile from '@contracts/catalog/roles.json'
+import { rolesWith } from '@/data/catalog'
 import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
 import { reports } from '@/i18n/reports.id'
-import { useNames } from '@/i18n/useNames'
+import { useRoleList } from '@/i18n/useRoleList'
 import { usePageMessage } from '@/lib/dock'
 import { href } from '@/lib/router'
 import { Page, Section, Sheet } from '@/ui/Sheet'
@@ -13,10 +13,9 @@ const GROUPS = ['finance', 'branch', 'items'] as const
 
 export default function ReportsPage() {
   const t = useT(reports)
-  const name = useNames()
+  const list = useRoleList()
   const { can } = useSession()
   const open = REPORTS.filter(({ permission }) => can(permission)).length
-  const readers = (permission: string) => roleFile.roles.filter(({ permissions }) => permissions.includes(permission)).map(({ code }) => name('role', code)).join(', ')
 
   usePageMessage({ text: t('message', { open, total: REPORTS.length }) })
 
@@ -31,7 +30,7 @@ export default function ReportsPage() {
                   {can(permission) ? <a href={href(path)}>{t(id)}</a> : <strong>{t(id)}</strong>}
                   <span className={styles.code}>{code}</span>
                   <p>{t(`${id}.body`)}</p>
-                  {!can(permission) && <p className={styles.closed}>{t('closed', { permission, roles: readers(permission) })}</p>}
+                  {!can(permission) && <p className={styles.closed}>{t('closed', { roles: list(rolesWith(permission)) })}</p>}
                 </li>
               ))}
             </ul>

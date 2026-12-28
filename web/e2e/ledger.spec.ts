@@ -73,7 +73,7 @@ test('finance prepares a journal, corrects it and a second officer approves it',
   await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.settled()
-  await expect(page.getByRole('heading', { name: say(ledger, 'entry.effect') })).toBeVisible()
+  await expect(page.getByRole('table', { name: say(posting, 'entries') })).toBeVisible()
   await bank.inspect('entry-approval')
   await page.getByRole('button', { name: /Intan Permata/ }).click()
   await page.getByRole('button', { name: say(approvals, 'approve') }).click()

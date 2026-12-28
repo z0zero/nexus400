@@ -87,7 +87,7 @@ test('a deal above the authority of the teller waits for the head teller', async
   await dialog.getByRole('button', { name: say(posting, 'submit') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.settled()
-  await expect(page.getByRole('heading', { name: say(posting, 'entries') })).toBeVisible()
+  await expect(page.getByRole('table', { name: say(posting, 'entries') }).first()).toBeVisible()
   await bank.inspect('deal-approval')
 })
 

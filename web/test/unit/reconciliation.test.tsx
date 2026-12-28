@@ -104,7 +104,7 @@ describe('the reconciliation page', () => {
     await user.click(await screen.findByRole('button', { name: 'Open Accounts' }))
     const check = await screen.findByRole('dialog', { name: 'Accounts' })
     expect(within(check).getByText('Bandung, GL 2010, IDR differs by 7')).toBeInTheDocument()
-    expect(within(check).getByText(/Ledger side: open to roles with gl:read\./)).toBeInTheDocument()
+    expect(within(check).getByText('The ledger side can be read by: finance or auditor.')).toBeInTheDocument()
     await user.keyboard('{Escape}')
 
     await user.click(await screen.findByText('EX1'))

@@ -32,7 +32,7 @@ export const posting = dictionary(en, {
   'reason.empty': 'Masukkan alasannya.',
   'reason.long': 'Singkatkan alasan menjadi 140 karakter.',
 
-  'message.draft': 'Belum dibukukan. Isi form, lalu tekan Enter untuk memeriksa.',
+  'message.draft': 'Belum dibukukan. Isi formulir, lalu tekan Enter untuk memeriksa.',
   'message.review': 'Periksa permintaannya. Belum ada yang dibukukan.',
   'message.sending': 'Sedang dikirim. Jangan memasukkannya lagi.',
   'message.unknown': 'Tidak ada balasan. Permintaan mungkin sudah dibukukan.',

@@ -9,6 +9,9 @@ export interface Look {
   language: Language
 }
 
+/** The words of a sentence before the roles it names. */
+export const beforeRoles = (sentence: string): string => sentence.split('{roles}')[0]!.trim()
+
 export type Say = <Key extends string>(dictionary: Dictionary<Key>, key: Key, values?: Values) => string
 
 interface Fixtures {

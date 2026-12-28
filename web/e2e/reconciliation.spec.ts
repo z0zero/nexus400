@@ -3,7 +3,7 @@ import { posting } from '../src/i18n/posting.id'
 import { reconciliation } from '../src/i18n/reconciliation.id'
 import { alterBalance, closeDays, must } from '../test/support/history'
 import { openAfter } from './books'
-import { expect, test } from './support'
+import { beforeRoles, expect, test } from './support'
 
 const DINA = '001400000001'
 
@@ -19,7 +19,7 @@ test('back office runs the checks and reads both sides of one', async ({ page, b
   await bank.inspect('recon-pass')
   await page.getByRole('button', { name: say(reconciliation, 'open.check', { check: say(reconciliation, 'check.TILL') }) }).click()
   const dialog = page.getByRole('dialog', { name: say(reconciliation, 'check.TILL') })
-  await expect(dialog.getByText(say(reconciliation, 'check.hidden.right', { permission: 'gl:read' }))).toBeVisible()
+  await expect(dialog.getByText(beforeRoles(say(reconciliation, 'check.hidden.right')))).toBeVisible()
   await bank.inspect('recon-check-one-side')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)

@@ -2,7 +2,7 @@ import { common } from '../src/i18n/common.id'
 import { reports } from '../src/i18n/reports.id'
 import { closeDays, must } from '../test/support/history'
 import { openAfter } from './books'
-import { expect, test } from './support'
+import { beforeRoles, expect, test } from './support'
 
 const DINA = '001400000001'
 
@@ -25,7 +25,7 @@ test('a branch manager reads the reports of the branch and sees who reads the re
   await expect(bank.message()).toContainText('8.510.000.000')
   await bank.inspect('report-cash')
   await bank.open('/reports/balance-sheet')
-  await expect(page.getByText(say(reports, 'lines.closed'))).toBeVisible()
+  await expect(page.getByText(beforeRoles(say(reports, 'lines.closed')))).toBeVisible()
   await expect(page.getByRole('link', { name: /1010/ })).toHaveCount(0)
 })
 

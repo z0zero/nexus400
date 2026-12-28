@@ -1,9 +1,11 @@
 import { ledgerPath, yearStart } from '@/data/books'
+import { rolesWith } from '@/data/catalog'
 import { useCollected } from '@/data/collect'
 import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
 import { reconciliation } from '@/i18n/reconciliation.id'
 import { useNames } from '@/i18n/useNames'
+import { useRoleList } from '@/i18n/useRoleList'
 import { formatDateTime } from '@/lib/format'
 import { add, formatMoney, isZero, subtract } from '@/lib/money'
 import { NARROW, useMedia } from '@/lib/useMedia'
@@ -35,6 +37,7 @@ const differs = ({ difference }: SideRow) => difference !== undefined && !isZero
 function Sides({ check }: { check: CheckCode }) {
   const t = useT(reconciliation)
   const name = useNames()
+  const list = useRoleList()
   const { can } = useSession()
   const needs = NEEDS[check]
   const mayRead = needs.left !== '' && can(needs.left)
@@ -64,8 +67,8 @@ function Sides({ check }: { check: CheckCode }) {
         ]
   const hidden = [
     tooMany && t('check.hidden.many', { limit: MOST_ACCOUNTS }),
-    !mayRead && (needs.left === '' ? t('check.hidden.noRead') : t('check.hidden.left', { side: t(`left.${check}`), permission: needs.left })),
-    !right && t('check.hidden.right', { permission: needs.right }),
+    !mayRead && (needs.left === '' ? t('check.hidden.noRead') : t('check.hidden.left', { side: t(`left.${check}`), roles: list(rolesWith(needs.left)) })),
+    !right && t('check.hidden.right', { roles: list(rolesWith(needs.right)) }),
   ].filter((text) => text !== false)
   return (
     <section aria-labelledby="sides-title">

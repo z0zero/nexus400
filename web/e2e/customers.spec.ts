@@ -31,7 +31,7 @@ test('a new customer is registered once and gets an account', async ({ page, ban
   await bank.inspect('register-problems')
 
   await page.locator('#customer-name').fill('Rani Kartika')
-  await page.locator('#customer-risk').selectOption('HIGH')
+  await page.locator('#customer-riskRating').selectOption('HIGH')
   await page.locator('#customer-email').fill('rani@example.invalid')
   await page.locator('#customer-phone').fill('SYN-0010000008')
   await expect(page.getByText(say(customers, 'new.similar.none'))).toBeVisible()
@@ -53,7 +53,7 @@ test('a change shows old and new value before it is saved', async ({ page, bank,
   await bank.actAs('CSR01')
   await bank.inspect('customer-service')
   await page.getByRole('button', { name: say(customers, 'edit') }).click()
-  await page.locator('#edit-risk').selectOption('HIGH')
+  await page.locator('#edit-riskRating').selectOption('HIGH')
   await page.locator('#edit-phone').fill('SYN-0999')
   await bank.inspect('customer-edit')
   const dialog = page.getByRole('dialog')

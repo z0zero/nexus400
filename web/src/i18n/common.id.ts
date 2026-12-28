@@ -40,7 +40,7 @@ export const common = dictionary(en, {
   'print.by': 'Dicetak oleh {name}.',
   'csv': 'Unduh CSV',
   'csv.done': '{name} tersimpan, {count} baris.',
-  'form.clear': 'Kosongkan form',
+  'form.clear': 'Kosongkan formulir',
   'errorPrefix': 'Kesalahan',
 
   'status.DRAFT': 'Draf',
@@ -102,7 +102,7 @@ export const common = dictionary(en, {
   'key.refresh': 'Segarkan',
   'key.era5250': '5250',
   'key.eraOther': 'Sisi lain',
-  'key.eraWeb': 'Form web',
+  'key.eraWeb': 'Formulir web',
   'key.back': 'Kembali',
   'key.cancel': 'Batal',
   'key.more': 'Tombol',
