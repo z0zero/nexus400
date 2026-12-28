@@ -58,12 +58,6 @@
       "rule": "BND-SYMBOL",
       "file": "qrpglesrc/ops/nxrev.sqlrpgle",
       "reason": "The rail and order operations return an outgoing transfer with the same reversal parts. They are stubs in NXSTUB today."
-    },
-    {
-      "rule": "BND-SYMBOL",
-      "file": "qrpglesrc/ops/nxopen.sqlrpgle",
-      "match": "nxCheckCustomer",
-      "reason": "LOAN_ORIGINATE checks its customer with it. That operation is a stub in NXSTUB today."
     }
   ]
 }

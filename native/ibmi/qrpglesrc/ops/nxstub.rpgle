@@ -101,36 +101,6 @@ dcl-proc nxSuspResolve export;
   nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
 end-proc;
 
-dcl-proc nxLoanOpen export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxLoanRepay export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxLoanPayoff export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
 dcl-proc nxRailAnswer export;
   dcl-pi *n;
     ctx likeds(ctx_t);
