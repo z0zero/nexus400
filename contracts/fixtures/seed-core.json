@@ -1,0 +1,1384 @@
+{
+ "name": "core",
+ "synthetic": true,
+ "businessDate": "2026-01-30",
+ "dayState": "OPEN",
+ "previousBusinessDate": "2026-01-29",
+ "nextReferenceNumber": 40019,
+ "users": [
+  {
+   "userId": "CSR01",
+   "name": "Nadia Prameswari",
+   "role": "CUSTOMER_SERVICE",
+   "branch": "001"
+  },
+  {
+   "userId": "TELLER01",
+   "name": "Arif Setiadi",
+   "role": "TELLER",
+   "branch": "001"
+  },
+  {
+   "userId": "TELLER02",
+   "name": "Lia Maharani",
+   "role": "TELLER",
+   "branch": "001"
+  },
+  {
+   "userId": "HEADTLR01",
+   "name": "Yusuf Hamdani",
+   "role": "HEAD_TELLER",
+   "branch": "001"
+  },
+  {
+   "userId": "HEADTLR02",
+   "name": "Rini Astuti",
+   "role": "HEAD_TELLER",
+   "branch": "001"
+  },
+  {
+   "userId": "BRMGR01",
+   "name": "Hendra Wijaya",
+   "role": "BRANCH_MANAGER",
+   "branch": "001"
+  },
+  {
+   "userId": "LOANOFC01",
+   "name": "Putri Ayuningtyas",
+   "role": "LOAN_OFFICER",
+   "branch": "001"
+  },
+  {
+   "userId": "BACKOFC01",
+   "name": "Fajar Nugroho",
+   "role": "BACK_OFFICE",
+   "branch": "000"
+  },
+  {
+   "userId": "BACKOFC02",
+   "name": "Citra Handayani",
+   "role": "BACK_OFFICE",
+   "branch": "000"
+  },
+  {
+   "userId": "FINANCE01",
+   "name": "Bayu Kurniawan",
+   "role": "FINANCE",
+   "branch": "000"
+  },
+  {
+   "userId": "FINANCE02",
+   "name": "Intan Permata",
+   "role": "FINANCE",
+   "branch": "000"
+  },
+  {
+   "userId": "AUDITOR01",
+   "name": "Dimas Prakoso",
+   "role": "AUDITOR",
+   "branch": "000"
+  },
+  {
+   "userId": "OPER01",
+   "name": "Wahyu Saputra",
+   "role": "OPERATOR",
+   "branch": "000"
+  },
+  {
+   "userId": "ADMIN01",
+   "name": "Sekar Arum",
+   "role": "ADMIN",
+   "branch": "000"
+  },
+  {
+   "userId": "ADMIN02",
+   "name": "Reza Fadillah",
+   "role": "ADMIN",
+   "branch": "000"
+  },
+  {
+   "userId": "TELLER21",
+   "name": "Kevin Halim",
+   "role": "TELLER",
+   "branch": "002"
+  },
+  {
+   "userId": "HEADTLR21",
+   "name": "Maria Simbolon",
+   "role": "HEAD_TELLER",
+   "branch": "002"
+  },
+  {
+   "userId": "BRMGR21",
+   "name": "Agus Santoso",
+   "role": "BRANCH_MANAGER",
+   "branch": "002"
+  },
+  {
+   "userId": "CSR21",
+   "name": "Fitri Andini",
+   "role": "CUSTOMER_SERVICE",
+   "branch": "002"
+  },
+  {
+   "userId": "TELLER31",
+   "name": "Dewi Kusuma",
+   "role": "TELLER",
+   "branch": "003"
+  },
+  {
+   "userId": "HEADTLR31",
+   "name": "Eko Purnomo",
+   "role": "HEAD_TELLER",
+   "branch": "003"
+  },
+  {
+   "userId": "BRMGR31",
+   "name": "Siti Rahmah",
+   "role": "BRANCH_MANAGER",
+   "branch": "003"
+  },
+  {
+   "userId": "SVCCHNL",
+   "name": "Synthetic channel adapter",
+   "role": "CHANNEL",
+   "branch": "000"
+  }
+ ],
+ "customers": [
+  {
+   "cifNo": "0010000001",
+   "branch": "001",
+   "name": "Dina Laras",
+   "type": "INDIVIDUAL",
+   "riskRating": "LOW",
+   "status": "ACTIVE",
+   "email": "cif0010000001@example.invalid",
+   "phone": "SYN-0010000001",
+   "openedOn": "2024-03-01"
+  },
+  {
+   "cifNo": "0010000002",
+   "branch": "001",
+   "name": "Raka Putra",
+   "type": "INDIVIDUAL",
+   "riskRating": "LOW",
+   "status": "ACTIVE",
+   "email": "cif0010000002@example.invalid",
+   "phone": "SYN-0010000002",
+   "openedOn": "2024-03-01"
+  },
+  {
+   "cifNo": "0010000003",
+   "branch": "001",
+   "name": "Anisa Dewi",
+   "type": "INDIVIDUAL",
+   "riskRating": "LOW",
+   "status": "ACTIVE",
+   "email": "cif0010000003@example.invalid",
+   "phone": "SYN-0010000003",
+   "openedOn": "2024-03-01"
+  },
+  {
+   "cifNo": "0010000004",
+   "branch": "001",
+   "name": "Tirta Niaga",
+   "type": "CORPORATE",
+   "riskRating": "LOW",
+   "status": "ACTIVE",
+   "email": "cif0010000004@example.invalid",
+   "phone": "SYN-0010000004",
+   "openedOn": "2024-03-01"
+  },
+  {
+   "cifNo": "0010000005",
+   "branch": "001",
+   "name": "Sari Wulan",
+   "type": "INDIVIDUAL",
+   "riskRating": "LOW",
+   "status": "ACTIVE",
+   "email": "cif0010000005@example.invalid",
+   "phone": "SYN-0010000005",
+   "openedOn": "2024-03-01"
+  },
+  {
+   "cifNo": "0010000006",
+   "branch": "001",
+   "name": "Galih Pratama",
+   "type": "INDIVIDUAL",
+   "riskRating": "LOW",
+   "status": "ACTIVE",
+   "email": "cif0010000006@example.invalid",
+   "phone": "SYN-0010000006",
+   "openedOn": "2024-03-01"
+  },
+  {
+   "cifNo": "0010000007",
+   "branch": "001",
+   "name": "Maya Lestari",
+   "type": "INDIVIDUAL",
+   "riskRating": "MEDIUM",
+   "status": "ACTIVE",
+   "email": "cif0010000007@example.invalid",
+   "phone": "SYN-0010000007",
+   "openedOn": "2024-03-01"
+  },
+  {
+   "cifNo": "0020000001",
+   "branch": "002",
+   "name": "Bima Santoso",
+   "type": "INDIVIDUAL",
+   "riskRating": "LOW",
+   "status": "ACTIVE",
+   "email": "cif0020000001@example.invalid",
+   "phone": "SYN-0020000001",
+   "openedOn": "2024-03-01"
+  },
+  {
+   "cifNo": "0020000002",
+   "branch": "002",
+   "name": "Laras Anindita",
+   "type": "INDIVIDUAL",
+   "riskRating": "LOW",
+   "status": "ACTIVE",
+   "email": "cif0020000002@example.invalid",
+   "phone": "SYN-0020000002",
+   "openedOn": "2024-03-01"
+  },
+  {
+   "cifNo": "0030000001",
+   "branch": "003",
+   "name": "Bahari Logistik",
+   "type": "CORPORATE",
+   "riskRating": "HIGH",
+   "status": "ACTIVE",
+   "email": "cif0030000001@example.invalid",
+   "phone": "SYN-0030000001",
+   "openedOn": "2024-03-01"
+  },
+  {
+   "cifNo": "0030000002",
+   "branch": "003",
+   "name": "Joko Susilo",
+   "type": "INDIVIDUAL",
+   "riskRating": "LOW",
+   "status": "ACTIVE",
+   "email": "cif0030000002@example.invalid",
+   "phone": "SYN-0030000002",
+   "openedOn": "2024-03-01"
+  }
+ ],
+ "accounts": [
+  {
+   "accountNo": "001400000001",
+   "cifNo": "0010000001",
+   "branch": "001",
+   "productCode": "SAV-REG",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "12500000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-30"
+  },
+  {
+   "accountNo": "001400000002",
+   "cifNo": "0010000002",
+   "branch": "001",
+   "productCode": "SAV-REG",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "7800000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-30"
+  },
+  {
+   "accountNo": "001400000003",
+   "cifNo": "0010000003",
+   "branch": "001",
+   "productCode": "SAV-REG",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "5600000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-30"
+  },
+  {
+   "accountNo": "001410000001",
+   "cifNo": "0010000004",
+   "branch": "001",
+   "productCode": "GIR-REG",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "29300000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-30"
+  },
+  {
+   "accountNo": "001400000005",
+   "cifNo": "0010000005",
+   "branch": "001",
+   "productCode": "SAV-REG",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "1000000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-29"
+  },
+  {
+   "accountNo": "001400000006",
+   "cifNo": "0010000006",
+   "branch": "001",
+   "productCode": "SAV-REG",
+   "currency": "IDR",
+   "status": "DORMANT",
+   "restriction": "NONE",
+   "ledgerBalance": "2000000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2025-06-16"
+  },
+  {
+   "accountNo": "001400000007",
+   "cifNo": "0010000007",
+   "branch": "001",
+   "productCode": "SAV-REG",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "DEBIT",
+   "ledgerBalance": "3000000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-29"
+  },
+  {
+   "accountNo": "001420000001",
+   "cifNo": "0010000001",
+   "branch": "001",
+   "productCode": "SAV-FCY",
+   "currency": "USD",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "1000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-29"
+  },
+  {
+   "accountNo": "001420000002",
+   "cifNo": "0010000002",
+   "branch": "001",
+   "productCode": "SAV-FCY",
+   "currency": "SGD",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "500.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-29"
+  },
+  {
+   "accountNo": "001420000003",
+   "cifNo": "0010000003",
+   "branch": "001",
+   "productCode": "SAV-FCY",
+   "currency": "EUR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "300.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-29"
+  },
+  {
+   "accountNo": "002400000001",
+   "cifNo": "0020000001",
+   "branch": "002",
+   "productCode": "SAV-REG",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "15000000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-29"
+  },
+  {
+   "accountNo": "002400000002",
+   "cifNo": "0020000002",
+   "branch": "002",
+   "productCode": "SAV-REG",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "4250000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2025-08-03"
+  },
+  {
+   "accountNo": "002420000001",
+   "cifNo": "0020000001",
+   "branch": "002",
+   "productCode": "SAV-FCY",
+   "currency": "USD",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "5000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-29"
+  },
+  {
+   "accountNo": "003410000001",
+   "cifNo": "0030000001",
+   "branch": "003",
+   "productCode": "GIR-REG",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "850000000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-29"
+  },
+  {
+   "accountNo": "003400000001",
+   "cifNo": "0030000002",
+   "branch": "003",
+   "productCode": "SAV-REG",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "6400000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2024-03-01",
+   "lastCustomerTxnOn": "2026-01-29"
+  },
+  {
+   "accountNo": "001500000001",
+   "cifNo": "0010000001",
+   "branch": "001",
+   "productCode": "TD-01M",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "10000000.00",
+   "accruedInterest": "24931.506849",
+   "accruedPosted": "24932.00",
+   "openedOn": "2026-01-02",
+   "lastCustomerTxnOn": "2026-01-02"
+  },
+  {
+   "accountNo": "001700000001",
+   "cifNo": "0010000002",
+   "branch": "001",
+   "productCode": "LN-ANN",
+   "currency": "IDR",
+   "status": "ACTIVE",
+   "restriction": "NONE",
+   "ledgerBalance": "12000000.00",
+   "accruedInterest": "0.000000",
+   "accruedPosted": "0.00",
+   "openedOn": "2026-01-02",
+   "lastCustomerTxnOn": "2026-01-02"
+  }
+ ],
+ "termDeposits": [
+  {
+   "accountNo": "001500000001",
+   "linkedAccountNo": "001400000001",
+   "principal": "10000000.00",
+   "rate": "3.250000",
+   "termMonths": 1,
+   "startDate": "2026-01-02",
+   "maturityDate": "2026-02-02",
+   "instruction": "ROLLOVER_PRINCIPAL",
+   "status": "ACTIVE"
+  }
+ ],
+ "loans": [
+  {
+   "accountNo": "001700000001",
+   "settlementAccountNo": "001400000002",
+   "principal": "12000000.00",
+   "rate": "12.000000",
+   "penaltyRate": "5.000000",
+   "termMonths": 12,
+   "startDate": "2026-01-02",
+   "payment": "1066185.00",
+   "status": "ACTIVE",
+   "instalments": [
+    {
+     "number": 1,
+     "dueDate": "2026-02-02",
+     "principal": "946185.00",
+     "interest": "120000.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 2,
+     "dueDate": "2026-03-02",
+     "principal": "955647.00",
+     "interest": "110538.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 3,
+     "dueDate": "2026-04-02",
+     "principal": "965203.00",
+     "interest": "100982.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 4,
+     "dueDate": "2026-05-02",
+     "principal": "974855.00",
+     "interest": "91330.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 5,
+     "dueDate": "2026-06-02",
+     "principal": "984604.00",
+     "interest": "81581.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 6,
+     "dueDate": "2026-07-02",
+     "principal": "994450.00",
+     "interest": "71735.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 7,
+     "dueDate": "2026-08-02",
+     "principal": "1004394.00",
+     "interest": "61791.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 8,
+     "dueDate": "2026-09-02",
+     "principal": "1014438.00",
+     "interest": "51747.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 9,
+     "dueDate": "2026-10-02",
+     "principal": "1024583.00",
+     "interest": "41602.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 10,
+     "dueDate": "2026-11-02",
+     "principal": "1034829.00",
+     "interest": "31356.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 11,
+     "dueDate": "2026-12-02",
+     "principal": "1045177.00",
+     "interest": "21008.00",
+     "status": "SCHEDULED"
+    },
+    {
+     "number": 12,
+     "dueDate": "2027-01-02",
+     "principal": "1055635.00",
+     "interest": "10556.00",
+     "status": "SCHEDULED"
+    }
+   ]
+  }
+ ],
+ "tills": [
+  {
+   "userId": "TELLER01",
+   "branch": "001",
+   "businessDate": "2026-01-30",
+   "currency": "IDR",
+   "opening": "100000000.00",
+   "cashIn": "0.00",
+   "cashOut": "0.00",
+   "status": "OPEN"
+  }
+ ],
+ "virtualAccounts": [
+  {
+   "vaNo": "88001000000001",
+   "name": "Tirta Niaga invoices",
+   "accountNo": "001410000001",
+   "status": "ACTIVE"
+  },
+  {
+   "vaNo": "88003000000001",
+   "name": "Bahari Logistik freight",
+   "accountNo": "003410000001",
+   "status": "ACTIVE"
+  }
+ ],
+ "billers": [
+  {
+   "billerCode": "PWR01",
+   "name": "Nusa Power (synthetic)"
+  },
+  {
+   "billerCode": "WTR01",
+   "name": "Citra Water (synthetic)"
+  },
+  {
+   "billerCode": "NET01",
+   "name": "Lintas Net (synthetic)"
+  }
+ ],
+ "merchants": [
+  {
+   "merchantId": "QR0001",
+   "name": "Kopi Braga (synthetic)",
+   "city": "Bandung"
+  },
+  {
+   "merchantId": "QR0002",
+   "name": "Batik Trusmi Stall (synthetic)",
+   "city": "Cirebon"
+  }
+ ],
+ "fxRates": [
+  {
+   "currency": "USD",
+   "rateDate": "2026-01-28",
+   "buy": "16640.000000",
+   "mid": "16740.000000",
+   "sell": "16840.000000"
+  },
+  {
+   "currency": "SGD",
+   "rateDate": "2026-01-28",
+   "buy": "12940.000000",
+   "mid": "13040.000000",
+   "sell": "13140.000000"
+  },
+  {
+   "currency": "EUR",
+   "rateDate": "2026-01-28",
+   "buy": "19435.000000",
+   "mid": "19610.000000",
+   "sell": "19785.000000"
+  },
+  {
+   "currency": "USD",
+   "rateDate": "2026-01-29",
+   "buy": "16655.000000",
+   "mid": "16755.000000",
+   "sell": "16855.000000"
+  },
+  {
+   "currency": "SGD",
+   "rateDate": "2026-01-29",
+   "buy": "12955.000000",
+   "mid": "13055.000000",
+   "sell": "13155.000000"
+  },
+  {
+   "currency": "EUR",
+   "rateDate": "2026-01-29",
+   "buy": "19460.000000",
+   "mid": "19635.000000",
+   "sell": "19810.000000"
+  },
+  {
+   "currency": "USD",
+   "rateDate": "2026-01-30",
+   "buy": "16650.000000",
+   "mid": "16750.000000",
+   "sell": "16850.000000"
+  },
+  {
+   "currency": "SGD",
+   "rateDate": "2026-01-30",
+   "buy": "12950.000000",
+   "mid": "13050.000000",
+   "sell": "13150.000000"
+  },
+  {
+   "currency": "EUR",
+   "rateDate": "2026-01-30",
+   "buy": "19450.000000",
+   "mid": "19625.000000",
+   "sell": "19800.000000"
+  }
+ ],
+ "journals": [
+  {
+   "reference": "NX40001",
+   "txnCode": "OPN",
+   "businessDate": "2026-01-29",
+   "originBranch": "001",
+   "channel": "BATCH",
+   "maker": "SEED",
+   "checker": null,
+   "narrative": "Opening position 001 IDR",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "1010",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "2000000000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000001",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "13150000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000002",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "10350000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000003",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "2550000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2020",
+     "accountNo": "001410000001",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "29150000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000005",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "1000000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000006",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "2000000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000007",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "3000000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "3010",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "1938800000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40002",
+   "txnCode": "OPN",
+   "businessDate": "2026-01-29",
+   "originBranch": "001",
+   "channel": "BATCH",
+   "maker": "SEED",
+   "checker": null,
+   "narrative": "Opening position 001 USD",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "1010",
+     "accountNo": null,
+     "currency": "USD",
+     "drCr": "D",
+     "amount": "1000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001420000001",
+     "currency": "USD",
+     "drCr": "C",
+     "amount": "1000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40003",
+   "txnCode": "OPN",
+   "businessDate": "2026-01-29",
+   "originBranch": "001",
+   "channel": "BATCH",
+   "maker": "SEED",
+   "checker": null,
+   "narrative": "Opening position 001 SGD",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "1010",
+     "accountNo": null,
+     "currency": "SGD",
+     "drCr": "D",
+     "amount": "500.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001420000002",
+     "currency": "SGD",
+     "drCr": "C",
+     "amount": "500.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40004",
+   "txnCode": "OPN",
+   "businessDate": "2026-01-29",
+   "originBranch": "001",
+   "channel": "BATCH",
+   "maker": "SEED",
+   "checker": null,
+   "narrative": "Opening position 001 EUR",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "1010",
+     "accountNo": null,
+     "currency": "EUR",
+     "drCr": "D",
+     "amount": "300.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001420000003",
+     "currency": "EUR",
+     "drCr": "C",
+     "amount": "300.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40005",
+   "txnCode": "OPN",
+   "businessDate": "2026-01-29",
+   "originBranch": "002",
+   "channel": "BATCH",
+   "maker": "SEED",
+   "checker": null,
+   "narrative": "Opening position 002 IDR",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "002",
+     "gl": "1010",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "5000000000.00"
+    },
+    {
+     "branch": "002",
+     "gl": "2010",
+     "accountNo": "002400000001",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "15000000.00"
+    },
+    {
+     "branch": "002",
+     "gl": "2010",
+     "accountNo": "002400000002",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "4250000.00"
+    },
+    {
+     "branch": "002",
+     "gl": "3010",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "4980750000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40006",
+   "txnCode": "OPN",
+   "businessDate": "2026-01-29",
+   "originBranch": "002",
+   "channel": "BATCH",
+   "maker": "SEED",
+   "checker": null,
+   "narrative": "Opening position 002 USD",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "002",
+     "gl": "1010",
+     "accountNo": null,
+     "currency": "USD",
+     "drCr": "D",
+     "amount": "5000.00"
+    },
+    {
+     "branch": "002",
+     "gl": "2010",
+     "accountNo": "002420000001",
+     "currency": "USD",
+     "drCr": "C",
+     "amount": "5000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40007",
+   "txnCode": "OPN",
+   "businessDate": "2026-01-29",
+   "originBranch": "003",
+   "channel": "BATCH",
+   "maker": "SEED",
+   "checker": null,
+   "narrative": "Opening position 003 IDR",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "003",
+     "gl": "1010",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "1500000000.00"
+    },
+    {
+     "branch": "003",
+     "gl": "2020",
+     "accountNo": "003410000001",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "850000000.00"
+    },
+    {
+     "branch": "003",
+     "gl": "2010",
+     "accountNo": "003400000001",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "6400000.00"
+    },
+    {
+     "branch": "003",
+     "gl": "3010",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "643600000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40008",
+   "txnCode": "OPN",
+   "businessDate": "2026-01-29",
+   "originBranch": "000",
+   "channel": "BATCH",
+   "maker": "SEED",
+   "checker": null,
+   "narrative": "Opening settlement positions",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "000",
+     "gl": "1030",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "2000000000.00"
+    },
+    {
+     "branch": "000",
+     "gl": "1110",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "20000000000.00"
+    },
+    {
+     "branch": "000",
+     "gl": "1120",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "20000000000.00"
+    },
+    {
+     "branch": "000",
+     "gl": "1130",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "50000000000.00"
+    },
+    {
+     "branch": "000",
+     "gl": "1140",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "1000000000.00"
+    },
+    {
+     "branch": "000",
+     "gl": "3010",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "93000000000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40009",
+   "txnCode": "OPN",
+   "businessDate": "2026-01-29",
+   "originBranch": "001",
+   "channel": "BATCH",
+   "maker": "SEED",
+   "checker": null,
+   "narrative": "Opening loan principal",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "1200",
+     "accountNo": "001700000001",
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "12000000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "3010",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "12000000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40010",
+   "txnCode": "OPN",
+   "businessDate": "2026-01-29",
+   "originBranch": "001",
+   "channel": "BATCH",
+   "maker": "SEED",
+   "checker": null,
+   "narrative": "Opening term deposit",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "1010",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "10000000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2030",
+     "accountNo": "001500000001",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "10000000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40011",
+   "txnCode": "ACT",
+   "businessDate": "2026-01-29",
+   "originBranch": "000",
+   "channel": "BATCH",
+   "maker": "BATCH",
+   "checker": null,
+   "narrative": "Term deposit accrual to 2026-01-30",
+   "postedAt": "2026-01-29T08:00:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "5020",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "24932.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2100",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "24932.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40012",
+   "txnCode": "TIL",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "channel": "TELLER",
+   "maker": "TELLER01",
+   "checker": null,
+   "narrative": "Till open",
+   "postedAt": "2026-01-30T08:05:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "1020",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "100000000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "1010",
+     "accountNo": null,
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "100000000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40013",
+   "txnCode": "TRF",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "channel": "TELLER",
+   "maker": "TELLER01",
+   "checker": null,
+   "narrative": "Internal transfer",
+   "postedAt": "2026-01-30T09:14:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000002",
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "2500000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000003",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "2500000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40014",
+   "txnCode": "TRF",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "channel": "TELLER",
+   "maker": "TELLER01",
+   "checker": null,
+   "narrative": "Internal transfer",
+   "postedAt": "2026-01-30T10:09:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000001",
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "700000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000002",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "700000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40015",
+   "txnCode": "TRF",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "channel": "TELLER",
+   "maker": "TELLER01",
+   "checker": null,
+   "narrative": "Internal transfer",
+   "postedAt": "2026-01-30T11:18:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "2020",
+     "accountNo": "001410000001",
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "300000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000001",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "300000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40016",
+   "txnCode": "TRF",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "channel": "TELLER",
+   "maker": "TELLER01",
+   "checker": null,
+   "narrative": "Internal transfer",
+   "postedAt": "2026-01-30T12:57:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000003",
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "450000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2020",
+     "accountNo": "001410000001",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "450000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40017",
+   "txnCode": "TRF",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "channel": "TELLER",
+   "maker": "TELLER01",
+   "checker": null,
+   "narrative": "Internal transfer",
+   "postedAt": "2026-01-30T13:42:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000002",
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "1000000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000003",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "1000000.00"
+    }
+   ]
+  },
+  {
+   "reference": "NX40018",
+   "txnCode": "TRF",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "channel": "TELLER",
+   "maker": "TELLER01",
+   "checker": null,
+   "narrative": "Internal transfer",
+   "postedAt": "2026-01-30T14:26:00+07:00",
+   "lines": [
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000001",
+     "currency": "IDR",
+     "drCr": "D",
+     "amount": "250000.00"
+    },
+    {
+     "branch": "001",
+     "gl": "2010",
+     "accountNo": "001400000002",
+     "currency": "IDR",
+     "drCr": "C",
+     "amount": "250000.00"
+    }
+   ]
+  }
+ ]
+}
