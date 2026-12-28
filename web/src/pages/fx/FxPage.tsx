@@ -37,7 +37,7 @@ function Board({ rates, history, maxAge }: { rates: readonly DatedRate[]; histor
   const narrow = useMedia(NARROW)
   const drawer = useMedia(DRAWER)
   const columns: readonly Column<DatedRate>[] = [
-    { id: 'currency', header: t('col.currency'), slot: 'primary', cell: ({ currency }) => <><strong>{currency}</strong> {(narrow || !drawer) && isListed(currency) && t(`currency.${currency}`)}</> },
+    { id: 'currency', header: t('col.currency'), slot: 'primary', cell: ({ currency }) => <><strong>{currency}</strong> {isListed(currency) && t(`currency.${currency}`)}</> },
     // A receipt row has no room for the columns, but a teller must read both sides at once.
     ...(narrow ? ([{ id: 'sides', header: t('board.both'), slot: 'meta', cell: ({ buy, sell }) => t('board.sides', { buy: rateText(buy), sell: rateText(sell) }) }] satisfies Column<DatedRate>[]) : []),
     { id: 'date', header: t('col.date'), slot: 'metaEnd', cell: ({ rateDate }) => <span className="nowrap">{formatDate(rateDate, language)}</span> },
@@ -45,7 +45,8 @@ function Board({ rates, history, maxAge }: { rates: readonly DatedRate[]; histor
     { id: 'mid', header: t('col.mid'), align: 'end', slot: 'amount', cell: ({ mid }) => rateText(mid) },
     { id: 'sell', header: t('col.sell'), align: 'end', cell: ({ sell }) => <strong>{rateText(sell)}</strong> },
     { id: 'spread', header: t('col.spread'), align: 'end', cell: ({ buy, sell }) => rateText(rateDifference(sell, buy)) },
-    { id: 'change', header: t('col.change'), align: 'end', cell: (rate) => changeOf(history, rate) },
+    // A tablet has no room for it, and the history below says it for every date.
+    ...(drawer ? [] : ([{ id: 'change', header: t('col.change'), align: 'end', cell: (rate) => changeOf(history, rate) }] satisfies Column<DatedRate>[])),
     { id: 'state', header: t('col.state'), slot: 'status', cell: ({ usable }) => <span className="nowrap"><StatusWord code={usable ? 'ACTIVE' : 'EXPIRED'} word={usable ? t('state.usable') : t('state.old')} /></span> },
   ]
   return (
