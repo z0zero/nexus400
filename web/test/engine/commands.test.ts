@@ -71,7 +71,46 @@ describe('checks in pipeline order', () => {
   })
 
   it('ignores null and blank optional values', () => {
-    expect(attempt('TELLER01', { ...transfer, narrative: '  ', fee: null })).toBe('POSTED')
+    expect(attempt('TELLER01', { ...transfer, narrative: '  ', fee: null, note: ' \t\r\n' })).toBe('POSTED')
+  })
+
+  it('removes the four whitespace characters around identifiers and text before check and fingerprint', () => {
+    const engine = createEngine()
+    const key = newKey()
+    const first = run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { ...transfer, narrative: 'Rent  May' }, { key })
+    const padded = { fromAccountNo: ` \t${DINA}\r\n`, toAccountNo: `\n${RAKA} `, amount: '250000', narrative: '\t Rent  May\r\n' }
+    expect(run(engine, 'TELLER01', 'TRANSFER_INTERNAL', padded, { key })).toEqual({ ...first, replayed: true })
+    expect(engine.state.journals.at(-1)?.narrative).toBe('Rent  May')
+    // The space inside counts, and so do 140 characters without the padding.
+    expect(outcome(run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { ...padded, narrative: 'Rent May' }, { key }))).toBe('IDEMPOTENCY_KEY_REUSED')
+    expect(attempt('TELLER01', { ...transfer, narrative: ` ${'a'.repeat(140)} ` })).toBe('POSTED')
+    expect(attempt('TELLER01', { ...transfer, narrative: ` ${'a'.repeat(141)}` })).toBe('VALIDATION_FAILED')
+  })
+
+  it.each([
+    ['a tab inside', { narrative: 'Rent\tMay' }, 'VALIDATION_FAILED'],
+    ['a line feed inside', { narrative: 'Rent\nMay' }, 'VALIDATION_FAILED'],
+    ['a null character at the end', { narrative: 'Rent\u0000' }, 'VALIDATION_FAILED'],
+    ['a vertical tab at the start', { narrative: '\u000bRent' }, 'VALIDATION_FAILED'],
+    ['only a form feed', { narrative: '\f' }, 'VALIDATION_FAILED'],
+    ['the last control character below space', { narrative: 'a\u001fb' }, 'VALIDATION_FAILED'],
+    ['a delete character', { narrative: 'a\u007fb' }, 'VALIDATION_FAILED'],
+    ['a control character in an identifier', { toAccountNo: `${RAKA.slice(0, 6)}\t${RAKA.slice(6)}` }, 'VALIDATION_FAILED'],
+    ['a no-break space, which is content', { narrative: '\u00a0' }, 'POSTED'],
+    ['a character above the control range', { narrative: 'a\u0080b' }, 'POSTED'],
+    ['an account number with a no-break space', { toAccountNo: `${RAKA}\u00a0` }, 'ACCOUNT_NOT_FOUND'],
+    ['a space before the amount', { amount: ' 250000' }, 'AMOUNT_INVALID'],
+    ['a line feed after the amount', { amount: '250000\n' }, 'AMOUNT_INVALID'],
+    ['a blank amount of tabs', { amount: '\t\t' }, 'VALIDATION_FAILED'],
+  ])('handles %s', (_, change, expected) => {
+    expect(attempt('TELLER01', { ...transfer, ...change })).toBe(expected)
+  })
+
+  it('takes dates and enumerations exactly as sent', () => {
+    const engine = createEngine()
+    for (const payload of [{ kind: 'EOD ', businessDate: '2026-01-30' }, { kind: 'EOD', businessDate: ' 2026-01-30' }]) {
+      expect(outcome(engine.execute({ operation: 'BATCH_RUN', userId: 'OPER01', channel: 'TELLER', requestKey: newKey(), payload }))).toBe('VALIDATION_FAILED')
+    }
   })
 })
 

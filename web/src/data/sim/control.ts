@@ -18,7 +18,7 @@ import { found, pageOf, pageOfRecords, shapeOf, toRecord, type PageParams } from
 const approvalShape = shapeOf<Approval>({
   approvalId: 'approval_id',
   operation: 'operation',
-  summary: 'summary',
+  summary: 'request_summary',
   channel: 'channel',
   originBranch: 'origin_branch',
   maker: 'maker',
