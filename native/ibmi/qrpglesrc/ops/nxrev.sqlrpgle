@@ -31,6 +31,7 @@ dcl-proc nxReverse export;
   dcl-ds till likeds(till_t);
   dcl-ds draft likeds(draft_t);
   dcl-ds terms likeds(terms_t) inz(*likeds);
+  dcl-s usesTill ind;
   dcl-s cashAmount like(money_t);
   dcl-s journalNo int(20);
 
@@ -38,17 +39,16 @@ dcl-proc nxReverse export;
      or not checkOriginal(ctx: original: res);
     return;
   endif;
-  // The till comes before the accounts in the lock order.
-  if original.tillId <> '';
-    if not checkTill(ctx: original: till: res);
-      return;
-    endif;
-  endif;
-  if not nxLockJournalAccounts(original.journalNo: *on: res)
-     or not nxDraftReversal(original.journalNo: draft: res);
+  // Till and vault come before the accounts in the lock order. A manual journal has no account
+  // lines, so its vault check can come first without changing which error is reported.
+  usesTill = (original.txnCode = 'DEP' or original.txnCode = 'WDL');
+  if (usesTill and not checkTill(original: till: res))
+     or not nxDraftReversal(original.journalNo: draft: res)
+     or (original.txnCode = 'GLJ' and not nxCheckVault(draft: 'reference': res))
+     or not nxLockJournalAccounts(original.journalNo: *on: res);
     return;
   endif;
-  if original.tillId <> '';
+  if usesTill;
     cashAmount = tillMovement(draft);
     if till.expected + cashAmount < 0;
       nxFail(res: NXE_TILL_INSUFFICIENT_CASH: 'reference');
@@ -56,10 +56,12 @@ dcl-proc nxReverse export;
     endif;
   endif;
 
-  terms.hasAmount = *on;
-  terms.currency = firstDebitCurrency(draft);
-  terms.amount = debitTotal(draft: terms.currency);
+  // A manual journal goes to a second person of FINANCE whatever its amount.
+  terms.hasAmount = (original.txnCode <> 'GLJ');
+  terms.currency = firstCurrency(draft);
+  terms.amount = originalTotal(draft: terms.currency);
   terms.originBranch = nxOriginBranch(ctx: '');
+  terms.tillId = original.tillId;
   terms.summary = 'Reversal of ' + nxRef(payload: 'reference') + ', '
                 + nxMoneyText(terms.amount) + ' ' + terms.currency;
   if not nxAuthorise(ctx: payload: terms: res);
@@ -69,10 +71,8 @@ dcl-proc nxReverse export;
   draft.originBranch = terms.originBranch;
   draft.narrative = nxText(payload: 'reason');
   draft.tillId = original.tillId;
-  if original.tillId <> '';
-    if not nxMoveTill(original.tillId: cashAmount: res);
-      return;
-    endif;
+  if usesTill and not nxMoveTill(original.tillId: cashAmount: res);
+    return;
   endif;
   journalNo = nxPost(ctx: draft: res);
 end-proc;
@@ -122,33 +122,45 @@ dcl-proc checkOriginal;
       nxFail(res: NXE_NOT_REVERSIBLE: 'reference');
     when original.reversed;
       nxFail(res: NXE_ALREADY_REVERSED: 'reference');
+    when (original.txnCode = 'GLJ') <> (ctx.roleCode = 'FINANCE');
+      nxFail(res: NXE_FORBIDDEN: 'reference');
     when not ctx.bankScope and ctx.branchCode <> original.originBranch;
       nxFail(res: NXE_BRANCH_SCOPE: 'reference');
+    when isSameDayOnly(original.txnCode) and original.businessDate <> ctx.businessDate;
+      nxFail(res: NXE_NOT_REVERSIBLE: 'reference');
     other;
       return *on;
   endsl;
   return *off;
 end-proc;
 
-// Cash can go back only through the till session that moved it, on the same business date.
+// Cash and payments that leave the bank the same day.
+dcl-proc isSameDayOnly;
+  dcl-pi *n ind;
+    txnCode varchar(3) const;
+  end-pi;
+
+  return (txnCode = 'DEP' or txnCode = 'WDL' or txnCode = 'BIL' or txnCode = 'QRP');
+end-proc;
+
+// Cash can go back only through the till session that moved it. Opening data has cash journals
+// without a session.
 dcl-proc checkTill;
   dcl-pi *n ind;
-    ctx      likeds(ctx_t) const;
     original likeds(original_t) const;
     till     likeds(till_t);
     res      likeds(result_t);
   end-pi;
 
-  if original.businessDate = ctx.businessDate;
-    if not nxLockTill(original.tillId: till: res);
-      return *off;
-    endif;
-    if till.status = 'OPEN';
-      return *on;
-    endif;
+  clear till;
+  if original.tillId <> '' and not nxLockTill(original.tillId: till: res);
+    return *off;
   endif;
-  nxFail(res: NXE_NOT_REVERSIBLE: 'reference');
-  return *off;
+  if till.status <> 'OPEN';
+    nxFail(res: NXE_NOT_REVERSIBLE: 'reference');
+    return *off;
+  endif;
+  return *on;
 end-proc;
 
 dcl-proc nxDraftReversal export;
@@ -264,7 +276,8 @@ dcl-proc tillMovement;
   return net;
 end-proc;
 
-dcl-proc firstDebitCurrency;
+// Currency of the first debit line of the original, which is a credit line here.
+dcl-proc firstCurrency;
   dcl-pi *n varchar(3);
     draft likeds(draft_t) const;
   end-pi;
@@ -272,14 +285,15 @@ dcl-proc firstDebitCurrency;
   dcl-s index int(10);
 
   for index = 1 to draft.lineCount;
-    if draft.lines(index).side = NX_DEBIT;
+    if draft.lines(index).side = NX_CREDIT;
       return draft.lines(index).currency;
     endif;
   endfor;
   return NX_IDR;
 end-proc;
 
-dcl-proc debitTotal;
+// What the original debited outside the inter-branch account.
+dcl-proc originalTotal;
   dcl-pi *n like(money_t);
     draft    likeds(draft_t) const;
     currency varchar(3) const;
@@ -289,7 +303,7 @@ dcl-proc debitTotal;
   dcl-s total like(money_t);
 
   for index = 1 to draft.lineCount;
-    if draft.lines(index).side = NX_DEBIT and draft.lines(index).currency = currency
+    if draft.lines(index).side = NX_CREDIT and draft.lines(index).currency = currency
        and draft.lines(index).glCode <> NX_GL_INTERBRANCH;
       total += draft.lines(index).amount;
     endif;
