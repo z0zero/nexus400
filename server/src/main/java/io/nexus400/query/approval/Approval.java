@@ -29,7 +29,7 @@ public record Approval(
         String reference) {
 
     static final String COLUMNS = """
-            approval_id, operation, request_summary as summary, channel, origin_branch, maker, checker, approval_status as status,
+            approval_id, operation, request_summary as "SUMMARY", channel, origin_branch, maker, checker, approval_status as status,
             policy_reason, amount, currency, business_date, requested_at, decided_at, decision_reason, reference
             """;
 }

@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -114,5 +115,16 @@ class CommandApiIT {
     void anUnusableCorrelationIdIsReplaced() {
         Api.Answer answer = api.get(TELLER, "/api/v1/auth/me", request -> request.header("X-Correlation-Id", "bad id\u0001"));
         assertThat(answer.response().getHeader("X-Correlation-Id")).matches("[0-9a-f-]{36}");
+    }
+
+    @Test
+    void everyAnswerNamesTheModeThatProducedIt() {
+        List<Api.Answer> answers = List.of(
+                api.command(TELLER, "transfer-internal", key, TRANSFER).expect(200),
+                api.get(TELLER, "/api/v1/accounts/{accountNo}", "001400000001").expect(200),
+                api.get(TELLER, "/api/v1/requests/{requestKey}", "never-used-key").expect(404),
+                api.call("GET", "/api/v1/auth/me", request -> request).expect(401));
+        assertThat(answers).allSatisfy(answer ->
+                assertThat(answer.response().getHeader("X-Nexus-Execution-Mode")).isEqualTo("REFERENCE"));
     }
 }
