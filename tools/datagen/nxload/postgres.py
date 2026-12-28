@@ -50,6 +50,8 @@ class PostgresLoader:
         self.session, self.database, self.folder, self.report = session, database, folder, report
         self.mapping, self.manifest = Mapping("postgresql"), read_manifest(folder)
         self.schema, self.seconds = self.mapping.schema, {}
+        if any(table.get("dropped") or table.get("derived") for table in self.mapping.tables):
+            raise Refused("COPY takes the files as they are, so mapping/postgresql.json may not drop or derive columns")
 
     # ---- guards -------------------------------------------------------------------------------
 
@@ -154,7 +156,7 @@ class PostgresLoader:
             run("set constraints all immediate")
         self._finish_sequences()
         with self._timed("analyze"):
-            run(f"analyze {', '.join(self.mapping.target(table) for table in self.mapping.tables)}")
+            run(f"analyze {', '.join(table['name'] for table in self.mapping.tables)}")
         self.validate()
         if self._protection() != self.protection:
             raise Refused("Triggers or constraints changed during the load")
@@ -167,13 +169,12 @@ class PostgresLoader:
         started = time.monotonic()
         with (self.folder / f"{table['name']}.csv").open("rb") as file:
             next(file)
-            target = self.mapping.target(table)
-            rows = self.session.copy(target, [*self.mapping.columns(table), *added], file, suffix)
+            rows = self.session.copy(table["name"], [*self.mapping.columns(table), *added], file, suffix)
         self.session.run("select 1")
         if rows != expected:
             raise Refused(f"{table['name']}.csv has {rows} rows, the manifest says {expected}")
         if rows >= 100_000:
-            self.report(f"  {rows:>10,} rows into {target} in {time.monotonic() - started:.1f} s")
+            self.report(f"  {rows:>10,} rows into {table['name']} in {time.monotonic() - started:.1f} s")
 
     def _finish_sequences(self):
         numbers = self.manifest["sequences"]
@@ -203,7 +204,7 @@ class PostgresLoader:
 
     def _compare_counts(self):
         names = {file["name"].removesuffix(".csv"): file["rows"] for file in self.manifest["files"]}
-        found = self.session.run(" union all ".join(f"select {quoted(table['name'])}, count(*) from {self.mapping.target(table)}"
+        found = self.session.run(" union all ".join(f"select {quoted(table['name'])}, count(*) from {table['name']}"
                                                     for table in self.mapping.tables))
         problems = [f"{name}: {count} rows, the manifest says {names[name]}" for name, count in found if int(count) != names[name]]
         by_code = {code: int(count) for code, count in self.session.run("select txn_code, count(*) from v_journal group by txn_code")}
@@ -227,7 +228,7 @@ class PostgresLoader:
         """Not part of the transaction. Spares the first readers the work of marking rows as visible."""
         with self._timed("vacuum"):
             for table in self.mapping.tables:
-                self.session.run(f"vacuum {self.mapping.target(table)}")
+                self.session.run(f"vacuum {table['name']}")
 
     def measurements(self):
         size = int(self.session.value("select pg_database_size(current_database())"))

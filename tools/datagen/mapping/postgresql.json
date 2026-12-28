@@ -2,6 +2,18 @@
   "note": "Target columns of the CSV files in the schema of the reference server. Tables are loaded in this order. A column has the name of columns.json unless rename says otherwise, constants add a column with the same value in every row, not_loaded names the columns and tables the load leaves alone, with the reason.",
   "target": "PostgreSQL 17, migrations of server/src/main/resources/db",
   "schema": "nexus",
+  "types": {
+    "text": ["character varying", "character", "text"],
+    "int": ["smallint", "integer", "bigint"],
+    "bigint": ["bigint"],
+    "money": ["numeric"],
+    "signed": ["numeric"],
+    "accrual": ["numeric"],
+    "rate": ["numeric"],
+    "flag": ["boolean"],
+    "date": ["date"],
+    "timestamp": ["timestamp with time zone"]
+  },
   "tables": [
     {"name": "branch"},
     {"name": "currency"},
@@ -53,6 +65,14 @@
     "sandbox_seed": "written by the loader with the profile and the last journal number",
     "flyway_schema_history": "belongs to the migrations"
   },
+  "guards": [
+    {"expected": "t", "message": "The database is not marked as a sandbox",
+     "sql": "select current_database() ~* '(^|[^a-z0-9])sandbox($|[^a-z0-9])' or coalesce(shobj_description(oid, 'pg_database'), '') ~* 'nexus400 sandbox' from pg_database where datname = current_database()"},
+    {"expected": "0", "message": "Triggers are disabled",
+     "sql": "select count(*) from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relnamespace = '{schema}'::regnamespace and t.tgenabled not in ('O', 'A')"},
+    {"expected": "0", "message": "The schema still holds a bank",
+     "sql": "select (select count(*) from business_day) + (select count(*) from branch)"}
+  ],
   "sequences": {
     "journal": "journal_no_seq",
     "AP": "approval_seq",
