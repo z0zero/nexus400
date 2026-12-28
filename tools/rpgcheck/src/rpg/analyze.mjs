@@ -678,7 +678,7 @@ class Analyzer {
       sym.used = true;
       sig = this.sigOf(sym);
     }
-    this.calls.push({ sym, name: sym.name, sig, pos: e.pos, caller: cx.proc, argCount: args.length, file: this.file });
+    this.calls.push({ sym, name: sym.name, sig, pos: e.pos, caller: cx.proc, args, argCount: args.length, file: this.file });
     const min = sig.parms.filter((p) => !p.options.has('*NOPASS')).length;
     if (args.length < min || args.length > sig.parms.length) {
       this.diags.error('RPG-ARITY', e.pos, `${sym.name} takes ${min === sig.parms.length ? min : `${min} to ${sig.parms.length}`} parameter${sig.parms.length === 1 ? '' : 's'}, found ${args.length}`);

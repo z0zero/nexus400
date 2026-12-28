@@ -162,7 +162,8 @@ dcl-pr nxMayRepeat ind;
   res     likeds(result_t);
 end-pr;
 
-// Runs a CL command. *off when it ended with an escape message, which is then in the job log.
+// Runs a CL command of the system, given without a library. *off when it ended with an escape
+// message, which is then in the job log.
 dcl-pr nxRunCommand ind;
   command varchar(200) const;
 end-pr;

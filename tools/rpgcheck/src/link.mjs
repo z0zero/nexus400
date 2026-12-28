@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseCl } from './cl/parser.mjs';
-import { compareSignatures } from './rpg/analyze.mjs';
+import { compareSignatures, walkStatements } from './rpg/analyze.mjs';
 import { byteSize, showType } from './rpg/types.mjs';
 
 const SYMBOL = /^[A-Za-z_$#@][A-Za-z0-9_$#@]*$/;
@@ -50,8 +50,11 @@ export function parseBinder(text, file, name, diags) {
   return b;
 }
 
-/** The CRTPGM and CRTSRVPGM commands of a CL source, with subroutines expanded for the constants set before CALLSUBR. */
-function bindCommands(commands) {
+/**
+ * The commands of a CL source that create programs and service programs, with subroutines expanded for the constants
+ * set before CALLSUBR. `adopts` is on when the object runs with the authority of its owner.
+ */
+function createCommands(commands) {
   const subrs = new Map();
   const main = [];
   let open = main;
@@ -69,7 +72,7 @@ function bindCommands(commands) {
         const value = c.parms.find((p) => p.kw === 'VALUE')?.values;
         constants.set(word(c, 'VAR'), value?.length === 1 && value[0].k === 'str' ? value[0].v.toUpperCase() : null);
       } else if (c.name === 'CALLSUBR' && depth < 9) walk(subrs.get(word(c, 'SUBR')) ?? [], depth + 1);
-      else if (c.name === 'CRTPGM' || c.name === 'CRTSRVPGM') found.push({ create: objects(c, c.name.slice(3))[0], pos: c.pos, modules: objects(c, 'MODULE'), services: objects(c, 'BNDSRVPGM') });
+      else if (CREATE.has(c.name)) found.push({ create: objects(c, CREATE.get(c.name))[0], bound: c.name !== 'CRTBNDCL', adopts: objects(c, 'USRPRF')[0] === '*OWNER', pos: c.pos, modules: objects(c, 'MODULE'), services: objects(c, 'BNDSRVPGM') });
     }
   };
   walk(main, 0);
@@ -83,6 +86,9 @@ function columnsOf(node, found = []) {
   else if (node && typeof node === 'object') Object.values(node).forEach((x) => columnsOf(x, found));
   return found;
 }
+
+/** The keyword that names the created object. */
+const CREATE = new Map([['CRTPGM', 'PGM'], ['CRTSRVPGM', 'SRVPGM'], ['CRTBNDCL', 'PGM']]);
 
 /** Checks between objects: bound calls, dynamic calls, exports, external procedures and layers. */
 export class Linker {
@@ -98,7 +104,9 @@ export class Linker {
     this.bind();
     this.bound();
     this.bindings();
+    this.starters();
     this.dynamic();
+    this.adopted();
     this.external();
     this.lockSearches();
     this.layers();
@@ -194,7 +202,8 @@ export class Linker {
     const byName = new Map(this.modules.map((m) => [m.name, m]));
     const system = new Map(Object.entries(this.config.systemProcedures ?? {}).map(([name, note]) => [name, /service program (\w+)/i.exec(note)?.[1].toUpperCase()]));
     for (const c of this.cls) {
-      for (const { create, pos, modules, services } of bindCommands(c.src.commands)) {
+      for (const { create, bound, pos, modules, services } of createCommands(c.src.commands)) {
+        if (!bound) continue;
         const own = modules.map((n) => byName.get(n)).filter(Boolean);
         const wanted = new Map();
         const want = (service, m, proc) => { if (service && !wanted.has(service)) wanted.set(service, `${proc} for module ${m.name}`); };
@@ -211,11 +220,56 @@ export class Linker {
     }
   }
 
+  /**
+   * Finds the program behind EXTPGM(variable): the variable is set with the procedure `ownObject` of the configuration.
+   * A procedure that passes one of its parameters on to it starts the program that its caller names.
+   */
+  starters() {
+    this.started = new Map();
+    const own = this.config.ownObject?.toUpperCase();
+    for (const m of this.modules) {
+      const variables = new Map(m.prototypes.filter((pr) => pr.sig?.variable).map((pr) => [pr.sig.variable.u, pr.sig]));
+      for (const sig of variables.values()) sig.names = [];
+      if (!variables.size) continue;
+      for (const part of [m.mod, ...m.mod.procs]) {
+        const proc = part === m.mod ? null : part;
+        walkStatements(part.stmts, (s) => {
+          const sig = s.t === 'assign' ? variables.get(s.target.u) : null;
+          if (!sig) return;
+          const name = s.e.u === own ? s.e.args?.[0] : null;
+          const parameter = proc?.sig?.parms.findIndex((p) => p.name?.toUpperCase() === name?.u) ?? -1;
+          if (name?.t === 'str') sig.names.push({ name: name.v.toUpperCase(), pos: s.pos });
+          else if (parameter >= 0) { sig.names.push({ parameter }); this.started.set(proc.name.toUpperCase(), { parameter, sig }); } else sig.names.push({ pos: s.pos });
+        });
+      }
+    }
+  }
+
+  /** The library list belongs to the user. A program found through it would run with the authority of the adopting owner. */
+  adopted() {
+    const byName = new Map(this.modules.map((m) => [m.name, m]));
+    const clByName = new Map(this.cls.map((c) => [c.name, c]));
+    const seen = new Set();
+    for (const { create, adopts, modules } of this.cls.flatMap((c) => createCommands(c.src.commands))) {
+      if (!adopts) continue;
+      const report = (pos, name) => { const key = `${pos.file}:${pos.line}`; if (!seen.has(key)) { seen.add(key); this.diags.error('LINK-LIBL', pos, `${create} adopts its owner and calls ${name} without a library`); } };
+      for (const m of modules.map((n) => byName.get(n)).filter(Boolean)) {
+        for (const pr of m.prototypes) {
+          if (!pr.used || !pr.sig?.isPgm || m.analyzer.isMain?.({ name: pr.name })) continue;
+          const { variable, names, external } = pr.sig;
+          if (!variable) { if (!/^(?!\*LIBL\/)[^/]+\/./i.test(external)) report(pr.pos, external); } else if (!names.length || names.some((n) => !n.name && n.parameter === undefined)) report(names.find((n) => n.pos)?.pos ?? pr.pos, `the program in ${variable.name}`);
+        }
+      }
+      for (const call of clByName.get(create)?.calls ?? []) if (!call.submitted && [null, '*LIBL'].includes(call.library)) report(call.pos, call.name);
+    }
+  }
+
   dynamic() {
     const isSystem = (n) => /^Q/.test(n);
     for (const m of this.modules) {
       for (const pr of m.prototypes) {
         if (!pr.sig?.isPgm) continue;
+        if (pr.sig.variable) { this.variableProgram(m, pr); continue; }
         const name = (pr.sig.external ?? pr.name).toUpperCase().split('/').pop();
         if (isSystem(name)) continue;
         const p = this.programs.get(name);
@@ -235,6 +289,23 @@ export class Linker {
         if (call.args.length < min || call.args.length > want.length) { this.diags.error('LINK-PARM', call.pos, `Program ${call.name} takes ${want.length} parameter${want.length === 1 ? '' : 's'}, found ${call.args.length}`); continue; }
         call.args.forEach((a, i) => this.clArgument(a, want[i], call.name));
       }
+    }
+  }
+
+  /** The programs that a prototype with EXTPGM(variable) calls, and those that callers name to a starting procedure. */
+  variableProgram(m, pr) {
+    const target = (name, pos, args) => {
+      const p = this.programs.get(name);
+      if (!p) { this.diags.error('LINK-PGM', pos, `Prototype ${pr.name} calls program ${name}, which has no source`); return; }
+      this.edges.push({ from: m, program: name, pos });
+      const sig = p.kind === 'rpg' ? p.m.mainSignature : null;
+      if (sig && args === undefined) compareSignatures(this.diags, pr.pos, `Prototype ${pr.name}`, { ...pr.sig, ret: null }, { ...sig, ret: null }, `interface of program ${name}`);
+      if (args !== undefined && args > (sig?.parms.length ?? 0)) this.diags.error('LINK-PARM', pos, `Program ${name} takes ${sig?.parms.length ?? 0} parameters, found ${args}`);
+    };
+    for (const n of pr.sig.names) if (n.name) target(n.name, n.pos);
+    for (const [u, { parameter, sig }] of this.started) {
+      if (sig !== pr.sig) continue;
+      for (const from of this.modules) for (const c of from.calls) if (c.sym.u === u && c.args[parameter]?.t === 'str') target(c.args[parameter].v.toUpperCase(), c.pos, c.args.length - 1);
     }
   }
 

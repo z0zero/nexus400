@@ -11,7 +11,7 @@ ctl-opt nomain
 dcl-c GENERIC_MESSAGE 'CPF9898';
 dcl-c SYSTEM_MESSAGES 'QCPFMSG   *LIBL     ';
 
-dcl-pr sendProgramMessage extpgm('QMHSNDPM');
+dcl-pr sendProgramMessage extpgm('QSYS/QMHSNDPM');
   messageId        char(7) const;
   messageFile      char(20) const;
   messageData      char(128) const options(*varsize);

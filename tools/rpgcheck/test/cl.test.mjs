@@ -166,6 +166,72 @@ brokenSnippets('binding', { files: { ...linked.files, 'cl/build.pgm.clle': BUILD
   ['other service program', 'BNDSRVPGM((MYLIB/CORE))', 'BNDSRVPGM((MYLIB/COPE))', 'LINK-BIND', { line: -1 }],
 ]);
 
+// START is bound into MENU, which adopts its owner. The library list must not choose what it calls.
+const ownObject = "dcl-pr ownObject varchar(21);\n  name varchar(10) const;\nend-pr;\n";
+const adopting = {
+  config: { ownObject: 'ownObject', servicePrograms: { CORE: 'core' } },
+  files: {
+    'core/own.rpgle': `**free\nctl-opt nomain;\n${ownObject}dcl-proc ownObject export;\n  dcl-pi *n varchar(21);\n    name varchar(10) const;\n  end-pi;\n  return 'MYLIB/' + name;\nend-proc;\n`,
+    'srv/core.bnd': "STRPGMEXP PGMLVL(*CURRENT) SIGNATURE('CORE 1')\n  EXPORT SYMBOL('OWNOBJECT')\nENDPGMEXP\n",
+    'pgm/menu.pgm.rpgle': `**free
+ctl-opt main(menu);
+${ownObject}dcl-s target char(21);
+dcl-pr callTarget extpgm(target);
+  code char(3) const options(*nopass);
+end-pr;
+dcl-s due char(21);
+dcl-pr callDue extpgm(due);
+  code char(3) const options(*nopass);
+end-pr;
+dcl-pr sendMessage extpgm('QSYS/QMHSNDPM');
+  id char(7) const;
+end-pr;
+dcl-proc menu;
+  dcl-pi *n extpgm('MENU') end-pi;
+  start('ORDER');
+  due = ownObject('ORDER');
+  callDue('NEW');
+  sendMessage('BNK0001');
+end-proc;
+dcl-proc start;
+  dcl-pi *n;
+    program varchar(10) const;
+    code    char(3) const options(*nopass);
+  end-pi;
+  target = ownObject(program);
+  if %parms() >= %parmnum(code);
+    callTarget(code);
+  else;
+    callTarget();
+  endif;
+end-proc;
+`,
+    'pgm/order.pgm.rpgle': "**free\nctl-opt main(order);\ndcl-proc order;\n  dcl-pi *n extpgm('ORDER');\n    code char(3) const options(*nopass);\n  end-pi;\n  if %parms() > 0 and code = '';\n    return;\n  endif;\nend-proc;\n",
+    'cl/night.pgm.clle': "             PGM\n             MONMSG     MSGID(CPF0000)\n             CALL       PGM(MYLIB/MENU)\n             ENDPGM\n",
+    'cl/build.pgm.clle': `             PGM
+             DCL        VAR(&LIB) TYPE(*CHAR) LEN(10) VALUE('MYLIB')
+             MONMSG     MSGID(CPF0000)
+             CRTPGM     PGM(&LIB/MENU) MODULE(&LIB/MENU) +
+                          BNDSRVPGM((&LIB/CORE)) USRPRF(*OWNER)
+             CRTPGM     PGM(&LIB/ORDER) MODULE(&LIB/ORDER)
+             CRTBNDCL   PGM(&LIB/NIGHT) SRCFILE(&LIB/QCLSRC) +
+                          USRPRF(*OWNER)
+             ENDPGM
+`,
+  },
+};
+brokenSnippets('calls of a program that adopts its owner', { ...adopting, target: 'pgm/menu.pgm.rpgle' }, [
+  ['system program without a library', "'QSYS/QMHSNDPM'", "'QMHSNDPM'", 'LINK-LIBL'],
+  ['library list', "'QSYS/QMHSNDPM'", "'*LIBL/QMHSNDPM'", 'LINK-LIBL'],
+  ['variable without a library', "due = ownObject('ORDER');", "due = 'ORDER';", 'LINK-LIBL'],
+  ['variable that is not set', "  due = ownObject('ORDER');\n", '', 'LINK-LIBL', { in: 'pgm/menu.pgm.rpgle', also: ['RPG-UNUSED'] }],
+  ['variable that names no program', "due = ownObject('ORDER');", "due = ownObject('ORDERS');", 'LINK-PGM'],
+  ['prototype that does not fit the program', 'dcl-pr callDue extpgm(due);\n  code char(3) const', 'dcl-pr callDue extpgm(due);\n  code char(5) const', 'RPG-SIGNATURE'],
+  ['starting procedure that is given no program', "start('ORDER');", "start('ORDRE');", 'LINK-PGM'],
+  ['EXTPGM with a variable that is not defined', 'extpgm(due)', 'extpgm(dues)', 'RPG-UNDEF', { also: ['LINK-LIBL'] }],
+  ['CL call through the library list', 'PGM(MYLIB/MENU)', 'PGM(MENU)', 'LINK-LIBL', { file: 'cl/night.pgm.clle' }],
+]);
+
 const MESSAGES = `             PGM        PARM(&LIB)
              DCL        VAR(&LIB) TYPE(*CHAR) LEN(10)
              MONMSG     MSGID(CPF0000) EXEC(GOTO CMDLBL(FAILED))

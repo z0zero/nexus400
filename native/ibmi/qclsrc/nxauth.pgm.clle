@@ -1,8 +1,9 @@
 /* Sets owner and authorities after a build. Run it as a security             */
 /* administrator with *ALLOBJ and *SECADM.                                    */
 /*                                                                            */
-/* NXOWNER  owns every object and cannot sign on. Programs and service        */
-/*          programs run with USRPRF(*OWNER), so only they reach the tables.  */
+/* NXOWNER  owns every object and cannot sign on. RPG and service programs    */
+/*          run with USRPRF(*OWNER), so only they reach the tables. CL does   */
+/*          not adopt.                                                        */
 /* NXRUN    profile of the application server. It reads the views and calls   */
 /*          NX_COMMAND and NX_PING. Set its password outside this source.     */
 /* NXSCR    group of the 5250 users. It can start NXMENU and nothing else.    */
@@ -100,7 +101,15 @@
              GRTOBJAUT  OBJ(&PGMLIB/NXEOD) OBJTYPE(*PGM) AUTL(NXOPRL)
              GRTOBJAUT  OBJ(&PGMLIB/NXEOM) OBJTYPE(*PGM) AUTL(NXOPRL)
              GRTOBJAUT  OBJ(&PGMLIB/NXEOY) OBJTYPE(*PGM) AUTL(NXOPRL)
-/* The submitted job runs without the authority that NXDAY adopts.            */
+/* Those run with the authority of the operator. They need the programs       */
+/* behind them, the message texts, and what SBMJOB asks for.                  */
+             GRTOBJAUT  OBJ(&PGMLIB/NXBRUN) OBJTYPE(*PGM) AUTL(NXOPRL)
+             GRTOBJAUT  OBJ(&PGMLIB/NXBSBM) OBJTYPE(*PGM) AUTL(NXOPRL)
+             GRTOBJAUT  OBJ(&PGMLIB/NXBDUE) OBJTYPE(*PGM) AUTL(NXOPRL)
+             GRTOBJAUT  OBJ(&PGMLIB/NXBSEND) OBJTYPE(*PGM) +
+                          AUTL(NXOPRL)
+             GRTOBJAUT  OBJ(&PGMLIB/NXMSGF) OBJTYPE(*MSGF) +
+                          AUTL(NXOPRL)
              GRTOBJAUT  OBJ(&PGMLIB/NXBATCHD) OBJTYPE(*JOBD) +
                           AUTL(NXOPRL)
              GRTOBJAUT  OBJ(&PGMLIB/NXBATCHQ) OBJTYPE(*JOBQ) +

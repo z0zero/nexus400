@@ -1,10 +1,11 @@
 /* Submits the job of one batch to queue NXBATCHQ, for NXDAY and for screen   */
-/* NXBCH01.                                                                   */
+/* NXBCH01. It does not use the authority that NXBCH01 adopts, so only an     */
+/* operator with authority to the job queue can submit.                       */
 /*                                                                            */
 /* &KIND  SOD, EOD, EOM or EOY                                                */
 /* &DATE  business date, YYYY-MM-DD                                           */
-/* &MSGQ  message queue in the program library for the completion message,    */
-/*        blank for the message queue of the user                             */
+/* &MSGQ  message queue in QGPL for the completion message, blank for the     */
+/*        message queue of the user                                           */
 /* &JOB   returns number/user/name, blank when it is not known                */
              PGM        PARM(&KIND &DATE &MSGQ &JOB)
              DCL        VAR(&KIND) TYPE(*CHAR) LEN(3)
@@ -26,7 +27,7 @@
              CHGVAR     VAR(&PGM) VALUE('NX' *CAT &KIND)
              RTVOBJD    OBJ(NXBATCHQ) OBJTYPE(*JOBQ) RTNLIB(&LIB)
              CHGVAR     VAR(&TOQ) VALUE(&MSGQ)
-             CHGVAR     VAR(&TOLIB) VALUE(&LIB)
+             CHGVAR     VAR(&TOLIB) VALUE('QGPL')
              IF         COND(&MSGQ *EQ ' ') THEN(RTVUSRPRF +
                           USRPRF(*CURRENT) MSGQ(&TOQ) +
                           MSGQLIB(&TOLIB))

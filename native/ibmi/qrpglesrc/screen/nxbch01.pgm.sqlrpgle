@@ -48,6 +48,8 @@ dcl-s mayRead ind;
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
 PGMQ = PROGRAM;
+nxDueProgram = nxOwnObject('NXBDUE');
+nxSubmitProgram = nxOwnObject('NXBSBM');
 openMonitor();
 loadRuns();
 

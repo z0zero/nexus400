@@ -82,7 +82,7 @@ export class SystemStandIn {
 
   /** QCMDEXC for the commands that the modules use. A command that fails ends the call with status 202. */
   runCommand(args) {
-    const command = decode(new Text(args[0].bytes(Number(load(args[1]).v / 100000n)), 'job')).trim();
+    const command = decode(new Text(args[0].bytes(Number(load(args[1]).v / 100000n)), 'job')).trim().replace(/^QSYS\//i, '');
     const delay = /^DLYJOB\s+DLY\((\d+)\)$/i.exec(command);
     if (delay) { this.waited += Number(delay[1]) * 1_000_000; return; }
     const change = /^CHGDTAARA\s+DTAARA\((\S+)\s+\*ALL\)\s+VALUE\('([^']*)'\)$/i.exec(command);

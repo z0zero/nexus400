@@ -11,7 +11,16 @@ dcl-c NX_GATE_PARMS 9;
 // Program NXCMD, the only way to change data. SQL procedure NX_COMMAND is external to it, so the
 // parameters follow PARAMETER STYLE GENERAL WITH NULLS: nulls has one element per parameter and
 // -1 marks a null. The result is null only when the program ended before it could answer.
+//
+// A caller sets nxGateProgram with nxOwnObject first. Most callers adopt their owner, and the
+// library list of the user must not choose the program that runs with this authority. NXCMD itself
+// defines NXCMD_ITSELF, and the compiler then compares its interface with the prototype.
+/if defined(NXCMD_ITSELF)
 dcl-pr nxCommandGate extpgm('NXCMD');
+/else
+dcl-s nxGateProgram char(21);
+dcl-pr nxCommandGate extpgm(nxGateProgram);
+/endif
   operation   varchar(24);
   channel     varchar(10);
   userId      varchar(10);

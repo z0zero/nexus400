@@ -98,7 +98,7 @@ test('%SPLIT follows the table of separators in the ILE RPG Reference', () => {
 });
 
 test('an object lock is counted, and a command that fails sets %ERROR', () => {
-  const more = "dcl-pr command extpgm('QCMDEXC');\n  text char(100) const options(*varsize);\n  size packed(15: 5) const;\nend-pr;\ndcl-proc run;\n  dcl-pi *n ind;\n    text varchar(100) const;\n  end-pi;\n  callp(e) command(text: %len(text));\n  return not %error();\nend-proc;";
+  const more = "dcl-s processor char(21) inz('QSYS/QCMDEXC');\ndcl-pr command extpgm(processor);\n  text char(100) const options(*varsize);\n  size packed(15: 5) const;\nend-pr;\ndcl-proc run;\n  dcl-pi *n ind;\n    text varchar(100) const;\n  end-pi;\n  callp(e) command(text: %len(text));\n  return not %error();\nend-proc;";
   const system = new SystemStandIn({ library: 'LIB', areas: { A: ' ' } });
   const run = (text) => probe('ind', '', `  return run('${text}');`, more, system.host());
   assert.equal(run('ALCOBJ OBJ((LIB/A *DTAARA *EXCLRD)) WAIT(0)'), true);

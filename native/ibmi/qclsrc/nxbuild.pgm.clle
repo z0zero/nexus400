@@ -23,7 +23,6 @@
              DCL        VAR(&STMF) TYPE(*CHAR) LEN(260)
              DCL        VAR(&MBR) TYPE(*CHAR) LEN(80)
              DCL        VAR(&OPTS) TYPE(*CHAR) LEN(240)
-             DCL        VAR(&USRPRF) TYPE(*CHAR) LEN(10)
              DCL        VAR(&SQL) TYPE(*CHAR) LEN(300)
              DCL        VAR(&ROWS) TYPE(*DEC) LEN(10 0)
              MONMSG     MSGID(CPF0000 SQL0000 RNS0000 CPD0000) +
@@ -320,8 +319,9 @@
                           ACTGRP(*CALLER) USRPRF(*OWNER) +
                           TGTRLS(V7R5M0)
 
-/* NXCMD commits and rolls back. Its own named activation group gives it a    */
-/* commitment definition that no caller shares.                               */
+/* NXCMD commits and rolls back. In its own named activation group it gets a  */
+/* commitment definition that no caller shares, unless the job has started    */
+/* one with STRCMTCTL CMTSCOPE(*JOB). See README.md.                          */
              CHGVAR     VAR(&SRC) VALUE('nxcmd.pgm.sqlrpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXCMD')
              CALLSUBR   SUBR(SQLMOD)
@@ -411,9 +411,8 @@
                           BNDSRVPGM((&PGMLIB/NXRULES)) +
                           ACTGRP(*NEW) TGTRLS(V7R5M0)
 
-/* CL programs. The operators start the batch programs and have no authority  */
-/* to the objects behind them, so those adopt the owner.                      */
-             CHGVAR     VAR(&USRPRF) VALUE('*USER')
+/* CL programs run with the authority of the user. They find each other and   */
+/* the RPG programs through the library list, which that user can change.     */
              CHGVAR     VAR(&OBJ) VALUE('NXDIAG')
              CHGVAR     VAR(&SRC) VALUE('nxdiag.pgm.clle')
              CALLSUBR   SUBR(CLPGM)
@@ -423,7 +422,6 @@
              CHGVAR     VAR(&OBJ) VALUE('NXAUTH')
              CHGVAR     VAR(&SRC) VALUE('nxauth.pgm.clle')
              CALLSUBR   SUBR(CLPGM)
-             CHGVAR     VAR(&USRPRF) VALUE('*OWNER')
              CHGVAR     VAR(&OBJ) VALUE('NXBRUN')
              CHGVAR     VAR(&SRC) VALUE('nxbrun.pgm.clle')
              CALLSUBR   SUBR(CLPGM)
@@ -483,7 +481,6 @@
              CHGVAR     VAR(&OBJ) VALUE('NXTTAP')
              CALLSUBR   SUBR(SQLMOD)
              CALLSUBR   SUBR(TESTPGM)
-             CHGVAR     VAR(&USRPRF) VALUE('*USER')
              CHGVAR     VAR(&OBJ) VALUE('NXTFAN')
              CHGVAR     VAR(&SRC) VALUE('nxtfan.pgm.clle')
              CALLSUBR   SUBR(CLPGM)
@@ -541,8 +538,11 @@
                           *CAT &SRC)
              CRTBNDCL   PGM(&PGMLIB/&OBJ) SRCSTMF(&STMF) +
                           DFTACTGRP(*NO) ACTGRP(*CALLER) +
-                          USRPRF(&USRPRF) TGTRLS(V7R5M0) +
-                          DBGVIEW(*SOURCE)
+                          TGTRLS(V7R5M0) DBGVIEW(*SOURCE)
+/* CRTBNDCL has no USEADPAUT, and when it replaces a program that program     */
+/* keeps its USRPRF. NXBSBM is called from a program that adopts the owner.   */
+             CHGPGM     PGM(&PGMLIB/&OBJ) USRPRF(*USER) +
+                          USEADPAUT(*NO)
              ENDSUBR
 
              SUBR       SUBR(DISPLAY)

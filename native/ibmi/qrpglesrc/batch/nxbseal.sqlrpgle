@@ -66,14 +66,14 @@ dcl-ds seal_t qualified template inz;
   previousDigest varchar(64);
 end-ds;
 
-dcl-pr createContext extpgm('QC3CRTAX');
+dcl-pr createContext extpgm('QSYS/QC3CRTAX');
   algorithm int(10) const;
   format    char(8) const;
   token     char(8);
   apiError  likeds(apiError_t);
 end-pr;
 
-dcl-pr calculateHash extpgm('QC3CALHA');
+dcl-pr calculateHash extpgm('QSYS/QC3CALHA');
   text            char(4000) ccsid(*utf8) const options(*varsize);
   textLength      int(10) const;
   textFormat      char(8) const;
@@ -85,7 +85,7 @@ dcl-pr calculateHash extpgm('QC3CALHA');
   apiError        likeds(apiError_t);
 end-pr;
 
-dcl-pr destroyContext extpgm('QC3DESAX');
+dcl-pr destroyContext extpgm('QSYS/QC3DESAX');
   token    char(8) const;
   apiError likeds(apiError_t);
 end-pr;

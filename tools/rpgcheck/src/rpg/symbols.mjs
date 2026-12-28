@@ -455,6 +455,9 @@ export class Declarations {
     const pgm = kw('EXTPGM');
     const proc = kw('EXTPROC');
     let external = node.name;
+    // EXTPGM takes a character constant or a variable that holds the name at the time of the call.
+    const variable = pgm?.args?.[0]?.t === 'name' ? pgm.args[0] : null;
+    if (variable && !scope.lookup(variable.u)) this.diags.error('RPG-UNDEF', variable.pos, `${variable.name} is not defined`);
     if (pgm) external = pgm.args?.[0]?.v ?? node.name;
     else if (proc) {
       const a = proc.args ?? [];
@@ -463,7 +466,7 @@ export class Declarations {
     }
     const caseKept = !!proc && !!proc.args;
     if (!caseKept && external && !(pgm && pgm.args)) external = external.toUpperCase();
-    return { ret: hasType ? this.fromKeywords(node, scope, node.name) : null, parms, isPgm: !!pgm, external, opdesc: !!kw('OPDESC'), rtnparm: !!kw('RTNPARM'), overload: kw('OVERLOAD')?.args ?? null, dims: null };
+    return { ret: hasType ? this.fromKeywords(node, scope, node.name) : null, parms, isPgm: !!pgm, variable, external, opdesc: !!kw('OPDESC'), rtnparm: !!kw('RTNPARM'), overload: kw('OVERLOAD')?.args ?? null, dims: null };
   }
 }
 

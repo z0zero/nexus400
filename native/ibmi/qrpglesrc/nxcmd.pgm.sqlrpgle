@@ -6,6 +6,7 @@ ctl-opt main(nxCommandGate)
         option(*srcstmt: *nodebugio)
         text('Nexus400 command gate');
 
+/define NXCMD_ITSELF
 /include 'qrpgleref/nxcmd.rpgleinc'
 /include 'qrpgleref/nxbatch.rpgleinc'
 

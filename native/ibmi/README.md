@@ -28,7 +28,9 @@ Files carry their type in the name, as sourceorbit expects: `x.pgm.sqlrpgle` is 
 1. The caller, JDBC or a 5250 program, passes operation, channel, user, request key and a JSON payload to `NXCMD`.
    JDBC goes through procedure `NX_COMMAND`.
 2. `NXCMD` runs in activation group `NXAG`. That gives it its own commitment definition, so the caller's transaction is
-   never touched. It alone commits and rolls back.
+   never touched. It alone commits and rolls back. One case is excluded: in a job that has a commitment definition of its own,
+   started with `STRCMTCTL CMTSCOPE(*JOB)`, `NXCMD` would use that one and roll back the caller's changes. Do not call it
+   from such a job.
 3. It takes its locks in the order of `contracts/SPEC.md` section 4, writes journal, balances, usage, request record and
    audit record, and commits once. Cash postings lock the vault row of the branch and the customer row as well.
 4. A lock conflict or a deadlock (SQLCODE -911 or -913, SQLSTATE 40001 or 57033) is rolled back and tried again, up to
@@ -54,8 +56,9 @@ and 1208 are both right as the tag of the stream files. `build.sh -n <step>` pri
 any system.
 
 The profile that builds needs the right to create libraries. Starting and ending a subsystem takes *JOBCTL. Step 3 needs
-*ALLOBJ and *SECADM and gives every object to `NXOWNER`. From then on `build`, `reset`, `test`, `testclean`, `diag` and `clean`
-need a profile with *ALLOBJ, or one of the group `NXOWNER`.
+*ALLOBJ and *SECADM and gives every object to `NXOWNER`. From then on `reset`, `test`, `testclean`, `diag` and `clean` need a
+profile with *ALLOBJ, or one of the group `NXOWNER`. `build` needs both special authorities or that group, because `CHGPGM`
+asks for them before it changes how a program adopts authority.
 
 1. **Prove the toolchain:** `build/build.sh spike`. It compiles the smallest program that uses the SQL precompiler, commits
    one row and rolls one back. Expected: `NXSPIKE passed: one row committed, one row rolled back`. Stop here if it fails.
@@ -97,8 +100,9 @@ Service program `NXBATCH` holds the steps of `contracts/SPEC.md` section 8, thei
 submits, waits and reports. Each step is one unit of work with a record in `V_BATCH_STEP`.
 
 Build the objects, then start the subsystem once: `STRSBS SBSD(NEXUS400/NXBATCHS)`. Its job queue `NXBATCHQ` runs one job at a
-time. All programs below need `NEXUS400` in the library list, and a user profile with an application user that may run the
-batch: `insert into NXDATA.IBMI_PROFILE (profile_name, user_id) values ('JOPER', 'OPER01')`.
+time. All programs below need `NEXUS400` in the library list, and a user profile of group `NXOPR` with an application user that
+may run the batch: `insert into NXDATA.IBMI_PROFILE (profile_name, user_id) values ('JOPER', 'OPER01')`. `NXDAY` creates a
+private message queue in QGPL, so the profile needs *ADD to that library, which *PUBLIC has as shipped.
 
 | Command | Effect |
 | --- | --- |
@@ -160,9 +164,17 @@ A scenario passes or it does not. There is no way to skip one, and `NXTTAP` mark
 | `NXOPR` | Group of the operators. Can start `NXDAY`, `NXSOD`, `NXEOD`, `NXEOM` and `NXEOY`. |
 | `NXWEBL`, `NXSCRL`, `NXOPRL` | Authorization lists for the gate programs, for the menu and for the batch programs. |
 
-Programs and service programs run with `USRPRF(*OWNER)`: during the call the owner's authority is added to that of the user.
-So the tables stay closed to every runtime profile, and the only way to change them is `NXCMD`. For the same reason
+RPG programs and service programs run with `USRPRF(*OWNER)`: during the call the owner's authority is added to that of the
+user. So the tables stay closed to every runtime profile, and the only way to change them is `NXCMD`. For the same reason
 *PUBLIC is excluded from the service programs. A caller that could bind to `NXCORE` would act as the owner.
+
+The library list belongs to the user, so an adopting program never searches it for a program. It calls system programs as
+`QSYS/...` and its own as `nxOwnObject(name)`, which adds the library that the running program came from. Rule LINK-LIBL of
+`tools/rpgcheck` checks this. The CL programs of the batch do not adopt. They find their programs through the library list and
+run with the authority of the operator, which covers these programs, the job description and the job queue.
+
+`NXBSBM`, which submits a batch, does not use the authority that screen `NXBCH01` adopts. A 5250 user who starts batches there
+needs `SUPGRPPRF(NXOPR)` as well. Without it the screen answers that the job was not submitted.
 
 The application user of a 5250 session comes from table `IBMI_PROFILE`, never from the keyboard:
 `insert into NXDATA.IBMI_PROFILE (profile_name, user_id) values ('JSMITH', 'TELLER01')`. Give such a profile

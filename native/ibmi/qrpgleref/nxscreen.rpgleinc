@@ -70,14 +70,8 @@ dcl-pr nxClearMessages;
   program char(10) const;
 end-pr;
 
-dcl-pr nxInquiryProgram extpgm('NXINQ01');
-  initialSearch char(20) const options(*nopass);
+// Calls a 5250 program of this library. argument is for a program that has a parameter.
+dcl-pr nxStart;
+  program  varchar(10) const;
+  argument char(20) const options(*nopass);
 end-pr;
-
-dcl-pr nxTransferProgram extpgm('NXTRF01') end-pr;
-
-dcl-pr nxApprovalProgram extpgm('NXAPR01') end-pr;
-
-dcl-pr nxOrderProgram extpgm('NXORD01') end-pr;
-
-dcl-pr nxBatchProgram extpgm('NXBCH01') end-pr;

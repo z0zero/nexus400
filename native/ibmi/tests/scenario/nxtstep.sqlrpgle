@@ -181,6 +181,7 @@ dcl-proc sendRequest;
   correlation = 'test-' + scenario + '-' + %char(stepNo) + '-' + %char(requestNo);
   request.length = %len(step.payload);
   request.data = step.payload;
+  nxGateProgram = nxOwnObject('NXCMD');
   monitor;
     nxCommandGate(operation: channel: userId: requestKey: correlation: language: request: envelope
                   : httpStatus: nulls);

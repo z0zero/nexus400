@@ -18,7 +18,7 @@ end-ds;
 dcl-s faultName varchar(21);
 dcl-s faultPoint char(24) dtaara(faultName);
 
-dcl-pr sendProgramMessage extpgm('QMHSNDPM');
+dcl-pr sendProgramMessage extpgm('QSYS/QMHSNDPM');
   messageId        char(7) const;
   messageFile      char(20) const;
   messageData      char(200) const options(*varsize);
@@ -30,8 +30,8 @@ dcl-pr sendProgramMessage extpgm('QMHSNDPM');
   errorCode        char(8) options(*varsize);
 end-pr;
 
-dcl-pr executeCommand extpgm('QCMDEXC');
-  command       char(200) const options(*varsize);
+dcl-pr executeCommand extpgm('QSYS/QCMDEXC');
+  command       char(210) const options(*varsize);
   commandLength packed(15: 5) const;
 end-pr;
 
@@ -558,7 +558,10 @@ dcl-proc nxRunCommand export;
     command varchar(200) const;
   end-pi;
 
-  callp(e) executeCommand(command: %len(command));
+  dcl-s qualified varchar(210);
+
+  qualified = 'QSYS/' + command;
+  callp(e) executeCommand(qualified: %len(qualified));
   return not %error();
 end-proc;
 

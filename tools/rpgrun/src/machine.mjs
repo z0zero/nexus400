@@ -374,7 +374,8 @@ export class Machine {
     const args = this.arguments(e, sig, frame);
     const name = String(sig.external);
     if (sig.isPgm) {
-      const f = this.host.programs?.[name.toUpperCase().split('/').pop()] ?? this.fail(`Program ${name}`, e.pos);
+      const called = sig.variable ? decode(this.eval(sig.variable, frame)).trimEnd() : name;
+      const f = this.host.programs?.[called.toUpperCase().split('/').pop()] ?? this.fail(`Program ${called}`, e.pos);
       return f(args, this, frame);
     }
     const x = this.exports.get(sig.external);

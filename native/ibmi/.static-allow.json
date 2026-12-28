@@ -38,6 +38,7 @@
       "NXMSGFID": "id"
     },
     "messageSymbolInSecondLevel": true,
+    "ownObject": "nxOwnObject",
     "systemProcedures": {
       "usleep": "Service program QP0SSRV1, https://www.ibm.com/docs/en/ssw_ibm_i_75/apis/usleep.htm"
     }

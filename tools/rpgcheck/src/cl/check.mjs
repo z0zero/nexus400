@@ -305,7 +305,7 @@ class ClChecker {
       case 'IF': case 'WHEN': case 'DOWHILE': case 'DOUNTIL': this.logical(val('COND'), c.name); break;
       case 'CALL': {
         const pgm = val('PGM')[0];
-        if (pgm?.k === 'word') this.calls.push({ name: pgm.v.split('/').pop(), pos: pgm.pos, args: this.callArgs(val('PARM')), nested, submitted: this.submitted });
+        if (pgm?.k === 'word') this.calls.push({ name: pgm.v.split('/').pop(), library: /^(.+)\//.exec(pgm.v)?.[1] ?? null, pos: pgm.pos, args: this.callArgs(val('PARM')), nested, submitted: this.submitted });
         break;
       }
       case 'SBMJOB': {

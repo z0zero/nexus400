@@ -7,6 +7,7 @@ ctl-opt main(nxShowDueBatch)
         text('Nexus400 next batch');
 
 /include 'qrpgleref/nxbatch.rpgleinc'
+/define NXBDUE_ITSELF
 /include 'qrpgleref/nxbchpgm.rpgleinc'
 
 // Tells CL which batch comes next. The rule itself is in NXBATCH.

@@ -12,7 +12,7 @@ ctl-opt nomain
 // More lines than this say nothing new about a failed scenario.
 dcl-c MAX_DIFFERENCES 20;
 
-dcl-pr sendProgramMessage extpgm('QMHSNDPM');
+dcl-pr sendProgramMessage extpgm('QSYS/QMHSNDPM');
   messageId        char(7) const;
   messageFile      char(20) const;
   messageData      char(100) const options(*varsize);

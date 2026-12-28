@@ -31,10 +31,15 @@ const EXTERNAL = {
   QC3CRTAX: 'system API',
   QC3CALHA: 'system API',
   QC3DESAX: 'system API',
+  QCMDEXC: 'system API',
   JSON_TABLE: 'table function of Db2 for i, read as a table name',
   FAULTNAME: 'variable of DTAARA, read as an object name',
   BUILDNAME: 'variable of DTAARA, read as an object name',
   RUNLOCKNAME: 'variable of DTAARA, read as an object name',
+  NXGATEPROGRAM: 'variable of EXTPGM, read as an object name',
+  NXDUEPROGRAM: 'variable of EXTPGM, read as an object name',
+  NXSUBMITPROGRAM: 'variable of EXTPGM, read as an object name',
+  SCREENPROGRAM: 'variable of EXTPGM, read as an object name',
 };
 
 const problems = [];
@@ -158,7 +163,7 @@ for (const file of readdirSync(path.join(ROOT, 'qclsrc'))) {
 const known = new Set();
 for (const [file, list] of Object.entries(so.messages ?? {})) {
   for (const m of list) {
-    const name = /No object found for reference '([^']+)'/.exec(m.text ?? m.message ?? '')?.[1];
+    const name = /No object found for reference '(?:QSYS\/)?([^']+)'/.exec(m.text ?? m.message ?? '')?.[1];
     if (!name || inScript(name, file)) continue;
     if (EXTERNAL[name]) known.add(name); else problems.push(`${file}: reference ${name} is not resolved`);
   }

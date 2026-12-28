@@ -9,7 +9,7 @@ ctl-opt main(spike)
 // precompiler, a journaled table, commit and rollback, and nothing about Nexus400. Table NXSPIKE
 // must exist in the schema of DFTRDBCOL. The caller gets a completion message or an escape message.
 
-dcl-pr sendProgramMessage extpgm('QMHSNDPM');
+dcl-pr sendProgramMessage extpgm('QSYS/QMHSNDPM');
   messageId        char(7) const;
   messageFile      char(20) const;
   messageData      char(100) const options(*varsize);

@@ -20,7 +20,7 @@ dcl-ds errorCode_t qualified template inz;
   available int(10) inz(0);
 end-ds;
 
-dcl-pr sendProgramMessage extpgm('QMHSNDPM');
+dcl-pr sendProgramMessage extpgm('QSYS/QMHSNDPM');
   messageId        char(7) const;
   messageFile      char(20) const;
   messageData      char(200) const options(*varsize);
@@ -32,12 +32,18 @@ dcl-pr sendProgramMessage extpgm('QMHSNDPM');
   errorCode        char(8) options(*varsize);
 end-pr;
 
-dcl-pr removeProgramMessage extpgm('QMHRMVPM');
+dcl-pr removeProgramMessage extpgm('QSYS/QMHRMVPM');
   callStackEntry   char(10) const;
   callStackCounter int(10) const;
   messageKey       char(4) const;
   toRemove         char(10) const;
   errorCode        char(8) options(*varsize);
+end-pr;
+
+dcl-s screenProgram char(21);
+
+dcl-pr callScreen extpgm(screenProgram);
+  argument char(20) const options(*nopass);
 end-pr;
 
 dcl-s doc sqltype(clob: 131072) ccsid(*utf8);
@@ -101,6 +107,7 @@ dcl-proc nxSendCommand export;
   correlation = requestKey;
   request.length = %len(payload);
   request.data = payload;
+  nxGateProgram = nxOwnObject('NXCMD');
   monitor;
     nxCommandGate(gateOperation: channel: userId: gateKey: correlation: language: request:
                   envelope: httpStatus: nulls);
@@ -210,4 +217,18 @@ dcl-proc nxClearMessages export;
   dcl-ds errorCode likeds(errorCode_t) inz(*likeds);
 
   removeProgramMessage(program: 0: '': '*ALL': errorCode);
+end-proc;
+
+dcl-proc nxStart export;
+  dcl-pi *n;
+    program  varchar(10) const;
+    argument char(20) const options(*nopass);
+  end-pi;
+
+  screenProgram = nxOwnObject(program);
+  if %parms() >= %parmnum(argument);
+    callScreen(argument);
+  else;
+    callScreen();
+  endif;
 end-proc;

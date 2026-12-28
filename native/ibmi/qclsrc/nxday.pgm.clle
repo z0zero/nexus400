@@ -6,7 +6,6 @@
 /* &WAIT  *YES runs the whole day, *NO submits the next batch and returns     */
              PGM        PARM(&WAIT)
              DCL        VAR(&WAIT) TYPE(*CHAR) LEN(4)
-             DCL        VAR(&LIB) TYPE(*CHAR) LEN(10)
              DCL        VAR(&NBR) TYPE(*CHAR) LEN(6)
              DCL        VAR(&MSGQ) TYPE(*CHAR) LEN(10) VALUE(' ')
              DCL        VAR(&KIND) TYPE(*CHAR) LEN(3)
@@ -22,13 +21,14 @@
 
              CHGVAR     VAR(&TEXT) VALUE('NXDAY ended with an +
                           unexpected error, see the job log')
-/* A queue of its own, so that no other job takes the completion messages.    */
+/* A queue of its own, so that no other job takes the completion messages. It */
+/* is in QGPL, because the user may not create objects in the program library */
+/* and other jobs cannot reach QTEMP.                                         */
              IF         COND(&WAIT *EQ '*YES') THEN(DO)
-             RTVOBJD    OBJ(NXBATCHQ) OBJTYPE(*JOBQ) RTNLIB(&LIB)
              RTVJOBA    NBR(&NBR)
              CHGVAR     VAR(&MSGQ) VALUE('NXD' *CAT &NBR)
-             CRTMSGQ    MSGQ(&LIB/&MSGQ) TEXT('Ended jobs of a +
-                          running NXDAY')
+             CRTMSGQ    MSGQ(QGPL/&MSGQ) TEXT('Ended jobs of a +
+                          running NXDAY') AUT(*EXCLUDE)
              ENDDO
 
              DOUNTIL    COND(&LAST *EQ 'SOD')
@@ -62,7 +62,7 @@
                           MSGTYPE(*INFO)
              IF         COND(&WAIT *NE '*YES') THEN(RETURN)
 
-             RCVMSG     MSGQ(&LIB/&MSGQ) WAIT(7200) MSGID(&MSGID)
+             RCVMSG     MSGQ(QGPL/&MSGQ) WAIT(7200) MSGID(&MSGID)
              IF         COND(&MSGID *EQ ' ') THEN(DO)
              CHGVAR     VAR(&TEXT) VALUE('Job' *BCAT &JOB *BCAT +
                           'has not ended after two hours. Check it +
@@ -88,7 +88,7 @@
 
              SUBR       SUBR(CLEANUP)
              IF         COND(&MSGQ *NE ' ') THEN(DLTMSGQ +
-                          MSGQ(&LIB/&MSGQ))
+                          MSGQ(QGPL/&MSGQ))
              MONMSG     MSGID(CPF0000)
              ENDSUBR
              ENDPGM
