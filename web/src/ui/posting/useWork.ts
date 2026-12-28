@@ -97,8 +97,10 @@ export function useWork<Draft extends object, O extends Operation>({ desk: share
 
   const change = (next: Partial<Draft>) => {
     if (intent.locked || reviewing) return
+    const before = desk.draft.get()
+    const changed = (Object.keys(next) as (keyof Draft & string)[]).filter((name) => next[name] !== before[name])
+    if (changed.length === 0) return // leaving a field reports it too, and must not clear what is wrong with it
     desk.draft.set((current) => ({ ...current, ...next }))
-    const changed = Object.keys(next)
     // A list keeps its problems per row, as in lines-3, so changing the list clears them all.
     setProblems((current) => current.filter(({ field }) => !changed.some((name) => field === name || field.startsWith(`${name}-`))))
     if (phase === 'CONFLICT') intent.restart()
