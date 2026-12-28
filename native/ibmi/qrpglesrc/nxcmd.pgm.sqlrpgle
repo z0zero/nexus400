@@ -179,34 +179,77 @@ dcl-proc runAttempt;
   endif;
 end-proc;
 
-// The command is committed. When the second transaction fails, the first answer stays valid.
+// The command is committed and its answer stands, whatever happens here.
 dcl-proc followUp;
   dcl-pi *n;
-    ctx      likeds(ctx_t);
+    ctx      likeds(ctx_t) const;
     first    likeds(result_t) const;
+    envelope likeds(jsonDoc_t);
+  end-pi;
+
+  dcl-ds answer likeds(railAnswer_t) inz(*likeds);
+
+  // An exception that left this procedure would make the gate report a posted command as failed.
+  monitor;
+    if not settle(ctx: first: answer: envelope);
+      nxLog('Follow-up of ' + first.reference + ' was rolled back');
+      if answer.orderId <> '';
+        keepAnswer(answer);
+      endif;
+    endif;
+  on-error *all;
+    nxLog('Unexpected status ' + %char(%status()) + ' after the commit of ' + first.reference);
+    nxRollback();
+  endmon;
+end-proc;
+
+// Asks the rail once and books its answer. Only the booking is repeated after a lock conflict.
+dcl-proc settle;
+  dcl-pi *n ind;
+    ctx      likeds(ctx_t) const;
+    first    likeds(result_t) const;
+    answer   likeds(railAnswer_t);
     envelope likeds(jsonDoc_t);
   end-pi;
 
   dcl-ds res likeds(result_t);
   dcl-ds updated likeds(jsonDoc_t);
+  dcl-s attempt int(10);
 
-  res = first;
-  // An exception that left this procedure would make the gate report a posted command as failed.
-  monitor;
-    nxFollowUp(ctx: res);
-    if res.errorSymbol = '' and not res.retry;
-      if buildEnvelope(successReply(ctx: res): updated: res)
+  dou not nxMayRepeat(attempt: res);
+    res = first;
+    if answer.orderId <> '' or nxAskRail(first.reference: answer: res);
+      nxFollowUp(ctx: answer: res);
+      if res.errorSymbol = '' and not res.retry
+         and buildEnvelope(successReply(ctx: res): updated: res)
          and nxReplaceResult(ctx: updated: res)
          and nxCommit(res);
         envelope = updated;
-        return;
+        return *on;
       endif;
     endif;
-  on-error *all;
-    nxLog('Unexpected status ' + %char(%status()) + ' after the commit of ' + res.reference);
-  endmon;
+  enddo;
   nxRollback();
-  nxLog('Follow-up of ' + res.reference + ' was rolled back');
+  return *off;
+end-proc;
+
+// The order stays sent. The staff who resolve it have to see what the rail said.
+dcl-proc keepAnswer;
+  dcl-pi *n;
+    answer likeds(railAnswer_t) const;
+  end-pi;
+
+  dcl-ds res likeds(result_t) inz(*likeds);
+  dcl-s attempt int(10);
+
+  dou not nxMayRepeat(attempt: res);
+    clear res;
+    if nxKeepAnswer(answer: res) and nxCommit(res);
+      return;
+    endif;
+  enddo;
+  nxRollback();
+  nxLog('The answer of the rail for ' + answer.orderId + ' was not stored: ' + answer.outcome);
 end-proc;
 
 dcl-proc isValidKey;

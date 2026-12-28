@@ -22,18 +22,44 @@ dcl-pr nxDispatch;
   res     likeds(result_t);
 end-pr;
 
-// Work after the commit of a command that set res.followUp, in a transaction of its own.
-// EXTERNAL_TRANSFER asks the rail adapter here and updates res.detail.
-dcl-pr nxFollowUp;
-  ctx likeds(ctx_t);
-  res likeds(result_t);
+// What the rail said about an order: SETTLED, REJECTED, or an empty outcome when no answer came.
+// orderId is empty as long as the rail was not asked.
+dcl-ds railAnswer_t qualified template inz;
+  orderId varchar(20);
+  outcome varchar(8);
+end-ds;
+
+// The next three do the work after the commit of a command that set res.followUp: an external
+// transfer or its approval. The gate runs them in transactions of their own.
+//
+// Asks the rail about the order of EXO journal transferRef. Only one call per command may set
+// answer. It holds no lock, because a real rail may take seconds to answer.
+dcl-pr nxAskRail ind;
+  transferRef like(id_t) const;
+  answer      likeds(railAnswer_t);
+  res         likeds(result_t);
 end-pr;
 
-// Called by nxFollowUp, also after the approval of an external transfer. Finds the order through
-// its EXO journal res.reference, applies the adapter's answer and replaces res.detail.
+// Applies the answer and replaces res.detail. res holds the result that is committed already, with
+// the reference of the EXO journal. After a rollback it can run again with the same answer.
+dcl-pr nxFollowUp;
+  ctx    likeds(ctx_t) const;
+  answer likeds(railAnswer_t) const;
+  res    likeds(result_t);
+end-pr;
+
+// Stores the answer as the adapter message of the order and changes nothing else. For the staff
+// who resolve the order when nxFollowUp could not be committed.
+dcl-pr nxKeepAnswer ind;
+  answer likeds(railAnswer_t) const;
+  res    likeds(result_t);
+end-pr;
+
+// The part of nxFollowUp that belongs to the order.
 dcl-pr nxRailAnswer;
-  ctx likeds(ctx_t);
-  res likeds(result_t);
+  ctx    likeds(ctx_t) const;
+  answer likeds(railAnswer_t) const;
+  res    likeds(result_t);
 end-pr;
 
 // Runs and stores the checks of SPEC section 9. Also a step of the end of day.

@@ -34,7 +34,7 @@ function resolve(job, orderId, outcome) {
 }
 
 /** Runs `use(job, value)` for a job whose rail answer arrives after `act(other job)`, which gives the value. */
-const late = (act, use) => overtaken(engine, { file: 'nxrail.sqlrpgle', procedure: 'askRail', kind: 'selectInto' }, act, use);
+const late = (act, use) => overtaken(engine, { file: 'nxrail.sqlrpgle', procedure: 'nxAskRail', kind: 'selectInto' }, act, use);
 
 test('a refusal after staff settled the order is a mismatch, and a correction takes both journals back', () => {
   late((other) => resolve(other, newestOrder(other).order_id, 'SETTLED'), (job, staff) => {
@@ -110,6 +110,41 @@ for (const [dayState, orderStatus] of [['CLOSING', 'SENT'], ['CLOSING', 'IN_DOUB
       assert.deepEqual(exceptions(job), []);
       assert.deepEqual(codes(journalsAfter(job, start)), ['EXO']);
     });
+  });
+}
+
+/** Lets the business day stay locked for `conflicts` attempts of the second transaction and returns the number of times the rail was asked. */
+function busyDay(job, conflicts) {
+  const seen = { asked: 0, conflicts: 0 };
+  let committed = false;
+  job.machine.sql.intercept = (s) => {
+    const sql = engine.parsed(s);
+    if (sql.t === 'commit') committed = true;
+    if (!committed) return null;
+    if (/\bPAYMENT_ORDER o\b/.test(s.text)) seen.asked++;
+    if (sql.q?.isolation !== 'RS' || !/\bBUSINESS_DAY\b/.test(s.text) || seen.conflicts >= conflicts) return null;
+    seen.conflicts++;
+    return { code: -913, state: '57033' };
+  };
+  return seen;
+}
+
+for (const [conflicts, orderStatus, codesAfter] of [[2, 'SETTLED', ['EXO', 'EXS']], [3, 'SENT', ['EXO']]]) {
+  test(`an answer that meets ${conflicts} lock conflicts leaves the order ${orderStatus}, and the rail is asked once`, () => {
+    const job = engine.session();
+    try {
+      const start = lastJournal(job);
+      const seen = busyDay(job, conflicts);
+      const answer = command(job, 'TELLER01', 'EXTERNAL_TRANSFER', transfer(ACCEPTED), { key: 'REQ-BUSY-DAY-001' });
+      job.machine.sql.intercept = null;
+      assert.deepEqual(seen, { asked: 1, conflicts });
+      assert.deepEqual([answer.status, answer.result.orderStatus], ['POSTED', orderStatus]);
+      const order = newestOrder(job);
+      assert.deepEqual([order.order_status, order.adapter_message], [orderStatus, 'Accepted by the receiving bank.']);
+      assert.deepEqual(codes(journalsAfter(job, start)), codesAfter);
+      const replayed = command(job, 'TELLER01', 'EXTERNAL_TRANSFER', transfer(ACCEPTED), { key: 'REQ-BUSY-DAY-001' });
+      assert.deepEqual([replayed.replayed, replayed.result.orderStatus], [true, orderStatus]);
+    } finally { job.close(); }
   });
 }
 

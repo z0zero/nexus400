@@ -116,62 +116,23 @@ end-proc;
 
 // ---------------------------------------------------------------- Answer of the rail
 
-// Runs in a second transaction. res holds the answer that is already committed, with the reference
-// of the outgoing transfer. After an error the gate keeps that answer and the order stays sent.
-dcl-proc nxRailAnswer export;
-  dcl-pi *n;
-    ctx likeds(ctx_t);
-    res likeds(result_t);
-  end-pi;
-
-  dcl-ds author likeds(ctx_t);
-  dcl-ds order likeds(order_t);
-  dcl-s transferRef like(id_t);
-  dcl-s orderId like(id_t);
-  dcl-s answer varchar(8);
-  dcl-s dayOpen ind;
-
-  transferRef = res.reference;
-  // The rail is asked before the first lock, because a real one may take seconds to answer.
-  if not askRail(transferRef: orderId: answer: res);
-    return;
-  endif;
-
-  author = ctx;
-  if not nxSetOperation(author: 'EXTERNAL_TRANSFER': res)
-     or not holdDay(author: dayOpen: res)
-     or not lockOrder(orderId: order: res)
-     or not actAsAuthor(order.journalNo: author: res)
-     or not keepAnswer(orderId: answer: res);
-    return;
-  endif;
-
-  reportOrder(res: orderId: ORDER_SENT);
-  if dayOpen and order.status = ORDER_SENT;
-    applyAnswer(author: order: answer: res);
-  else;
-    compareAnswer(author: order: answer: res);
-  endif;
-  // The command keeps the reference of the transfer, not the one of the journal that closed it.
-  res.reference = transferRef;
-end-proc;
-
 // The synthetic rail adapter. It decides by the end of the destination account: 999 is rejected,
-// 888 never answers and leaves answer empty, any other transfer is accepted.
-dcl-proc askRail;
+// 888 never answers and leaves the outcome empty, any other transfer is accepted.
+dcl-proc nxAskRail export;
   dcl-pi *n ind;
     transferRef like(id_t) const;
-    orderId     like(id_t);
-    answer      varchar(8);
+    answer      likeds(railAnswer_t);
     res         likeds(result_t);
   end-pi;
+
+  dcl-ds said likeds(railAnswer_t) inz(*likeds);
 
   exec sql
     select o.order_id,
            case when o.to_account_no like '%999' then 'REJECTED'
                 when o.to_account_no like '%888' then ''
                 else 'SETTLED' end
-      into :orderId, :answer
+      into :said.orderId, :said.outcome
       from PAYMENT_ORDER o
       join JOURNAL j on j.journal_no = o.journal_no
      where j.reference = :transferRef;
@@ -182,7 +143,40 @@ dcl-proc askRail;
     nxFail(res: NXE_INTERNAL_ERROR: '': 'The transfer has no payment order.');
     return *off;
   endif;
+  answer = said;
   return *on;
+end-proc;
+
+dcl-proc nxRailAnswer export;
+  dcl-pi *n;
+    ctx    likeds(ctx_t) const;
+    answer likeds(railAnswer_t) const;
+    res    likeds(result_t);
+  end-pi;
+
+  dcl-ds author likeds(ctx_t);
+  dcl-ds order likeds(order_t);
+  dcl-s transferRef like(id_t);
+  dcl-s dayOpen ind;
+
+  transferRef = res.reference;
+  author = ctx;
+  if not nxSetOperation(author: 'EXTERNAL_TRANSFER': res)
+     or not holdDay(author: dayOpen: res)
+     or not lockOrder(answer.orderId: order: res)
+     or not actAsAuthor(order.journalNo: author: res)
+     or not nxKeepAnswer(answer: res);
+    return;
+  endif;
+
+  reportOrder(res: order.orderId: ORDER_SENT);
+  if dayOpen and order.status = ORDER_SENT;
+    applyAnswer(author: order: answer.outcome: res);
+  else;
+    compareAnswer(author: order: answer.outcome: res);
+  endif;
+  // The command keeps the reference of the transfer, not the one of the journal that closed it.
+  res.reference = transferRef;
 end-proc;
 
 // Holds the business day like any financial command. A day that is not open is no error here: the
@@ -228,19 +222,18 @@ dcl-proc actAsAuthor;
   return *on;
 end-proc;
 
-dcl-proc keepAnswer;
+dcl-proc nxKeepAnswer export;
   dcl-pi *n ind;
-    orderId like(id_t) const;
-    answer  varchar(8) const;
-    res     likeds(result_t);
+    answer likeds(railAnswer_t) const;
+    res    likeds(result_t);
   end-pi;
 
   dcl-s message like(text_t);
 
   select;
-    when answer = ORDER_SETTLED;
+    when answer.outcome = ORDER_SETTLED;
       message = 'Accepted by the receiving bank.';
-    when answer = ORDER_REJECTED;
+    when answer.outcome = ORDER_REJECTED;
       message = 'Rejected by the receiving bank.';
     other;
       message = NO_ANSWER;
@@ -248,7 +241,7 @@ dcl-proc keepAnswer;
   exec sql
     update PAYMENT_ORDER
        set adapter_message = :message
-     where order_id = :orderId;
+     where order_id = :answer.orderId;
   return nxSqlOk(sqlstate: sqlcode: 'keep rail answer': res);
 end-proc;
 

@@ -124,13 +124,14 @@ end-proc;
 
 dcl-proc nxFollowUp export;
   dcl-pi *n;
-    ctx likeds(ctx_t);
-    res likeds(result_t);
+    ctx    likeds(ctx_t) const;
+    answer likeds(railAnswer_t) const;
+    res    likeds(result_t);
   end-pi;
 
   monitor;
     if ctx.operation = 'EXTERNAL_TRANSFER' or ctx.operation = 'APPROVE';
-      nxRailAnswer(ctx: res);
+      nxRailAnswer(ctx: answer: res);
       // The answer replaces the members of the result, and an approval has one of its own.
       if ctx.operation = 'APPROVE' and res.errorSymbol = '' and not res.retry;
         nxAddDetail(res: 'approvalStatus': 'APPROVED');

@@ -10,8 +10,9 @@ import { countKey, differences, isStub, NotImplemented, Run } from './scenario.m
  *   or it ends like the undisturbed command, because the statement was not needed for the answer.
  *
  * A command that commits on its way keeps what it has committed. When it answers FAILED, as a batch run does, the
- * same command is sent again, and the two together must end like the undisturbed command. An outgoing transfer may
- * also end like the sandbox fault AFTER_OUTGOING_COMMIT: SPEC section 5, "Adapter answer".
+ * same command is sent again, and the two together must end like the undisturbed command. After a lasting error an
+ * outgoing transfer may also end like the sandbox fault AFTER_OUTGOING_COMMIT: SPEC section 5, "Adapter answer". The
+ * order then shows what the rail answered, if it was asked.
  */
 const FAULTS = {
   conflict: { code: -913, state: '57033' },
@@ -73,6 +74,12 @@ function changes(before, after, ignore = []) {
     const missing = [...new Set(a)].filter((x) => count(a, x) > count(b, x));
     return extra.length || missing.length ? [`${t}: ${[...extra.map((x) => `+${x}`), ...missing.map((x) => `-${x}`)].join(' ').slice(0, 300)}`] : [];
   });
+}
+
+/** The same tables with the adapter messages of another content. Orders have the same numbers in both. */
+function withAnswers(content, other) {
+  const answers = new Map((other.PAYMENT_ORDER ?? []).map((r) => JSON.parse(r)).map((o) => [o.order_id, o.adapter_message]));
+  return { ...content, ...(content.PAYMENT_ORDER && { PAYMENT_ORDER: content.PAYMENT_ORDER.map((r) => JSON.parse(r)).map((o) => JSON.stringify({ ...o, adapter_message: answers.get(o.order_id) ?? null })).sort() }) };
 }
 
 /** What a caller sees, without identifiers. */
@@ -159,8 +166,9 @@ export class FaultRun {
   judge(name, clean, r) {
     const against = (x) => [...differences(x.answer, r.answer, 'answer'), ...changes(x.content, r.content)];
     const same = against(clean);
-    if (!same.length || (this.interrupted && !against(this.interrupted).length)) return [];
-    if (name !== 'error') return same;
+    if (!same.length || name !== 'error') return same;
+    const { interrupted } = this;
+    if (interrupted && [interrupted, { ...interrupted, content: withAnswers(interrupted.content, clean.content) }].some((x) => !against(x).length)) return [];
     const audited = (x) => (x.AUDIT_LOG?.length ?? 0) - (this.before.AUDIT_LOG?.length ?? 0);
     const records = (x, n) => (audited(x) === n ? [] : [`${audited(x)} audit records instead of ${n}`]);
     if (r.repeated) {
