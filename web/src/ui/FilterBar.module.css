@@ -1,0 +1,36 @@
+@layer ui {
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px 16px;
+    padding: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .filter {
+    display: grid;
+    flex: 1 1 150px;
+    max-width: 240px;
+    gap: 2px;
+  }
+
+  .filter label {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .details summary {
+    padding: 12px var(--pad);
+    border-bottom: 1px solid var(--rule);
+    color: var(--action-strong);
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .details .filter {
+    flex-basis: 40%;
+    max-width: none;
+  }
+}

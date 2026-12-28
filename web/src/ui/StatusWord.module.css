@@ -1,0 +1,37 @@
+@layer ui {
+  .status {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    font-weight: 600;
+  }
+
+  .symbol {
+    flex: none;
+    align-self: center;
+  }
+
+  .posted {
+    color: var(--posted);
+  }
+
+  .wait {
+    color: var(--wait);
+  }
+
+  .fail {
+    color: var(--fail);
+  }
+
+  .unknown {
+    color: var(--unknown);
+  }
+
+  .neutral {
+    color: var(--neutral);
+  }
+
+  .action {
+    color: var(--action-strong);
+  }
+}

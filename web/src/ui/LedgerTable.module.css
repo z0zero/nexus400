@@ -1,0 +1,126 @@
+@layer ui {
+  .frame {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table th,
+  .table td {
+    height: var(--row);
+    padding: 5px 12px;
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  .table thead th {
+    background: var(--head);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+  }
+
+  .table tbody th {
+    font-weight: 400;
+  }
+
+  .table .end {
+    text-align: end;
+  }
+
+  .table tbody tr:nth-child(6n + 4),
+  .table tbody tr:nth-child(6n + 5),
+  .table tbody tr:nth-child(6n + 6) {
+    background: var(--band);
+  }
+
+  .table .openable {
+    cursor: pointer;
+  }
+
+  .table tbody .openable:hover,
+  .table tbody .current {
+    background: var(--action-tint);
+  }
+
+  .table tfoot td,
+  .table tfoot th {
+    border-top: 1px solid var(--ink);
+    font-weight: 700;
+  }
+
+  .caption {
+    padding: 0;
+  }
+
+  .sticky th:first-child,
+  .sticky td:first-child {
+    position: sticky;
+    left: 0;
+    background: inherit;
+  }
+
+  .sticky tbody tr {
+    background: var(--sheet);
+  }
+
+  /* Receipt rows below 720 pixels: name and amount, then time and reference, then the status. */
+  .receipts > li {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .receipts > li:first-child {
+    border-top: 1px solid var(--rule);
+  }
+
+  .receipt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 16px;
+    width: 100%;
+    padding: 10px var(--pad);
+    border: 0;
+    background: none;
+    text-align: start;
+  }
+
+  .receipt:hover {
+    background: var(--action-tint);
+  }
+
+  .primary {
+    font-weight: 600;
+  }
+
+  .amount {
+    font-weight: 600;
+    text-align: end;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+
+  .metaEnd {
+    text-align: end;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: minmax(96px, 38%) minmax(0, 1fr);
+    gap: 10px 16px;
+  }
+
+  .facts dt {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,90 @@
+@layer ui {
+  .page {
+    max-width: 1440px;
+  }
+
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-bottom: 16px;
+  }
+
+  .sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    margin-top: 2px;
+    color: var(--ink-3);
+    max-width: 78ch;
+  }
+
+  .code {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .sheet {
+    container: sheet / inline-size;
+    background: var(--sheet);
+    border-top: 2px solid var(--ink);
+  }
+
+  .section {
+    display: grid;
+    grid-template-columns: var(--stub) minmax(0, 1fr);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .stub {
+    padding: var(--pad);
+    border-right: 1px solid var(--rule);
+  }
+
+  .note {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .stubActions {
+    margin-top: 12px;
+  }
+
+  .body {
+    min-width: 0;
+    padding: var(--pad);
+  }
+
+  .flush {
+    padding: 0;
+  }
+
+  /* The sheet can be narrow in a wide window, beside a 5250 panel or in a side dialog. */
+  @container sheet (max-width: 660px) {
+    .section {
+      display: block;
+    }
+
+    .stub {
+      padding: 12px var(--pad) 0;
+      border: 0;
+    }
+
+    .body {
+      padding: 8px var(--pad) 14px;
+    }
+
+    .flush {
+      padding: 8px 0 0;
+    }
+  }
+
+  @media print {
+    .section {
+      break-inside: avoid;
+    }
+  }
+}
