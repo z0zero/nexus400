@@ -1,0 +1,57 @@
+package io.nexus400.core.command;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.nexus400.core.catalog.CatalogLoader;
+import io.nexus400.core.error.ErrorCode;
+import io.nexus400.core.error.NxException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+class PayloadValidatorTest {
+
+    private final PayloadValidator validator = new PayloadValidator(CatalogLoader.load());
+    private final JsonMapper mapper = new JsonMapper();
+
+    private JsonNode json(String text) {
+        return mapper.readTree(text.replace('\'', '"'));
+    }
+
+    @Test
+    void theCanonicalFormDoesNotDependOnOrderNotationOrNulls() {
+        JsonNode one = json("{'fromAccountNo':'001400000001','toAccountNo':'001400000002','amount':'100000.00'}");
+        JsonNode other = json("{'narrative':null,'amount':'100000','toAccountNo':'001400000002','fromAccountNo':'001400000001'}");
+        assertThat(validator.canonical(Operation.TRANSFER_INTERNAL, one))
+                .hasToString("{\"amount\":\"100000.00\",\"fromAccountNo\":\"001400000001\",\"toAccountNo\":\"001400000002\"}")
+                .hasToString(validator.canonical(Operation.TRANSFER_INTERNAL, other).toString());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            TRANSFER_INTERNAL | {'fromAccountNo':'1','amount':'0.00'}                                | VALIDATION_FAILED | toAccountNo
+            TRANSFER_INTERNAL | {'fromAccountNo':'1','toAccountNo':'2','amount':'0.00'}              | AMOUNT_INVALID    | amount
+            TRANSFER_INTERNAL | {'fromAccountNo':'1','toAccountNo':'2','amount':'1000000000000.00'}  | AMOUNT_INVALID    | amount
+            TRANSFER_INTERNAL | {'fromAccountNo':'1','toAccountNo':'2','amount':1000}                | AMOUNT_INVALID    | amount
+            TRANSFER_INTERNAL | {'fromAccountNo':'1','toAccountNo':'2','amount':'1','note':'x'}      | VALIDATION_FAILED | note
+            TRANSFER_INTERNAL | {'fromAccountNo':['1'],'toAccountNo':'2','amount':'1'}               | VALIDATION_FAILED | fromAccountNo
+            BATCH_RUN         | {'kind':'EOW','businessDate':'2026-01-30'}                           | VALIDATION_FAILED | kind
+            BATCH_RUN         | {'kind':'EOD','businessDate':'2026-02-30'}                           | VALIDATION_FAILED | businessDate
+            """)
+    void problemsNameTheField(Operation operation, String payload, ErrorCode code, String field) {
+        assertThatThrownBy(() -> validator.canonical(operation, json(payload)))
+                .isInstanceOfSatisfying(NxException.class, refusal -> {
+                    assertThat(refusal.code()).isEqualTo(code);
+                    assertThat(refusal.field()).isEqualTo(field);
+                });
+    }
+
+    @Test
+    void anEmptyDrawerIsAValidCount() {
+        assertThat(validator.canonical(Operation.TILL_CLOSE, json("{'countedAmount':'0'}")))
+                .hasToString("{\"countedAmount\":\"0.00\"}");
+    }
+}
