@@ -8,6 +8,7 @@ export default {
   'copied': 'Copied',
   'copyValue': 'Copy {value}',
   'refreshed': 'Refreshed at {time}.',
+  'refreshed.not': 'Not refreshed. Figures on this page may be old.',
   'tryAgain': 'Try again',
   'optional': 'optional',
   'none': 'None',

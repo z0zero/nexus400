@@ -46,7 +46,7 @@ function pageOf(route: PageRoute) {
 function useStandardKeys(): void {
   const t = useT(common)
   const { cache } = useBank()
-  const refresh = () => sayAfter(() => cache.refresh(), () => ({ text: t('refreshed', { time: formatTime(new Date().toISOString()) }) }))
+  const refresh = () => sayAfter(() => cache.refresh(), (answered) => (answered ? { text: t('refreshed', { time: formatTime(new Date().toISOString()) }) } : { text: t('refreshed.not'), tone: 'fail' }))
   useKeys([
     { key: 'F3', label: t('key.exit'), run: () => navigate('/') },
     { key: 'F5', label: t('key.refresh'), run: () => void refresh() },

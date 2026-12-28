@@ -48,7 +48,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // Another person or other books start from nothing. A network that changes leaves the pages, and what was typed on them, where they are.
   useEffect(() => {
-    const react: Record<OutsideChange, () => Promise<void>> = { SESSION: () => cache.restart(), RENEWED: () => cache.renew(), NETWORK: () => cache.refresh() }
+    const react: Record<OutsideChange, () => Promise<unknown>> = { SESSION: () => cache.restart(), RENEWED: () => cache.renew(), NETWORK: () => cache.refresh() }
     return client.subscribe((change) => void react[change]())
   }, [client, cache])
 

@@ -11,6 +11,7 @@ export const common = dictionary(en, {
   'copied': 'Tersalin',
   'copyValue': 'Salin {value}',
   'refreshed': 'Disegarkan pukul {time}.',
+  'refreshed.not': 'Belum disegarkan. Angka di halaman ini mungkin sudah lama.',
   'tryAgain': 'Coba lagi',
   'optional': 'opsional',
   'none': 'Tidak ada',

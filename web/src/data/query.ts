@@ -1,5 +1,5 @@
 import { useCallback, useState, useSyncExternalStore } from 'react'
-import { ClientFailure, type BankClient } from './client'
+import { ClientFailure, type BankClient, type FailureKind } from './client'
 import type { DataOf, ParamsOf, Resource } from './contract'
 import { useBank } from './context'
 
@@ -18,6 +18,7 @@ interface Entry {
 }
 
 const WAITING: QueryState<never> = { data: undefined, failure: undefined, fetching: true }
+const UNANSWERED: ReadonlySet<FailureKind> = new Set(['OFFLINE', 'NO_REPLY', 'UNUSABLE'])
 const IDLE: QueryState<never> = { data: undefined, failure: undefined, fetching: false }
 
 /** One entry per resource and parameters. After any command every visible query is read again. */
@@ -66,14 +67,18 @@ export class QueryCache {
     entry.running = undefined
   }
 
-  /** Reads visible queries again and forgets hidden ones. */
-  async refresh(): Promise<void> {
-    const visible: Promise<void>[] = []
+  /** Reads visible queries again and forgets hidden ones. False when one of them got no answer, so that what is on the page may be old. */
+  async refresh(): Promise<boolean> {
+    const visible: Entry[] = []
+    const reads: Promise<void>[] = []
     for (const [key, entry] of this.entries) {
-      if (entry.listeners.size > 0) visible.push(this.fetch(key))
-      else this.entries.delete(key)
+      if (entry.listeners.size > 0) {
+        visible.push(entry)
+        reads.push(this.fetch(key))
+      } else this.entries.delete(key)
     }
-    await Promise.all(visible)
+    await Promise.all(reads)
+    return !visible.some(({ state }) => state.failure && UNANSWERED.has(state.failure.kind))
   }
 
   /** The same person came back after a break. What was read stays on the pages until it is read again. */

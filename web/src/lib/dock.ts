@@ -47,11 +47,11 @@ export function usePageMessage(message: Message | undefined): void {
 /** Shows a one-off message until the page changes its own message. */
 export const say = (message: Message | undefined): void => notice.set(message)
 
-/** Does work, then says that it is done, unless the page has something new to say because of it. */
-export async function sayAfter(work: () => Promise<void>, message: () => Message): Promise<void> {
+/** Does work, then says how it went, unless the page has something new to say because of it. */
+export async function sayAfter<T>(work: () => Promise<T>, message: (result: T) => Message): Promise<void> {
   const before = pageMessage.get()
-  await work()
-  if (pageMessage.get() === before) say(message())
+  const result = await work()
+  if (pageMessage.get() === before) say(message(result))
 }
 
 export function useDockMessage(): Message | undefined {

@@ -120,7 +120,7 @@ describe('a session', () => {
   })
 })
 
-it('says what somebody else changed instead of the time of the refresh', async () => {
+it('says what somebody else changed instead of the time of the refresh, and never claims one that failed', async () => {
   const { user, server, signIn } = open('/approvals/AP1')
   await must(server.bank, 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '500000.00' })
   await must(server.bank, 'REVERSAL', { reference: 'NX40019', reason: 'Wrong beneficiary' })
@@ -133,6 +133,12 @@ it('says what somebody else changed instead of the time of the refresh', async (
   await user.keyboard('{F5}')
   expect(await screen.findByText('Approved and posted by Yusuf Hamdani. Reference NX40020.')).toBeInTheDocument()
   expect(screen.queryByText(/^Refreshed at/)).not.toBeInTheDocument()
+  server.away = true
+  await user.keyboard('{F5}')
+  expect(await screen.findByText('Not refreshed. Figures on this page may be old.')).toBeInTheDocument()
+  server.away = false
+  await user.keyboard('{F5}')
+  expect(await screen.findByText(/^Refreshed at/)).toBeInTheDocument()
 })
 
 describe('the native engine', () => {
