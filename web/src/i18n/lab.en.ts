@@ -31,7 +31,7 @@ export default {
   'limits.server': 'Whether the rules also hold when many workers compete is measured on the server engine. The contract asks an engine that can work in parallel to run its shared scenarios with at least 16 workers. This page shows none of those results.',
 
   'hypothesis': 'Hypothesis',
-  'scenario': 'Shared scenario {id} covers the same rule',
+  'scenario': 'Same rule as shared scenario',
   'scenario.none': 'Section 8 of the contract describes the seal',
   'plan': 'What happens',
   'plan.note': 'One action, always from the same start',

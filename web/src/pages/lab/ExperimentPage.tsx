@@ -74,7 +74,7 @@ function ExperimentSheet({ experiment }: { experiment: Experiment }) {
   return (
     <Page title={t(`${id}.title`)} code="NXLAB02" sub={t('experiment.sub')} tools={<ProvenanceTag mode="SIMULATION" />}>
       <Sheet busy={running}>
-        <Section title={t('hypothesis')} note={scenario ? t('scenario', { id: scenario }) : t('scenario.none')}>
+        <Section title={t('hypothesis')} note={scenario ? <>{t('scenario')} <span className="nowrap">{scenario}</span></> : t('scenario.none')}>
           <p className={styles.statement}>{t(`${id}.hypothesis`, values)}</p>
         </Section>
         <Section title={t('plan')} note={t('plan.note')}>

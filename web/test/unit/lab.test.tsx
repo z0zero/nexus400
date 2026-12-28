@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
 import { ALL, experimentOf, EXPERIMENT_IDS, type ExperimentId, type Observation } from '@/pages/lab/experiments'
 import { openApp } from '../support/app'
@@ -146,4 +146,19 @@ describe('the pages', () => {
     openApp('/lab/nothing')
     expect(await screen.findByText('No experiment at this address')).toBeTruthy()
   })
+})
+
+it('says so when a rule does not hold, and when an experiment does not finish', async () => {
+  // A broken engine cannot be had here, so the runs of two experiments are replaced.
+  const broken = { ...(await observe('unbalanced')), held: false }
+  vi.spyOn(ALL.find(({ id }) => id === 'unbalanced')!, 'run').mockResolvedValue(broken)
+  vi.spyOn(ALL.find(({ id }) => id === 'seal')!, 'run').mockRejectedValue(new Error('stopped'))
+  const { unmount } = openApp('/lab/unbalanced')
+  fireEvent.click(await screen.findByRole('button', { name: /Send the unequal journal|Run it again/ }))
+  expect(await screen.findByRole('group', { name: 'The rule did not hold' })).toHaveTextContent('This is a defect of the engine.')
+  unmount()
+  openApp('/lab/seal')
+  fireEvent.click(await screen.findByRole('button', { name: /Change a sealed record|Run it again/ }))
+  expect(await screen.findByRole('group', { name: 'The experiment did not finish' })).toBeTruthy()
+  vi.restoreAllMocks()
 })

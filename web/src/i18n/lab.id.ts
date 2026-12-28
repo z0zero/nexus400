@@ -34,7 +34,7 @@ export const lab = dictionary(en, {
   'limits.server': 'Apakah aturan juga bertahan saat banyak proses bersaing diukur pada mesin server. Kontrak meminta mesin yang bisa bekerja paralel menjalankan skenario bersama dengan paling sedikit 16 proses. Halaman ini tidak menampilkan hasil pengukuran itu.',
 
   'hypothesis': 'Hipotesis',
-  'scenario': 'Skenario bersama {id} menguji aturan yang sama',
+  'scenario': 'Aturannya sama dengan skenario bersama',
   'scenario.none': 'Segel dijelaskan di bagian 8 kontrak',
   'plan': 'Yang dilakukan',
   'plan.note': 'Satu tindakan, selalu dari awal yang sama',

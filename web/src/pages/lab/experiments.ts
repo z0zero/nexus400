@@ -78,19 +78,9 @@ const READER = 'FINANCE01'
 
 const transferOf = (amount: string): PayloadOf<'TRANSFER_INTERNAL'> => ({ fromAccountNo: DINA, toAccountNo: RAKA, amount })
 
-function answerOf(outcome: CommandOutcome, by: string, more: Partial<Step> = {}): Step {
-  if (outcome.kind !== 'RESULT') return { by, answer: 'UNKNOWN', ...more }
-  return resultStep(outcome.result, by, more)
-}
+const resultStep = ({ status, error, reference, approvalId, replayed }: CommandResult, by: string): Step => ({ by, answer: status, symbol: error?.symbol, reference: reference ?? approvalId ?? undefined, replayed })
 
-const resultStep = ({ status, error, reference, approvalId, replayed }: CommandResult, by: string, more: Partial<Step> = {}): Step => ({
-  by,
-  answer: status,
-  symbol: error?.symbol,
-  reference: reference ?? approvalId ?? undefined,
-  replayed,
-  ...more,
-})
+const answerOf = (outcome: CommandOutcome, by: string): Step => (outcome.kind === 'RESULT' ? resultStep(outcome.result, by) : { by, answer: 'UNKNOWN' })
 
 const resultOf = (outcome: CommandOutcome): CommandResult => {
   if (outcome.kind !== 'RESULT') throw new Error('The lab expected an answer')
@@ -107,9 +97,11 @@ async function books(bank: LabBank): Promise<Reading[]> {
   const { total } = await bank.readAs(READER, 'journals', { size: 1 })
   const { totals } = await bank.readAs(READER, 'gl/trial-balance', {})
   const rupiah = totals.find(({ currency }) => currency === 'IDR')
+  // Without a total there is nothing to say about balance, so this may not pass as zero.
+  if (!rupiah) throw new Error('The lab found no trial balance')
   return [
     { measure: 'journals', kind: 'count', value: String(total) },
-    { measure: 'difference', kind: 'money', value: rupiah?.difference ?? '0.00' },
+    { measure: 'difference', kind: 'money', value: rupiah.difference },
   ]
 }
 
@@ -123,6 +115,9 @@ const valueOf = (readings: readonly Reading[], measure: Measure, position = 0): 
 /** Growth of a measure in minor units, or in pieces for a count. */
 const growth = (from: readonly Reading[], to: readonly Reading[], measure: Measure, position = 0): bigint => toMinor(valueOf(to, measure, position)) - toMinor(valueOf(from, measure, position))
 const journalsAdded = (from: readonly Reading[], to: readonly Reading[]): number => Number(valueOf(to, 'journals')) - Number(valueOf(from, 'journals'))
+/** One journal, and exactly this amount left the first account and reached the second. */
+const movedOnce = (from: readonly Reading[], to: readonly Reading[], amount: Decimal): boolean =>
+  journalsAdded(from, to) === 1 && growth(from, to, 'balance', 0) === -toMinor(amount) && growth(from, to, 'balance', 1) === toMinor(amount)
 const balanced = (...stages: readonly (readonly Reading[])[]): boolean => stages.every((readings) => toMinor(valueOf(readings, 'difference')) === 0n)
 
 async function interruption(): Promise<Observation> {
@@ -138,7 +133,7 @@ async function interruption(): Promise<Observation> {
     steps: [stopped, again],
     stages: ['before', 'stopped', 'repeated'],
     rows: rowsOf([before, between, after]),
-    held: stopped.answer === 'FAILED' && same(before, between) && again.answer === 'POSTED' && journalsAdded(between, after) === 1 && balanced(before, between, after),
+    held: stopped.answer === 'FAILED' && same(before, between) && again.answer === 'POSTED' && movedOnce(between, after, MILLION) && balanced(before, between, after),
   }
 }
 
@@ -159,7 +154,7 @@ async function lostReply(): Promise<Observation> {
     steps: [lost, checked, again],
     stages: ['before', 'lost', 'repeated'],
     rows: rowsOf([before, between, after]),
-    held: lost.answer === 'UNKNOWN' && again.replayed === true && again.reference === checked.reference && same(between, after) && journalsAdded(before, after) === 1 && balanced(before, after),
+    held: lost.answer === 'UNKNOWN' && again.replayed === true && again.reference === checked.reference && same(between, after) && movedOnce(before, after, MILLION) && balanced(before, after),
   }
 }
 
@@ -240,7 +235,7 @@ async function repeat(): Promise<Observation> {
     steps: [first, { ...others[0]!, count: replays.length, values: { count: replays.length } }],
     stages: ['before', 'after'],
     rows: rowsOf([before, after]),
-    held: replays.length === ARRIVALS - 1 && journalsAdded(before, after) === 1 && balanced(before, after),
+    held: replays.length === ARRIVALS - 1 && movedOnce(before, after, SMALL) && balanced(before, after),
   }
 }
 
@@ -256,7 +251,7 @@ async function changed(): Promise<Observation> {
     steps: [first, other],
     stages: ['before', 'after', 'changed'],
     rows: rowsOf([before, between, after]),
-    held: first.answer === 'POSTED' && other.symbol === 'IDEMPOTENCY_KEY_REUSED' && same(between, after) && balanced(before, after),
+    held: movedOnce(before, between, MILLION) && other.symbol === 'IDEMPOTENCY_KEY_REUSED' && same(between, after) && balanced(before, after),
   }
 }
 
@@ -303,7 +298,7 @@ async function selfApproval(): Promise<Observation> {
     steps: [resultStep(asked, 'HEADTLR01'), own, second],
     stages: ['before', 'own', 'second'],
     rows: rowsOf([before, between, after]),
-    held: own.symbol === 'SELF_APPROVAL_FORBIDDEN' && journalsAdded(before, between) === 0 && second.answer === 'POSTED' && journalsAdded(between, after) === 1 && balanced(before, between, after),
+    held: own.symbol === 'SELF_APPROVAL_FORBIDDEN' && journalsAdded(before, between) === 0 && second.answer === 'POSTED' && movedOnce(between, after, LARGE) && balanced(before, between, after),
   }
 }
 
