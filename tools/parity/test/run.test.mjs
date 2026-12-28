@@ -5,7 +5,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { mutate, MUTATIONS } from '../../../web/src/pages/parity/mutations.ts';
 import { ENGINES, scenarioNames, serverOutcomes } from '../engines.mjs';
-import { readJson, Refusal } from '../record.mjs';
+import { readJson, Refusal } from '../../evidence/record.mjs';
 import { record, summaryOf, verdictOf } from '../run.mjs';
 
 const contract = (id, provenance = 'REFERENCE') => ({ scenario: readJson(`contracts/fixtures/scenarios/${id}.json`), expected: readJson(`contracts/fixtures/expected/${id}.json`), provenance });
@@ -65,12 +65,13 @@ describe('the verdict on one scenario', () => {
 });
 
 describe('the files of a server', () => {
-  const summary = (provenance, ...scenarios) => ({ provenance, engine: 'test', version: '1', scenarios });
+  const summary = (provenance, ...scenarios) => ({ provenance, engine: 'test', version: '1', finishedAt: '2026-01-30T08:00:00.123Z', scenarios });
 
   it('are read with their verdicts, and a pending scenario has no document', () => temporary((directory) => {
     writeFileSync(path.join(directory, 'summary.json'), JSON.stringify(summary('NATIVE', { scenario: 'SC-1', verdict: 'MATCH', details: [] }, { scenario: 'SC-2', verdict: 'DIFFERENT', details: ['step 1'] }, { scenario: 'SC-3', verdict: 'PENDING', details: ['Engine unavailable: away'] })));
     for (const name of ['SC-1', 'SC-2']) writeFileSync(path.join(directory, `${name}.json`), JSON.stringify({ scenario: name }));
-    const { outcomes } = serverOutcomes(directory, 'NATIVE');
+    const { outcomes, finishedAt } = serverOutcomes(directory, 'NATIVE');
+    assert.equal(finishedAt, '2026-01-30T08:00:00+00:00');
     assert.deepEqual([...outcomes.values()], [{ document: { scenario: 'SC-1' }, findings: [] }, { document: { scenario: 'SC-2' }, findings: ['step 1'] }, { pending: 'Engine unavailable: away' }]);
   }));
 

@@ -1,4 +1,18 @@
-# Evidence for the reference mode
+# Evidence
+
+`evidence/` holds what was measured. Every file names its date, commit, machine and command, and `evidence/index.json` lists all of
+them with their SHA-256. Nobody types a number: the web application shows what these files say.
+
+| Command | Writes |
+|---|---|
+| `node tools/evidence/index.mjs` | `evidence/index.json`. With `--check` it only compares and ends with 1 when the index is old or a file contradicts itself. `--strict` also refuses results of an earlier version of what was tested. |
+| `node tools/evidence/tests.mjs SUITE...` | `evidence/tests/SUITE.json`: how many tests passed, failed and were skipped, from the report of the suite. Without a suite it lists them. |
+| `node tools/evidence/data.mjs PROFILE [--batches]` | `evidence/data/PROFILE.json`: a bank of `tools/datagen`, generated, verified, loaded and reconciled. Needs Docker and the packaged server. |
+| `node tools/parity/run.mjs ENGINE...` | `evidence/parity/ENGINE.json`, see `tools/parity/README.md` |
+
+Run `index.mjs` after any of them and commit both files.
+
+## Reference mode
 
 Each script builds the checked-out commit, starts a compose project of its own with an empty database, works against it from
 outside, writes one file to `evidence/reference/` and removes its containers and its volume. It needs Docker, Python 3.11 or
@@ -8,7 +22,6 @@ later and Git, and it refuses to run while the tested files have uncommitted cha
 |---|---|---|
 | `python3 tools/evidence/recovery.py` | The database stops and the server is killed while 8 clients transfer money, then the server is killed inside four batches | `recovery.json` |
 | `python3 tools/evidence/contention.py` | 100 withdrawals of IDR 100,000 compete for IDR 1,000,000. One request arrives 50 times at once | `contention.json` |
-| `python3 tools/evidence/parity.py` | Every scenario of the contract gives the expected document | `parity.json` |
 | `python3 tools/evidence/benchmark.py` | Time and rate of internal transfers | `benchmark-transfers.json` |
 
 A file holds the commit, command, versions, hardware, load of the machine, every check with the expected and the actual value,
@@ -17,7 +30,7 @@ and what else the run observed. A script ends with 1 when a check failed, and th
 A host that needs further compose settings, for example a proxy for the image build, names them in `COMPOSE_FILE`:
 `COMPOSE_FILE=compose.yaml:/path/to/override.yaml`.
 
-## How the interruptions work
+### How the interruptions work
 
 - A client that gets no answer, or an answer other than `POSTED`, sends the same request with the same key again until it is
   posted. Afterwards every key is sent once more and must return the stored result with the same reference.
@@ -29,7 +42,7 @@ A host that needs further compose settings, for example a proxy for the image bu
   balances, accrued interest, loans, deposits and open items.
 - The books are checked twice, with the reconciliation of the bank and with sums over the stored journal lines.
 
-## Method of the benchmark
+### Method of the benchmark
 
 - Clients, server and database run on the same machine. Every client is a process with one open connection and sends its next
   transfer when it has the answer to the last one. There is no pause between them.

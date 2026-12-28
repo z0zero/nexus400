@@ -5,6 +5,8 @@ dist/
 coverage/
 *.class
 *.log
+# The log of a run on an IBM i belongs to its evidence.
+!/evidence/native/**/*.log
 .vite/
 *.tsbuildinfo
 # local data and reports that are not curated evidence

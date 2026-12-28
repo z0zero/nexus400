@@ -13,7 +13,7 @@ const SETTINGS = {
 };
 
 /** Newest installed PostgreSQL 16 or later: RPGRUN_PG_BIN, the Debian layout, then the PATH. */
-function findBin() {
+export function findBin() {
   const candidates = [process.env.RPGRUN_PG_BIN];
   const debian = '/usr/lib/postgresql';
   if (existsSync(debian)) candidates.push(...readdirSync(debian).filter((v) => Number(v) >= 16).sort((a, b) => b - a).map((v) => path.join(debian, v, 'bin')));

@@ -1,7 +1,7 @@
 /** What every evidence file says about its run. All of it is read from the system, nothing is typed by hand. */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,7 @@ export const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 export const readJson = (file) => JSON.parse(readFileSync(path.resolve(ROOT, file), 'utf8'));
 export const now = () => `${new Date().toISOString().slice(0, 19)}+00:00`;
 
+/** What a command prints. It ends the run when the command fails. */
 export function output(command, args, options = {}) {
   return execFileSync(command, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 2 ** 28, stdio: ['ignore', 'pipe', 'inherit'], ...options }).trim();
 }
@@ -42,9 +43,22 @@ export function hardware() {
   return { processors: os.cpus().length, model: processor?.model ?? os.machine(), memoryMiB: Math.floor(os.totalmem() / 2 ** 20), system: `${os.type()} ${os.release()}` };
 }
 
+/** Runs a tool whose exit code says something about the result, so it is no error here. Its own output goes to the terminal. */
+export function run(command, args, options = {}) {
+  const { status, error } = spawnSync(command, args, { cwd: ROOT, stdio: ['ignore', 'inherit', 'inherit'], ...options });
+  if (error) throw error;
+  return status;
+}
+
+const VERSION = /\d[\w.+-]*/;
+export const versionOf = (command, ...args) => VERSION.exec(output(command, args))?.[0] ?? null;
+
+/** The start of a file: what was tested, when and where. The caller adds the end of the run and what came out. */
+export function heading(sources, { commit = commitOf(sources), startedAt = now() } = {}) {
+  return { startedAt, commit, digests: { contracts: contractDigest(), sources: digestOf(sources) }, sources, environment: hardware() };
+}
+
 export function save(file, document) {
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(document, null, 1)}\n`);
 }
-
-export const filesBelow = (directory) => readdirSync(directory, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name)).sort();

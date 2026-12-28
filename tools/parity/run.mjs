@@ -1,10 +1,11 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { canonicalOutcome, compareOutcomes, unmet } from '../../web/src/pages/parity/compare.ts';
-import { ENGINES, scenarioNames } from './engines.mjs';
-import { commitOf, contractDigest, digestOf, hardware, now, readJson, Refusal, ROOT, save, sha256 } from './record.mjs';
+import { ENGINES, nativeDocuments, scenarioNames } from './engines.mjs';
+import { heading, now, output, readJson, Refusal, ROOT, save, sha256 } from '../evidence/record.mjs';
 
 const USAGE = `Usage: node tools/parity/run.mjs ENGINE...
 
@@ -12,13 +13,16 @@ const USAGE = `Usage: node tools/parity/run.mjs ENGINE...
   and writes evidence/parity/ENGINE.json.
 
   ENGINE   ${Object.keys(ENGINES).join(', ')} or all
+  --from DIRECTORY  for native: read a run that the server made there, as server/docs/native-mode.md describes it
   --out DIRECTORY   another directory than evidence
 
 Exit codes: 0 every scenario of every engine matches, 1 a scenario differs, 2 wrong usage or a run that could not be recorded,
 3 none differs and some are pending.
 `;
 /** The comparison is part of what is tested. */
-const COMPARISON = ['contracts', 'tools/parity', 'web/src/pages/parity/compare.ts'];
+const COMPARISON = ['contracts', 'tools/parity/run.mjs', 'tools/parity/engines.mjs', 'web/src/pages/parity/compare.ts'];
+
+const textOf = ({ path: where, expected, actual }) => `${where}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`;
 
 /** One scenario of one engine. Only a document that differs is kept: a matching one is the expected document. */
 export function verdictOf({ scenario, expected, provenance }, outcome = { pending: 'The engine reported nothing for this scenario' }) {
@@ -33,49 +37,58 @@ export function verdictOf({ scenario, expected, provenance }, outcome = { pendin
   if ((actual === wanted) !== (differences.length === 0)) throw new Error(`${scenario.id}: digest and comparison disagree`);
   const broken = unmet(scenario, document);
   if (!differences.length && !findings.length && !broken.length) return { ...result, actual, verdict: 'MATCH' };
-  return { ...result, actual, verdict: 'DIFFERS', differences, findings: [...findings, ...broken.map((item) => `${item.path}: expected ${JSON.stringify(item.expected)}, got ${JSON.stringify(item.actual)}`)], document };
+  return { ...result, actual, verdict: 'DIFFERS', differences, findings: [...findings, ...broken.map(textOf)], document };
 }
 
-const sourcesOf = (name) => [...ENGINES[name].sources, ...COMPARISON];
 const countOf = (results, wanted) => results.filter(({ verdict }) => verdict === wanted).length;
 
 export function summaryOf(results) {
   return { scenarios: results.length, match: countOf(results, 'MATCH'), differs: countOf(results, 'DIFFERS'), pending: countOf(results, 'PENDING') };
 }
 
-export function record(name, { evidence, commit = commitOf(sourcesOf(name)) }) {
+/** The commit of a run that was made before, and only when nothing that it tested has changed since. */
+function commitOfDocuments(directory, sources) {
+  const commit = readFileSync(path.join(directory, 'commit.txt'), 'utf8').trim();
+  if (output('git', ['diff', '--name-only', commit, '--', ...sources])) throw new Refusal(`${commit} is not the version of this checkout. Check out that commit first.`);
+  return commit;
+}
+
+/** Runs an engine, or reads the documents of a native run in directory `from`, and writes the result. */
+export function record(name, { evidence, from, commit }) {
   const engine = ENGINES[name];
-  const sources = sourcesOf(name);
-  const started = now();
-  const missing = engine.missing?.() ?? [];
+  const sources = [...engine.sources, ...COMPARISON];
+  const start = heading(sources, { commit: from ? commitOfDocuments(from, sources) : commit });
+  const missing = from ? [] : (engine.missing?.() ?? []);
   const reason = `Not configured: ${missing.join(' and ')} ${missing.length === 1 ? 'is' : 'are'} not set`;
-  const { command, product, environment, outcomes } = missing.length ? { command: null, product: null, environment: {}, outcomes: null } : engine.run({ commit, evidence });
+  const made = from ? nativeDocuments(from) : missing.length ? {} : engine.run({ commit: start.commit, evidence });
   const results = scenarioNames().map((id) => {
     const contract = { scenario: readJson(`contracts/fixtures/scenarios/${id}.json`), expected: readJson(`contracts/fixtures/expected/${id}.json`), provenance: engine.provenance };
-    return verdictOf(contract, outcomes ? outcomes.get(id) : { pending: reason });
+    return verdictOf(contract, missing.length ? { pending: reason } : made.outcomes.get(id));
   });
   const summary = summaryOf(results);
   const document = {
     evidence: 'parity', engine: name, evidenceClass: engine.evidenceClass, verdict: summary.differs ? 'DIFFERS' : summary.pending ? 'PENDING' : 'MATCH',
-    startedAt: started, finishedAt: now(), commit, digests: { contracts: contractDigest(), sources: digestOf(sources) }, sources,
-    command: `node tools/parity/run.mjs ${name}`, engineCommand: command, product, environment: { ...hardware(), ...environment }, summary, results,
+    ...start, finishedAt: from ? made.finishedAt : now(), command: `node tools/parity/run.mjs ${name}${from ? ` --from ${made.documents}` : ''}`,
+    engineCommand: made.command ?? null, product: made.product ?? null, documents: made.documents, environment: { ...(from ? {} : start.environment), ...made.environment }, summary, results,
   };
+  if (from) delete document.startedAt;
   save(path.join(evidence, 'parity', `${name}.json`), document);
   return document;
 }
 
 function main() {
   let args;
-  try { args = parseArgs({ allowPositionals: true, options: { out: { type: 'string', default: path.join(ROOT, 'evidence') } } }); } catch (e) { console.error(`${e.message}\n${USAGE}`); return 2; }
+  try { args = parseArgs({ allowPositionals: true, options: { from: { type: 'string' }, out: { type: 'string', default: path.join(ROOT, 'evidence') } } }); } catch (e) { console.error(`${e.message}\n${USAGE}`); return 2; }
   const names = args.positionals.includes('all') ? Object.keys(ENGINES) : args.positionals;
-  if (!names.length || names.some((name) => !Object.hasOwn(ENGINES, name))) { console.error(USAGE); return 2; }
+  const from = args.values.from && path.resolve(args.values.from);
+  if (!names.length || names.some((name) => !Object.hasOwn(ENGINES, name)) || (from && names.join() !== 'native')) { console.error(USAGE); return 2; }
   const verdicts = [];
   for (const name of names) {
     try {
-      const { verdict, summary, results, evidenceClass } = record(name, { evidence: path.resolve(args.values.out) });
+      const { verdict, summary, results, evidenceClass } = record(name, { evidence: path.resolve(args.values.out), from });
       for (const { scenario, differences = [], findings = [] } of results.filter((result) => result.verdict === 'DIFFERS')) {
         console.log(`DIFFERS ${scenario}`);
-        for (const text of [...findings, ...differences.map((item) => `${item.path}: expected ${JSON.stringify(item.expected)}, got ${JSON.stringify(item.actual)}`)].slice(0, 20)) console.log(`    ${text}`);
+        for (const text of [...findings, ...differences.map(textOf)].slice(0, 20)) console.log(`    ${text}`);
       }
       console.log(`${name} (${evidenceClass}): ${verdict}, ${summary.match} of ${summary.scenarios} match, ${summary.differs} differ, ${summary.pending} pending`);
       verdicts.push(verdict);

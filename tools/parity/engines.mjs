@@ -4,22 +4,11 @@
  *
  * outcomes: Map of scenario to { document, findings } or { pending: reason } or { failed: reason }
  */
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { chmodSync } from 'node:fs';
+import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { output, readJson, Refusal, ROOT } from './record.mjs';
-
-const VERSION = /\d[\w.+-]*/;
-const versionOf = (command, ...args) => VERSION.exec(output(command, args))?.[0] ?? null;
-
-/** Runs a tool whose exit code says something about the result, so it is no error here. Its own output goes to the terminal. */
-function run(command, args, options = {}) {
-  const { status, error } = spawnSync(command, args, { cwd: ROOT, stdio: ['ignore', 'inherit', 'inherit'], ...options });
-  if (error) throw error;
-  return status;
-}
+import { output, readJson, Refusal, ROOT, run, versionOf } from '../evidence/record.mjs';
+import { findBin } from '../rpgrun/src/pg/server.mjs';
 
 /** The directory that a server fills in a parity run: one document per scenario and a summary with its own verdicts. */
 export function serverOutcomes(directory, provenance) {
@@ -31,7 +20,7 @@ export function serverOutcomes(directory, provenance) {
     if (verdict === 'PENDING') return [scenario, { pending: details.join('. ') }];
     return [scenario, { document: JSON.parse(readFileSync(path.join(directory, `${scenario}.json`), 'utf8')), findings: verdict === 'MATCH' ? [] : details }];
   }));
-  return { product: { name: summary.engine, version: summary.version }, outcomes };
+  return { product: { name: summary.engine, version: summary.version }, finishedAt: `${summary.finishedAt.slice(0, 19)}+00:00`, outcomes };
 }
 
 function oracle() {
@@ -87,17 +76,21 @@ function reference({ commit }) {
 const NATIVE_SETTINGS = ['NEXUS_NATIVE_HOST', 'NEXUS_NATIVE_USER'];
 const JAR = 'server/target/nexus400-server.jar';
 
-/** Needs the settings of server/docs/native-mode.md. The documents of the run stay in evidence/native, unedited. */
-function native({ evidence }) {
+/** Needs the settings of server/docs/native-mode.md. The documents and the log of the run stay in evidence/native, unedited. */
+function native({ commit, evidence }) {
   if (!existsSync(path.join(ROOT, JAR))) throw new Refusal(`${JAR} does not exist. Build it with: mvn -f server/pom.xml -B package -DskipTests`);
   const directory = path.join(evidence, 'native', new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'parity');
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(path.join(directory, 'commit.txt'), `${commit}\n`);
   const args = ['-jar', JAR, '--spring.profiles.active=sandbox', '--nexus.engine=native', '--server.port=0', '--management.server.port=0', '--nexus.native.maximum-pool-size=32'];
-  run('java', [...args, `--nexus.parity.output-dir=${directory}`]);
-  return {
-    command: `java ${args.join(' ')} --nexus.parity.output-dir=${path.relative(ROOT, directory)}`,
-    environment: { java: versionOf('java', '--version'), documents: path.relative(ROOT, directory) },
-    ...serverOutcomes(directory, 'NATIVE'),
-  };
+  const log = openSync(path.join(directory, 'server.log'), 'w');
+  try { run('java', [...args, `--nexus.parity.output-dir=${directory}`], { stdio: ['ignore', log, log] }); } finally { closeSync(log); }
+  return { command: `java ${args.join(' ')} --nexus.parity.output-dir=DIRECTORY`, environment: { java: versionOf('java', '--version') }, ...nativeDocuments(directory) };
+}
+
+/** A run that somebody made with the server alone, as server/docs/native-mode.md describes it. */
+export function nativeDocuments(directory) {
+  return { documents: path.relative(ROOT, directory), ...serverOutcomes(directory, 'NATIVE') };
 }
 
 function standIn() {
@@ -114,7 +107,7 @@ function standIn() {
     return {
       command: 'node tools/rpgrun/cli.mjs run-scenarios',
       product: { name: 'nexus400-rpgrun', version: readJson('tools/rpgrun/package.json').version },
-      environment: { node: process.versions.node, notice: report.notice },
+      environment: { node: process.versions.node, database: output(path.join(findBin(), 'postgres'), ['--version']), notice: report.notice },
       outcomes: new Map(report.scenarios.map((result) => [result.id, outcome(result)])),
     };
   } finally {
