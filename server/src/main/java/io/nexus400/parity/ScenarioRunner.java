@@ -65,7 +65,7 @@ class ScenarioRunner {
         List<JournalLabels.Group> repeated = new ArrayList<>();
         for (Step step : scenario.steps()) {
             long before = step.repeat() == null ? 0 : states.lastJournalNo();
-            List<CommandResult> results = execute(scenario.id(), step, placeholders.resolve(step.payload()));
+            List<CommandResult> results = executeWithFault(scenario.id(), step, placeholders.resolve(step.payload()));
             if (step.repeat() != null) {
                 repeated.add(new JournalLabels.Group(before + 1, states.lastJournalNo()));
             }
@@ -82,6 +82,19 @@ class ScenarioRunner {
         List<String> problems = new ArrayList<>(ScenarioChecks.problems(scenario, document));
         problems.addAll(reconciliationProblems(scenario.id()));
         return new Run(document, problems);
+    }
+
+    /** Disarms the fault afterwards, because a command that is refused early never reaches it. */
+    private List<CommandResult> executeWithFault(String scenarioId, Step step, JsonNode payload) {
+        if (step.fault() == null) {
+            return execute(scenarioId, step, payload);
+        }
+        sandbox.arm(step.fault(), 1);
+        try {
+            return execute(scenarioId, step, payload);
+        } finally {
+            sandbox.arm(step.fault(), 0);
+        }
     }
 
     private List<CommandResult> execute(String scenarioId, Step step, JsonNode payload) {

@@ -3,7 +3,8 @@ package io.nexus400.reference.sandbox;
 import io.nexus400.core.catalog.Catalog;
 import io.nexus400.core.catalog.GlAccount.GlClass;
 import io.nexus400.core.money.Money;
-import io.nexus400.reference.account.NumberSeries;
+import io.nexus400.reference.numbering.NumberSeries;
+import io.nexus400.rules.CalendarRules;
 import io.nexus400.sandbox.CoreSeed;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,6 +37,7 @@ class SeedLoader {
         loadTillsAndJournals(seed);
         seed.customers().forEach(customer -> numbers.continueAfterCif(customer.cifNo()));
         seed.accounts().forEach(account -> numbers.continueAfterAccount(account.accountNo()));
+        seed.virtualAccounts().forEach(va -> numbers.continueAfterVirtualAccount(va.vaNo()));
     }
 
     private void loadCatalogue() {
@@ -50,13 +52,14 @@ class SeedLoader {
         insert("product (code, name, account_class, kind, control_gl, min_balance)", catalog.products(),
                 product -> row(product.code(), product.name(), product.accountClass(), product.kind().name(), product.controlGl(),
                         product.minBalance() == null ? Money.ZERO : product.minBalance()));
-        insert("parameter (parameter_key, parameter_value, parameter_type, description)", catalog.parameters(),
-                parameter -> row(parameter.key(), parameter.value(), parameter.type().name(), parameter.description()));
+        insert("parameter (parameter_key, parameter_value, parameter_type, min_value, max_value, description)", catalog.parameters(),
+                parameter -> row(parameter.key(), parameter.value(), parameter.type().name(), parameter.min(), parameter.max(),
+                        parameter.description()));
     }
 
     private void loadBankWideData(CoreSeed seed, LocalDate businessDate, String passwordHash) {
         insert("business_day (business_date, state, previous_date)", List.of(businessDate),
-                date -> row(date, seed.dayState(), seed.previousBusinessDate()));
+                date -> row(date, seed.dayState(), CalendarRules.previous(date, catalog.calendar())));
         insert("app_user (user_id, name, role_code, branch_code, password_hash)", seed.users(),
                 user -> row(user.userId(), user.name(), user.role(), user.branch(), passwordHash));
         insert("fx_rate (currency, rate_date, buy_rate, mid_rate, sell_rate)", seed.fxRates(),
@@ -149,7 +152,8 @@ class SeedLoader {
                 return null;
             }
             String increasingSide = catalog.glAccount(line.gl()).glClass() == GlClass.ASSET ? "D" : "C";
-            return balances.merge(line.accountNo(), increasingSide.equals(line.drCr()) ? line.amount() : line.amount().negate(), BigDecimal::add);
+            BigDecimal change = increasingSide.equals(line.drCr()) ? line.amount() : line.amount().negate();
+            return balances.merge(line.accountNo(), change, BigDecimal::add);
         }
     }
 

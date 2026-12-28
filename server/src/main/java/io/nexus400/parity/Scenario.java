@@ -2,6 +2,7 @@ package io.nexus400.parity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.nexus400.core.command.Operation;
+import io.nexus400.sandbox.FaultPoint;
 import io.nexus400.sandbox.SeedOverrides;
 import java.util.Collections;
 import java.util.List;
@@ -20,9 +21,12 @@ public record Scenario(String id, SeedOverrides seedOverrides, List<Step> steps,
         anchors = anchors == null ? new Anchors(null, null, null) : anchors;
     }
 
-    /** @param repeat number of parallel commands, or null for a single one */
+    /**
+     * @param repeat number of parallel commands, or null for a single one
+     * @param fault breaks the command of this step only, or null
+     */
     public record Step(String id, String actor, String channel, Operation operation, String requestKey, JsonNode payload,
-            Integer repeat, boolean distinctKeys, Expectation expect) {
+            Integer repeat, boolean distinctKeys, FaultPoint fault, Expectation expect) {
 
         /** The request key of every command the step sends. */
         List<String> requestKeys() {
