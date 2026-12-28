@@ -84,7 +84,8 @@ dcl-ds ctx_t qualified template inz;
 end-ds;
 
 // Outcome of a command. An empty errorSymbol means no error. retry asks the gate to roll back
-// and run the command again from the start.
+// and run the command again from the start. detail holds the members of the result object without
+// braces, such as "tillDifference":"0.00". riskFlags holds quoted identifiers with commas between.
 dcl-ds result_t qualified template inz;
   status      varchar(16);
   errorSymbol varchar(40);
@@ -111,17 +112,18 @@ end-ds;
 
 // One element of a payload list. A list has either accountNo and amount or the GL columns.
 dcl-ds row_t qualified template inz;
-  accountNo varchar(64);
-  branch    varchar(64);
-  gl        varchar(64);
-  currency  varchar(64);
-  side      varchar(1);
-  amount    packed(19: 2);
-  decimals  int(10);
+  accountNo  varchar(64);
+  branch     varchar(64);
+  gl         varchar(64);
+  currency   varchar(64);
+  side       varchar(1);
+  amount     packed(19: 2);
+  amountText varchar(140);
+  decimals   int(10);
 end-ds;
 
 // A validated payload. json is its canonical text: known fields only, sorted, without absent
-// values and with money in two decimals.
+// values and with money as sent, without superfluous zeros.
 dcl-ds payload_t qualified template inz;
   fieldCount int(10);
   fields     likeds(field_t) dim(NX_MAX_FIELDS);

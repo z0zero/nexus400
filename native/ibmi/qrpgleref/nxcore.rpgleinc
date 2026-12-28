@@ -42,8 +42,8 @@ dcl-pr nxSetOperation ind;
   res       likeds(result_t);
 end-pr;
 
-// Locks the business day in share mode until the end of the transaction and refuses financial
-// operations on a day that is not open (BUSINESS_DAY_CLOSED).
+// Reads the business day. A financial operation holds it in share mode until the end of the
+// transaction and is refused on a day that is not open (BUSINESS_DAY_CLOSED).
 dcl-pr nxCheckDay ind;
   ctx likeds(ctx_t);
   res likeds(result_t);
