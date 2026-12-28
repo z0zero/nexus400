@@ -5,10 +5,13 @@
   {"id": "teller-closes-other", "status": "REJECTED", "error": "FORBIDDEN", "replayed": false, "journal": null},
   {"id": "permission-before-till", "status": "REJECTED", "error": "FORBIDDEN", "replayed": false, "journal": null},
   {"id": "no-open-till", "status": "REJECTED", "error": "TILL_NOT_OPEN", "replayed": false, "journal": null},
+  {"id": "no-open-till-other-branch", "status": "REJECTED", "error": "TILL_NOT_OPEN", "replayed": false, "journal": null},
   {"id": "other-branch", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
   {"id": "branch-before-scale", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
   {"id": "deposit", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "close-for-teller", "status": "POSTED", "error": null, "replayed": false, "journal": "J1"},
+  {"id": "close-for-teller", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
+  {"id": "close-for-teller-self", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
+  {"id": "close-for-teller-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J1"},
   {"id": "reopen", "status": "POSTED", "error": null, "replayed": false, "journal": "J2"},
   {"id": "deposit-approve", "status": "REJECTED", "error": "TILL_NOT_OPEN", "replayed": false, "journal": null},
   {"id": "deposit-reject", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
@@ -17,6 +20,15 @@
   {"id": "close-large", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
   {"id": "close-large-head-teller", "status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT", "replayed": false, "journal": null},
   {"id": "close-large-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J5"},
+  {"id": "head-teller-open", "status": "POSTED", "error": null, "replayed": false, "journal": "J6"},
+  {"id": "head-teller-close", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
+  {"id": "head-teller-close-owner", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
+  {"id": "head-teller-close-owner-reject", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
+  {"id": "head-teller-close-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J7"},
+  {"id": "head-teller-reopen", "status": "POSTED", "error": null, "replayed": false, "journal": "J8"},
+  {"id": "head-teller-exact", "status": "POSTED", "error": null, "replayed": false, "journal": "J9"},
+  {"id": "absent-open", "status": "POSTED", "error": null, "replayed": false, "journal": "J10"},
+  {"id": "absent-close", "status": "POSTED", "error": null, "replayed": false, "journal": "J11"},
   {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
  ],
  "journals": [
@@ -75,6 +87,73 @@
     {"branch": "001", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "290000000.00"},
     {"branch": "001", "gl": "1020", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "20000000.00"},
     {"branch": "001", "gl": "4040", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "270000000.00"}
+   ]
+  },
+  {
+   "label": "J6",
+   "txnCode": "TIL",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "5000000.00"},
+    {"branch": "001", "gl": "1020", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "5000000.00"}
+   ]
+  },
+  {
+   "label": "J7",
+   "txnCode": "TIC",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "4999999.00"},
+    {"branch": "001", "gl": "1020", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "5000000.00"},
+    {"branch": "001", "gl": "5030", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "1.00"}
+   ]
+  },
+  {
+   "label": "J8",
+   "txnCode": "TIL",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "5000000.00"},
+    {"branch": "001", "gl": "1020", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "5000000.00"}
+   ]
+  },
+  {
+   "label": "J9",
+   "txnCode": "TIC",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "5000000.00"},
+    {"branch": "001", "gl": "1020", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "5000000.00"}
+   ]
+  },
+  {
+   "label": "J10",
+   "txnCode": "TIL",
+   "businessDate": "2026-01-30",
+   "originBranch": "003",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "003", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "5000000.00"},
+    {"branch": "003", "gl": "1020", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "5000000.00"}
+   ]
+  },
+  {
+   "label": "J11",
+   "txnCode": "TIC",
+   "businessDate": "2026-01-30",
+   "originBranch": "003",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "003", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "5000000.00"},
+    {"branch": "003", "gl": "1020", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "5000000.00"}
    ]
   }
  ],
@@ -258,7 +337,7 @@
   "000/1140/IDR": "1000000000.00",
   "000/3010/IDR": "-93000000000.00",
   "001/1010/EUR": "300.00",
-  "001/1010/IDR": "2279990000.00",
+  "001/1010/IDR": "2279989999.00",
   "001/1010/SGD": "500.00",
   "001/1010/USD": "1000.00",
   "001/1200/IDR": "12000000.00",
@@ -272,7 +351,7 @@
   "001/3010/IDR": "-1950800000.00",
   "001/4040/IDR": "-270000000.00",
   "001/5020/IDR": "24932.00",
-  "001/5030/IDR": "10000.00",
+  "001/5030/IDR": "10001.00",
   "002/1010/IDR": "5000000000.00",
   "002/1010/USD": "5000.00",
   "002/2010/IDR": "-19250000.00",
@@ -285,6 +364,14 @@
  },
  "termDeposits": [],
  "loans": [],
- "openItems": {"approvals": [], "exceptions": ["CASH_DIFFERENCE", "CASH_DIFFERENCE"], "suspense": [], "orders": [], "riskFlags": [], "holds": [], "tills": []},
+ "openItems": {
+  "approvals": [],
+  "exceptions": ["CASH_DIFFERENCE", "CASH_DIFFERENCE", "CASH_DIFFERENCE"],
+  "suspense": [],
+  "orders": [],
+  "riskFlags": [],
+  "holds": [],
+  "tills": []
+ },
  "day": {"businessDate": "2026-01-30", "state": "OPEN"}
 }
