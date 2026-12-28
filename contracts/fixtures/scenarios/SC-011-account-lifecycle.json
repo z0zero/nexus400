@@ -51,7 +51,8 @@
    "payload": {"accountNo": "${open.result.accountNo}", "payoutAccountNo": "001400000003", "reason": "Customer request"},
    "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
   },
-  {"id": "release", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_RELEASE", "requestKey": "sc011-release", "payload": {"holdId": "${hold.result.holdId}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "release", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_RELEASE", "requestKey": "sc011-release", "payload": {"holdId": "${hold.result.holdId}"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "release-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc011-release-approve", "payload": {"approvalId": "${release.approvalId}"}, "expect": {"status": "COMPLETED"}},
   {"id": "release-again", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_RELEASE", "requestKey": "sc011-release-again", "payload": {"holdId": "${hold.result.holdId}"}, "expect": {"status": "REJECTED", "error": "HOLD_NOT_FOUND"}},
   {
    "id": "restrict",
