@@ -45,6 +45,8 @@ export const journal = dictionary(en, {
   'maker': 'Pembuat',
   'checker': 'Pemeriksa',
   'narrative': 'Keterangan',
+  'trace': 'Pelacakan',
+  'trace.note': 'Untuk mencari transaksi ini di log',
   'requestKey': 'Kunci permintaan',
   'correlationId': 'Korelasi',
   'approval': 'Persetujuan',

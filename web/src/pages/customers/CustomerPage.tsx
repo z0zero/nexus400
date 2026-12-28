@@ -36,7 +36,7 @@ function Accounts({ customer }: { customer: CustomerDetail }) {
     { id: 'product', header: t('acc.product'), slot: 'primary', cell: (row) => name('product', row.productCode) },
     { id: 'ledger', header: t('acc.ledger'), align: 'end', cell: (row) => <Money value={row.ledgerBalance} currency={row.currency} /> },
     { id: 'available', header: t('acc.available'), align: 'end', slot: 'amount', cell: (row) => <strong data-available={row.accountNo}><Money value={row.availableBalance} currency={row.currency} /></strong> },
-    { id: 'currency', header: t('acc.currency'), slot: 'metaEnd', cell: (row) => row.currency },
+    { id: 'currency', header: t('acc.currency'), slot: 'amount', cell: (row) => row.currency },
     { id: 'status', header: t('acc.status'), slot: 'status', cell: (row) => <StatusWord code={row.status} word={row.restriction === 'NONE' ? undefined : name('restriction', row.restriction)} /> },
     ...(can('transfer:post')
       ? [
@@ -58,7 +58,7 @@ function Accounts({ customer }: { customer: CustomerDetail }) {
     <Ready query={query} permission="account:read">
       {({ items, total }) => (
         <>
-          <Section title={t('accounts')} note={String(total)} flush>
+          <Section title={t('accounts')} note={t('accounts.count', { count: total })} flush>
             {total === 0 ? <EmptyState title={t('accounts.empty')} /> : <LedgerTable caption={t('accounts')} columns={columns} rows={items} rowKey={(row) => row.accountNo} rowName={(row) => formatAccountNo(row.accountNo)} />}
           </Section>
           <Activity account={items.find(isTransactional)} />

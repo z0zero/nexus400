@@ -3,11 +3,30 @@
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
-    gap: 8px 28px;
+    gap: 8px 20px;
   }
 
   .term {
     display: grid;
+    align-items: baseline;
+  }
+
+  /* The sign belongs to the figure behind it and wraps with it. The list itself is read as label and amount. */
+  .term[data-sign] {
+    grid-template-columns: auto auto;
+    column-gap: 20px;
+  }
+
+  .term[data-sign]::before {
+    content: attr(data-sign) / '';
+    grid-row: 2;
+    color: var(--ink-3);
+    font-size: 22px;
+    line-height: 30px;
+  }
+
+  .term[data-sign] > * {
+    grid-column: 2;
   }
 
   .label {
@@ -23,12 +42,6 @@
     white-space: nowrap;
   }
 
-  .sign {
-    color: var(--ink-3);
-    font-size: 22px;
-    line-height: 30px;
-  }
-
   .total .figure {
     border-top: 1px solid var(--ink);
     border-bottom: 4px double var(--ink);
@@ -38,27 +51,29 @@
     letter-spacing: -0.3px;
   }
 
-  .currency {
-    margin-left: 8px;
-    color: var(--ink-3);
-    font-size: 13px;
-    font-weight: 400;
-    letter-spacing: 0;
-  }
-
   @media (max-width: 720px) {
     .equation {
       display: grid;
       gap: 0;
     }
 
-    .sign {
-      display: none;
+    .term,
+    .term[data-sign] {
+      grid-template-columns: 14px 1fr auto;
+      column-gap: 6px;
     }
 
-    .term {
-      grid-template-columns: 1fr auto;
-      align-items: baseline;
+    .term > .label {
+      grid-column: 2;
+    }
+
+    .term > .figure {
+      grid-column: 3;
+    }
+
+    .term[data-sign]::before {
+      grid-row: 1;
+      font-size: 16px;
     }
 
     .total .figure {

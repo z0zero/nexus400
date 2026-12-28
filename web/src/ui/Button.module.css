@@ -70,7 +70,7 @@
 
   @media (max-width: 720px) {
     .row > .button:not(.quiet) {
-      flex: 1 1 100%;
+      flex: 1 1 auto;
     }
   }
 

@@ -40,6 +40,7 @@ export const customers = dictionary(en, {
   'position.deposits': 'Simpanan, {currency}',
   'position.loans': 'Sisa pokok pinjaman, IDR',
   'accounts': 'Rekening',
+  'accounts.count': '{count} rekening',
   'accounts.empty': 'Nasabah ini belum memiliki rekening',
   'acc.number': 'Rekening',
   'acc.product': 'Produk',

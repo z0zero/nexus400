@@ -1,14 +1,14 @@
 @layer ui {
   .status {
     display: inline-flex;
-    align-items: baseline;
+    align-items: flex-start;
     gap: 6px;
     font-weight: 600;
   }
 
   .symbol {
     flex: none;
-    align-self: center;
+    height: 1lh;
   }
 
   .posted {

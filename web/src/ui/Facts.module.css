@@ -26,7 +26,7 @@
   }
 
   @media (max-width: 420px) {
-    .facts {
+    .facts:not(.pairs) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }

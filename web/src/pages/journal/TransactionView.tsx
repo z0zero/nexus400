@@ -82,11 +82,11 @@ export function TransactionView({ transaction }: { transaction: JournalDetail })
         </Section>
       )}
       {(requestKey || correlationId) && (
-        <Section title={t('requestKey')}>
+        <Section title={t('trace')} note={t('trace.note')}>
           <Facts
             layout="pairs"
             items={[
-              requestKey !== null && { label: t('requestKey'), value: <span className={styles.key}><Identifier value={requestKey} /> <CopyButton value={requestKey} /></span> },
+              requestKey !== null && { label: t('requestKey'), value: <><span className={`mono ${styles.key}`}>{requestKey}</span> <CopyButton value={requestKey} /></> },
               correlationId !== null && { label: t('correlationId'), value: <span className={`mono ${styles.key}`}>{correlationId}</span> },
             ]}
           />

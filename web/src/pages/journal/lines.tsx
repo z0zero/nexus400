@@ -20,8 +20,11 @@ export function useEntryLines(): (lines: readonly JournalLine[]) => EntryLine[] 
 
 const DEFAULT_REMARK = new Map(txnCodes.txnCodes.map(({ code, name }) => [code, name]))
 
-/** The description, unless it only repeats the name of the transaction type. */
-export const remarkOf = ({ txnCode, narrative }: Pick<Journal, 'txnCode' | 'narrative'>): string => (narrative === null || narrative === DEFAULT_REMARK.get(txnCode) ? '' : narrative)
+/** The description, unless it only repeats what the row already says: its type, or the journal it reverses. */
+export function remarkOf({ txnCode, narrative, reversalOf }: Pick<Journal, 'txnCode' | 'narrative' | 'reversalOf'>): string {
+  if (narrative === null || narrative === DEFAULT_REMARK.get(txnCode)) return ''
+  return reversalOf ? narrative.replace(`Reversal of ${reversalOf}: `, '') : narrative
+}
 
 /** Debit and credit exchanged: what a reversal of these lines would post. */
 export const contra = (lines: readonly JournalLine[]): JournalLine[] => lines.map((line) => ({ ...line, drCr: line.drCr === 'D' ? 'C' : 'D' }))

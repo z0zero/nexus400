@@ -13,22 +13,12 @@ export function Position({ currency, terms, total }: PositionProps) {
   return (
     <dl className={styles.equation}>
       {terms.map(({ label, value, sign }) => (
-        <div key={label} style={{ display: 'contents' }}>
-          {sign && (
-            <span className={styles.sign} aria-hidden="true">
-              {sign}
-            </span>
-          )}
-          <div className={styles.term}>
-            <dt className={styles.label}>{label}</dt>
-            <dd className={styles.figure}>{formatMoney(value, currency)}</dd>
-          </div>
+        <div key={label} className={styles.term} data-sign={sign}>
+          <dt className={styles.label}>{label}</dt>
+          <dd className={styles.figure}>{formatMoney(value, currency)}</dd>
         </div>
       ))}
-      <span className={styles.sign} aria-hidden="true">
-        =
-      </span>
-      <div className={cx(styles.term, styles.total)}>
+      <div className={cx(styles.term, styles.total)} data-sign="=">
         <dt className={styles.label}>
           {total.label}, {currency}
         </dt>

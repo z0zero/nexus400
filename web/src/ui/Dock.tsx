@@ -77,9 +77,9 @@ export function KeyBar() {
 
 export function Dock() {
   return (
-    <div className={styles.dock} data-print="hide">
+    <footer className={styles.dock} data-print="hide">
       <MessageLine />
       <KeyBar />
-    </div>
+    </footer>
   )
 }

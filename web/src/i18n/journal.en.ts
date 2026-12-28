@@ -42,6 +42,8 @@ export default {
   'maker': 'Maker',
   'checker': 'Checker',
   'narrative': 'Description',
+  'trace': 'Trace',
+  'trace.note': 'To find this transaction in logs',
   'requestKey': 'Request key',
   'correlationId': 'Correlation',
   'approval': 'Approval',

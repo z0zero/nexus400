@@ -37,6 +37,7 @@ export default {
   'position.deposits': 'Deposits, {currency}',
   'position.loans': 'Loans outstanding, IDR',
   'accounts': 'Accounts',
+  'accounts.count': '{count} {count|account|accounts}',
   'accounts.empty': 'This customer has no account yet',
   'acc.number': 'Account',
   'acc.product': 'Product',

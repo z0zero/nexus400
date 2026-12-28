@@ -85,7 +85,7 @@ function ReceiptRows<Row>({ caption, columns, rows, rowKey, rowName, onOpen }: L
     <>
       <ul className={styles.receipts} aria-label={caption}>
         {rows.map((row) => (
-          <li key={rowKey(row)}>
+          <li key={rowKey(row)} className={cx(hasAction && styles.withAction)}>
             <button type="button" className={styles.receipt} onClick={() => (onOpen ? onOpen(row) : setOpen(row))} aria-haspopup={onOpen ? undefined : 'dialog'}>
               <RowText value={true}>
                 <span className={styles.primary}>{inSlot('primary', row)}</span>
