@@ -1,0 +1,98 @@
+**free
+ctl-opt nomain
+        datfmt(*iso)
+        decedit('0.')
+        reqprexp(*require)
+        option(*srcstmt: *nodebugio)
+        text('Nexus400 audit and exceptions');
+
+/include 'qrpgleref/nxcore.rpgleinc'
+
+exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
+
+dcl-proc nxWriteAudit export;
+  dcl-pi *n ind;
+    ctx likeds(ctx_t) const;
+    res likeds(result_t);
+  end-pi;
+
+  dcl-s outcome varchar(16);
+  dcl-s code char(7);
+  dcl-s httpStatus int(10);
+  dcl-s text like(note_t);
+  dcl-s withoutCode int(5) inz(-1);
+  dcl-s occurredAt timestamp;
+  dcl-s elapsed int(20);
+
+  outcome = res.status;
+  if res.replayed;
+    outcome = 'REPLAYED';
+  elseif res.errorSymbol <> '';
+    nxErrorText(res.errorSymbol: 'en': code: httpStatus: text);
+    withoutCode = 0;
+  endif;
+  occurredAt = nxNow();
+  elapsed = %diff(occurredAt: ctx.startedAt: *mseconds);
+  elapsed = %div(elapsed: 1000);
+  // The wall clock can be set back while a command runs.
+  if elapsed < 0;
+    elapsed = 0;
+  endif;
+
+  exec sql
+    insert into AUDIT_LOG
+           (occurred_at, business_date, user_id, role_code, branch_code, channel, operation,
+            request_key, outcome, error_code, reference, approval_id, correlation_id,
+            payload_digest, execution_ms)
+    values (:occurredAt, :ctx.businessDate, :ctx.userId, :ctx.roleCode, :ctx.branchCode,
+            :ctx.channel, :ctx.operation, nullif(:ctx.requestKey, ''), :outcome,
+            :code:withoutCode, nullif(:res.reference, ''), nullif(:res.approvalId, ''),
+            :ctx.correlationId, nullif(:ctx.fingerprint, ''), :elapsed);
+  return nxSqlOk(sqlstate: sqlcode: 'insert audit record': res);
+end-proc;
+
+dcl-proc nxOpenException export;
+  dcl-pi *n like(id_t);
+    item likeds(exception_t) const;
+    res  likeds(result_t);
+  end-pi;
+
+  dcl-s exceptionId like(id_t);
+  dcl-s openedAt timestamp;
+  dcl-s withoutAmount int(5);
+
+  if item.uniqueMarker <> '';
+    exec sql
+      select exception_id
+        into :exceptionId
+        from EXCEPTION_ITEM
+       where unique_marker = :item.uniqueMarker;
+    if not nxSqlOk(sqlstate: sqlcode: 'read exception': res);
+      return '';
+    endif;
+    if sqlcode = 0;
+      return exceptionId;
+    endif;
+  endif;
+
+  exceptionId = nxNextId('EX': res);
+  if exceptionId = '';
+    return '';
+  endif;
+  openedAt = nxNow();
+  if item.currency = '';
+    withoutAmount = -1;
+  endif;
+  exec sql
+    insert into EXCEPTION_ITEM
+           (exception_id, exception_type, business_date, branch_code, amount, currency,
+            source_ref, detail, unique_marker, opened_at)
+    values (:exceptionId, :item.exceptionType, :item.businessDate,
+            nullif(:item.branchCode, ''), :item.amount:withoutAmount,
+            :item.currency:withoutAmount, nullif(:item.sourceRef, ''), :item.detail,
+            nullif(:item.uniqueMarker, ''), :openedAt);
+  if not nxSqlOk(sqlstate: sqlcode: 'insert exception': res);
+    return '';
+  endif;
+  return exceptionId;
+end-proc;
