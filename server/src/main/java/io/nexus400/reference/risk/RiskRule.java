@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 /** One risk rule. It sees a posting inside its transaction, after journal and balances are written. */
-public interface RiskRule {
+interface RiskRule {
 
     /**
      * Why a posting was flagged.
@@ -19,5 +19,5 @@ public interface RiskRule {
     /** The rule code of the contract, for example R01_LARGE_CASH. */
     String code();
 
-    Optional<Finding> evaluate(Posting posting);
+    Optional<Finding> evaluate(Posting posting, Thresholds thresholds);
 }
