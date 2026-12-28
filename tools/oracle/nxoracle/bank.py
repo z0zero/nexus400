@@ -107,19 +107,11 @@ class Bank:
         self.idempotency, self.usage = {}, defaultdict(lambda: ZERO)
 
     def _apply_overrides(self, overrides):
-        """businessDate moves only the open business day. Seeded dates, balances and rates stay as loaded.
-
-        closeSeedTill closes each seeded open till at its expected cash. The TIC journal counts as seed data.
-        """
+        """businessDate moves only the open business day. Seeded dates, balances and rates stay as loaded."""
         if "businessDate" in overrides:
             self.today = date.fromisoformat(overrides["businessDate"])
             assert self.calendar.is_business_day(self.today), "override must be a business day"
-        if overrides.get("closeSeedTill"):
-            for till in self.tills:
-                cash = self.expected_cash(till)
-                context = Record(origin=till.branch, maker=till.user, checker=None, channel="TELLER")
-                self.post(context, "TIC", [self.gl_line("D", VAULT, cash, till.branch), self.gl_line("C", "1020", cash, till.branch)])
-                till.status = "CLOSED"
+            assert all(self.today >= deposit.start for deposit in self.deposits.values()), "override must not precede a seeded deposit"
 
     # ---- identifiers and lookups ---------------------------------------------------------------
 

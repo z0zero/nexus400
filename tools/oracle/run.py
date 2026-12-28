@@ -13,7 +13,6 @@ Conventions the scenarios rely on:
 - Anchors describe the state after the last step. The oracle also requires every reconciliation check to pass there.
 - seedOverrides.businessDate moves only the open business day. Seeded accounts, activity dates, term deposits, loans,
   tills, rates and journals keep their dates.
-- seedOverrides.closeSeedTill closes the seeded till at its expected cash and treats that TIC journal as seed data.
 - A numeric part in a placeholder selects an array element, for example ${deposit.result.riskFlags.0}.
 """
 import argparse

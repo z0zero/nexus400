@@ -96,7 +96,7 @@ Checks run in this order and the first failure is returned. Nothing is persisted
 
 **Concurrency.** Checks 5 to 8 read the state they decide on after taking its lock, and locks are held until commit. Lock order: request key, business day, approval, payment order or suspense item, branch vault, till, accounts ascending by account number (term deposit, loan, linked and settlement accounts included; a hold or virtual account is protected by the lock of its account and read again under it), customer (cash postings, CIF_UPDATE and every operation that opens an account), number sequence, exception or risk flag, audit. Rates and parameters are read once per attempt without a lock; a change applies to commands that read it after its commit.
 
-- Operations with `financial: true`, also when run by `APPROVE`, hold the business day shared. EOD PRECHECK, CLOSE_DAY, ROLL_DATE and OPEN_DAY take it exclusively, so no posting that saw `OPEN` commits after the day left `OPEN`.
+- Operations with `financial: true`, also when run by `APPROVE`, hold the business day shared. EOD PRECHECK, CLOSE_DAY, ROLL_DATE and OPEN_DAY take it exclusively, so no posting that saw `OPEN` commits after the day left `OPEN`. RECONCILE takes it exclusively on Db2 for i only, see section 9.
 - Unique constraints allow one reversal per journal and one open till per user. A violation gives `ALREADY_REVERSED` or `TILL_ALREADY_OPEN`.
 - The journal number is drawn after the account locks, so number order is balance order for every account.
 - Every command holds the audit lock shared from the insert of its audit record until commit. AUDIT_SEAL takes it exclusively before reading, so no lower audit number can commit later.
@@ -233,7 +233,7 @@ A step with `"repeat": n` submits n commands. `"distinctKeys": true` appends `-1
 
 A term deposit or loan is listed when it is new or when a field of its schema entry differs from the seed; accrual alone does not list it. Anchors describe the state after the last step.
 
-`seedOverrides.businessDate` moves only the open business day and records no batch run. Seeded accounts, activity dates, term deposits, loans, tills, rates and journals keep their dates. When that makes an accrual difference negative, the two lines of the journal change sides. `seedOverrides.closeSeedTill` closes the seeded till at its expected cash; that TIC journal counts as seed data and gets no label. The seed carries no savings accrual for the days before its business date, so the first month end capitalises only the days since then.
+`seedOverrides.businessDate` moves only the open business day and records no batch run. It must be a business day of the calendar and not before 2026-01-02, when the seeded term deposit starts; any other date is `VALIDATION_FAILED`. Seeded accounts, activity dates, term deposits, loans, tills, rates and journals keep their dates. When that makes an accrual difference negative, the two lines of the journal change sides. The seed carries no savings accrual for the days before its business date, so the first month end capitalises only the days since then.
 
 Every normalised document names the engine and its provenance: `ORACLE`, `SIMULATION`, `REFERENCE` or `NATIVE`. A missing engine is reported as pending and never filled in from another one.
 

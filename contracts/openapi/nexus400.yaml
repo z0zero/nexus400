@@ -11681,8 +11681,7 @@ components:
         businessDate:
           type: string
           format: date
-        closeSeedTill:
-          type: boolean
+          description: A business day, not before the seeded term deposit starts on 2026-01-02
     FaultPoint:
       type: string
       description: Fault point of the sandbox
