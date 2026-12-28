@@ -122,7 +122,7 @@ export const requestRow = (requestKey: string, stored: StoredResult) => ({
 export const tillRow = (till: Till) => ({
   till_id: till.tillId, user_id: till.userId, branch_code: till.branch, business_date: till.businessDate, currency: till.currency,
   opening_amount: till.opening, cash_in: till.cashIn, cash_out: till.cashOut, expected_amount: formatMoney(expectedCash(till)),
-  counted_amount: till.counted, difference_amount: till.difference, till_status: till.status, opened_at: till.openedAt, closed_at: till.closedAt,
+  counted_amount: till.counted, difference_amount: till.difference, till_status: till.status, opened_at: till.openedAt, closed_at: till.closedAt, closed_by: till.closedBy,
 })
 
 export const termDepositRow = (state: EngineState, deposit: TermDeposit) => {
@@ -224,9 +224,12 @@ export const riskFlagRow = (flag: RiskFlag) => ({
   flag_status: flag.status, detail: flag.detail, created_at: flag.createdAt, disposed_by: flag.disposedBy, disposed_at: flag.disposedAt, disposition_note: flag.note,
 })
 
+/** Views store a flag as text. The REST contract shows it as a boolean. */
+const flag = (value: boolean): 'Y' | 'N' => (value ? 'Y' : 'N')
+
 export const auditRow = (record: AuditRecord) => ({
   audit_no: record.no, occurred_at: record.occurredAt, business_date: record.businessDate, user_id: record.userId, role_code: record.role, branch_code: record.branch,
-  channel: record.channel, operation: record.operation, request_key: record.requestKey, outcome: record.outcome, error_code: record.errorCode, reference: record.reference,
+  channel: record.channel, operation: record.operation, request_key: record.requestKey, outcome: record.outcome, replayed: flag(record.replayed), error_code: record.errorCode, reference: record.reference,
   approval_id: record.approvalId, correlation_id: record.correlationId, payload_digest: record.payloadDigest, execution_ms: record.executionMs,
 })
 
@@ -243,6 +246,11 @@ export const parameterRow = (parameter: Parameter) => ({
 export const glMovementRow = (key: string, debit: Minor, credit: Minor) => {
   const [businessDate = '', branch = '', gl = '', currency = ''] = key.split('/')
   return { business_date: businessDate, branch_code: branch, gl_code: gl, currency, debit_total: formatMoney(debit), credit_total: formatMoney(credit) }
+}
+
+export const glSnapshotRow = (businessDate: string, kind: string, key: string, balance: string) => {
+  const [branch = '', gl = '', currency = ''] = key.split('/')
+  return { business_date: businessDate, batch_kind: kind, branch_code: branch, gl_code: gl, currency, closing_balance: balance }
 }
 
 export type UserRow = ReturnType<typeof userRow>
@@ -274,3 +282,4 @@ export type AuditRow = ReturnType<typeof auditRow>
 export type AuditSealRow = ReturnType<typeof auditSealRow>
 export type ParameterRow = ReturnType<typeof parameterRow>
 export type GlMovementRow = ReturnType<typeof glMovementRow>
+export type GlSnapshotRow = ReturnType<typeof glSnapshotRow>

@@ -5,8 +5,8 @@ import { payoffQuote } from '../rules/loans'
 import { maturityProjection } from '../term-deposits'
 import type { CommandResult, CommandStatus, EngineState } from '../types'
 import {
-  type AccountRow, type CustomerRow, type FxRateRow, accountRow, approvalRow, auditRow, auditSealRow, batchRunRow, batchStepRow, billerRow, businessDayRow, customerRow,
-  exceptionRow, fxRateRow, holdRow, loanInstalmentRow, loanRow, merchantRow, parameterRow, paymentOrderRow, reconCheckRow, reconRunRow, requestRow, riskFlagRow, suspenseRow,
+  type AccountRow, type CustomerRow, type FxRateRow, type GlSnapshotRow, accountRow, approvalRow, auditRow, auditSealRow, batchRunRow, batchStepRow, billerRow, businessDayRow, customerRow,
+  exceptionRow, fxRateRow, glSnapshotRow, holdRow, loanInstalmentRow, loanRow, merchantRow, parameterRow, paymentOrderRow, reconCheckRow, reconRunRow, requestRow, riskFlagRow, suspenseRow,
   termDepositRow, tillRow, userRow, virtualAccountRow,
 } from './rows'
 
@@ -151,7 +151,25 @@ export function fxRates(state: EngineState, date = state.day.businessDate): FxRa
   })
 }
 
-export const fxRateHistory = (state: EngineState) => state.fxRates.map(fxRateRow)
+/** Every stored rate, newest date first and then by currency. */
+export const fxRateHistory = (state: EngineState, filter: { currency?: string; from?: string; to?: string } = {}): FxRateRow[] =>
+  state.fxRates
+    .filter((rate) => matches(filter.currency, rate.currency) && (filter.from === undefined || rate.rateDate >= filter.from) && (filter.to === undefined || rate.rateDate <= filter.to))
+    .sort((a, b) => ascending(b.rateDate, a.rateDate) || ascending(a.currency, b.currency))
+    .map(fxRateRow)
+
+/** Balances stored by the period batches: newest date first, then by batch kind, branch, GL and currency. */
+export function glSnapshots(state: EngineState, filter: { businessDate?: string; kind?: string; branch?: string; gl?: string; currency?: string } = {}): GlSnapshotRow[] {
+  return Object.entries(state.glSnapshots)
+    .flatMap(([snapshot, balances]) => {
+      const [businessDate = '', kind = ''] = snapshot.split('/')
+      return Object.entries(balances).map(([key, balance]) => glSnapshotRow(businessDate, kind, key, balance))
+    })
+    .filter((row) => matches(filter.businessDate, row.business_date) && matches(filter.kind, row.batch_kind)
+      && matches(filter.branch, row.branch_code) && matches(filter.gl, row.gl_code) && matches(filter.currency, row.currency))
+    .sort((a, b) => ascending(b.business_date, a.business_date) || ascending(a.batch_kind, b.batch_kind) || ascending(a.branch_code, b.branch_code)
+      || ascending(a.gl_code, b.gl_code) || ascending(a.currency, b.currency))
+}
 
 export const batchRuns = (state: EngineState) => newestFirst(state.batchRuns).map(batchRunRow)
 
