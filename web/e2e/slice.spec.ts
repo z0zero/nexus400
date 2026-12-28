@@ -114,7 +114,7 @@ test('a Bandung transfer is posted, reversed by a second person and reconciled',
 
   await test.step('back office reconciles the books', async () => {
     await bank.open('/reconciliation')
-    await expect(page.getByText(say(common, 'denied.title'))).toBeVisible()
+    await expect(page.getByRole('heading', { name: say(common, 'denied.title') })).toBeVisible()
     await bank.inspect('denied')
     await page.getByRole('button', { name: /Fajar Nugroho/ }).click()
     await page.getByRole('button', { name: say(reconciliation, 'run') }).click()

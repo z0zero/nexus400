@@ -1,0 +1,24 @@
+import type { BankClient, CommandOutcome } from '@/data/client'
+import type { Operation, PayloadOf } from '@/data/contract'
+import { newRequestKey } from '@/data/intent'
+
+/** Sends a command and fails the test with the reason when it was refused. */
+export async function must<O extends Operation>(client: BankClient, operation: O, payload: PayloadOf<O>) {
+  const outcome: CommandOutcome = await client.command(operation, payload, { requestKey: newRequestKey(), channel: 'TELLER' })
+  if (outcome.kind !== 'RESULT' || outcome.result.error) throw new Error(`${operation}: ${JSON.stringify(outcome)}`)
+  return outcome.result
+}
+
+/** Ends the business day and starts the next one, as many times as asked. Ends as the default teller. */
+export async function closeDays(client: BankClient, days: number, during?: (day: number) => Promise<unknown>): Promise<void> {
+  const demo = client.demo!
+  for (let day = 0; day < days; day += 1) {
+    await during?.(day)
+    for (const till of (await client.read('tills', {})).items) if (till.status === 'OPEN') await must(client, 'TILL_CLOSE', { countedAmount: till.expectedAmount })
+    demo.actAs('OPER01')
+    // The bank names the batch that has to run next: end of day, month end where it applies, then start of day.
+    do await must(client, 'BATCH_RUN', (await client.read('system/business-day', {})).requiredBatch)
+    while ((await client.read('system/business-day', {})).state !== 'OPEN')
+    demo.actAs('TELLER01')
+  }
+}

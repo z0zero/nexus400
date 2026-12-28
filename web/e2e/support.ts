@@ -54,6 +54,13 @@ export class Bank {
     await this.page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${key}\\b`) }).click()
   }
 
+  /** Switches the demo user, for work that needs a second person. */
+  async actAs(userId: string): Promise<void> {
+    await this.page.getByRole('region', { name: this.say(nav, 'strip.label') }).getByRole('button').first().click()
+    await this.page.getByRole('dialog').getByRole('button', { name: new RegExp(`\\b${userId}\\b`) }).click()
+    await expect(this.page.getByRole('dialog')).toHaveCount(0)
+  }
+
   message() {
     return this.page.locator('[role=status][data-tone]')
   }
@@ -62,7 +69,7 @@ export class Bank {
   async inspect(name: string): Promise<void> {
     this.step += 1
     await this.page.evaluate(() => document.fonts.ready)
-    await this.page.screenshot({ path: `test-results/e2e/screens/${this.project}/${String(this.step).padStart(2, '0')}-${name}.png` })
+    await this.page.screenshot({ path: `test-results/screens/${this.project}/${String(this.step).padStart(2, '0')}-${name}.png` })
     const wider = await this.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(wider, `${name} scrolls sideways`).toBeLessThanOrEqual(0)
     const axe = new AxeBuilder({ page: this.page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
