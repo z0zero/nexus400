@@ -125,6 +125,23 @@ test('a command that is refused while the audit records are hashed is audited an
   });
 });
 
+test('the run lock is held over every commit and attempt of a batch command and is free afterwards', () => {
+  const held = [];
+  const job = engine.session({ trace: ({ pos }) => { if (pos.file.endsWith('nxctx.sqlrpgle') && commits.has(pos.line)) held.push(job.system.locks.get('NXBCHRUN') ?? 0); } });
+  const commits = new Set(engine.modules.find((m) => m.file.endsWith('nxctx.sqlrpgle')).env.embedded.statements.filter((i) => i.sql.t === 'commit').map((i) => i.stmt.pos.line));
+  try {
+    closeTill(job);
+    held.length = 0;
+    // The commit of the gate that completes the run meets a conflict, so the gate starts again.
+    let stored = 0;
+    job.machine.sql.intercept = (s) => (s.pos.file.endsWith('nxidem.sqlrpgle') && engine.parsed(s).t === 'insert' && ++stored === 1 ? { code: -913, state: '57033' } : null);
+    assert.equal(batch(job, 'EOD', TODAY).status, 'COMPLETED');
+    assert.equal(stored, 2);
+    assert.ok(held.length > 10 && held.every((n) => n === 1), held.join());
+    assert.equal(job.system.locks.get('NXBCHRUN'), 0);
+  } finally { job.close(); }
+});
+
 test('the start of a step and the record of a failure are repeated after a lock conflict', () => {
   const run = new FaultRun(engine, contracts, { scenario: 'SC-014-batch-restart', step: 'eod-fails' });
   try {

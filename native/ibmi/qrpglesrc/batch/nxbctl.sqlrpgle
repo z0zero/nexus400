@@ -28,6 +28,7 @@ end-ds;
 
 dcl-s runLockName varchar(21);
 dcl-s runLock char(10) dtaara(runLockName);
+dcl-s runLockHeld ind;
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
@@ -61,10 +62,8 @@ dcl-proc nxBatchRun export;
   end-pi;
 
   dcl-ds run likeds(run_t) inz(*likeds);
-  dcl-s holding ind;
 
-  holding = holdRunLock(res);
-  if not holding;
+  if not holdRunLock(res);
     return;
   endif;
   run.kind = nxRef(payload: 'kind');
@@ -80,11 +79,6 @@ dcl-proc nxBatchRun export;
      and completeRun(run: res)
      and listSteps(run: res);
     res.status = NX_COMPLETED;
-  endif;
-
-on-exit;
-  if holding;
-    releaseRunLock();
   endif;
 end-proc;
 
@@ -147,12 +141,16 @@ end-proc;
 // ---------------------------------------------------------------- One batch at a time
 
 // An object lock belongs to the job and survives every commit. The system releases it when the job
-// ends, so a stopped run can be started again at once.
+// ends, so a stopped run can be started again at once. A command that the gate repeats still holds
+// it.
 dcl-proc holdRunLock;
   dcl-pi *n ind;
     res likeds(result_t);
   end-pi;
 
+  if runLockHeld;
+    return *on;
+  endif;
   runLockName = nxOwnObject('NXBCHRUN');
   in(e) runLock;
   if %error();
@@ -163,11 +161,17 @@ dcl-proc holdRunLock;
     nxFail(res: NXE_BATCH_SEQUENCE: '': 'Another batch command is running.');
     return *off;
   endif;
+  runLockHeld = *on;
   return *on;
 end-proc;
 
-dcl-proc releaseRunLock;
-  if not nxRunCommand('DLCOBJ OBJ((' + runLockName + ' *DTAARA *EXCLRD))');
+dcl-proc nxReleaseBatch export;
+  if not runLockHeld;
+    return;
+  endif;
+  if nxRunCommand('DLCOBJ OBJ((' + runLockName + ' *DTAARA *EXCLRD))');
+    runLockHeld = *off;
+  else;
     nxLog('The run lock stays until this job ends');
   endif;
 end-proc;

@@ -112,6 +112,11 @@ dcl-proc nxCommandGate;
   endmon;
   nulls(OUTPUT_ENVELOPE) = 0;
   nulls(OUTPUT_STATUS) = 0;
+
+on-exit;
+  // Released before the last commit, the lock would let a second job into a run that is not yet
+  // recorded as completed.
+  nxReleaseBatch();
 end-proc;
 
 // One attempt in one transaction. It leaves an error or a retry request in res and the
