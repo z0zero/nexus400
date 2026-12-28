@@ -1,8 +1,6 @@
-package io.nexus400.reference.savings;
+package io.nexus400.reference.batch;
 
 import io.nexus400.core.catalog.BatchKind;
-import io.nexus400.reference.batch.BatchContext;
-import io.nexus400.reference.batch.BatchStep;
 import io.nexus400.reference.batch.BatchStep.Part;
 import io.nexus400.reference.batch.BatchStep.Tally;
 import java.time.LocalDate;
