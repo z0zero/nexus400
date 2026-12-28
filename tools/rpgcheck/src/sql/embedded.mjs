@@ -141,7 +141,13 @@ export class EmbeddedSql {
     if (t.unresolved) bad(`:${h.name}: its length is ${t.unresolved === 'bif' ? 'a built-in function' : 'a named constant'}, which the precompiler does not resolve; write the number`);
   }
 
+  /** The SQL type of a host variable. CCSID 1208 is kept, because it decides about bytes and order. */
   sqlType(t) {
+    const type = this.plainSqlType(t);
+    return type && ['*UTF8', '1208', 1208].includes(t.ccsid) ? { ...type, ccsid: 1208 } : type;
+  }
+
+  plainSqlType(t) {
     if (!t) return null;
     if (t.lob) return { b: t.lob, len: t.lobLen };
     if (t.locator) return { b: t.locator };

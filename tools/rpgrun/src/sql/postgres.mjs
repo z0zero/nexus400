@@ -34,6 +34,7 @@ const FUNCTIONS = {
   HEX: (w, f) => (f.args[0].type?.b === 'BINARY' ? `upper(encode(${w.expr(f.args[0])}, 'hex'))::bpchar` : null),
   // The digest covers the bytes of the operand, so its CCSID matters. A digest over CCSID 37 is not needed here.
   HASH_SHA256: (w, f) => (w.ccsid(f.args[0]) === 1208 ? `sha256(convert_to(${w.raw(f.args[0])}, 'UTF8'))` : null),
+  JSON_OBJECT: (w, f) => w.jsonObject(f),
   JSON_QUERY: (w, f) => w.jsonFunction(f, 'json_query', f.returning),
   JSON_VALUE: (w, f) => (f.returning?.b === 'INTEGER' ? `db2.json_integer(${w.jsonArgs(f)}, ${w.jsonOn(f.on)})` : w.jsonFunction(f, 'json_value', f.returning)),
 };
@@ -202,6 +203,20 @@ export class PostgresWriter extends Writer {
   jsonFunction(f, name, type) {
     if (!type || !isChar(type)) this.fail(`${f.name} needs RETURNING with a character type or INTEGER in the interpreted subset`, f.pos);
     return `db2.${name}(${this.jsonArgs(f)}, ${type.len}, ${this.jsonOn(f.on)})${isLob(type) ? '::text' : ''}`;
+  }
+
+  /** The members as written, without blanks between them. Numbers and nested JSON stay as they are. */
+  jsonObject(f) {
+    if (f.options.length !== 1 || f.options[0] !== 'NULL ON NULL' || !f.returning || !isChar(f.returning) || !f.members) this.fail('JSON_OBJECT needs NULL ON NULL and RETURNING with a character type in the interpreted subset', f.pos);
+    const members = f.members.map((m) => {
+      if (plain(m.key).t !== 'lit' || m.format === 'BSON') this.fail('This member of JSON_OBJECT is outside the interpreted subset', m.key.pos);
+      const { type } = m.value;
+      const value = m.format === 'JSON' ? `${this.raw(m.value)}::json::text`
+        : isChar(type) ? `to_json(${this.raw(m.value)}::text)::text`
+          : sqlClass(type) === 'num' ? `(${this.expr(m.value)})::text` : this.fail('This member of JSON_OBJECT has a type outside the interpreted subset', m.value.pos);
+      return `${this.string(`${JSON.stringify(plain(m.key).v)}:`)} || coalesce(${value}, 'null')`;
+    });
+    return `db2.fit(('{' || ${members.join(" || ',' || ")} || '}')::${isLob(f.returning) ? 'text' : 'bpchar'}, ${f.returning.len}, ${f.returning.ccsid ?? 37})`;
   }
 
   isPredicate(e) {
