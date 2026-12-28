@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
+import { focusTitle } from '@/lib/arrival'
 import { useKeys } from '@/lib/keys'
 import { Button } from './Button'
 import { cx } from './cx'
@@ -42,7 +43,7 @@ export function Dialog({ title, onClose, size = 'normal', flush, footer, locked 
     return () => {
       element?.close()
       if (opener?.isConnected && opener !== document.body) opener.focus()
-      else document.querySelector<HTMLElement>('[data-page-title]')?.focus({ preventScroll: true })
+      else focusTitle({ preventScroll: true })
     }
   }, [])
 

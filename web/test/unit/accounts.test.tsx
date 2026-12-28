@@ -11,6 +11,7 @@ import { obstacleOf } from '@/ui/posting/checks'
 import { openApp, setWidth } from '../support/app'
 import { closeDays, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
+import { whole } from '../support/whole'
 
 const TAX = { ratePercent: '20.000000', exemptUpTo: '7500000.00' }
 const DINA = '001400000001'
@@ -354,7 +355,7 @@ describe('account pages', () => {
     await user.selectOptions(screen.getByLabelText('Currency'), 'EUR')
     await user.click(screen.getByRole('button', { name: /Review account/ }))
     await user.click(within(await screen.findByRole('dialog', { name: 'Open this account' })).getByRole('button', { name: 'Open account' }))
-    expect(await screen.findByText('Account 001-420-000004 is open. Its balance is zero until the first deposit.')).toBeInTheDocument()
+    expect(await screen.findByText(whole('Account 001-420-000004 is open. Its balance is zero until the first deposit.'))).toBeInTheDocument()
     expect(await accountOf(client, '001420000004')).toMatchObject({ cifNo: '0010000002', currency: 'EUR', ledgerBalance: '0.00' })
   })
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
 import { openApp } from '../support/app'
 import { must } from '../support/history'
+import { whole } from '../support/whole'
 
 const LOAN = { cifNo: '0010000001', productCode: 'LN-ANN', principal: '6000000.00', termMonths: 12, settlementAccountNo: '001400000001' }
 const asked = /^A request of this kind already waits for approval: AP1$/
@@ -15,7 +16,7 @@ describe('a request that waits for a second person', () => {
     const { user } = openApp(`/journal/${reference}`, client)
     await user.click(await screen.findByRole('button', { name: 'Request reversal' }))
     const dialog = within(await screen.findByRole('dialog'))
-    expect(await dialog.findByText((_, element) => element?.tagName === 'P' && asked.test(element.textContent))).toBeInTheDocument()
+    expect(await dialog.findByText(whole(asked))).toBeInTheDocument()
     expect(dialog.getByRole('link', { name: 'AP1' })).toHaveAttribute('href', '#/approvals/AP1')
   })
 

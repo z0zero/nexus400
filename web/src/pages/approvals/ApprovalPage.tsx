@@ -52,7 +52,7 @@ function Decision({ approval }: { approval: ApprovalDetail }) {
           note={approval.operation === 'ORDER_RESOLVE' && !order ? t('orderUnread') : undefined}
           deciders={decidersOf(users, approval, order?.maker)}
           posts={postsJournal(approval.operation)}
-          onDecided={focusTitle}
+          onDecided={() => focusTitle()}
         />
       )}
     </Section>

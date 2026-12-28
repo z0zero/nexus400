@@ -6,6 +6,7 @@ import { usePageKeys, type KeyAction } from '@/lib/keys'
 import { Button } from './Button'
 import { cx } from './cx'
 import { Dialog } from './Dialog'
+import { wholeNumbers } from './wholeNumbers'
 import styles from './Dock.module.css'
 
 /** Announced without moving focus, like the message line of a 5250 screen. */
@@ -16,7 +17,7 @@ export function MessageLine() {
     <div className={cx(styles.message, tone !== 'info' && styles[tone])} role="status" data-tone={tone}>
       {tone !== 'info' && <span className={styles.mark} aria-hidden="true" />}
       {message?.code && <span className={styles.code}>{message.code}</span>}
-      <span>{message?.text}</span>
+      <span>{message && wholeNumbers(message.text)}</span>
     </div>
   )
 }

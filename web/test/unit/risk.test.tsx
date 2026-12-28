@@ -4,6 +4,7 @@ import type { BankClient } from '@/data/client'
 import { createSimClient } from '@/data/sim-client'
 import { evidenceOf, RULES, totalOf } from '@/pages/risk/evidence'
 import { openApp } from '../support/app'
+import { whole } from '../support/whole'
 
 let sent = 0
 async function send(client: BankClient, by: string, operation: string, payload: object, channel = 'TELLER') {
@@ -114,7 +115,7 @@ it('offers the first flag to somebody who may transfer that much', async () => {
   const client = createSimClient()
   client.demo!.actAs('AUDITOR01')
   const { user } = openApp('/risk', client)
-  expect(await screen.findByText(/A transfer of Rp100\.000\.000 from 003-410-000001 would raise one/)).toBeInTheDocument()
+  expect(await screen.findByText(whole(/A transfer of Rp100\.000\.000 from 003-410-000001 would raise one/))).toBeInTheDocument()
   // A teller may transfer 50000000 alone, so the head teller is asked.
   await user.click(await screen.findByRole('button', { name: 'Open transfer as Yusuf Hamdani' }))
   await waitFor(() => expect(window.location.hash).toBe('#/transfer'))

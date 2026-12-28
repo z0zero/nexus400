@@ -4,7 +4,7 @@ import { common } from '@/i18n/common.id'
 import { nav } from '@/i18n/nav.id'
 import { useBank } from '@/data/context'
 import { useSession } from '@/data/session'
-import { expectHeading } from '@/lib/arrival'
+import { expectHeading, focusTitle } from '@/lib/arrival'
 import { say, usePageMessage } from '@/lib/dock'
 import { formatTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
@@ -155,7 +155,7 @@ export function Shell() {
         href="#main"
         onClick={(event) => {
           event.preventDefault()
-          document.querySelector<HTMLElement>('[data-page-title]')?.focus()
+          focusTitle()
         }}
       >
         {word('skip')}

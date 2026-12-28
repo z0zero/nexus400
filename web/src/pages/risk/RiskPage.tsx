@@ -20,6 +20,7 @@ import { Money } from '@/ui/Money'
 import { Pagination } from '@/ui/Pagination'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
+import { wholeNumbers } from '@/ui/wholeNumbers'
 import { countsJournals, RULES, type RiskFlag } from './evidence'
 import { FlagStatus, Limit } from './parts'
 import styles from './Risk.module.css'
@@ -61,7 +62,7 @@ function FirstFlag() {
   }
   return (
     <EmptyState title={t('flags.none')} action={open && <Button onClick={open.run}>{open.label}</Button>}>
-      {limit && t('flags.none.how', { amount: formatMoneyWithSymbol(limit, 'IDR'), account: formatAccountNo(HIGH_RISK_ACCOUNT) })}
+      {limit && wholeNumbers(t('flags.none.how', { amount: formatMoneyWithSymbol(limit, 'IDR'), account: formatAccountNo(HIGH_RISK_ACCOUNT) }))}
     </EmptyState>
   )
 }
