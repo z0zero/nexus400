@@ -29,6 +29,7 @@ function Decision({ approval }: { approval: ApprovalDetail }) {
   const roles = approval.approverRoles.map((role) => name('role', role)).join(', ')
   const texts = {
     SELF: `${t('self')} ${t('approvers', { roles })}`,
+    TILL: `${t('ownTill')} ${t('approvers', { roles })}`,
     ROLE: `${t('notApprover', { role: name('role', user?.role ?? '') })} ${t('approvers', { roles })}`,
     BRANCH: t('approvers', { roles: `${roles} (${name('branch', approval.originBranch)})` }),
     AUTHORITY: t('authority', { limit: formatMoneyWithSymbol(authorityOf(user?.role ?? '', approval.currency ?? 'IDR'), approval.currency ?? 'IDR') }),
