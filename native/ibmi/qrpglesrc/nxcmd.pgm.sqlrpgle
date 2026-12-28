@@ -12,7 +12,6 @@ ctl-opt main(nxCommandGate)
 dcl-c KEY_CHARACTERS 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._:-';
 dcl-c KEY_MINIMUM 8;
 dcl-c KEY_MAXIMUM 64;
-dcl-c DEFAULT_ATTEMPTS 3;
 dcl-c OUTPUT_ENVELOPE 8;
 dcl-c OUTPUT_STATUS   9;
 
@@ -109,7 +108,7 @@ dcl-proc nxCommandGate;
       runAttempt(ctx: request: res: envelope: httpStatus);
       if res.retry;
         nxRollback();
-        if attempt >= attemptLimit();
+        if attempt >= nxMaxAttempts();
           clear res;
           nxFail(res: NXE_CONCURRENCY_EXHAUSTED);
         else;
@@ -231,19 +230,6 @@ dcl-proc isValidKey;
 
   return (%len(requestKey) >= KEY_MINIMUM and %len(requestKey) <= KEY_MAXIMUM
           and %check(KEY_CHARACTERS: requestKey) = 0);
-end-proc;
-
-dcl-proc attemptLimit;
-  dcl-pi *n int(10) end-pi;
-
-  dcl-ds ignored likeds(result_t) inz(*likeds);
-  dcl-s limit int(10);
-
-  limit = %int(nxParameterNumber('retry.maxAttempts': ignored));
-  if limit < 1;
-    return DEFAULT_ATTEMPTS;
-  endif;
-  return limit;
 end-proc;
 
 // The microseconds of the clock spread jobs that failed together.

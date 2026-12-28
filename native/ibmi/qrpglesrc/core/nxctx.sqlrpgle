@@ -8,6 +8,8 @@ ctl-opt nomain
 
 /include 'qrpgleref/nxcore.rpgleinc'
 
+dcl-c DEFAULT_ATTEMPTS 3;
+
 dcl-ds jobStatus psds qualified;
   library char(10) pos(81);
 end-ds;
@@ -452,13 +454,33 @@ dcl-proc nxFaultAt export;
     point varchar(24) const;
   end-pi;
 
-  faultName = %trimr(jobStatus.library) + '/NXFAULT';
-  in(e) faultPoint;
   // Installations without the data area have no faults.
-  if %error();
+  if not nxIsSandbox();
     return *off;
   endif;
   return (%trimr(faultPoint) = point);
+end-proc;
+
+// Also reads the armed point into faultPoint.
+dcl-proc nxIsSandbox export;
+  dcl-pi *n ind end-pi;
+
+  faultName = %trimr(jobStatus.library) + '/NXFAULT';
+  in(e) faultPoint;
+  return not %error();
+end-proc;
+
+dcl-proc nxMaxAttempts export;
+  dcl-pi *n int(10) end-pi;
+
+  dcl-ds ignored likeds(result_t) inz(*likeds);
+  dcl-s limit int(10);
+
+  limit = %int(nxParameterNumber('retry.maxAttempts': ignored));
+  if limit < 1;
+    return DEFAULT_ATTEMPTS;
+  endif;
+  return limit;
 end-proc;
 
 dcl-proc nxCommit export;

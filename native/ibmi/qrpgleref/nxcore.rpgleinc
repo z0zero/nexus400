@@ -131,6 +131,12 @@ dcl-pr nxFaultAt ind;
   point varchar(24) const;
 end-pr;
 
+// *on when the sandbox controls are installed, which is when data area NXFAULT exists.
+dcl-pr nxIsSandbox ind end-pr;
+
+// How often work is tried in total when it conflicts with other work. Never below one.
+dcl-pr nxMaxAttempts int(10) end-pr;
+
 dcl-pr nxCommit ind;
   res likeds(result_t);
 end-pr;
