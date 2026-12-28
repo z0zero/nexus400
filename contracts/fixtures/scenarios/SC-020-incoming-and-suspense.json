@@ -125,6 +125,15 @@
    "expect": {"status": "REJECTED", "error": "SUSPENSE_NOT_OPEN"}
   },
   {
+   "id": "item-before-account",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "SUSPENSE_RESOLVE",
+   "requestKey": "sc020-item-before-account",
+   "payload": {"suspenseId": "${unknown-account.result.suspenseId}", "action": "CREDIT_ACCOUNT"},
+   "expect": {"status": "REJECTED", "error": "SUSPENSE_NOT_OPEN"}
+  },
+  {
    "id": "unknown-item",
    "actor": "BACKOFC01",
    "channel": "TELLER",

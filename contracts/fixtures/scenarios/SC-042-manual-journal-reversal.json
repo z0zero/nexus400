@@ -1,0 +1,148 @@
+{
+ "id": "SC-042-manual-journal-reversal",
+ "title": "Only finance reverses manual journals and nothing else",
+ "description": "The manual journal of 6000000000 is above the finance authority of 5000000000, yet its reversal has no amount for authority. Expense returns to zero. The seeded transfer of 250000 is reversed by the branch: 12500000 + 250000 = 12750000 and 7800000 - 250000 = 7550000.",
+ "seed": "core",
+ "tags": ["gl", "reversal", "maker-checker", "permissions"],
+ "steps": [
+  {
+   "id": "entry",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc042-entry",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "5900", "currency": "IDR", "drCr": "D", "amount": "6000000000.00"}, {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "C", "amount": "6000000000.00"}]},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "entry-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc042-entry-approve", "payload": {"approvalId": "${entry.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "by-teller",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc042-by-teller",
+   "payload": {"reference": "${entry-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "by-back-office",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc042-by-back-office",
+   "payload": {"reference": "${entry-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "finance-on-transfer",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc042-finance-on-transfer",
+   "payload": {"reference": "NX40018", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "finance-on-till-code",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc042-finance-on-till-code",
+   "payload": {"reference": "NX40012", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "NOT_REVERSIBLE"}
+  },
+  {
+   "id": "reversal",
+   "actor": "FINANCE02",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc042-reversal",
+   "payload": {"reference": "${entry-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "reversal-back-office",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc042-reversal-back-office",
+   "payload": {"approvalId": "${reversal.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "reversal-back-office-reject",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc042-reversal-back-office-reject",
+   "payload": {"approvalId": "${reversal.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "reversal-manager",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc042-reversal-manager",
+   "payload": {"approvalId": "${reversal.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "reversal-self",
+   "actor": "FINANCE02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc042-reversal-self",
+   "payload": {"approvalId": "${reversal.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {"id": "reversal-approve", "actor": "FINANCE01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc042-reversal-approve", "payload": {"approvalId": "${reversal.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "already-reversed",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc042-already-reversed",
+   "payload": {"reference": "${entry-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "ALREADY_REVERSED"}
+  },
+  {
+   "id": "transfer-reversal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc042-transfer-reversal",
+   "payload": {"reference": "NX40018", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "transfer-reversal-finance",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc042-transfer-reversal-finance",
+   "payload": {"approvalId": "${transfer-reversal.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "transfer-reversal-finance-reject",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc042-transfer-reversal-finance-reject",
+   "payload": {"approvalId": "${transfer-reversal.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "transfer-reversal-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc042-transfer-reversal-approve",
+   "payload": {"approvalId": "${transfer-reversal.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc042-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "12750000.00", "001400000002": "7550000.00"}, "gl": {"001/5900/IDR": "0.00", "001/2990/IDR": "0.00"}, "journalCount": 3}
+}

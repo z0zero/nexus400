@@ -1,0 +1,35 @@
+{
+ "id": "SC-050-dormancy-boundary",
+ "title": "An account turns dormant on day 1801, after the last listed holiday",
+ "description": "2025-02-03 is day 1, 2030-01-07 is day 1800 and 2030-01-08 is day 1801. The calendar lists no holidays for 2030, so only weekends are excluded. The overdue deposit completes one cycle per start of day: 27603 - 5521 = 22082 for 31 days, then 24932 - 4986 = 19946 for 28 days, 12500000 + 42028 = 12542028. All 12 instalments fall due, 794226 of interest, and the inactive settlement account is not collected.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2030-01-07"},
+ "tags": ["accounts", "batch", "calendar", "term-deposit", "loan"],
+ "steps": [
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc050-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod-day-1800", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc050-eod-day-1800", "payload": {"kind": "EOD", "businessDate": "2030-01-07"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-0108", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc050-sod-0108", "payload": {"kind": "SOD", "businessDate": "2030-01-08"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "inactive",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc050-inactive",
+   "payload": {"fromAccountNo": "002400000002", "toAccountNo": "002400000001", "amount": "5000000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_INACTIVE"}
+  },
+  {"id": "eod-day-1801", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc050-eod-day-1801", "payload": {"kind": "EOD", "businessDate": "2030-01-08"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-0109", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc050-sod-0109", "payload": {"kind": "SOD", "businessDate": "2030-01-09"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "dormant",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc050-dormant",
+   "payload": {"fromAccountNo": "002400000002", "toAccountNo": "002400000001", "amount": "5000000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_DORMANT"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc050-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"002400000002": "4250000.00", "001400000001": "12542028.00", "001400000002": "7800000.00", "001700000001": "12000000.00"}, "gl": {"001/1210/IDR": "794226.00"}}
+}

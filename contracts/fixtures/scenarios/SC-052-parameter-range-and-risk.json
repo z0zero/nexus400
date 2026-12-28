@@ -1,0 +1,180 @@
+{
+ "id": "SC-052-parameter-range-and-risk",
+ "title": "Integer parameter limits, velocity in foreign currency and reversed cash",
+ "description": "With a velocity count of 2 the second USD debit is flagged although the first was reversed. USD: 1000 - 10 + 10 - 20 - 100 + 50 = 930 and 5000 + 10 - 10 + 20 - 50 = 4970, without fees because none is listed for USD. A rate of the business date is 0 days old: 100 x 16650 = 1665000. Cash of 300000000 is reversed, 200000000 more reaches 500000000 in total: 1000000 + 200000000 = 201000000.",
+ "seed": "core",
+ "tags": ["parameters", "risk", "velocity", "cash", "fees", "payroll"],
+ "steps": [
+  {
+   "id": "count-zero",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc052-count-zero",
+   "payload": {"key": "risk.velocity.count", "value": "0", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "count-high",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc052-count-high",
+   "payload": {"key": "risk.velocity.count", "value": "10000", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "attempts-zero",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc052-attempts-zero",
+   "payload": {"key": "retry.maxAttempts", "value": "0", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "attempts-high",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc052-attempts-high",
+   "payload": {"key": "retry.maxAttempts", "value": "11", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "age-high",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc052-age-high",
+   "payload": {"key": "fx.rate.maxAgeDays", "value": "31", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "age",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc052-age",
+   "payload": {"key": "fx.rate.maxAgeDays", "value": "0", "reason": "Policy review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "age-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc052-age-approve", "payload": {"approvalId": "${age.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "count",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc052-count",
+   "payload": {"key": "risk.velocity.count", "value": "2", "reason": "Policy review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "count-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc052-count-approve", "payload": {"approvalId": "${count.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "usd-one",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc052-usd-one",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "002420000001", "amount": "10.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "usd-one-reversal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc052-usd-one-reversal",
+   "payload": {"reference": "${usd-one.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "usd-one-reversal-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc052-usd-one-reversal-approve",
+   "payload": {"approvalId": "${usd-one-reversal.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "usd-two",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc052-usd-two",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "002420000001", "amount": "20.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "clear-velocity",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "RISK_DISPOSITION",
+   "requestKey": "sc052-clear-velocity",
+   "payload": {"flagId": "${usd-two.result.riskFlags.0}", "disposition": "CLEARED", "note": "Reviewed"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "sell-usd",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc052-sell-usd",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "100.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "usd-payroll",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "PAYROLL_BATCH",
+   "requestKey": "sc052-usd-payroll",
+   "payload": {"fromAccountNo": "002420000001", "batchName": "January payroll", "lines": [{"accountNo": "001420000001", "amount": "50.00"}]},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "usd-payroll-approve", "actor": "BRMGR21", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc052-usd-payroll-approve", "payload": {"approvalId": "${usd-payroll.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "cash-one", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc052-cash-one", "payload": {"accountNo": "001400000005", "amount": "300000000.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "cash-one-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc052-cash-one-approve", "payload": {"approvalId": "${cash-one.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "cash-one-reversal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc052-cash-one-reversal",
+   "payload": {"reference": "${cash-one-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "cash-one-reversal-head-teller",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc052-cash-one-reversal-head-teller",
+   "payload": {"approvalId": "${cash-one-reversal.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "cash-one-reversal-approve",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc052-cash-one-reversal-approve",
+   "payload": {"approvalId": "${cash-one-reversal.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "cash-two", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc052-cash-two", "payload": {"accountNo": "001400000005", "amount": "200000000.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "cash-two-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc052-cash-two-approve", "payload": {"approvalId": "${cash-two.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "escalate-structuring",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "RISK_DISPOSITION",
+   "requestKey": "sc052-escalate-structuring",
+   "payload": {"flagId": "${cash-two-approve.result.riskFlags.0}", "disposition": "ESCALATED", "note": "Reviewed"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc052-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001420000001": "930.00", "002420000001": "4970.00", "001400000001": "14165000.00", "001400000005": "201000000.00"}, "gl": {"001/4010/USD": "0.00", "002/4010/USD": "0.00", "001/1020/IDR": "300000000.00"}, "journalCount": 8}
+}

@@ -1,0 +1,70 @@
+{
+ "id": "SC-046-maturity-instruction",
+ "title": "A changed maturity instruction takes effect at maturity",
+ "description": "Same month end as SC-012: 001400000001 holds 12491233. The deposit was placed with ROLLOVER_PRINCIPAL and pays out instead: 12491233 + 27603 - 5521 + 10000000 = 22513315. The last instruction counts, and it may change while the day is closed. 35 journals as in SC-027.",
+ "seed": "core",
+ "tags": ["term-deposit", "batch", "tax"],
+ "steps": [
+  {
+   "id": "unknown",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "TD_INSTRUCTION",
+   "requestKey": "sc046-unknown",
+   "payload": {"accountNo": "001500009999", "instruction": "PAYOUT"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_NOT_FOUND"}
+  },
+  {
+   "id": "savings-account",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "TD_INSTRUCTION",
+   "requestKey": "sc046-savings-account",
+   "payload": {"accountNo": "001400000001", "instruction": "PAYOUT"},
+   "expect": {"status": "REJECTED", "error": "TD_NOT_ACTIVE"}
+  },
+  {
+   "id": "bad-instruction",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "TD_INSTRUCTION",
+   "requestKey": "sc046-bad-instruction",
+   "payload": {"accountNo": "001500000001", "instruction": "RENEW"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "by-loan-officer",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "TD_INSTRUCTION",
+   "requestKey": "sc046-by-loan-officer",
+   "payload": {"accountNo": "001500000001", "instruction": "PAYOUT"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "to-rollover-all",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "TD_INSTRUCTION",
+   "requestKey": "sc046-to-rollover-all",
+   "payload": {"accountNo": "001500000001", "instruction": "ROLLOVER_ALL"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc046-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc046-eod", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc046-eom", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "to-payout", "actor": "TELLER01", "channel": "TELLER", "operation": "TD_INSTRUCTION", "requestKey": "sc046-to-payout", "payload": {"accountNo": "001500000001", "instruction": "PAYOUT"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc046-sod", "payload": {"kind": "SOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "after-maturity",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "TD_INSTRUCTION",
+   "requestKey": "sc046-after-maturity",
+   "payload": {"accountNo": "001500000001", "instruction": "ROLLOVER_ALL"},
+   "expect": {"status": "REJECTED", "error": "TD_NOT_ACTIVE"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc046-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "22513315.00", "001500000001": "0.00"}, "gl": {"001/2030/IDR": "0.00", "001/2200/IDR": "-6134.00"}, "journalCount": 35}
+}

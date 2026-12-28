@@ -1,0 +1,90 @@
+{
+ "id": "SC-040-till-supervision",
+ "title": "A head teller closes the till of another teller",
+ "description": "Vault: 1910000000 + 99990000 - 20000000 + 20000000 - 20000000 + 290000000 = 2279990000. The first closing is short 10000, the last is over 270000000 and needs the branch manager. The deposit of 60000000 was requested on the first till session, so the reopened till cannot take it. The own user id needs no supervision permission.",
+ "seed": "core",
+ "tags": ["till", "cash", "maker-checker", "branch-scope"],
+ "steps": [
+  {
+   "id": "teller-closes-other",
+   "actor": "TELLER02",
+   "channel": "TELLER",
+   "operation": "TILL_CLOSE",
+   "requestKey": "sc040-teller-closes-other",
+   "payload": {"countedAmount": "100000000.00", "tellerId": "TELLER01"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "permission-before-till",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TILL_CLOSE",
+   "requestKey": "sc040-permission-before-till",
+   "payload": {"countedAmount": "0.00", "tellerId": "TELLER02"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "no-open-till",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "TILL_CLOSE",
+   "requestKey": "sc040-no-open-till",
+   "payload": {"countedAmount": "0.00", "tellerId": "TELLER02"},
+   "expect": {"status": "REJECTED", "error": "TILL_NOT_OPEN"}
+  },
+  {
+   "id": "other-branch",
+   "actor": "HEADTLR21",
+   "channel": "TELLER",
+   "operation": "TILL_CLOSE",
+   "requestKey": "sc040-other-branch",
+   "payload": {"countedAmount": "100000000.00", "tellerId": "TELLER01"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "branch-before-scale",
+   "actor": "HEADTLR21",
+   "channel": "TELLER",
+   "operation": "TILL_CLOSE",
+   "requestKey": "sc040-branch-before-scale",
+   "payload": {"countedAmount": "100000000.50", "tellerId": "TELLER01"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {"id": "deposit", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc040-deposit", "payload": {"accountNo": "001410000001", "amount": "60000000.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "close-for-teller", "actor": "HEADTLR01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc040-close-for-teller", "payload": {"countedAmount": "99990000.00", "tellerId": "TELLER01"}, "expect": {"status": "POSTED"}},
+  {"id": "reopen", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc040-reopen", "payload": {"amount": "20000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "deposit-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc040-deposit-approve",
+   "payload": {"approvalId": "${deposit.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "TILL_NOT_OPEN"}
+  },
+  {
+   "id": "deposit-reject",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc040-deposit-reject",
+   "payload": {"approvalId": "${deposit.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {"id": "close-own-id", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc040-close-own-id", "payload": {"countedAmount": "20000000.00", "tellerId": "TELLER01"}, "expect": {"status": "POSTED"}},
+  {"id": "open-third", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc040-open-third", "payload": {"amount": "20000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "close-large", "actor": "HEADTLR01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc040-close-large", "payload": {"countedAmount": "290000000.00", "tellerId": "TELLER01"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "close-large-head-teller",
+   "actor": "HEADTLR02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc040-close-large-head-teller",
+   "payload": {"approvalId": "${close-large.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "close-large-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc040-close-large-approve", "payload": {"approvalId": "${close-large.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc040-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001410000001": "29300000.00"}, "gl": {"001/1010/IDR": "2279990000.00", "001/1020/IDR": "0.00", "001/5030/IDR": "10000.00", "001/4040/IDR": "-270000000.00"}, "journalCount": 5}
+}

@@ -10,7 +10,7 @@
  *   - one command path per entry of operations.json with a request schema from its payload description
  *   - the code lists for operations, errors, transaction codes, roles, permissions, channels and currencies
  *   - the error responses of commands and queries, grouped by the HTTP status in errors.json
- *   - the result envelope, the normalised state and the seed overrides from contracts/schema
+ *   - the result envelope, the normalised state, the seed overrides and the fault points from contracts/schema
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -71,7 +71,7 @@ class Commands {
 
   field(operation, name, text) {
     const type = parseFieldType(text);
-    const { description, example, schema: component, ...bounds } = this.wording(operation, name);
+    const { description, example, schema: component, permission, ...bounds } = this.wording(operation, name);
     const nullable = (schema) => (type.optional ? { ...schema, type: [schema.type, "null"], ...(schema.enum && { enum: [...schema.enum, null] }) } : schema);
     let schema;
     let sample = example;
@@ -84,15 +84,15 @@ class Commands {
       sample = this.lineSamples(operation, items.sample);
     } else {
       const scalars = {
-        ref: () => ({ type: "string", description, pattern: "\\S", maxLength: MAX_LENGTH.ref }),
-        text: () => ({ type: "string", description, pattern: "\\S", maxLength: MAX_LENGTH.text }),
+        ref: () => ({ type: "string", description, ...(!type.optional && { pattern: "\\S" }), maxLength: MAX_LENGTH.ref }),
+        text: () => ({ type: "string", description, ...(!type.optional && { pattern: "\\S" }), maxLength: MAX_LENGTH.text }),
         int: () => ({ type: "integer", format: "int32", description }),
         date: () => ({ type: "string", format: "date", description }),
         enum: () => ({ type: "string", description, enum: type.argument.split(",") }),
       };
       schema = nullable(scalars[type.kind]());
     }
-    return { schema, sample, required: !type.optional };
+    return { schema, sample, permission, required: !type.optional };
   }
 
   lineSamples(operation, line) {
@@ -103,6 +103,7 @@ class Commands {
   object(operation, entries) {
     const fields = entries.map(([name, text]) => [name, this.field(operation, name, text)]);
     const required = fields.filter(([, field]) => field.required).map(([name]) => name);
+    const guarded = fields.filter(([, field]) => field.permission);
     return {
       schema: {
         type: "object",
@@ -111,6 +112,7 @@ class Commands {
         properties: Object.fromEntries(fields.map(([name, field]) => [name, field.schema])),
       },
       sample: Object.fromEntries(fields.filter(([, field]) => field.sample !== null).map(([name, field]) => [name, field.sample])),
+      permissions: guarded.length ? Object.fromEntries(guarded.map(([name, field]) => [name, field.permission])) : undefined,
     };
   }
 
@@ -152,19 +154,11 @@ function rewriteRefs(node, map) {
 const nullable = (schema, description) => ({ ...(description && { description }), oneOf: [schema, { type: "null" }] });
 const codeList = (codes, description) => ({ type: "string", description, enum: codes });
 
-function mergeErrors(catalogue, httpErrors) {
-  const known = new Set(catalogue.map((error) => error.symbol));
-  const codes = new Set(catalogue.map((error) => error.code));
-  const added = httpErrors.filter((error) => !known.has(error.symbol));
-  for (const error of added) if (codes.has(error.code)) fail(`x-http-errors reuses the catalogue code ${error.code}`);
-  return [...added, ...catalogue].sort((a, b) => a.code.localeCompare(b.code));
-}
-
 function catalogueSchemas(catalogue, errors) {
   const permissions = [...new Set(catalogue.roles.roles.flatMap((role) => role.permissions))].sort();
   return {
     OperationCode: codeList(catalogue.operations.operations.map((entry) => entry.code), "Operation from catalog/operations.json"),
-    ErrorSymbol: codeList(errors.map((entry) => entry.symbol), "Error symbol from catalog/errors.json and the HTTP layer"),
+    ErrorSymbol: codeList(errors.map((entry) => entry.symbol), "Error symbol from catalog/errors.json"),
     TxnCode: codeList(catalogue["txn-codes"].txnCodes.map((entry) => entry.code), "Transaction code from catalog/txn-codes.json"),
     RoleCode: codeList(catalogue.roles.roles.map((entry) => entry.code), "Role from catalog/roles.json"),
     PermissionCode: codeList(permissions, "Permission from catalog/roles.json"),
@@ -197,6 +191,7 @@ function envelopeSchemas({ commandResult, normalisedState, scenario }) {
     NormalisedLine: rewriteRefs($defs.line, map),
     NormalisedState: rewriteRefs({ description: "Normalised state of contracts/schema/normalised-state.schema.json", ...state }, map),
     SeedOverrides: structuredClone(scenario.properties.seedOverrides),
+    FaultPoint: codeList(scenario.properties.steps.items.properties.fault.enum, "Fault point of the sandbox"),
   };
 }
 
@@ -214,10 +209,12 @@ function commandResponses(errors) {
   ]));
 }
 
-const APPROVAL_NOTES = {
+/** The known approval policies with the sentence each adds to a command. */
+export const APPROVAL_NOTES = {
   NEVER: "Takes effect without approval.",
   OVER_AUTHORITY: "Waits for approval when the amount exceeds the maker's authority.",
   ALWAYS: "Always waits for approval.",
+  TILL_DIFFERENCE: "Waits for approval when the till owner's differences of the business date exceed `tillDifferenceAuthority` of the maker's role, or when another user's till has a difference.",
 };
 
 function commandPath(operation, commands, approverRoles, errorResponses) {
@@ -243,6 +240,8 @@ function commandPath(operation, commands, approverRoles, errorResponses) {
         description: [wording.description, APPROVAL_NOTES[operation.approval] ?? fail(`Unknown approval policy ${operation.approval}`), operation.financial && "Requires an open business day."].filter(Boolean).map(sentence).join(" "),
         "x-operation": operation.code,
         "x-permission": operation.permission,
+        ...(request.permissions && { "x-permission-fields": request.permissions }),
+        ...(operation.serviceChannels && { "x-service-channels": operation.serviceChannels }),
         "x-financial": operation.financial,
         "x-approval": operation.approval,
         ...(approverRoles && { "x-approver-roles": approverRoles }),
@@ -269,9 +268,9 @@ function expandQuery(operation, bySymbol) {
 }
 
 export function buildDocument(sources) {
-  const { "x-commands": _commands, "x-http-errors": httpErrors, paths: queries, components, ...head } = structuredClone(sources.base);
+  const { "x-commands": _commands, paths: queries, components, ...head } = structuredClone(sources.base);
   const { operations, approverRoles } = sources.catalogue.operations;
-  const errors = mergeErrors(sources.catalogue.errors.errors, httpErrors);
+  const { errors } = sources.catalogue.errors;
   const bySymbol = new Map(errors.map((error) => [error.symbol, error]));
   const errorResponses = commandResponses(errors);
   const commands = new Commands(sources.base);

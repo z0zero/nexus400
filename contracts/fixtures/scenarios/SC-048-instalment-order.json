@@ -1,0 +1,48 @@
+{
+ "id": "SC-048-instalment-order",
+ "title": "Collection stops at the first instalment that is not covered",
+ "description": "7800000 - 7000000 = 800000 earns 11 + 33 = 44 untaxed and pays the fee of 10000: 790044, topped up by 276356 to 1066400. On 2026-03-02 instalment 1 costs 1066185 + 438 penalty for 3 days and is not covered. Instalment 2 costs 1066185 and must wait although it is covered. A day later both are paid: 2 x 1066185 + 584 + 146 = 2133100 = 1066400 + 1066700. Loan: 12000000 - 946185 - 955647 = 10098168. Interest 120000 + 110538 = 230538.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2026-02-26"},
+ "tags": ["loan", "batch"],
+ "steps": [
+  {
+   "id": "drain",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc048-drain",
+   "payload": {"fromAccountNo": "001400000002", "toAccountNo": "001400000003", "amount": "7000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc048-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod-0226", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc048-eod-0226", "payload": {"kind": "EOD", "businessDate": "2026-02-26"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-0227", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc048-sod-0227", "payload": {"kind": "SOD", "businessDate": "2026-02-27"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eod-0227", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc048-eod-0227", "payload": {"kind": "EOD", "businessDate": "2026-02-27"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc048-eom", "payload": {"kind": "EOM", "businessDate": "2026-02-27"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-0302", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc048-sod-0302", "payload": {"kind": "SOD", "businessDate": "2026-03-02"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "second-only",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc048-second-only",
+   "payload": {"fromAccountNo": "001400000003", "toAccountNo": "001400000002", "amount": "276356.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "eod-0302", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc048-eod-0302", "payload": {"kind": "EOD", "businessDate": "2026-03-02"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-0303", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc048-sod-0303", "payload": {"kind": "SOD", "businessDate": "2026-03-03"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "both",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc048-both",
+   "payload": {"fromAccountNo": "001400000003", "toAccountNo": "001400000002", "amount": "1066700.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "eod-0303", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc048-eod-0303", "payload": {"kind": "EOD", "businessDate": "2026-03-03"}, "expect": {"status": "COMPLETED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc048-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000002": "0.00", "001700000001": "10098168.00"}, "gl": {"001/4030/IDR": "-730.00", "001/4020/IDR": "-230538.00", "001/1210/IDR": "0.00"}}
+}

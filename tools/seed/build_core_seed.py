@@ -45,14 +45,15 @@ users = [
     user("OPER01", "Wahyu Saputra", "OPERATOR", "000"), user("ADMIN01", "Sekar Arum", "ADMIN", "000"),
     user("ADMIN02", "Reza Fadillah", "ADMIN", "000"), user("TELLER21", "Kevin Halim", "TELLER", "002"),
     user("HEADTLR21", "Maria Simbolon", "HEAD_TELLER", "002"), user("BRMGR21", "Agus Santoso", "BRANCH_MANAGER", "002"),
-    user("CSR21", "Fitri Andini", "CUSTOMER_SERVICE", "002"), user("TELLER31", "Dewi Kusuma", "TELLER", "003"),
+    user("CSR21", "Fitri Andini", "CUSTOMER_SERVICE", "002"), user("CSR31", "Rizki Maulana", "CUSTOMER_SERVICE", "003"), user("TELLER31", "Dewi Kusuma", "TELLER", "003"),
     user("HEADTLR31", "Eko Purnomo", "HEAD_TELLER", "003"), user("BRMGR31", "Siti Rahmah", "BRANCH_MANAGER", "003"),
+    user("LOANOFC21", "Hendra Wijaya", "LOAN_OFFICER", "002"), user("LOANOFC31", "Melati Sari", "LOAN_OFFICER", "003"),
     user("SVCCHNL", "Synthetic channel adapter", "CHANNEL", "000"),
 ]
 
 
-def cif(no, name, kind="INDIVIDUAL", risk="LOW"):
-    return {"cifNo": no, "branch": no[:3], "name": name, "type": kind, "riskRating": risk, "status": "ACTIVE",
+def cif(no, name, kind="INDIVIDUAL", risk="LOW", status="ACTIVE"):
+    return {"cifNo": no, "branch": no[:3], "name": name, "type": kind, "riskRating": risk, "status": status,
             "email": f"cif{no}@example.invalid", "phone": f"SYN-{no}", "openedOn": "2024-03-01"}
 
 
@@ -60,7 +61,7 @@ customers = [
     cif("0010000001", "Dina Laras"), cif("0010000002", "Raka Putra"), cif("0010000003", "Anisa Dewi"),
     cif("0010000004", "Tirta Niaga", "CORPORATE"), cif("0010000005", "Sari Wulan"), cif("0010000006", "Galih Pratama"),
     cif("0010000007", "Maya Lestari", risk="MEDIUM"), cif("0020000001", "Bima Santoso"),
-    cif("0020000002", "Laras Anindita"), cif("0030000001", "Bahari Logistik", "CORPORATE", "HIGH"),
+    cif("0020000002", "Laras Anindita"), cif("0020000003", "Hasan Basri", status="INACTIVE"), cif("0030000001", "Bahari Logistik", "CORPORATE", "HIGH"),
     cif("0030000002", "Joko Susilo"),
 ]
 CONTROL = {"SAV-REG": "2010", "GIR-REG": "2020", "SAV-FCY": "2010", "TD-01M": "2030", "LN-ANN": "1200"}

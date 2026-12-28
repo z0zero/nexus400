@@ -30,9 +30,10 @@
           "channel": { "enum": ["TELLER", "5250", "WEB", "MOBILE", "ATM", "RAIL"] },
           "operation": { "type": "string" },
           "requestKey": { "type": ["string", "null"] },
-          "payload": { "type": "object", "description": "String values may reference earlier results as ${stepId.reference}, ${stepId.approvalId} or ${stepId.result.name}" },
+          "payload": { "type": "object", "description": "String values may reference earlier results as ${stepId.reference}, ${stepId.approvalId} or ${stepId.result.name}. A numeric part selects an array element, for example ${stepId.result.riskFlags.0}" },
           "repeat": { "type": "integer", "minimum": 2 },
           "distinctKeys": { "type": "boolean" },
+          "fault": { "enum": ["AFTER_DEBIT", "BEFORE_COMMIT", "AFTER_OUTGOING_COMMIT"], "description": "Sandbox fault armed for the command of this step only" },
           "expect": {
             "type": "object",
             "additionalProperties": false,
