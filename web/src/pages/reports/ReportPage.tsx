@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { rolesWith } from '@/data/catalog'
-import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
@@ -9,20 +8,18 @@ import { useNames } from '@/i18n/useNames'
 import { useRoleList } from '@/i18n/useRoleList'
 import type { CsvRow } from '@/lib/csv'
 import { formatDate } from '@/lib/format'
-import { useQueryState } from '@/lib/router'
 import { ExportActions } from '@/ui/ExportActions'
 import { FilterBar } from '@/ui/FilterBar'
 import { PrintOrigin } from '@/ui/PrintOrigin'
 import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Page, Sheet } from '@/ui/Sheet'
+import { useScopeFilters } from '@/ui/useScopeFilters'
 import { codeOf, type ReportInfo } from './catalog'
 import styles from './Reports.module.css'
 
 /** The date and branch of a report live in its address, so a report can be sent to a colleague. */
 export function useScope() {
-  const [filters, setFilters] = useQueryState()
-  const { data: day } = useRead('system/business-day', {})
-  const today = day?.businessDate ?? ''
+  const { filters, setFilters, today } = useScopeFilters()
   return { filters, setFilters, today, branch: filters.branch, date: filters.date ?? today }
 }
 

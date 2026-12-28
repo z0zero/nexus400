@@ -12,7 +12,6 @@ import type { CsvRow } from '@/lib/csv'
 import { usePageMessage } from '@/lib/dock'
 import { formatDate } from '@/lib/format'
 import { add, fromMinor, isZero, subtract, type Decimal } from '@/lib/money'
-import { useQueryState } from '@/lib/router'
 import { Button } from '@/ui/Button'
 import { ExportActions } from '@/ui/ExportActions'
 import { FilterBar } from '@/ui/FilterBar'
@@ -23,6 +22,7 @@ import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Segments } from '@/ui/Tabs'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
+import { useScopeFilters } from '@/ui/useScopeFilters'
 import { GlCell } from './GlCell'
 import { Sided } from './Sided'
 import styles from './Ledger.module.css'
@@ -96,8 +96,7 @@ export default function SnapshotPage() {
   const name = useNames()
   const language = useLanguage()
   const { can } = useSession()
-  const [filters, setFilters] = useQueryState()
-  const { data: day } = useRead('system/business-day', {})
+  const { filters, setFilters, today } = useScopeFilters()
   const newest = useRead('gl/snapshots', { page: 0, size: 1 })
   const latest = newest.data?.items[0]?.businessDate
   const date = filters.date ?? latest ?? ''
@@ -127,7 +126,7 @@ export default function SnapshotPage() {
             ) : (
               <>
                 <FilterBar active={[filters.date, filters.branch].filter(Boolean).length} onClear={() => setFilters({ date: undefined, branch: undefined })}>
-                  <DateFilter id="snapshot-date" label={word('scope.date')} value={date} max={day?.businessDate} onChange={(next) => setFilters({ date: next === latest ? undefined : next })} />
+                  <DateFilter id="snapshot-date" label={word('scope.date')} value={date} max={today} onChange={(next) => setFilters({ date: next === latest ? undefined : next })} />
                   <BranchFilter id="snapshot-branch" value={filters.branch} onChange={(next) => setFilters({ branch: next })} />
                 </FilterBar>
                 <Ready query={query} permission="gl:read">

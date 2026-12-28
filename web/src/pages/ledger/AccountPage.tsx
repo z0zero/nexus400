@@ -14,7 +14,7 @@ import type { CsvRow } from '@/lib/csv'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatAccountNo, formatDate, formatTime } from '@/lib/format'
 import { formatMoney, subtract } from '@/lib/money'
-import { navigate, useQueryState } from '@/lib/router'
+import { navigate } from '@/lib/router'
 import { DRAWER, NARROW, useMedia } from '@/lib/useMedia'
 import { AccountName } from '@/ui/AccountName'
 import { LinkButton } from '@/ui/Button'
@@ -28,6 +28,7 @@ import { PrintOrigin } from '@/ui/PrintOrigin'
 import { BranchFilter, CurrencyFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
+import { useScopeFilters } from '@/ui/useScopeFilters'
 import { closedReason } from './rules'
 import { useSided } from './Sided'
 import styles from './Ledger.module.css'
@@ -74,9 +75,8 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
   const { client } = useBank()
   const remark = useRemark()
   const { can } = useSession()
-  const [filters, setFilters] = useQueryState()
-  const { data: day } = useRead('system/business-day', {})
-  const to = filters.to ?? day?.businessDate ?? ''
+  const { filters, setFilters, today } = useScopeFilters()
+  const to = filters.to ?? today
   const from = filters.from ?? yearStart(to)
   const currency = filters.currency ?? 'IDR'
   const page = Number(filters.page) || 0
@@ -109,7 +109,7 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
             <CurrencyFilter id="account-currency" value={currency} onChange={(next) => change({ currency: next })} />
             <BranchFilter id="account-branch" value={filters.branch} onChange={(next) => change({ branch: next })} />
             <DateFilter id="account-from" label={word('scope.from')} value={from} max={to} onChange={(next) => change({ from: next })} />
-            <DateFilter id="account-to" label={word('scope.to')} value={to} min={from} max={day?.businessDate} onChange={(next) => change({ to: next })} />
+            <DateFilter id="account-to" label={word('scope.to')} value={to} min={from} max={today} onChange={(next) => change({ to: next })} />
           </FilterBar>
         )}
         <Ready

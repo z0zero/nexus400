@@ -11,7 +11,7 @@ import type { CsvRow } from '@/lib/csv'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatDate } from '@/lib/format'
 import { formatMoney, isZero, subtract, type Decimal } from '@/lib/money'
-import { navigate, useQueryState } from '@/lib/router'
+import { navigate } from '@/lib/router'
 import { NARROW, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { ExportActions } from '@/ui/ExportActions'
@@ -23,6 +23,7 @@ import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
+import { useScopeFilters } from '@/ui/useScopeFilters'
 import { GlCell } from './GlCell'
 import { Sided } from './Sided'
 import styles from './Ledger.module.css'
@@ -111,17 +112,15 @@ export default function LedgerPage() {
   const word = useT(common)
   const name = useNames()
   const { can } = useSession()
-  const [filters, setFilters] = useQueryState()
-  const { data: day } = useRead('system/business-day', {})
-  const { branch } = filters
-  const businessDate = filters.date
+  const { filters, setFilters, today } = useScopeFilters()
+  const { branch, date: businessDate } = filters
   const query = useRead('gl/trial-balance', { businessDate, branch }, { keepPrevious: true })
   const perBranch = useCollected('branch books', { businessDate }, readBranchBooks, !branch)
   const data = query.data
   const proof = useMemo(() => (data ? (branch ? [data] : [...(perBranch.data ?? []), data]) : []), [branch, data, perBranch.data])
   const balanced = proof.every((book) => book.balanced)
 
-  usePageMessage(data && (balanced ? { text: branch ? t('message.balanced.branch', { branch: name('branch', branch) }) : t('message.balanced'), tone: 'ok' } : { text: t('message.unbalanced'), tone: 'fail' }))
+  usePageMessage(data && data.rows.length > 0 ? (balanced ? { text: branch ? t('message.balanced.branch', { branch: name('branch', branch) }) : t('message.balanced'), tone: 'ok' } : { text: t('message.unbalanced'), tone: 'fail' }) : undefined)
   usePrimaryAction(can('gl:post') ? { label: t('entry.new'), run: () => navigate('/ledger/entry') } : undefined)
 
   const rowsOf = (book: TrialBalance, currency: string) => book.rows.filter((row) => row.currency === currency)
@@ -145,7 +144,7 @@ export default function LedgerPage() {
     >
       <Sheet busy={query.fetching}>
         <FilterBar active={[businessDate, branch].filter(Boolean).length} onClear={() => setFilters({ date: undefined, branch: undefined })}>
-          <DateFilter id="ledger-date" label={word('scope.date')} value={businessDate ?? day?.businessDate ?? ''} max={day?.businessDate} onChange={(date) => setFilters({ date: date === day?.businessDate ? undefined : date })} />
+          <DateFilter id="ledger-date" label={word('scope.date')} value={businessDate ?? today} max={today} onChange={(date) => setFilters({ date: date === today ? undefined : date })} />
           <BranchFilter id="ledger-branch" value={branch} onChange={(next) => setFilters({ branch: next })} />
         </FilterBar>
         <Ready query={query} permission="gl:read">
