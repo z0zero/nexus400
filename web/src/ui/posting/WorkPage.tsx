@@ -81,7 +81,7 @@ export function WorkPage<Draft>({ title, code, sub, tools, reviewLabel, review, 
   return (
     <Page title={title} code={code} sub={sub} tools={tools}>
       <IntentOutcome intent={work.intent} onSettled={work.settle} refused={t('refused')} />
-      {before}
+      <div className={styles.before}>{before}</div>
       <WorkForm {...form} />
       {after}
       {work.reviewing && review && <ReviewDialog work={work} review={review} />}

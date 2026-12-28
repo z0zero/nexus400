@@ -1,4 +1,8 @@
 @layer ui {
+  .before:not(:empty) {
+    margin-bottom: 16px;
+  }
+
   /* Form on the left, consequences on the right, as on a slip with its counterfoil. */
   .work {
     display: grid;
