@@ -1,0 +1,159 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { brokenSnippets, check, show, withTree } from './helpers.mjs';
+import { Diagnostics } from '../src/diag.mjs';
+import { Project } from '../src/project.mjs';
+
+const BRANCH = `create or replace table BRANCH (
+  code char(3) not null,
+  name varchar(40) not null,
+  constraint BRANCH_PK primary key (code)
+);
+`;
+const ACCOUNT = `create or replace table ACCOUNT (
+  account_no varchar(12) not null,
+  branch char(3) not null,
+  status varchar(10) not null default 'ACTIVE',
+  balance decimal(19, 2) not null default 0,
+  closed_on date,
+  constraint ACCOUNT_PK primary key (account_no),
+  constraint ACCOUNT_BRANCH_FK foreign key (branch) references BRANCH (code),
+  constraint ACCOUNT_STATUS_CK check (status in ('ACTIVE', 'CLOSED'))
+);
+`;
+const VIEW = `create or replace view V_ACCOUNT for system name V_ACCOUNT as
+  select a.account_no, b.name as brname, a.balance
+    from ACCOUNT a
+    join BRANCH b on b.code = a.branch;
+`.replace(' for system name V_ACCOUNT', '');
+
+const PROGRAM = `**free
+ctl-opt main(balance) datfmt(*iso) reqprexp(*no) option(*srcstmt: *nodebugio);
+
+exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
+
+dcl-proc balance;
+  dcl-pi *n extpgm('BALANCE');
+    accountNo varchar(12) const;
+    total     packed(19: 2);
+  end-pi;
+
+  dcl-ds row qualified;
+    name   varchar(40);
+    amount packed(19: 2);
+  end-ds;
+  dcl-s closedOn date(*iso);
+  dcl-s closedNull int(5);
+
+  total = 0;
+  exec sql
+    select b.name, a.balance, a.closed_on
+      into :row.name, :row.amount, :closedOn:closedNull
+      from ACCOUNT a
+      join BRANCH b on b.code = a.branch
+     where a.account_no = :accountNo;
+  if sqlcode <> 0;
+    return;
+  endif;
+  if closedNull = 0 and closedOn < d'2026-01-01';
+    return;
+  endif;
+
+  exec sql declare rows cursor for
+    select name, balance
+      from V_ACCOUNT v
+      join BRANCH b on b.name = v.brname
+     order by balance desc;
+  exec sql open rows;
+  dow sqlcode = 0;
+    exec sql fetch next from rows into :row;
+    if sqlcode <> 0;
+      leave;
+    endif;
+    total += row.amount;
+  enddo;
+  exec sql close rows;
+
+  exec sql
+    update ACCOUNT
+       set balance = :total, closed_on = null
+     where account_no = :accountNo;
+  if sqlcode <> 0;
+    total = -1;
+  endif;
+end-proc;
+`;
+
+const config = { setOption: { COMMIT: '*CS', NAMING: '*SQL', DATFMT: '*ISO' } };
+const files = { 'sql/install-order.txt': 'branch.table\naccount.table\nv_account.view\n', 'sql/branch.table': BRANCH, 'sql/account.table': ACCOUNT, 'sql/v_account.view': VIEW, 'src/balance.pgm.sqlrpgle': PROGRAM };
+
+brokenSnippets('embedded SQL', { files, target: 'src/balance.pgm.sqlrpgle', config }, [
+  ['host variable that is not declared', 'where a.account_no = :accountNo;', 'where a.account_no = :acountNo;', 'SQL-UNDEF'],
+  ['host structure field that does not exist', ':row.name, :row.amount, :closedOn', ':row.title, :row.amount, :closedOn', 'SQL-UNDEF'],
+  ['column that does not exist', 'select b.name, a.balance, a.closed_on', 'select b.name, a.amount, a.closed_on', 'SQL-UNDEF'],
+  ['table that does not exist', '      from ACCOUNT a\n', '      from ACCOUNTS a\n', 'SQL-UNDEF'],
+  ['column name in two tables', '     order by balance desc', '       and account_no = :accountNo and code = brname and name = :accountNo\n     order by balances desc', 'SQL-UNDEF', { line: 1 }],
+  ['more columns than host variables', 'into :row.name, :row.amount, :closedOn:closedNull', 'into :row.name, :row.amount', 'SQL-COLUMNS', { cascade: true, line: -1 }],
+  ['nullable column without a null indicator', ':closedOn:closedNull', ':closedOn', 'SQL-NULLIND', { cascade: true }],
+  ['null indicator of the wrong type', 'dcl-s closedNull int(5);', 'dcl-s closedNull int(10);', 'SQL-INDICATOR', { line: 5 }],
+  ['number received in a character field', '    amount packed(19: 2);\n  end-ds;', '    amount varchar(20);\n  end-ds;', 'SQL-TYPE', { cascade: true, line: 8 }],
+  ['decimals lost in the host variable', '    amount packed(19: 2);\n  end-ds;', '    amount packed(19: 0);\n  end-ds;', 'SQL-TRUNC', { cascade: true, line: 8 }],
+  ['SELECT INTO without a test of SQLCODE', '  if sqlcode <> 0;\n    return;\n  endif;\n  if closedNull', '  if closedNull', 'SQL-STATUS', { line: -6 }],
+  ['SELECT INTO that ignores a missing row', '  if sqlcode <> 0;\n    return;\n  endif;\n  if closedNull', '  if sqlcode < 0;\n    return;\n  endif;\n  if closedNull', 'SQL-NOTFOUND', { line: -6 }],
+  ['cursor that is not declared', 'exec sql open rows;', 'exec sql open lines;', 'SQL-CURSOR', { cascade: true }],
+  ['cursor that is never closed', '  exec sql close rows;\n', '', 'SQL-CURSOR', { in: 'src/balance.pgm.sqlrpgle' }],
+  ['UPDATE without WHERE', '     where account_no = :accountNo;\n  if sqlcode <> 0;\n    total', '    ;\n  if sqlcode <> 0;\n    total', 'SQL-NOWHERE', { line: -2 }],
+  ['NULL stored in a NOT NULL column', 'closed_on = null', 'branch = null', 'SQL-NOTNULL'],
+  ['value outside the check constraint', 'closed_on = null', "status = 'OPEN'", 'SQL-DOMAIN'],
+  ['literal longer than the column', 'closed_on = null', "branch = 'BDG1'", 'SQL-LENGTH'],
+  ['comparison with NULL', 'where a.account_no = :accountNo;', 'where a.closed_on = null;', 'SQL-NULLCMP', { cascade: true }],
+  ['SET OPTION with another isolation level', 'commit = *cs', 'commit = *none', 'SQL-OPTION'],
+  ['COMMIT outside the transaction owner', '  exec sql close rows;', '  exec sql close rows;\n  exec sql commit;', 'TXN-OWNER', { line: 1, also: ['SQL-STATUS'] }],
+  ['SQL syntax error', 'order by balance desc', 'order balance desc', 'SQL-SYNTAX', { cascade: true }],
+  ['SQLSTATE of another database product', '    total = -1;', "    if sqlstate = '40001';\n      total = -1;\n    endif;", 'SQL-STATE', { line: 0 }],
+  ['source line beyond column 100', '  exec sql close rows;', `  exec sql${' '.repeat(90)}close rows;`, 'SQL-LINELEN'],
+]);
+
+brokenSnippets('table DDL', { files, target: 'sql/account.table', config }, [
+  ['foreign key to a missing table', 'references BRANCH (code)', 'references BRANCHES (code)', 'SQL-UNDEF'],
+  ['foreign key with another type', 'branch char(3) not null', 'branch char(4) not null', 'SQL-FK', { line: 5 }],
+  ['duplicate column', '  closed_on date,', '  closed_on date,\n  status char(1),', 'SQL-DUP', { line: 1, also: ['SQL-DOMAIN', 'SQL-LENGTH'] }],
+  ['primary key column that does not exist', 'primary key (account_no)', 'primary key (account)', 'SQL-UNDEF'],
+  ['second object in one file', "check (status in ('ACTIVE', 'CLOSED'))\n);\n", "check (status in ('ACTIVE', 'CLOSED'))\n);\ncreate index ACCOUNT_IX on ACCOUNT (status);\n", 'SQL-FILE', { line: 2, in: 'sql/account.table' }],
+  ['default outside the check constraint', "default 'ACTIVE'", "default 'NEW'", 'SQL-DOMAIN'],
+  ['decimal with more decimals than digits', 'decimal(19, 2)', 'decimal(2, 19)', 'SQL-TYPE', { cascade: true }],
+]);
+
+brokenSnippets('view DDL', { files, target: 'sql/v_account.view', config }, [
+  ['view column from a missing table column', 'a.balance', 'a.amount', 'SQL-UNDEF', { cascade: true }],
+  ['view on a missing table', 'from ACCOUNT a', 'from ACCOUNTX a', 'SQL-UNDEF', { cascade: true }],
+]);
+
+test('a table name longer than 10 characters needs a system name', () => {
+  const long = { 'sql/journal_entry.table': 'create or replace table JOURNAL_ENTRY (\n  id integer not null,\n  constraint JOURNAL_ENTRY_PK primary key (id)\n);\n' };
+  assert.deepEqual(check(long).map((d) => d.rule), ['SQL-NAMELEN']);
+});
+
+test('view columns must equal the contract in name, order and nullability', () => {
+  const contract = (columns) => ({ types: { text: 'VARCHAR', money: 'DECIMAL(19,2)' }, views: { V_ACCOUNT: columns.map((c) => ({ nullable: false, ...c })) } });
+  const run = (doc) => withTree(files, (root) => {
+    mkdirSync(path.join(root, 'contracts'));
+    writeFileSync(path.join(root, 'contracts/read-views.json'), JSON.stringify(doc));
+    const diags = new Diagnostics();
+    new Project({ root, diags, config, contracts: path.join(root, 'contracts') }).run();
+    return diags.sorted().filter((d) => d.severity === 'error').map((d) => `${d.file} ${d.rule}`);
+  });
+  const cols = [{ name: 'account_no', type: 'text' }, { name: 'brname', type: 'text' }, { name: 'balance', type: 'money' }];
+  assert.deepEqual(run(contract(cols)), []);
+  assert.deepEqual(run(contract([cols[1], cols[0], cols[2]])).every((x) => x.endsWith('SQL-CONTRACT')), true);
+  assert.notEqual(run(contract([cols[1], cols[0], cols[2]])).length, 0);
+  assert.notEqual(run(contract(cols.slice(0, 2))).length, 0);
+});
+
+test('findings show the exact position inside a multi-line statement', () => {
+  const found = check({ ...files, 'src/balance.pgm.sqlrpgle': PROGRAM.replace('a.closed_on\n', 'a.closed_at\n') }, { config }).filter((d) => d.rule === 'SQL-UNDEF');
+  assert.equal(found.length, 1, show(found));
+  assert.deepEqual([found[0].line, found[0].col], [21, 33]);
+});
