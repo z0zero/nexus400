@@ -17,7 +17,7 @@ function onePerRole(users: readonly ActingUser[], branch: string | undefined): r
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { client, cache } = useBank()
-  const { data: me } = useRead('auth/me', {})
+  const { data: me, failure, reload } = useRead('auth/me', {})
   const [mode, setMode] = useState<ExecutionMode>()
 
   useEffect(() => {
@@ -38,6 +38,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       mode,
       user: me && { userId: me.userId, name: me.name, role: me.role, branch: me.branch },
+      failure: me ? undefined : failure,
+      retry: () => void reload(),
       can: (permission) => (me?.permissions as readonly string[] | undefined)?.includes(permission) ?? false,
       users,
       usersOf,
@@ -49,7 +51,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }),
       signOut: client.login?.signOut,
     }),
-    [mode, me, users, usersOf, client],
+    [mode, me, failure, reload, users, usersOf, client],
   )
   return <SessionContext value={session}>{children}</SessionContext>
 }

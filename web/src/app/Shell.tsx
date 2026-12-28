@@ -15,8 +15,8 @@ import { Dialog } from '@/ui/Dialog'
 import { Dock } from '@/ui/Dock'
 import { Icon } from '@/ui/icons'
 import { Page, Sheet } from '@/ui/Sheet'
-import { DeniedState, EmptyState, LoadingState } from '@/ui/States'
-import type { PageProps, PageRoute } from './area'
+import { DeniedState, EmptyState, failureView, LoadingState } from '@/ui/States'
+import { isAllowed, type PageProps, type PageRoute } from './area'
 import { ErrorBoundary } from './ErrorBoundary'
 import { GoTo } from './GoTo'
 import { Brand, GoToButton, NumberedMenu } from './Menu'
@@ -80,6 +80,18 @@ function DeniedPage({ route, title }: { route: PageRoute; title: string }) {
   )
 }
 
+/** Before the user is known there is nothing to allow or deny. */
+function UnknownUserPage({ route, title }: { route: PageRoute; title: string }) {
+  const t = useT(common)
+  const { failure, retry } = useSession()
+  usePageMessage(failure && { text: t(failure.kind === 'OFFLINE' ? 'offline.title' : 'failed.title'), tone: 'wait' })
+  return (
+    <Page title={title} code={route.code}>
+      <Sheet>{failure ? failureView(failure, undefined, retry) : <LoadingState />}</Sheet>
+    </Page>
+  )
+}
+
 function CurrentPage({ path }: { path: string }) {
   const t = useT(nav)
   const text = useText()
@@ -99,10 +111,11 @@ function CurrentPage({ path }: { path: string }) {
     )
   }
   const { route, params } = found
-  if (route.permissions.length > 0 && !route.permissions.some(can)) return <DeniedPage route={route} title={title} />
+  if (!user) return <UnknownUserPage route={route} title={title} />
+  if (!isAllowed(route, can)) return <DeniedPage route={route} title={title} />
   const Current = pageOf(route)
   return (
-    <ErrorBoundary key={`${path}|${user?.userId}`}>
+    <ErrorBoundary key={`${path}|${user.userId}`}>
       <Suspense fallback={<LoadingState />}>
         {/* eslint-disable-next-line react-hooks/static-components -- cached per route in `pages`, so its state survives */}
         <Current params={params} />

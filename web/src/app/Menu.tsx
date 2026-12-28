@@ -4,7 +4,7 @@ import { useSession } from '@/data/session'
 import { href } from '@/lib/router'
 import { cx } from '@/ui/cx'
 import { Mark } from '@/ui/icons'
-import { GROUPS } from './area'
+import { GROUPS, isAllowed } from './area'
 import { MENU } from './routes'
 import styles from './Shell.module.css'
 
@@ -36,7 +36,7 @@ export function NumberedMenu({ current, onChoose }: { current: number | undefine
   return (
     <nav aria-label={t('menu')}>
       {GROUPS.map((group) => {
-        const options = MENU.filter((entry) => entry.group === group && (entry.route.permissions.length === 0 || entry.route.permissions.some(can)))
+        const options = MENU.filter((entry) => entry.group === group && isAllowed(entry.route, can))
         if (options.length === 0) return null
         return (
           <section key={group} className={styles.group}>

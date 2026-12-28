@@ -2,6 +2,7 @@ import type { TextRef } from '@/i18n/core'
 import { nav } from '@/i18n/nav.id'
 import { digitsOnly, formatAccountNo } from '@/lib/format'
 import { fill } from '@/i18n/core'
+import { isAllowed, type PageRoute } from './area'
 import { MENU } from './routes'
 
 export interface Destination {
@@ -16,8 +17,11 @@ const labelled = (key: 'goto.reference' | 'goto.approval' | 'goto.customer' | 'g
   return { en: fill(en, { value }), id: fill(id, { value }) }
 }
 
-/** Reads a menu number, a screen code, a reference, an account, a CIF number or a page name. */
-export function destinations(input: string): readonly Destination[] {
+/**
+ * Reads a menu number, a screen code, a reference, an account, a CIF number or a page name.
+ * Without input it offers what the user may open. A typed number finds every page, which then names the role it needs.
+ */
+export function destinations(input: string, can: (permission: string) => boolean): readonly Destination[] {
   const text = input.trim()
   const upper = text.toUpperCase()
   if (/^NX[1-9]\d*$/.test(upper)) return [{ path: `/journal/${upper}`, mark: upper, label: labelled('goto.reference', upper) }]
@@ -28,7 +32,8 @@ export function destinations(input: string): readonly Destination[] {
     if (digits.length === 10) return [{ path: `/customers/${digits}`, mark: digits, label: labelled('goto.customer', digits) }]
   }
   const words = text.toLowerCase()
-  const options = MENU.filter(({ option, route }) => !text || String(option).startsWith(text) || route.code.startsWith(upper) || route.title.en.toLowerCase().includes(words) || route.title.id.toLowerCase().includes(words))
+  const matches = (option: number, route: PageRoute) => String(option).startsWith(text) || route.code.startsWith(upper) || route.title.en.toLowerCase().includes(words) || route.title.id.toLowerCase().includes(words)
+  const options = MENU.filter(({ option, route }) => (text ? matches(option, route) : isAllowed(route, can)))
   // An exact number wins over longer ones that begin with it.
   return options.sort((left, right) => Number(String(right.option) === text) - Number(String(left.option) === text)).map(({ option, route }) => ({ path: route.path, mark: String(option), label: route.title }))
 }

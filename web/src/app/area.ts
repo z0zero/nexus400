@@ -33,3 +33,6 @@ export interface Area {
 export const area = (definition: Area): Area => definition
 
 export const planned = (): Promise<{ default: ComponentType<PageProps> }> => import('./PlannedPage')
+
+/** One of the permissions is enough. A page without any is open to everyone who is signed in. */
+export const isAllowed = ({ permissions }: PageRoute, can: (permission: string) => boolean): boolean => permissions.length === 0 || permissions.some(can)

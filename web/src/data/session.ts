@@ -1,10 +1,13 @@
 import { createContext, useContext } from 'react'
-import type { ActingUser } from './client'
+import type { ActingUser, ClientFailure } from './client'
 import type { ExecutionMode } from './contract'
 
 export interface Session {
   mode: ExecutionMode | undefined
   user: ActingUser | undefined
+  /** Why the user is unknown. A missing answer must not read as a missing permission. */
+  failure?: ClientFailure
+  retry: () => void
   can: (permission: string) => boolean
   /** Demo users who hold a permission, own branch first and one per role. Empty when the server needs a login. */
   candidatesFor: (permission: string, except?: string) => readonly ActingUser[]

@@ -36,7 +36,7 @@ export function StatusLine({ onUser, onSettings }: { onUser: () => void; onSetti
         )}
       </ul>
       <div className={styles.tools}>
-        {narrow && (
+        {narrow && branch && date && (
           <span>
             {branch}, <span className="nowrap">{date}</span>
           </span>

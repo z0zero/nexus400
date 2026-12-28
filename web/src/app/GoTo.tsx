@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useT, useText } from '@/i18n/core'
 import { nav } from '@/i18n/nav.id'
+import { useSession } from '@/data/session'
 import { navigate } from '@/lib/router'
 import { Dialog } from '@/ui/Dialog'
 import { FieldRow, TextInput } from '@/ui/Field'
@@ -12,8 +13,9 @@ import styles from './GoTo.module.css'
 export function GoTo({ onClose }: { onClose: () => void }) {
   const t = useT(nav)
   const text = useText()
+  const { can } = useSession()
   const [value, setValue] = useState('')
-  const options = destinations(value)
+  const options = destinations(value, can)
   const go = ({ path }: Destination) => {
     onClose()
     navigate(path)

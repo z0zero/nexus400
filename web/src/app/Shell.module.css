@@ -92,6 +92,16 @@
     font: 500 13px/20px var(--mono);
   }
 
+  @media (hover: none) {
+    .goto kbd {
+      display: none;
+    }
+  }
+
+  .storage:not(:empty) {
+    margin-bottom: 16px;
+  }
+
   .main {
     min-width: 0;
     padding: 20px var(--gutter) 24px;
@@ -164,7 +174,11 @@
       align-items: center;
     }
 
-    .main {
+    .storage:not(:empty) {
+    margin-bottom: 16px;
+  }
+
+  .main {
       padding: 14px var(--gutter) 24px;
     }
   }
