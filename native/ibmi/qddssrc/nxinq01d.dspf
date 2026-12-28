@@ -1,0 +1,67 @@
+     A* Posting inquiry by account number or journal reference.
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      INDARA
+     A                                      PRINT
+     A                                      CF03(03 'Exit')
+     A                                      CF05(05 'Refresh')
+     A                                      CF12(12 'Cancel')
+     A* Each posting takes two display lines: the amounts, then the text and
+     A* the balance after the posting.
+     A          R LINESFL                   SFL
+     A            COL1          10A  O  9  2
+     A            COL2          20A  O  9 13
+     A            COL3           3A  O  9 34
+     A            DEBIT         14Y 2O  9 39EDTCDE(K)
+     A            CREDIT        14Y 2O  9 59EDTCDE(K)
+     A            LINETEXT      44A  O 10 13
+     A            BALANCE       14Y 2O 10 59EDTCDE(K)
+     A                                      COLOR(BLU)
+     A          R LINECTL                   SFLCTL(LINESFL)
+     A                                      SFLPAG(6)
+     A                                      SFLSIZ(60)
+     A                                      OVERLAY
+     A  31                                  SFLDSP
+     A  32                                  SFLDSPCTL
+     A  33                                  SFLCLR
+     A  34                                  SFLEND(*MORE)
+     A                                  1  2'NXINQ01'
+     A                                      COLOR(BLU)
+     A                                  1 33'Posting inquiry'
+     A                                      DSPATR(HI)
+     A            BUSDATE       10A  O  1 70
+     A                                  2  2'User'
+     A            USERID        10A  O  2  9
+     A                                  2 22'Branch'
+     A            BRANCH         3A  O  2 30
+     A                                  4  2'Account or reference  . .'
+     A            SEARCH        20A  B  4 28
+     A  61                                  DSPATR(RI)
+     A  61                                  DSPATR(PC)
+     A            INFO1         78A  O  5  2
+     A            INFO2         78A  O  6  2
+     A            HEAD1         10A  O  8  2COLOR(WHT)
+     A            HEAD2         20A  O  8 13COLOR(WHT)
+     A            HEAD3          3A  O  8 34COLOR(WHT)
+     A                                  8 52'Debit'
+     A                                      COLOR(WHT)
+     A                                  8 71'Credit'
+     A                                      COLOR(WHT)
+     A          R FOOT
+     A                                      OVERLAY
+     A                                 23  2'F3=Exit  F5=Refresh  F12=Cancel'
+     A                                      COLOR(BLU)
+     A*
+     A* Messages of the program, one per line, on the last display line.
+     A          R MSGSFL                    SFL
+     A                                      SFLMSGRCD(24)
+     A            MSGKEY                    SFLMSGKEY
+     A            PGMQ                      SFLPGMQ(10)
+     A          R MSGCTL                    SFLCTL(MSGSFL)
+     A                                      OVERLAY
+     A                                      SFLDSP
+     A                                      SFLDSPCTL
+     A                                      SFLINZ
+     A                                      SFLPAG(1)
+     A                                      SFLSIZ(2)
+     A  90                                  SFLEND
+     A            PGMQ                      SFLPGMQ(10)

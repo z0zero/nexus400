@@ -1,0 +1,45 @@
+     A* Main menu.
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      INDARA
+     A                                      PRINT
+     A                                      CF03(03 'Exit')
+     A                                      CF12(12 'Cancel')
+     A          R MENU
+     A                                      OVERLAY
+     A                                  1  2'NXMENU'
+     A                                      COLOR(BLU)
+     A                                  1 37'Nexus400'
+     A                                      DSPATR(HI)
+     A            BUSDATE       10A  O  1 70
+     A                                  2  2'User'
+     A            USERID        10A  O  2  9
+     A                                  2 22'Branch'
+     A            BRANCH         3A  O  2 30
+     A            USERNAME      36A  O  2 36
+     A                                  4  2'Business day'
+     A            DAYSTATE       7A  O  4 16
+     A                                  6  2'Select one of the following:'
+     A                                  8  7' 1. Internal transfer'
+     A                                  9  7' 2. Posting inquiry'
+     A                                 11  7'90. Sign off'
+     A                                 21  2'Selection'
+     A            OPTION         2A  B 21 13
+     A  61                                  DSPATR(RI)
+     A  61                                  DSPATR(PC)
+     A                                 23  2'F3=Exit  F12=Cancel'
+     A                                      COLOR(BLU)
+     A*
+     A* Messages of the program, one per line, on the last display line.
+     A          R MSGSFL                    SFL
+     A                                      SFLMSGRCD(24)
+     A            MSGKEY                    SFLMSGKEY
+     A            PGMQ                      SFLPGMQ(10)
+     A          R MSGCTL                    SFLCTL(MSGSFL)
+     A                                      OVERLAY
+     A                                      SFLDSP
+     A                                      SFLDSPCTL
+     A                                      SFLINZ
+     A                                      SFLPAG(1)
+     A                                      SFLSIZ(2)
+     A  90                                  SFLEND
+     A            PGMQ                      SFLPGMQ(10)

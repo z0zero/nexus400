@@ -1,0 +1,69 @@
+**free
+/if defined(NXSCREEN_INC)
+/eof
+/endif
+/define NXSCREEN_INC
+
+/include 'qrpgleref/nxtypes.rpgleinc'
+
+// Module NXSCREEN, bound into each 5250 program. The programs read through views and change data
+// only through the command gate, as the web client does.
+
+dcl-ds session_t qualified template inz;
+  userId       varchar(10);
+  userName     varchar(60) ccsid(*utf8);
+  branchCode   varchar(3);
+  businessDate date(*iso);
+  dayState     varchar(7);
+end-ds;
+
+// Answer of the gate. An empty status means that the outcome is unknown.
+dcl-ds answer_t qualified template inz;
+  status      varchar(16);
+  reference   varchar(20);
+  approvalId  varchar(20);
+  replayed    ind;
+  errorCode   varchar(7);
+  errorField  varchar(64);
+end-ds;
+
+// Finds the application user of the signed-on profile. The keyboard never names the user. *off
+// when the profile has no active one.
+dcl-pr nxOpenSession ind;
+  session likeds(session_t);
+end-pr;
+
+// Key for one confirmed form. The program keeps it while it repeats the same request.
+dcl-pr nxNewRequestKey varchar(64) end-pr;
+
+dcl-pr nxSendCommand;
+  session    likeds(session_t) const;
+  operation  varchar(24) const;
+  requestKey varchar(64) const;
+  payload    varchar(4000) ccsid(*utf8) const;
+  answer     likeds(answer_t);
+end-pr;
+
+// Sends a message of file NXMSGF to the message queue of the main procedure of a program. The
+// message subfile shows it. program is also the name in field PGMQ.
+dcl-pr nxSay;
+  program   char(10) const;
+  messageId char(7) const;
+  data      char(20) const options(*nopass);
+end-pr;
+
+// Same for an error symbol of the contract, so that programs do not repeat its number.
+dcl-pr nxSayError;
+  program char(10) const;
+  symbol  varchar(40) const;
+end-pr;
+
+dcl-pr nxClearMessages;
+  program char(10) const;
+end-pr;
+
+dcl-pr nxInquiryProgram extpgm('NXINQ01');
+  search char(20) const options(*nopass);
+end-pr;
+
+dcl-pr nxTransferProgram extpgm('NXTRF01') end-pr;
