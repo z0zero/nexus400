@@ -137,6 +137,16 @@ dcl-pr nxIsSandbox ind end-pr;
 // How often work is tried in total when it conflicts with other work. Never below one.
 dcl-pr nxMaxAttempts int(10) end-pr;
 
+// Waits a short random time before the next attempt.
+dcl-pr nxPause;
+  attempt int(10) const;
+end-pr;
+
+// Runs a CL command. *off when it ended with an escape message, which is then in the job log.
+dcl-pr nxRunCommand ind;
+  command varchar(200) const;
+end-pr;
+
 dcl-pr nxCommit ind;
   res likeds(result_t);
 end-pr;

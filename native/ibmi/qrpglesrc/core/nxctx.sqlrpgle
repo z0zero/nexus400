@@ -29,6 +29,16 @@ dcl-pr sendProgramMessage extpgm('QMHSNDPM');
   errorCode        char(8) options(*varsize);
 end-pr;
 
+dcl-pr executeCommand extpgm('QCMDEXC');
+  command       char(200) const options(*varsize);
+  commandLength packed(15: 5) const;
+end-pr;
+
+// Declared by <unistd.h>, exported by service program QP0SSRV1. Below one second only.
+dcl-pr suspend int(10) extproc('usleep');
+  microseconds uns(10) value;
+end-pr;
+
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
 dcl-proc nxOpenContext export;
@@ -481,6 +491,28 @@ dcl-proc nxMaxAttempts export;
     return DEFAULT_ATTEMPTS;
   endif;
   return limit;
+end-proc;
+
+dcl-proc nxPause export;
+  dcl-pi *n;
+    attempt int(10) const;
+  end-pi;
+
+  dcl-s delay uns(10);
+  dcl-s outcome int(10);
+
+  // The microseconds of the clock spread jobs that failed together.
+  delay = %rem(%subdt(%timestamp(): *mseconds): 100000) + %min(attempt: 8) * 50000;
+  outcome = suspend(delay);
+end-proc;
+
+dcl-proc nxRunCommand export;
+  dcl-pi *n ind;
+    command varchar(200) const;
+  end-pi;
+
+  callp(e) executeCommand(command: %len(command));
+  return not %error();
 end-proc;
 
 dcl-proc nxCommit export;

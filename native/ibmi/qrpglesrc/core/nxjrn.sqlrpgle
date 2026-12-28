@@ -22,11 +22,6 @@ dcl-ds positions_t qualified template inz;
   item  likeds(position_t) dim(MAX_POSITIONS);
 end-ds;
 
-dcl-pr runCommand extpgm('QCMDEXC');
-  command       char(200) const options(*varsize);
-  commandLength packed(15: 5) const;
-end-pr;
-
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
 dcl-proc nxOriginBranch export;
@@ -335,10 +330,10 @@ end-proc;
 
 // Gives an operator time to end the job while a debit is written and not committed.
 dcl-proc holdJob;
-  dcl-c DELAY_COMMAND 'DLYJOB DLY(300)';
-
   nxLog('Holding after the first debit. End this job to test recovery.');
-  runCommand(DELAY_COMMAND: %len(DELAY_COMMAND));
+  if not nxRunCommand('DLYJOB DLY(300)');
+    nxLog('The job could not be held');
+  endif;
 end-proc;
 
 dcl-proc insertJournal;

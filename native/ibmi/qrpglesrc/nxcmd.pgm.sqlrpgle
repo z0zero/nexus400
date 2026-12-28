@@ -31,11 +31,6 @@ dcl-ds reply_t qualified template inz;
   result        varchar(16500) ccsid(*utf8);
 end-ds;
 
-// Declared by <unistd.h>, exported by service program QP0SSRV1. Below one second only.
-dcl-pr suspend int(10) extproc('usleep');
-  microseconds uns(10) value;
-end-pr;
-
 dcl-s doc sqltype(clob: 131072) ccsid(*utf8);
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
@@ -112,7 +107,7 @@ dcl-proc nxCommandGate;
           clear res;
           nxFail(res: NXE_CONCURRENCY_EXHAUSTED);
         else;
-          pause(attempt);
+          nxPause(attempt);
         endif;
       endif;
     enddo;
@@ -230,19 +225,6 @@ dcl-proc isValidKey;
 
   return (%len(requestKey) >= KEY_MINIMUM and %len(requestKey) <= KEY_MAXIMUM
           and %check(KEY_CHARACTERS: requestKey) = 0);
-end-proc;
-
-// The microseconds of the clock spread jobs that failed together.
-dcl-proc pause;
-  dcl-pi *n;
-    attempt int(10) const;
-  end-pi;
-
-  dcl-s delay uns(10);
-  dcl-s outcome int(10);
-
-  delay = %rem(%subdt(%timestamp(): *mseconds): 100000) + %min(attempt: 8) * 50000;
-  outcome = suspend(delay);
 end-proc;
 
 dcl-proc successReply;
