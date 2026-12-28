@@ -131,6 +131,10 @@ dcl-proc nxFollowUp export;
   monitor;
     if ctx.operation = 'EXTERNAL_TRANSFER' or ctx.operation = 'APPROVE';
       nxRailAnswer(ctx: res);
+      // The answer replaces the members of the result, and an approval has one of its own.
+      if ctx.operation = 'APPROVE' and res.errorSymbol = '' and not res.retry;
+        res.detail += ',"approvalStatus":"APPROVED"';
+      endif;
     else;
       nxFail(res: NXE_INTERNAL_ERROR: '': 'No follow-up work is known.');
     endif;

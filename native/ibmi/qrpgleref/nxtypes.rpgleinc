@@ -58,8 +58,15 @@ dcl-ds jsonDoc_t qualified template inz;
   data   char(NX_JSON_MAX) ccsid(*utf8);
 end-ds;
 
-// Who acts, on which day and under which request. For an approved effect the user is the maker
-// and checker names the second person.
+// The same document as single bytes. The layout must stay the one of jsonDoc_t.
+dcl-ds byteDoc_t qualified template inz;
+  length uns(10);
+  code   uns(3) dim(NX_JSON_MAX);
+end-ds;
+
+// Who acts, on which day and under which request. While an approved request runs, approving is on,
+// the user is the maker, and originBranch, tillId and requestKey are those of the request. checker
+// and checkerRole name the second person.
 dcl-ds ctx_t qualified template inz;
   operation      varchar(24);
   channel        varchar(10);
@@ -74,11 +81,15 @@ dcl-ds ctx_t qualified template inz;
   businessDate   date(*iso);
   dayState       varchar(7);
   financial      ind;
-  approvalPolicy varchar(14);
+  approvalPolicy varchar(16);
   fingerprint    char(64);
+  payloadDigest  char(64);
   approving      ind;
   approvalId     varchar(20);
   checker        varchar(10);
+  checkerRole    varchar(20);
+  originBranch   varchar(3);
+  tillId         varchar(20);
   attempt        int(10);
   startedAt      timestamp;
 end-ds;
@@ -177,12 +188,15 @@ dcl-ds draft_t qualified template inz;
 end-ds;
 
 // Terms on which a command may need a second person. hasAmount is off for commands without an
-// authority amount.
+// authority amount. unusual is the outcome of the till difference rule. tillId is the till session
+// that the command uses.
 dcl-ds terms_t qualified template inz;
   hasAmount    ind;
   amount       packed(19: 2);
   currency     varchar(3);
+  unusual      ind;
   originBranch varchar(3);
+  tillId       varchar(20);
   summary      varchar(200) ccsid(*utf8);
 end-ds;
 
@@ -198,6 +212,7 @@ dcl-ds approval_t qualified template inz;
   currency      varchar(3);
   requestKey    varchar(64);
   correlationId varchar(64);
+  tillId        varchar(20);
   payload       likeds(jsonDoc_t);
 end-ds;
 

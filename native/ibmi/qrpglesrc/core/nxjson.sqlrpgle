@@ -13,6 +13,7 @@ dcl-c MAX_REF       64;
 dcl-c MAX_TEXT      140;
 dcl-c MAX_INT       9;
 dcl-c MAX_NAMES     16;
+dcl-c MAX_BLANK_VALUE 1000;
 dcl-c MAX_WHOLE     12;
 dcl-c MAX_CENTS     '99';
 dcl-c ALL_NINES     '999999999999';
@@ -37,6 +38,8 @@ dcl-ds nameList_t qualified template inz;
   count    int(10);
   overflow ind;
   item     varchar(64) dim(MAX_NAMES);
+  // The value is null or a blank string, so the member counts as missing.
+  missing  ind dim(MAX_NAMES);
 end-ds;
 
 // Work area for the one document that is being parsed. LOB host variables cannot be parameters.
@@ -44,6 +47,12 @@ dcl-s doc sqltype(clob: 131072) ccsid(*utf8);
 // Shape errors of the whole payload come before amount errors, so the first invalid amount waits
 // here.
 dcl-s invalidAmount varchar(40);
+// Blank, tab, line ends and separators in UTF-8. They are set as bytes, because a literal would be
+// converted from the job CCSID.
+dcl-ds whitespace qualified;
+  code uns(3) dim(10) pos(1);
+  text char(10) ccsid(*utf8) pos(1);
+end-ds;
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
@@ -61,6 +70,7 @@ dcl-proc nxParsePayload export;
 
   clear payload;
   invalidAmount = '';
+  setWhitespace();
   if document.length = 0 or document.length > NX_JSON_MAX;
     nxFail(res: NXE_VALIDATION_FAILED: '': 'The payload must be a JSON object.');
     return *off;
@@ -98,6 +108,58 @@ dcl-proc nxParsePayload export;
     return *off;
   endmon;
   return *on;
+end-proc;
+
+dcl-proc setWhitespace;
+  dcl-s index int(10);
+
+  whitespace.code(1) = 32;
+  for index = 2 to 6;
+    whitespace.code(index) = index + 7;
+  endfor;
+  for index = 7 to 10;
+    whitespace.code(index) = index + 21;
+  endfor;
+end-proc;
+
+dcl-proc nxPayloadDigest export;
+  dcl-pi *n char(64);
+    document likeds(jsonDoc_t) const;
+  end-pi;
+
+  dcl-ds text likeds(jsonDoc_t);
+  dcl-ds bytes likeds(byteDoc_t) based(textAt);
+  dcl-s textAt pointer;
+  dcl-s isObject int(10);
+  dcl-s digest char(64);
+
+  if document.length = 0 or document.length > NX_JSON_MAX;
+    return '';
+  endif;
+  doc_len = document.length;
+  doc_data = document.data;
+  exec sql
+    select count(*)
+      into :isObject
+      from SYSIBM.SYSDUMMY1
+     where :doc is json object with unique keys;
+  if sqlcode < 0 or isObject = 0;
+    return '';
+  endif;
+
+  text = document;
+  textAt = %addr(text);
+  if not nxSortJson(bytes: bytes);
+    return '';
+  endif;
+  doc_len = text.length;
+  doc_data = text.data;
+  exec sql set :digest = lower(hex(hash_sha256(:doc)));
+  // The digest describes the audit record. A command does not fail for it.
+  if sqlcode < 0;
+    return '';
+  endif;
+  return digest;
 end-proc;
 
 dcl-proc readSpecs;
@@ -204,7 +266,7 @@ dcl-proc checkNames;
     return *off;
   endif;
   for index = 1 to names.count;
-    if findSpec(specs: names.item(index)) = 0;
+    if not names.missing(index) and findSpec(specs: names.item(index)) = 0;
       nxFail(res: NXE_VALIDATION_FAILED: prefix: 'Unknown field.');
       return *off;
     endif;
@@ -230,7 +292,7 @@ end-proc;
 
 // Names of the members of a well-formed JSON object, without nested members. SQL offers no way
 // to list them, and unknown fields must be refused. A name with an escape is returned as '?',
-// which no field uses.
+// which no field uses. A name counts as missing when its value is null or blank.
 dcl-proc memberNames;
   dcl-pi *n likeds(nameList_t);
     data   char(NX_JSON_MAX) ccsid(*utf8) const options(*varsize);
@@ -247,6 +309,7 @@ dcl-proc memberNames;
   dcl-s this char(1) ccsid(*utf8);
   dcl-s position int(10);
   dcl-s start int(10);
+  dcl-s valueStart int(10);
   dcl-s depth int(10);
   dcl-s inString ind;
   dcl-s escaped ind;
@@ -283,14 +346,50 @@ dcl-proc memberNames;
           depth += 1;
         when %scan(this: closers) > 0;
           depth -= 1;
+          if depth = 0 and names.count > 0;
+            names.missing(names.count) = isMissing(data: valueStart: position - valueStart);
+          endif;
         when depth = 1 and this = comma;
           expectName = *on;
+          names.missing(names.count) = isMissing(data: valueStart: position - valueStart);
         when depth = 1 and this = colon;
           expectName = *off;
+          valueStart = position + 1;
       endsl;
     endif;
   endfor;
   return names;
+end-proc;
+
+// *on for null and for a string of blanks.
+dcl-proc isMissing;
+  dcl-pi *n ind;
+    data   char(NX_JSON_MAX) ccsid(*utf8) const options(*varsize);
+    start  int(10) const;
+    length int(10) const;
+  end-pi;
+
+  dcl-s raw like(raw_t);
+
+  if length < 1 or length > MAX_BLANK_VALUE;
+    return *off;
+  endif;
+  raw = strip(%subst(data: start: length));
+  if raw = 'null';
+    return *on;
+  endif;
+  if not isString(raw);
+    return *off;
+  endif;
+  return (strip(%subst(raw: 2: %len(raw) - 2)) = '');
+end-proc;
+
+dcl-proc strip;
+  dcl-pi *n like(raw_t);
+    text like(raw_t) const;
+  end-pi;
+
+  return %trim(text: whitespace.text);
 end-proc;
 
 // Adds a present field. Absent, null and blank values are left out.
@@ -316,10 +415,9 @@ dcl-proc addField;
   field.name = spec.name;
   field.kind = spec.kind;
   if spec.kind = 'MONEY';
-    takeAmount(spec: raw: text: field.amount: field.decimals);
-    field.value = plainAmount(%trim(text));
+    field.value = takeAmount(spec: raw: text: field.amount: field.decimals);
   elseif checkValue(spec: raw: text);
-    field.value = %trim(text);
+    field.value = strip(text);
   else;
     nxFail(res: NXE_VALIDATION_FAILED: spec.name: 'The value is not valid for this field.');
     return *off;
@@ -335,7 +433,7 @@ dcl-proc isAbsent;
     text like(raw_t) const;
   end-pi;
 
-  return (raw = '' or raw = 'null' or (isString(raw) and %trim(text) = ''));
+  return (raw = '' or raw = 'null' or (isString(raw) and strip(text) = ''));
 end-proc;
 
 dcl-proc isString;
@@ -353,25 +451,28 @@ dcl-proc checkValue;
     text like(raw_t) const;
   end-pi;
 
-  dcl-s trimmed like(raw_t);
+  dcl-s stripped like(raw_t);
   // Job CCSID copy for the built-in functions that compare with literals.
   dcl-s plain varchar(64);
 
   if spec.kind = 'INT';
     return isInteger(%trim(raw));
   endif;
-  trimmed = %trim(text);
   if not isString(raw);
     return *off;
   endif;
+  // Blanks around a text or an identifier are cut. An enumeration or a date must match as sent.
+  stripped = strip(text);
   if spec.kind = 'TEXT';
-    return isPrintable(trimmed: MAX_TEXT);
+    return isPrintable(stripped: MAX_TEXT);
   endif;
-  if not isPrintable(trimmed: MAX_REF);
+  if not isPrintable(stripped: MAX_REF);
     return *off;
   endif;
 
-  plain = trimmed;
+  if %len(text) <= %len(plain: *max);
+    plain = text;
+  endif;
   select;
     when spec.kind = 'REF';
       return *on;
@@ -385,9 +486,10 @@ dcl-proc checkValue;
   endsl;
 end-proc;
 
-// Stores a valid amount or remembers the first invalid one. A JSON number is invalid, not missing.
+// Stores a valid amount and returns its canonical text, or remembers the first invalid one. A JSON
+// number is invalid, not missing.
 dcl-proc takeAmount;
-  dcl-pi *n;
+  dcl-pi *n varchar(140);
     spec     likeds(spec_t) const;
     raw      like(raw_t) const;
     text     like(raw_t) const;
@@ -395,15 +497,20 @@ dcl-proc takeAmount;
     decimals int(10);
   end-pi;
 
-  if isString(raw) and isPrintable(%trim(text): MAX_TEXT)
-     and parseAmount(%trim(text): spec.zero: amount: decimals);
-    return;
+  dcl-s sent varchar(560);
+
+  if isString(raw) and isPrintable(text: MAX_TEXT);
+    sent = text;
+    if parseAmount(sent: spec.zero: amount: decimals);
+      return plainAmount(sent);
+    endif;
   endif;
   amount = 0;
   decimals = 0;
   if invalidAmount = '';
     invalidAmount = spec.name;
   endif;
+  return '';
 end-proc;
 
 // Accepts digits with an optional fraction, up to 999999999999.99. decimals counts the digits of
@@ -449,7 +556,9 @@ dcl-proc parseAmount;
   return *on;
 end-proc;
 
-// Counts characters, not bytes: in UTF-8 only the bytes 80 to BF continue a character.
+// Counts characters, not bytes: in UTF-8 only the bytes 80 to BF continue a character. Control
+// characters are refused, also those from U+0080 to U+009F (bytes C2 80 to C2 9F), because they
+// would act on a 5250 screen.
 dcl-proc isPrintable;
   dcl-pi *n ind;
     text  like(raw_t) const;
@@ -467,6 +576,11 @@ dcl-proc isPrintable;
   for index = 1 to %len(text);
     if bytes.code(index) < 32 or bytes.code(index) = 127;
       return *off;
+    endif;
+    if bytes.code(index) = 194 and index < %len(text);
+      if bytes.code(index + 1) < 160;
+        return *off;
+      endif;
     endif;
     if bytes.code(index) < 128 or bytes.code(index) > 191;
       characters += 1;
@@ -640,6 +754,9 @@ dcl-proc readRows;
     return *off;
   endif;
   exec sql close rowCursor;
+  if payload.rowCount = 0;
+    nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'The list is empty.');
+  endif;
   return (res.errorSymbol = '');
 end-proc;
 
@@ -668,8 +785,7 @@ dcl-proc setColumn;
     return *on;
   endif;
   if columns.item(index).kind = 'MONEY';
-    takeAmount(columns.item(index): raw: text: row.amount: row.decimals);
-    row.amountText = plainAmount(%trim(text));
+    row.amountText = takeAmount(columns.item(index): raw: text: row.amount: row.decimals);
     return *on;
   endif;
   if not checkValue(columns.item(index): raw: text);
@@ -679,15 +795,15 @@ dcl-proc setColumn;
 
   select;
     when name = 'accountNo';
-      row.accountNo = %trim(text);
+      row.accountNo = strip(text);
     when name = 'branch';
-      row.branch = %trim(text);
+      row.branch = strip(text);
     when name = 'gl';
-      row.gl = %trim(text);
+      row.gl = strip(text);
     when name = 'currency';
-      row.currency = %trim(text);
+      row.currency = strip(text);
     when name = 'drCr';
-      row.side = %trim(text);
+      row.side = text;
   endsl;
   return *on;
 end-proc;

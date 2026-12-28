@@ -13,6 +13,7 @@ dcl-ds assessment_t qualified template inz;
   accountNo   varchar(12);
   cifNo       varchar(10);
   amount      packed(19: 2);
+  isIdr       ind;
   reactivated ind;
   highRisk    ind;
 end-ds;
@@ -30,9 +31,6 @@ dcl-proc nxAssessRisk export;
     res       likeds(result_t);
   end-pi;
 
-  if draft.lines(1).currency <> NX_IDR;
-    return *on;
-  endif;
   if draft.txnCode = 'DEP' or draft.txnCode = 'WDL';
     if not assessCash(ctx: draft: journalNo: res);
       return *off;
@@ -79,21 +77,8 @@ dcl-proc assessCash;
     return addFlag(ctx: 'R01_LARGE_CASH': 'Cash at or above the reporting threshold.': item: res);
   endif;
 
-  // Two tills can serve one customer at the same time. The lock makes the second see the first.
-  exec sql
-    select cif_no
-      into :item.cifNo
-      from CUSTOMER
-     where cif_no = :item.cifNo
-      with rs use and keep exclusive locks;
-  if not nxSqlOk(sqlstate: sqlcode: 'lock customer': res);
-    return *off;
-  endif;
-  if sqlcode = 100;
-    nxFail(res: NXE_INTERNAL_ERROR: '': 'The customer is missing.');
-    return *off;
-  endif;
-
+  // Two tills can serve one customer at the same time. The operation holds the customer row, so the
+  // second posting sees the first.
   exec sql
     select coalesce(sum(l.amount), 0), coalesce(max(l.amount), 0)
       into :total, :largest
@@ -126,6 +111,7 @@ dcl-proc assessDebits;
   dcl-ds debits likeds(assessment_t) dim(10) inz(*likeds);
   dcl-s accountNo varchar(12);
   dcl-s cifNo varchar(10);
+  dcl-s currency varchar(3);
   dcl-s amount like(money_t);
   dcl-s reactivated int(10);
   dcl-s highRisk int(10);
@@ -138,7 +124,7 @@ dcl-proc assessDebits;
   dcl-s raised ind dim(3);
 
   exec sql declare debitCursor cursor for
-    select a.account_no, a.cif_no, sum(l.amount),
+    select a.account_no, a.cif_no, a.currency, sum(l.amount),
            max(case when a.reactivated_on = date(:ctx.businessDate) then 1 else 0 end),
            max(case when u.risk_rating = 'HIGH' then 1 else 0 end)
       from JOURNAL_LINE l
@@ -150,7 +136,7 @@ dcl-proc assessDebits;
        and l.dr_cr = 'D'
        and p.kind in ('SAVINGS', 'GIRO')
        and t.customer_initiated = 'Y'
-     group by a.account_no, a.cif_no
+     group by a.account_no, a.cif_no, a.currency
      order by a.account_no;
   exec sql open debitCursor;
   if not nxSqlOk(sqlstate: sqlcode: 'open debits': res);
@@ -159,7 +145,7 @@ dcl-proc assessDebits;
   dow count < %elem(debits);
     exec sql
       fetch next from debitCursor
-       into :accountNo, :cifNo, :amount, :reactivated, :highRisk;
+       into :accountNo, :cifNo, :currency, :amount, :reactivated, :highRisk;
     if sqlcode <> 0;
       leave;
     endif;
@@ -168,6 +154,7 @@ dcl-proc assessDebits;
     debits(count).accountNo = accountNo;
     debits(count).cifNo = cifNo;
     debits(count).amount = amount;
+    debits(count).isIdr = (currency = NX_IDR);
     debits(count).reactivated = (reactivated = 1);
     debits(count).highRisk = (highRisk = 1);
   enddo;
@@ -197,7 +184,6 @@ dcl-proc assessDebits;
        where l.account_no = :item.accountNo
          and l.dr_cr = 'D'
          and j.business_date = :ctx.businessDate
-         and j.currency = 'IDR'
          and t.customer_initiated = 'Y';
     if not nxSqlOk(sqlstate: sqlcode: 'count debits': res);
       return *off;
@@ -210,13 +196,13 @@ dcl-proc assessDebits;
         return *off;
       endif;
     endif;
-    if item.reactivated and item.amount >= reactivatedLimit and not raised(2);
+    if item.isIdr and item.reactivated and item.amount >= reactivatedLimit and not raised(2);
       raised(2) = *on;
       if not addFlag(ctx: 'R04_REACTIVATED': 'Large debit on the day of reactivation.': item: res);
         return *off;
       endif;
     endif;
-    if item.highRisk and item.amount >= highRiskLimit and not raised(3);
+    if item.isIdr and item.highRisk and item.amount >= highRiskLimit and not raised(3);
       raised(3) = *on;
       if not addFlag(ctx: 'R05_HIGH_RISK_CIF': 'Large debit of a high-risk customer.': item: res);
         return *off;

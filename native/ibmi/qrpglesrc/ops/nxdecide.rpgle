@@ -19,7 +19,7 @@ dcl-proc nxApprove export;
   dcl-ds effect likeds(ctx_t);
   dcl-ds request likeds(payload_t);
 
-  if not nxLoadApproval(nxRef(payload: 'approvalId'): approval: res)
+  if not nxLoadApproval(nxRef(payload: 'approvalId'): *on: approval: res)
      or not nxCheckDecision(ctx: approval: *on: res);
     return;
   endif;
@@ -31,6 +31,9 @@ dcl-proc nxApprove export;
   effect.requestKey = approval.requestKey;
   effect.correlationId = approval.correlationId;
   effect.checker = ctx.userId;
+  effect.checkerRole = ctx.roleCode;
+  effect.originBranch = approval.originBranch;
+  effect.tillId = approval.tillId;
   effect.approvalId = approval.approvalId;
   effect.approving = *on;
   if not nxSetActor(effect: approval.maker: res)
@@ -59,7 +62,7 @@ dcl-proc nxReject export;
 
   dcl-ds approval likeds(approval_t);
 
-  if not nxLoadApproval(nxRef(payload: 'approvalId'): approval: res)
+  if not nxLoadApproval(nxRef(payload: 'approvalId'): *off: approval: res)
      or not nxCheckDecision(ctx: approval: *off: res);
     return;
   endif;

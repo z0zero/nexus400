@@ -138,6 +138,31 @@ dcl-proc isTransactional;
   return (account.kind = 'SAVINGS' or account.kind = 'GIRO');
 end-proc;
 
+dcl-proc nxLockCustomer export;
+  dcl-pi *n ind;
+    cifNo like(ref_t) const;
+    field varchar(40) const;
+    res   likeds(result_t);
+  end-pi;
+
+  dcl-s number varchar(10);
+
+  exec sql
+    select cif_no
+      into :number
+      from CUSTOMER
+     where cif_no = :cifNo
+      with rs use and keep exclusive locks;
+  if not nxSqlOk(sqlstate: sqlcode: 'lock customer': res);
+    return *off;
+  endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_CUSTOMER_NOT_FOUND: field);
+    return *off;
+  endif;
+  return *on;
+end-proc;
+
 dcl-proc nxCheckDebit export;
   dcl-pi *n ind;
     account likeds(account_t) const;

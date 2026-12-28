@@ -137,6 +137,9 @@
              CHGVAR     VAR(&SRC) VALUE('core/nxjson.sqlrpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXJSON')
              CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('core/nxsort.rpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXSORT')
+             CALLSUBR   SUBR(RPGMOD)
              CHGVAR     VAR(&SRC) VALUE('core/nxidem.sqlrpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXIDEM')
              CALLSUBR   SUBR(SQLMOD)
@@ -164,7 +167,7 @@
                             &PGMLIB/NXIDEM &PGMLIB/NXACCT +
                             &PGMLIB/NXJRN &PGMLIB/NXLIMIT +
                             &PGMLIB/NXAPPR &PGMLIB/NXAUDIT +
-                            &PGMLIB/NXRISK) +
+                            &PGMLIB/NXRISK &PGMLIB/NXSORT) +
                           EXPORT(*SRCFILE) +
                           SRCSTMF('qsrvsrc/nxcore.bnd') +
                           TEXT('Nexus400 core') ACTGRP(*CALLER) +

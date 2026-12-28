@@ -76,6 +76,52 @@ dcl-proc nxOpenContext export;
   return *on;
 end-proc;
 
+dcl-proc nxHasPermission export;
+  dcl-pi *n ind;
+    ctx        likeds(ctx_t) const;
+    permission varchar(24) const;
+    res        likeds(result_t);
+  end-pi;
+
+  dcl-s allowed int(10);
+
+  exec sql
+    select count(*)
+      into :allowed
+      from ROLE_PERMISSION
+     where role_code = :ctx.roleCode
+       and permission_code = :permission;
+  return (nxSqlOk(sqlstate: sqlcode: 'read role permission': res) and allowed > 0);
+end-proc;
+
+dcl-proc nxCheckChannel export;
+  dcl-pi *n ind;
+    ctx likeds(ctx_t) const;
+    res likeds(result_t);
+  end-pi;
+
+  dcl-s listed int(10);
+
+  if ctx.serviceUser;
+    exec sql
+      select count(*)
+        into :listed
+        from OPERATION_CHANNEL
+       where operation = :ctx.operation
+         and channel = :ctx.channel;
+    if not nxSqlOk(sqlstate: sqlcode: 'read service channels': res);
+      return *off;
+    endif;
+  elseif ctx.channel = 'TELLER' or ctx.channel = '5250';
+    listed = 1;
+  endif;
+  if listed = 0;
+    nxFail(res: NXE_VALIDATION_FAILED: 'channel': 'The channel does not fit the user.');
+    return *off;
+  endif;
+  return *on;
+end-proc;
+
 dcl-proc nxSetActor export;
   dcl-pi *n ind;
     ctx    likeds(ctx_t);
@@ -119,7 +165,7 @@ dcl-proc nxSetOperation export;
   end-pi;
 
   dcl-s financial char(1);
-  dcl-s policy varchar(14);
+  dcl-s policy varchar(16);
 
   exec sql
     select financial, approval_policy
@@ -204,28 +250,39 @@ dcl-proc nxSqlOk export;
     res   likeds(result_t);
   end-pi;
 
-  select;
-    when code >= 0;
-      return *on;
+  dcl-s cause char(5);
 
+  if code >= 0;
+    return *on;
+  endif;
+
+  // An error inside a trigger can arrive as -723 with SQLSTATE 09000. The state that tells what
+  // happened, such as a lock conflict or the refusal of an unbalanced journal, is then in the
+  // second condition.
+  cause = state;
+  if code = -723;
+    exec sql get diagnostics condition 2 :cause = returned_sqlstate;
+  endif;
+
+  select;
     // Db2 for i reports a deadlock or lock timeout as -913 and leaves the transaction open.
     // -911 and 40001 belong to other members of the Db2 family.
-    when code = -913 or code = -911 or state = '57033' or state = '40001';
+    when code = -913 or code = -911 or cause = '57033' or cause = '40001';
       res.retry = *on;
 
     // Another job inserted the same key first. A new attempt sees its committed row.
-    when state = '23505';
+    when cause = '23505';
       res.retry = *on;
 
     // Raised by the triggers JRNLADMIT and JRNLCHECK.
-    when state = '75002' or state = '75003' or state = '75004';
+    when cause = '75002' or cause = '75003' or cause = '75004';
       nxFail(res: NXE_UNBALANCED_JOURNAL);
 
     other;
       nxFail(res: NXE_INTERNAL_ERROR);
   endsl;
 
-  nxLog('SQL ' + %char(code) + ' state ' + state + ' at ' + place);
+  nxLog('SQL ' + %char(code) + ' state ' + cause + ' at ' + place);
   return *off;
 end-proc;
 

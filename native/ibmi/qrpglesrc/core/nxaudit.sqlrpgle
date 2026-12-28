@@ -21,12 +21,30 @@ dcl-proc nxWriteAudit export;
   dcl-s httpStatus int(10);
   dcl-s text like(note_t);
   dcl-s withoutCode int(5) inz(-1);
+  dcl-s replayed char(1) inz('N');
   dcl-s occurredAt timestamp;
   dcl-s elapsed int(20);
+  dcl-s lockId int(5);
+
+  // Held until commit. The seal of the day takes the row exclusively, so it waits for every command
+  // that has drawn an audit number.
+  exec sql
+    select id
+      into :lockId
+      from AUDIT_LOCK
+     where id = 1
+      with rs;
+  if not nxSqlOk(sqlstate: sqlcode: 'lock audit': res);
+    return *off;
+  endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_INTERNAL_ERROR: '': 'The audit lock table is not loaded.');
+    return *off;
+  endif;
 
   outcome = res.status;
   if res.replayed;
-    outcome = 'REPLAYED';
+    replayed = 'Y';
   elseif res.errorSymbol <> '';
     nxErrorText(res.errorSymbol: 'en': code: httpStatus: text);
     withoutCode = 0;
@@ -42,12 +60,12 @@ dcl-proc nxWriteAudit export;
   exec sql
     insert into AUDIT_LOG
            (occurred_at, business_date, user_id, role_code, branch_code, channel, operation,
-            request_key, outcome, error_code, reference, approval_id, correlation_id,
-            payload_digest, execution_ms)
+            request_key, outcome, replayed, error_code, reference, approval_id,
+            correlation_id, payload_digest, execution_ms)
     values (:occurredAt, :ctx.businessDate, :ctx.userId, :ctx.roleCode, :ctx.branchCode,
             :ctx.channel, :ctx.operation, nullif(:ctx.requestKey, ''), :outcome,
-            :code:withoutCode, nullif(:res.reference, ''), nullif(:res.approvalId, ''),
-            :ctx.correlationId, nullif(:ctx.fingerprint, ''), :elapsed);
+            :replayed, :code:withoutCode, nullif(:res.reference, ''), nullif(:res.approvalId, ''),
+            :ctx.correlationId, nullif(:ctx.payloadDigest, ''), :elapsed);
   return nxSqlOk(sqlstate: sqlcode: 'insert audit record': res);
 end-proc;
 

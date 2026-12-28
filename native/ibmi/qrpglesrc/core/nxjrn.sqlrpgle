@@ -35,6 +35,9 @@ dcl-proc nxOriginBranch export;
     debitBranch varchar(3) const;
   end-pi;
 
+  if ctx.approving;
+    return ctx.originBranch;
+  endif;
   if not ctx.bankScope and not ctx.serviceUser;
     return ctx.branchCode;
   endif;

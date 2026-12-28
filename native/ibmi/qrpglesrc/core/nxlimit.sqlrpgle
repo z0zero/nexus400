@@ -37,6 +37,11 @@ dcl-proc nxCheckLimits export;
     return *off;
   endif;
   if sqlcode = 100;
+    // Customer channels are closed for a currency until somebody sets a limit for it.
+    if ctx.channel = 'WEB' or ctx.channel = 'MOBILE' or ctx.channel = 'ATM';
+      nxFail(res: NXE_LIMIT_TXN_EXCEEDED: field);
+      return *off;
+    endif;
     return *on;
   endif;
   if amount > perTransaction;

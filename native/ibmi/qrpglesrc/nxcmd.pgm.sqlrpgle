@@ -100,6 +100,7 @@ dcl-proc nxCommandGate;
   monitor;
     // Work that an earlier call left open would otherwise join this transaction.
     nxRollback();
+    base.payloadDigest = nxPayloadDigest(request);
     dou not res.retry;
       attempt += 1;
       ctx = base;
@@ -150,11 +151,8 @@ dcl-proc runAttempt;
     nxFail(res: NXE_IDEMPOTENCY_KEY_REQUIRED: 'requestKey');
     return;
   endif;
-  if not isChannelAllowed(ctx);
-    nxFail(res: NXE_VALIDATION_FAILED: 'channel': 'The channel does not fit the user.');
-    return;
-  endif;
-  if not nxParsePayload(ctx.operation: request: payload: res)
+  if not nxCheckChannel(ctx: res)
+     or not nxParsePayload(ctx.operation: request: payload: res)
      or not nxClaimRequest(ctx: payload: stored: res);
     return;
   endif;
@@ -228,18 +226,6 @@ dcl-proc isValidKey;
 
   return (%len(requestKey) >= KEY_MINIMUM and %len(requestKey) <= KEY_MAXIMUM
           and %check(KEY_CHARACTERS: requestKey) = 0);
-end-proc;
-
-dcl-proc isChannelAllowed;
-  dcl-pi *n ind;
-    ctx likeds(ctx_t) const;
-  end-pi;
-
-  if ctx.serviceUser;
-    return (ctx.channel = 'WEB' or ctx.channel = 'MOBILE' or ctx.channel = 'ATM'
-            or ctx.channel = 'RAIL');
-  endif;
-  return (ctx.channel = 'TELLER' or ctx.channel = '5250');
 end-proc;
 
 dcl-proc attemptLimit;

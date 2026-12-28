@@ -17,7 +17,9 @@
 // Transactions. Nothing here commits except nxCommit and nxRollback. Only the gate NXCMD and the
 // batch controller call those two.
 //
-// Lock order. Request key, business day, approval, till, accounts ascending by number.
+// Lock order of SPEC section 4: request key, business day, approval, payment order or suspense
+// item, branch vault, till, accounts ascending by number, customer, number series, exception or
+// risk flag, audit. A command takes its locks in this order and holds them until commit.
 
 // ---------------------------------------------------------------- NXCTX
 
@@ -33,6 +35,20 @@ dcl-pr nxSetActor ind;
   ctx    likeds(ctx_t);
   userId varchar(10) const;
   res    likeds(result_t);
+end-pr;
+
+// *on when the role of the acting user has the permission.
+dcl-pr nxHasPermission ind;
+  ctx        likeds(ctx_t) const;
+  permission varchar(24) const;
+  res        likeds(result_t);
+end-pr;
+
+// Staff use TELLER or 5250. The service identity uses the channels listed for the operation.
+// VALIDATION_FAILED for any other channel.
+dcl-pr nxCheckChannel ind;
+  ctx likeds(ctx_t) const;
+  res likeds(result_t);
 end-pr;
 
 // Reads operation attributes into ctx. VALIDATION_FAILED for an unknown operation.
@@ -84,8 +100,8 @@ dcl-pr nxNextId like(id_t);
   res    likeds(result_t);
 end-pr;
 
-// Next number of 'CIF' + branch or 'ACC' + branch + product class. Zero after an error. The row
-// stays locked, so numbers have no gaps.
+// Next number of 'CIF' + branch, 'VA' + branch or 'ACC' + branch + product class. Zero after an
+// error. The row stays locked, so numbers have no gaps.
 dcl-pr nxNextSeries int(20);
   series varchar(12) const;
   res    likeds(result_t);
@@ -173,6 +189,20 @@ dcl-pr nxMoneyText varchar(24);
   amount like(money_t) const;
 end-pr;
 
+// SHA-256 over the payload as received, with sorted keys and without null values. Blank when the
+// document is not a JSON object.
+dcl-pr nxPayloadDigest char(64);
+  document likeds(jsonDoc_t) const;
+end-pr;
+
+// Writes a JSON document with sorted keys, without null members and without blanks between
+// tokens. *off when it is not well-formed, nested deeper than 8 levels or has over 64 members in
+// one object. source and sorted may be the same variable.
+dcl-pr nxSortJson ind;
+  source likeds(byteDoc_t) const;
+  sorted likeds(byteDoc_t);
+end-pr;
+
 // ---------------------------------------------------------------- NXIDEM
 
 // Serialises on the request key and sets ctx.fingerprint. When the key is stored with the same
@@ -220,6 +250,14 @@ dcl-pr nxLoadPair ind;
   res         likeds(result_t);
 end-pr;
 
+// Locks the customer row after the account locks. Cash postings, CIF_UPDATE and every operation
+// that opens an account take it. CUSTOMER_NOT_FOUND names field.
+dcl-pr nxLockCustomer ind;
+  cifNo like(ref_t) const;
+  field varchar(40) const;
+  res   likeds(result_t);
+end-pr;
+
 // Kind, closed, restriction, inactive, dormant.
 dcl-pr nxCheckDebit ind;
   account likeds(account_t) const;
@@ -243,7 +281,8 @@ end-pr;
 
 // ---------------------------------------------------------------- NXLIMIT
 
-// LIMIT_TXN_EXCEEDED, then LIMIT_DAILY_EXCEEDED. The account must be locked.
+// LIMIT_TXN_EXCEEDED, then LIMIT_DAILY_EXCEEDED. The account must be locked. A currency without a
+// rule is refused on WEB, MOBILE and ATM and free of limits elsewhere.
 dcl-pr nxCheckLimits ind;
   ctx     likeds(ctx_t) const;
   account likeds(account_t) const;
@@ -270,7 +309,7 @@ end-pr;
 // ---------------------------------------------------------------- NXJRN
 
 // Branch-scoped makers post from their own branch. Other makers post from the branch of the
-// account to debit, or from 000 when debitBranch is empty.
+// account to debit, or from 000 when debitBranch is empty. An approved request keeps its branch.
 dcl-pr nxOriginBranch varchar(3);
   ctx         likeds(ctx_t) const;
   debitBranch varchar(3) const;
@@ -312,7 +351,9 @@ end-pr;
 // ---------------------------------------------------------------- NXAPPR
 
 // *on when the command may post now. Otherwise the request is stored and res.status is
-// PENDING_APPROVAL, or res holds an error. Always *on for an approved effect.
+// PENDING_APPROVAL, or res holds an error. While an approved request runs, the checker's authority
+// must cover the amount of the second run (AUTHORITY_INSUFFICIENT). Call it after the last check
+// and before the first change.
 dcl-pr nxAuthorise ind;
   ctx     likeds(ctx_t) const;
   payload likeds(payload_t) const;
@@ -320,14 +361,18 @@ dcl-pr nxAuthorise ind;
   res     likeds(result_t);
 end-pr;
 
-// Locks the approval row. APPROVAL_NOT_FOUND.
+// Locks the approval row. APPROVAL_NOT_FOUND. forEffect is on when the request is to be posted. A
+// financial request then holds the business day first, because the day comes before the approval in
+// the lock order. The state of the day is judged later, by nxCheckDay.
 dcl-pr nxLoadApproval ind;
   approvalId like(ref_t) const;
+  forEffect  ind const;
   approval   likeds(approval_t);
   res        likeds(result_t);
 end-pr;
 
-// Pending, second person, role, branch and, when needAuthority is on, amount.
+// Pending, second person, role, branch and, when needAuthority is on, amount. The owner of the till
+// to close and the maker of the order to resolve count as involved, like the maker.
 dcl-pr nxCheckDecision ind;
   ctx           likeds(ctx_t) const;
   approval      likeds(approval_t) const;
@@ -347,7 +392,8 @@ end-pr;
 
 // ---------------------------------------------------------------- NXAUDIT
 
-// Adds the audit record of a command outcome.
+// Adds the audit record of a command outcome. It takes the shared audit lock first, so no other
+// lock may follow it.
 dcl-pr nxWriteAudit ind;
   ctx likeds(ctx_t) const;
   res likeds(result_t);
