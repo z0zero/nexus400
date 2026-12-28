@@ -65,12 +65,12 @@ code, control totals per currency and per GL code, the last number of each seque
   The end of day for 30 January is the next batch.
 - **Every batch of the history ran**: 83 ends of day, three ends of month, and one end of year, with steps, reconciliations, and GL
   snapshots.
-- **Shape of the traffic.** One percent of the accounts takes part in about a quarter of the traffic. Salaries arrive on the 25th or
-  the last business date before it, and spending rises on the days that follow and at month end. In `medium` the busiest date has 2,009
-  transactions and the quietest 918.
+- **Shape of the traffic.** In `medium`, one percent of the accounts takes part in about a quarter of the traffic, and the busiest
+  date has 2,009 transactions and the quietest 918. Salaries arrive on the 25th or the last business date before it, and spending rises
+  on the days that follow and at month end.
 - **Every feature occurs in every profile**: all 17 customer transaction codes, fees, holds, restrictions, inactive, dormant, and
-  closed accounts, term deposits with all three instructions, breaks, loans with late and early payment, FX deals in USD, SGD, and
-  EUR, rejected and doubtful rail orders, suspense items, reversals, till differences, all five risk rules, and approvals in every
+  closed accounts, term deposits with all three instructions, breaks, loans with late and early payment, FX deals in USD and EUR
+  (in SGD from `small` on), rejected and doubtful rail orders, suspense items, reversals, till differences, all five risk rules, and approvals in every
   status.
 - **Names and contacts** cannot belong to anybody. A person is called by two words for plants and landscape with the marker `SYN` and a
   number (`Rotan Basalt SYN1000008`), a company starts with `Contoh` ("example"). E-mail addresses use the reserved domain
@@ -110,7 +110,7 @@ The second check runs on the loaded database: `sql/validate.sql` holds 18 statem
 `contracts/read-views.json`, in SQL that PostgreSQL and Db2 for i share.
 
 ```
-python3 -m unittest                             # from tools/datagen, about 20 seconds
+python3 -m unittest                             # from tools/datagen, 15 to 30 seconds
 ```
 
 The tests cover determinism, exact sizes, all invariants on `demo`, `small`, and other shapes, about 30 deliberate changes to a data
@@ -118,9 +118,10 @@ set (a changed amount, a missing line, a broken balance chain, and others) that 
 and the next batches: the oracle of `tools/oracle` loads `demo` and `small`, closes 30 January with its month, and opens 2 February.
 The test of the Db2 mapping needs `native/ibmi/qsqlsrc`. When it lies elsewhere, name it in `NEXUS_NATIVE_DDL`.
 
-The next batches also ran on the reference server itself, on 28 December 2026 with a build that combined `feat/reference-engine`
-(`deeaec8`) and `feat/server-products` (`e45fde6`). After `EOD`, `EOM`, and `SOD` all balances of `demo` and `small` and all 229 and
-2,194 new journals were equal to those of the oracle, line for line.
+The next batches also ran on the reference server itself, on 28 December 2026 with the server of `feat/reference-engine` at commit
+`ba9bc4c`. After `EOD`, `EOM`, and `SOD` all balances of `demo` and `small` and all 229 and 2,194 new journals were equal to those of
+the oracle, line for line. On `medium` the three batches completed and `RECONCILE` passed, without a comparison with the oracle. On
+`large` they have not been run.
 
 ## Loading into PostgreSQL
 
@@ -207,36 +208,43 @@ from step 2.
 ## Measurements
 
 Measured on 28 December 2026 on a virtual machine with 4 CPUs (Intel Xeon, 2.10 GHz), 15 GB of memory, and no swap, under Linux 6.18
-with Python 3.13. Other builds and tests ran on the machine at the same time (load average 4 to 10), so the times are upper bounds
-rather than benchmarks. PostgreSQL 17.12 ran in a container with 2 GB of memory and default settings. The schema came from the
-migrations of `feat/reference-engine` at commit `deeaec8`, applied by the server.
+with Python 3.13 and Java 21. PostgreSQL 17.12 ran in a container with 2 GB of memory and default settings. The schema came from the
+migrations of the server, which are the same at the commits `deeaec8` (first trial) and `ba9bc4c` (second trial).
+
+**The times are not a benchmark.** Other builds and tests ran on the machine at the same time, with a load average between 4 and 13.
+`demo`, `small`, and `medium` ran twice, and the table gives both values where they differ. `large` ran once.
 
 | | demo | small | medium | large |
 | --- | ---: | ---: | ---: | ---: |
-| Generate, slower of two runs | 0.5 s | 0.8 s | 8.3 s | 89.6 s |
+| Generate, fastest and slowest run | 0.3 to 0.5 s | 0.7 to 1.1 s | 6.9 to 9.8 s | 80.1 to 89.6 s |
 | Peak memory of the generator | 25 MiB | 28 MiB | 54 MiB | 277 MiB |
 | CSV files | 1.8 MB | 9.4 MB | 85 MB | 849 MB |
-| Verify the files | 0.4 s | 1.2 s | 9.9 s | 109.6 s |
+| Verify the files | 0.3 to 0.4 s | 1.2 to 1.3 s | 9.9 to 23.9 s | 109.6 s |
 | Peak memory of the verifier | 21 MiB | 24 MiB | 54 MiB | 373 MiB |
-| Load: `COPY` with triggers and foreign keys | 2.3 s | 10.2 s | 71.0 s | 780.9 s |
-| Load: balance check of every journal | 0.2 s | 0.9 s | 11.3 s | 339.1 s |
-| Load: validation with SQL | 0.1 s | 0.5 s | 4.0 s | 33.5 s |
+| Load: `COPY` with triggers and foreign keys | 2.3 to 3.4 s | 10.2 to 12.9 s | 71.0 to 119.8 s | 780.9 s |
+| Load: balance check of every journal | 0.2 to 0.3 s | 0.9 to 1.2 s | 11.3 to 11.8 s | 339.1 s |
+| Load: validation with SQL | 0.1 to 0.2 s | 0.5 to 0.7 s | 3.8 to 4.0 s | 33.5 s |
 | Peak memory of the loader and of `psql`, the larger one | 25 MiB | 25 MiB | 25 MiB | 25 MiB |
-| Peak memory of the database container, page cache included | 114 MiB | 188 MiB | 867 MiB | 2,048 MiB (its limit) |
+| Peak memory of the database container, page cache included | 118 MiB | 191 MiB | 867 MiB | 2,048 MiB (its limit) |
 | Database | 16 MB | 38 MB | 245 MB | 2,229 MB |
-| `RECONCILE` over REST, first of three calls | 0.20 s | 0.31 s | 6.51 s | 5.06 s |
-| `RECONCILE` over REST, third call | 0.07 s | 0.16 s | 1.50 s | 4.46 s |
+| `RECONCILE` over REST, first of three calls | 0.2 s | 0.3 to 0.5 s | 1.2 to 6.5 s | 5.1 s |
+| `RECONCILE` over REST, third call | 0.1 s | 0.2 s | 1.2 to 1.5 s | 4.5 s |
+| `EOD` for 30 January | 0.9 s | 1.9 s | 4.5 s | not run |
+| `EOM` for 30 January | 2.2 s, 213 journals | 16.7 s, 2,171 journals | 68.3 s, 21,659 journals | not run |
+| `SOD` for 2 February | 0.2 s | 0.2 s | 0.4 s | not run |
 
-All eight checks of `RECONCILE` passed for every profile. The commands, from the root of the repository:
+All eight checks of `RECONCILE` passed for every profile, and again after the batches where these ran. The commands, from the root of
+the repository:
 
 ```
 mvn -f server package -DskipTests
-python3 tools/datagen/trial.py demo             # then small, medium, large
+python3 tools/datagen/trial.py demo --batches   # then small and medium
+python3 tools/datagen/trial.py large
 ```
 
 `trial.py` generates twice and compares, verifies, starts its own container on a random port, lets the server apply its migrations,
-loads, starts the server again, calls `RECONCILE` and nine read queries, and prints all measurements. It removes the container and the
-files at the end.
+loads, starts the server again, calls `RECONCILE` and nine read queries, and prints all measurements. With `--batches` it also closes
+30 January and opens 2 February. It removes the container and the files at the end.
 
 One `stress` run with 30,000 customers, 40,000 accounts, and 240,000 transactions took 20.3 s and 98 MiB for 220 MB of files, and
 27.7 s to verify. As a rule of thumb, the files need 400 bytes per transaction, 2,100 per account, and 1,700 per customer. The database
@@ -246,6 +254,7 @@ needs up to three times as much, and its write-ahead log comes on top during the
 
 - The history has a fixed length. Its holidays before 2026 are kept in `nxdatagen/bankcalendar.py`, because the contract calendar
   starts in 2026.
+- Rejected and expired approvals (7 each) and cash differences (3) do not grow with the profile.
 - The files are written by one process. Memory grows with customers and accounts, not with transactions.
 - The data set fits the contract version whose digests the manifest names. After a contract change, run the tests and the verifier.
 - Loan instalments that fell due before the opening position count as paid without a journal of their own. The opening position holds
