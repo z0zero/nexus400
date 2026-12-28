@@ -19,7 +19,7 @@ Machine-readable companions: `catalog/*.json` (branches, currencies, GL, product
 - Account number: branch (3) + product class (3) + sequence (6), for example `001400000001`, displayed `001-400-000001`. Sequences run per branch and class and continue after the highest seeded number.
 - Journal reference: `NX` + a number without leading zeros. The core seed ends at `NX40018`, so the next posting is `NX40019`. Numbers are unique and increasing but gaps may occur after rollbacks. Comparison never relies on absolute references.
 - Other identifiers: approval `AP`, payment order `PO`, suspense `SU`, exception `EX`, hold `HD`, risk flag `RF`, batch run `BR`, each followed by a number.
-- Account lifecycle: `ACTIVE`, `DORMANT`, `CLOSED`. Restriction, independent of lifecycle: `NONE`, `DEBIT`, `CREDIT`, `ALL`.
+- Account lifecycle: `ACTIVE`, `INACTIVE`, `DORMANT`, `CLOSED`. Restriction, independent of lifecycle: `NONE`, `DEBIT`, `CREDIT`, `ALL`.
 - Transactional accounts are of kind `SAVINGS` or `GIRO`. Term deposit and loan accounts move only through their own operations. Using another kind gives `PRODUCT_NOT_ELIGIBLE`.
 - Ledger balance: deposits increase with credits, loans increase with debits (positive means principal outstanding).
 - `available = ledger - active holds - product minimum balance`. Loans and term deposits report available `0.00`.
@@ -94,7 +94,7 @@ Checks run in this order and the first failure is returned. Nothing is persisted
 
 **Concurrency.** Locks are taken in this order: idempotency key, till, accounts ascending by account number. A deadlock or serialization victim is retried from the start for at most `retry.maxAttempts` attempts with short randomised delay, then `CONCURRENCY_EXHAUSTED`.
 
-**Common account checks.** For a debited account: exists (`ACCOUNT_NOT_FOUND`), kind (`PRODUCT_NOT_ELIGIBLE`), not closed (`ACCOUNT_CLOSED`), restriction not `DEBIT` or `ALL` (`ACCOUNT_RESTRICTED`), not dormant (`ACCOUNT_DORMANT`). For a credited account: exists, kind, not closed, restriction not `CREDIT` or `ALL`. A dormant account may receive credits and stays dormant. With two accounts, both existence checks run first (debit, then credit), then `SAME_ACCOUNT`, then the remaining debit checks, then the remaining credit checks, then `CURRENCY_MISMATCH`, then `AMOUNT_SCALE`, then channel limits, then funds.
+**Common account checks.** For a debited account: exists (`ACCOUNT_NOT_FOUND`), kind (`PRODUCT_NOT_ELIGIBLE`), not closed (`ACCOUNT_CLOSED`), restriction not `DEBIT` or `ALL` (`ACCOUNT_RESTRICTED`), not inactive (`ACCOUNT_INACTIVE`), not dormant (`ACCOUNT_DORMANT`). For a credited account: exists, kind, not closed, restriction not `CREDIT` or `ALL`, not dormant (`ACCOUNT_DORMANT`). An inactive account may receive credits and stays inactive until reactivated. With two accounts, both existence checks run first (debit, then credit), then `SAME_ACCOUNT`, then the remaining debit checks, then the remaining credit checks, then `CURRENCY_MISMATCH`, then `AMOUNT_SCALE`, then channel limits, then funds.
 
 **Channel limits.** A rule matches channel and currency, exact operation before `*`. `LIMIT_TXN_EXCEEDED`, then `LIMIT_DAILY_EXCEEDED` where usage is the sum of customer debits (fees excluded) for the account, channel and business date. Reversals do not restore usage.
 
@@ -110,14 +110,14 @@ Checks run in this order and the first failure is returned. Nothing is persisted
 
 - **CIF_CREATE / CIF_UPDATE.** Branch must be the user's own branch (`BRANCH_SCOPE`) and exist (`VALIDATION_FAILED`). Update of a missing CIF gives `CUSTOMER_NOT_FOUND`. Personal data is synthetic only.
 - **ACCOUNT_OPEN.** `CUSTOMER_NOT_FOUND`, `CUSTOMER_INACTIVE`, own branch, product is savings or giro and supports the currency (`PRODUCT_NOT_ELIGIBLE`). Opens at zero balance; last customer transaction date is the opening date.
-- **ACCOUNT_RESTRICT / ACCOUNT_REACTIVATE.** Closed accounts give `ACCOUNT_CLOSED`. Reactivating a non-dormant account gives `VALIDATION_FAILED`. Reactivation sets the last customer transaction date to the business date and records the reactivation date.
-- **ACCOUNT_CLOSE.** Closed, then debit restriction, then active holds, linked active term deposit, active loan settlement or virtual account (`BALANCE_NOT_ZERO`). Accrued posted interest is paid with tax by the rule in section 6. Without a payout account the resulting total must be zero (`BALANCE_NOT_ZERO`). With one: exists, `SAME_ACCOUNT`, credit checks, `CURRENCY_MISMATCH`.
-- **HOLD_PLACE / HOLD_RELEASE.** Place: account checks as debit but dormancy allowed, scale, available covers the hold. Release: `HOLD_NOT_FOUND`.
+- **ACCOUNT_RESTRICT / ACCOUNT_REACTIVATE.** Closed accounts give `ACCOUNT_CLOSED`. Reactivating an account that is neither inactive nor dormant gives `VALIDATION_FAILED`. Reactivation sets the last customer transaction date to the business date and records the reactivation date.
+- **ACCOUNT_CLOSE.** Closed, then debit restriction (inactive and dormant accounts may close), then active holds, linked active term deposit, active loan settlement or virtual account (`BALANCE_NOT_ZERO`). Accrued posted interest is paid with tax by the rule in section 6. Without a payout account the resulting total must be zero (`BALANCE_NOT_ZERO`). With one: exists, `SAME_ACCOUNT`, credit checks, `CURRENCY_MISMATCH`.
+- **HOLD_PLACE / HOLD_RELEASE.** Place: account checks as debit but inactive and dormant accounts are allowed, scale, available covers the hold. Release: `HOLD_NOT_FOUND`.
 - **TILL_OPEN / TILL_CLOSE.** One open till per user. `TILL_ALREADY_OPEN`, `TILL_NOT_OPEN`. Tills are IDR only. Expected cash is opening plus cash in minus cash out. A difference posts shortage or overage and opens a `CASH_DIFFERENCE` exception.
 - **CASH_DEPOSIT / CASH_WITHDRAWAL.** `TILL_NOT_OPEN`, account checks, IDR only (`CURRENCY_MISMATCH`), scale, limits, funds (withdrawal), then `TILL_INSUFFICIENT_CASH`.
 - **ATM_WITHDRAWAL.** Account checks, IDR only, scale, limits, funds including fee.
 - **TRANSFER_INTERNAL.** Common two-account checks. Same currency only.
-- **REVERSAL.** `JOURNAL_NOT_FOUND`, `NOT_REVERSIBLE` (code not reversible), `ALREADY_REVERSED`, `BRANCH_SCOPE` (branch-scoped maker and other origin branch), cash journals only on their own business date while the original till session is open (`NOT_REVERSIBLE`), accounts to be debited not closed (`ACCOUNT_CLOSED`) with sufficient available balance (`INSUFFICIENT_FUNDS`), cash till sufficiency. Restrictions and dormancy do not block a reversal. Cash reversals update the original till.
+- **REVERSAL.** `JOURNAL_NOT_FOUND`, `NOT_REVERSIBLE` (code not reversible), `ALREADY_REVERSED`, `BRANCH_SCOPE` (branch-scoped maker and other origin branch), cash journals only on their own business date while the original till session is open (`NOT_REVERSIBLE`), accounts to be debited not closed (`ACCOUNT_CLOSED`) with sufficient available balance (`INSUFFICIENT_FUNDS`), cash till sufficiency. Restrictions, inactivity and dormancy do not block a reversal. Cash reversals update the original till.
 - **VA_PAYMENT.** `VA_NOT_FOUND`, then two-account checks against the target account.
 - **BILL_PAYMENT.** `BILLER_NOT_FOUND`, debit checks, IDR only, scale, limits, funds including fee.
 - **PAYROLL_BATCH.** 1 to 500 lines, each amount valid. All or nothing: the first failing line rejects the batch. Debit checks on the source, then per line in order: exists, `SAME_ACCOUNT`, credit checks, currency, scale. Then funds including fees.
@@ -144,7 +144,7 @@ Checks run in this order and the first failure is returned. Nothing is persisted
 - **Tax.** `round(gross * tax.interest.ratePercent / 100)`. Exempt when the account is IDR and its ledger balance before capitalisation (or the term deposit principal) is at or below `tax.interest.exemptUpTo`. Non-IDR interest is always taxed. Per-account evaluation is a simplification.
 - **Monthly fee** (EOM, after capitalisation), ascending by account, active accounts only: `min(fee, max(available, 0))`.
 - **Term deposit accrual** (EOD) is computed from the start, not incrementally: `elapsed = min(next business date, maturity) - start` in days, `accrued = round6(principal * rate * elapsed / 36500)`, then the same posted-delta rule into ACT journals. At maturity the posted figure therefore equals the contractual interest.
-- **Maturity** (SOD), ascending by account, for active term deposits with maturity on or before the business date. `gross = accruedPosted`. `PAYOUT`: interest and principal to the linked account, deposit closed with status `MATURED`. `ROLLOVER_PRINCIPAL`: interest to the linked account. `ROLLOVER_ALL`: net interest is added to the principal. Rollovers restart from the previous maturity date with the product's current rate and term and zero accrual. System postings ignore restrictions and dormancy.
+- **Maturity** (SOD), ascending by account, for active term deposits with maturity on or before the business date. `gross = accruedPosted`. `PAYOUT`: interest and principal to the linked account, deposit closed with status `MATURED`. `ROLLOVER_PRINCIPAL`: interest to the linked account. `ROLLOVER_ALL`: net interest is added to the principal. Rollovers restart from the previous maturity date with the product's current rate and term and zero accrual. System postings ignore restrictions, inactivity and dormancy.
 
 ## 7. Loans
 
@@ -172,7 +172,7 @@ Bank-wide day state: business date plus `OPEN`, `CLOSING`, `CLOSED` or `OPENING`
 - EOD PRECHECK requires all tills closed (`TILLS_STILL_OPEN`; the command is rejected and the day stays open) and moves the day to `CLOSING`. CLOSE_DAY moves it to `CLOSED`. ROLL_DATE sets the new date with `OPENING`; OPEN_DAY sets `OPEN`.
 - Each step commits on its own and is recorded. A failed step gives `FAILED` with `BATCH_STEP_FAILED`. Running the same kind and date again skips completed steps and resumes at the failed one. Every per-item effect is protected by its own unique marker (accrual per account and date, instalment state, maturity cycle), so a repeat never posts twice.
 - `failAtStep` is a sandbox fault: the named step fails before its own work commits. It is refused with `VALIDATION_FAILED` when the step does not belong to the kind.
-- DORMANCY marks active transactional accounts dormant when the business date is at least `dormancyDays` after the last customer transaction date.
+- DORMANCY looks at the calendar days from the last customer transaction date to the business date for active and inactive transactional accounts: more than `dormantAfterDays` sets `DORMANT`, otherwise more than `inactiveAfterDays` sets `INACTIVE`. System postings such as interest, tax and fees do not count as activity.
 - GL_SNAPSHOT stores closing balance per branch, GL and currency. AUDIT_SEAL stores a SHA-256 over the day's ordered audit records chained to the previous seal.
 - PL_CLOSE moves income and expense balances to `3020` per branch and currency.
 
@@ -198,7 +198,7 @@ Flags never block a posting. They are created with the posting, at most one per 
 | Rule | Condition |
 | --- | --- |
 | R01_LARGE_CASH | cash deposit or withdrawal at or above `risk.largeCash.idr` |
-| R02_STRUCTURING | the customer's cash total for the business date reaches the threshold while every single cash journal is below it |
+| R02_STRUCTURING | the customer's total of cash deposits, or separately of cash withdrawals, for the business date reaches the threshold while every single cash journal in that total is below it |
 | R03_VELOCITY | the account's customer-initiated debit journals for the business date reach `risk.velocity.count` |
 | R04_REACTIVATED | debit at or above `risk.reactivated.idr` on the business date the account was reactivated |
 | R05_HIGH_RISK_CIF | customer rated `HIGH` debits at or above `risk.highRiskCif.idr` |

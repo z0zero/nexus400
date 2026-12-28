@@ -350,8 +350,8 @@
    "ledgerBalance": "2000000.00",
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00",
-   "openedOn": "2024-03-01",
-   "lastCustomerTxnOn": "2025-06-16"
+   "openedOn": "2019-03-01",
+   "lastCustomerTxnOn": "2020-11-30"
   },
   {
    "accountNo": "001400000007",
@@ -435,7 +435,7 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00",
    "openedOn": "2024-03-01",
-   "lastCustomerTxnOn": "2025-08-03"
+   "lastCustomerTxnOn": "2025-02-03"
   },
   {
    "accountNo": "002420000001",

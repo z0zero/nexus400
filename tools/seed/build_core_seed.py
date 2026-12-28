@@ -68,11 +68,11 @@ opening = {}
 accounts = []
 
 
-def acct(no, owner, product, currency, start, final=None, status="ACTIVE", restriction="NONE", last="2026-01-29"):
+def acct(no, owner, product, currency, start, final=None, status="ACTIVE", restriction="NONE", last="2026-01-29", opened="2024-03-01"):
     opening[no] = D(start)
     accounts.append({"accountNo": no, "cifNo": owner, "branch": no[:3], "productCode": product, "currency": currency,
                      "status": status, "restriction": restriction, "ledgerBalance": m(final or start),
-                     "accruedInterest": "0.000000", "accruedPosted": "0.00", "openedOn": "2024-03-01",
+                     "accruedInterest": "0.000000", "accruedPosted": "0.00", "openedOn": opened,
                      "lastCustomerTxnOn": last})
 
 
@@ -81,13 +81,13 @@ acct("001400000002", "0010000002", "SAV-REG", "IDR", 10350000, 7800000, last="20
 acct("001400000003", "0010000003", "SAV-REG", "IDR", 2550000, 5600000, last="2026-01-30")
 acct("001410000001", "0010000004", "GIR-REG", "IDR", 29150000, 29300000, last="2026-01-30")
 acct("001400000005", "0010000005", "SAV-REG", "IDR", 1000000)
-acct("001400000006", "0010000006", "SAV-REG", "IDR", 2000000, status="DORMANT", last="2025-06-16")
+acct("001400000006", "0010000006", "SAV-REG", "IDR", 2000000, status="DORMANT", last="2020-11-30", opened="2019-03-01")
 acct("001400000007", "0010000007", "SAV-REG", "IDR", 3000000, restriction="DEBIT")
 acct("001420000001", "0010000001", "SAV-FCY", "USD", 1000)
 acct("001420000002", "0010000002", "SAV-FCY", "SGD", 500)
 acct("001420000003", "0010000003", "SAV-FCY", "EUR", 300)
 acct("002400000001", "0020000001", "SAV-REG", "IDR", 15000000)
-acct("002400000002", "0020000002", "SAV-REG", "IDR", 4250000, last="2025-08-03")
+acct("002400000002", "0020000002", "SAV-REG", "IDR", 4250000, last="2025-02-03")
 acct("002420000001", "0020000001", "SAV-FCY", "USD", 5000)
 acct("003410000001", "0030000001", "GIR-REG", "IDR", 850000000)
 acct("003400000001", "0030000002", "SAV-REG", "IDR", 6400000)
