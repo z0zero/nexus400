@@ -206,15 +206,20 @@ dcl-proc followUp;
   dcl-ds updated likeds(jsonDoc_t);
 
   res = first;
-  nxFollowUp(ctx: res);
-  if res.errorSymbol = '' and not res.retry;
-    if buildEnvelope(successReply(ctx: res): updated: res)
-       and nxReplaceResult(ctx: updated: res)
-       and nxCommit(res);
-      envelope = updated;
-      return;
+  // An exception that left this procedure would make the gate report a posted command as failed.
+  monitor;
+    nxFollowUp(ctx: res);
+    if res.errorSymbol = '' and not res.retry;
+      if buildEnvelope(successReply(ctx: res): updated: res)
+         and nxReplaceResult(ctx: updated: res)
+         and nxCommit(res);
+        envelope = updated;
+        return;
+      endif;
     endif;
-  endif;
+  on-error *all;
+    nxLog('Unexpected status ' + %char(%status()) + ' after the commit of ' + res.reference);
+  endmon;
   nxRollback();
   nxLog('Follow-up of ' + res.reference + ' was rolled back');
 end-proc;
