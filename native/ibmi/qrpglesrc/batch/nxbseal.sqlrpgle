@@ -92,8 +92,10 @@ end-pr;
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
-// Every command holds the audit lock shared until its commit. After the exclusive lock no lower
-// audit number can appear any more.
+// Two transactions, because every command needs the audit lock, also a refused one, and the
+// records of a busy day take long to hash. The first transaction holds the lock and only notes the
+// highest number: a command keeps the lock shared until its commit, so no lower number can appear
+// later. The second one hashes the records up to there without the lock.
 dcl-proc nxAuditSeal export;
   dcl-pi *n ind;
     run   likeds(run_t) const;
@@ -101,12 +103,34 @@ dcl-proc nxAuditSeal export;
     res   likeds(result_t);
   end-pi;
 
-  dcl-ds seal likeds(seal_t) inz(*likeds);
-  dcl-s lockId int(5);
   dcl-s sealedUpTo int(20);
-  dcl-s sealedAt timestamp;
-  dcl-s withoutRecords int(5);
-  dcl-s firstSeal int(5);
+
+  exec sql
+    select coalesce(max(last_audit_no), 0)
+      into :sealedUpTo
+      from AUDIT_SEAL;
+  if not nxSqlOk(sqlstate: sqlcode: 'read sealed records': res);
+    return *off;
+  endif;
+  if tally.resumeAt = 0;
+    if not findLastRecord(tally.resumeAt: res);
+      return *off;
+    endif;
+    tally.more = (tally.resumeAt > sealedUpTo);
+    if tally.more;
+      return *on;
+    endif;
+  endif;
+  return sealRecords(run: sealedUpTo: tally.resumeAt: tally.items: res);
+end-proc;
+
+dcl-proc findLastRecord;
+  dcl-pi *n ind;
+    auditNo int(20);
+    res     likeds(result_t);
+  end-pi;
+
+  dcl-s lockId int(5);
 
   exec sql
     select id
@@ -121,6 +145,26 @@ dcl-proc nxAuditSeal export;
     nxFail(res: NXE_INTERNAL_ERROR: '': 'The audit lock row is missing.');
     return *off;
   endif;
+  exec sql
+    select coalesce(max(audit_no), 0)
+      into :auditNo
+      from AUDIT_LOG;
+  return nxSqlOk(sqlstate: sqlcode: 'read last audit record': res);
+end-proc;
+
+dcl-proc sealRecords;
+  dcl-pi *n ind;
+    run        likeds(run_t) const;
+    sealedUpTo int(20) const;
+    lastRecord int(20) const;
+    sealed     int(10);
+    res        likeds(result_t);
+  end-pi;
+
+  dcl-ds seal likeds(seal_t) inz(*likeds);
+  dcl-s sealedAt timestamp;
+  dcl-s withoutRecords int(5);
+  dcl-s firstSeal int(5);
 
   // The latest seal gives the chain. It has no numbers when its day had no records.
   exec sql
@@ -135,12 +179,7 @@ dcl-proc nxAuditSeal export;
   if sqlcode = 100;
     firstSeal = -1;
   endif;
-  exec sql
-    select coalesce(max(last_audit_no), 0)
-      into :sealedUpTo
-      from AUDIT_SEAL;
-  if not nxSqlOk(sqlstate: sqlcode: 'read sealed records': res)
-     or not digestRecords(sealedUpTo: seal: res);
+  if not digestRecords(sealedUpTo: lastRecord: seal: res);
     return *off;
   endif;
 
@@ -158,7 +197,7 @@ dcl-proc nxAuditSeal export;
   if not nxSqlOk(sqlstate: sqlcode: 'insert seal': res);
     return *off;
   endif;
-  tally.items = seal.recordCount;
+  sealed = seal.recordCount;
   return *on;
 end-proc;
 
@@ -167,6 +206,7 @@ end-proc;
 dcl-proc digestRecords;
   dcl-pi *n ind;
     sealedUpTo int(20) const;
+    lastRecord int(20) const;
     seal       likeds(seal_t);
     res        likeds(result_t);
   end-pi;
@@ -188,6 +228,7 @@ dcl-proc digestRecords;
            coalesce(payload_digest, ''), execution_ms
       from V_AUDIT
      where audit_no > :sealedUpTo
+       and audit_no <= :lastRecord
      order by audit_no
      for read only;
   exec sql open auditCursor;

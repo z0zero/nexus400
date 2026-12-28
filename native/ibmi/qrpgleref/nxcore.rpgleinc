@@ -14,8 +14,8 @@
 // procedure sends an escape message to its caller on purpose. nxDispatch, nxBatchRun and the
 // gate monitor for unexpected ones, so nothing crosses the gate as an exception.
 //
-// Transactions. Nothing here commits except nxCommit and nxRollback. Only the gate NXCMD and the
-// batch controller call those two.
+// Transactions. Nothing here ends one except nxCommit, nxRollback and nxMayRepeat. Only the gate
+// NXCMD and the batch controller call those three.
 //
 // Lock order of SPEC section 4: request key, business day, approval, payment order or suspense
 // item, branch vault, till, accounts ascending by number, customer, number series, exception or
@@ -152,6 +152,14 @@ dcl-pr nxMaxAttempts int(10) end-pr;
 // Waits a short random time before the next attempt.
 dcl-pr nxPause;
   attempt int(10) const;
+end-pr;
+
+// *on when the transaction that filled res has to run again after a lock conflict. It is then
+// rolled back, counted in attempt, which starts at zero, and the wait is over. *off when the
+// outcome is final. res holds CONCURRENCY_EXHAUSTED if the last attempt met a conflict too.
+dcl-pr nxMayRepeat ind;
+  attempt int(10);
+  res     likeds(result_t);
 end-pr;
 
 // Runs a CL command. *off when it ended with an escape message, which is then in the job log.

@@ -22,8 +22,9 @@ const CHANGES = new Set(['insert', 'update', 'delete']);
 
 const ATTRIBUTES = new Set(['type', 'resolved', 'pos', 'exec']);
 
-/** Whether the statement reads or changes a table, so that another job can be in its way. */
-function usesTable(sql) {
+/** Whether another job can be in the way of the statement: it reads or changes a table, and not at UR, which waits for no row. */
+function canConflict(sql) {
+  if (sql.q?.isolation === 'UR') return false;
   const visit = (x) => !!x && typeof x === 'object' && ((x.t === 'table' && x.name?.u !== undefined && x.name.u !== 'SYSDUMMY1') || Object.entries(x).some(([k, y]) => !ATTRIBUTES.has(k) && visit(y)));
   return CHANGES.has(sql.t) || sql.t === 'open' || sql.t === 'fetch' || visit(sql);
 }
@@ -127,7 +128,8 @@ export class FaultRun {
 
   close() { this.engine.drop(this.base); }
 
-  disturb(clean) {
+  /** @param {string[]} [kinds] the faults to cause, by default all */
+  disturb(clean, kinds = Object.keys(FAULTS)) {
     this.stepwise = clean.seen.filter((s) => this.engine.parsed(s).t === 'commit').length > 1;
     this.interrupted = this.stepwise ? this.execute(null, 'AFTER_OUTGOING_COMMIT') : null;
     const findings = [];
@@ -137,7 +139,7 @@ export class FaultRun {
     clean.seen.forEach((s, i) => { places.set(s, places.has(s) ? [places.get(s)[0], i] : [i]); });
     for (const [s, executions] of places) {
       const sql = this.engine.parsed(s);
-      const faults = Object.keys(FAULTS).filter((f) => (f === 'conflict' ? usesTable(sql) : f === 'error' || CHANGES.has(sql.t)));
+      const faults = kinds.filter((f) => (f === 'conflict' ? canConflict(sql) : f === 'error' || CHANGES.has(sql.t)));
       for (const i of executions) for (const fault of faults) {
         runs++;
         const problem = this.outcome(fault, i, clean);

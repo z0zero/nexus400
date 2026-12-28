@@ -95,21 +95,11 @@ dcl-proc nxCommandGate;
     // Work that an earlier call left open would otherwise join this transaction.
     nxRollback();
     base.payloadDigest = nxPayloadDigest(request);
-    dou not res.retry;
-      attempt += 1;
+    dou not nxMayRepeat(attempt: res);
       ctx = base;
-      ctx.attempt = attempt;
+      ctx.attempt = attempt + 1;
       clear res;
       runAttempt(ctx: request: res: envelope: httpStatus);
-      if res.retry;
-        nxRollback();
-        if attempt >= nxMaxAttempts();
-          clear res;
-          nxFail(res: NXE_CONCURRENCY_EXHAUSTED);
-        else;
-          nxPause(attempt);
-        endif;
-      endif;
     enddo;
     if res.errorSymbol <> '';
       answerFailure(ctx: res: envelope: httpStatus);
@@ -363,7 +353,7 @@ dcl-proc answerFailure;
   end-pi;
 
   dcl-ds reply likeds(reply_t) inz(*likeds);
-  dcl-ds audited likeds(result_t) inz(*likeds);
+  dcl-ds ignored likeds(result_t) inz(*likeds);
   dcl-s code char(7);
   dcl-s text like(note_t);
 
@@ -390,15 +380,9 @@ dcl-proc answerFailure;
                 + '","message":"","field":null,"detail":null}';
   endif;
 
-  audited.status = reply.status;
-  audited.errorSymbol = failure.errorSymbol;
-  if not nxWriteAudit(ctx: audited) or not nxCommit(audited);
-    nxRollback();
-    nxLog('The audit record of ' + ctx.correlationId + ' could not be written');
-  endif;
+  auditFailure(ctx: reply.status: failure.errorSymbol);
 
-  clear audited;
-  if not buildEnvelope(reply: envelope: audited);
+  if not buildEnvelope(reply: envelope: ignored);
     // Without the database the caller still gets a well-formed answer.
     envelope.data = '{"status":"FAILED","operation":"","requestKey":null,"businessDate":null,'
                   + '"executionMode":"NATIVE","replayed":false,"correlationId":"","error":'
@@ -407,4 +391,27 @@ dcl-proc answerFailure;
     httpStatus = 500;
   endif;
   nxRollback();
+end-proc;
+
+// The trail has every refusal, so a lock conflict is repeated here like the command itself.
+dcl-proc auditFailure;
+  dcl-pi *n;
+    ctx         likeds(ctx_t) const;
+    status      varchar(16) const;
+    errorSymbol like(symbol_t) const;
+  end-pi;
+
+  dcl-ds res likeds(result_t) inz(*likeds);
+  dcl-s attempt int(10);
+
+  dou not nxMayRepeat(attempt: res);
+    clear res;
+    res.status = status;
+    res.errorSymbol = errorSymbol;
+    if nxWriteAudit(ctx: res) and nxCommit(res);
+      return;
+    endif;
+  enddo;
+  nxRollback();
+  nxLog('The audit record of ' + ctx.correlationId + ' could not be written');
 end-proc;

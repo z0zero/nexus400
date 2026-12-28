@@ -556,44 +556,25 @@ dcl-proc runStep;
     failure  likeds(result_t);
   end-pi;
 
-  dcl-ds tally likeds(tally_t);
+  dcl-ds tally likeds(tally_t) inz(*likeds);
+  dcl-s resumeAt like(tally.resumeAt);
   dcl-s attempt int(10);
 
   dow not startStep(run: step: failure);
-    if not mayRepeat(attempt: failure);
+    if not nxMayRepeat(attempt: failure);
       return *off;
     endif;
   enddo;
   dou not tally.more;
     attempt = 0;
-    dow not runPart(batch: run: step: mustFail: tally: failure);
-      if not mayRepeat(attempt: failure);
+    resumeAt = tally.resumeAt;
+    dow not runPart(batch: run: step: mustFail: resumeAt: tally: failure);
+      if not nxMayRepeat(attempt: failure);
         return *off;
       endif;
     enddo;
   enddo;
   nxLog(run.runId + ' ' + run.kind + ' ' + %char(run.businessDate) + ' completed ' + step.name);
-  return *on;
-end-proc;
-
-// Takes back a transaction that met a lock conflict and waits before the next attempt. Off when
-// the failure is another one, or when the attempts are used up.
-dcl-proc mayRepeat;
-  dcl-pi *n ind;
-    attempt int(10);
-    failure likeds(result_t);
-  end-pi;
-
-  if not failure.retry;
-    return *off;
-  endif;
-  nxRollback();
-  attempt += 1;
-  if attempt >= nxMaxAttempts();
-    nxFail(failure: NXE_CONCURRENCY_EXHAUSTED);
-    return *off;
-  endif;
-  nxPause(attempt);
   return *on;
 end-proc;
 
@@ -627,6 +608,7 @@ dcl-proc runPart;
     run      likeds(run_t) const;
     step     likeds(step_t) const;
     mustFail ind const;
+    resumeAt int(20) const;
     tally    likeds(tally_t);
     failure  likeds(result_t);
   end-pi;
@@ -634,6 +616,7 @@ dcl-proc runPart;
   dcl-s done ind;
 
   clear tally;
+  tally.resumeAt = resumeAt;
   clear failure;
   monitor;
     done = perform(batch: run: step.name: tally: failure);
@@ -757,7 +740,7 @@ dcl-proc reportFailure;
     cause += ': ' + failure.errorDetail;
   endif;
   dow not recordFailure(run: step: cause: refused and run.attempt = 1: stored);
-    if not mayRepeat(attempt: stored);
+    if not nxMayRepeat(attempt: stored);
       nxRollback();
       nxLog('The failure of ' + run.runId + ' could not be recorded');
       leave;

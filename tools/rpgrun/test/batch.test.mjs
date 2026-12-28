@@ -108,6 +108,23 @@ test('an account that was used after the search of the end of day stays active',
   });
 });
 
+test('a command that is refused while the audit records are hashed is audited and belongs to the next seal', () => {
+  let refused;
+  const refuse = (other) => {
+    other.client.script("set lock_timeout = '50ms'");
+    refused = command(other, 'TELLER01', 'CASH_DEPOSIT', { accountNo: '001400000001', amount: '1.00' });
+    return refused.error.symbol;
+  };
+  overtaken(engine, { file: 'nxbseal.sqlrpgle', procedure: 'digestRecords', kind: 'open' }, refuse, (job, symbol) => {
+    closeTill(job);
+    assert.equal(batch(job, 'EOD', TODAY).status, 'COMPLETED');
+    assert.equal(symbol(), 'BUSINESS_DAY_CLOSED');
+    const [record] = job.query(`select audit_no::text as n from v_audit where correlation_id = '${refused.correlationId}'`);
+    const [seal] = job.query('select last_audit_no::text as n from v_audit_seal order by business_date desc limit 1');
+    assert.ok(record && Number(record.n) > Number(seal.n), JSON.stringify([record, seal]));
+  });
+});
+
 test('the start of a step and the record of a failure are repeated after a lock conflict', () => {
   const run = new FaultRun(engine, contracts, { scenario: 'SC-014-batch-restart', step: 'eod-fails' });
   try {

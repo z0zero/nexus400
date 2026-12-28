@@ -128,6 +128,17 @@ test('a failing statement ends in a new attempt, in INTERNAL_ERROR without a tra
   run.close();
 });
 
+test('a refused command answers and is audited in spite of a lock conflict at any statement', () => {
+  const run = new FaultRun(engine, contracts, { scenario: 'SC-001-bandung-transfer', step: 'transfer' });
+  try {
+    run.payload = { ...run.payload, amount: '999999999.00' };
+    const clean = run.execute();
+    assert.equal(clean.answer.key, 'REJECTED:INSUFFICIENT_FUNDS');
+    assert.ok(clean.seen.some((s) => s.pos.file.endsWith('nxaudit.sqlrpgle') && engine.parsed(s).t === 'insert'));
+    assert.deepEqual(run.disturb(clean, ['conflict', 'conflict in a trigger']).findings, []);
+  } finally { run.close(); }
+});
+
 test('the comparison names each place that differs', () => {
   assert.deepEqual(differences({ a: 1, b: [1, { c: null }] }, { a: 1, b: [1, { c: 'x' }], d: 2 }), ['b.1.c: expected null, got "x"', 'd: expected undefined, got 2']);
   assert.deepEqual(differences({ a: [1] }, { a: [1] }), []);

@@ -329,11 +329,13 @@ dcl-proc nxErrorText export;
     text       like(note_t);
   end-pi;
 
+  // Uncommitted read never waits for a row: the text of a refusal must not fail on a lock itself.
   exec sql
     select code, http_status, case when :language = 'id' then text_id else text_en end
       into :code, :httpStatus, :text
       from ERROR_MESSAGE
-     where symbol = :symbol;
+     where symbol = :symbol
+      with ur;
   if not nxRowRead(sqlcode);
     code = 'NXB9999';
     httpStatus = 500;
@@ -529,6 +531,26 @@ dcl-proc nxPause export;
   // The microseconds of the clock spread jobs that failed together.
   delay = %rem(%subdt(%timestamp(): *mseconds): 100000) + %min(attempt: 8) * 50000;
   outcome = suspend(delay);
+end-proc;
+
+dcl-proc nxMayRepeat export;
+  dcl-pi *n ind;
+    attempt int(10);
+    res     likeds(result_t);
+  end-pi;
+
+  if not res.retry;
+    return *off;
+  endif;
+  nxRollback();
+  attempt += 1;
+  if attempt >= nxMaxAttempts();
+    clear res;
+    nxFail(res: NXE_CONCURRENCY_EXHAUSTED);
+    return *off;
+  endif;
+  nxPause(attempt);
+  return *on;
 end-proc;
 
 dcl-proc nxRunCommand export;
