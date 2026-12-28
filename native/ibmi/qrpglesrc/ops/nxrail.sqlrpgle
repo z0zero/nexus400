@@ -107,7 +107,7 @@ dcl-proc createOrder;
     values (:orderId, :rail.code, :accountNo, :toBank, :toAccountNo, :beneficiaryName, :amount,
             :rail.fee, :journalNo, :ctx.businessDate, :createdAt);
   if nxSqlOk(sqlstate: sqlcode: 'insert payment order': res);
-    res.detail = orderResult(orderId: ORDER_SENT);
+    reportOrder(res: orderId: ORDER_SENT);
     res.followUp = *on;
   endif;
 end-proc;
@@ -144,7 +144,7 @@ dcl-proc nxRailAnswer export;
     return;
   endif;
 
-  res.detail = orderResult(orderId: ORDER_SENT);
+  reportOrder(res: orderId: ORDER_SENT);
   if dayOpen and order.status = ORDER_SENT;
     applyAnswer(author: order: answer: res);
   else;
@@ -272,7 +272,7 @@ dcl-proc applyAnswer;
   closing.originBranch = author.originBranch;
   closing.narrative = 'Rail answer for order ' + order.orderId;
   if closeOrder(author: order: closing: res);
-    res.detail = orderResult(order.orderId: answer);
+    reportOrder(res: order.orderId: answer);
   endif;
 end-proc;
 
@@ -294,8 +294,8 @@ dcl-proc leaveInDoubt;
   endif;
   exceptionId = openOrderException(author: order: RAIL_TIMEOUT: 'No answer from the rail.': res);
   if exceptionId <> '';
-    res.detail = orderResult(order.orderId: ORDER_IN_DOUBT)
-               + ',"exceptionId":"' + exceptionId + '"';
+    reportOrder(res: order.orderId: ORDER_IN_DOUBT);
+    nxAddDetail(res: 'exceptionId': exceptionId);
   endif;
 end-proc;
 
@@ -351,7 +351,6 @@ dcl-proc nxRailResolve export;
 
   dcl-ds order likeds(order_t);
   dcl-ds closing likeds(closing_t) inz(*likeds);
-  dcl-ds terms likeds(terms_t) inz(*likeds);
   dcl-s correcting ind;
 
   closing.outcome = nxRef(payload: 'outcome');
@@ -364,19 +363,19 @@ dcl-proc nxRailResolve export;
     return;
   endif;
 
-  terms.originBranch = nxOriginBranch(ctx: '');
-  terms.summary = 'Order ' + order.orderId + ' resolved as ' + closing.outcome + ', '
-                + nxMoneyText(order.amount) + ' ' + NX_IDR + ' by ' + order.rail;
-  if not nxAuthorise(ctx: payload: terms: res);
+  if not nxAuthoriseService(ctx: payload:
+                            'Order ' + order.orderId + ' resolved as ' + closing.outcome + ', '
+                            + nxMoneyText(order.amount) + ' ' + NX_IDR + ' by ' + order.rail:
+                            res);
     return;
   endif;
 
   correcting = (order.status = ORDER_SETTLED);
-  closing.originBranch = terms.originBranch;
+  closing.originBranch = nxOriginBranch(ctx: '');
   closing.narrative = 'Resolution of order ' + order.orderId;
   if closeOrder(ctx: order: closing: res)
      and resolveException(ctx: order.orderId: correcting: res);
-    res.detail = orderResult(order.orderId: closing.outcome);
+    reportOrder(res: order.orderId: closing.outcome);
   endif;
 end-proc;
 
@@ -567,13 +566,16 @@ dcl-proc postReversal;
   return nxPost(ctx: draft: res);
 end-proc;
 
-dcl-proc orderResult;
-  dcl-pi *n varchar(100);
+dcl-proc reportOrder;
+  dcl-pi *n;
+    res     likeds(result_t);
     orderId like(id_t) const;
     status  varchar(8) const;
   end-pi;
 
-  return '"orderId":"' + orderId + '","orderStatus":"' + status + '"';
+  res.detail = '';
+  nxAddDetail(res: 'orderId': orderId);
+  nxAddDetail(res: 'orderStatus': status);
 end-proc;
 
 // ---------------------------------------------------------------- Incoming credits and suspense
@@ -636,25 +638,28 @@ dcl-proc findPayee;
 
   dcl-ds attempt likeds(result_t) inz(*likeds);
   dcl-s accountNo like(ref_t);
-  dcl-s usable ind;
+  dcl-s creditable ind;
 
   clear account;
+  reason = '';
   // The sender may write any text. A longer one must not be cut into the number of an account.
   if %len(toAccountNo) > %len(account.accountNo: *max);
     reason = NXE_ACCOUNT_NOT_FOUND;
     return *on;
   endif;
   accountNo = toAccountNo;
-  usable = nxLoadAccount(accountNo: 'toAccountNo': account: attempt)
-           and nxCheckCredit(account: 'toAccountNo': attempt);
+  creditable = nxLoadAccount(accountNo: 'toAccountNo': account: attempt)
+               and nxCheckCredit(account: 'toAccountNo': attempt);
   if attempt.retry or attempt.errorSymbol = NXE_INTERNAL_ERROR;
     res = attempt;
     return *off;
   endif;
-  reason = attempt.errorSymbol;
+  if not creditable;
+    reason = attempt.errorSymbol;
+  endif;
   // The currency is judged after the kind of account and before its state.
   if account.accountNo <> '' and account.currency <> NX_IDR
-     and (usable or reason <> NXE_PRODUCT_NOT_ELIGIBLE);
+     and reason <> NXE_PRODUCT_NOT_ELIGIBLE;
     reason = NXE_CURRENCY_MISMATCH;
   endif;
   return *on;
@@ -694,7 +699,7 @@ dcl-proc openSuspense;
     values (:suspenseId, :rail, :toAccountNo, :amount, 'IDR', :reason, :senderBank, :senderName,
             :journalNo, :ctx.businessDate, :createdAt);
   if nxSqlOk(sqlstate: sqlcode: 'insert suspense item': res);
-    res.detail = '"suspenseId":"' + suspenseId + '"';
+    nxAddDetail(res: 'suspenseId': suspenseId);
   endif;
 end-proc;
 
@@ -749,7 +754,7 @@ dcl-proc nxSuspResolve export;
   endif;
   journalNo = nxPost(ctx: draft: res);
   if journalNo <> 0 and closeItem(item.suspenseId: journalNo: res);
-    res.detail = '"suspenseId":"' + item.suspenseId + '"';
+    nxAddDetail(res: 'suspenseId': item.suspenseId);
   endif;
 end-proc;
 
