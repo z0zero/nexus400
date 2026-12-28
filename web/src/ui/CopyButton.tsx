@@ -3,6 +3,7 @@ import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { Button } from './Button'
 import { Icon } from './icons'
+import styles from './CopyButton.module.css'
 
 export function CopyButton({ value }: { value: string }) {
   const t = useT(common)
@@ -16,7 +17,7 @@ export function CopyButton({ value }: { value: string }) {
     }
   }
   return (
-    <Button look="quiet" onClick={() => void copy()} onBlur={() => setCopied(false)} aria-label={copied ? t('copied') : t('copyValue', { value })} data-print="hide">
+    <Button className={styles.copy} look="quiet" onClick={() => void copy()} onBlur={() => setCopied(false)} aria-label={copied ? t('copied') : t('copyValue', { value })} data-print="hide">
       <Icon name={copied ? 'check' : 'copy'} />
       {copied ? t('copied') : t('copy')}
     </Button>

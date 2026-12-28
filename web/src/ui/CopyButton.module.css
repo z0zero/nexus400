@@ -1,0 +1,6 @@
+@layer ui {
+  .copy {
+    margin-block: -8px;
+    vertical-align: middle;
+  }
+}
