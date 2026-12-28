@@ -134,7 +134,7 @@ function OpenSession({ till, earlier }: { till: Till; earlier: readonly Till[] }
         {cash && (
           <Section title={say('serve')} note={say('serve.note')}>
             <ButtonRow>
-              <LinkButton to="/till/deposit" look="primary">{say('deposit.title')}</LinkButton>
+              <LinkButton to="/till/deposit" look={closing ? 'plain' : 'primary'}>{say('deposit.title')}</LinkButton>
               <LinkButton to="/till/withdrawal">{say('withdrawal.title')}</LinkButton>
             </ButtonRow>
           </Section>
