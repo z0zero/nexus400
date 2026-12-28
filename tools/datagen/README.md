@@ -145,10 +145,11 @@ anything, refuses to start when a trigger or constraint is off, and compares the
 
 | Protection | Effect |
 | --- | --- |
-| `journal_line_admission` | A line is accepted only in the transaction that wrote its journal |
+| `journal_line_admission` | A line is accepted only in the transaction that wrote its journal, and none beyond the number in the journal |
 | `journal_balanced` | Every journal has its number of lines and balances per branch and currency, checked before the commit |
 | 8 append-only triggers | Update, delete, and truncate are refused on journals, lines, audit log, and seals |
-| Constraints | 117 checks, 68 foreign keys, 43 primary keys, 12 unique keys (as of migration V8) |
+| `batch_run_history`, `batch_step_history` | What a batch completed is not changed |
+| Constraints | 117 checks, 68 foreign keys, 43 primary keys, 12 unique keys (as of migration V9) |
 
 There is one exception, and it belongs to the server: with `--replace`, `sandbox_truncate()` empties the tables. It switches the four
 truncate triggers off and on again inside the same transaction, before the first row is loaded.
