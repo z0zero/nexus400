@@ -1,3 +1,4 @@
+import chart from '@contracts/catalog/gl-accounts.json'
 import type { JournalLine, Schemas } from './contract'
 import { fromMinor, isZero, toMinor, type Decimal } from '@/lib/money'
 
@@ -14,6 +15,11 @@ export interface DraftLine {
 }
 
 const INTER_BRANCH = '1900'
+const HEAD_OFFICE = '000'
+const CENTRALISED = new Set(chart.accounts.filter(({ centralised }) => centralised).map(({ code }) => code))
+
+/** Settlement, suspense and exchange position accounts always post at the head office. */
+export const postingBranch = (gl: string, branch: string): string => (CENTRALISED.has(gl) ? HEAD_OFFICE : branch)
 
 const signed = ({ drCr, amount }: DraftLine): bigint => (drCr === 'D' ? toMinor(amount) : -toMinor(amount))
 
