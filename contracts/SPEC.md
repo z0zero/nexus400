@@ -88,7 +88,7 @@ Checks run in this order and the first failure is returned. Nothing is persisted
 7. Approval policy: `ALWAYS`, or `OVER_AUTHORITY` when the amount is above the maker role's authority for the currency. A role without an authority entry has zero authority. The request is stored as `PENDING_APPROVAL`; no funds are reserved.
 8. Posting.
 
-**Idempotency.** Fingerprint is SHA-256 over operation, user, channel and the canonical payload: keys sorted, nulls omitted, money normalised to two decimals. The record is written in the same database transaction as the effect. Concurrent duplicates wait for the first and then return its result. `POSTED`, `COMPLETED` and `PENDING_APPROVAL` results are stored. `REJECTED` and `FAILED` are not, so the same key may be retried.
+**Idempotency.** Fingerprint is SHA-256 over operation, user, channel and the canonical payload: keys sorted, nulls omitted, money normalised to two decimals. The record is written in the same database transaction as the effect. Concurrent duplicates wait for the first and then return its result. `POSTED`, `COMPLETED` and `PENDING_APPROVAL` results are stored. `REJECTED` and `FAILED` are not, so the same key may be retried. A read-only lookup by request key (`GET /api/v1/requests/{requestKey}`) returns the stored result to the user who submitted it, and not found otherwise, so a client that lost the response can learn the outcome without submitting again.
 
 **Atomicity.** Business change, journal, balances, limits, till, idempotency record and success audit commit together or not at all. Rail delivery is the exception: the outgoing journal commits before the synthetic adapter is called.
 
