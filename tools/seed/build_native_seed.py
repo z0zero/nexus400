@@ -159,12 +159,16 @@ def catalog_sql():
         insert("ROLE_AUTHORITY", ["role_code", "currency", "amount"],
                [[role, currency, num(amount)] for currency, entries in limits["roleAuthority"].items()
                 for role, amount in entries.items()]),
+        insert("TILL_DIFFERENCE_AUTHORITY", ["role_code", "amount"],
+               [[role, num(amount)] for role, amount in limits["tillDifferenceAuthority"].items()]),
         insert("OPERATION", ["code", "permission_code", "financial", "approval_policy", "rpg_name"],
                [[o["code"], o["permission"], flag(o["financial"]), o["approval"], o["rpg"]]
                 for o in operations["operations"]]),
         insert("OPERATION_FIELD",
                ["operation", "parent_name", "field_name", "field_kind", "required", "zero_allowed", "allowed_values"],
                [row for o in operations["operations"] for row in field_rows(o["code"], "", o["payload"])]),
+        insert("OPERATION_CHANNEL", ["operation", "channel"],
+               [[o["code"], channel] for o in operations["operations"] for channel in o.get("serviceChannels", [])]),
         insert("OPERATION_APPROVER", ["operation", "role_code"],
                [[operation, role] for operation, names in operations["approverRoles"].items() for role in names]),
         insert("ERROR_MESSAGE", ["symbol", "code", "http_status", "text_en", "text_id"],
@@ -193,8 +197,8 @@ def catalog_sql():
                 for r in limits["rails"]]),
         insert("SERVICE_FEE", ["fee_code", "currency", "amount"],
                [[f["code"], f["currency"], num(f["amount"])] for f in limits["fees"]]),
-        insert("BANK_PARAMETER", ["parameter_key", "parameter_value", "parameter_type", "description"],
-               [[p["key"], p["value"], p["type"], p["description"]]
+        insert("BANK_PARAMETER", ["parameter_key", "parameter_value", "parameter_type", "min_value", "max_value", "description"],
+               [[p["key"], p["value"], p["type"], opt(p.get("min")), opt(p.get("max")), p["description"]]
                 for p in load("catalog/parameters.json")["parameters"]]),
         "insert into REQUEST_LOCK (bucket_no)\n"
         "  with bucket (n) as (\n"
@@ -203,6 +207,8 @@ def catalog_sql():
         f"    select n + 1 from bucket where n < {REQUEST_BUCKETS - 1}\n"
         "  )\n"
         "  select n from bucket;\n",
+        insert("VAULT_LOCK", ["branch_code"], [[b["code"]] for b in branches]),
+        insert("AUDIT_LOCK", ["id"], [[num(1)]]),
     ]
     return header("Reference data from contracts/catalog.") + "\n".join(parts)
 
@@ -254,11 +260,12 @@ def journal_rows(seed, products):
 
 
 def series_rows(seed, products):
-    """Highest used CIF and account sequence per branch, with zero for unused combinations."""
+    """Highest used CIF, account and virtual account sequence per branch, with zero for unused combinations."""
     highest = {}
     branches = [b["code"] for b in load("catalog/branches.json")["branches"]]
     for branch in branches:
         highest[f"CIF{branch}"] = 0
+        highest[f"VA{branch}"] = 0
         for account_class in sorted({p["class"] for p in products.values()}):
             highest[f"ACC{branch}{account_class}"] = 0
     for customer in seed["customers"]:
@@ -267,6 +274,11 @@ def series_rows(seed, products):
     for account in seed["accounts"]:
         key = f"ACC{account['accountNo'][:6]}"
         highest[key] = max(highest[key], int(account["accountNo"][6:]))
+    for item in seed["virtualAccounts"]:
+        bank, branch, number = item["vaNo"][:2], item["vaNo"][2:5], item["vaNo"][5:]
+        if bank != "88" or len(number) != 9:
+            raise SystemExit(f"{item['vaNo']}: not of the form 88, branch, nine digits")
+        highest[f"VA{branch}"] = max(highest[f"VA{branch}"], int(number))
     return [[key, num(value)] for key, value in highest.items()]
 
 

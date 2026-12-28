@@ -17,8 +17,10 @@ channel.table
 app_role.table
 roleperm.table
 roleauth.table
+tilldifaut.table
 operation.table
 opapprover.table
+opchannel.table
 opfield.table
 errmsg.table
 holiday.table
@@ -33,6 +35,8 @@ app_user.table
 ibmiprof.table
 busday.table
 reqlock.table
+vault_lock.table
+audit_lock.table
 numseries.table
 fx_rate.table
 biller.table
@@ -43,8 +47,8 @@ accthold.table
 virtacct.table
 chnusage.table
 idemrec.table
-approval.table
 till.table
+approval.table
 audit_log.table
 audit_seal.table
 journal.table
@@ -78,6 +82,7 @@ jrndate.index
 jrnreq.index
 jrnlacct.index
 jrnlgl.index
+jrnlvault.index
 tddue.index
 tdlinked.index
 loansettle.index
@@ -100,6 +105,7 @@ v_hold.view
 v_journal.view
 vjrnline.view
 vglmove.view
+vglsnap.view
 v_approval.view
 v_request.view
 v_till.view

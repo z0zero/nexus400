@@ -1,3 +1,4 @@
+-- business_date is the date of the opening, closed_on the business date of the closing.
 create or replace table TILL (
   till_id varchar(20) not null,
   user_id varchar(10) not null,
@@ -11,14 +12,19 @@ create or replace table TILL (
   status varchar(6) not null default 'OPEN',
   opened_at timestamp not null,
   closed_at timestamp,
+  closed_on date,
+  closed_by varchar(10),
   constraint till_pk primary key (till_id),
   constraint till_user foreign key (user_id) references APP_USER (user_id),
+  constraint till_closed_by foreign key (closed_by) references APP_USER (user_id),
   constraint till_branch foreign key (branch_code) references BRANCH (code),
   constraint till_currency foreign key (currency) references CURRENCY (code),
   constraint till_amounts check (opening_amount > 0 and cash_in >= 0 and cash_out >= 0
     and opening_amount + cash_in >= cash_out),
-  constraint till_counted check ((status = 'OPEN' and counted_amount is null and closed_at is null)
-    or (status = 'CLOSED' and counted_amount >= 0 and closed_at is not null))
+  constraint till_counted check ((status = 'OPEN' and counted_amount is null and closed_at is null
+    and closed_on is null and closed_by is null)
+    or (status = 'CLOSED' and counted_amount >= 0 and closed_at is not null and closed_on is not null
+    and closed_by is not null))
 );
 
 label on table TILL is 'Teller cash positions';

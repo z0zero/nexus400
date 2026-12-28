@@ -1,0 +1,10 @@
+-- Largest total of till differences per session owner and business date that a role may close without approval.
+create or replace table TILL_DIFFERENCE_AUTHORITY for system name TILLDIFAUT (
+  role_code varchar(20) not null,
+  amount decimal(19, 2) not null,
+  constraint till_difference_authority_pk primary key (role_code),
+  constraint till_difference_authority_role foreign key (role_code) references APP_ROLE (code),
+  constraint till_difference_authority_amount check (amount >= 0)
+);
+
+label on table TILL_DIFFERENCE_AUTHORITY is 'Till differences closed without approval';

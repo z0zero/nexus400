@@ -23,10 +23,10 @@ insert into GL_ACCOUNT (
   ('1010', 'Vault cash', 'ASSET', 'N', 'Y'),
   ('1020', 'Teller cash', 'ASSET', 'N', 'N'),
   ('1030', 'ATM network cash (synthetic)', 'ASSET', 'Y', 'N'),
-  ('1110', 'BI-FAST settlement (synthetic)', 'ASSET', 'Y', 'N'),
-  ('1120', 'SKNBI settlement (synthetic)', 'ASSET', 'Y', 'N'),
-  ('1130', 'RTGS settlement (synthetic)', 'ASSET', 'Y', 'N'),
-  ('1140', 'QRIS settlement (synthetic)', 'ASSET', 'Y', 'N'),
+  ('1110', 'BI-FAST settlement (synthetic)', 'ASSET', 'Y', 'Y'),
+  ('1120', 'SKNBI settlement (synthetic)', 'ASSET', 'Y', 'Y'),
+  ('1130', 'RTGS settlement (synthetic)', 'ASSET', 'Y', 'Y'),
+  ('1140', 'QRIS settlement (synthetic)', 'ASSET', 'Y', 'Y'),
   ('1200', 'Loan principal', 'ASSET', 'N', 'N'),
   ('1210', 'Loan interest receivable', 'ASSET', 'N', 'N'),
   ('1300', 'FX position', 'ASSET', 'Y', 'N'),
@@ -37,10 +37,10 @@ insert into GL_ACCOUNT (
   ('2020', 'Giro deposits', 'LIABILITY', 'N', 'N'),
   ('2030', 'Term deposits', 'LIABILITY', 'N', 'N'),
   ('2100', 'Interest payable', 'LIABILITY', 'N', 'N'),
-  ('2200', 'Withholding tax payable', 'LIABILITY', 'N', 'N'),
+  ('2200', 'Withholding tax payable', 'LIABILITY', 'N', 'Y'),
   ('2300', 'Suspense', 'LIABILITY', 'Y', 'N'),
   ('2310', 'Outgoing clearing', 'LIABILITY', 'Y', 'N'),
-  ('2400', 'Biller settlement (synthetic)', 'LIABILITY', 'Y', 'N'),
+  ('2400', 'Biller settlement (synthetic)', 'LIABILITY', 'Y', 'Y'),
   ('2990', 'Sundry liabilities', 'LIABILITY', 'N', 'Y'),
   ('3010', 'Share capital', 'EQUITY', 'N', 'N'),
   ('3020', 'Retained earnings', 'EQUITY', 'N', 'N'),
@@ -142,6 +142,7 @@ insert into ROLE_PERMISSION (
   ('HEAD_TELLER', 'cif:read'),
   ('HEAD_TELLER', 'account:read'),
   ('HEAD_TELLER', 'till:operate'),
+  ('HEAD_TELLER', 'till:supervise'),
   ('HEAD_TELLER', 'till:read'),
   ('HEAD_TELLER', 'cash:post'),
   ('HEAD_TELLER', 'transfer:post'),
@@ -158,6 +159,8 @@ insert into ROLE_PERMISSION (
   ('HEAD_TELLER', 'params:read'),
   ('BRANCH_MANAGER', 'cif:read'),
   ('BRANCH_MANAGER', 'account:read'),
+  ('BRANCH_MANAGER', 'till:operate'),
+  ('BRANCH_MANAGER', 'till:supervise'),
   ('BRANCH_MANAGER', 'till:read'),
   ('BRANCH_MANAGER', 'loan:read'),
   ('BRANCH_MANAGER', 'journal:read'),
@@ -194,6 +197,8 @@ insert into ROLE_PERMISSION (
   ('FINANCE', 'journal:read'),
   ('FINANCE', 'gl:read'),
   ('FINANCE', 'gl:post'),
+  ('FINANCE', 'fx:rate'),
+  ('FINANCE', 'reversal:request'),
   ('FINANCE', 'approval:read'),
   ('FINANCE', 'approval:decide'),
   ('FINANCE', 'report:branch'),
@@ -238,7 +243,7 @@ insert into ROLE_AUTHORITY (
   ('BRANCH_MANAGER', 'IDR', 5000000000.00),
   ('BACK_OFFICE', 'IDR', 250000000.00),
   ('FINANCE', 'IDR', 5000000000.00),
-  ('LOAN_OFFICER', 'IDR', 0.00),
+  ('LOAN_OFFICER', 'IDR', 50000000.00),
   ('CHANNEL', 'IDR', 999999999999.99),
   ('TELLER', 'USD', 3000.00),
   ('HEAD_TELLER', 'USD', 15000.00),
@@ -262,6 +267,13 @@ insert into ROLE_AUTHORITY (
   ('LOAN_OFFICER', 'EUR', 0.00),
   ('CHANNEL', 'EUR', 999999999999.99);
 
+insert into TILL_DIFFERENCE_AUTHORITY (
+  role_code, amount
+) values
+  ('TELLER', 100000.00),
+  ('HEAD_TELLER', 1000000.00),
+  ('BRANCH_MANAGER', 1000000.00);
+
 insert into OPERATION (
   code, permission_code, financial, approval_policy, rpg_name
 ) values
@@ -272,9 +284,11 @@ insert into OPERATION (
   ('ACCOUNT_REACTIVATE', 'account:status', 'N', 'ALWAYS', 'nxAcctReactivate'),
   ('ACCOUNT_CLOSE', 'account:status', 'Y', 'ALWAYS', 'nxAcctClose'),
   ('HOLD_PLACE', 'account:status', 'N', 'NEVER', 'nxHoldPlace'),
-  ('HOLD_RELEASE', 'account:status', 'N', 'NEVER', 'nxHoldRelease'),
-  ('TILL_OPEN', 'till:operate', 'Y', 'NEVER', 'nxTillOpen'),
-  ('TILL_CLOSE', 'till:operate', 'Y', 'NEVER', 'nxTillClose'),
+  ('HOLD_RELEASE', 'account:status', 'N', 'ALWAYS', 'nxHoldRelease'),
+  ('VA_OPEN', 'account:write', 'N', 'NEVER', 'nxVaOpen'),
+  ('VA_CLOSE', 'account:write', 'N', 'NEVER', 'nxVaClose'),
+  ('TILL_OPEN', 'till:operate', 'Y', 'OVER_AUTHORITY', 'nxTillOpen'),
+  ('TILL_CLOSE', 'till:operate', 'Y', 'TILL_DIFFERENCE', 'nxTillClose'),
   ('CASH_DEPOSIT', 'cash:post', 'Y', 'OVER_AUTHORITY', 'nxCashDeposit'),
   ('CASH_WITHDRAWAL', 'cash:post', 'Y', 'OVER_AUTHORITY', 'nxCashWithdraw'),
   ('ATM_WITHDRAWAL', 'atm:post', 'Y', 'NEVER', 'nxAtmWithdraw'),
@@ -285,21 +299,23 @@ insert into OPERATION (
   ('PAYROLL_BATCH', 'payroll:post', 'Y', 'ALWAYS', 'nxPayroll'),
   ('QRIS_PAYMENT', 'payment:post', 'Y', 'NEVER', 'nxQrisPay'),
   ('EXTERNAL_TRANSFER', 'payment:post', 'Y', 'OVER_AUTHORITY', 'nxRailOut'),
-  ('ORDER_RESOLVE', 'payment:resolve', 'Y', 'NEVER', 'nxRailResolve'),
+  ('ORDER_RESOLVE', 'payment:resolve', 'Y', 'ALWAYS', 'nxRailResolve'),
   ('INCOMING_CREDIT', 'rail:receive', 'Y', 'NEVER', 'nxRailIn'),
   ('SUSPENSE_RESOLVE', 'suspense:resolve', 'Y', 'ALWAYS', 'nxSuspResolve'),
   ('TD_OPEN', 'deposit:write', 'Y', 'OVER_AUTHORITY', 'nxTdOpen'),
   ('TD_BREAK', 'deposit:write', 'Y', 'ALWAYS', 'nxTdBreak'),
+  ('TD_INSTRUCTION', 'deposit:write', 'N', 'NEVER', 'nxTdInstruct'),
   ('LOAN_ORIGINATE', 'loan:originate', 'Y', 'ALWAYS', 'nxLoanOpen'),
-  ('LOAN_REPAY', 'loan:repay', 'Y', 'NEVER', 'nxLoanRepay'),
-  ('LOAN_PAYOFF', 'loan:repay', 'Y', 'NEVER', 'nxLoanPayoff'),
+  ('LOAN_REPAY', 'loan:repay', 'Y', 'OVER_AUTHORITY', 'nxLoanRepay'),
+  ('LOAN_PAYOFF', 'loan:repay', 'Y', 'OVER_AUTHORITY', 'nxLoanPayoff'),
   ('FX_DEAL', 'fx:deal', 'Y', 'OVER_AUTHORITY', 'nxFxDeal'),
+  ('FX_RATE_SET', 'fx:rate', 'Y', 'ALWAYS', 'nxFxRateSet'),
   ('GL_JOURNAL', 'gl:post', 'Y', 'ALWAYS', 'nxGlJournal'),
   ('BATCH_RUN', 'batch:run', 'N', 'NEVER', 'nxBatchRun'),
   ('RECONCILE', 'recon:run', 'N', 'NEVER', 'nxReconcile'),
   ('EXCEPTION_RESOLVE', 'recon:resolve', 'N', 'NEVER', 'nxExcResolve'),
   ('RISK_DISPOSITION', 'risk:dispose', 'N', 'NEVER', 'nxRiskDispose'),
-  ('PARAMETER_UPDATE', 'params:write', 'N', 'ALWAYS', 'nxParmUpdate'),
+  ('PARAMETER_UPDATE', 'params:write', 'Y', 'ALWAYS', 'nxParmUpdate'),
   ('APPROVE', 'approval:decide', 'N', 'NEVER', 'nxApprove'),
   ('REJECT', 'approval:decide', 'N', 'NEVER', 'nxReject');
 
@@ -317,6 +333,7 @@ insert into OPERATION_FIELD (
   ('CIF_UPDATE', '', 'name', 'TEXT', 'N', 'N', ''),
   ('CIF_UPDATE', '', 'phone', 'TEXT', 'N', 'N', ''),
   ('CIF_UPDATE', '', 'riskRating', 'ENUM', 'N', 'N', 'LOW,MEDIUM,HIGH'),
+  ('CIF_UPDATE', '', 'status', 'ENUM', 'N', 'N', 'ACTIVE,INACTIVE'),
   ('ACCOUNT_OPEN', '', 'branch', 'REF', 'Y', 'N', ''),
   ('ACCOUNT_OPEN', '', 'cifNo', 'REF', 'Y', 'N', ''),
   ('ACCOUNT_OPEN', '', 'currency', 'REF', 'Y', 'N', ''),
@@ -333,8 +350,12 @@ insert into OPERATION_FIELD (
   ('HOLD_PLACE', '', 'amount', 'MONEY', 'Y', 'N', ''),
   ('HOLD_PLACE', '', 'reason', 'TEXT', 'Y', 'N', ''),
   ('HOLD_RELEASE', '', 'holdId', 'REF', 'Y', 'N', ''),
+  ('VA_OPEN', '', 'accountNo', 'REF', 'Y', 'N', ''),
+  ('VA_OPEN', '', 'name', 'TEXT', 'Y', 'N', ''),
+  ('VA_CLOSE', '', 'vaNo', 'REF', 'Y', 'N', ''),
   ('TILL_OPEN', '', 'amount', 'MONEY', 'Y', 'N', ''),
   ('TILL_CLOSE', '', 'countedAmount', 'MONEY', 'Y', 'Y', ''),
+  ('TILL_CLOSE', '', 'tellerId', 'REF', 'N', 'N', ''),
   ('CASH_DEPOSIT', '', 'accountNo', 'REF', 'Y', 'N', ''),
   ('CASH_DEPOSIT', '', 'amount', 'MONEY', 'Y', 'N', ''),
   ('CASH_DEPOSIT', '', 'narrative', 'TEXT', 'N', 'N', ''),
@@ -387,6 +408,9 @@ insert into OPERATION_FIELD (
   ('TD_OPEN', '', 'productCode', 'REF', 'Y', 'N', ''),
   ('TD_BREAK', '', 'accountNo', 'REF', 'Y', 'N', ''),
   ('TD_BREAK', '', 'reason', 'TEXT', 'Y', 'N', ''),
+  ('TD_INSTRUCTION', '', 'accountNo', 'REF', 'Y', 'N', ''),
+  ('TD_INSTRUCTION', '', 'instruction', 'ENUM', 'Y', 'N',
+    'PAYOUT,ROLLOVER_PRINCIPAL,ROLLOVER_ALL'),
   ('LOAN_ORIGINATE', '', 'cifNo', 'REF', 'Y', 'N', ''),
   ('LOAN_ORIGINATE', '', 'principal', 'MONEY', 'Y', 'N', ''),
   ('LOAN_ORIGINATE', '', 'productCode', 'REF', 'Y', 'N', ''),
@@ -399,6 +423,11 @@ insert into OPERATION_FIELD (
   ('FX_DEAL', '', 'foreignAmount', 'MONEY', 'Y', 'N', ''),
   ('FX_DEAL', '', 'fromAccountNo', 'REF', 'Y', 'N', ''),
   ('FX_DEAL', '', 'toAccountNo', 'REF', 'Y', 'N', ''),
+  ('FX_RATE_SET', '', 'buy', 'TEXT', 'Y', 'N', ''),
+  ('FX_RATE_SET', '', 'currency', 'REF', 'Y', 'N', ''),
+  ('FX_RATE_SET', '', 'mid', 'TEXT', 'Y', 'N', ''),
+  ('FX_RATE_SET', '', 'rateDate', 'DATE', 'Y', 'N', ''),
+  ('FX_RATE_SET', '', 'sell', 'TEXT', 'Y', 'N', ''),
   ('GL_JOURNAL', '', 'lines', 'LIST', 'Y', 'N', ''),
   ('GL_JOURNAL', 'lines', 'amount', 'MONEY', 'Y', 'N', ''),
   ('GL_JOURNAL', 'lines', 'branch', 'REF', 'Y', 'N', ''),
@@ -421,6 +450,22 @@ insert into OPERATION_FIELD (
   ('REJECT', '', 'approvalId', 'REF', 'Y', 'N', ''),
   ('REJECT', '', 'reason', 'TEXT', 'Y', 'N', '');
 
+insert into OPERATION_CHANNEL (
+  operation, channel
+) values
+  ('ATM_WITHDRAWAL', 'ATM'),
+  ('TRANSFER_INTERNAL', 'WEB'),
+  ('TRANSFER_INTERNAL', 'MOBILE'),
+  ('VA_PAYMENT', 'WEB'),
+  ('VA_PAYMENT', 'MOBILE'),
+  ('BILL_PAYMENT', 'WEB'),
+  ('BILL_PAYMENT', 'MOBILE'),
+  ('QRIS_PAYMENT', 'WEB'),
+  ('QRIS_PAYMENT', 'MOBILE'),
+  ('EXTERNAL_TRANSFER', 'WEB'),
+  ('EXTERNAL_TRANSFER', 'MOBILE'),
+  ('INCOMING_CREDIT', 'RAIL');
+
 insert into OPERATION_APPROVER (
   operation, role_code
 ) values
@@ -437,6 +482,7 @@ insert into OPERATION_APPROVER (
   ('REVERSAL', 'HEAD_TELLER'),
   ('REVERSAL', 'BRANCH_MANAGER'),
   ('REVERSAL', 'BACK_OFFICE'),
+  ('REVERSAL', 'FINANCE'),
   ('VA_PAYMENT', 'HEAD_TELLER'),
   ('VA_PAYMENT', 'BRANCH_MANAGER'),
   ('VA_PAYMENT', 'BACK_OFFICE'),
@@ -449,6 +495,9 @@ insert into OPERATION_APPROVER (
   ('EXTERNAL_TRANSFER', 'BRANCH_MANAGER'),
   ('EXTERNAL_TRANSFER', 'BACK_OFFICE'),
   ('SUSPENSE_RESOLVE', 'BACK_OFFICE'),
+  ('SUSPENSE_RESOLVE', 'FINANCE'),
+  ('ORDER_RESOLVE', 'BACK_OFFICE'),
+  ('ORDER_RESOLVE', 'FINANCE'),
   ('TD_OPEN', 'HEAD_TELLER'),
   ('TD_OPEN', 'BRANCH_MANAGER'),
   ('TD_BREAK', 'HEAD_TELLER'),
@@ -457,7 +506,18 @@ insert into OPERATION_APPROVER (
   ('FX_DEAL', 'HEAD_TELLER'),
   ('FX_DEAL', 'BRANCH_MANAGER'),
   ('GL_JOURNAL', 'FINANCE'),
-  ('PARAMETER_UPDATE', 'ADMIN');
+  ('FX_RATE_SET', 'FINANCE'),
+  ('PARAMETER_UPDATE', 'ADMIN'),
+  ('HOLD_RELEASE', 'HEAD_TELLER'),
+  ('HOLD_RELEASE', 'BRANCH_MANAGER'),
+  ('TILL_OPEN', 'HEAD_TELLER'),
+  ('TILL_OPEN', 'BRANCH_MANAGER'),
+  ('TILL_CLOSE', 'HEAD_TELLER'),
+  ('TILL_CLOSE', 'BRANCH_MANAGER'),
+  ('LOAN_REPAY', 'HEAD_TELLER'),
+  ('LOAN_REPAY', 'BRANCH_MANAGER'),
+  ('LOAN_PAYOFF', 'HEAD_TELLER'),
+  ('LOAN_PAYOFF', 'BRANCH_MANAGER');
 
 insert into ERROR_MESSAGE (
   symbol, code, http_status, text_en, text_id
@@ -494,6 +554,8 @@ insert into ERROR_MESSAGE (
     'Produk tidak mendukung permintaan ini.'),
   ('ACCOUNT_INACTIVE', 'NXB1111', 409, 'The account is inactive. Reactivate it before a debit.',
     'Rekening tidak aktif. Aktifkan kembali sebelum pendebetan.'),
+  ('CUSTOMER_HAS_ACCOUNTS', 'NXB1112', 409, 'The customer still has open accounts.',
+    'Nasabah masih memiliki rekening terbuka.'),
   ('IDEMPOTENCY_KEY_REUSED', 'NXB1201', 409,
     'This request key was already used with different content.',
     'Kunci permintaan ini sudah dipakai dengan isi yang berbeda.'),
@@ -508,8 +570,9 @@ insert into ERROR_MESSAGE (
     'Peran Anda tidak mengizinkan operasi ini.'),
   ('BRANCH_SCOPE', 'NXB1302', 403, 'This operation belongs to another branch.',
     'Operasi ini milik cabang lain.'),
-  ('SELF_APPROVAL_FORBIDDEN', 'NXB1303', 403, 'The maker cannot approve their own request.',
-    'Pembuat permintaan tidak boleh menyetujui permintaannya sendiri.'),
+  ('SELF_APPROVAL_FORBIDDEN', 'NXB1303', 403,
+    'The maker cannot decide on their own request or order.',
+    'Pembuat tidak boleh memutuskan permintaan atau perintahnya sendiri.'),
   ('AUTHORITY_INSUFFICIENT', 'NXB1304', 403,
     'Your approval authority does not cover this request.',
     'Wewenang persetujuan Anda tidak mencakup permintaan ini.'),
@@ -533,6 +596,8 @@ insert into ERROR_MESSAGE (
     'Uang tunai di laci kas tidak mencukupi.'),
   ('TILLS_STILL_OPEN', 'NXB1505', 409, 'Close every till before end of day.',
     'Tutup semua laci kas sebelum akhir hari.'),
+  ('VAULT_INSUFFICIENT_CASH', 'NXB1506', 422, 'The vault does not hold enough cash.',
+    'Uang tunai di khazanah tidak mencukupi.'),
   ('UNBALANCED_JOURNAL', 'NXB1601', 422, 'Debits and credits must match for every currency.',
     'Debit dan kredit harus sama untuk setiap mata uang.'),
   ('JOURNAL_NOT_FOUND', 'NXB1602', 404, 'Transaction reference not found.',
@@ -713,18 +778,23 @@ insert into SERVICE_FEE (
   ('PAYROLL_LINE', 'IDR', 1000.00);
 
 insert into BANK_PARAMETER (
-  parameter_key, parameter_value, parameter_type, description
+  parameter_key, parameter_value, parameter_type, min_value, max_value, description
 ) values
-  ('tax.interest.ratePercent', '20.000000', 'RATE', 'Final withholding tax on deposit interest'),
-  ('tax.interest.exemptUpTo', '7500000.00', 'MONEY_IDR',
+  ('tax.interest.ratePercent', '20.000000', 'RATE', null, null,
+    'Final withholding tax on deposit interest'),
+  ('tax.interest.exemptUpTo', '7500000.00', 'MONEY_IDR', null, null,
     'IDR balance or placement at or below which deposit interest is exempt'),
-  ('fx.rate.maxAgeDays', '3', 'INTEGER', 'Oldest usable FX rate in calendar days'),
-  ('risk.largeCash.idr', '500000000.00', 'MONEY_IDR', 'Large cash and structuring threshold'),
-  ('risk.highRiskCif.idr', '100000000.00', 'MONEY_IDR', 'High-risk customer amount threshold'),
-  ('risk.velocity.count', '10', 'INTEGER', 'Customer debits per account per business date'),
-  ('risk.reactivated.idr', '10000000.00', 'MONEY_IDR',
+  ('fx.rate.maxAgeDays', '3', 'INTEGER', 0, 30, 'Oldest usable FX rate in calendar days'),
+  ('risk.largeCash.idr', '500000000.00', 'MONEY_IDR', null, null,
+    'Large cash and structuring threshold'),
+  ('risk.highRiskCif.idr', '100000000.00', 'MONEY_IDR', null, null,
+    'High-risk customer amount threshold'),
+  ('risk.velocity.count', '10', 'INTEGER', 1, 9999,
+    'Customer debits per account per business date'),
+  ('risk.reactivated.idr', '10000000.00', 'MONEY_IDR', null, null,
     'Same-day debit threshold after dormant reactivation'),
-  ('retry.maxAttempts', '3', 'INTEGER', 'Bounded attempts for deadlock or serialization victims');
+  ('retry.maxAttempts', '3', 'INTEGER', 1, 10,
+    'Bounded attempts for deadlock or serialization victims');
 
 insert into REQUEST_LOCK (bucket_no)
   with bucket (n) as (
@@ -733,3 +803,16 @@ insert into REQUEST_LOCK (bucket_no)
     select n + 1 from bucket where n < 996
   )
   select n from bucket;
+
+insert into VAULT_LOCK (
+  branch_code
+) values
+  ('000'),
+  ('001'),
+  ('002'),
+  ('003');
+
+insert into AUDIT_LOCK (
+  id
+) values
+  (1);

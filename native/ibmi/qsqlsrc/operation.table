@@ -2,11 +2,11 @@ create or replace table OPERATION (
   code varchar(24) not null,
   permission_code for column PERMCODE varchar(24) not null,
   financial char(1) not null,
-  approval_policy for column APPRPOLICY varchar(14) not null,
+  approval_policy for column APPRPOLICY varchar(16) not null,
   rpg_name varchar(24) not null,
   constraint operation_pk primary key (code),
   constraint operation_financial check (financial in ('Y', 'N')),
-  constraint operation_policy check (approval_policy in ('NEVER', 'OVER_AUTHORITY', 'ALWAYS'))
+  constraint operation_policy check (approval_policy in ('NEVER', 'OVER_AUTHORITY', 'TILL_DIFFERENCE', 'ALWAYS'))
 );
 
 label on table OPERATION is 'Command operations';

@@ -1,0 +1,10 @@
+-- Channels on which the service identity may use an operation. Staff channels are not listed.
+create or replace table OPERATION_CHANNEL for system name OPCHANNEL (
+  operation varchar(24) not null,
+  channel varchar(10) not null,
+  constraint operation_channel_pk primary key (operation, channel),
+  constraint operation_channel_operation foreign key (operation) references OPERATION (code),
+  constraint operation_channel_channel foreign key (channel) references CHANNEL (code)
+);
+
+label on table OPERATION_CHANNEL is 'Service channels per operation';

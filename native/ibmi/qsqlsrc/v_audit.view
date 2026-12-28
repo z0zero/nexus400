@@ -1,11 +1,11 @@
 create or replace view V_AUDIT (
   audit_no, occurred_at for column OCCURAT, business_date for column BUSDATE, user_id, role_code,
-  branch_code for column BRANCHCODE, channel, operation, request_key for column REQKEY, outcome, error_code,
-  reference, approval_id for column APPRID, correlation_id for column CORRID,
+  branch_code for column BRANCHCODE, channel, operation, request_key for column REQKEY, outcome, replayed,
+  error_code, reference, approval_id for column APPRID, correlation_id for column CORRID,
   payload_digest for column DIGESTP, execution_ms for column EXECMS
 ) as
 select audit_no, occurred_at, business_date, user_id, role_code, branch_code, channel, operation, request_key, outcome,
-       error_code, reference, approval_id, correlation_id, payload_digest, execution_ms
+       replayed, error_code, reference, approval_id, correlation_id, payload_digest, execution_ms
   from AUDIT_LOG;
 
 label on table V_AUDIT is 'Audit trail';

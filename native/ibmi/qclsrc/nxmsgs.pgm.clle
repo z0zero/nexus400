@@ -63,6 +63,9 @@
                           MSG('The account is inactive. Reactivate it +
                           before a debit.') +
                           SECLVL('ACCOUNT_INACTIVE')
+             ADDMSGD    MSGID(NXB1112) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('The customer still has open accounts.') +
+                          SECLVL('CUSTOMER_HAS_ACCOUNTS')
              ADDMSGD    MSGID(NXB1201) MSGF(&PGMLIB/NXMSGF) +
                           MSG('This request key was already used with +
                           different content.') +
@@ -84,7 +87,8 @@
                           MSG('This operation belongs to another branch.') +
                           SECLVL('BRANCH_SCOPE')
              ADDMSGD    MSGID(NXB1303) MSGF(&PGMLIB/NXMSGF) +
-                          MSG('The maker cannot approve their own request.') +
+                          MSG('The maker cannot decide on their own request +
+                          or order.') +
                           SECLVL('SELF_APPROVAL_FORBIDDEN')
              ADDMSGD    MSGID(NXB1304) MSGF(&PGMLIB/NXMSGF) +
                           MSG('Your approval authority does not cover this +
@@ -123,6 +127,9 @@
              ADDMSGD    MSGID(NXB1505) MSGF(&PGMLIB/NXMSGF) +
                           MSG('Close every till before end of day.') +
                           SECLVL('TILLS_STILL_OPEN')
+             ADDMSGD    MSGID(NXB1506) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('The vault does not hold enough cash.') +
+                          SECLVL('VAULT_INSUFFICIENT_CASH')
              ADDMSGD    MSGID(NXB1601) MSGF(&PGMLIB/NXMSGF) +
                           MSG('Debits and credits must match for every +
                           currency.') +
@@ -310,6 +317,9 @@
                           MSG('Rekening tidak aktif. Aktifkan kembali +
                           sebelum pendebetan.') +
                           SECLVL('ACCOUNT_INACTIVE')
+             ADDMSGD    MSGID(NXB1112) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Nasabah masih memiliki rekening terbuka.') +
+                          SECLVL('CUSTOMER_HAS_ACCOUNTS')
              ADDMSGD    MSGID(NXB1201) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Kunci permintaan ini sudah dipakai dengan +
                           isi yang berbeda.') +
@@ -331,8 +341,8 @@
                           MSG('Operasi ini milik cabang lain.') +
                           SECLVL('BRANCH_SCOPE')
              ADDMSGD    MSGID(NXB1303) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Pembuat permintaan tidak boleh menyetujui +
-                          permintaannya sendiri.') +
+                          MSG('Pembuat tidak boleh memutuskan permintaan +
+                          atau perintahnya sendiri.') +
                           SECLVL('SELF_APPROVAL_FORBIDDEN')
              ADDMSGD    MSGID(NXB1304) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Wewenang persetujuan Anda tidak mencakup +
@@ -370,6 +380,9 @@
              ADDMSGD    MSGID(NXB1505) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Tutup semua laci kas sebelum akhir hari.') +
                           SECLVL('TILLS_STILL_OPEN')
+             ADDMSGD    MSGID(NXB1506) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Uang tunai di khazanah tidak mencukupi.') +
+                          SECLVL('VAULT_INSUFFICIENT_CASH')
              ADDMSGD    MSGID(NXB1601) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Debit dan kredit harus sama untuk setiap +
                           mata uang.') +

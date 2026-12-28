@@ -9,6 +9,7 @@ create or replace table AUDIT_LOG (
   operation varchar(24) not null,
   request_key for column REQKEY varchar(64),
   outcome varchar(16) not null,
+  replayed char(1) not null default 'N',
   error_code char(7),
   reference varchar(20),
   approval_id for column APPRID varchar(20),
@@ -16,8 +17,9 @@ create or replace table AUDIT_LOG (
   payload_digest for column DIGESTP char(64),
   execution_ms for column EXECMS integer not null,
   constraint audit_log_pk primary key (audit_no),
-  constraint audit_log_outcome check (outcome in ('POSTED', 'PENDING_APPROVAL', 'COMPLETED', 'REJECTED', 'FAILED',
-    'REPLAYED')),
+  constraint audit_log_outcome check (outcome in ('POSTED', 'PENDING_APPROVAL', 'COMPLETED', 'REJECTED', 'FAILED')),
+  constraint audit_log_replayed check (replayed = 'N'
+    or (replayed = 'Y' and outcome in ('POSTED', 'PENDING_APPROVAL', 'COMPLETED'))),
   constraint audit_log_error check ((outcome in ('REJECTED', 'FAILED') and error_code is not null)
     or (outcome not in ('REJECTED', 'FAILED') and error_code is null)),
   constraint audit_log_duration check (execution_ms >= 0)

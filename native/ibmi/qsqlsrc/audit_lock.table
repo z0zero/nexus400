@@ -1,0 +1,9 @@
+-- One row. A command holds it shared from its audit record until commit. The seal takes it exclusively before
+-- it reads, so no lower audit number can appear after the seal.
+create or replace table AUDIT_LOCK (
+  id smallint not null default 1,
+  constraint audit_lock_pk primary key (id),
+  constraint audit_lock_single check (id = 1)
+);
+
+label on table AUDIT_LOCK is 'Serialisation point for the audit seal';

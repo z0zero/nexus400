@@ -9,6 +9,7 @@ grant select on V_HOLD to NXRUN;
 grant select on V_JOURNAL to NXRUN;
 grant select on V_JOURNAL_LINE to NXRUN;
 grant select on V_GL_MOVEMENT to NXRUN;
+grant select on V_GL_SNAPSHOT to NXRUN;
 grant select on V_APPROVAL to NXRUN;
 grant select on V_REQUEST to NXRUN;
 grant select on V_TILL to NXRUN;
