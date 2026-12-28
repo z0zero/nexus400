@@ -147,6 +147,7 @@ describe('loan pages', () => {
     await user.type(source, DINA)
     await user.keyboard('{Escape}')
     await waitFor(() => expect(dialog.getByRole('row', { name: /Loan penalty income/ })).toHaveTextContent('146'))
+    expect(dialog.getByText(/^Dina Laras pays, but the borrower is Raka Putra\./)).toBeVisible()
     await user.click(dialog.getByRole('button', { name: 'Post repayment' }))
     expect(await screen.findByRole('heading', { level: 1, name: /^Transaction NX4/ })).toBeVisible()
     const loan = await client.read('loans/{accountNo}', { accountNo: LOAN })

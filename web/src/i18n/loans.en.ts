@@ -121,6 +121,7 @@ export default {
   'payoff.title': 'Pay off loan {number}',
   'payoff.send': 'Post payoff',
   'source': 'Pay from',
+  'source.other': '{payer} pays, but the borrower is {borrower}.',
   'source.waiting': 'Choose the account that pays. Then the entries appear here.',
   'entries': 'Entries to post',
   'effect.loan': 'Loan',

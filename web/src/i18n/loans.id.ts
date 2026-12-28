@@ -124,6 +124,7 @@ export const loans = dictionary(en, {
   'payoff.title': 'Lunasi pinjaman {number}',
   'payoff.send': 'Bukukan pelunasan',
   'source': 'Dibayar dari',
+  'source.other': '{payer} yang membayar, sedangkan peminjamnya {borrower}.',
   'source.waiting': 'Pilih rekening pembayar. Setelah itu entrinya tampil di sini.',
   'entries': 'Entri yang akan dibukukan',
   'effect.loan': 'Pinjaman',
