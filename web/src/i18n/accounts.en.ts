@@ -248,6 +248,7 @@ export default {
 
   'statement': 'Statement',
   'statement.title': 'Statement {number}',
+  'statement.file': 'statement',
   'statement.period': 'Period',
   'statement.from': 'From',
   'statement.to': 'To',
