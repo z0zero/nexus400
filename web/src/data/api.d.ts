@@ -829,7 +829,7 @@ export interface paths {
         };
         /**
          * One reference data set
-         * @description The body is the catalogue document of the set plus `set`. `parameters` holds the values in force.
+         * @description The body is the catalogue document of the set plus `set`. `limits` leaves out the fees of `catalog/limits.json`, which are the set `fees`. `parameters` holds the values in force.
          */
         get: operations["getParameterSet"];
         put?: never;
@@ -2680,7 +2680,11 @@ export interface components {
             userId: components["schemas"]["UserId"];
             role: components["schemas"]["RoleCode"];
             branch: components["schemas"]["BranchCode"];
-            channel: components["schemas"]["ChannelCode"];
+            /**
+             * @description `NONE` when the command named no known channel
+             * @enum {string}
+             */
+            channel: "TELLER" | "5250" | "WEB" | "MOBILE" | "ATM" | "RAIL" | "BATCH" | "NONE";
             operation: components["schemas"]["OperationCode"];
             requestKey: string | null;
             /** @description Status of the command. A replay keeps the stored status. */
