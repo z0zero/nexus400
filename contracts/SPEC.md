@@ -233,7 +233,7 @@ A step with `"repeat": n` submits n commands. `"distinctKeys": true` appends `-1
 
 A term deposit or loan is listed when it is new or when a field of its schema entry differs from the seed; accrual alone does not list it. Anchors describe the state after the last step.
 
-`seedOverrides.businessDate` moves only the open business day and records no batch run. Seeded accounts, activity dates, term deposits, loans, tills, rates and journals keep their dates. `seedOverrides.closeSeedTill` closes the seeded till at its expected cash; that TIC journal counts as seed data and gets no label. The seed carries no savings accrual for the days before its business date, so the first month end capitalises only the days since then.
+`seedOverrides.businessDate` moves only the open business day and records no batch run. Seeded accounts, activity dates, term deposits, loans, tills, rates and journals keep their dates. When that makes an accrual difference negative, the two lines of the journal change sides. `seedOverrides.closeSeedTill` closes the seeded till at its expected cash; that TIC journal counts as seed data and gets no label. The seed carries no savings accrual for the days before its business date, so the first month end capitalises only the days since then.
 
 Every normalised document names the engine and its provenance: `ORACLE`, `SIMULATION`, `REFERENCE` or `NATIVE`. A missing engine is reported as pending and never filled in from another one.
 

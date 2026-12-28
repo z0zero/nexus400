@@ -3392,7 +3392,7 @@ paths:
         - $ref: "#/components/parameters/branch"
       responses:
         "200":
-          description: Loan portfolio
+          description: Loan portfolio. `branches` lists only branches with active loans
           content:
             application/json:
               schema:
