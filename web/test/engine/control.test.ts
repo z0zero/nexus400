@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { SimulationEngine, SNAPSHOT_LIMIT, snapshotUsage } from '@/engine'
-import { batchStepNames } from '@/engine/queries'
+import { runScenario, SimulationEngine, SNAPSHOT_LIMIT, snapshotUsage } from '@/engine'
+import { batchStepNames, reconciliationChecks } from '@/engine/queries'
 import { approve, balance, batch, createEngine, outcome, run } from './helpers'
 
 const DINA = '001400000001'
@@ -26,8 +26,24 @@ describe('tills', () => {
     expect(outcome(run(engine, 'TELLER21', 'TILL_OPEN', { amount: '9000000000' }))).toBe('TILL_ALREADY_OPEN')
   })
 
-  it.each([['50000000', 'POSTED'], ['49999999', 'PENDING_APPROVAL'], ['150000000', 'POSTED'], ['150000001', 'PENDING_APPROVAL']])('closing 100,000,000 with %s counted gives %s', (countedAmount, expected) => {
+  // A teller closes with a difference of up to 100,000 alone.
+  it.each([['99900000', 'POSTED'], ['99899999', 'PENDING_APPROVAL'], ['100100000', 'POSTED'], ['100100001', 'PENDING_APPROVAL']])('closing 100,000,000 with %s counted gives %s', (countedAmount, expected) => {
     expect(outcome(run(createEngine(), 'TELLER01', 'TILL_CLOSE', { countedAmount }))).toBe(expected)
+  })
+
+  it('adds up the differences of one day, shortage and overage alike', () => {
+    const engine = createEngine()
+    const close = (countedAmount: string) => run(engine, 'TELLER01', 'TILL_CLOSE', { countedAmount })
+    const reopen = () => expect(outcome(run(engine, 'TELLER01', 'TILL_OPEN', { amount: '1000000' }))).toBe('POSTED')
+    expect(outcome(close('99940000'))).toBe('POSTED')
+    reopen()
+    // 60,000 short and 40,000 over make 100,000.
+    expect(outcome(close('1040000'))).toBe('POSTED')
+    reopen()
+    const pending = close('999999')
+    expect(pending.status).toBe('PENDING_APPROVAL')
+    expect(engine.state.approvals[pending.approvalId ?? '']?.amount).toBe('1.00')
+    expect(outcome(approve(engine, 'HEADTLR01', pending))).toBe('POSTED')
   })
 
   it('lets a head teller of the branch close the till of a colleague', () => {
@@ -37,7 +53,17 @@ describe('tills', () => {
     expect(close('HEADTLR01', 'TELLER02')).toBe('TILL_NOT_OPEN')
     expect(close('HEADTLR21', 'TELLER01')).toBe('BRANCH_SCOPE')
     expect(run(engine, 'HEADTLR01', 'TILL_CLOSE', { countedAmount: '100000000', tellerId: 'TELLER01' }).error).toBeNull()
-    expect(Object.values(engine.state.tills).map((till) => [till.userId, till.status])).toEqual([['TELLER01', 'CLOSED']])
+    expect(Object.values(engine.state.tills)).toMatchObject([{ userId: 'TELLER01', status: 'CLOSED', closedBy: 'HEADTLR01' }])
+  })
+
+  it('needs a second person for any difference in the till of a colleague', () => {
+    const engine = createEngine()
+    const pending = run(engine, 'BRMGR01', 'TILL_CLOSE', { countedAmount: '99999999', tellerId: 'TELLER01' })
+    expect(pending.status).toBe('PENDING_APPROVAL')
+    expect(outcome(approve(engine, 'BRMGR01', pending))).toBe('SELF_APPROVAL_FORBIDDEN')
+    expect(outcome(approve(engine, 'HEADTLR01', pending))).toBe('POSTED')
+    expect(engine.state.journals.at(-1)).toMatchObject({ txnCode: 'TIC', maker: 'BRMGR01', checker: 'HEADTLR01' })
+    expect(Object.values(engine.state.tills)).toMatchObject([{ closedBy: 'BRMGR01', difference: '-1.00' }])
   })
 
   it('asks for more authority when the difference grew since the request', () => {
@@ -103,13 +129,50 @@ describe('reversal roles', () => {
 })
 
 describe('payment orders', () => {
-  it('never lets the maker resolve the order', () => {
+  const resolve = (engine: SimulationEngine, userId: string, orderId: string, result: 'SETTLED' | 'REJECTED' = 'SETTLED') => run(engine, userId, 'ORDER_RESOLVE', { orderId, outcome: result })
+
+  it('needs two people for a resolution, none of them the maker of the order', () => {
     const engine = createEngine()
     run(engine, 'BACKOFC01', 'EXTERNAL_TRANSFER', { ...external, toAccountNo: '7700888' })
     run(engine, 'BACKOFC01', 'EXTERNAL_TRANSFER', external)
-    const resolve = (userId: string, orderId: string) => outcome(run(engine, userId, 'ORDER_RESOLVE', { orderId, outcome: 'SETTLED' }))
-    expect([resolve('BACKOFC01', 'PO9'), resolve('BACKOFC01', 'PO1'), resolve('BACKOFC01', 'PO2')]).toEqual(['ORDER_NOT_FOUND', 'SELF_APPROVAL_FORBIDDEN', 'SELF_APPROVAL_FORBIDDEN'])
-    expect([resolve('BACKOFC02', 'PO1'), resolve('BACKOFC02', 'PO2')]).toEqual(['POSTED', 'ORDER_NOT_IN_DOUBT'])
+    run(engine, 'TELLER01', 'EXTERNAL_TRANSFER', { ...external, toAccountNo: '7700888' })
+    expect(['PO9', 'PO1', 'PO2'].map((orderId) => outcome(resolve(engine, 'BACKOFC01', orderId)))).toEqual(['ORDER_NOT_FOUND', 'SELF_APPROVAL_FORBIDDEN', 'SELF_APPROVAL_FORBIDDEN'])
+    expect(outcome(resolve(engine, 'BACKOFC02', 'PO2'))).toBe('ORDER_NOT_IN_DOUBT')
+
+    const ownOrder = resolve(engine, 'BACKOFC02', 'PO1')
+    expect(ownOrder.status).toBe('PENDING_APPROVAL')
+    expect(engine.state.approvals[ownOrder.approvalId ?? '']?.amount).toBeNull()
+    expect(outcome(approve(engine, 'BACKOFC01', ownOrder))).toBe('SELF_APPROVAL_FORBIDDEN')
+    expect(outcome(run(engine, 'BACKOFC01', 'REJECT', { approvalId: ownOrder.approvalId ?? '', reason }))).toBe('SELF_APPROVAL_FORBIDDEN')
+
+    const pending = resolve(engine, 'BACKOFC01', 'PO3')
+    expect(outcome(approve(engine, 'FINANCE01', pending))).toBe('AUTHORITY_INSUFFICIENT')
+    expect(approve(engine, 'BACKOFC02', pending)).toMatchObject({ status: 'POSTED', result: { orderId: 'PO3', orderStatus: 'SETTLED' } })
+    expect(engine.state.journals.at(-1)).toMatchObject({ txnCode: 'EXS', maker: 'BACKOFC01', checker: 'BACKOFC02' })
+  })
+
+  it('withdraws a settlement only when the rail contradicted it', () => {
+    const engine = createEngine()
+    run(engine, 'TELLER01', 'EXTERNAL_TRANSFER', external)
+    expect(outcome(resolve(engine, 'BACKOFC01', 'PO1', 'REJECTED'))).toBe('ORDER_NOT_IN_DOUBT')
+    // This engine never receives a late answer, so the exception comes from a prepared snapshot.
+    const snapshot = JSON.parse(engine.snapshot()) as { state: { exceptions: Record<string, unknown>; sequences: { exception: number } } }
+    snapshot.state.sequences.exception = 1
+    snapshot.state.exceptions.EX1 = {
+      exceptionId: 'EX1', type: 'RAIL_MISMATCH', branch: '000', amount: '100000.00', currency: 'IDR', sourceRef: 'PO1', detail: 'late answer', businessDate: '2026-01-30',
+      status: 'OPEN', openedAt: '2026-01-30T03:00:00.000Z', resolvedBy: null, resolvedAt: null, resolutionNote: null,
+    }
+    engine.restore(JSON.stringify(snapshot))
+    expect(outcome(resolve(engine, 'BACKOFC01', 'PO1', 'SETTLED'))).toBe('ORDER_NOT_IN_DOUBT')
+    const [sent, settled] = engine.state.journals.slice(-2)
+    const result = approve(engine, 'BACKOFC02', resolve(engine, 'BACKOFC01', 'PO1', 'REJECTED'))
+    expect(engine.state.journals.slice(-2).map((journal) => [journal.txnCode, journal.reversalOf])).toEqual([['REV', settled?.reference], ['REV', sent?.reference]])
+    expect(result).toMatchObject({ status: 'POSTED', reference: engine.state.journals.at(-1)?.reference })
+    expect(engine.state.orders.PO1).toMatchObject({ status: 'REJECTED', settlementReference: result.reference })
+    expect(engine.state.exceptions.EX1).toMatchObject({ status: 'RESOLVED' })
+    // The transfer of 100,000 and its fee of 2,500 are back.
+    expect(balance(engine, DINA)).toBe('12500000.00')
+    expect(reconciliationChecks(engine.state).filter((check) => check.result !== 'PASS')).toEqual([])
   })
 
   it('keeps the order SENT when the answer of the rail cannot commit', () => {
@@ -138,6 +201,80 @@ describe('payment orders', () => {
       seen.add(status)
     }
     expect([...seen]).toEqual(expect.arrayContaining(['POSTED SENT', 'POSTED SETTLED']))
+  })
+})
+
+describe('vault cash in manual journals', () => {
+  type Line = { branch: string; gl: string; currency: string; drCr: 'D' | 'C'; amount: string }
+  const line = (gl: string, drCr: 'D' | 'C', amount: string, currency = 'IDR'): Line => ({ branch: '001', gl, currency, drCr, amount })
+  const journal = (engine: SimulationEngine, lines: Line[]) => run(engine, 'FINANCE01', 'GL_JOURNAL', { narrative: 'Manual entry', lines })
+
+  // The vault of branch 001 holds 1,910,000,000 rupiah and 1,000 dollars.
+  it.each([
+    ['1910000000', 'IDR', 'PENDING_APPROVAL'], ['1910000001', 'IDR', 'VAULT_INSUFFICIENT_CASH'], ['1000', 'USD', 'PENDING_APPROVAL'], ['1000.01', 'USD', 'VAULT_INSUFFICIENT_CASH'],
+  ])('taking %s %s gives %s', (amount, currency, expected) => {
+    expect(outcome(journal(createEngine(), [line('5900', 'D', amount, currency), line('1010', 'C', amount, currency)]))).toBe(expected)
+  })
+
+  it('looks at the net amount, again at approval, and at the reversal', () => {
+    const engine = createEngine()
+    expect(outcome(journal(engine, [line('1010', 'C', '2000000000'), line('1010', 'D', '100000000'), line('5900', 'D', '1900000000')]))).toBe('PENDING_APPROVAL')
+    const deposit = approve(engine, 'FINANCE02', journal(engine, [line('1010', 'D', '500000'), line('2990', 'C', '500000')]))
+    expect(deposit.status).toBe('POSTED')
+    const all = journal(engine, [line('5900', 'D', '1910500000'), line('1010', 'C', '1910500000')])
+    // 1,910,500,000 less a till of 1,909,999,999 leaves 500,001. After two rupiah more it is 499,999.
+    expect(outcome(approve(engine, 'BRMGR01', run(engine, 'HEADTLR01', 'TILL_OPEN', { amount: '1909999999' })))).toBe('POSTED')
+    expect(outcome(approve(engine, 'FINANCE02', all))).toBe('VAULT_INSUFFICIENT_CASH')
+    const reverse = () => outcome(run(engine, 'FINANCE01', 'REVERSAL', { reference: deposit.reference ?? '', reason }))
+    expect(reverse()).toBe('PENDING_APPROVAL')
+    expect(outcome(run(engine, 'TELLER02', 'TILL_OPEN', { amount: '2' }))).toBe('POSTED')
+    expect(reverse()).toBe('VAULT_INSUFFICIENT_CASH')
+  })
+})
+
+describe('suspense', () => {
+  it('asks for authority over money credited to an account, not over a return', () => {
+    const engine = createEngine()
+    const receive = () => String(run(engine, 'SVCCHNL', 'INCOMING_CREDIT', { rail: 'RTGS', toAccountNo: '999999999999', amount: '250000001', senderBank: 'BANK-C', senderName: 'Synthetic Sender' }, { channel: 'RAIL' }).result?.suspenseId)
+    const credit = run(engine, 'BACKOFC01', 'SUSPENSE_RESOLVE', { suspenseId: receive(), action: 'CREDIT_ACCOUNT', accountNo: DINA })
+    expect(engine.state.approvals[credit.approvalId ?? '']).toMatchObject({ amount: '250000001.00', currency: 'IDR' })
+    expect(outcome(approve(engine, 'BACKOFC02', credit))).toBe('AUTHORITY_INSUFFICIENT')
+    expect(outcome(approve(engine, 'FINANCE01', credit))).toBe('POSTED')
+    expect(balance(engine, DINA)).toBe('262500001.00')
+    const back = run(engine, 'BACKOFC01', 'SUSPENSE_RESOLVE', { suspenseId: receive(), action: 'RETURN' })
+    expect(engine.state.approvals[back.approvalId ?? '']?.amount).toBeNull()
+    expect(outcome(approve(engine, 'BACKOFC02', back))).toBe('POSTED')
+  })
+})
+
+describe('reversal dates', () => {
+  it('takes back a bill or a QRIS payment on its own date only', () => {
+    const engine = createEngine()
+    const references = [
+      run(engine, 'TELLER01', 'BILL_PAYMENT', { billerCode: 'PWR01', billReference: 'B1', fromAccountNo: DINA, amount: '1000' }),
+      run(engine, 'SVCCHNL', 'QRIS_PAYMENT', { merchantId: Object.keys(engine.state.merchants)[0] ?? '', fromAccountNo: DINA, amount: '1000' }, { channel: 'MOBILE' }),
+      run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { fromAccountNo: DINA, toAccountNo: '001400000002', amount: '1000' }),
+    ].map((result) => result.reference ?? '')
+    const reverse = () => references.map((reference) => outcome(run(engine, 'BACKOFC01', 'REVERSAL', { reference, reason })))
+    expect(reverse()).toEqual(['PENDING_APPROVAL', 'PENDING_APPROVAL', 'PENDING_APPROVAL'])
+    run(engine, 'TELLER01', 'TILL_CLOSE', { countedAmount: '100000000' })
+    for (const [kind, date] of [['EOD', '2026-01-30'], ['EOM', '2026-01-30'], ['SOD', '2026-02-02']] as const) expect(outcome(batch(engine, kind, date))).toBe('COMPLETED')
+    expect(reverse()).toEqual(['NOT_REVERSIBLE', 'NOT_REVERSIBLE', 'PENDING_APPROVAL'])
+  })
+})
+
+describe('faults in scenarios', () => {
+  it('arms a fault for its own step only', () => {
+    const transfer = { actor: 'TELLER01', channel: 'TELLER', operation: 'TRANSFER_INTERNAL', payload: { fromAccountNo: DINA, toAccountNo: '001400000002', amount: '1000' }, expect: {} }
+    const steps = [
+      { ...transfer, id: 'one', requestKey: 'fault-step-1', fault: 'BEFORE_COMMIT' as const }, { ...transfer, id: 'two', requestKey: 'fault-step-1' },
+      // An internal transfer never reaches this point.
+      { ...transfer, id: 'three', requestKey: 'fault-step-3', fault: 'AFTER_OUTGOING_COMMIT' as const }, { ...transfer, id: 'four', requestKey: 'fault-step-4', operation: 'EXTERNAL_TRANSFER', payload: external },
+    ]
+    const engine = createEngine()
+    const results = runScenario(engine, { id: 'faults', title: 'faults', tags: [], steps }).map((step) => step.results[0])
+    expect(results.map((result) => result?.error?.symbol ?? result?.result?.orderStatus ?? result?.status)).toEqual(['FAULT_INJECTED', 'POSTED', 'POSTED', 'SETTLED'])
+    expect(engine.fault).toBeNull()
   })
 })
 
@@ -171,6 +308,18 @@ describe('rates and parameters', () => {
     ['retry.maxAttempts', '0', 'VALIDATION_FAILED'], ['retry.maxAttempts', '10', 'PENDING_APPROVAL'], ['risk.velocity.count', '10000', 'VALIDATION_FAILED'],
   ])('%s = %s gives %s', (key, value, expected) => {
     expect(outcome(run(createEngine(), 'ADMIN01', 'PARAMETER_UPDATE', { key, value, reason }))).toBe(expected)
+  })
+})
+
+describe('money parameters', () => {
+  it.each([
+    ['999999999999', '999999999999.00'], ['5000.00000000000000000000000', '5000.00'], ['999999999999.99', null], ['1000000000000', null], ['5000.5', null], ['-1', null],
+  ])('%s is stored as %s', (value, stored) => {
+    const engine = createEngine()
+    const pending = run(engine, 'ADMIN01', 'PARAMETER_UPDATE', { key: 'risk.largeCash.idr', value, reason })
+    expect(outcome(pending)).toBe(stored === null ? 'VALIDATION_FAILED' : 'PENDING_APPROVAL')
+    if (stored !== null) approve(engine, 'ADMIN02', pending)
+    expect(engine.state.parameters['risk.largeCash.idr']?.value).toBe(stored ?? '500000000.00')
   })
 })
 

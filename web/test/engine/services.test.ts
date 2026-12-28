@@ -89,6 +89,18 @@ describe('branch rule for account services', () => {
   })
 })
 
+describe('closing an account', () => {
+  const close = (engine: SimulationEngine, accountNo: string) => run(engine, 'CSR01', 'ACCOUNT_CLOSE', { accountNo, payoutAccountNo: '001400000003', reason })
+
+  it('asks for authority over the payout', () => {
+    const engine = createEngine()
+    expect(engine.state.approvals[close(engine, '001400000005').approvalId ?? '']).toMatchObject({ amount: '1000000.00', currency: 'IDR' })
+    const rich = altered(createEngine(), (state) => Object.assign(state.accounts['001400000005'] ?? {}, { ledgerBalance: '5000000001.00' }))
+    // A branch manager decides up to 5,000,000,000.
+    expect(outcome(approve(rich, 'BRMGR01', close(rich, '001400000005')))).toBe('AUTHORITY_INSUFFICIENT')
+  })
+})
+
 describe('customers and deposits', () => {
   it('deactivates a customer only after the last account is closed', () => {
     const engine = createEngine()
@@ -118,17 +130,24 @@ describe('loans', () => {
     expect(run(createEngine(), 'LOANOFC01', 'LOAN_ORIGINATE', payload).error).toMatchObject({ symbol: 'ACCOUNT_RESTRICTED', field: 'settlementAccountNo' })
   })
 
-  it('asks for approval of the total debited when the maker has no authority', () => {
+  it('compares the total debited with the authority of the maker', () => {
+    const engine = createEngine()
+    const loan = { cifNo: '0010000002', productCode: 'LN-ANN', principal: '60000000', termMonths: 12, settlementAccountNo: RAKA }
+    const loanAccountNo = String(approve(engine, 'BRMGR01', run(engine, 'LOANOFC01', 'LOAN_ORIGINATE', loan)).result?.accountNo)
+    // On the day of disbursement a payoff costs the principal only, and 50,000,000 is the authority of a loan officer.
+    const pending = run(engine, 'LOANOFC01', 'LOAN_PAYOFF', { loanAccountNo, fromAccountNo: RAKA })
+    expect(pending.status).toBe('PENDING_APPROVAL')
+    expect(engine.state.approvals[pending.approvalId ?? '']).toMatchObject({ amount: '60000000.00', currency: 'IDR' })
+    expect(outcome(approve(engine, 'HEADTLR01', pending))).toBe('POSTED')
+    // 7,800,000 + 60,000,000 - 600,000 fee - 60,000,000
+    expect(balance(engine, RAKA)).toBe('7200000.00')
+  })
+
+  it('takes principal and interest of the oldest due instalment', () => {
     const engine = atFirstDueDate(createEngine())
     const before = parseMoney(balance(engine, RAKA) ?? '')
-    const pending = run(engine, 'LOANOFC01', 'LOAN_REPAY', { loanAccountNo: RAKA_LOAN, fromAccountNo: RAKA })
-    expect(pending.status).toBe('PENDING_APPROVAL')
-    // Principal 946,185 and interest 120,000 of the first instalment.
-    expect(engine.state.approvals[pending.approvalId ?? '']).toMatchObject({ amount: '1066185.00', currency: 'IDR' })
-    expect(outcome(approve(engine, 'HEADTLR01', pending))).toBe('POSTED')
+    expect(outcome(run(engine, 'LOANOFC01', 'LOAN_REPAY', { loanAccountNo: RAKA_LOAN, fromAccountNo: RAKA }))).toBe('POSTED')
     expect(before - parseMoney(balance(engine, RAKA) ?? '')).toBe(parseMoney('1066185.00'))
-    expect(outcome(run(engine, 'LOANOFC01', 'LOAN_PAYOFF', { loanAccountNo: RAKA_LOAN, fromAccountNo: TIRTA_GIRO }))).toBe('PENDING_APPROVAL')
-    expect(outcome(run(engine, 'TELLER01', 'LOAN_PAYOFF', { loanAccountNo: RAKA_LOAN, fromAccountNo: TIRTA_GIRO }))).toBe('POSTED')
   })
 
   // The first instalment is 18 days late: 1,066,185 * 5 * 18 / 36500 = 2,629 penalty, 1,068,814 in all. The second costs 1,066,185.

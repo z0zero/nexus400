@@ -135,10 +135,10 @@ describe('sandbox faults', () => {
     const restarted = createEngine()
     restarted.restore(engine.snapshot())
     expect(restarted.state).toEqual(engine.state)
-    expect(outcome(run(restarted, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'REJECTED' }))).toBe('POSTED')
+    expect(outcome(approve(restarted, 'BACKOFC02', run(restarted, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'REJECTED' })))).toBe('POSTED')
     expect(balance(restarted, DINA)).toBe('12500000.00')
 
-    expect(outcome(run(engine, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'SETTLED' }))).toBe('POSTED')
+    expect(outcome(approve(engine, 'BACKOFC02', run(engine, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'SETTLED' })))).toBe('POSTED')
     expect(outcome(run(engine, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'SETTLED' }))).toBe('ORDER_NOT_IN_DOUBT')
   })
 })
@@ -154,6 +154,19 @@ describe('maker-checker', () => {
     expect(outcome(approve(engine, 'BRMGR31', pending))).toBe('POSTED')
     expect(outcome(approve(engine, 'BRMGR31', pending))).toBe('APPROVAL_NOT_PENDING')
     expect(engine.state.journals.at(-1)).toMatchObject({ maker: 'HEADTLR31', checker: 'BRMGR31', originBranch: '003' })
+  })
+
+  it('keeps maker, checker, channel and key of the request on the answer of the rail', () => {
+    const engine = createEngine()
+    const pending = run(engine, 'TELLER31', 'EXTERNAL_TRANSFER', { ...external, fromAccountNo: BAHARI_003, amount: '60000000' }, { channel: '5250', key: 'rail-request-1' })
+    const approved = run(engine, 'HEADTLR31', 'APPROVE', { approvalId: pending.approvalId ?? '' }, { key: 'rail-approve-1' })
+    expect(approved).toMatchObject({ status: 'POSTED', result: { orderId: 'PO1', orderStatus: 'SETTLED' } })
+    const [sent, settled] = engine.state.journals.slice(-2)
+    expect([sent?.txnCode, settled?.txnCode]).toEqual(['EXO', 'EXS'])
+    for (const journal of [sent, settled]) expect(journal).toMatchObject({ maker: 'TELLER31', checker: 'HEADTLR31', channel: '5250', requestKey: 'rail-request-1', originBranch: '003' })
+    // The approval posted the outgoing journal, so its stored result carries the answer.
+    expect(requestResult(engine.state, 'rail-approve-1', 'HEADTLR31')?.result?.orderStatus).toBe('SETTLED')
+    expect(requestResult(engine.state, 'rail-request-1', 'TELLER31')).toMatchObject({ status: 'PENDING_APPROVAL', result: { approvalStatus: 'PENDING' } })
   })
 
   it('keeps the request pending when the checks fail at approval', () => {
@@ -198,8 +211,8 @@ describe('snapshots', () => {
     const seen: string[] = []
     const stop = engine.subscribe((event) => seen.push(`${event.type}:${event.version}`))
     expect(() => engine.restore('{"format":"other"}')).toThrow(TypeError)
-    // The first format had no till on approvals and no maker on orders.
-    expect(() => engine.restore(engine.snapshot().replace('nexus400-simulation-2', 'nexus400-simulation-1'))).toThrow(TypeError)
+    // The format before had no replay mark on audit records.
+    expect(() => engine.restore(engine.snapshot().replace('nexus400-simulation-3', 'nexus400-simulation-2'))).toThrow(TypeError)
     run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer)
     engine.setFault('BEFORE_COMMIT')
     engine.reset()

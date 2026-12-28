@@ -1,7 +1,8 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import type { SimulationEngine } from '@/engine'
-import { batchStepNames, reconciliationChecks, verifySeals } from '@/engine/queries'
+import { auditRecords, batchStepNames, reconciliationChecks, verifySeals } from '@/engine/queries'
 import type { EngineState } from '@/engine/types'
 import { batch, createEngine, outcome, run } from './helpers'
 
@@ -75,6 +76,31 @@ describe('batch', () => {
     expect(reconciliationChecks(engine.state).filter((check) => check.result === 'FAIL')).toMatchObject([{ code: 'SUBLEDGER', difference: '1.00' }])
     for (let count = 0; count < 2; count += 1) expect(run(engine, 'OPER01', 'RECONCILE', {}).result?.overall).toBe('FAIL')
     expect(Object.values(engine.state.exceptions).map((item) => item.type)).toEqual(['SUBLEDGER'])
+  })
+})
+
+describe('audit trail', () => {
+  it('records a replay with its own correlation identifier', () => {
+    const engine = createEngine()
+    for (let count = 0; count < 2; count += 1) run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '1000' }, { key: 'replayed-key-1' })
+    const [first, second] = engine.state.audit.slice(-2)
+    expect(first).toMatchObject({ outcome: 'POSTED', replayed: false })
+    expect(second).toMatchObject({ outcome: 'POSTED', replayed: true, reference: first?.reference, requestKey: 'replayed-key-1' })
+    expect(second?.correlationId).not.toBe(first?.correlationId)
+  })
+
+  it('seals the previous digest and one line of JSON per record of the view', () => {
+    const engine = runCycle(prepared())
+    const lineOf = (row: object) => `{${Object.entries(row).filter(([, value]) => value !== null).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`).join(',')}}`
+    const rows = auditRecords(engine.state).toReversed()
+    let previous = ''
+    for (const seal of engine.state.seals) {
+      const lines = rows.filter((row) => row.audit_no >= (seal.firstAuditNo ?? 0) && row.audit_no <= (seal.lastAuditNo ?? 0)).map(lineOf)
+      expect(lines).toHaveLength(seal.recordCount)
+      expect(lines[0]).toMatch(/^{"audit_no":\d+,"branch_code":"\d{3}","business_date":"2026-/)
+      expect(createHash('sha256').update(`${previous}\n${lines.join('\n')}`).digest('hex')).toBe(seal.digest)
+      previous = seal.digest
+    }
   })
 })
 
