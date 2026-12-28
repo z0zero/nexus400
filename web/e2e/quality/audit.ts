@@ -16,8 +16,8 @@ export function auditLayout({ touch, paper = false, wide = false }: { touch: boo
   const width = root.clientWidth
   if (!paper && root.scrollWidth > width) add('sideways', document.title, `${root.scrollWidth} of ${width} pixels`)
 
-  // A tablet may scroll a wide table inside its frame. A desktop has the room to show it whole.
-  if (!paper && width >= 1200)
+  // A tablet may scroll a wide table inside its frame. A desktop has the room to show it whole, unless its letters are widened.
+  if (!paper && !wide && width >= 1200)
     for (const frame of document.querySelectorAll('main :has(> table)')) if (frame.scrollWidth > frame.clientWidth + 1) add('sideways', frame.querySelector('caption')?.textContent ?? 'table', `the table needs ${frame.scrollWidth} of ${frame.clientWidth} pixels`)
 
   const styles = new Map<Element, CSSStyleDeclaration>()
@@ -120,6 +120,16 @@ export function auditLayout({ touch, paper = false, wide = false }: { touch: boo
   // A value that is longer than its field, and the chosen entry of a list that is longer than the list. With wide letters the
   // opened list and the arrow keys show the rest.
   const pen = document.createElement('canvas').getContext('2d')!
+  /** How wide a list is that shows this entry whole. The arrow of the list takes room that no style tells. */
+  const wholeEntry = (list: HTMLSelectElement, entry: string) => {
+    const twin = list.cloneNode(false) as HTMLSelectElement
+    twin.append(new Option(entry))
+    twin.style.cssText = 'position: absolute; width: max-content; min-width: 0; max-width: none'
+    list.after(twin)
+    const width = twin.offsetWidth
+    twin.remove()
+    return width
+  }
   for (const field of wide ? [] : document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input:not([type=checkbox], [type=radio], [type=hidden], [type=date]), select')) {
     if (!shown(field) || forReaders(field)) continue
     const style = styleOf(field)
@@ -129,7 +139,7 @@ export function auditLayout({ touch, paper = false, wide = false }: { touch: boo
     if (field instanceof HTMLInputElement && field.value.trim().split(/\s+/).length > 3) continue
     pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
     pen.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing
-    const need = pen.measureText(text).width
+    const need = field instanceof HTMLSelectElement ? wholeEntry(field, text) - field.offsetWidth + room : pen.measureText(text).width
     if (need > room + 1) add('cut', text, `${name(field)} shows ${Math.round(room)} of ${Math.round(need)} pixels`)
   }
 

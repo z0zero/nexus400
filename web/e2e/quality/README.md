@@ -13,7 +13,8 @@ npm run visual -- --update-snapshots                   # after a change that was
 
 The run writes to `test-results/quality`, which Git ignores: one folder of pictures per look, `findings.json` with every finding and
 `result.json` with the totals. `result.json` becomes evidence when it comes from a complete run of a committed state. It is then
-copied to `evidence/quality/browser-quality.json`. A run with `QUALITY_DRAFT` always says `"passed": false`.
+copied to `evidence/quality/browser-quality.json`. A run with `QUALITY_DRAFT` always says `"passed": false`, and so does a run of one
+project, because a check that saw nothing has not passed.
 
 ## How a state joins
 
@@ -24,7 +25,7 @@ joins by itself. The routes come from `src/app/routes.ts`, and a route without a
 | Look | What it is |
 | --- | --- |
 | `390-dark-id` | Width, theme and language. Up to 768 pixels the browser reports a finger instead of a mouse |
-| `zoom-200`, `zoom-400` | 640 by 450 and 320 by 225 pixels: a window of 1280 by 900 at 200 and 400 percent |
+| `zoom-200`, `zoom-400` | 640 by 450 and 320 by 225 pixels: a window of 1280 by 900 at 200 and 400 percent. Little may stand still there |
 | `spacing-1280`, `spacing-390` | Line, letter and word spacing of WCAG 1.4.12 |
 | `reduced-motion` | Nothing may run or be timed |
 | `forced-colours` | A contrast theme of the system |
@@ -40,6 +41,8 @@ joins by itself. The routes come from `src/app/routes.ts`, and a route without a
   letters a chosen entry may be cut, and the opened list shows it whole.
 - Wide letters are tried at 1280 and 390 pixels. Together with 320 pixels, which is two demands at once and more than WCAG asks, some
   pages with two amounts in a row scroll sideways by up to 26 pixels.
+- On a window lower than 480 pixels the message line and the keys stand at the end of the page and not over it. A posting is still
+  announced, and the page that follows shows it.
 - axe judges the 1440 to 320 pixel looks, not the special ones.
 
 A machine finds a word that is cut. It does not see a page that is dull, confusing or badly weighted. The pictures are there to be looked

@@ -14,14 +14,15 @@ const CHECKS: readonly [statement: string, rule: RegExp, looks: RegExp][] = [
   ['no page scrolls sideways, and no table on a desktop', /^sideways$/, /./],
   ['no text or value is cut off', /^(cut|outside|spill)$/, /./],
   ['no text lies on another', /^overlap$/, /./],
-  ['the message line hides nothing at the end of a page', /^covered$/, /./],
+  ['the message line hides nothing at the end of a page and leaves a low window to the work', /^covered$/, /./],
   ['controls are at least 24 pixels wide and high, 44 for a finger', /^target$/, /./],
   ['axe finds nothing serious or critical', /^axe:(serious|critical|unknown):/, /./],
   ['axe finds nothing moderate or minor', /^axe:(moderate|minor):/, /./],
   ['no error in the browser console', /^console$/, /./],
-  ['the keyboard focus is visible and not covered', /^focus$/, /-keyboard-/],
-  ['nothing moves when reduced motion is asked for', /^motion$/, /-reduced-motion-/],
-  ['paper shows no controls and cuts no table', /^paper$/, /-print-/],
+  ['the keyboard focus is visible and not covered', /^focus$/, /^keyboard-/],
+  ['nothing moves when reduced motion is asked for', /^motion$/, /^reduced-motion-/],
+  ['forced colours are in force', /^colours$/, /^forced-colours-/],
+  ['paper shows no controls and cuts no table', /^paper$/, /^print-/],
 ]
 
 /** Findings of one check in the form of the other evidence files. */
@@ -53,8 +54,10 @@ export default class QualityReporter implements Reporter {
     const findings = this.visits.flatMap(({ state, path, look, findings }) => findings.map((finding) => ({ look, state, path, ...finding })))
     const checks = CHECKS.map(([check, rule, looks]) => {
       const seen = this.visits.filter(({ look }) => looks.test(look))
-      return { check, visits: seen.length, ...count(findings.filter((finding) => rule.test(finding.rule)).length) }
-    }).filter(({ check, visits }) => visits > 0 && !(DRAFT && check.startsWith('axe')))
+      const { passed, ...counted } = count(findings.filter((finding) => rule.test(finding.rule)).length)
+      // A check without a visit has shown nothing. A run of one project alone therefore never passes as a whole.
+      return { check, visits: seen.length, ...counted, passed: passed && seen.length > 0 }
+    }).filter(({ check }) => !(DRAFT && check.startsWith('axe')))
     const unnamed = findings.filter((finding) => !CHECKS.some(([, rule]) => rule.test(finding.rule)))
     checks.push({ check: 'no finding is left out above', visits: this.visits.length, ...count(unnamed.length) })
     checks.push({ check: 'every state was reached', visits: this.visits.length, ...count(this.broken.length) })

@@ -45,6 +45,8 @@ export interface Observation {
   /** The caller has widened the letters. */
   wide?: boolean
   picture?: boolean
+  /** Whether the picture shows the page beyond the window. */
+  whole?: boolean
 }
 
 /** Shows one state in every width and theme. The language belongs to the run, because a change of it loads the page again. */
@@ -78,12 +80,12 @@ export class Matrix {
   }
 
   /** Looks once, under a condition the caller has set: a zoom, wide letters, forced colours, paper or the keyboard. */
-  async observe(state: string, look: string, size: { width: number; height: number }, { more, paper, layout = true, wide, picture = true }: Observation = {}): Promise<void> {
+  async observe(state: string, look: string, size: { width: number; height: number }, { more, paper, layout = true, wide, picture = true, whole = size.height > 225 }: Observation = {}): Promise<void> {
     const { page } = this
     await page.setViewportSize(size)
     await settle(page)
     const findings = [...(layout ? await page.evaluate(auditLayout, { touch: false, paper, wide }) : []), ...((await more?.(page)) ?? [])]
-    if (picture && !DRAFT) await this.picture(`${look}-${this.language}`, state, size.height > 225)
+    if (picture && !DRAFT) await this.picture(`${look}-${this.language}`, state, whole)
     this.visits.push({ state, path: new URL(page.url()).hash.slice(1) || '/', look: `${look}-${this.language}`, findings })
   }
 

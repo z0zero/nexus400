@@ -41,6 +41,18 @@ const onPaper = (page: Page): Promise<Finding[]> =>
     return found
   })
 
+/** What stays in place while the page scrolls must leave most of a low window to the work. */
+const crowding = (page: Page): Promise<Finding[]> =>
+  page.evaluate(() => {
+    const fixed = [...document.querySelectorAll('body *')].filter((element) => ['fixed', 'sticky'].includes(getComputedStyle(element).position) && element.checkVisibility() && element.getBoundingClientRect().width > innerWidth / 2)
+    const taken = fixed.reduce((sum, element) => sum + element.getBoundingClientRect().height, 0)
+    return taken > innerHeight / 4 ? [{ rule: 'covered', text: document.title, detail: `${Math.round(taken)} of ${innerHeight} pixels do not scroll` }] : []
+  })
+
+/** The forced colours have to be in force, or the picture shows something else. */
+const forced = (page: Page): Promise<Finding[]> =>
+  page.evaluate(() => (matchMedia('(forced-colors: active)').matches && getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)' ? [] : [{ rule: 'colours', text: document.title, detail: 'are not forced' }]))
+
 const users = [...new Set(places.map(({ user }) => user))]
 for (const user of users)
   test(`pages of ${user} in special conditions`, async ({ page, bank }) => {
@@ -50,14 +62,17 @@ for (const user of users)
       await bank.open(path)
       // 1280 by 900 pixels at 200 and 400 percent. The browser then lays the page out in half and a quarter of them.
       await bank.observe(name, 'zoom-200', { width: 640, height: 450 })
-      await bank.observe(name, 'zoom-400', { width: 320, height: 225 })
+      await bank.observe(name, 'zoom-400', { width: 320, height: 225 }, { more: crowding })
       const spacing = await page.addStyleTag({ content: SPACING })
       await bank.observe(name, 'spacing-1280', { width: 1280, height: 900 }, { wide: true })
       await bank.observe(name, 'spacing-390', { width: 390, height: 844 }, { wide: true })
       await spacing.evaluate((style) => (style as HTMLElement).remove())
       await bank.observe(name, 'reduced-motion', { width: 1280, height: 900 }, { more: moving, picture: false })
+      // The browser drops the forced colours as soon as a picture changes the size of the window, so the window is as high as the page.
+      const tall = { width: 1280, height: Math.max(900, await page.evaluate(() => document.documentElement.scrollHeight)) }
+      await page.setViewportSize(tall)
       await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
-      await bank.observe(name, 'forced-colours', { width: 1280, height: 900 })
+      await bank.observe(name, 'forced-colours', tall, { more: forced, whole: false })
       await page.emulateMedia({ forcedColors: 'none', colorScheme: 'dark', media: 'print' })
       // The printable width of a portrait A4 sheet.
       await bank.observe(name, 'print', { width: 718, height: 1040 }, { more: onPaper, paper: true })
