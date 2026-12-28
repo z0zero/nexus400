@@ -116,6 +116,11 @@ python3 -m unittest                             # from tools/datagen, about 20 s
 The tests cover determinism, exact sizes, all invariants on `demo`, `small`, and other shapes, about 30 deliberate changes to a data
 set (a changed amount, a missing line, a broken balance chain, and others) that the verifier must find, the guards of the loaders,
 and the next batches: the oracle of `tools/oracle` loads `demo` and `small`, closes 30 January with its month, and opens 2 February.
+The test of the Db2 mapping needs `native/ibmi/qsqlsrc`. When it lies elsewhere, name it in `NEXUS_NATIVE_DDL`.
+
+The next batches also ran on the reference server itself, on 28 December 2026 with a build that combined `feat/reference-engine`
+(`deeaec8`) and `feat/server-products` (`e45fde6`). After `EOD`, `EOM`, and `SOD` all balances of `demo` and `small` and all 229 and
+2,194 new journals were equal to those of the oracle, line for line.
 
 ## Loading into PostgreSQL
 
@@ -216,7 +221,7 @@ migrations of `feat/reference-engine` at commit `deeaec8`, applied by the server
 | Load: `COPY` with triggers and foreign keys | 2.3 s | 10.2 s | 71.0 s | 780.9 s |
 | Load: balance check of every journal | 0.2 s | 0.9 s | 11.3 s | 339.1 s |
 | Load: validation with SQL | 0.1 s | 0.5 s | 4.0 s | 33.5 s |
-| Peak memory of the loader, without `psql` | 25 MiB | 25 MiB | 25 MiB | 25 MiB |
+| Peak memory of the loader and of `psql`, the larger one | 25 MiB | 25 MiB | 25 MiB | 25 MiB |
 | Peak memory of the database container, page cache included | 114 MiB | 188 MiB | 867 MiB | 2,048 MiB (its limit) |
 | Database | 16 MB | 38 MB | 245 MB | 2,229 MB |
 | `RECONCILE` over REST, first of three calls | 0.20 s | 0.31 s | 6.51 s | 5.06 s |
