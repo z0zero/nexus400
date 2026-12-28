@@ -106,7 +106,7 @@ export default {
   'cash.table': 'Vault and teller cash in {currency}',
   'cash.vault': 'Vault, GL 1010',
   'cash.tellers': 'Tellers, GL 1020',
-  'cash.total': 'Together',
+  'cash.total': 'Total',
   'cash.openTills': 'Open tills',
   'cash.tills': 'Tills open on this date',
   'cash.tills.note': 'Their expected cash is the teller cash of the branch',

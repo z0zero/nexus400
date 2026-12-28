@@ -36,6 +36,7 @@ export const till = dictionary(en, {
   'book.in': 'Masuk, IDR',
   'book.out': 'Keluar, IDR',
   'book.after': 'Isi laci sesudahnya, IDR',
+  'book.afterIs': 'Isi laci {amount}',
   'book.incomplete': 'Rekan lain ikut mengubah kas laci ini, misalnya lewat pembalikan, jadi saldo berjalan tidak dapat disusun dari pembukuan Anda sendiri.',
   'book.journal': 'Buka jurnal hari ini',
 

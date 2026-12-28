@@ -8,8 +8,9 @@ import { useRemark } from '@/i18n/useRemark'
 import { usePageMessage } from '@/lib/dock'
 import { formatTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
-import { formatMoneyWithSymbol } from '@/lib/money'
+import { formatMoney, formatMoneyWithSymbol } from '@/lib/money'
 import { navigate } from '@/lib/router'
+import { NARROW, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
@@ -62,6 +63,7 @@ function CashBook({ till }: { till: Till }) {
   const t = useT(posting)
   const name = useNames()
   const remarkOf = useRemark()
+  const narrow = useMedia(NARROW)
   const query = useRead('journals', { maker: till.userId, businessDate: till.businessDate, size: 100 })
   const mine = (query.data?.items ?? []).filter(({ txnCode }) => CASH_CODES.includes(txnCode))
   const book = cashBook(mine, till.expectedAmount)
@@ -82,7 +84,7 @@ function CashBook({ till }: { till: Till }) {
     { id: 'reference', header: t('receipt.reference'), slot: 'metaEnd', cell: ({ journal }) => <Identifier value={journal.reference} to={journal.txnCode === 'DEP' || journal.txnCode === 'WDL' ? `/till/receipt/${journal.reference}` : `/journal/${journal.reference}`} /> },
     { id: 'in', header: say('book.in'), align: 'end', slot: 'amount', cell: (row) => amount(row, 'in') },
     { id: 'out', header: say('book.out'), align: 'end', slot: 'amount', cell: (row) => row.direction === 'out' && <span>{'\u2212'}{amount(row, 'out')}</span> },
-    { id: 'after', header: say('book.after'), align: 'end', slot: 'status', cell: (row) => <Money value={row.after} currency="IDR" /> },
+    { id: 'after', header: say('book.after'), align: 'end', slot: 'status', cell: (row) => (narrow ? <span className="nowrap">{say('book.afterIs', { amount: formatMoney(row.after, 'IDR') })}</span> : <Money value={row.after} currency="IDR" />) },
   ]
   return (
     <Section title={say('book')} note={book && say('book.count', { count: book.length })} flush={book !== undefined}>

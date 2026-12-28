@@ -76,7 +76,7 @@ export const audit = dictionary(en, {
   'seal.records': 'Catatan',
   'seal.range': '{first} sampai {last}',
   'seal.empty': 'Tanpa catatan',
-  'seal.count': 'Jumlah',
+  'seal.count': 'Banyaknya',
   'seal.digest': 'Hash',
   'seal.previous': 'Berawal dari',
   'seal.first': 'Segel pertama',

@@ -33,6 +33,7 @@ export default {
   'book.in': 'In, IDR',
   'book.out': 'Out, IDR',
   'book.after': 'In the till after it, IDR',
+  'book.afterIs': 'In the till {amount}',
   'book.incomplete': 'A colleague moved cash of this till, for example with a reversal, so a running balance cannot be built from your own postings.',
   'book.journal': 'Open the journal of today',
 
