@@ -11,8 +11,6 @@ import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
-import io.nexus400.sandbox.SandboxControl;
-import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
 import io.nexus400.support.Together;
@@ -20,7 +18,6 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -41,8 +38,6 @@ class BatchRunIT {
     private JdbcClient jdbc;
     @Autowired
     private DataSource dataSource;
-    @Autowired
-    private SandboxControl sandbox;
 
     @BeforeEach
     void reset() {
@@ -131,7 +126,7 @@ class BatchRunIT {
 
     @Test
     void everyClosingBatchKeepsTheBalancesOfThatMoment() {
-        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 12, 31), true));
+        bank.startOn("2026-12-31");
         assertCompleted(bank.batch("EOD", "2026-12-31"));
         assertCompleted(bank.batch("EOM", "2026-12-31"));
         assertCompleted(bank.batch("EOY", "2026-12-31"));

@@ -10,6 +10,7 @@ import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -76,12 +77,27 @@ class RequestEdgeIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"{}", "{\"businessDate\":\"2026-02-02\"}", "{\"closeSeedTill\":true}",
-        "{\"businessDate\":\"2026-02-02\",\"closeSeedTill\":false}"})
-    void everyPartOfTheSeedOverridesIsOptional(String overrides) {
+    @CsvSource(delimiter = '|', textBlock = """
+            {}                            | 2026-01-30
+            {"businessDate":null}         | 2026-01-30
+            {"businessDate":"2026-02-02"} | 2026-02-02
+            {"businessDate":"2026-01-02"} | 2026-01-02""")
+    void aResetOpensTheSeededOrTheRequestedDay(String overrides, String opened) {
         Api.Answer reset = api.post(ADMIN, RESET, request -> request.content("{\"seed\":\"core\",\"seedOverrides\":" + overrides + "}"))
                 .expect(200);
-        assertThat(reset.text("/businessDate")).isEqualTo(overrides.contains("2026-02-02") ? "2026-02-02" : "2026-01-30");
+        assertThat(reset.text("/businessDate")).isEqualTo(opened);
+    }
+
+    /** A holiday before the seeded deposit starts, the business day before it, a Saturday and a holiday after it. */
+    @ParameterizedTest
+    @ValueSource(strings = {"2026-01-01", "2025-12-31", "2026-02-28", "2026-02-17"})
+    void aDayThatCannotBeOpenedChangesNothing(String day) {
+        bank.transfer("001400000001", "001400000002", "500000.00");
+        Api.Answer refused = api.post(ADMIN, RESET,
+                request -> request.content("{\"seed\":\"core\",\"seedOverrides\":{\"businessDate\":\"" + day + "\"}}"))
+                .expectError(400, "VALIDATION_FAILED");
+        assertThat(refused.text("/error/field")).isEqualTo("seedOverrides.businessDate");
+        assertThat(bank.ledger("001400000001")).isEqualTo("12000000.00");
     }
 
     @ParameterizedTest
@@ -89,8 +105,7 @@ class RequestEdgeIT {
         "{\"seed\":\"core\",\"seedOverrides\":{\"businessDate\":20480}}",
         "{\"seed\":\"core\",\"seedOverrides\":{\"businessDate\":[2026,2,2]}}",
         "{\"seed\":\"core\",\"seedOverrides\":{\"businessDate\":\"+12026-02-02\"}}",
-        "{\"seed\":\"core\",\"seedOverrides\":{\"closeSeedTill\":\"true\"}}",
-        "{\"seed\":\"core\",\"seedOverrides\":{\"closeTill\":true}}"
+        "{\"seed\":\"core\",\"seedOverrides\":{\"closeSeedTill\":true}}"
     })
     void aResetOutsideTheSchemaChangesNothing(String body) {
         bank.transfer("001400000001", "001400000002", "500000.00");

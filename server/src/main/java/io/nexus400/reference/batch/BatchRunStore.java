@@ -133,7 +133,6 @@ class BatchRunStore {
 
     /** Forgets a run whose start was refused, so that it looks as if it had never been requested. */
     void withdraw(String runId) {
-        jdbc.sql("delete from batch_step where run_id = ?").param(runId).update();
-        jdbc.sql("delete from batch_run where run_id = ?").param(runId).update();
+        jdbc.sql("select discard_batch_run(?)").param(runId).query((row, number) -> number).single();
     }
 }

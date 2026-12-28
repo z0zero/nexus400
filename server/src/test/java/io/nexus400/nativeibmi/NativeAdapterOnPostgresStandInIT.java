@@ -14,6 +14,7 @@ import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import io.nexus400.core.platform.NativeStatus.State;
 import io.nexus400.query.ReadDatabase;
+import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
 import java.time.Duration;
 import java.util.List;
@@ -28,7 +29,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 
@@ -37,7 +37,7 @@ import tools.jackson.databind.node.JsonNodeFactory;
 class NativeAdapterOnPostgresStandInIT {
 
     @Autowired
-    private PostgreSQLContainer container;
+    private Database database;
     @Autowired
     private ReadDatabase referenceDatabase;
 
@@ -46,13 +46,13 @@ class NativeAdapterOnPostgresStandInIT {
     private NativeEngine engine;
 
     @BeforeAll
-    static void install(@Autowired JdbcClient jdbc) {
-        PostgresStandIn.install(jdbc);
+    static void install(@Autowired Database database) {
+        PostgresStandIn.install(JdbcClient.create(database.administrator()));
     }
 
     @AfterAll
-    static void remove(@Autowired JdbcClient jdbc) {
-        PostgresStandIn.remove(jdbc);
+    static void remove(@Autowired Database database) {
+        PostgresStandIn.remove(JdbcClient.create(database.administrator()));
     }
 
     @BeforeEach
@@ -64,7 +64,7 @@ class NativeAdapterOnPostgresStandInIT {
         Duration second = Duration.ofSeconds(1);
         properties = new NativeProperties("stand-in", "stand-in", "stand-in", null, schema, true, second, second, second, second, 2,
                 second, JdbcStandIn.properties().reset());
-        connections = new NativeConnections(NativeConnections.pool(PostgresStandIn.dataSource(container), properties));
+        connections = new NativeConnections(NativeConnections.pool(PostgresStandIn.dataSource(database), properties));
         engine = new NativeEngine(new CommandProcedure(connections, properties), new EnvelopeReader(CatalogLoader.load()),
                 new NativeService(new HealthProbe(connections, properties), properties));
     }

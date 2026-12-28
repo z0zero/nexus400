@@ -12,6 +12,7 @@ import java.util.List;
  * @param orderId the payment order the journal belongs to, or null
  * @param reversible true when the code allows a reversal and none exists yet
  * @param events timeline in ascending order
+ * @param riskFlags null for a reader who may not see them
  */
 public record JournalDetail(
         @JsonUnwrapped JournalSummary journal,

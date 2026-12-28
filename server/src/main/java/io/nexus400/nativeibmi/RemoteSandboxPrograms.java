@@ -14,6 +14,7 @@ import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import java.beans.PropertyVetoException;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -52,9 +53,9 @@ class RemoteSandboxPrograms implements SandboxPrograms {
      * a moment later than the connections, so a refusal is worth another attempt.
      */
     @Override
-    public void reset() {
+    public void reset(LocalDate businessDate) {
         run("NXRESET", system -> {
-            for (int attempt = 1; !callReset(system); attempt++) {
+            for (int attempt = 1; !callReset(system, businessDate); attempt++) {
                 if (attempt == ATTEMPTS) {
                     throw new NxException(ErrorCode.NATIVE_UNAVAILABLE, null, "NXRESET failed. Its job log on the IBM i has the reason.");
                 }
@@ -64,15 +65,21 @@ class RemoteSandboxPrograms implements SandboxPrograms {
         });
     }
 
-    private boolean callReset(AS400 system) throws Exception {
-        ProgramCall call = new ProgramCall(system, library + "NXRESET.PGM", new ProgramParameter[] {
-                parameter(system, properties.reset().sourceRoot(), 200),
-                parameter(system, properties.reset().programLibrary(), 10),
-                parameter(system, properties.schema(), 10)});
+    private boolean callReset(AS400 system, LocalDate businessDate) throws Exception {
+        ProgramCall call = new ProgramCall(system, library + "NXRESET.PGM", resetParameters(system, businessDate));
         boolean done = call.run();
         LOG.atLevel(done ? Level.INFO : Level.WARN)
                 .log("NXRESET in job {} {}: {}", call.getServerJob(), done ? "is done" : "failed", messages(call.getMessageList()));
         return done;
+    }
+
+    /** As NXRESET declares them. A blank date means the day of the data. */
+    ProgramParameter[] resetParameters(AS400 system, LocalDate businessDate) {
+        return new ProgramParameter[] {
+            parameter(system, properties.reset().sourceRoot(), 200),
+            parameter(system, properties.reset().programLibrary(), 10),
+            parameter(system, properties.schema(), 10),
+            parameter(system, businessDate == null ? "" : businessDate.toString(), 10)};
     }
 
     private static ProgramParameter parameter(AS400 system, String value, int length) {
