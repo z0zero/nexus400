@@ -1,0 +1,17 @@
+**free
+/if defined(NXBATCH_INC)
+/eof
+/endif
+/define NXBATCH_INC
+
+/include 'qrpgleref/nxops.rpgleinc'
+
+// Service program NXBATCH: restartable SOD, EOD, EOM and EOY steps.
+
+// BATCH_RUN. Commits after every step with nxCommit, so the locks that the gate took for the
+// request key are gone after the first step. The run row must protect against a second start.
+dcl-pr nxBatchRun;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;

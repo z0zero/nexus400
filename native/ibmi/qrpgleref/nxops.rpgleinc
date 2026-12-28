@@ -1,0 +1,292 @@
+**free
+/if defined(NXOPS_INC)
+/eof
+/endif
+/define NXOPS_INC
+
+/include 'qrpgleref/nxcore.rpgleinc'
+
+// Service program NXOPS: one exported procedure per operation of contracts/catalog/operations.json,
+// all with the same parameters.
+//
+// The gate has already checked permission, request key, channel, payload shape, idempotency and the
+// business day. An operation runs its own checks in the order of SPEC section 5, calls nxAuthorise
+// and then posts. It reports the outcome in res and never commits, except where noted.
+// NXSTUB exports the operations that are not implemented. They return NATIVE_OPERATION_UNSUPPORTED.
+// To implement one, move the procedure from NXSTUB to its own module.
+// The binder source stays as it is.
+
+// Calls the procedure of ctx.operation and turns an unexpected exception into INTERNAL_ERROR.
+// BATCH_RUN is not known here, because NXBATCH is bound to this service program.
+dcl-pr nxDispatch;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// Work after the commit of a command that set res.followUp, in a transaction of its own.
+// EXTERNAL_TRANSFER asks the rail adapter here and updates res.detail.
+dcl-pr nxFollowUp;
+  ctx likeds(ctx_t);
+  res likeds(result_t);
+end-pr;
+
+// Runs and stores the checks of SPEC section 9. Also a step of the end of day.
+dcl-pr nxRunRecon ind;
+  ctx     likeds(ctx_t) const;
+  reconId like(id_t);
+  passed  ind;
+  res     likeds(result_t);
+end-pr;
+
+// CIF_CREATE
+dcl-pr nxCifCreate;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// CIF_UPDATE
+dcl-pr nxCifUpdate;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ACCOUNT_OPEN
+dcl-pr nxAcctOpen;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ACCOUNT_RESTRICT
+dcl-pr nxAcctRestrict;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ACCOUNT_REACTIVATE
+dcl-pr nxAcctReactivate;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ACCOUNT_CLOSE
+dcl-pr nxAcctClose;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// HOLD_PLACE
+dcl-pr nxHoldPlace;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// HOLD_RELEASE
+dcl-pr nxHoldRelease;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TILL_OPEN
+dcl-pr nxTillOpen;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TILL_CLOSE
+dcl-pr nxTillClose;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// CASH_DEPOSIT
+dcl-pr nxCashDeposit;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// CASH_WITHDRAWAL
+dcl-pr nxCashWithdraw;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ATM_WITHDRAWAL
+dcl-pr nxAtmWithdraw;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TRANSFER_INTERNAL
+dcl-pr nxTransfer;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// REVERSAL
+dcl-pr nxReverse;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// VA_PAYMENT
+dcl-pr nxVaPay;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// BILL_PAYMENT
+dcl-pr nxBillPay;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// PAYROLL_BATCH
+dcl-pr nxPayroll;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// QRIS_PAYMENT
+dcl-pr nxQrisPay;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// EXTERNAL_TRANSFER
+dcl-pr nxRailOut;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ORDER_RESOLVE
+dcl-pr nxRailResolve;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// INCOMING_CREDIT
+dcl-pr nxRailIn;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// SUSPENSE_RESOLVE
+dcl-pr nxSuspResolve;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TD_OPEN
+dcl-pr nxTdOpen;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TD_BREAK
+dcl-pr nxTdBreak;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// LOAN_ORIGINATE
+dcl-pr nxLoanOpen;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// LOAN_REPAY
+dcl-pr nxLoanRepay;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// LOAN_PAYOFF
+dcl-pr nxLoanPayoff;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// FX_DEAL
+dcl-pr nxFxDeal;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// GL_JOURNAL
+dcl-pr nxGlJournal;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// RECONCILE
+dcl-pr nxReconcile;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// EXCEPTION_RESOLVE
+dcl-pr nxExcResolve;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// RISK_DISPOSITION
+dcl-pr nxRiskDispose;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// PARAMETER_UPDATE
+dcl-pr nxParmUpdate;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// APPROVE
+dcl-pr nxApprove;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// REJECT
+dcl-pr nxReject;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;

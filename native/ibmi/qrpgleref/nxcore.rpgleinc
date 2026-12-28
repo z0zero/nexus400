@@ -1,0 +1,382 @@
+**free
+/if defined(NXCORE_INC)
+/eof
+/endif
+/define NXCORE_INC
+
+/include 'qrpgleref/nxtypes.rpgleinc'
+/include 'qrpgleref/nxerr.rpgleinc'
+
+// Service program NXCORE: command context, idempotency, locks, posting, approval and audit.
+//
+// Error convention. Procedures that can fail take res and return *on when the caller may go on.
+// On *off, res names the error symbol or asks for a retry, and the caller returns at once. No
+// procedure sends an escape message to its caller on purpose. nxDispatch, nxBatchRun and the
+// gate monitor for unexpected ones, so nothing crosses the gate as an exception.
+//
+// Transactions. Nothing here commits except nxCommit and nxRollback. Only the gate NXCMD and the
+// batch controller call those two.
+//
+// Lock order. Request key, business day, approval, till, accounts ascending by number.
+
+// ---------------------------------------------------------------- NXCTX
+
+// Loads the operation and the user. UNAUTHENTICATED for an unknown or disabled user, FORBIDDEN
+// without the permission. The business day is read without a lock, for the envelope and audit.
+dcl-pr nxOpenContext ind;
+  ctx likeds(ctx_t);
+  res likeds(result_t);
+end-pr;
+
+// Replaces the acting user, for example with the maker of an approved request.
+dcl-pr nxSetActor ind;
+  ctx    likeds(ctx_t);
+  userId varchar(10) const;
+  res    likeds(result_t);
+end-pr;
+
+// Reads operation attributes into ctx. VALIDATION_FAILED for an unknown operation.
+dcl-pr nxSetOperation ind;
+  ctx       likeds(ctx_t);
+  operation varchar(24) const;
+  res       likeds(result_t);
+end-pr;
+
+// Locks the business day in share mode until the end of the transaction and refuses financial
+// operations on a day that is not open (BUSINESS_DAY_CLOSED).
+dcl-pr nxCheckDay ind;
+  ctx likeds(ctx_t);
+  res likeds(result_t);
+end-pr;
+
+// Records an error. The first error of an attempt is kept.
+dcl-pr nxFail;
+  res    likeds(result_t);
+  symbol like(symbol_t) const;
+  field  varchar(64) const options(*nopass);
+  detail varchar(200) const options(*nopass);
+end-pr;
+
+// Judges the last SQL statement. Row not found counts as success, so test for 100 first. A lock
+// conflict or duplicate key sets retry, anything else is INTERNAL_ERROR with a job log entry.
+dcl-pr nxSqlOk ind;
+  state char(5) const;
+  code  int(10) const;
+  place varchar(40) const;
+  res   likeds(result_t);
+end-pr;
+
+// Message number, HTTP status and text in English or Indonesian ('id').
+dcl-pr nxErrorText;
+  symbol     like(symbol_t) const;
+  language   varchar(2) const;
+  code       char(7);
+  httpStatus int(10);
+  text       like(note_t);
+end-pr;
+
+// Wall clock in the bank's time zone (UTC+7). It stamps records and never decides a business date.
+dcl-pr nxNow timestamp end-pr;
+
+// Next identifier for AP, HD, TL, PO, SU, BR, RC, EX or RF. Empty after an error.
+dcl-pr nxNextId like(id_t);
+  prefix char(2) const;
+  res    likeds(result_t);
+end-pr;
+
+// Next number of 'CIF' + branch or 'ACC' + branch + product class. Zero after an error. The row
+// stays locked, so numbers have no gaps.
+dcl-pr nxNextSeries int(20);
+  series varchar(12) const;
+  res    likeds(result_t);
+end-pr;
+
+dcl-pr nxParameterText varchar(140);
+  name varchar(64) const;
+  res  likeds(result_t);
+end-pr;
+
+dcl-pr nxParameterNumber packed(25: 6);
+  name varchar(64) const;
+  res  likeds(result_t);
+end-pr;
+
+// *on when the sandbox data area NXFAULT names this point. Points: AFTER_DEBIT, HOLD_AFTER_DEBIT,
+// BEFORE_COMMIT, AFTER_OUTGOING_COMMIT.
+dcl-pr nxFaultAt ind;
+  point varchar(24) const;
+end-pr;
+
+dcl-pr nxCommit ind;
+  res likeds(result_t);
+end-pr;
+
+dcl-pr nxRollback end-pr;
+
+// Writes a line to the job log. Never pass customer data.
+dcl-pr nxLog;
+  text varchar(200) const;
+end-pr;
+
+// ---------------------------------------------------------------- NXJSON
+
+// Checks a payload against OPERATION_FIELD and returns fields, rows and canonical text.
+// VALIDATION_FAILED for the shape, then AMOUNT_INVALID for amounts.
+dcl-pr nxParsePayload ind;
+  operation varchar(24) const;
+  document  likeds(jsonDoc_t) const;
+  payload   likeds(payload_t);
+  res       likeds(result_t);
+end-pr;
+
+dcl-pr nxHas ind;
+  payload likeds(payload_t) const;
+  name    varchar(40) const;
+end-pr;
+
+// Identifier, enumeration or date field. Empty when absent.
+dcl-pr nxRef like(ref_t);
+  payload likeds(payload_t) const;
+  name    varchar(40) const;
+end-pr;
+
+dcl-pr nxText like(text_t);
+  payload likeds(payload_t) const;
+  name    varchar(40) const;
+end-pr;
+
+dcl-pr nxAmount like(money_t);
+  payload likeds(payload_t) const;
+  name    varchar(40) const;
+end-pr;
+
+dcl-pr nxNumber int(10);
+  payload likeds(payload_t) const;
+  name    varchar(40) const;
+end-pr;
+
+// AMOUNT_SCALE when the client sent more significant decimals than the currency allows.
+dcl-pr nxCheckScale ind;
+  payload      likeds(payload_t) const;
+  name         varchar(40) const;
+  postingScale int(10) const;
+  res          likeds(result_t);
+end-pr;
+
+// Text as a quoted JSON string.
+dcl-pr nxJsonString varchar(1200) ccsid(*utf8);
+  text like(text_t) const;
+end-pr;
+
+// Plain decimal with two decimals and a leading digit, such as 250000.00.
+dcl-pr nxMoneyText varchar(24);
+  amount like(money_t) const;
+end-pr;
+
+// ---------------------------------------------------------------- NXIDEM
+
+// Serialises on the request key and sets ctx.fingerprint. When the key is stored with the same
+// content, stored holds the first envelope and res.replayed is on. Otherwise
+// IDEMPOTENCY_KEY_REUSED.
+dcl-pr nxClaimRequest ind;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  stored  likeds(jsonDoc_t);
+  res     likeds(result_t);
+end-pr;
+
+dcl-pr nxStoreResult ind;
+  ctx      likeds(ctx_t) const;
+  envelope likeds(jsonDoc_t) const;
+  res      likeds(result_t);
+end-pr;
+
+// Replaces the stored envelope after follow-up work such as a rail answer.
+dcl-pr nxReplaceResult ind;
+  ctx      likeds(ctx_t) const;
+  envelope likeds(jsonDoc_t) const;
+  res      likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXACCT
+
+// Locks the account row and reads product, customer and holds. ACCOUNT_NOT_FOUND names field.
+dcl-pr nxLoadAccount ind;
+  accountNo like(ref_t) const;
+  field     varchar(40) const;
+  account   likeds(account_t);
+  res       likeds(result_t);
+end-pr;
+
+// Locks two accounts ascending. Then ACCOUNT_NOT_FOUND for the first, for the second, and
+// SAME_ACCOUNT.
+dcl-pr nxLoadPair ind;
+  debitNo     like(ref_t) const;
+  debitField  varchar(40) const;
+  creditNo    like(ref_t) const;
+  creditField varchar(40) const;
+  debited     likeds(account_t);
+  credited    likeds(account_t);
+  res         likeds(result_t);
+end-pr;
+
+// Kind, closed, restriction, inactive, dormant.
+dcl-pr nxCheckDebit ind;
+  account likeds(account_t) const;
+  field   varchar(40) const;
+  res     likeds(result_t);
+end-pr;
+
+// Kind, closed, restriction, dormant.
+dcl-pr nxCheckCredit ind;
+  account likeds(account_t) const;
+  field   varchar(40) const;
+  res     likeds(result_t);
+end-pr;
+
+dcl-pr nxCheckFunds ind;
+  account likeds(account_t) const;
+  total   like(money_t) const;
+  field   varchar(40) const;
+  res     likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXLIMIT
+
+// LIMIT_TXN_EXCEEDED, then LIMIT_DAILY_EXCEEDED. The account must be locked.
+dcl-pr nxCheckLimits ind;
+  ctx     likeds(ctx_t) const;
+  account likeds(account_t) const;
+  amount  like(money_t) const;
+  field   varchar(40) const;
+  res     likeds(result_t);
+end-pr;
+
+// Adds to the usage of the day. Fees are not part of amount.
+dcl-pr nxUseLimit ind;
+  ctx     likeds(ctx_t) const;
+  account likeds(account_t) const;
+  amount  like(money_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// Zero when no fee is defined for the currency.
+dcl-pr nxFee like(money_t);
+  feeCode  varchar(24) const;
+  currency varchar(3) const;
+  res      likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXJRN
+
+// Branch-scoped makers post from their own branch. Other makers post from the branch of the
+// account to debit, or from 000 when debitBranch is empty.
+dcl-pr nxOriginBranch varchar(3);
+  ctx         likeds(ctx_t) const;
+  debitBranch varchar(3) const;
+end-pr;
+
+dcl-pr nxDraftOpen;
+  draft        likeds(draft_t);
+  txnCode      varchar(3) const;
+  originBranch varchar(3) const;
+  narrative    like(text_t) const;
+end-pr;
+
+// Both add a business line in posting order and skip a zero amount.
+dcl-pr nxDraftAccount;
+  draft   likeds(draft_t);
+  account likeds(account_t) const;
+  side    char(1) const;
+  amount  like(money_t) const;
+end-pr;
+
+dcl-pr nxDraftGl;
+  draft      likeds(draft_t);
+  branchCode varchar(3) const;
+  glCode     varchar(4) const;
+  currency   varchar(3) const;
+  side       char(1) const;
+  amount     like(money_t) const;
+end-pr;
+
+// Adds inter-branch lines, proves the balance, updates account balances and activity, writes the
+// journal and assesses risk. Sets res.status and res.reference. A draft without lines completes
+// without a journal. Returns the journal number, zero after an error or without a journal.
+dcl-pr nxPost int(20);
+  ctx   likeds(ctx_t) const;
+  draft likeds(draft_t);
+  res   likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXAPPR
+
+// *on when the command may post now. Otherwise the request is stored and res.status is
+// PENDING_APPROVAL, or res holds an error. Always *on for an approved effect.
+dcl-pr nxAuthorise ind;
+  ctx     likeds(ctx_t) const;
+  payload likeds(payload_t) const;
+  terms   likeds(terms_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// Locks the approval row. APPROVAL_NOT_FOUND.
+dcl-pr nxLoadApproval ind;
+  approvalId like(ref_t) const;
+  approval   likeds(approval_t);
+  res        likeds(result_t);
+end-pr;
+
+// Pending, second person, role, branch and, when needAuthority is on, amount.
+dcl-pr nxCheckDecision ind;
+  ctx           likeds(ctx_t) const;
+  approval      likeds(approval_t) const;
+  needAuthority ind const;
+  res           likeds(result_t);
+end-pr;
+
+// decision is APPROVED or REJECTED.
+dcl-pr nxStoreDecision ind;
+  ctx        likeds(ctx_t) const;
+  approvalId like(id_t) const;
+  decision   varchar(8) const;
+  reason     like(text_t) const;
+  reference  like(id_t) const;
+  res        likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXAUDIT
+
+// Adds the audit record of a command outcome.
+dcl-pr nxWriteAudit ind;
+  ctx likeds(ctx_t) const;
+  res likeds(result_t);
+end-pr;
+
+dcl-ds exception_t qualified template inz;
+  exceptionType varchar(24);
+  businessDate  date(*iso);
+  branchCode    varchar(3);
+  amount        packed(19: 2);
+  currency      varchar(3);
+  sourceRef     varchar(40);
+  detail        varchar(200);
+  uniqueMarker  varchar(60);
+end-ds;
+
+// Opens a reconciliation exception and returns its identifier. With a unique marker that is
+// already used, the existing identifier is returned and nothing is added.
+dcl-pr nxOpenException like(id_t);
+  item likeds(exception_t) const;
+  res  likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXRISK
+
+// Raises the flags of a posted journal and lists them in res.riskFlags. Called by nxPost.
+dcl-pr nxAssessRisk ind;
+  ctx       likeds(ctx_t) const;
+  draft     likeds(draft_t) const;
+  journalNo int(20) const;
+  res       likeds(result_t);
+end-pr;
