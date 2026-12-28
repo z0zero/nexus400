@@ -44,7 +44,7 @@
   }
 
   .table tbody .openable:hover,
-  .table tbody .current {
+  .table tbody tr.current {
     background: var(--action-tint);
   }
 
