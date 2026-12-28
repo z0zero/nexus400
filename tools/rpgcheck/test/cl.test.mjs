@@ -79,6 +79,7 @@ brokenSnippets('CL', { files, target: 'cl/start.pgm.clle' }, [
   ['called with too many parameters', 'PGM(CLOSE) PARM(&DATE)', 'PGM(CLOSE) PARM(&DATE &LIB)', 'LINK-PARM'],
   ['called with a shorter variable', 'VAR(&DATE) TYPE(*CHAR) LEN(10)', 'VAR(&DATE) TYPE(*CHAR) LEN(8)', 'LINK-PARM', { line: 22 }],
   ['variable name without the ampersand', '             ADDLIBLE   LIB(&LIB)', '             ADDLIBLE   LIB(LIB)', 'CL-NAME'],
+  ['qualified name without a library', 'CALL       PGM(CLOSE)', 'CALL       PGM(/CLOSE)', 'CL-NAME', { cascade: true }],
   ['arithmetic operator between texts', "VALUE('No date for' *BCAT &LIB)", "VALUE('No date for' * &LIB)", 'CL-TYPE'],
   ['label that nothing uses', '             RETURN\n', ' DONE:       RETURN\n', 'CL-UNUSED'],
 ]);

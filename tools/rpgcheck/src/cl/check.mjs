@@ -68,6 +68,7 @@ class ClChecker {
       for (const p of c.parms) {
         for (const v of this.flat(p.values)) {
           if (v.k !== 'word' || ['CMDLBL', 'SUBR'].includes(p.kw)) continue;
+          if (v.v.length > 1 && /^\/|\/$|\/\//.test(v.v)) this.err('CL-NAME', v.pos, `Qualified name ${v.v} has an empty part`);
           for (const part of v.v.split('/')) if (this.vars.has(`&${part}`)) this.diags.warning('CL-NAME', v.pos, `${part} is a name here; the variable is &${part}`);
           if (p.kw === 'AUTL' && lists.size && !v.v.startsWith('*') && !lists.has(v.v)) this.err('CL-NAME', v.pos, `Authorization list ${v.v} is not created by this program (${[...lists].join(', ')})`);
         }
