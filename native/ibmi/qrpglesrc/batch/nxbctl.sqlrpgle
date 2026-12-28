@@ -92,6 +92,62 @@ on-exit;
   endif;
 end-proc;
 
+dcl-proc nxNextBatch export;
+  dcl-pi *n ind;
+    due likeds(dueBatch_t);
+    res likeds(result_t);
+  end-pi;
+
+  dcl-ds found likeds(dueBatch_t) inz(*likeds);
+  dcl-ds day likeds(ctx_t) inz(*likeds);
+  dcl-ds calendar likeds(calendar_t);
+
+  exec sql
+    select batch_kind, business_date, status, run_id
+      into :found
+      from BATCH_RUN
+     where status <> 'COMPLETED'
+     order by business_date, started_at
+     fetch first 1 row only;
+  if not nxSqlOk(sqlstate: sqlcode: 'read unfinished run': res);
+    return *off;
+  endif;
+  if sqlcode = 0;
+    due = found;
+    return *on;
+  endif;
+
+  if not nxCheckDay(day: res) or not loadCalendar(calendar: res);
+    return *off;
+  endif;
+  clear found;
+  found.kind = nextKind(day: calendar: res);
+  found.businessDate = day.businessDate;
+  if found.kind = 'SOD';
+    found.businessDate = nxNextBusinessDay(day.businessDate: calendar.holidays: calendar.count);
+  endif;
+  due = found;
+  return res.errorSymbol = '' and not res.retry;
+end-proc;
+
+dcl-proc nextKind;
+  dcl-pi *n varchar(3);
+    day      likeds(ctx_t) const;
+    calendar likeds(calendar_t) const;
+    res      likeds(result_t);
+  end-pi;
+
+  dcl-s kind varchar(3);
+
+  for-each kind in %list('EOD': 'EOM': 'EOY');
+    if isInChain(kind: day.businessDate: calendar)
+       and not isCompleted(kind: day.businessDate: res);
+      return kind;
+    endif;
+  endfor;
+  return 'SOD';
+end-proc;
+
 // ---------------------------------------------------------------- One batch at a time
 
 // An object lock belongs to the job and survives every commit. The system releases it when the job
@@ -185,8 +241,8 @@ dcl-proc checkStart;
   return *on;
 end-proc;
 
-// The chain of a business date is EOD, EOM on the last day of its month and EOY on the last day
-// of its year. SOD needs the whole chain of the date that it leaves.
+// EOD needs an open day. EOM and EOY need a period end and the batches before them. SOD needs the
+// whole chain of the date that it leaves.
 dcl-proc predecessorsDone;
   dcl-pi *n ind;
     ctx      likeds(ctx_t) const;
@@ -195,22 +251,42 @@ dcl-proc predecessorsDone;
     res      likeds(result_t);
   end-pi;
 
-  dcl-s monthEnd ind;
-  dcl-s yearEnd ind;
+  dcl-s earlier varchar(3);
 
-  monthEnd = nxIsMonthEnd(ctx.businessDate: calendar.holidays: calendar.count);
-  yearEnd = nxIsYearEnd(ctx.businessDate: calendar.holidays: calendar.count);
+  if kind = 'EOD';
+    return ctx.dayState = 'OPEN';
+  endif;
+  if kind <> 'SOD' and not isInChain(kind: ctx.businessDate: calendar);
+    return *off;
+  endif;
+  for-each earlier in %list('EOD': 'EOM': 'EOY');
+    if earlier = kind;
+      leave;
+    endif;
+    if isInChain(earlier: ctx.businessDate: calendar)
+       and not isCompleted(earlier: ctx.businessDate: res);
+      return *off;
+    endif;
+  endfor;
+  return *on;
+end-proc;
+
+// The chain of a business date is EOD, then EOM on the last day of its month, then EOY on the last
+// day of its year.
+dcl-proc isInChain;
+  dcl-pi *n ind;
+    kind         varchar(3) const;
+    businessDate date(*iso) const;
+    calendar     likeds(calendar_t) const;
+  end-pi;
+
   select;
-    when kind = 'EOD';
-      return ctx.dayState = 'OPEN';
     when kind = 'EOM';
-      return monthEnd and isCompleted('EOD': ctx.businessDate: res);
+      return nxIsMonthEnd(businessDate: calendar.holidays: calendar.count);
     when kind = 'EOY';
-      return yearEnd and isCompleted('EOM': ctx.businessDate: res);
+      return nxIsYearEnd(businessDate: calendar.holidays: calendar.count);
     other;
-      return isCompleted('EOD': ctx.businessDate: res)
-             and (not monthEnd or isCompleted('EOM': ctx.businessDate: res))
-             and (not yearEnd or isCompleted('EOY': ctx.businessDate: res));
+      return *on;
   endsl;
 end-proc;
 

@@ -24,3 +24,18 @@ dcl-pr nxBatchRun;
   payload likeds(payload_t) const;
   res     likeds(result_t);
 end-pr;
+
+dcl-ds dueBatch_t qualified template inz;
+  kind         varchar(3);
+  businessDate date(*iso);
+  // Empty for a batch that has not started, otherwise RUNNING or FAILED.
+  status       varchar(9);
+  runId        varchar(20);
+end-ds;
+
+// The batch that has to run next: an unfinished one, otherwise the first of EOD, EOM, EOY and SOD
+// that the current business date still needs. It reads only and holds nothing.
+dcl-pr nxNextBatch ind;
+  due likeds(dueBatch_t);
+  res likeds(result_t);
+end-pr;

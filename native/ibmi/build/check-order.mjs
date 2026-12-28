@@ -61,6 +61,7 @@ function buildSteps() {
     if (sub === 'SQLMOD' || sub === 'RPGMOD') add('MODULE', obj, `qrpglesrc/${src}`);
     else if (sub === 'SCREEN') { add('MODULE', obj, `qrpglesrc/${src}`); add('PGM', obj, `qrpglesrc/${src}`, [obj, 'NXSCREEN']); }
     else if (sub === 'DISPLAY') add('FILE', obj, `qddssrc/${src}`);
+    else if (sub === 'CLPGM') add('PGM', obj, `qclsrc/${src}`, []);
     if (/^CALL\s+PGM\(&PGMLIB\/NXDDL\)/.test(c)) {
       const list = readFileSync(path.join(ROOT, 'qsqlsrc/install-order.txt'), 'utf8').split('\n').map((l) => l.trim());
       for (const f of list) if (f && !f.startsWith('#')) add('SQL', f.replace(/\..*$/, '').toUpperCase(), `qsqlsrc/${f}`);

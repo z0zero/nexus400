@@ -91,7 +91,7 @@ case $STEP in
     cl "CALL PGM($PGMLIB/NXRESET) PARM($ROOTPARM $PGMPARM $DTAPARM)"
     ;;
   diag)
-    cl "CALL PGM($PGMLIB/NXDIAG) PARM($DTAPARM ('$OUTLIB' (*CHAR 10)))"
+    cl "CALL PGM($PGMLIB/NXDIAG) PARM($DTAPARM ('$OUTLIB' (*CHAR 10)) $PGMPARM)"
     ;;
   clean)
     [ "${CONFIRM:-}" = DELETE ] || fail "clean deletes $PGMLIB and $DTALIB with all records. Set CONFIRM=DELETE."
