@@ -86,7 +86,7 @@ describe('what an approver reads', () => {
 
     languageStore.set('id')
     openApp(`/approvals/${approvalId}`, client)
-    expect(await screen.findByRole('button', { name: 'Setujui dan bukukan' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: financial(operation) ? 'Setujui dan bukukan' : 'Setujui' })).toBeInTheDocument()
     const asked = await screen.findByRole('region', { name: 'Yang diminta' })
     const previews = financial(operation) ? await within(asked).findAllByRole('table') : []
     // A field name of the contract, a brace or a missing value would mean that the payload is shown as it is stored.

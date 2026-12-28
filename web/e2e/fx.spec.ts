@@ -68,7 +68,7 @@ test('finance requests a rate and a second officer approves it', async ({ page, 
   await bank.settled()
   await bank.inspect('rate-approval')
   await page.getByRole('button', { name: /Intan Permata/ }).click()
-  await page.getByRole('button', { name: say(approvals, 'approve') }).click()
+  await page.getByRole('button', { name: say(approvals, 'approve.change'), exact: true }).click()
   await expect(page.getByText(say(common, 'status.APPROVED')).first()).toBeVisible()
   await bank.open('/fx')
   await expect(page.getByText('16.800,00').first()).toBeVisible()

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
 import { openApp } from '../support/app'
@@ -35,4 +35,16 @@ it('shows the approver the entries a deposit request will post, and posts the sa
   const amounts = entries.getAllByRole('row').slice(1, 5).map((row) => within(row).getAllByRole('cell').map(({ textContent }) => textContent))
   // Accrued interest of 24,932 goes back to expense, the principal of 10,000,000 to the customer.
   expect(amounts).toEqual([['24.932', ''], ['', '24.932'], ['10.000.000', ''], ['', '10.000.000']])
+})
+
+it('promises no posting for a change that touches no account', async () => {
+  const client = createSimClient()
+  client.demo!.actAs('CSR01')
+  const { approvalId } = await must(client, 'ACCOUNT_RESTRICT', { accountNo: '001400000002', restriction: 'DEBIT', reason: 'Card reported lost' })
+  const { user } = openApp(`/approvals/${approvalId}`, client)
+  expect(await screen.findByText('Awaiting approval. Nothing has changed yet.')).toBeInTheDocument()
+  act(() => client.demo!.actAs('BRMGR01'))
+  await user.click(await screen.findByRole('button', { name: 'Approve' }))
+  expect(await screen.findByText('Approved. The change is in force.')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
 })

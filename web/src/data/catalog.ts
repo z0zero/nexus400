@@ -20,6 +20,8 @@ export const approverRolesOf = (operation: string): readonly string[] => (operat
 export const approversFor = (operation: string, amount?: Decimal | null, currency = 'IDR'): readonly string[] =>
   approverRolesOf(operation).filter((role) => !amount || compare(authorityOf(role, currency), amount) >= 0)
 export const operationOf = (code: string) => operations.operations.find((operation) => operation.code === code)
+/** False for a change that touches no account, such as a restriction, a rate or a parameter. */
+export const postsJournal = (operation: string): boolean => (operationOf(operation)?.txnCodes.length ?? 0) > 0
 export const feeOf = (code: string, currency: string): Decimal => limits.fees.find((fee) => fee.code === code && fee.currency === currency)?.amount ?? '0.00'
 
 /** Sum of till differences per business day that a role may close without a second person. */

@@ -19,13 +19,15 @@ interface ApprovalPanelProps {
   note?: string
   /** Demo users who can, offered next to the obstacle. */
   deciders: readonly ActingUser[]
+  /** False for a change that writes no journal, so that the button promises none. */
+  posts?: boolean
   onDecided?: (phase: IntentPhase) => void
 }
 
 const REASON = 'rejection-reason'
 
 /** Approve or reject with one request key per decision. The maker sees who can decide instead of dead buttons. */
-export function ApprovalPanel({ approvalId, obstacle, note, deciders, onDecided }: ApprovalPanelProps) {
+export function ApprovalPanel({ approvalId, obstacle, note, deciders, posts = true, onDecided }: ApprovalPanelProps) {
   const t = useT(approvals)
   const word = useT(common)
   const p = useT(posting)
@@ -74,7 +76,7 @@ export function ApprovalPanel({ approvalId, obstacle, note, deciders, onDecided 
         intent.phase.at !== 'UNKNOWN' && (
           <ButtonRow>
             <Button look="primary" busy={sending} onClick={() => void intent.send('APPROVE', { approvalId }).then(settle)}>
-              {t('approve')}
+              {t(posts ? 'approve' : 'approve.change')}
             </Button>
             <Button aria-disabled={sending || undefined} onClick={() => !sending && setRejecting(true)}>
               {t('reject')}

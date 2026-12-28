@@ -26,8 +26,8 @@ test('one administrator asks for a new value and another approves it', async ({ 
   await bank.inspect('admin-waiting')
 
   await page.getByRole('button', { name: /Reza Fadillah/ }).click()
-  await page.getByRole('button', { name: say(approvals, 'approve'), exact: true }).click()
-  await expect(bank.message()).toContainText(say(approvals, 'message.approved', { reference: '' }).split(' ')[0]!)
+  await page.getByRole('button', { name: say(approvals, 'approve.change'), exact: true }).click()
+  await expect(bank.message()).toHaveText(say(approvals, 'message.approved.change'))
   await page.goto('/#/admin')
   await expect(page.getByText('Rp400.000.000').first()).toBeVisible()
   await bank.inspect('admin-changed')

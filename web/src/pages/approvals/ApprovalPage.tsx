@@ -1,5 +1,5 @@
 import type { PageProps } from '@/app/area'
-import { approversFor, authorityOf } from '@/data/catalog'
+import { approversFor, authorityOf, postsJournal } from '@/data/catalog'
 import type { ApprovalDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
@@ -51,6 +51,7 @@ function Decision({ approval }: { approval: ApprovalDetail }) {
           obstacle={obstacle && texts[obstacle]}
           note={approval.operation === 'ORDER_RESOLVE' && !order ? t('orderUnread') : undefined}
           deciders={decidersOf(users, approval, order?.maker)}
+          posts={postsJournal(approval.operation)}
           onDecided={focusTitle}
         />
       )}
@@ -70,15 +71,16 @@ function PostedEntries({ reference }: { reference: string }) {
 
 function useMessage(approval: ApprovalDetail | undefined): Message | undefined {
   const t = useT(approvals)
+  const posts = approval !== undefined && postsJournal(approval.operation)
   switch (approval?.status) {
     case 'PENDING':
-      return { text: t('message.pending'), tone: 'wait' }
+      return { text: t(posts ? 'message.pending' : 'message.pending.change'), tone: 'wait' }
     case 'APPROVED':
-      return { text: approval.reference ? t('message.approved', { reference: approval.reference }) : t('message.approvedOnly'), tone: 'ok' }
+      return { text: approval.reference ? t('message.approved', { reference: approval.reference }) : t('message.approved.change'), tone: 'ok' }
     case 'REJECTED':
-      return { text: t('message.rejected'), tone: 'fail' }
+      return { text: t(posts ? 'message.rejected' : 'message.rejected.change'), tone: 'fail' }
     case 'EXPIRED':
-      return { text: t('message.expired') }
+      return { text: t(posts ? 'message.expired' : 'message.expired.change') }
     default:
       return undefined
   }
