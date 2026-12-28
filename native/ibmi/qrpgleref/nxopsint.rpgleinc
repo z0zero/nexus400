@@ -6,12 +6,23 @@
 
 /include 'qrpgleref/nxops.rpgleinc'
 
-// Procedures shared by the modules of NXOPS and not exported by the service program. Tills live
-// in module NXCASH, reversal parts in module NXREV.
+// Procedures shared by the modules of NXOPS and not exported by the service program. Tills and
+// the vault live in module NXCASH, reversal parts in module NXREV.
 
-// Locks the open till of a user. TILL_NOT_OPEN.
+// Locks the vaults that a draft takes cash from, branches ascending, and compares the net credit
+// of GL 1010 per branch and currency with the cash there. VAULT_INSUFFICIENT_CASH. Call it before a
+// till or an account is locked.
+dcl-pr nxCheckVault ind;
+  draft likeds(draft_t) const;
+  field varchar(40) const;
+  res   likeds(result_t);
+end-pr;
+
+// Locks the open till of a user. TILL_NOT_OPEN. An approved request runs on the till session it was
+// made with, whatever till the user has opened since.
 dcl-pr nxLockUserTill ind;
-  userId varchar(10) const;
+  ctx    likeds(ctx_t) const;
+  userId like(ref_t) const;
   till   likeds(till_t);
   res    likeds(result_t);
 end-pr;
