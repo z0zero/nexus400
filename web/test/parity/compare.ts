@@ -22,7 +22,6 @@ export function differences(expected: Json, actual: Json, path = ''): string[] {
 
 /** Identifies the engine only; everything else must match. Line order is made canonical on both sides. */
 export function comparable(document: NormalisedState): Json {
-  const { engine: _engine, ...rest } = document
-  const journals = rest.journals.map((journal) => ({ ...journal, lines: [...journal.lines].sort((a, b) => ascending(JSON.stringify(a), JSON.stringify(b))) }))
-  return JSON.parse(JSON.stringify({ ...rest, journals })) as Json
+  const journals = document.journals.map((journal) => ({ ...journal, lines: [...journal.lines].sort((a, b) => ascending(JSON.stringify(a), JSON.stringify(b))) }))
+  return JSON.parse(JSON.stringify({ ...document, engine: undefined, journals })) as Json
 }

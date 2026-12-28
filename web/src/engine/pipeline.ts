@@ -64,7 +64,7 @@ export class CommandPipeline {
       this.work.rollback()
       const known = error instanceof EngineError ? error : new EngineError('INTERNAL_ERROR', { detail: error instanceof Error ? error.message : String(error) })
       const result = this.envelope(request, correlationId, { status: known.status, error: known })
-      this.audit(request, result, result.status, startedAt)
+      this.audit(request, result, correlationId, startedAt)
       this.work.commit()
       return result
     }
@@ -82,7 +82,7 @@ export class CommandPipeline {
     if (stored) {
       if (stored.fingerprint !== fingerprint) reject('IDEMPOTENCY_KEY_REUSED', { field: 'requestKey' })
       const replay = { ...stored.result, replayed: true }
-      this.audit(request, replay, 'REPLAYED', startedAt)
+      this.audit(request, replay, correlationId, startedAt)
       work.commit()
       return replay
     }
@@ -99,7 +99,7 @@ export class CommandPipeline {
           fingerprint, result, userId: user.userId, operation: definition.code, channel: request.channel, businessDate: result.businessDate, createdAt: context.now(),
         })
       }
-      this.audit(request, result, result.status, startedAt)
+      this.audit(request, result, correlationId, startedAt)
       return result
     }
 
@@ -182,7 +182,8 @@ export class CommandPipeline {
     }
   }
 
-  private audit(request: CommandRequest, result: CommandResult, outcome: string, startedAt: number): void {
+  /** A replay is recorded with its own correlation identifier and the status of the stored result. */
+  private audit(request: CommandRequest, result: CommandResult, correlationId: string, startedAt: number): void {
     const user = Object.hasOwn(this.state.users, request.userId) ? this.state.users[request.userId] : undefined
     const finishedAt = this.services.clock()
     appendAudit(this.state, this.work, {
@@ -194,11 +195,11 @@ export class CommandPipeline {
       channel: request.channel,
       operation: request.operation,
       requestKey: request.requestKey ?? null,
-      outcome,
+      outcome: result.status,
       errorCode: result.error?.code ?? null,
       reference: result.reference,
       approvalId: result.approvalId,
-      correlationId: result.correlationId,
+      correlationId,
       payloadDigest: sha256(canonicalJson(request.payload ?? {})),
       executionMs: Math.max(Math.round(finishedAt - startedAt), 0),
     })

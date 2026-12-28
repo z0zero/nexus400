@@ -3,6 +3,9 @@
  * Everything is read-only at compile time; only a UnitOfWork changes it, so every change can be undone.
  */
 import type { Rail } from './catalog'
+import type { CommandResult, CommandStatus } from './command'
+
+export type * from './command'
 
 export type DrCr = 'D' | 'C'
 export type Lifecycle = 'ACTIVE' | 'INACTIVE' | 'DORMANT' | 'CLOSED'
@@ -12,41 +15,7 @@ export type BatchKind = 'SOD' | 'EOD' | 'EOM' | 'EOY'
 export type Instruction = 'PAYOUT' | 'ROLLOVER_PRINCIPAL' | 'ROLLOVER_ALL'
 export type InstalmentStatus = 'SCHEDULED' | 'DUE' | 'PAID' | 'CANCELLED'
 export type OrderStatus = 'SENT' | 'SETTLED' | 'REJECTED' | 'IN_DOUBT'
-export type CommandStatus = 'POSTED' | 'PENDING_APPROVAL' | 'COMPLETED' | 'REJECTED' | 'FAILED'
-export type FaultPoint = 'AFTER_DEBIT' | 'BEFORE_COMMIT' | 'AFTER_OUTGOING_COMMIT'
 export type Dictionary<T> = Readonly<Record<string, T>>
-
-export interface CommandRequest {
-  readonly operation: string
-  readonly channel: string
-  readonly userId: string
-  readonly requestKey: string | null
-  readonly payload: Readonly<Record<string, unknown>>
-  readonly correlationId?: string
-}
-
-export interface CommandError {
-  readonly code: string
-  readonly symbol: string
-  readonly message: string
-  readonly field: string | null
-  readonly detail: string | null
-}
-
-export interface CommandResult {
-  readonly status: CommandStatus
-  readonly operation: string
-  readonly requestKey: string | null
-  readonly reference: string | null
-  readonly approvalId: string | null
-  readonly businessDate: string
-  readonly executionMode: 'SIMULATION'
-  readonly replayed: boolean
-  readonly correlationId: string
-  readonly attempts: number
-  readonly error: CommandError | null
-  readonly result: Readonly<Record<string, unknown>> | null
-}
 
 export interface User {
   readonly userId: string
@@ -322,7 +291,7 @@ export interface AuditRecord {
   readonly channel: string
   readonly operation: string
   readonly requestKey: string | null
-  readonly outcome: string
+  readonly outcome: CommandStatus
   readonly errorCode: string | null
   readonly reference: string | null
   readonly approvalId: string | null
