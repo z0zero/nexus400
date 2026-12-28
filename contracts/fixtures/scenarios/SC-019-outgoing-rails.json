@@ -3,7 +3,7 @@
  "title": "Outgoing rails accepted, rejected, timed out and resolved",
  "description": "Accepted 1000000 + 2500 leaves 11497500 because the rejected order returns 2000000 and its fee. Settled timeout 500000 + 2500 leaves 7297500. RTGS 100000001 + 30000 leaves 749969999. One order of 100000 stays in doubt, so clearing holds 100000 and the giro has 29300000 - 102500 = 29197500.",
  "seed": "core",
- "tags": ["rails", "fees", "exceptions", "risk"],
+ "tags": ["rails", "fees", "exceptions", "risk", "maker-checker"],
  "steps": [
   {
    "id": "accepted",
@@ -48,6 +48,15 @@
    "operation": "ORDER_RESOLVE",
    "requestKey": "sc019-resolve-settled",
    "payload": {"orderId": "${timeout-one.result.orderId}", "outcome": "SETTLED"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "resolve-settled-approve",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc019-resolve-settled-approve",
+   "payload": {"approvalId": "${resolve-settled.approvalId}"},
    "expect": {"status": "POSTED"}
   },
   {
@@ -66,6 +75,15 @@
    "operation": "ORDER_RESOLVE",
    "requestKey": "sc019-resolve-rejected",
    "payload": {"orderId": "${timeout-two.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "resolve-rejected-approve",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc019-resolve-rejected-approve",
+   "payload": {"approvalId": "${resolve-rejected.approvalId}"},
    "expect": {"status": "POSTED"}
   },
   {
