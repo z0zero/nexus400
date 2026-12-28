@@ -1,4 +1,6 @@
-import { useRead } from '@/data/query'
+import { useState } from 'react'
+import type { BankClient } from '@/data/client'
+import { readAll, useCollected } from '@/data/collect'
 import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
 import { posting } from '@/i18n/posting.id'
@@ -15,6 +17,7 @@ import { ButtonRow, LinkButton } from '@/ui/Button'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
+import { Pagination } from '@/ui/Pagination'
 import { Position } from '@/ui/Position'
 import { OwnRequests } from '@/ui/posting/OwnRequests'
 import { Page, Section, Sheet } from '@/ui/Sheet'
@@ -27,6 +30,7 @@ import { CASH_REQUESTS, cashBook, type CashMovement, type Till } from './rules'
 import { SessionTable } from './SessionTable'
 import styles from './Till.module.css'
 
+const ROWS = 20
 const CASH_CODES = ['TIL', 'DEP', 'WDL', 'TIC', 'REV']
 
 function BranchLink() {
@@ -45,6 +49,9 @@ function WaitingRequests() {
   )
 }
 
+/** All postings of one day, because the opening of the till can lie far behind the first page. */
+const readDay = (client: BankClient, params: { maker: string; businessDate: string }, signal: AbortSignal) => readAll(client, 'journals', params, signal)
+
 /** Every movement of the open session with the cash that was left after it. */
 function CashBook({ till }: { till: Till }) {
   const say = useT(words)
@@ -52,8 +59,9 @@ function CashBook({ till }: { till: Till }) {
   const name = useNames()
   const remarkOf = useRemark()
   const narrow = useMedia(NARROW)
-  const query = useRead('journals', { maker: till.userId, businessDate: till.businessDate, size: 100 })
-  const mine = (query.data?.items ?? []).filter(({ txnCode }) => CASH_CODES.includes(txnCode))
+  const query = useCollected('cash book', { maker: till.userId, businessDate: till.businessDate }, readDay)
+  const [page, setPage] = useState(0)
+  const mine = (query.data ?? []).filter(({ txnCode }) => CASH_CODES.includes(txnCode))
   const book = cashBook(mine, till.expectedAmount)
   const amount = (row: CashMovement, direction: 'in' | 'out') => row.direction === direction && <Money value={row.journal.amount} currency="IDR" />
   const columns: readonly Column<CashMovement>[] = [
@@ -79,7 +87,10 @@ function CashBook({ till }: { till: Till }) {
       <Ready query={query} permission="journal:read">
         {() =>
           book ? (
-            <LedgerTable caption={say('book')} columns={columns} rows={book} rowKey={({ journal }) => journal.reference} rowName={({ journal }) => journal.reference} onOpen={({ journal }) => navigate(`/journal/${journal.reference}`)} />
+            <>
+              <LedgerTable caption={say('book')} columns={columns} rows={book.slice(page * ROWS, (page + 1) * ROWS)} rowKey={({ journal }) => journal.reference} rowName={({ journal }) => journal.reference} onOpen={({ journal }) => navigate(`/journal/${journal.reference}`)} />
+              <Pagination page={page} size={ROWS} total={book.length} onPage={setPage} />
+            </>
           ) : (
             <p>
               {say('book.incomplete')} <a href={`#/journal?period=today`}>{say('book.journal')}</a>

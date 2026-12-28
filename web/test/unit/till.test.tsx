@@ -186,6 +186,15 @@ describe('the till pages', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('Send for approval')
   })
 
+  it('keeps the cash book of a teller with more postings than one page of the list', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('TELLER01')
+    for (let count = 0; count < 205; count += 1) await must(client, 'CASH_DEPOSIT', { accountNo: DINA, amount: '1000.00' })
+    openApp('/till', client)
+    expect(await screen.findByText('206 movements, newest first')).toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Cash book' })).getAllByRole('row')[1]).toHaveTextContent('100.205.000')
+  })
+
   it('keeps cash from anyone without a till and says where to open one', async () => {
     const client = createSimClient()
     client.demo!.actAs('TELLER02')
