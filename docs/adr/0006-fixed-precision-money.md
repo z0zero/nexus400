@@ -13,4 +13,4 @@ Money is `DECIMAL(19,2)` in storage and a decimal string on the wire. Rounding i
 ## Consequences
 
 - RPG uses packed decimals with half adjust, Java `BigDecimal`, the browser integers of the smallest unit.
-- A set of rule vectors with exact results is run by all engines.
+- The scenarios compare every balance and journal line exactly. The pure RPG rule modules are also run against a file of computed vectors.
