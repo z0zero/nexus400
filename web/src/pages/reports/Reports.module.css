@@ -155,6 +155,18 @@
     font-weight: 600;
   }
 
+  /* The longest total and its label share 288 pixels on the smallest phone. */
+  @container sheet (max-width: 340px) {
+    .account th,
+    .account td {
+      padding-inline: 8px;
+    }
+
+    .account th :is(a, span) {
+      min-width: 0;
+    }
+  }
+
   @container sheet (max-width: 900px) {
     .sides {
       display: block;

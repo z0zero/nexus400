@@ -28,7 +28,7 @@ function Checks({ run, onOpen }: { run: Run; onOpen: (check: Check) => void }) {
   const t = useT(reconciliation)
   const detailOf = useDetail()
   const columns: readonly Column<Check>[] = [
-    { id: 'check', header: t('col.check'), slot: 'primary', cell: ({ check }) => <strong>{t(`check.${check}`)}</strong> },
+    { id: 'check', header: t('col.check'), slot: 'primary', cell: ({ check }) => <strong className="nowrap">{t(`check.${check}`)}</strong> },
     { id: 'rule', header: t('col.rule'), slot: 'meta', cell: ({ check, detail }) => (detail ? `${t(`rule.${check}`)}. ${detailOf(detail)}` : t(`rule.${check}`)) },
     { id: 'difference', header: t('col.difference'), slot: 'amount', align: 'end', cell: ({ difference }) => formatMoney(difference, 'IDR') },
     { id: 'result', header: t('col.result'), slot: 'status', cell: ({ result }) => <StatusWord code={result} /> },

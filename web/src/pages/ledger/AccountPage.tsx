@@ -14,7 +14,7 @@ import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatAccountNo, formatDate, formatTime } from '@/lib/format'
 import { formatMoney, subtract } from '@/lib/money'
 import { navigate, useQueryState } from '@/lib/router'
-import { NARROW, useMedia } from '@/lib/useMedia'
+import { DRAWER, NARROW, useMedia } from '@/lib/useMedia'
 import { remarkOf } from '@/pages/journal/lines'
 import { AccountName } from '@/ui/AccountName'
 import { LinkButton } from '@/ui/Button'
@@ -41,18 +41,20 @@ function Lines({ rows, currency, showBranch }: { rows: readonly Line[]; currency
   const language = useLanguage()
   const sided = useSided()
   const narrow = useMedia(NARROW)
+  const drawer = useMedia(DRAWER)
   const remark = (line: Line) => remarkOf({ ...line, reversalOf: null })
   const what = (line: Line) => (
     <span className={styles.what}>
       <span>{name('txn', line.txnCode)}</span>
-      {line.accountNo ? <span className="help"><AccountName accountNo={line.accountNo} fallback="" /> {formatAccountNo(line.accountNo)}</span> : remark(line) && <span className="help">{remark(line)}</span>}
+      {line.accountNo ? <span className="help"><AccountName accountNo={line.accountNo} fallback="" /> <span className="nowrap">{formatAccountNo(line.accountNo)}</span></span> : remark(line) && <span className="help">{remark(line)}</span>}
+      {showBranch && drawer && <span className="help">{name('branch', line.branch)}</span>}
     </span>
   )
   const columns: readonly Column<Line>[] = [
     { id: 'date', header: t('line.date'), slot: 'meta', cell: (line) => <span className="nowrap">{formatDate(line.businessDate, language)}, {formatTime(line.postedAt)}</span> },
     { id: 'reference', header: t('line.reference'), slot: 'metaEnd', cell: ({ reference }) => <Identifier value={reference} to={`/journal/${reference}`} /> },
     { id: 'what', header: t('line.what'), slot: 'primary', cell: (line) => (narrow ? name('txn', line.txnCode) : what(line)) },
-    ...(showBranch ? ([{ id: 'branch', header: t('line.branch'), slot: 'status', cell: ({ branch }) => <span className="nowrap">{name('branch', branch)}</span> }] satisfies Column<Line>[]) : []),
+    ...(showBranch && (narrow || !drawer) ? ([{ id: 'branch', header: t('line.branch'), slot: 'status', cell: ({ branch }) => <span className="nowrap">{name('branch', branch)}</span> }] satisfies Column<Line>[]) : []),
     ...(narrow
       ? ([{ id: 'amount', header: t('line.amount'), slot: 'amount', cell: ({ drCr, amount }) => sided(drCr === 'D' ? amount : subtract('0.00', amount), currency) }] satisfies Column<Line>[])
       : ([

@@ -6,7 +6,7 @@ import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatDate, formatDay } from '@/lib/format'
 import { add, compare, formatMoneyWithSymbol, isZero, subtract } from '@/lib/money'
 import { navigate, useQueryState } from '@/lib/router'
-import { NARROW, useMedia } from '@/lib/useMedia'
+import { DRAWER, NARROW, useMedia } from '@/lib/useMedia'
 import { JournalTable } from '@/pages/journal/JournalTable'
 import { LinkButton } from '@/ui/Button'
 import { LineSeries } from '@/ui/charts/Plot'
@@ -35,8 +35,9 @@ function Board({ rates, history, maxAge }: { rates: readonly DatedRate[]; histor
   const t = useT(fx)
   const language = useLanguage()
   const narrow = useMedia(NARROW)
+  const drawer = useMedia(DRAWER)
   const columns: readonly Column<DatedRate>[] = [
-    { id: 'currency', header: t('col.currency'), slot: 'primary', cell: ({ currency }) => <><strong>{currency}</strong> {isListed(currency) && t(`currency.${currency}`)}</> },
+    { id: 'currency', header: t('col.currency'), slot: 'primary', cell: ({ currency }) => <><strong>{currency}</strong> {(narrow || !drawer) && isListed(currency) && t(`currency.${currency}`)}</> },
     // A receipt row has no room for the columns, but a teller must read both sides at once.
     ...(narrow ? ([{ id: 'sides', header: t('board.both'), slot: 'meta', cell: ({ buy, sell }) => t('board.sides', { buy: rateText(buy), sell: rateText(sell) }) }] satisfies Column<DatedRate>[]) : []),
     { id: 'date', header: t('col.date'), slot: 'metaEnd', cell: ({ rateDate }) => <span className="nowrap">{formatDate(rateDate, language)}</span> },
@@ -45,7 +46,7 @@ function Board({ rates, history, maxAge }: { rates: readonly DatedRate[]; histor
     { id: 'sell', header: t('col.sell'), align: 'end', cell: ({ sell }) => <strong>{rateText(sell)}</strong> },
     { id: 'spread', header: t('col.spread'), align: 'end', cell: ({ buy, sell }) => rateText(rateDifference(sell, buy)) },
     { id: 'change', header: t('col.change'), align: 'end', cell: (rate) => changeOf(history, rate) },
-    { id: 'state', header: t('col.state'), slot: 'status', cell: ({ usable }) => <StatusWord code={usable ? 'ACTIVE' : 'EXPIRED'} word={usable ? t('state.usable') : t('state.old')} /> },
+    { id: 'state', header: t('col.state'), slot: 'status', cell: ({ usable }) => <span className="nowrap"><StatusWord code={usable ? 'ACTIVE' : 'EXPIRED'} word={usable ? t('state.usable') : t('state.old')} /></span> },
   ]
   return (
     <Section title={t('board')} note={maxAge && t('board.note', { days: maxAge })} flush>

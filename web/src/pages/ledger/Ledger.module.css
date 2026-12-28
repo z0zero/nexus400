@@ -60,9 +60,15 @@
     border-bottom: 3px double var(--ink);
   }
 
-  @media (max-width: 720px) {
+  /* Beside wide amounts the name runs on under its number. */
+  @media (max-width: 999px) {
     .gl {
       display: block;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .gl {
       min-width: 132px;
     }
   }

@@ -37,7 +37,8 @@ test('finance sees both sides and earlier runs', async ({ page, bank, say }) => 
   for (const check of ['SUBLEDGER', 'INTERBRANCH', 'LOAN_INTEREST'] as const) {
     await page.getByRole('button', { name: say(reconciliation, 'open.check', { check: say(reconciliation, `check.${check}`) }) }).click()
     const dialog = page.getByRole('dialog', { name: say(reconciliation, `check.${check}`) })
-    await expect(dialog.getByRole('table')).toBeVisible()
+    // Both sides stand in a table, or below one another on a phone.
+    await expect(dialog.getByRole('table').or(dialog.getByRole('list'))).toBeVisible()
     if (check !== 'LOAN_INTEREST') await expect(dialog.getByText(say(reconciliation, 'check.now.ok'))).toBeVisible()
     await bank.inspect(`recon-check-${check.toLowerCase()}`)
     await page.keyboard.press('Escape')
