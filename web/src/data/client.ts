@@ -45,12 +45,17 @@ export interface ActingUser {
 export type NetworkCondition = 'NORMAL' | 'OFFLINE' | 'LOSE_REQUEST' | 'LOSE_REPLY'
 export type FaultPoint = 'AFTER_DEBIT' | 'BEFORE_COMMIT' | 'AFTER_OUTGOING_COMMIT'
 
-/** SAVED: a reload continues here. NEARLY_FULL: it still does, but not for long. FAILED: a reload loses the latest work. */
-export type StorageState = 'SAVED' | 'NEARLY_FULL' | 'FAILED'
+/**
+ * SAVED: a reload continues here. NEARLY_FULL: it still does, but not for long. FAILED: a reload loses the latest work.
+ * BLOCKED: the browser stores nothing for this site, so every reload starts from the first business day.
+ */
+export type StorageState = 'SAVED' | 'NEARLY_FULL' | 'FAILED' | 'BLOCKED'
 
 /** The demo has no login. These controls exist only in the simulation. */
 export interface DemoControls {
   storage: Store<StorageState>
+  /** True when this tab held the bank of another version, which had to be dropped. Whoever tells the visitor clears it. */
+  dropped: Store<boolean>
   users(): readonly ActingUser[]
   actAs(userId: string): void
   reset(): Promise<void>

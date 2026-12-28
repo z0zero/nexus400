@@ -55,8 +55,31 @@ export function readPersisted<T>({ key, version, area, accepts }: Persistence<T>
 
 export function writePersisted<T>({ key, version, area }: Persistence<T>, value: T): boolean {
   try {
-    storageOf(area)?.setItem(key, JSON.stringify({ version, value }))
-    return true
+    const storage = storageOf(area)
+    storage?.setItem(key, JSON.stringify({ version, value }))
+    return storage !== undefined
+  } catch {
+    return false
+  }
+}
+
+/** Whether the browser keeps anything here at all. Some refuse the storage itself, others every entry in it. */
+export function storageWorks(area: 'local' | 'session'): boolean {
+  const probe = 'nexus400.probe'
+  try {
+    const storage = storageOf(area)
+    storage?.setItem(probe, '1')
+    storage?.removeItem(probe)
+    return storage !== undefined
+  } catch {
+    return false
+  }
+}
+
+/** True when something is stored under the key, usable or not. */
+export function isStored({ area, key }: Pick<Persistence<unknown>, 'area' | 'key'>): boolean {
+  try {
+    return (storageOf(area)?.getItem(key) ?? null) !== null
   } catch {
     return false
   }
