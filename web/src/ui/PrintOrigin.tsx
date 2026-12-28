@@ -9,7 +9,7 @@ export function PrintOrigin() {
   const { mode, user } = useSession()
   return (
     <p className={styles.origin}>
-      Nexus400. {t(`mode.${mode ?? 'PENDING'}.long`)} {user && t('print.by', { name: user.name })}
+      Nexus400. {t(`mode.${mode ?? 'PENDING'}`)}. {t(`mode.${mode ?? 'PENDING'}.long`)} {user && t('print.by', { name: user.name })}
     </p>
   )
 }

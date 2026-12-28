@@ -245,7 +245,6 @@ export default {
   'statement.range': '{from} to {to}',
   'statement.balance': 'Balance',
   'statement.message': '{count} {count|entry|entries} from {from} to {to}.',
-  'statement.print': 'Print statement',
   'statement.empty': 'No entry in this period',
   'statement.emptyBody': 'The balance did not change. Choose a longer period.',
   'period.MONTH': 'This month',

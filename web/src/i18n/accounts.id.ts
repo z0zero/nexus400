@@ -248,7 +248,6 @@ export const accounts = dictionary(en, {
   'statement.range': '{from} sampai {to}',
   'statement.balance': 'Saldo',
   'statement.message': '{count} mutasi dari {from} sampai {to}.',
-  'statement.print': 'Cetak rekening koran',
   'statement.empty': 'Tidak ada mutasi pada periode ini',
   'statement.emptyBody': 'Saldonya tidak berubah. Pilih periode yang lebih panjang.',
   'period.MONTH': 'Bulan ini',

@@ -101,14 +101,5 @@
     .paper {
       display: block;
     }
-
-    /* A long statement runs over several pages. Only its rows stay whole. */
-    .statement section {
-      break-inside: auto;
-    }
-
-    .statement tr {
-      break-inside: avoid;
-    }
   }
 }

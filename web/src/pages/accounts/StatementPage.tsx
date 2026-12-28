@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { PageProps } from '@/app/area'
+import type { AccountDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { accounts } from '@/i18n/accounts.id'
 import { common } from '@/i18n/common.id'
@@ -7,7 +8,7 @@ import { useLanguage, useT } from '@/i18n/core'
 import { useNames } from '@/i18n/useNames'
 import { useRemark } from '@/i18n/useRemark'
 import type { CsvRow } from '@/lib/csv'
-import { usePageMessage, usePrimaryAction } from '@/lib/dock'
+import { usePageMessage } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
 import { useQueryState } from '@/lib/router'
 import { ButtonRow, LinkButton } from '@/ui/Button'
@@ -25,6 +26,7 @@ import { MAX_DAYS, periodRange, PERIODS, rangeProblem, type Period, type Range, 
 import { StatementTable } from './StatementTable'
 import styles from './Accounts.module.css'
 
+const CODE = 'NXACC03'
 const PROBLEM = 'statement-problem'
 
 function Paper({ range, customer, accountNo, product, branch, currency }: { range: Range; customer: string; accountNo: string; product: string; branch: string; currency: string }) {
@@ -47,7 +49,8 @@ function Paper({ range, customer, accountNo, product, branch, currency }: { rang
   )
 }
 
-function Content({ accountNo, businessDate }: { accountNo: string; businessDate: string }) {
+function StatementOf({ account, businessDate }: { account: AccountDetail; businessDate: string }) {
+  const { accountNo } = account
   const t = useT(accounts)
   const word = useT(common)
   const name = useNames()
@@ -77,10 +80,19 @@ function Content({ accountNo, businessDate }: { accountNo: string; businessDate:
     ...found.lines.map((line) => [line.businessDate, line.reference, name('txn', line.txnCode), remark(line), line.drCr === 'D' ? line.amount : '', line.drCr === 'C' ? line.amount : '', line.balanceAfter]),
   ]
   usePageMessage(problem ? { text: t(`range.${problem}`, { days: MAX_DAYS }), tone: 'fail' } : data && { text: t('statement.message', { count: data.lines.length, from: formatDate(range.from, language), to: formatDate(range.to, language) }) })
-  usePrimaryAction(data && !problem ? { label: t('statement.print'), run: () => window.print() } : undefined)
   const invalid = (field: keyof Range) => problem !== undefined && (problem !== 'FUTURE' || field === 'to')
   return (
-    <div className={styles.statement}>
+    <Page
+      title={t('statement.title', { number: formatAccountNo(accountNo) })}
+      code={CODE}
+      sub={t('account.sub', { customer: account.customerName, product: name('product', account.productCode), branch: name('branch', account.branch) })}
+      tools={
+        <ButtonRow>
+          <LinkButton to={`/accounts/${accountNo}`}>{t('account.open')}</LinkButton>
+          {data && <ExportActions name={['statement', accountNo, data.from, data.to].join('-')} rows={() => file(data)} />}
+        </ButtonRow>
+      }
+    >
       <Sheet busy={statement.fetching}>
         <div className={styles.period} data-print="hide">
           <Segments<Period | ''> label={t('statement.period')} value={period ?? ''} options={PERIODS.map((value) => ({ value, label: t(`period.${value}`) }))} onChange={(value) => value && change(periodRange(value, businessDate))} />
@@ -115,7 +127,7 @@ function Content({ accountNo, businessDate }: { accountNo: string; businessDate:
                 />
               </Section>
               {found.lines.length > 0 ? (
-                <Section title={t('entries')} note={t('entries.count', { count: found.lines.length })} actions={<ExportActions name={['statement', found.accountNo, found.from, found.to].join('-')} rows={() => file(found)} />} flush>
+                <Section title={t('entries')} note={t('entries.count', { count: found.lines.length })} flush>
                   <StatementTable statement={found} totals />
                 </Section>
               ) : (
@@ -126,30 +138,18 @@ function Content({ accountNo, businessDate }: { accountNo: string; businessDate:
         </Ready>
       </Sheet>
       <PrintOrigin />
-    </div>
+    </Page>
   )
 }
 
 export default function StatementPage({ params }: PageProps) {
   const accountNo = (params.accountNo ?? '').replaceAll('-', '')
   const t = useT(accounts)
-  const name = useNames()
   const query = useRead('accounts/{accountNo}', { accountNo })
   const day = useRead('system/business-day', {})
-  const account = query.data
+  if (query.data && day.data) return <StatementOf key={accountNo} account={query.data} businessDate={day.data.businessDate} />
   return (
-    <Page
-      title={t('statement.title', { number: formatAccountNo(accountNo) })}
-      code="NXACC03"
-      sub={account && t('account.sub', { customer: account.customerName, product: name('product', account.productCode), branch: name('branch', account.branch) })}
-      tools={
-        account && (
-          <ButtonRow>
-            <LinkButton to={`/accounts/${accountNo}`}>{t('account.open')}</LinkButton>
-          </ButtonRow>
-        )
-      }
-    >
+    <Page title={t('statement.title', { number: formatAccountNo(accountNo) })} code={CODE}>
       <Ready
         query={query}
         permission="account:read"
@@ -161,7 +161,7 @@ export default function StatementPage({ params }: PageProps) {
           </Sheet>
         }
       >
-        {() => <Ready query={day}>{({ businessDate }) => <Content key={accountNo} accountNo={accountNo} businessDate={businessDate} />}</Ready>}
+        {() => <Ready query={day}>{() => null}</Ready>}
       </Ready>
     </Page>
   )

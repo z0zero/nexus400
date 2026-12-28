@@ -81,7 +81,9 @@
   }
 
   @media print {
-    .section {
+    /* A long table runs over several pages, but no row is cut. */
+    .section:not(:has(table)),
+    .section tr {
       break-inside: avoid;
     }
   }
