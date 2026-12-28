@@ -24,21 +24,34 @@ export const useLocation = (): Location => parseLocation(useHash())
 
 export const href = (path: string): string => `#${path}`
 
-let steps = 0
+/**
+ * How many pages of this visit lie behind the one on screen. Each history entry keeps its own number, so followed links
+ * count as well, and the number is still right after a reload or after the browser's own back button.
+ */
+const depthOf = (): number | undefined => (window.history.state as { depth?: number } | null)?.depth
+const stamp = (depth: number) => window.history.replaceState({ depth }, '')
+let depth = depthOf() ?? 0
+stamp(depth)
+
+/** A new entry has no number yet. A replaced one takes the number of the page it stands for. */
+function arrive(replaced: boolean): void {
+  const known = depthOf()
+  depth = known ?? (replaced ? depth : depth + 1)
+  if (known === undefined) stamp(depth)
+}
+window.addEventListener('hashchange', () => arrive(false))
 
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
   if (path === currentHash()) return
   if (options.replace) window.location.replace(href(path))
-  else {
-    steps += 1
-    window.location.hash = path
-  }
+  else window.location.hash = path
+  arrive(options.replace === true)
 }
 
 /** Goes back one step inside the app, or to the given page when this tab has no earlier step here. */
 export function goBack(fallback: string): void {
-  if (steps > 0) {
-    steps -= 1
+  if (depth > 0) {
+    depth -= 1
     window.history.back()
   } else navigate(fallback, { replace: true })
 }
