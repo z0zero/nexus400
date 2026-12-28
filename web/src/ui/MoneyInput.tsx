@@ -28,5 +28,10 @@ interface MoneyInputProps extends ControlProps {
 }
 
 export function MoneyInput({ value, currency, onChange, ...rest }: MoneyInputProps) {
-  return <TextInput {...rest} numeric inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value)} onBlur={() => onChange(tidyAmount(value, currency))} />
+  // Leaving the field is no change by itself. Otherwise the error of this field would vanish when the focus moves to the summary.
+  const tidy = () => {
+    const next = tidyAmount(value, currency)
+    if (next !== value) onChange(next)
+  }
+  return <TextInput {...rest} numeric inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value)} onBlur={tidy} />
 }

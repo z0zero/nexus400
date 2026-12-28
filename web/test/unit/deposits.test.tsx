@@ -1,4 +1,4 @@
-import { configure, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { BankClient } from '@/data/client'
 import { createSimClient } from '@/data/sim-client'
@@ -6,8 +6,6 @@ import { bucketOf, breakLines, ladderOf, maturityLines, needsApproval, outcomeOf
 import { openApp } from '../support/app'
 import { closeDays, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
-
-configure({ asyncUtilTimeout: 5000 })
 
 const TAX = { ratePercent: '20.000000', exemptUpTo: '7500000.00' }
 const DINA = '001400000001'
@@ -163,8 +161,8 @@ describe('deposit pages', () => {
 
   it('explains a small amount and a missing account before anything is sent', async () => {
     const { user } = openApp('/deposits/new', client)
-    await user.type(await screen.findByLabelText('Amount, IDR'), '7999999')
-    await user.click(screen.getByRole('button', { name: /Review$/ }))
+    // With Enter the focus is still in the field. Leaving it for the summary must not drop its error.
+    await user.type(await screen.findByLabelText('Amount, IDR'), '7999999{Enter}')
     const summary = await screen.findByRole('alert', { name: /problem/i })
     expect(within(summary).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Choose the account that pays for the deposit.', 'The smallest placement is Rp8.000.000.'])
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
