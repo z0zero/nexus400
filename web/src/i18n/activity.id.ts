@@ -4,7 +4,7 @@ import en from './activity.en'
 export const activity = dictionary(en, {
   'sub': 'Perintah saat diterima, siapa pengirimnya, dan batch yang berjalan di bank.',
   'work': 'Pekerjaan',
-  'work.note': 'Per pengguna dan kanal, terbaru di atas',
+  'work.note': 'Per pengguna dan kanal, dari {count} perintah terbaru',
   'work.batches': 'Batch',
   'work.none': 'Belum ada pekerjaan yang berjalan.',
   'work.job': 'Job',
@@ -42,6 +42,7 @@ export const activity = dictionary(en, {
   'col.outcome': 'Hasil',
   'demo': 'Demo',
   'message': '{count} perintah, {refused} ditolak. Terbaru di atas.',
+  'message.offline': 'Tidak ada koneksi jaringan. {count} dari {total} perintah demo terkirim.',
   'message.sending': '{count} dari {total} perintah demo terkirim.',
 
   'traffic': 'Buat lalu lintas demo',

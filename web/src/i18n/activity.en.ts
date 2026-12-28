@@ -1,7 +1,7 @@
 export default {
   'sub': 'Commands as they arrive, who sends them, and the batches of the bank.',
   'work': 'Work',
-  'work.note': 'By user and channel, latest first',
+  'work.note': 'By user and channel, from the latest {count} {count|command|commands}',
   'work.batches': 'Batches',
   'work.none': 'No job has done anything yet.',
   'work.job': 'Job',
@@ -39,6 +39,7 @@ export default {
   'col.outcome': 'Outcome',
   'demo': 'Demo',
   'message': '{count} {count|command|commands}, {refused} refused. Newest first.',
+  'message.offline': 'No network connection. {count} of {total} demo commands were sent.',
   'message.sending': '{count} of {total} demo commands sent.',
 
   'traffic': 'Generate demo traffic',

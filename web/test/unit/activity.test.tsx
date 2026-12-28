@@ -68,3 +68,13 @@ describe('the monitor', () => {
     expect(screen.queryByRole('button', { name: 'Generate demo traffic' })).not.toBeInTheDocument()
   })
 })
+
+it('says how much of the demo traffic could be sent when the network is gone', async () => {
+  const client = createSimClient()
+  client.demo!.actAs('AUDITOR01')
+  const { user } = openApp('/activity', client)
+  await user.click(await screen.findByRole('button', { name: 'Generate demo traffic' }))
+  client.demo!.setNetwork('OFFLINE')
+  await user.click(screen.getByRole('button', { name: 'Send 12 commands' }))
+  expect(await screen.findByText('No network connection. 0 of 12 demo commands were sent.')).toBeInTheDocument()
+})
