@@ -22,6 +22,7 @@ export function SearchBox({ id, label, value = '', onChange, onEnter }: SearchBo
     <form
       className={styles.search}
       role="search"
+      data-print={value ? undefined : 'hide'}
       onSubmit={(event) => {
         event.preventDefault()
         onEnter().catch(() => undefined) // the list below already says why nothing can be read

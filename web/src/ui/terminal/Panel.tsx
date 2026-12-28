@@ -123,6 +123,7 @@ export function Panel({ id, code, title, message, enter, onEnter, inhibited: bus
         <form
           id={id}
           className={styles.screen}
+          data-screen={linear ? undefined : '5250'}
           noValidate
           onKeyDown={fieldExit}
           onKeyUp={follow}

@@ -82,6 +82,27 @@
     font-size: 13px;
   }
 
+  /* A form on paper shows what was typed, without the frame that asks for it. */
+  @media print {
+    .input,
+    .input[aria-invalid='true'],
+    .input[readonly] {
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      appearance: none;
+    }
+
+    .input::placeholder {
+      color: transparent;
+    }
+
+    .label {
+      padding-top: 2px;
+    }
+  }
+
   @media (max-width: 720px) {
     .row {
       grid-template-columns: minmax(0, 1fr);

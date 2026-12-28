@@ -138,6 +138,10 @@
     display: none !important;
   }
 
+  button.visually-hidden {
+    display: none;
+  }
+
   :focus {
     outline: none !important;
   }

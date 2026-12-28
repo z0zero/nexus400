@@ -24,6 +24,19 @@
     color: var(--ink);
   }
 
+  /* Paper names the tab that was open. */
+  @media print {
+    .tab {
+      display: none;
+    }
+
+    .tab[aria-selected='true'] {
+      display: block;
+      padding-inline: 0;
+      border: 0;
+    }
+  }
+
   .segments {
     display: inline-flex;
     border: 1px solid var(--rule-strong);
