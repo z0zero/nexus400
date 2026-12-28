@@ -739,7 +739,7 @@ paths:
       operationId: getParameterSet
       tags: [Reference data]
       summary: One reference data set
-      description: The body is the catalogue document of the set plus `set`. `parameters` holds the values in force.
+      description: The body is the catalogue document of the set plus `set`. `limits` leaves out the fees of `catalog/limits.json`, which are the set `fees`. `parameters` holds the values in force.
       x-permission: params:read
       x-errors: [VALIDATION_FAILED]
       parameters: [{ name: set, in: path, required: true, schema: { $ref: "#/components/schemas/ParameterSetName" }, example: parameters }]
@@ -1716,7 +1716,7 @@ components:
         userId: { $ref: "#/components/schemas/UserId" }
         role: { $ref: "#/components/schemas/RoleCode" }
         branch: { $ref: "#/components/schemas/BranchCode" }
-        channel: { $ref: "#/components/schemas/ChannelCode" }
+        channel: { type: string, enum: [TELLER, "5250", WEB, MOBILE, ATM, RAIL, BATCH, NONE], description: "`NONE` when the command named no known channel" }
         operation: { $ref: "#/components/schemas/OperationCode" }
         requestKey: { type: [string, "null"] }
         outcome: { $ref: "#/components/schemas/CommandStatus", description: Status of the command. A replay keeps the stored status. }
