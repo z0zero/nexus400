@@ -32,14 +32,14 @@ describe('money', () => {
     expect(roundAccrual(4999n, 2)).toBe(0n)
   })
 
-  it('formats and parses back without loss at any scale', () => {
-    fc.assert(fc.property(fc.bigInt({ min: -(10n ** 21n), max: 10n ** 21n }), fc.integer({ min: 0, max: 12 }), (value, scale) => {
+  it('formats and parses back without loss at any scale', async () => {
+    await fc.assert(fc.property(fc.bigInt({ min: -(10n ** 21n), max: 10n ** 21n }), fc.integer({ min: 0, max: 12 }), (value, scale) => {
       expect(parseScaled(formatScaled(value, scale), scale)).toBe(value)
     }))
   })
 
-  it('never rounds further than half a unit', () => {
-    fc.assert(fc.property(fc.bigInt({ min: -(10n ** 24n), max: 10n ** 24n }), fc.bigInt({ min: 1n, max: 10n ** 12n }), (n, d) => {
+  it('never rounds further than half a unit', async () => {
+    await fc.assert(fc.property(fc.bigInt({ min: -(10n ** 24n), max: 10n ** 24n }), fc.bigInt({ min: 1n, max: 10n ** 12n }), (n, d) => {
       const error = 2n * (divideHalfUp(n, d) * d - n)
       expect(error <= d && error >= -d).toBe(true)
       expect(divideHalfUp(-n, d)).toBe(-divideHalfUp(n, d))

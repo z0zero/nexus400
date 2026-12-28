@@ -41,8 +41,8 @@ describe('calendar', () => {
     expect(isLastBusinessDayOfYear('2026-01-30')).toBe(false)
   })
 
-  it('agrees with UTC dates and is reversible', () => {
-    fc.assert(fc.property(dates, (day) => {
+  it('agrees with UTC dates and is reversible', async () => {
+    await fc.assert(fc.property(dates, (day) => {
       const iso = fromDayNumber(day)
       expect(toDayNumber(iso)).toBe(day)
       expect(iso).toBe(new Date(day * 86_400_000).toISOString().slice(0, 10))

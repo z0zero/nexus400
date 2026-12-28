@@ -41,8 +41,8 @@ describe('loan rules', () => {
     ])
   })
 
-  it('repays exactly the principal for any terms in the product range', () => {
-    fc.assert(fc.property(fc.integer({ min: 1_000_000, max: 500_000_000 }), fc.integer({ min: 3, max: 60 }), fc.integer({ min: 1, max: 30_000_000 }), (rupiah, months, rate) => {
+  it('repays exactly the principal for any terms in the product range', async () => {
+    await fc.assert(fc.property(fc.integer({ min: 1_000_000, max: 500_000_000 }), fc.integer({ min: 3, max: 60 }), fc.integer({ min: 1, max: 30_000_000 }), (rupiah, months, rate) => {
       const principal = BigInt(rupiah) * 100n
       const { payment, instalments } = instalmentPlan(principal, BigInt(rate), months, '2026-01-31')
       expect(instalments.reduce((total, item) => total + parseMoney(item.principal), 0n)).toBe(principal)
@@ -54,9 +54,9 @@ describe('loan rules', () => {
 })
 
 describe('sha256', () => {
-  it('matches the platform implementation', () => {
+  it('matches the platform implementation', async () => {
     expect(sha256('')).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
-    fc.assert(fc.property(fc.string({ unit: 'binary', maxLength: 300 }), (text) => {
+    await fc.assert(fc.property(fc.string({ unit: 'binary', maxLength: 300 }), (text) => {
       expect(sha256(text)).toBe(createHash('sha256').update(text, 'utf8').digest('hex'))
     }))
   })

@@ -3,7 +3,7 @@ import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { CommandRequest, OperationCode, SimulationEngine } from '@/engine'
 import { glBalances } from '@/engine/journal'
-import { parseMoney } from '@/engine/money'
+import { formatMoney, parseMoney } from '@/engine/money'
 import { reconciliationChecks } from '@/engine/queries'
 import { batch, businessState, createEngine } from './helpers'
 
@@ -29,6 +29,14 @@ const anyCommand = fc.oneof(
   command('TILL_OPEN', teller, fc.record({ amount })),
   command('TILL_CLOSE', teller, fc.record({ countedAmount: amount })),
   command('HOLD_PLACE', fc.constant('CSR01'), fc.record({ accountNo: anyAccount, amount, reason: fc.constant('property') })),
+  command('HOLD_RELEASE', fc.constant('CSR01'), fc.record({ holdId: fc.constantFrom('HD1', 'HD2') })),
+  command('VA_OPEN', fc.constantFrom('CSR01', 'CSR21'), fc.record({ accountNo: anyAccount, name: fc.constant('property') })),
+  command('VA_CLOSE', fc.constantFrom('CSR01', 'CSR21'), fc.record({ vaNo: fc.constantFrom('88001000000001', '88001000000002') })),
+  command('LOAN_REPAY', teller, fc.record({ loanAccountNo: fc.constant('001700000001'), fromAccountNo: anyAccount })),
+  command('LOAN_PAYOFF', fc.constantFrom('TELLER01', 'LOANOFC01'), fc.record({ loanAccountNo: fc.constant('001700000001'), fromAccountNo: anyAccount })),
+  command('GL_JOURNAL', fc.constant('FINANCE01'), amount.map((value) => ({
+    narrative: 'property', lines: [{ branch: '001', gl: '5900', currency: 'IDR', drCr: 'D' as const, amount: value }, { branch: '002', gl: '2990', currency: 'IDR', drCr: 'C' as const, amount: value }],
+  }))),
   command('BILL_PAYMENT', teller, fc.record({ billerCode: fc.constantFrom('PWR01', 'NONE'), billReference: fc.constant('B1'), fromAccountNo: anyAccount, amount })),
   command('VA_PAYMENT', teller, fc.record({ vaNo: fc.constant('88003000000001'), fromAccountNo: anyAccount, amount })),
   command('EXTERNAL_TRANSFER', teller, fc.record({
@@ -39,7 +47,7 @@ const anyCommand = fc.oneof(
     fc.record({ fromAccountNo: fc.constant(from), toAccountNo: fc.constant(to), foreignAmount: fc.constantFrom('1.00', '12.34', '250.00') }))),
   command('TD_OPEN', teller, fc.record({ fromAccountNo: anyAccount, productCode: fc.constantFrom('TD-01M', 'TD-01M', 'SAV-REG'), amount: fc.constantFrom('8000000', '10000000', '5'), instruction: fc.constantFrom('PAYOUT', 'ROLLOVER_ALL') })),
   command('REVERSAL', teller, fc.record({ reference: fc.integer({ min: 40015, max: 40040 }).map((no) => `NX${no}`), reason: fc.constant('property') })),
-  command('APPROVE', fc.constantFrom('HEADTLR01', 'BRMGR01', 'BRMGR21', 'BRMGR31'), fc.record({ approvalId: fc.integer({ min: 1, max: 3 }).map((no) => `AP${no}`) })),
+  command('APPROVE', fc.constantFrom('HEADTLR01', 'BRMGR01', 'BRMGR21', 'BRMGR31', 'FINANCE02'), fc.record({ approvalId: fc.integer({ min: 1, max: 3 }).map((no) => `AP${no}`) })),
 )
 const session = fc.array(anyCommand, { minLength: 1, maxLength: 30, size: 'max' })
 const requests = (commands: readonly Omit<CommandRequest, 'requestKey'>[]): CommandRequest[] => commands.map((item, index) => ({ ...item, requestKey: `property-${index}` }))
@@ -58,9 +66,9 @@ function expectSoundBooks(engine: SimulationEngine): void {
 }
 
 describe('any session of commands', () => {
-  it('keeps every currency and branch balanced, subledgers equal to the GL and no deposit negative', () => {
+  it('keeps every currency and branch balanced, subledgers equal to the GL and no deposit negative', async () => {
     const accepted = new Map<string, number>()
-    fc.assert(fc.property(session, (commands) => {
+    await fc.assert(fc.property(session, (commands) => {
       const engine = createEngine()
       for (const request of requests(commands)) {
         const before = businessState(engine.state)
@@ -68,6 +76,8 @@ describe('any session of commands', () => {
         const result = engine.execute(request)
         expect(result.error?.symbol).not.toBe('INTERNAL_ERROR')
         expect(engine.state.audit.length).toBe(audited + 1)
+        // The adapter always answers here, so an order that stays SENT would be a hidden failure.
+        expect(Object.values(engine.state.orders).filter((order) => order.status === 'SENT')).toEqual([])
         if (result.status === 'REJECTED' || result.status === 'FAILED') expect(businessState(engine.state)).toEqual(before)
         else accepted.set(request.operation, (accepted.get(request.operation) ?? 0) + 1)
       }
@@ -78,8 +88,8 @@ describe('any session of commands', () => {
     expect(accepted.size).toBeGreaterThan(10)
   })
 
-  it('changes nothing when every accepted request is sent again', () => {
-    fc.assert(fc.property(session, (commands) => {
+  it('changes nothing when every accepted request is sent again', async () => {
+    await fc.assert(fc.property(session, (commands) => {
       const engine = createEngine()
       const sent = requests(commands).map((request) => ({ request, result: engine.execute(request) })).filter(({ result }) => result.error === null)
       const before = businessState(engine.state)
@@ -88,8 +98,8 @@ describe('any session of commands', () => {
     }), { numRuns: 60 })
   })
 
-  it('leaves no trace of a command that a fault stopped', () => {
-    fc.assert(fc.property(session, fc.constantFrom('AFTER_DEBIT' as const, 'BEFORE_COMMIT' as const), (commands, point) => {
+  it('leaves no trace of a command that a fault stopped', async () => {
+    await fc.assert(fc.property(session, fc.constantFrom('AFTER_DEBIT' as const, 'BEFORE_COMMIT' as const), (commands, point) => {
       const engine = createEngine()
       for (const request of requests(commands)) {
         const before = businessState(engine.state)
@@ -103,12 +113,12 @@ describe('any session of commands', () => {
     }), { numRuns: 60 })
   })
 
-  it('stays sound through end of day, month end and start of day', () => {
-    fc.assert(fc.property(session, (commands) => {
+  it('stays sound through end of day, month end and start of day', async () => {
+    await fc.assert(fc.property(session, (commands) => {
       const engine = createEngine()
       requests(commands).forEach((request) => engine.execute(request))
       for (const till of Object.values(engine.state.tills).filter((item) => item.status === 'OPEN')) {
-        engine.execute({ operation: 'TILL_CLOSE', userId: till.userId, channel: 'TELLER', payload: { countedAmount: '1000000' }, requestKey: `close-${till.tillId}-x` })
+        engine.execute({ operation: 'TILL_CLOSE', userId: till.userId, channel: 'TELLER', payload: { countedAmount: formatMoney(parseMoney(till.opening) + parseMoney(till.cashIn) - parseMoney(till.cashOut)) }, requestKey: `close-${till.tillId}-x` })
       }
       for (const [kind, date] of [['EOD', '2026-01-30'], ['EOM', '2026-01-30'], ['SOD', '2026-02-02']] as const) expect(batch(engine, kind, date).status).toBe('COMPLETED')
       expectSoundBooks(engine)
