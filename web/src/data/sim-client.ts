@@ -1,7 +1,7 @@
 import { SimulationEngine, snapshotUsage } from '@/engine'
 import { createStore, persistentStore, clearPersisted, readPersisted, writePersisted, type Persistence } from '@/lib/store'
 import { permissionsOf } from './catalog'
-import { ClientFailure, type ActingUser, type BankClient, type CommandSender, type NetworkCondition, type StorageState } from './client'
+import { ClientFailure, type ActingUser, type BankClient, type CommandSender, type NetworkCondition, type OutsideChange, type StorageState } from './client'
 import type { CommandResult, DataOf, ParamsOf, Resource } from './contract'
 import { controlReads } from './sim/control'
 import { customerReads } from './sim/customers'
@@ -47,8 +47,8 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
     'NORMAL',
   )
   const storage = createStore<StorageState>('SAVED')
-  const listeners = new Set<() => void>()
-  const announce = () => listeners.forEach((listener) => listener())
+  const listeners = new Set<(change: OutsideChange) => void>()
+  const announce = (change: OutsideChange) => listeners.forEach((listener) => listener(change))
 
   const save = () => {
     if (!keep) return
@@ -109,7 +109,7 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
       users: () => Object.values(engine.state.users).filter(({ role, status }) => role !== SERVICE_ROLE && status === 'ACTIVE'),
       actAs(userId) {
         acting.set(userId)
-        announce()
+        announce('SESSION')
       },
       senderAs: (userId) => senderFor(userId === undefined ? serviceUser : () => known(engine.state.users[userId])),
       async reset() {
@@ -118,12 +118,12 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
         storage.set('SAVED')
         network.set('NORMAL')
         acting.set(DEFAULT_USER)
-        announce()
+        announce('SESSION')
       },
       network: network.get,
       setNetwork(condition) {
         network.set(condition)
-        announce()
+        announce('NETWORK')
       },
       setFault: (point) => engine.setFault(point),
     },

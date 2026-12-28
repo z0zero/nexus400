@@ -73,6 +73,8 @@ export interface LoginControls {
 /** Sends commands and finds their stored results, always under one identity. */
 export type CommandSender = Pick<BankClient, 'command' | 'storedResult'>
 
+export type OutsideChange = 'SESSION' | 'NETWORK'
+
 export interface BankClient {
   readonly kind: 'simulation' | 'http'
   /** The engine that answers. Over HTTP it is known only after system/info was read. */
@@ -81,8 +83,8 @@ export interface BankClient {
   command<O extends Operation>(operation: O, payload: PayloadOf<O>, options: CommandOptions): Promise<CommandOutcome>
   /** The stored result of an earlier request of this user, or undefined when nothing definitive is stored. */
   storedResult(requestKey: string): Promise<CommandResult | undefined>
-  /** Announces changes made outside this client, such as a sandbox reset in another component. */
-  subscribe(listener: () => void): () => void
+  /** Announces what changed outside a command: who acts on which books, or only the network between them. */
+  subscribe(listener: (change: OutsideChange) => void): () => void
   readonly demo?: DemoControls
   readonly login?: LoginControls
 }

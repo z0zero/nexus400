@@ -30,7 +30,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       current = false
     }
   }, [client, me])
-  useEffect(() => client.subscribe(() => void cache.restart()), [client, cache])
+  // Another person or other books start from nothing. A network that changes leaves the pages, and what was typed on them, where they are.
+  useEffect(() => client.subscribe((change) => void (change === 'NETWORK' ? cache.refresh() : cache.restart())), [client, cache])
 
   const users = client.demo?.users() ?? NOBODY
   const usersOf = useCallback((roles: readonly string[], except?: string) => onePerRole(users.filter((user) => roles.includes(user.role) && user.userId !== except), me?.branch), [users, me])

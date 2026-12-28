@@ -100,7 +100,7 @@ export function createHttpClient(options: HttpOptions = {}): BankClient {
       }
     },
 
-    subscribe: changes.subscribe,
+    subscribe: (listener) => changes.subscribe(() => listener('SESSION')),
 
     login: {
       async signIn(userId, password) {
