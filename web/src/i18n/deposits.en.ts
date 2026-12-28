@@ -16,6 +16,7 @@ export default {
   'ladder.count': 'Deposits',
   'ladder.principal': 'Principal, IDR',
   'ladder.total': 'All active',
+  'ladder.total.found': 'All active that match',
   'bucket.UP_TO_7': 'Up to 7 days',
   'bucket.FROM_8_TO_30': '8 to 30 days',
   'bucket.FROM_31_TO_90': '31 to 90 days',

@@ -150,6 +150,20 @@ describe('deposit pages', () => {
     expect(window.location.hash).toBe('#/deposits/003500000001?reference=NX40019')
   })
 
+  it('counts on the ladder what the list below shows', async () => {
+    await must(client, 'TD_OPEN', { fromAccountNo: '003410000001', productCode: 'TD-01M', amount: '9000000.00', instruction: 'PAYOUT' })
+    const ladder = async () => within(await screen.findByRole('table', { name: 'Maturity ladder' })).getAllByRole('row').slice(1).map((row) => row.textContent)
+    const all = openApp('/deposits', client)
+    expect((await ladder()).at(-1)).toBe('All active219.000.000')
+    all.unmount()
+    openApp('/deposits?branch=003', client)
+    const rungs = await ladder()
+    expect(rungs.at(-1)).toBe('All active that match19.000.000')
+    expect(rungs[0]).toBe('Up to 7 days00')
+    expect(screen.getByText('No deposit matures within 7 days.')).toBeInTheDocument()
+    expect(screen.getByText('1 deposit')).toBeInTheDocument()
+  })
+
   it('sends an amount above the limit for approval', async () => {
     const { user } = openApp('/deposits/new', client)
     await fill(user, '003410000001', '50000001')
