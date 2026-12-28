@@ -10,7 +10,6 @@ import type { CsvRow } from '@/lib/csv'
 import { formatDate } from '@/lib/format'
 import { ExportActions } from '@/ui/ExportActions'
 import { FilterBar } from '@/ui/FilterBar'
-import { PrintOrigin } from '@/ui/PrintOrigin'
 import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Page, Sheet } from '@/ui/Sheet'
 import { useScopeFilters } from '@/ui/useScopeFilters'
@@ -52,7 +51,6 @@ export function ReportPage({ id, scope, busy, file, filters, children }: ReportP
         {filters}
         {children}
       </Sheet>
-      <PrintOrigin />
     </Page>
   )
 }

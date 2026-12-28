@@ -17,7 +17,6 @@ import { TextInput } from '@/ui/Field'
 import { Filter } from '@/ui/FilterBar'
 import { Identifier } from '@/ui/Identifier'
 import { Position } from '@/ui/Position'
-import { PrintOrigin } from '@/ui/PrintOrigin'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { Segments } from '@/ui/Tabs'
@@ -133,7 +132,6 @@ function StatementOf({ account, businessDate }: { account: AccountDetail; busine
           )}
         </Ready>
       </Sheet>
-      <PrintOrigin />
     </Page>
   )
 }

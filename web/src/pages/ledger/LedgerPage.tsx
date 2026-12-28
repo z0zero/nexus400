@@ -18,7 +18,6 @@ import { ExportActions } from '@/ui/ExportActions'
 import { FilterBar } from '@/ui/FilterBar'
 import { TotalRow } from '@/ui/keyColumns'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
-import { PrintOrigin } from '@/ui/PrintOrigin'
 import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
@@ -163,7 +162,6 @@ export default function LedgerPage() {
           }
         </Ready>
       </Sheet>
-      <PrintOrigin />
     </Page>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useId, type ReactNode } from 'react'
 import { focusHeading } from '@/lib/arrival'
 import { cx } from './cx'
+import { PrintOrigin } from './PrintOrigin'
 import { InsideSection } from './StateHeading'
 import { wholeNumbers } from './wholeNumbers'
 import styles from './Sheet.module.css'
@@ -34,6 +35,7 @@ export function Page({ title, code, sub, tools, children }: PageProps) {
         {tools && <div data-print="hide">{tools}</div>}
       </header>
       {children}
+      <PrintOrigin />
     </div>
   )
 }

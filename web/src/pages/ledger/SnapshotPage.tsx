@@ -17,7 +17,6 @@ import { ExportActions } from '@/ui/ExportActions'
 import { FilterBar } from '@/ui/FilterBar'
 import { TotalRow, useKeyColumns } from '@/ui/keyColumns'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
-import { PrintOrigin } from '@/ui/PrintOrigin'
 import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Segments } from '@/ui/Tabs'
 import { Page, Section, Sheet } from '@/ui/Sheet'
@@ -155,7 +154,6 @@ export default function SnapshotPage() {
           }
         </Ready>
       </Sheet>
-      <PrintOrigin />
     </Page>
   )
 }
