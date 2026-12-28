@@ -64,7 +64,7 @@ export interface DeskControls<Draft> {
   draft: Draft
   intent: IntentControls
   reviewing: boolean
-  /** True while the entries belong to a request that is being looked at or sent. */
+  /** True while the entries belong to a request that is being looked at, sent or finished. */
   readOnly: boolean
   change: (next: Partial<Draft>) => void
   discard: () => void
@@ -88,7 +88,8 @@ export function useDesk<Draft extends object>(shared: WorkDesk<Draft>, sender?: 
   const intent = useIntent(desk.intent, sender)
   const { at } = intent.phase
   const reviewing = at === 'REVIEW' || at === 'SENDING'
-  const readOnly = intent.locked || reviewing
+  // A finished request stays closed until the page after it is there. A second Enter would open it again with a key that has posted.
+  const readOnly = intent.locked || reviewing || at === 'DONE'
   return {
     draft,
     intent,
