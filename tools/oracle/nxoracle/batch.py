@@ -1,11 +1,10 @@
 """Day and period batches (SPEC sections 6, 7 and 8)."""
 import hashlib
-import json
 from collections import defaultdict
 from datetime import date
 from types import SimpleNamespace as Record
 
-from .bank import HEAD_OFFICE, TRANSACTIONAL, require
+from .bank import HEAD_OFFICE, TRANSACTIONAL, compact_json, require
 from .money import D, ZERO, half_up, plus_months, simple_interest, to_posting
 
 BATCH = Record(origin=HEAD_OFFICE, maker="BATCH", checker=None, channel="BATCH")
@@ -72,7 +71,12 @@ def transactional(bank, *statuses):
 # ---- end of day ------------------------------------------------------------------------------------
 
 def eod_precheck(bank, run):
+    """The day leaves OPEN, and an order still without an answer becomes doubtful."""
     bank.day_state = "CLOSING"
+    for order in bank.orders.values():
+        if order.status == "SENT":
+            order.status = "IN_DOUBT"
+            bank.open_exception("RAIL_TIMEOUT", order.id)
 
 
 def expire_approvals(bank, run):
@@ -145,12 +149,16 @@ def gl_snapshot(bank, run):
     bank.gl_snapshots[run.kind, run.date] = {k: v for k, v in bank.gl.items() if v}
 
 
+def sealed_text(previous, records):
+    """The previous digest and one line per audit record. Null values are left out."""
+    return "\n".join([previous] + [compact_json({k: v for k, v in r.items() if v is not None}) for r in records])
+
+
 def audit_seal(bank, run):
     previous = bank.audit_seals[-1][1] if bank.audit_seals else ""
-    records = bank.audit[bank.sealed_records:]
+    text = sealed_text(previous, bank.audit[bank.sealed_records:])
     bank.sealed_records = len(bank.audit)
-    digest = hashlib.sha256((previous + json.dumps(records, sort_keys=True)).encode()).hexdigest()
-    bank.audit_seals.append((run.date, digest))
+    bank.audit_seals.append((run.date, hashlib.sha256(text.encode()).hexdigest()))
 
 
 def close_day(bank, run):

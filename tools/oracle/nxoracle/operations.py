@@ -8,12 +8,13 @@ from datetime import date
 from types import SimpleNamespace as Record
 
 from . import batch
-from .bank import CASH_CODES, HEAD_OFFICE, INTERBRANCH, TRANSACTIONAL, Rejected, require
-from .money import D, PLAIN_DECIMAL, SCALE, ZERO, instalment_plan, plus_months, simple_interest, text, to_posting
+from .bank import CASH_CODES, HEAD_OFFICE, INTERBRANCH, TRANSACTIONAL, VAULT, Rejected, require
+from .money import D, MAX_AMOUNT, PLAIN_DECIMAL, SCALE, ZERO, instalment_plan, plus_months, simple_interest, text, to_posting
 
 OPERATIONS = {}
 LIMITED_CHANNELS = ("WEB", "MOBILE", "ATM")
 MAX_FX_RATE = D("999999999.999999")
+SAME_DAY_CODES = (*CASH_CODES, "BIL", "QRP")
 
 
 def operation(*codes):
@@ -23,13 +24,16 @@ def operation(*codes):
     return register
 
 
-def plan(bank, command, apply, amount=None, currency="IDR", debited=None):
-    """debited is the customer account named as the source; it decides the origin branch of bank-scoped makers."""
+def plan(bank, command, apply, amount=None, currency="IDR", debited=None, unusual=False):
+    """debited is the customer account named as the source; it decides the origin branch of bank-scoped makers.
+
+    unusual is the outcome of the till difference rule.
+    """
     if is_branch_scoped(bank, command):
         command.origin = command.user.branch
     else:
         command.origin = debited.branch if debited else HEAD_OFFICE
-    return Record(apply=apply, amount=amount, currency=currency)
+    return Record(apply=apply, amount=amount, currency=currency, unusual=unusual)
 
 
 def done(reference=None, **result):
@@ -99,6 +103,16 @@ def check_limits(bank, command, account, amount):
     require(command.channel not in LIMITED_CHANNELS, "LIMIT_TXN_EXCEEDED")
 
 
+def check_vault(bank, lines):
+    """No net credit above the vault cash, per branch and currency."""
+    taken = {}
+    for e in lines:
+        if e.gl == VAULT:
+            key = (e.branch, VAULT, e.currency)
+            taken[key] = taken.get(key, ZERO) + (e.amount if e.side == "C" else -e.amount)
+    require(all(amount <= max(bank.gl[key], ZERO) for key, amount in taken.items()), "VAULT_INSUFFICIENT_CASH")
+
+
 def record_usage(bank, command, account, amount):
     bank.usage[account.no, command.channel, bank.today] += amount
 
@@ -122,6 +136,10 @@ def check_pair(bank, source_no, target_no):
     check_debit(source)
     check_credit(target)
     return source, target
+
+
+def swapped(lines):
+    return [e._replace(side="C" if e.side == "D" else "D") for e in lines]
 
 
 def fee_lines(bank, account, fee):
@@ -244,7 +262,7 @@ def account_close(bank, command):
         reference = bank.post(command, "CLS", lines)
         account.status, account.accrued, account.posted = "CLOSED", ZERO, ZERO
         return done(reference, accountNo=account.no)
-    return plan(bank, command, apply, debited=account)
+    return plan(bank, command, apply, total if payout else None, account.currency, debited=account)
 
 
 @operation("HOLD_PLACE")
@@ -319,12 +337,12 @@ def till_open(bank, command):
     require(bank.open_till(command.user.id) is None, "TILL_ALREADY_OPEN")
     amount, branch = D(command.payload["amount"]), command.user.branch
     check_scale(amount)
-    require(bank.gl[branch, "1010", "IDR"] >= amount, "VAULT_INSUFFICIENT_CASH")
+    lines = [bank.gl_line("D", "1020", amount, branch), bank.gl_line("C", VAULT, amount, branch)]
+    check_vault(bank, lines)
 
     def apply():
-        till = Record(user=command.user.id, branch=branch, opening=amount, cash_in=ZERO, cash_out=ZERO, status="OPEN")
-        bank.tills.append(till)
-        return done(bank.post(command, "TIL", [bank.gl_line("D", "1020", amount, branch), bank.gl_line("C", "1010", amount, branch)]))
+        bank.new_till(command.user.id, branch, amount)
+        return done(bank.post(command, "TIL", lines))
     return plan(bank, command, apply, amount)
 
 
@@ -338,17 +356,20 @@ def till_close(bank, command):
     check_scale(counted)
     expected = bank.expected_cash(till)
     difference = counted - expected
+    earlier = sum(abs(t.difference) for t in bank.tills if t.user == owner and t.closed_on == bank.today)
+    allowed = D(bank.till_difference_authority.get(command.user.role, ZERO))
+    unusual = earlier + abs(difference) > allowed or owner != command.user.id and difference != 0
 
     def apply():
         reference = bank.post(command, "TIC", [
-            bank.gl_line("D", "1010", counted, till.branch), bank.gl_line("D", "5030", max(-difference, ZERO), till.branch),
+            bank.gl_line("D", VAULT, counted, till.branch), bank.gl_line("D", "5030", max(-difference, ZERO), till.branch),
             bank.gl_line("C", "1020", expected, till.branch), bank.gl_line("C", "4040", max(difference, ZERO), till.branch)])
-        till.status = "CLOSED"
+        till.status, till.closed_on, till.difference = "CLOSED", bank.today, difference
         result = done(reference, tillDifference=text(difference))
         if difference:
             result["result"]["exceptionId"] = bank.open_exception("CASH_DIFFERENCE", reference)
         return result
-    return plan(bank, command, apply, abs(difference))
+    return plan(bank, command, apply, abs(difference), unusual=unusual)
 
 
 @operation("CASH_DEPOSIT", "CASH_WITHDRAWAL")
@@ -425,9 +446,9 @@ def reversal(bank, command):
     require(manual == (command.user.role == "FINANCE"), "FORBIDDEN")
     check_branch(bank, command, original.origin)
     till = original.till
-    if original.code in CASH_CODES:
-        require(original.date == bank.today and till and till.status == "OPEN", "NOT_REVERSIBLE")
-    lines = [e._replace(side="C" if e.side == "D" else "D") for e in original.lines]
+    require(original.code not in SAME_DAY_CODES or original.date == bank.today, "NOT_REVERSIBLE")
+    require(original.code not in CASH_CODES or till and till.status == "OPEN", "NOT_REVERSIBLE")
+    lines = swapped(original.lines)
     debits = {}
     for entry in lines:
         if entry.account:
@@ -439,6 +460,8 @@ def reversal(bank, command):
     cash_amount = next((e.amount for e in lines if e.gl == "1020"), ZERO)
     if original.code == "DEP":
         require(bank.expected_cash(till) >= cash_amount, "TILL_INSUFFICIENT_CASH")
+    if manual:
+        check_vault(bank, lines)
     currency = next(e.currency for e in original.lines if e.side == "D")
     total = sum(e.amount for e in original.lines if e.side == "D" and e.gl != INTERBRANCH and e.currency == currency)
 
@@ -513,14 +536,16 @@ def external_transfer(bank, command):
         lines = [bank.account_line("D", source, amount), bank.gl_line("C", "2310", amount)]
         reference = bank.post(command, "EXO", lines + fee_lines(bank, source, fee))
         order = Record(id=bank.new_id("PO"), rail=p["rail"], amount=amount, reference=reference, maker=command.maker,
-                       status="SENT", exception=None)
+                       status="SENT", settlement=None)
         bank.orders[order.id] = order
         result = done(reference, orderId=order.id)
-        if p["toAccountNo"].endswith("999"):
+        if bank.fault == "AFTER_OUTGOING_COMMIT":
+            pass  # the adapter is not called and the order stays SENT
+        elif p["toAccountNo"].endswith("999"):
             settle_order(bank, command, order, "REJECTED")
         elif p["toAccountNo"].endswith("888"):
             order.status = "IN_DOUBT"
-            order.exception = result["result"]["exceptionId"] = bank.open_exception("RAIL_TIMEOUT", order.id)
+            result["result"]["exceptionId"] = bank.open_exception("RAIL_TIMEOUT", order.id)
         else:
             settle_order(bank, command, order, "SETTLED")
         result["result"]["orderStatus"] = order.status
@@ -529,13 +554,14 @@ def external_transfer(bank, command):
 
 
 def settle_order(bank, command, order, outcome):
+    """Post EXS, or REV of the EXO. A settlement booked by mistake is reversed first."""
     if outcome == "SETTLED":
         settlement = bank.rails[order.rail]["settlementGl"]
         lines = [bank.gl_line("D", "2310", order.amount), bank.gl_line("C", settlement, order.amount)]
-        reference = bank.post(command, "EXS", lines)
+        reference = order.settlement = bank.post(command, "EXS", lines)
     else:
-        lines = [e._replace(side="C" if e.side == "D" else "D") for e in bank.by_reference[order.reference].lines]
-        reference = bank.post(command, "REV", lines, reversal_of=order.reference)
+        for original in filter(None, (order.settlement, order.reference)):
+            reference = bank.post(command, "REV", swapped(bank.by_reference[original].lines), reversal_of=original)
     order.status = outcome
     return reference
 
@@ -545,14 +571,18 @@ def order_resolve(bank, command):
     order = bank.orders.get(command.payload["orderId"])
     require(order, "ORDER_NOT_FOUND")
     require(order.maker != command.maker, "SELF_APPROVAL_FORBIDDEN")
-    require(order.status in ("SENT", "IN_DOUBT"), "ORDER_NOT_IN_DOUBT")
-    if command.payload["outcome"] == "REJECTED":
+    rejected = command.payload["outcome"] == "REJECTED"
+    open_items = [e for e in bank.exceptions.values() if e.source == order.id and e.status == "OPEN"]
+    correctable = rejected and order.status == "SETTLED" and any(e.type == "RAIL_MISMATCH" for e in open_items)
+    require(order.status in ("SENT", "IN_DOUBT") or correctable, "ORDER_NOT_IN_DOUBT")
+    if rejected:
         lines = bank.by_reference[order.reference].lines
         require(all(bank.accounts[e.account].status != "CLOSED" for e in lines if e.account), "ACCOUNT_CLOSED")
 
     def apply():
         reference = settle_order(bank, command, order, command.payload["outcome"])
-        bank.exceptions[order.exception].status = "RESOLVED"
+        for item in open_items:
+            item.status = "RESOLVED"
         return done(reference, orderId=order.id, orderStatus=order.status)
     return plan(bank, command, apply)
 
@@ -607,7 +637,7 @@ def suspense_resolve(bank, command):
     def apply():
         item.status = "RESOLVED"
         return done(bank.post(command, "SUR", [bank.gl_line("D", "2300", item.amount), credit]), suspenseId=item.id)
-    return plan(bank, command, apply)
+    return plan(bank, command, apply, item.amount if p["action"] == "CREDIT_ACCOUNT" else None)
 
 
 # ---- term deposits ---------------------------------------------------------------------------------
@@ -832,9 +862,10 @@ def gl_journal(bank, command):
     require(not any(totals.values()), "UNBALANCED_JOURNAL")
     for e in entries:
         check_scale(D(e["amount"]), e["currency"])
+    lines = [bank.gl_line(e["drCr"], e["gl"], e["amount"], e["branch"], e["currency"]) for e in entries]
+    check_vault(bank, lines)
 
     def apply():
-        lines = [bank.gl_line(e["drCr"], e["gl"], e["amount"], e["branch"], e["currency"]) for e in entries]
         return done(bank.post(command, "GLJ", lines))
     return plan(bank, command, apply)
 
@@ -885,7 +916,7 @@ def parameter_update(bank, command):
     elif rule["type"] == "INTEGER":
         require("." not in value and len(value) <= 9 and rule["min"] <= number <= rule["max"], "VALIDATION_FAILED")
     else:
-        require(number == to_posting(number), "VALIDATION_FAILED")
+        require(number <= MAX_AMOUNT and number == to_posting(number), "VALIDATION_FAILED")
 
     def apply():
         bank.parameters[key] = value

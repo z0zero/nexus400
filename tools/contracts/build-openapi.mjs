@@ -10,7 +10,7 @@
  *   - one command path per entry of operations.json with a request schema from its payload description
  *   - the code lists for operations, errors, transaction codes, roles, permissions, channels and currencies
  *   - the error responses of commands and queries, grouped by the HTTP status in errors.json
- *   - the result envelope, the normalised state and the seed overrides from contracts/schema
+ *   - the result envelope, the normalised state, the seed overrides and the fault points from contracts/schema
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -191,6 +191,7 @@ function envelopeSchemas({ commandResult, normalisedState, scenario }) {
     NormalisedLine: rewriteRefs($defs.line, map),
     NormalisedState: rewriteRefs({ description: "Normalised state of contracts/schema/normalised-state.schema.json", ...state }, map),
     SeedOverrides: structuredClone(scenario.properties.seedOverrides),
+    FaultPoint: codeList(scenario.properties.steps.items.properties.fault.enum, "Fault point of the sandbox"),
   };
 }
 
@@ -208,10 +209,12 @@ function commandResponses(errors) {
   ]));
 }
 
-const APPROVAL_NOTES = {
+/** The known approval policies with the sentence each adds to a command. */
+export const APPROVAL_NOTES = {
   NEVER: "Takes effect without approval.",
   OVER_AUTHORITY: "Waits for approval when the amount exceeds the maker's authority.",
   ALWAYS: "Always waits for approval.",
+  TILL_DIFFERENCE: "Waits for approval when the till owner's differences of the business date exceed `tillDifferenceAuthority` of the maker's role, or when another user's till has a difference.",
 };
 
 function commandPath(operation, commands, approverRoles, errorResponses) {

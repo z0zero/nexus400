@@ -145,6 +145,18 @@
    "branch": "003"
   },
   {
+   "userId": "LOANOFC21",
+   "name": "Hendra Wijaya",
+   "role": "LOAN_OFFICER",
+   "branch": "002"
+  },
+  {
+   "userId": "LOANOFC31",
+   "name": "Melati Sari",
+   "role": "LOAN_OFFICER",
+   "branch": "003"
+  },
+  {
    "userId": "SVCCHNL",
    "name": "Synthetic channel adapter",
    "role": "CHANNEL",

@@ -1,6 +1,5 @@
 """Authority amounts, numbering, activity days and cash control, with figures worked out by hand."""
 import hashlib
-import json
 import random
 import unittest
 from datetime import timedelta
@@ -11,6 +10,18 @@ from nxoracle import batch
 from .test_bank import A, GIRO, JAKARTA, Session
 
 LOAN, SURABAYA = "001700000001", "003410000001"
+VAULT_KEY = ("001", "1010", "IDR")
+
+
+def manual_entry(side, amount, branch="001", currency="IDR"):
+    """Payload of a manual journal that debits or credits the vault against suspense."""
+    lines = [{"branch": branch, "gl": gl, "currency": currency, "drCr": s, "amount": amount}
+             for gl, s in (("1010", side), ("2990", "C" if side == "D" else "D"))]
+    return {"narrative": "Test", "lines": lines}
+
+
+def rail_order(suffix, amount="1000000"):
+    return {"rail": "BIFAST", "fromAccountNo": A, "toBank": "Test", "toAccountNo": f"7700000{suffix}", "beneficiaryName": "Test", "amount": amount}
 
 
 class AuthorityAmounts(unittest.TestCase):
@@ -36,12 +47,23 @@ class AuthorityAmounts(unittest.TestCase):
         self.assertEqual([a.amount for a in session.bank.approvals.values()], [D(50000001)])
 
     def test_payoff_counts_every_part(self):
-        # 28 days since the start: 12000000 * 12 * 28 / 36500 = 110465.75, so the total is 12110466. A loan officer has no authority.
+        # 28 days since the start: 12000000 * 12 * 28 / 36500 = 110465.75, so the total is 12110466.
+        self.bank.authority["IDR"]["LOAN_OFFICER"] = "12110465"
         self.assertEqual(self.request("LOAN_PAYOFF", "LOANOFC01", {"loanAccountNo": LOAN, "fromAccountNo": GIRO}), (D(12110466), "IDR"))
 
     def test_till_difference_is_absolute(self):
         for counted in ("49999999.00", "150000001.00"):
             self.assertEqual(self.request("TILL_CLOSE", "TELLER01", {"countedAmount": counted}), (D(50000001), "IDR"))
+
+    def test_closing_counts_the_payout(self):
+        close = {"accountNo": "001400000005", "payoutAccountNo": A, "reason": "Test"}
+        self.assertEqual(self.request("ACCOUNT_CLOSE", "CSR01", close), (D(1000000), "IDR"))
+
+    def test_suspense_counts_only_when_an_account_is_credited(self):
+        credit = {"rail": "RTGS", "toAccountNo": "001499999999", "amount": "300000000", "senderBank": "Test", "senderName": "Test"}
+        item = self.session.run("INCOMING_CREDIT", "SVCCHNL", credit, channel="RAIL")["result"]["suspenseId"]
+        for payload, amount in (({"action": "RETURN"}, None), ({"action": "CREDIT_ACCOUNT", "accountNo": A}, D(300000000))):
+            self.assertEqual(self.request("SUSPENSE_RESOLVE", "BACKOFC01", {"suspenseId": item, **payload})[0], amount)
 
     def test_reversal_leaves_out_interbranch_lines(self):
         transfer = self.session.run("TRANSFER_INTERNAL", "TELLER01", {"fromAccountNo": A, "toAccountNo": JAKARTA, "amount": "750000"})
@@ -101,8 +123,109 @@ class Rules(unittest.TestCase):
         for kind, day in (("EOM", "2026-01-30"), ("SOD", "2026-02-02"), ("EOD", "2026-02-02")):
             self.session.run("BATCH_RUN", "OPER01", {"kind": kind, "businessDate": day})
         self.assertEqual(self.bank.sealed_records, 6)
-        content = self.bank.audit_seals[0][1] + json.dumps(self.bank.audit[first:6], sort_keys=True)
-        self.assertEqual(self.bank.audit_seals[1][1], hashlib.sha256(content.encode()).hexdigest())
+        text = batch.sealed_text(self.bank.audit_seals[0][1], self.bank.audit[first:6])
+        self.assertEqual(self.bank.audit_seals[1][1], hashlib.sha256(text.encode()).hexdigest())
+        self.assertEqual([line.split(",")[0] for line in text.split("\n")[1:]], ['{"audit_no":4', '{"audit_no":5', '{"audit_no":6'])
+
+    def test_sealed_text_as_written_by_hand(self):
+        records = [{"user_id": "TELLER01", "error_code": None, "audit_no": 1}, {"outcome": "POSTED", "audit_no": 2}]
+        self.assertEqual(batch.sealed_text("", records), '\n{"audit_no":1,"user_id":"TELLER01"}\n{"audit_no":2,"outcome":"POSTED"}')
+        self.assertEqual(batch.sealed_text("ab12", []), "ab12")
+
+    def test_a_replay_adds_its_own_audit_record(self):
+        payload = {"fromAccountNo": A, "toAccountNo": JAKARTA, "amount": "750000", "narrative": None}
+        for _ in range(2):
+            self.session.oracle.execute("TRANSFER_INTERNAL", "TELLER01", "TELLER", "same-key", payload)
+        first, second = self.bank.audit
+        self.assertEqual([first["replayed"], second["replayed"]], ["N", "Y"])
+        self.assertNotEqual(first["correlation_id"], second["correlation_id"])
+        for column in ("outcome", "reference", "request_key", "payload_digest"):
+            self.assertEqual(first[column], second[column])
+        plain = '{"amount":"750000","fromAccountNo":"001400000001","toAccountNo":"002400000001"}'
+        self.assertEqual(first["payload_digest"], hashlib.sha256(plain.encode()).hexdigest())
+
+    def test_vault_rule_of_manual_journals(self):
+        # The vault holds 1910000000. Only the net credit per branch and currency counts.
+        def outcome(payload):
+            return self.session.run("GL_JOURNAL", "FINANCE01", payload)["error"]
+        self.assertEqual(outcome(manual_entry("C", "1910000001")), "VAULT_INSUFFICIENT_CASH")
+        self.assertIsNone(outcome(manual_entry("C", "1910000000")))
+        both = {"narrative": "Test", "lines": manual_entry("C", "1910000001")["lines"] + manual_entry("D", "1")["lines"]}
+        self.assertIsNone(outcome(both))
+        both["lines"][2]["branch"] = "002"  # the debit of another branch does not help
+        self.assertEqual(outcome(both), "VAULT_INSUFFICIENT_CASH")
+
+    def test_vault_rule_when_a_manual_journal_is_reversed(self):
+        entry = self.session.approve("FINANCE02", self.session.run("GL_JOURNAL", "FINANCE01", manual_entry("D", "500")))
+        for cash, error in ((D(499), "VAULT_INSUFFICIENT_CASH"), (D(500), None)):
+            self.bank.gl[VAULT_KEY] = cash
+            result = self.session.run("REVERSAL", "FINANCE01", {"reference": entry["reference"], "reason": "Test"})
+            self.assertEqual(result["error"], error)
+
+    def test_till_differences_of_a_day_add_up(self):
+        # 60000 short and 40000 over are exactly 100000. One more rupiah needs approval, and the next day starts at zero.
+        def close(counted):
+            return self.session.run("TILL_CLOSE", "TELLER01", {"countedAmount": str(counted)})
+        self.assertEqual(close(99940000)["status"], "POSTED")
+        for counted, status in ((40000, "POSTED"), (1, "PENDING_APPROVAL")):
+            self.session.run("TILL_OPEN", "TELLER01", {"amount": "1000000"})
+            result = close(1000000 + counted)
+            self.assertEqual(result["status"], status)
+        self.assertEqual(self.bank.approvals[result["approvalId"]].amount, 1)
+        self.bank.today += timedelta(days=3)
+        self.assertEqual(close(1100000)["status"], "POSTED")
+
+
+class RailOrders(unittest.TestCase):
+    def setUp(self):
+        self.session = Session()
+        self.bank = self.session.bank
+
+    def order(self, actor, suffix):
+        return self.session.run("EXTERNAL_TRANSFER", actor, rail_order(suffix))["result"]["orderId"]
+
+    def resolve(self, order, outcome="REJECTED", maker="BACKOFC01", checker="BACKOFC02"):
+        return self.session.approve(checker, self.session.run("ORDER_RESOLVE", maker, {"orderId": order, "outcome": outcome}))
+
+    def test_a_contradicted_settlement_returns_everything(self):
+        # EXO 1000000 and fee 2500 left the account at 11497500. REV of the EXS and REV of the EXO bring back 12500000.
+        order = self.order("TELLER01", "001")
+        refused = self.session.run("ORDER_RESOLVE", "BACKOFC01", {"orderId": order, "outcome": "REJECTED"})
+        self.assertEqual(refused["error"], "ORDER_NOT_IN_DOUBT")
+        item = self.bank.open_exception("RAIL_MISMATCH", order)
+        refused = self.session.run("ORDER_RESOLVE", "BACKOFC01", {"orderId": order, "outcome": "SETTLED"})
+        self.assertEqual(refused["error"], "ORDER_NOT_IN_DOUBT")
+        outgoing, settlement = self.bank.journals[-2:]
+        result = self.resolve(order)
+        self.assertEqual([j.reversal_of for j in self.bank.journals[-2:]], [settlement.reference, outgoing.reference])
+        self.assertEqual(result["reference"], self.bank.journals[-1].reference)
+        self.assertEqual((self.bank.accounts[A].ledger, self.bank.orders[order].status), (D(12500000), "REJECTED"))
+        self.assertEqual((self.bank.exceptions[item].status, self.session.failing_checks()), ("RESOLVED", []))
+
+    def test_the_maker_of_an_order_takes_no_part(self):
+        order = self.order("BACKOFC01", "888")
+        self.assertEqual(self.session.run("ORDER_RESOLVE", "BACKOFC01", {"orderId": order, "outcome": "SETTLED"})["error"], "SELF_APPROVAL_FORBIDDEN")
+        self.assertEqual(self.resolve(order, maker="BACKOFC02", checker="BACKOFC01")["error"], "SELF_APPROVAL_FORBIDDEN")
+
+    def test_faults_leave_nothing_but_an_audit_record(self):
+        command = ("EXTERNAL_TRANSFER", "TELLER01", "TELLER", "same-key", rail_order("001"))
+        for fault in ("AFTER_DEBIT", "BEFORE_COMMIT"):
+            result = self.session.oracle.execute(*command, fault=fault)
+            self.assertEqual((result["status"], result["error"]), ("FAILED", "FAULT_INJECTED"))
+        self.assertEqual((self.bank.accounts[A].ledger, len(self.bank.orders), len(self.bank.idempotency)), (D(12500000), 0, 0))
+        self.assertEqual([r["outcome"] for r in self.bank.audit], ["FAILED", "FAILED"])
+        self.assertEqual(self.session.oracle.execute(*command)["status"], "POSTED")
+        # A replay and a refused command reach no fault point.
+        self.assertTrue(self.session.oracle.execute(*command, fault="BEFORE_COMMIT")["replayed"])
+        refused = self.session.oracle.execute(*command[:3], "other-key", rail_order("001", "90000000"), fault="AFTER_DEBIT")
+        self.assertEqual(refused["error"], "INSUFFICIENT_FUNDS")
+
+    def test_an_order_without_an_answer_waits_for_the_sweep(self):
+        result = self.session.oracle.execute("EXTERNAL_TRANSFER", "TELLER01", "TELLER", "sent-key", rail_order("001"), fault="AFTER_OUTGOING_COMMIT")
+        order = self.bank.orders[result["result"]["orderId"]]
+        self.assertEqual((result["status"], order.status, len(self.bank.exceptions)), ("POSTED", "SENT", 0))
+        batch.eod_precheck(self.bank, None)
+        self.assertEqual((order.status, [(e.type, e.source) for e in self.bank.exceptions.values()]), ("IN_DOUBT", [("RAIL_TIMEOUT", order.id)]))
 
 
 class CashControl(unittest.TestCase):
