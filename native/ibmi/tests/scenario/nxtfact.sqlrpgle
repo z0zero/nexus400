@@ -372,11 +372,13 @@ dcl-proc tstFail export;
   end-pi;
 
   dcl-ds errorCode qualified;
-    provided  int(10) inz(8);
-    available int(10) inz(0);
+    bytesProvided  int(10) inz(0);
+    bytesAvailable int(10) inz(0);
   end-ds;
   dcl-s messageKey char(4);
 
+  nxRollback();
+  // *PGMBDY is the program entry of the test program, one entry above it is the caller.
   sendProgramMessage('CPF9898': 'QCPFMSG   *LIBL     ': text: %len(text): '*ESCAPE': '*PGMBDY': 1
                      : messageKey: errorCode);
 end-proc;
