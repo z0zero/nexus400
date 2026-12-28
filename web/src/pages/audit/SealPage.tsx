@@ -37,7 +37,7 @@ export function SealTable({ seals, checks }: { seals: readonly AuditSeal[]; chec
       id: 'records',
       header: t('seal.records'),
       slot: 'meta',
-      cell: ({ firstAuditNo, lastAuditNo }) => (firstAuditNo === null || lastAuditNo === null ? t('seal.empty') : t('seal.range', { first: firstAuditNo, last: lastAuditNo })),
+      cell: ({ firstAuditNo, lastAuditNo }) => (firstAuditNo === null || lastAuditNo === null ? t('seal.empty') : <span className="nowrap">{t('seal.range', { first: firstAuditNo, last: lastAuditNo })}</span>),
     },
     ...(compact ? [] : [{ id: 'count', header: t('seal.count'), align: 'end', slot: 'amount', cell: ({ recordCount }: AuditSeal) => recordCount } as const]),
     { id: 'digest', header: t('seal.digest'), slot: 'metaEnd', cell: ({ digest }) => <span className={styles.digest} title={digest}>{short(digest)}</span> },
