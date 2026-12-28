@@ -21,7 +21,8 @@ export function translateEmbedded(model, info) {
   switch (s.t) {
     case 'selectInto': return done(w.query(s.q), s.q.into);
     case 'declareCursor':
-      if (!s.q || s.opts.scroll || s.opts.sensitivity || s.q.forUpdate) break;
+      // A cursor of the stand-in reads its rows at OPEN, which is what INSENSITIVE asks for.
+      if (!s.q || s.opts.scroll || (s.opts.sensitivity ?? 'INSENSITIVE') !== 'INSENSITIVE' || s.q.forUpdate) break;
       return done(w.query(s.q));
     case 'valuesInto':
       if (s.rows.length !== 1) break;

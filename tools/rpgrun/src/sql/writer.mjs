@@ -239,7 +239,7 @@ export class Writer {
     else if (f.name === 'EXTRACT') inner = `${f.field} from ${this.expr(f.args[0])}`;
     else if (f.trim || f.from || f.strip) this.fail(`This form of ${f.name} is outside the interpreted subset`, f.pos);
     else if (f.by) { if (f.by.some((b) => b !== ',') || f.using) this.fail(`This form of ${f.name} is outside the interpreted subset`, f.pos); inner = this.list(args, (a) => this.expr(a)); } else if (f.named) this.fail('Named arguments are outside the interpreted subset', f.pos);
-    else inner = `${f.distinct ? 'distinct ' : ''}${this.list(args, (a) => this.expr(a))}`;
+    else inner = `${f.distinct ? 'distinct ' : ''}${this.list(args, (a) => this.expr(a))}${f.format ? `, ${f.format}` : ''}`;
     let out = `${f.schema ? `${f.schema}.` : ''}${f.name}(${inner})`;
     if (f.within && !f.elements) out += ` within group (${order(f.within).trim()})`;
     if (f.window) out += ` over (${[f.window.partition.length ? `partition by ${this.list(f.window.partition, (e) => this.expr(e))}` : '', f.window.order.length ? order(f.window.order) : '', f.window.frame].join(' ')})`;

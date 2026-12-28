@@ -56,6 +56,8 @@ export class SqlRuntime {
     this.trace?.({ pos: s.pos, kind: sql.t, status });
     save(sqlca.code, D.num(BigInt(status.code), 0, 10, true));
     save(sqlca.state, encode(status.state));
+    sqlca.rows = status.rows ?? null;
+    if (status.rows !== undefined) save(sqlca.errd.element(3), D.num(BigInt(status.rows), 0, 10, true));
     this.conditions = [status.state, ...(status.cause ? [status.cause] : [])];
   }
 
@@ -105,7 +107,10 @@ export class SqlRuntime {
       default:
     }
     const { rows, form, tag } = this.send(entry, frame);
-    if (!form.reads) return / 0$/.test(tag ?? '') ? NO_ROW : OK;
+    if (!form.reads) {
+      const changed = Number(/ (\d+)$/.exec(tag ?? '')?.[1] ?? this.fail(`Rows changed by "${tag}"`, sql.pos));
+      return { ...(changed ? OK : NO_ROW), rows: changed };
+    }
     if (rows.length > 1) throw new Ended(MANY_ROWS);
     if (!rows.length) {
       if (sql.t !== 'set') return NO_ROW;

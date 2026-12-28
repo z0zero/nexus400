@@ -28,6 +28,12 @@ const FUNCTIONS = {
   LTRIM: (w, f) => (f.args.length === 1 ? `ltrim(${w.raw(f.args[0])}, ' ')::bpchar` : null),
   // An integer without leading zeros and blanks. Other operands have rules of their own.
   VARCHAR: (w, f) => (f.args.length === 1 && WHOLE.has(f.args[0].type?.b) ? `(${w.expr(f.args[0])})::text::bpchar` : null),
+  REPLACE: (w, f) => (f.args.length === 3 ? `replace(${w.list(f.args, (a) => w.raw(a))})::bpchar` : null),
+  CHAR: (w, f) => (f.format === 'ISO' && f.args[0].type?.b === 'DATE' ? `to_char(${w.expr(f.args[0])}, 'YYYY-MM-DD')::bpchar` : null),
+  // NNNNNN are the microseconds.
+  VARCHAR_FORMAT: (w, f) => (f.args[0].type?.b === 'TIMESTAMP' && f.args[1]?.v === 'YYYY-MM-DD HH24:MI:SS.NNNNNN' ? `to_char(${w.expr(f.args[0])}, 'YYYY-MM-DD HH24:MI:SS.US')::bpchar` : null),
+  // 1 for the first of January of the year 1.
+  DAYS: (w, f) => (f.args[0].type?.b === 'DATE' ? `((${w.expr(f.args[0])}) - date '0001-01-01' + 1)` : null),
   DATE: (w, f) => `(${w.expr(f.args[0])})::date`,
   MIN: (w, f) => (isChar(f.args[0].type) ? null : `min(${w.args(f)})`),
   MAX: (w, f) => (isChar(f.args[0].type) ? null : `max(${w.args(f)})`),

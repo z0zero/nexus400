@@ -3,7 +3,7 @@ import { nameText } from '../../rpgcheck/src/rpg/symbols.mjs';
 import { sameType } from '../../rpgcheck/src/rpg/types.mjs';
 import { builtin, setBuiltin } from './builtins.mjs';
 import { allocate, asText, blank, ccsidOf, clear, copy, date, dayOf, elementOf, figure, fromDay, isNumType, isText, kindOf, load, NotInterpreted, parseTimestamp, Ref, save, sizeOf, timestamp } from './memory.mjs';
-import { compare, concat, decode, encode, Text } from './text.mjs';
+import { BLANK, compare, concat, convert, decode, encode, Text } from './text.mjs';
 
 const { RpgError, STATUS } = D;
 const LEAVE = Symbol('leave');
@@ -17,7 +17,9 @@ const ESCAPE_STATUS = 9999;
 const PARAMETER_STATUS = 222;
 
 const FIGURATIVE = { '*ZERO': '*ZEROS', '*BLANK': '*BLANKS' };
-const SQLCA = { SQLCODE: 'code', SQLCOD: 'code', SQLSTATE: 'state', SQLSTT: 'state' };
+const SQLCA = { SQLCODE: 'code', SQLCOD: 'code', SQLSTATE: 'state', SQLSTT: 'state', SQLERRD: 'errd' };
+/** Operation extenders with an effect here. Any other one stops the run. */
+const EXTENDERS = { assign: 'HMR', return: 'HMR', call: 'E', IN: 'E', SORTA: 'AD', TEST: 'DE' };
 const relation = (op, o) => ({ '=': o === 0, '<>': o !== 0, '<': o < 0, '>': o > 0, '<=': o <= 0, '>=': o >= 0 })[op];
 const keyword = (decl, name) => decl?.kws?.find((k) => k.name === name);
 const isPlace = (e) => e.t === 'name' || e.t === 'sub';
@@ -44,7 +46,7 @@ export class Machine {
     this.exports = new Map();
     this.modules = modules.map((x) => ({
       a: x.analyzer, file: x.file, name: x.name, env: x.env, exports: x.exports, globals: new Map(), statics: new Map(), cursors: new Map(),
-      sqlca: { code: allocate({ b: 'int', d: 10 }), state: allocate({ b: 'char', len: 5 }) },
+      sqlca: { code: allocate({ b: 'int', d: 10 }), state: allocate({ b: 'char', len: 5 }), errd: allocate({ b: 'int', d: 10, dim: 6 }), rows: null },
     }));
     for (const m of this.modules) {
       save(m.sqlca.state, encode('00000'));
@@ -160,12 +162,21 @@ export class Machine {
 
   variable(e, frame) {
     const ca = SQLCA[e.u];
-    if (ca && frame.module.env?.sql) return frame.module.sqlca[ca];
+    if (ca && frame.module.env?.sql) {
+      if (ca === 'errd') this.rowCount(e, frame);
+      return frame.module.sqlca[ca];
+    }
     const sym = frame.scope.lookup(e.u);
     if (!sym) this.fail(`${e.name} is not defined`, e.pos);
     if (sym.subOf) return this.storage(sym.subOf, frame).sub(e.u);
     if (sym.kind !== 'var') this.fail(`${sym.kind} ${sym.name} as a variable`, e.pos);
     return this.storage(sym, frame);
+  }
+
+  /** SQLERRD(3) is the number of changed rows. The other elements and other statements are not modelled. */
+  rowCount(e, frame) {
+    const { rows } = frame.module.sqlca;
+    if (rows === null || !e.args || this.integer(e.args[0], frame) !== 3) this.fail('SQLERRD other than element 3 after INSERT, UPDATE or DELETE', e.pos);
   }
 
   /** The place an expression names. */
@@ -315,13 +326,29 @@ export class Machine {
     return this.list(e, frame).some((y) => this.order(x, y, e) === 0);
   }
 
-  /** Values of %LIST, an enumeration or an array. */
+  /** Values of %LIST, %SPLIT, an enumeration or an array. */
   list(e, frame) {
     if (e.t === 'bif' && e.name === '%LIST') return e.args.map((a) => this.eval(a, frame));
+    if (e.t === 'bif' && e.name === '%SPLIT') return this.split(e, frame);
     const sym = e.t === 'name' ? frame.scope.lookup(e.u) : null;
     if (sym?.kind === 'enum') return [...sym.consts.values()].map((c) => this.eval(c.decl.value, { ...frame, scope: c.scope }));
     const r = this.array(e, frame);
     return Array.from({ length: r.t.dim }, (_, i) => load(r.element(i + 1)));
+  }
+
+  /** Substrings between separators. Separators at the ends and next to each other count only with *ALLSEP. */
+  split(e, frame) {
+    const [string, separators, all] = e.args;
+    if (separators?.t === 'special' || e.args.length > 3 || (all && all.name !== '*ALLSEP')) this.fail('This form of %SPLIT', e.pos);
+    const s = this.text(string, frame);
+    const set = separators ? convert(this.text(separators, frame), s.cs).b : Buffer.from([BLANK[s.cs] ?? this.fail(`%SPLIT of ${s.cs} data`, e.pos)]);
+    // Every byte is compared alone, so a separator of several bytes would cut other characters.
+    if (s.cs === 'utf8' && set.some((x) => x > 0x7f)) this.fail('%SPLIT at a separator of several bytes', e.pos);
+    if (!s.length) return [];
+    const parts = [];
+    let from = 0;
+    for (let i = 0; i <= s.length; i++) if (i === s.length || set.includes(s.b[i])) { parts.push(new Text(Buffer.from(s.b.subarray(from, i)), s.cs)); from = i + 1; }
+    return all || !set.length ? parts : parts.filter((x) => x.length);
   }
 
   /** An array or a part of it by %SUBARR. */
@@ -463,9 +490,10 @@ export class Machine {
   }
 
   step(s, frame) {
+    if (s.ext && [...s.ext].some((x) => !(EXTENDERS[s.op] ?? EXTENDERS[s.t] ?? '').includes(x))) this.fail(`Extender ${s.ext} of ${s.op ?? s.t}`, s.pos);
     switch (s.t) {
       case 'assign': this.assign(s, frame); return undefined;
-      case 'call': this.eval(s.e, frame); return undefined;
+      case 'call': this.guarded(s, () => this.eval(s.e, frame)); return undefined;
       case 'if':
         for (const b of s.branches) if (this.test(b.cond, frame)) return this.run(b.body, frame);
         return s.otherwise ? this.run(s.otherwise, frame) : undefined;
@@ -494,7 +522,7 @@ export class Machine {
       case 'return': this.returnValue(s, frame); return { ret: true };
       case 'evalcorr': this.corresponding(this.place(s.target, frame), this.place(s.e, frame)); return undefined;
       case 'sql': if (!this.sql) this.fail('Embedded SQL without a database', s.pos); this.sql.execute(s, frame); return undefined;
-      case 'op': this.operation(s, frame); return undefined;
+      case 'op': this.guarded(s, () => this.operate(s, frame)); return undefined;
       default: return this.fail(s.t.toUpperCase(), s.pos);
     }
   }
@@ -605,11 +633,12 @@ export class Machine {
     }
   }
 
-  operation(s, frame) {
+  /** With extender E a failure sets %ERROR and %STATUS, and the program goes on. */
+  guarded(s, run) {
     const extended = s.ext.includes('E');
     if (extended) { this.error = false; this.status = 0; }
     try {
-      this.operate(s, frame);
+      run();
     } catch (x) {
       if (!extended || !(x instanceof RpgError)) throw x;
       this.error = true;

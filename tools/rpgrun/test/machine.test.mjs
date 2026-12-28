@@ -88,6 +88,26 @@ test('a data area is read by its name at run time, and a missing one sets %ERROR
   assert.equal(run('B'), 'none ');
 });
 
+test('%SPLIT follows the table of separators in the ILE RPG Reference', () => {
+  const run = (call) => probe('varchar(60)', '  dcl-s part varchar(10);\n  dcl-s all varchar(60);', `  for-each part in ${call};\n    all += '<' + part + '>';\n  endfor;\n  return all;`);
+  assert.equal(run("%split(' one  two ')"), '<one><two>');
+  assert.equal(run("%split('..abc..def..': '.')"), '<abc><def>');
+  assert.equal(run("%split('..abc..def..': '.': *allsep)"), '<><><abc><><def><><>');
+  assert.equal(run("%split('Today is Monday. Tomorrow is Tuesday.': '. ')"), '<Today><is><Monday><Tomorrow><is><Tuesday>');
+  assert.equal(run("%split('': '.': *allsep)"), '');
+});
+
+test('an object lock is counted, and a command that fails sets %ERROR', () => {
+  const more = "dcl-pr command extpgm('QCMDEXC');\n  text char(100) const options(*varsize);\n  size packed(15: 5) const;\nend-pr;\ndcl-proc run;\n  dcl-pi *n ind;\n    text varchar(100) const;\n  end-pi;\n  callp(e) command(text: %len(text));\n  return not %error();\nend-proc;";
+  const system = new SystemStandIn({ library: 'LIB', areas: { A: ' ' } });
+  const run = (text) => probe('ind', '', `  return run('${text}');`, more, system.host());
+  assert.equal(run('ALCOBJ OBJ((LIB/A *DTAARA *EXCLRD)) WAIT(0)'), true);
+  assert.equal(run('DLCOBJ OBJ((LIB/A *DTAARA *EXCLRD))'), true);
+  assert.equal(run('DLCOBJ OBJ((LIB/A *DTAARA *EXCLRD))'), false);
+  assert.equal(run('ALCOBJ OBJ((LIB/B *DTAARA *EXCLRD)) WAIT(0)'), false);
+  assert.throws(() => run('CLRPFM FILE(LIB/A)'), NotInterpreted);
+});
+
 test('an unknown construct stops the run with its place', () => {
   assert.throws(() => probe('float(8)', '', '  return 1;'), (x) => { assert.match(x.message, /RPG-FLOAT|float/); return true; });
   assert.throws(() => probe('char(10)', "  dcl-s n packed(5: 0) inz(12);", "  return %editc(n: 'J');"), (x) => { assert.ok(x instanceof NotInterpreted); assert.match(x.message, /^src\/probe\.rpgle:\d+:\d+ %EDITC/); return true; });

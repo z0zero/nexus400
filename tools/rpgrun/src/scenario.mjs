@@ -22,10 +22,15 @@ export function differences(expected, actual, at = '') {
   return [...new Set([...Object.keys(expected), ...Object.keys(actual)])].flatMap((k) => differences(expected[k], actual[k], at ? `${at}.${k}` : k));
 }
 
-/** SPEC section 4, Audit: SHA-256 over compact JSON with sorted keys and without null values. */
-function digest(payload) {
+/** Whole numbers arrive as text. */
+const whole = (row, ...names) => Object.fromEntries(names.map((n) => [n, row[n] === null ? null : Number(row[n])]));
+
+const sha256 = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
+
+/** Compact JSON with sorted keys and without null values, as SPEC sections 4 and 8 digest it. */
+function compactJson(value) {
   const present = (v) => (Array.isArray(v) ? v.map(present) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => [k, present(x)])) : v);
-  return createHash('sha256').update(sortedJson(present(payload), ',', ':'), 'utf8').digest('hex');
+  return sortedJson(present(value), ',', ':');
 }
 
 /** The operation is a stub in this source tree, so the scenario says nothing about the program. */
@@ -77,6 +82,7 @@ export class Run {
     this.state = new State(this.session);
     const steps = this.scenario.steps.map((s) => this.step(s));
     this.checkAudit();
+    this.checkSeals();
     return { scenario: this.scenario.id, steps, ...this.state.document() };
   }
 
@@ -131,13 +137,32 @@ export class Run {
     this.commands.slice(0, records.length).forEach(({ step, envelope: e, payload }, i) => {
       const expected = {
         user_id: step.actor, channel: step.channel, operation: step.operation, request_key: e.requestKey, outcome: e.status, replayed: e.replayed ? 'Y' : 'N',
-        error_code: e.error?.code ?? null, reference: e.reference, approval_id: e.approvalId, payload_digest: digest(payload),
+        error_code: e.error?.code ?? null, reference: e.reference, approval_id: e.approvalId, payload_digest: sha256(compactJson(payload)),
         // A replay answers with the stored identifier and is recorded under its own.
         correlation_id: e.replayed ? records[i].correlation_id : e.correlationId,
       };
       this.problems.push(...differences(expected, records[i], `audit record ${i + 1} of ${step.id}`));
     });
     if (new Set(records.map((r) => r.correlation_id)).size !== records.length) this.problems.push('two audit records have the same correlation identifier');
+  }
+
+  /** SPEC section 8, AUDIT_SEAL: the chain over the records in ascending order. */
+  checkSeals() {
+    const records = this.session.query('select to_jsonb(a)::text as text from v_audit a order by audit_no').map((r) => {
+      const record = JSON.parse(r.text);
+      // The wire form of a timestamp always has six decimals.
+      return { ...record, occurred_at: `${record.occurred_at}${record.occurred_at.includes('.') ? '' : '.'}`.replace(/\.(\d*)$/, (_, d) => `.${d.padEnd(6, '0')}`) };
+    });
+    let previous = null;
+    let sealed = 0;
+    for (const s of this.session.query('select business_date::text as day, record_count as records, first_audit_no as first, last_audit_no as last, digest, previous_digest from v_audit_seal order by business_date').map((r) => ({ ...r, ...whole(r, 'records', 'first', 'last') }))) {
+      const covered = records.filter((r) => r.audit_no > sealed && r.audit_no <= (s.last ?? sealed));
+      const expected = { records: covered.length, first: covered[0]?.audit_no ?? null, last: covered.at(-1)?.audit_no ?? null, digest: sha256(`${previous ?? ''}\n${covered.map(compactJson).join('\n')}`), previous_digest: previous };
+      const { day, ...found } = s;
+      this.problems.push(...differences(expected, found, `audit seal of ${day}`));
+      previous = s.digest;
+      sealed = s.last ?? sealed;
+    }
   }
 
   resolve(v) {

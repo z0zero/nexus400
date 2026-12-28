@@ -13,7 +13,18 @@ import { decode, encode, Text } from './text.mjs';
 const TEMPLATE = 'nx_template';
 const LIBRARY = 'NEXUS400';
 const GATE = 'nxcmd.pgm.sqlrpgle';
+const FAULT_AREA = 'NXFAULT';
 const SCREENS = /(^|\/)(screen|spike)\//;
+
+/** The data areas that the CL programs create, blank as CRTDTAARA leaves them. */
+function dataAreas(project) {
+  const all = (commands) => commands.flatMap((c) => [c, ...all(c.parms.flatMap((p) => (p.command ? [p.command] : [])))]);
+  const value = (c, kw) => c.parms.find((p) => p.kw === kw)?.values[0].v;
+  return Object.fromEntries(all(project.cls.flatMap((c) => c.src.commands)).filter((c) => c.name === 'CRTDTAARA').map((c) => {
+    if (value(c, 'TYPE') !== '*CHAR' || value(c, 'VALUE') !== undefined) throw new NotInterpreted(`This form of CRTDTAARA at ${c.pos.file}:${c.pos.line}`);
+    return [value(c, 'DTAARA').split('/').at(-1), ' '.repeat(Number(value(c, 'LEN')))];
+  }));
+}
 
 /** The sources of native/ibmi and a database that holds their schema and seeds. */
 export class Engine {
@@ -27,10 +38,12 @@ export class Engine {
     this.project.loadSql();
     this.project.loadDisplayFiles();
     this.project.loadRpg();
+    this.project.loadCl();
     diags.applyAllowList(allow, '.static-allow.json');
     const errors = diags.items.filter((d) => d.severity === 'error' && !d.suppressed);
     if (errors.length) throw new Error(`The sources have static errors, so they are not interpreted:\n${errors.slice(0, 20).map((d) => `${d.file}:${d.line}:${d.col} ${d.rule} ${d.message}`).join('\n')}`);
     this.modules = this.project.modules.filter((m) => !SCREENS.test(m.file) && (!m.program || m.file.endsWith(GATE)));
+    this.areas = dataAreas(this.project);
     this.admin = server.connect();
     this.admin.script(`create database ${TEMPLATE} template template0`);
     const client = server.connect(TEMPLATE);
@@ -71,7 +84,7 @@ export class Session {
     this.database = `run_${++engine.sessions}`;
     engine.copy(from, this.database);
     this.client = engine.server.connect(this.database);
-    this.system = new SystemStandIn({ library: LIBRARY, areas: { NXFAULT: ''.padEnd(24) } });
+    this.system = new SystemStandIn({ library: LIBRARY, areas: engine.areas });
     this.machine = new Machine(engine.modules, { ...this.system.host(), sql: (m) => new SqlRuntime(m, { model: engine.project.model, client: this.client, trace }) });
     this.gate = this.machine.main(GATE);
   }
@@ -82,7 +95,7 @@ export class Session {
    * @returns {{httpStatus: number, envelope: any}}
    */
   execute({ operation, channel, userId, requestKey, payload, language = 'en', correlationId, fault }) {
-    this.system.areas.set('NXFAULT', (fault ?? '').padEnd(24));
+    this.system.areas.set(FAULT_AREA, (fault ?? '').padEnd(this.engine.areas[FAULT_AREA].length));
     const values = [operation, channel, userId, requestKey, correlationId, language, typeof payload === 'string' ? payload : JSON.stringify(payload)];
     const { args } = this.machine.enter(this.gate, (p) => {
       const nulls = p[9];
