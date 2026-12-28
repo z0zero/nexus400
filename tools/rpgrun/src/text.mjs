@@ -69,3 +69,6 @@ export function compare(a, b) {
 }
 
 export const slice = (t, from, to) => new Text(t.b.subarray(from, to), t.cs);
+
+/** The characters of the job CCSID in the order of their bytes, from blank on. */
+export const collating = () => [...decode(new Text(Buffer.from(Array.from({ length: 0xff - 0x40 }, (_, i) => i + 0x40)), 'job'))];
