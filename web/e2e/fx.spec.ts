@@ -11,7 +11,8 @@ test('a customer sells dollars, and the margin stays visible in the position', a
   await bank.open('/fx')
   await expect(page.getByText('16.650,00').first()).toBeVisible()
   await bank.inspect('fx')
-  await page.getByRole('radiogroup').getByText('EUR').click()
+  await page.getByRole('radio', { name: 'EUR' }).click()
+  await expect(page.getByText('19.450,00').nth(1)).toBeVisible()
   await page.getByRole('heading', { name: say(fx, 'history') }).scrollIntoViewIfNeeded()
   await bank.inspect('fx-history')
 
