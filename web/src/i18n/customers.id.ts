@@ -58,7 +58,7 @@ export const customers = dictionary(en, {
   'deposits': 'Deposito',
   'deposits.count': '{count} deposito',
   'deposits.empty': 'Nasabah ini tidak memiliki deposito.',
-  'deposits.place': 'Tempatkan deposito',
+  'deposits.place': 'Deposito baru',
   'dep.number': 'Deposito',
   'dep.matures': 'Jatuh tempo',
   'dep.principal': 'Pokok, IDR',

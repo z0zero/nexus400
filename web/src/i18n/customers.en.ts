@@ -55,7 +55,7 @@ export default {
   'deposits': 'Term deposits',
   'deposits.count': '{count} {count|deposit|deposits}',
   'deposits.empty': 'This customer has no term deposit.',
-  'deposits.place': 'Place deposit',
+  'deposits.place': 'New deposit',
   'dep.number': 'Deposit',
   'dep.matures': 'Matures',
   'dep.principal': 'Principal, IDR',
