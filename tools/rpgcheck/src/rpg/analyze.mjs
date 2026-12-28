@@ -1,6 +1,7 @@
 import { Declarations, Scope, figurative, has, literalType, nameText, rootName } from './symbols.mjs';
 import { byteSize, classOf, compatible, intermediate, isChar, isDateLike, isNum, precisionOf, sameType, showType } from './types.mjs';
 import { walkExpr } from './parser.mjs';
+import { CTL_VALUES } from './keywords.mjs';
 import { BUILTIN_TYPES } from './biftypes.mjs';
 
 const IND = { b: 'ind' };
@@ -38,6 +39,18 @@ class Analyzer {
     this.callGraph = new Map();
     this.noReturn = new Set((this.config.noReturn ?? []).map((n) => n.toUpperCase()));
     const ctl = (n) => mod.ctl.find((k) => k.name === n);
+    for (const k of mod.ctl) {
+      const values = CTL_VALUES[k.name];
+      if (values && !k.args) diags.error('RPG-KEYWORD', k.pos, `${k.name} needs a value, one of ${values.join(', ')}`);
+      const seen = new Set();
+      for (const a of values ? k.args ?? [] : []) {
+        const v = String(a.name ?? a.v).toUpperCase();
+        if (!values.includes(v)) diags.error('RPG-KEYWORD', a.pos ?? k.pos, `${v} is not a value of ${k.name}; use ${values.join(', ')}`);
+        else if (seen.has(v) || seen.has(v.startsWith('*NO') ? `*${v.slice(3)}` : `*NO${v.slice(1)}`)) diags.error('RPG-KEYWORD', a.pos ?? k.pos, `${v} repeats or contradicts an earlier value of ${k.name}`);
+        seen.add(v);
+      }
+      if (mod.ctl.find((x) => x.name === k.name) !== k) diags.error('RPG-KEYWORD', k.pos, `CTL-OPT keyword ${k.name} occurs twice`);
+    }
     this.resDecPos = !!ctl('EXPROPTS')?.args?.some((a) => a.name === '*RESDECPOS');
     this.decedit = ctl('DECEDIT')?.args?.[0]?.v ?? '.';
     this.nomain = !!ctl('NOMAIN');
@@ -880,8 +893,15 @@ export function compareSignatures(diags, pos, whatA, a, b, whatB) {
   if (!!a.ret !== !!b.ret) bad(a.ret ? `it returns ${showType(a.ret)}, the other returns nothing` : `it returns nothing, the other returns ${showType(b.ret)}`);
   else if (a.ret && !sameType(a.ret, b.ret)) bad(`return type ${showType(a.ret)} against ${showType(b.ret)}`);
   if (a.parms.length !== b.parms.length) { bad(`${a.parms.length} parameters against ${b.parms.length}`); return; }
+  // Names do not matter to the compiler, but two swapped names of one type hide a wrong call.
+  const at = new Map(b.parms.map((q, i) => [q.name?.toUpperCase(), i]));
   a.parms.forEach((p, i) => {
     const q = b.parms[i];
+    const other = at.get(p.name?.toUpperCase());
+    if (p.name && q.name && p.name.toUpperCase() !== q.name.toUpperCase()) {
+      if (other !== undefined && other !== i) bad(`parameter ${i + 1} is ${p.name}, which is parameter ${other + 1} of the other`);
+      else diags.warning('RPG-PARMNAME', pos, `Parameter ${i + 1} of ${whatA} is named ${p.name} here and ${q.name} in the ${whatB}`);
+    }
     if (!sameType(p.type, q.type)) bad(`parameter ${i + 1} (${p.name}) is ${showType(p.type)} against ${showType(q.type)}`);
     else if (p.pass !== q.pass) bad(`parameter ${i + 1} (${p.name}) is passed by ${p.pass} against ${q.pass}`);
     else {

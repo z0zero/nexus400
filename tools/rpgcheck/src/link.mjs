@@ -32,7 +32,8 @@ export function parseBinder(text, file, name, diags) {
       b.blocks.push(block);
     } else if (c.name === 'EXPORT') {
       if (!block) { err(c.pos, 'EXPORT outside STRPGMEXP'); continue; }
-      const s = c.parms.find((p) => p.kw === 'SYMBOL')?.values[0] ?? c.parms[0]?.values[0];
+      const s = c.parms.find((p) => p.kw === 'SYMBOL' || !p.kw)?.values[0];
+      for (const p of c.parms) if (p.kw && p.kw !== 'SYMBOL') err(p.pos, `EXPORT has no parameter ${p.kw}`);
       if (!s) { err(c.pos, 'EXPORT needs SYMBOL'); continue; }
       const symbol = s.k === 'str' ? s.v : s.v.toUpperCase();
       if (!SYMBOL.test(symbol)) err(s.pos, `Symbol '${symbol}' is not a valid export name`);
@@ -67,6 +68,7 @@ export class Linker {
     this.layers();
     this.operations();
     this.messageIds();
+    this.errorCatalog();
     return this;
   }
 
@@ -223,6 +225,36 @@ export class Linker {
     const binder = this.binders.find((b) => b.name === 'NXOPS');
     for (const o of JSON.parse(readFileSync(file, 'utf8')).operations) {
       if (o.rpg && !this.boundSymbols.has(o.rpg.toUpperCase()) && !this.boundSymbols.has(o.rpg)) this.diags.error('LINK-CONTRACT', binder.pos, `Operation ${o.code} needs procedure ${o.rpg}, which no binder source exports`);
+    }
+  }
+
+  /** Error constants and message texts are copies of the error catalogue. */
+  errorCatalog() {
+    const file = this.contracts ? path.join(this.contracts, 'catalog/errors.json') : null;
+    if (!file || !existsSync(file)) return;
+    const { errors } = JSON.parse(readFileSync(file, 'utf8'));
+    const prefix = this.config.errorConstantPrefix;
+    const symbols = new Set(errors.map((e) => e.symbol));
+    const seen = new Set();
+    for (const m of prefix ? this.modules : []) {
+      for (const d of m.analyzer.mod.decls) {
+        if (d.t !== 'const' || !d.name?.toUpperCase().startsWith(prefix) || seen.has(`${d.pos.file}:${d.pos.line}`)) continue;
+        seen.add(`${d.pos.file}:${d.pos.line}`);
+        const want = d.name.toUpperCase().slice(prefix.length);
+        const value = m.analyzer.decls.constValue(d.value, m.analyzer.global)?.str;
+        if (!symbols.has(want)) this.diags.error('LINK-CONTRACT', d.pos, `${want} is not an error of the catalogue`);
+        else if (value !== want) this.diags.error('LINK-CONTRACT', d.pos, `${d.name} has the value '${value}' instead of '${want}'`);
+      }
+    }
+    for (const [name, language] of Object.entries(this.config.messageCatalog ?? {})) {
+      const of = new Map([...this.messages.values()].filter((x) => x.file === name).map((x) => [x.id, x]));
+      if (!of.size) continue;
+      const any = of.values().next().value.pos;
+      for (const e of errors) {
+        const x = of.get(e.code);
+        if (!x) this.diags.error('LINK-CONTRACT', any, `Message file ${name} has no message ${e.code}`);
+        else if (x.text !== e[language]) this.diags.error('LINK-CONTRACT', x.pos, `Text of ${e.code} in ${name} differs from the catalogue: '${e[language]}'`);
+      }
     }
   }
 

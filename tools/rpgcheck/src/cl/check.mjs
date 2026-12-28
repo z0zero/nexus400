@@ -47,6 +47,7 @@ class ClChecker {
     for (const [n, s] of this.subrs) if (!s.used) this.diags.warning('CL-UNUSED', s.pos, `Subroutine ${n} is never called`);
     for (const [n, p] of this.labels) if (!p.used) this.diags.warning('CL-UNUSED', p, `Label ${n} is never used`);
     for (const v of this.vars.values()) if (!v.used) this.diags.warning('CL-UNUSED', v.pos, `Variable ${v.name} is never used`);
+    this.names(commands);
     this.monitoring(commands);
     return this;
   }
@@ -57,6 +58,21 @@ class ClChecker {
     const def = TABLE[c.name]?.find((p) => p.keyword === kw);
     if (!def?.positional) return null;
     return c.parms.filter((p) => !p.kw)[def.positional - 1] ?? null;
+  }
+
+  /** Names that look like a forgotten "&", and authorization lists that nothing creates. */
+  names(commands) {
+    const lists = new Set(commands.filter((c) => c.name === 'CRTAUTL').map((c) => this.arg(c, 'AUTL')?.values[0]?.v));
+    for (const c of commands) {
+      if (c.broken || !c.name || c.name === 'DCL') continue;
+      for (const p of c.parms) {
+        for (const v of this.flat(p.values)) {
+          if (v.k !== 'word' || ['CMDLBL', 'SUBR'].includes(p.kw)) continue;
+          for (const part of v.v.split('/')) if (this.vars.has(`&${part}`)) this.diags.warning('CL-NAME', v.pos, `${part} is a name here; the variable is &${part}`);
+          if (p.kw === 'AUTL' && lists.size && !v.v.startsWith('*') && !lists.has(v.v)) this.err('CL-NAME', v.pos, `Authorization list ${v.v} is not created by this program (${[...lists].join(', ')})`);
+        }
+      }
+    }
   }
 
   // ---------------------------------------------------------- declarations
@@ -307,6 +323,9 @@ class ClChecker {
         if (!id || id.k !== 'word') break;
         if (!MESSAGE_ID.test(id.v)) this.err('CL-MSGID', id.pos, `${id.v} is not a message identifier of 3 characters and 4 hexadecimal digits`);
         const f = val('MSGF')[0]?.v.split('/').pop() ?? '';
+        const made = this.src.commands.filter((x) => x.name === 'CRTMSGF').map((x) => this.arg(x, 'MSGF')?.values[0]?.v);
+        const into = val('MSGF')[0]?.v;
+        if (made.length && !made.includes(into)) this.err('CL-MESSAGE', val('MSGF')[0]?.pos ?? c.pos, `Message ${id.v} goes to ${into}, which this program does not create (${made.join(', ')})`);
         const key = `${f}/${id.v}`;
         if (this.cx.messages.has(key)) this.err('CL-DUP', id.pos, `Message ${id.v} is already added to ${f}`);
         const text = val('MSG')[0];

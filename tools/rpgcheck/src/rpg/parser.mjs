@@ -488,7 +488,7 @@ export class Parser {
 
   statement(owner) {
     const t = this.tok;
-    if (t.k === 'semi') { this.next(); return null; }
+    if (t.k === 'semi') { this.diags.error('RPG-EMPTY', t, 'Empty statement; the reference does not describe one'); this.next(); return null; }
     if (t.k === 'sql') { this.next(); return { t: 'sql', text: t.v, pos: t, bodyLine: t.bodyLine, bodyCol: t.bodyCol }; }
     if (t.k === 'id') {
       const op = t.u;

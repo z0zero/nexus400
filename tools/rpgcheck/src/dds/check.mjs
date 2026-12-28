@@ -229,7 +229,7 @@ function subfiles(d, diags) {
     for (const n of ['SFLDSP', 'SFLPAG', 'SFLSIZ']) if (!kw(n)) err(r.pos, `Control record ${r.name} needs ${n}`);
     if (!kw('SFLDSPCTL')) err(r.pos, `Control record ${r.name} needs SFLDSPCTL to show its own fields and accept input`);
     const n = (k) => Number(kw(k)?.args?.[0]?.v ?? 0);
-    if (n('SFLSIZ') < n('SFLPAG')) err(kw('SFLSIZ').pos, `SFLSIZ(${n('SFLSIZ')}) is smaller than SFLPAG(${n('SFLPAG')})`);
+    if (kw('SFLSIZ') && n('SFLSIZ') < n('SFLPAG')) err(kw('SFLSIZ').pos, `SFLSIZ(${n('SFLSIZ')}) is smaller than SFLPAG(${n('SFLPAG')})`);
     const dsp = kw('SFLDSP');
     const message = target?.keywords.some((k) => k.name === 'SFLMSGRCD');
     if (dsp && !dsp.cond.length && !message) err(dsp.pos, 'SFLDSP without an option indicator fails with CPF5029 when the subfile is empty');

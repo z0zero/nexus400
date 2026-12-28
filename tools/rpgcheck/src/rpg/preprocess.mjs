@@ -58,12 +58,20 @@ export function preprocess(file, opts) {
     return { path: null };
   };
 
+  /** A guard that tests one name and defines another never skips the second /include. */
+  const guarded = (dirs) => {
+    const words = dirs.slice(0, 4).map((t) => t.v.toUpperCase().trim());
+    const name = /^\/IF\s+DEFINED\(\s*([^\s)]+)\s*\)$/.exec(words[0] ?? '')?.[1];
+    if (name && words[1] === '/EOF' && words[2] === '/ENDIF' && words[3]?.replace(/\s+/g, ' ') !== `/DEFINE ${name}`) diags.error('RPG-GUARD', dirs[0], `The guard tests ${name}, but the next directive is not /DEFINE ${name}`);
+  };
+
   const run = (p, depth, stack) => {
     const toks = load(p);
     if (!toks) return false;
     /** @type {{taken: boolean, active: boolean, outer: boolean, elseSeen: boolean, tok: object}[]} */
     const conds = [];
     let active = true;
+    if (depth) guarded(toks.filter((t) => t.k === 'dir'));
     for (const t of toks) {
       if (t.k === 'eof') break;
       if (t.k !== 'dir') {

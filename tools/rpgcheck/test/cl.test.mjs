@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { brokenSnippets, check, show } from './helpers.mjs';
+import { Diagnostics } from '../src/diag.mjs';
+import { Project } from '../src/project.mjs';
+import { brokenSnippets, check, show, withTree } from './helpers.mjs';
 
 const CLLE = `/* Starts the end-of-day batch for one library. */
              PGM        PARM(&LIB &DATE)
@@ -76,6 +78,7 @@ brokenSnippets('CL', { files, target: 'cl/start.pgm.clle' }, [
   ['called program that does not exist', 'CALL       PGM(CLOSE)', 'CALL       PGM(CLOSED)', 'LINK-PGM'],
   ['called with too many parameters', 'PGM(CLOSE) PARM(&DATE)', 'PGM(CLOSE) PARM(&DATE &LIB)', 'LINK-PARM'],
   ['called with a shorter variable', 'VAR(&DATE) TYPE(*CHAR) LEN(10)', 'VAR(&DATE) TYPE(*CHAR) LEN(8)', 'LINK-PARM', { line: 22 }],
+  ['variable name without the ampersand', '             ADDLIBLE   LIB(&LIB)', '             ADDLIBLE   LIB(LIB)', 'CL-NAME'],
   ['label that nothing uses', '             RETURN\n', ' DONE:       RETURN\n', 'CL-UNUSED'],
 ]);
 
@@ -131,6 +134,7 @@ brokenSnippets('binder source', { ...linked, target: 'srv/core.bnd' }, [
   ['two current levels', 'PGMLVL(*PRV)', 'PGMLVL(*CURRENT)', 'BND-SYNTAX', { in: 'srv/core.bnd' }],
   ['signature longer than 16 bytes', "'CORE 1.1'", "'CORE LIBRARY RELEASE 1.1'", 'BND-SYNTAX'],
   ['old level that is not a prefix of the current one', "  EXPORT SYMBOL('NXADD')\n  EXPORT SYMBOL('NXTWICE')", "  EXPORT SYMBOL('NXTWICE')\n  EXPORT SYMBOL('NXADD')", 'BND-ORDER', { in: 'srv/core.bnd' }],
+  ['parameter that EXPORT does not have', "  EXPORT SYMBOL('NXTWICE')", "  EXPORT SYMBLO('NXTWICE')", 'BND-SYNTAX', { cascade: true }],
   ['export block that is not closed', "ENDPGMEXP\nSTRPGMEXP PGMLVL(*PRV)", 'STRPGMEXP PGMLVL(*PRV)', 'BND-SYNTAX', { in: 'srv/core.bnd' }],
   ['command that is not binder language', 'ENDPGMEXP\nSTRPGMEXP PGMLVL(*PRV)', 'ENDPGMEXP\nDLTPGM\nSTRPGMEXP PGMLVL(*PRV)', 'BND-SYNTAX', { line: 1 }],
 ]);
@@ -140,6 +144,40 @@ brokenSnippets('module links', { ...linked, target: 'inc/core.rpgleinc' }, [
   ['export name changed by EXTPROC of the prototype', 'dcl-pr nxTwice int(10);', "dcl-pr nxTwice int(10) extproc('nxDouble');", 'LINK-EXPORT', { in: 'pgm/entry.pgm.rpgle', also: ['BND-SYMBOL'] }],
   ['procedure that no module exports', "dcl-proc entry;\n  dcl-pi *n extpgm('ENTRY');\n    total int(10);\n  end-pi;\n  total = nxTwice(", "dcl-pr nxHalf int(10);\n  a int(10) const;\nend-pr;\ndcl-proc entry;\n  dcl-pi *n extpgm('ENTRY');\n    total int(10);\n  end-pi;\n  total = nxHalf(", 'LINK-UNDEF', { file: 'pgm/entry.pgm.rpgle', line: 7 }],
 ]);
+
+const MESSAGES = `             PGM        PARM(&LIB)
+             DCL        VAR(&LIB) TYPE(*CHAR) LEN(10)
+             MONMSG     MSGID(CPF0000) EXEC(GOTO CMDLBL(FAILED))
+             CRTMSGF    MSGF(&LIB/BANKMSG) TEXT('Messages')
+             ADDMSGD    MSGID(BNK0001) MSGF(&LIB/BANKMSG) +
+                          MSG('Account &1 is closed.') FMT((*CHAR 12))
+             SNDPGMMSG  MSGID(BNK0001) MSGF(&LIB/BANKMSG) MSGDTA('1')
+             RETURN
+ FAILED:     SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) MSGDTA('Failed') +
+                          MSGTYPE(*ESCAPE)
+             MONMSG     MSGID(CPF0000)
+             ENDPGM
+`;
+brokenSnippets('messages', { files: { 'cl/msgs.pgm.clle': MESSAGES }, target: 'cl/msgs.pgm.clle' }, [
+  ['message added to a file that is not created', 'MSGID(BNK0001) MSGF(&LIB/BANKMSG) +', 'MSGID(BNK0001) MSGF(&LIB/BANKMSGS) +', 'CL-MESSAGE'],
+  ['message that is not added', "MSGID(BNK0001) MSGF(&LIB/BANKMSG) MSGDTA('1')", "MSGID(BNK0002) MSGF(&LIB/BANKMSG) MSGDTA('1')", 'LINK-MESSAGE'],
+  ['replacement variable without a format', 'is closed.', 'is closed since &2.', 'CL-MESSAGE', { line: -1 }],
+  ['message text that is too long', 'is closed.', `is closed${' and closed'.repeat(12)}.`, 'CL-MESSAGE'],
+]);
+
+test('error constants and message texts must equal the catalogue', () => {
+  const files = {
+    'catalog/errors.json': JSON.stringify({ errors: [{ code: 'BNK0001', symbol: 'CLOSED', en: 'Account &1 is closed.' }, { code: 'BNK0002', symbol: 'MISSING', en: 'Missing.' }] }),
+    'src/e.pgm.rpgle': "**free\nctl-opt main(e);\ndcl-c ERR_CLOSED 'CLOSED';\ndcl-c ERR_MISSING 'MISING';\ndcl-proc e;\n  dcl-pi *n extpgm('E');\n    symbol varchar(20);\n  end-pi;\n  symbol = ERR_CLOSED;\n  if symbol = '';\n    symbol = ERR_MISSING;\n  endif;\nend-proc;\n",
+    'cl/msgs.pgm.clle': MESSAGES,
+  };
+  const found = withTree(files, (root) => {
+    const diags = new Diagnostics();
+    new Project({ root, diags, config: { errorConstantPrefix: 'ERR_', messageCatalog: { BANKMSG: 'en' } }, contracts: root }).run();
+    return diags.sorted().filter((d) => d.rule === 'LINK-CONTRACT').map((d) => `${d.file}:${d.line} ${d.message}`);
+  });
+  assert.deepEqual(found, ["cl/msgs.pgm.clle:5 Message file BANKMSG has no message BNK0002", "src/e.pgm.rpgle:4 ERR_MISSING has the value 'MISING' instead of 'MISSING'"]);
+});
 
 test('service programs that bind in a circle', () => {
   const copy = '**free\ndcl-pr a1 int(10) end-pr;\ndcl-pr b1 int(10) end-pr;\n';

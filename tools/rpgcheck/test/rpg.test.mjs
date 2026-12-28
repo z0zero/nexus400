@@ -149,7 +149,17 @@ brokenSnippets('RPG', base, [
   ['EXEC SQL in a source for the plain compiler', '  runningTotal = total;', '  exec sql commit;', 'SQL-EXEC', { also: ['RPG-UNUSED'] }],
   ['COMMIT operation outside the transaction owner', '  runningTotal = total;', '  commit;', 'TXN-OWNER', { also: ['RPG-UNUSED'] }],
   ['calculation in a NOMAIN module', 'dcl-proc postLine export;', 'runningTotal = 1;\n\ndcl-proc postLine export;', 'RPG-MAIN'],
+  ['empty statement', '      fee = 0;', '      ;', 'RPG-EMPTY'],
+  ['control option value that does not exist', '*srcstmt: *nodebugio', '*srcstmnt: *nodebugio', 'RPG-KEYWORD'],
+  ['contradicting control options', '*srcstmt: *nodebugio', '*srcstmt: *nosrcstmt', 'RPG-KEYWORD'],
+  ['constant parameter passed by reference', '  return(h) amount * percent / 100;', '  changeIt(amount);\n  return(h) amount * percent / 100;\nend-proc;\n\ndcl-proc changeIt;\n  dcl-pi *n;\n    value like(amount_t);\n  end-pi;\n\n  value = 0;', 'RPG-ARG', { also: ['RPG-TARGET'] }],
   ['unbalanced parentheses', 'fee = 0;', 'fee = (0;', 'RPG-SYNTAX'],
+]);
+
+brokenSnippets('copy member', { ...base, target: 'inc/ledger.rpgleinc' }, [
+  ['guard that defines another name', '/define LEDGER_INC', '/define LEDGERS_INC', 'RPG-GUARD', { line: -3 }],
+  ['parameters swapped between prototype and interface', '  amount  like(amount_t) const;\n  percent packed(5: 2) const;', '  percent like(amount_t) const;\n  amount  packed(5: 2) const;', 'RPG-SIGNATURE', { in: 'src/ledger.rpgle' }],
+  ['parameter with another name in the prototype', '  percent packed(5: 2) const;', '  rate    packed(5: 2) const;', 'RPG-PARMNAME', { in: 'src/ledger.rpgle' }],
 ]);
 
 test('a file with a directive /IF that is never closed', () => {

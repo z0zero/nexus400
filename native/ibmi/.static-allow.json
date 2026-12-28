@@ -28,6 +28,11 @@
       "NXOPS": "qrpglesrc/ops",
       "NXBATCH": "qrpglesrc/batch"
     },
+    "errorConstantPrefix": "NXE_",
+    "messageCatalog": {
+      "NXMSGF": "en",
+      "NXMSGFID": "id"
+    },
     "systemProcedures": {
       "usleep": "Service program QP0SSRV1, https://www.ibm.com/docs/en/ssw_ibm_i_75/apis/usleep.htm"
     }

@@ -22,6 +22,15 @@ export const DECL_KEYWORDS = {
 
 export const CTL_KEYWORDS = new Set(['ACTGRP', 'ALLOC', 'ALTSEQ', 'ALWNULL', 'ALWUPD', 'ASSERT', 'AUT', 'BNDDIR', 'CCSID', 'CCSIDCVT', 'CHARCOUNT', 'CHARCOUNTTYPES', 'COPYNEST', 'COPYRIGHT', 'CURSYM', 'CVTOPT', 'DATEDIT', 'DATEYY', 'DATFMT', 'DCLOPT', 'DEBUG', 'DECEDIT', 'DECPREC', 'DFTACTGRP', 'DFTNAME', 'ENBPFRCOL', 'EXPROPTS', 'EXTBININT', 'FIXNBR', 'FLTDIV', 'FORMSALIGN', 'FTRANS', 'GENLVL', 'INDENT', 'INTPREC', 'LANGID', 'MAIN', 'NOMAIN', 'OPENOPT', 'OPTIMIZE', 'OPTION', 'PGMINFO', 'PRFDTA', 'REQPREXP', 'SRTSEQ', 'STGMDL', 'TEXT', 'THREAD', 'TIMFMT', 'TRUNCNBR', 'USRPRF', 'VALIDATE']);
 
+const pair = (...names) => names.flatMap((n) => [`*${n}`, `*NO${n}`]);
+/** Special values of CTL-OPT keywords with a closed list. Keywords that also accept names or literals are absent. */
+export const CTL_VALUES = {
+  ALWNULL: ['*NO', '*INPUTONLY', '*USRCTL'], CVTOPT: pair('DATETIME', 'GRAPHIC', 'VARCHAR', 'VARGRAPHIC'), DCLOPT: ['*NOCHGDSLEN'],
+  DECEDIT: ['*JOBRUN', '.', ',', '0.', '0,'], DEBUG: ['*DUMP', '*INPUT', '*RETVAL', '*XMLSAX', '*NO', '*YES'], DFTACTGRP: ['*YES', '*NO'], EXPROPTS: ['*MAXDIGITS', '*RESDECPOS', '*ALWBLANKNUM', '*USEDECEDIT', '*STRICTKEYS'],
+  FIXNBR: pair('ZONED', 'INPUTPACKED'), OPTIMIZE: ['*NONE', '*BASIC', '*FULL'], OPTION: pair('XREF', 'GEN', 'SECLVL', 'SHOWCPY', 'EXPDDS', 'EXT', 'SHOWSKP', 'SRCSTMT', 'DEBUGIO', 'UNREF'),
+  REQPREXP: ['*NO', '*WARN', '*REQUIRE'], STGMDL: ['*INHERIT', '*SNGLVL', '*TERASPACE'], THREAD: ['*CONCURRENT', '*SERIALIZE'], TRUNCNBR: ['*YES', '*NO'], USRPRF: ['*USER', '*OWNER'], VALIDATE: ['*NODATETIME'],
+};
+
 /** Operation codes allowed in free form, with the extenders each accepts. */
 export const OPCODES = {
   'ASSERT-F': 'A', 'ASSERT-T': 'A', ACQ: 'E', BEGSR: '', CALLP: 'EMR', CHAIN: 'ENHMR', CLEAR: '', CLOSE: 'E', COMMIT: 'E',
