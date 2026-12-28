@@ -4861,6 +4861,7 @@ paths:
       x-approval: ALWAYS
       x-approver-roles:
         - BACK_OFFICE
+        - FINANCE
       x-txn-codes:
         - EXS
         - REV

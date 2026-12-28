@@ -47,6 +47,7 @@ users = [
     user("HEADTLR21", "Maria Simbolon", "HEAD_TELLER", "002"), user("BRMGR21", "Agus Santoso", "BRANCH_MANAGER", "002"),
     user("CSR21", "Fitri Andini", "CUSTOMER_SERVICE", "002"), user("CSR31", "Rizki Maulana", "CUSTOMER_SERVICE", "003"), user("TELLER31", "Dewi Kusuma", "TELLER", "003"),
     user("HEADTLR31", "Eko Purnomo", "HEAD_TELLER", "003"), user("BRMGR31", "Siti Rahmah", "BRANCH_MANAGER", "003"),
+    user("LOANOFC21", "Hendra Wijaya", "LOAN_OFFICER", "002"), user("LOANOFC31", "Melati Sari", "LOAN_OFFICER", "003"),
     user("SVCCHNL", "Synthetic channel adapter", "CHANNEL", "000"),
 ]
 
