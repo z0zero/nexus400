@@ -1,5 +1,6 @@
 package io.nexus400.nativeibmi;
 
+import io.nexus400.core.catalog.Catalog;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import io.nexus400.query.ReadDatabase;
@@ -27,42 +28,40 @@ class NativeSandbox implements SandboxControl {
     private final SandboxPrograms programs;
     private final NativeConnections connections;
     private final ReadDatabase database;
-    private final SeedPosition seeded;
+    private final Catalog catalog;
+    private final CoreSeed seed = CoreSeed.load();
 
-    NativeSandbox(SandboxPrograms programs, NativeConnections connections, ReadDatabase database) {
+    NativeSandbox(SandboxPrograms programs, NativeConnections connections, ReadDatabase database, Catalog catalog) {
         this.programs = programs;
         this.connections = connections;
         this.database = database;
-        CoreSeed seed = CoreSeed.load();
-        this.seeded = new SeedPosition(seed.name(), seed.businessDate(), seed.dayState(), seed.nextReferenceNumber() - 1);
+        this.catalog = catalog;
     }
 
     @Override
     public SeedPosition reset(SeedOverrides overrides) {
-        if (!SeedOverrides.NONE.equals(overrides)) {
-            throw new NxException(ErrorCode.NATIVE_OPERATION_UNSUPPORTED, "seedOverrides",
-                    "NXRESET loads the core seed without changes.");
-        }
+        SeedPosition expected = new SeedPosition(seed.name(), seed.openingDay(overrides, catalog.calendar()), seed.dayState(),
+                lastSeededJournal());
         connections.closeIdle();
-        programs.reset();
-        requireSeed();
-        return seeded;
+        programs.reset(overrides.businessDate());
+        requireSeed(expected);
+        return expected;
     }
 
     /** The seed on the IBM i was generated from the contract when the installation was built, and that may be another version. */
-    private void requireSeed() {
-        SeedPosition found = database.read(jdbc -> new SeedPosition(seeded.seed(),
+    private void requireSeed(SeedPosition expected) {
+        SeedPosition found = database.read(jdbc -> new SeedPosition(expected.seed(),
                 jdbc.sql("select business_date from v_business_day").query(LocalDate.class).single(),
                 jdbc.sql("select day_state from v_business_day").query(String.class).single(),
                 jdbc.sql("select max(journal_no) from v_journal").query(Long.class).single()));
-        if (!found.equals(seeded)) {
+        if (!found.equals(expected)) {
             throw new NxException(ErrorCode.NATIVE_UNAVAILABLE, null, "NXRESET loaded another seed than this server expects.");
         }
     }
 
     @Override
-    public SeedPosition position() {
-        return seeded;
+    public long lastSeededJournal() {
+        return seed.nextReferenceNumber() - 1;
     }
 
     @Override

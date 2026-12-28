@@ -3,6 +3,7 @@ package io.nexus400.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.nexus400.support.Api;
+import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,8 @@ class SessionApiIT {
     private Api api;
     @Autowired
     private JdbcClient jdbc;
+    @Autowired
+    private Database database;
 
     @Test
     void aSignedInUserLearnsRoleAndPermissions() {
@@ -35,12 +38,13 @@ class SessionApiIT {
     @Test
     void aNewRoleAppliesAtTheNextSignIn() {
         api.token("CSR21");
-        jdbc.sql("update app_user set role_code = 'AUDITOR' where user_id = 'CSR21'").update();
+        JdbcClient owner = JdbcClient.create(database.owner());
+        owner.sql("update app_user set role_code = 'AUDITOR' where user_id = 'CSR21'").update();
         try {
             assertThat(api.get("CSR21", "/api/v1/auth/me").expect(200).text("/role")).isEqualTo("CUSTOMER_SERVICE");
             assertThat(api.login("CSR21", Api.PASSWORD).expect(200).text("/user/role")).isEqualTo("AUDITOR");
         } finally {
-            jdbc.sql("update app_user set role_code = 'CUSTOMER_SERVICE' where user_id = 'CSR21'").update();
+            owner.sql("update app_user set role_code = 'CUSTOMER_SERVICE' where user_id = 'CSR21'").update();
         }
     }
 

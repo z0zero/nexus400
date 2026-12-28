@@ -4,12 +4,11 @@ import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import io.nexus400.reference.ledger.Gl;
 import io.nexus400.reference.ledger.JournalLine;
+import io.nexus400.reference.platform.NamedLocks;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -22,28 +21,21 @@ public class Vault {
     }
 
     private final JdbcClient jdbc;
+    private final NamedLocks locks;
 
-    Vault(JdbcClient jdbc) {
+    Vault(JdbcClient jdbc, NamedLocks locks) {
         this.jdbc = jdbc;
+        this.locks = locks;
     }
 
     /** Take this lock before any till or account. */
     void lock(String branch) {
-        lock(Set.of(branch));
+        locks.take("vault", branch);
     }
 
-    /** Locks the vaults in which the lines move cash. */
+    /** Locks the vaults in which the lines move cash, in the order of their branches. */
     public void lock(List<JournalLine> lines) {
-        lock(vaultLines(lines).map(JournalLine::branch).collect(Collectors.toSet()));
-    }
-
-    private void lock(Set<String> branches) {
-        if (!branches.isEmpty()) {
-            jdbc.sql("select code from branch where code in (:branches) order by code for no key update")
-                    .param("branches", branches)
-                    .query(String.class)
-                    .list();
-        }
+        vaultLines(lines).map(JournalLine::branch).distinct().sorted().forEach(this::lock);
     }
 
     /** Refuses lines that together take more out of a vault than it holds. Lines on other GLs do not matter. */

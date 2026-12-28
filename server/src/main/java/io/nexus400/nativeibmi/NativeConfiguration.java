@@ -1,5 +1,6 @@
 package io.nexus400.nativeibmi;
 
+import io.nexus400.core.catalog.Catalog;
 import io.nexus400.query.ReadDatabase;
 import io.nexus400.sandbox.SandboxControl;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
@@ -26,7 +27,7 @@ public class NativeConfiguration {
 
     @Bean
     @ConditionalOnBooleanProperty({"nexus.sandbox.enabled", "nexus.native.reset.enabled"})
-    SandboxControl nativeSandbox(NativeProperties properties, NativeConnections connections, ReadDatabase database) {
-        return new NativeSandbox(new RemoteSandboxPrograms(properties), connections, database);
+    SandboxControl nativeSandbox(NativeProperties properties, NativeConnections connections, ReadDatabase database, Catalog catalog) {
+        return new NativeSandbox(new RemoteSandboxPrograms(properties), connections, database, catalog);
     }
 }

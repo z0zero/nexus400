@@ -2,6 +2,7 @@ package io.nexus400.reference.ledger;
 
 import io.nexus400.core.command.Channel;
 import io.nexus400.core.money.Money;
+import io.nexus400.reference.platform.NamedLocks;
 import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -28,10 +29,12 @@ public class JournalStore {
 
     private final JdbcClient jdbc;
     private final JdbcTemplate batch;
+    private final NamedLocks locks;
 
-    JournalStore(JdbcClient jdbc, JdbcTemplate batch) {
+    JournalStore(JdbcClient jdbc, JdbcTemplate batch, NamedLocks locks) {
         this.jdbc = jdbc;
         this.batch = batch;
+        this.locks = locks;
     }
 
     long nextJournalNo() {
@@ -99,14 +102,14 @@ public class JournalStore {
         });
     }
 
-    /** Reads a journal and locks its header, so that two reversals of the same journal cannot both see it as open. */
+    /** Locks and reads a journal, so that two reversals of the same journal cannot both see it as open. */
     public Optional<PostedJournal> lock(String reference) {
+        locks.take("journal", reference);
         return jdbc.sql("""
                         select journal_no, reference, txn_code, business_date, origin_branch, channel, maker, checker, request_key,
                                approval_id, correlation_id, till_id
                         from journal
                         where reference = ?
-                        for no key update
                         """)
                 .param(reference)
                 .query(Stored.class)

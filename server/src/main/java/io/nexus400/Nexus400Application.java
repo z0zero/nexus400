@@ -3,6 +3,7 @@ package io.nexus400;
 import io.nexus400.nativeibmi.NativeConfiguration;
 import io.nexus400.parity.ParityConfiguration;
 import io.nexus400.reference.ReferenceConfiguration;
+import io.nexus400.reference.schema.Migration;
 import io.nexus400.sandbox.SandboxProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
@@ -32,6 +33,10 @@ import org.springframework.context.annotation.Import;
 public class Nexus400Application {
 
     public static void main(String[] arguments) {
+        if (arguments.length > 0 && Migration.COMMAND.equals(arguments[0])) {
+            Migration.run(arguments);
+            return;
+        }
         ConfigurableApplicationContext context = SpringApplication.run(Nexus400Application.class, arguments);
         if (context.getEnvironment().containsProperty(ParityConfiguration.OUTPUT_DIRECTORY)) {
             System.exit(SpringApplication.exit(context));

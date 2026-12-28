@@ -17,6 +17,8 @@ import io.nexus400.reference.day.BusinessDay;
 import io.nexus400.reference.day.BusinessDayStore;
 import io.nexus400.reference.engine.TransactionRetry.Attempts;
 import io.nexus400.reference.fault.FaultPoints;
+import io.nexus400.reference.platform.DatabaseAwayException;
+import io.nexus400.reference.platform.LostConnection;
 import io.nexus400.sandbox.FaultPoint;
 import java.time.LocalDate;
 import java.util.Map;
@@ -62,6 +64,10 @@ class ReferenceEngine implements BankingEngine {
             AcceptedCommand command = intake.accept(request);
             CommandTransaction.Outcome outcome = retry.run(attempts, () -> transaction.perform(command, attempts.count(), started));
             return outcome.followUp() == null ? outcome.result() : finish(outcome);
+        } catch (DatabaseAwayException away) {
+            // Whoever waited for the database once need not wait again for a record of the refusal.
+            LOG.error("Command {} could not reach the database: {}", request.operation(), away.getCause().getMessage());
+            return refused(request, CommandStatus.FAILED, away, null, attempts);
         } catch (NxException refusal) {
             return refuse(request, refusal, attempts, started);
         } catch (RuntimeException defect) {

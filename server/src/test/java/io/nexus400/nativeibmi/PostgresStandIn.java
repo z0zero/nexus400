@@ -1,5 +1,6 @@
 package io.nexus400.nativeibmi;
 
+import io.nexus400.support.Database;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.sql.CallableStatement;
@@ -10,7 +11,6 @@ import java.util.function.UnaryOperator;
 import javax.sql.DataSource;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * PostgreSQL in the place of Db2 for i: a real driver, a real network and the shared views, with two procedures that have the
@@ -65,12 +65,8 @@ final class PostgresStandIn {
         jdbc.sql("drop schema nxstandin cascade").update();
     }
 
-    static DataSource dataSource(PostgreSQLContainer container) {
-        PGSimpleDataSource driver = new PGSimpleDataSource();
-        driver.setUrl(container.getJdbcUrl());
-        driver.setUser(container.getUsername());
-        driver.setPassword(container.getPassword());
-        driver.setCurrentSchema("nexus");
+    static DataSource dataSource(Database database) {
+        PGSimpleDataSource driver = database.administrator();
         driver.setEscapeSyntaxCallMode("call");
         return wrap(DataSource.class, driver, Map.of("getConnection", PostgresStandIn::connection));
     }

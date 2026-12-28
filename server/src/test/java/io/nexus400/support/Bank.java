@@ -13,6 +13,7 @@ import io.nexus400.core.identity.StaffDirectory;
 import io.nexus400.sandbox.SandboxControl;
 import io.nexus400.sandbox.SeedOverrides;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,6 +45,12 @@ public class Bank {
 
     public void reset() {
         sandbox.reset(SeedOverrides.NONE);
+    }
+
+    /** Opens the bank of the seed on another day and closes the seeded till, so that a batch can follow at once. */
+    public void startOn(String businessDate) {
+        sandbox.reset(new SeedOverrides(LocalDate.parse(businessDate)));
+        closeSeededTill();
     }
 
     public static String newKey() {
