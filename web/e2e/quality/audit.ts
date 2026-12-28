@@ -155,7 +155,10 @@ export function auditLayout({ touch, paper = false, wide = false }: { touch: boo
     // The link past the menu stands above the window until the keyboard reaches it.
     if (box.bottom + scrollY <= 0) continue
     const least = leastOf(target)
-    if (box.width < least - 0.5 || box.height < least - 0.5) add('target', target.getAttribute('aria-label') ?? target.textContent ?? '', `${name(target)} is ${Math.round(box.width)} x ${Math.round(box.height)} pixels`)
+    // A link may cover its whole row with a part of its own.
+    const covers = ['::before', '::after'].map((part) => getComputedStyle(target, part)).filter(({ content, position }) => content !== 'none' && position === 'absolute')
+    const [across, down] = (['width', 'height'] as const).map((side) => Math.max(box[side], ...covers.map((part) => parseFloat(part[side]) || 0))) as [number, number]
+    if (across < least - 0.5 || down < least - 0.5) add('target', target.getAttribute('aria-label') ?? target.textContent ?? '', `${name(target)} is ${Math.round(across)} x ${Math.round(down)} pixels`)
   }
   return found
 }

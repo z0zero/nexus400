@@ -22,10 +22,16 @@ const stopOf = (page: Page): Promise<Stop | undefined> =>
     if (!numbers.has(element)) numbers.set(element, numbers.size)
     // A hidden radio button or checkbox may hand its ring to the label that a person sees.
     const marked = [element, ...(element.matches('input') && element.closest('label') ? [element.closest('label')!, ...element.closest('label')!.querySelectorAll('*')] : [])]
-    const ring = marked.some((at) => {
-      const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(at)
-      return outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2 && !/rgba\(.*, 0\)|transparent/.test(outlineColor)
-    })
+    const outlined = ({ outlineStyle, outlineWidth, outlineColor, content }: CSSStyleDeclaration, pseudo = false) =>
+      !(pseudo && content === 'none') && outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2 && !/rgba\(.*, 0\)|transparent/.test(outlineColor)
+    // A link that covers its whole row has the ring on the part that covers it. A shape of a drawing changes its line instead.
+    const lines = (window as unknown as { lines?: Map<Element, string> }).lines
+    const ring =
+      marked.some((at) => outlined(getComputedStyle(at)) || ['::before', '::after'].some((part) => outlined(getComputedStyle(at, part), true))) ||
+      [...element.querySelectorAll('rect, path, circle')].some((shape) => {
+        const { stroke, strokeWidth } = getComputedStyle(shape)
+        return parseFloat(strokeWidth) >= 2 && lines?.get(shape) !== `${stroke} ${strokeWidth}`
+      })
     const box = element.getBoundingClientRect()
     const points = [0.1, 0.5, 0.9].flatMap((x) => [0.15, 0.5, 0.85].map((y) => [box.left + box.width * x, box.top + box.height * y] as const))
     const seen = points.some(([x, y]) => {
@@ -41,6 +47,12 @@ async function walk(page: Page): Promise<Finding[]> {
   await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
     ;(window as unknown as { stops?: unknown }).stops = undefined
+    ;(window as unknown as { lines?: Map<Element, string> }).lines = new Map(
+      [...document.querySelectorAll('svg a rect, svg a path, svg a circle')].map((shape) => {
+        const { stroke, strokeWidth } = getComputedStyle(shape)
+        return [shape, `${stroke} ${strokeWidth}`]
+      }),
+    )
     scrollTo(0, 0)
   })
   const visited = new Set<number>()
