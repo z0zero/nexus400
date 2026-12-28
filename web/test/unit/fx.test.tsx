@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
-import { changeText, checkDeal, checkRate, dealLines, dealOf, otherSides, parseRate, positionOf, rateDifference, rateOf, tidyRate } from '@/pages/fx/rules'
+import { changeText, checkDeal, checkRate, dealLines, dealOf, effectOf, otherSides, parseRate, positionOf, rateDifference, rateOf, tidyRate } from '@/pages/fx/rules'
 import { axisAround, axisFromZero } from '@/ui/charts/series'
 import { openApp } from '../support/app'
-import { must } from '../support/history'
+import { closeDays, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
 
 const DINA = '001400000001'
@@ -86,6 +86,36 @@ describe('a rate', () => {
     expect(changeText(rateDifference('16755.000000', '16755.000000'))).toBe('0,00')
   })
 
+  it('is held against the rate it takes the place of, and says when deals cannot use it', () => {
+    const latest = { ...USD, usable: true }
+    const of = (rateDate: string) => ({ ...USD, rateDate })
+    expect(effectOf(of('2026-01-30'), latest, latest, '2026-01-30', '3')).toEqual({ before: latest, effect: 'REPLACES' })
+    expect(effectOf(of('2026-02-02'), latest, undefined, '2026-02-02', '3')).toEqual({ before: latest, effect: 'NEW' })
+    expect(effectOf(of('2026-01-29'), latest, of('2026-01-29'), '2026-01-30', '3')).toEqual({ before: of('2026-01-29'), effect: 'CORRECTS' })
+    expect(effectOf(of('2026-01-27'), latest, undefined, '2026-01-30', '3')).toEqual({ before: undefined, effect: 'HISTORY' })
+    // Three days old is still usable, four days old is not.
+    expect(effectOf(of('2026-02-02'), latest, undefined, '2026-02-05', '3').effect).toBe('NEW')
+    expect(effectOf(of('2026-02-01'), latest, undefined, '2026-02-05', '3').effect).toBe('TOO_OLD')
+  })
+
+  it.each([
+    ['2026-02-02', true],
+    ['2026-02-01', false],
+  ])('promises a rate of %s to deals exactly when the engine takes it', async (rateDate, usable) => {
+    const client = createSimClient()
+    await closeDays(client, 4)
+    client.demo!.actAs('FINANCE01')
+    const businessDate = (await client.read('system/business-day', {})).businessDate
+    expect(businessDate).toBe('2026-02-05')
+    const before = (await client.read('fx/rates', {})).items.find(({ currency }) => currency === 'USD')
+    const wanted = { currency: 'USD', rateDate, buy: '16700.000000', mid: '16800.000000', sell: '16900.000000' } as const
+    expect(effectOf(wanted, before, undefined, businessDate, '3').effect).toBe(usable ? 'NEW' : 'TOO_OLD')
+    const { approvalId } = await must(client, 'FX_RATE_SET', wanted)
+    client.demo!.actAs('FINANCE02')
+    await must(client, 'APPROVE', { approvalId: approvalId! })
+    expect((await client.read('fx/rates', {})).items.find(({ currency }) => currency === 'USD')).toMatchObject({ rateDate, usable })
+  })
+
   it('keeps the order buy, middle, sell and never lies in the future', () => {
     const draft = { currency: 'USD', rateDate: '', buy: '16.700', mid: '16.600', sell: '16.500' }
     expect(checkRate(draft, '2026-01-30').map(({ field }) => field)).toEqual(['buy', 'sell'])
@@ -138,9 +168,34 @@ describe('exchange pages', () => {
     expect((await must(client, 'FX_DEAL', { fromAccountNo: DINA_USD, toAccountNo: DINA, foreignAmount: '100.00' })).result).toMatchObject({ idrAmount: '1670000.00' })
   })
 
+  it('says that an approved rate is in force, without a reference it does not have', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('FINANCE01')
+    await must(client, 'FX_RATE_SET', { currency: 'USD', rateDate: '2026-01-30', buy: '16700.000000', mid: '16800.000000', sell: '16900.000000' })
+    client.demo!.actAs('FINANCE02')
+    const { user } = openApp('/approvals/AP1', client)
+    expect(await screen.findByText(/USD already has a rate for 30 Jan 2026/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: /^Approve/ }))
+    expect(await screen.findByText('Approved. The change is in force.')).toBeVisible()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    // The rate in use is this one now, so a comparison would show no change.
+    expect(screen.queryByRole('columnheader', { name: 'In use now' })).toBeNull()
+    expect(screen.getByText('16.800,00')).toBeVisible()
+  })
+
   it('marks a rate that is too old', async () => {
     const client = createSimClient()
     const { items } = await client.read('fx/rates', { date: '2026-02-03' })
     expect(items.every(({ usable }) => !usable)).toBe(true)
+  })
+
+  it('says that no deal is possible before an amount is typed', async () => {
+    const client = createSimClient()
+    await closeDays(client, 3)
+    client.demo!.actAs('TELLER01')
+    const { user } = openApp('/fx/deal', client)
+    await user.type(await screen.findByRole('combobox', { name: 'Debit account' }), DINA_USD)
+    await user.keyboard('{Escape}')
+    expect(await screen.findByText('The newest USD rate is dated 30 Jan 2026 and can no longer be used. A deal has to wait until finance sets a new rate.')).toBeVisible()
   })
 })

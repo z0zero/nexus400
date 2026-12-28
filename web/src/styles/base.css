@@ -137,4 +137,8 @@
   [data-print='hide'] {
     display: none !important;
   }
+
+  :focus {
+    outline: none !important;
+  }
 }

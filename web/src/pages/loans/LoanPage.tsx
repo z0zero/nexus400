@@ -33,7 +33,7 @@ import styles from './Loans.module.css'
 
 const percent = (rate: string) => formatDecimal(rate, 0)
 
-function DueNow({ loan, due, action }: { loan: LoanDetail; due: readonly Collection[]; action?: ReactNode }) {
+function DueNow({ loan, due }: { loan: LoanDetail; due: readonly Collection[] }) {
   const t = useT(loans)
   const language = useLanguage()
   const idr = (value: string) => formatMoney(value, 'IDR')
@@ -57,7 +57,7 @@ function DueNow({ loan, due, action }: { loan: LoanDetail; due: readonly Collect
     { id: 'total', header: t('due.col.total'), align: 'end', slot: 'amount', cell: ({ total }) => <strong>{idr(total)}</strong> },
   ]
   return (
-    <Section title={t('due')} note={t('due.count', { count: due.length })} actions={action} flush>
+    <Section title={t('due')} note={t('due.count', { count: due.length })} flush>
       <LedgerTable caption={t('due')} columns={columns} rows={due} rowKey={({ number }) => String(number)} rowName={({ number }) => `${t('due.col.number')} ${number}`} />
       <div className={styles.explain}>
         <h3>{t('due.penalty')}</h3>
@@ -143,12 +143,14 @@ function Terms({ loan }: { loan: LoanDetail }) {
   )
 }
 
+const LISTED = 8
+
 function Journals({ accountNo }: { accountNo: string }) {
   const t = useT(loans)
-  const { data } = useRead('journals', { accountNo, size: 8 })
+  const { data } = useRead('journals', { accountNo, size: LISTED })
   if (!data) return null
   return (
-    <Section title={t('journals')} note={t('journals.note', { count: data.total })} flush>
+    <Section title={t('journals')} note={t('journals.note', { count: data.total })} actions={data.total > LISTED && <LinkButton to={`/journal?account=${accountNo}`}>{t('journals.all')}</LinkButton>} flush>
       <JournalTable rows={data.items} />
     </Section>
   )
@@ -203,8 +205,8 @@ function LoanSheet({ loan }: { loan: LoanDetail }) {
             total={{ label: t('position.outstanding'), value: loan.outstanding }}
           />
         </Section>
-        {quote && <DueNow loan={loan} due={due} action={!mayCollect && <p className="help">{t('who.repay')}</p>} />}
-        {quote && <Payoff loan={loan} quote={quote} due={due} action={mayCollect && <Button onClick={() => setOpen('payoff')}>{t('payoff.action')}</Button>} />}
+        {quote && <DueNow loan={loan} due={due} />}
+        {quote && <Payoff loan={loan} quote={quote} due={due} action={mayCollect ? <Button onClick={() => setOpen('payoff')}>{t('payoff.action')}</Button> : <p className="help">{t('who.repay')}</p>} />}
         <Schedule loan={loan} />
         <Terms loan={loan} />
         {can('journal:read') && <Journals accountNo={loan.accountNo} />}

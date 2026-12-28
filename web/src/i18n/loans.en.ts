@@ -11,6 +11,7 @@ export default {
 
   'book': 'Loan book',
   'book.note': 'All branches, IDR',
+  'book.part': 'Only the {count} loans on this page, of {total} in all',
   'book.outstanding': 'Principal outstanding, IDR',
   'book.active': 'Active loans',
   'book.dueLoans': 'Loans with an unpaid instalment',
@@ -110,6 +111,7 @@ export default {
   'terms.term.value': '{count} {count|month|months}',
   'terms.payment': 'Monthly instalment, IDR',
   'journals': 'Journals',
+  'journals.all': 'All journals of this loan',
   'journals.note': '{count} on this loan',
 
   'repay': 'Repay instalment {number}',
@@ -119,6 +121,7 @@ export default {
   'payoff.title': 'Pay off loan {number}',
   'payoff.send': 'Post payoff',
   'source': 'Pay from',
+  'source.other': '{payer} pays, but the borrower is {borrower}.',
   'source.waiting': 'Choose the account that pays. Then the entries appear here.',
   'entries': 'Entries to post',
   'effect.loan': 'Loan',

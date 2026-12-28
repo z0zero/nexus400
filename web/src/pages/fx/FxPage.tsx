@@ -21,7 +21,9 @@ import { Segments } from '@/ui/Tabs'
 import { changeText, CURRENCIES, inRupiah, positionOf, rateDifference, rateText, type DatedRate, type Rate } from './rules'
 import styles from './Fx.module.css'
 
-const HISTORY = 200
+/** The newest dates of one currency, as many as the chart can still tell apart. */
+const HISTORY = 60
+const LISTED = 8
 const negated = (value: string) => subtract('0.00', value)
 const isListed = (code: string): code is (typeof CURRENCIES)[number] => CURRENCIES.some((currency) => currency === code)
 const magnitude = (value: string) => (compare(value, '0.00') < 0 ? negated(value) : value)
@@ -57,12 +59,14 @@ function Board({ rates, history, maxAge }: { rates: readonly DatedRate[]; histor
   )
 }
 
-function History({ history }: { history: readonly Rate[] }) {
+function History() {
   const t = useT(fx)
   const language = useLanguage()
   const [filters, setFilters] = useQueryState()
   const currency = CURRENCIES.find((code) => code === filters.currency) ?? CURRENCIES[0]
-  const rows = history.filter((rate) => rate.currency === currency)
+  const { data } = useRead('fx/rates/history', { currency, size: HISTORY }, { keepPrevious: true })
+  if (!data) return null
+  const rows = data.items.filter((rate) => rate.currency === currency)
   const inTime = rows.toReversed()
   const series = (['sell', 'mid', 'buy'] as const).map((side) => ({
     id: side,
@@ -81,7 +85,7 @@ function History({ history }: { history: readonly Rate[] }) {
   return (
     <Section
       title={t('history')}
-      note={t('history.count', { count: rows.length })}
+      note={data.total > rows.length && rows.length > 0 ? t('history.newest', { count: rows.length, total: data.total }) : t('history.count', { count: rows.length })}
       flush
     >
       <div className={styles.chart}>
@@ -148,11 +152,11 @@ function ExchangePosition({ rates }: { rates: readonly DatedRate[] }) {
 function Deals() {
   const t = useT(fx)
   const { can } = useSession()
-  const { data } = useRead('journals', { txnCode: 'FXD', size: 8 })
+  const { data } = useRead('journals', { txnCode: 'FXD', size: LISTED })
   if (!data) return null
   const who = !can('fx:deal') && t('deal.who')
   return (
-    <Section title={t('deals')} note={<>{t('deals.note', { count: data.total })}{who && <><br />{who}</>}</>} flush={data.total > 0}>
+    <Section title={t('deals')} note={<>{t('deals.note', { count: data.total })}{who && <><br />{who}</>}</>} actions={data.total > LISTED && <LinkButton to="/journal?type=FXD">{t('deals.all')}</LinkButton>} flush={data.total > 0}>
       {data.total > 0 ? <JournalTable rows={data.items} /> : <p>{t('deals.none')}</p>}
     </Section>
   )
@@ -163,7 +167,7 @@ export default function FxPage() {
   const language = useLanguage()
   const { can } = useSession()
   const query = useRead('fx/rates', {})
-  const history = useRead('fx/rates/history', { size: HISTORY })
+  const history = useRead('fx/rates/history', { size: 200 })
   const maxAge = useParameter('fx.rate.maxAgeDays')
   const rates = query.data?.items ?? []
   const unusable = rates.filter(({ usable }) => !usable).length
@@ -182,7 +186,7 @@ export default function FxPage() {
             ) : (
               <>
                 <Board rates={items} history={history.data?.items ?? []} maxAge={maxAge} />
-                {history.data && <History history={history.data.items} />}
+                <History />
                 {can('gl:read') && <ExchangePosition rates={items} />}
                 {can('journal:read') && <Deals />}
               </>

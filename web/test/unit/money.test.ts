@@ -1,6 +1,6 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { add, compare, formatMoney, formatMoneyWithSymbol, fromMinor, parseAmount, percentOf, subtract, toMinor } from '@/lib/money'
+import { add, compare, formatMoney, formatMoneyWithSymbol, fromMinor, parseAmount, percentOf, shareOf, subtract, toMinor } from '@/lib/money'
 import { amountInWords } from '@/lib/words'
 
 const minor = fc.bigInt({ min: 0n, max: 999_999_999_999_99n })
@@ -72,6 +72,9 @@ describe('money', () => {
   it('gives shares in whole percent', () => {
     expect(percentOf('1.00', '3.00')).toBe(33)
     expect(percentOf('0.00', '0.00')).toBe(0)
+    expect(shareOf('219200.00', '242982261.00')).toBe('<1%')
+    expect(shareOf('0.00', '10.00')).toBe('0%')
+    expect(shareOf('1.00', '3.00')).toBe('33%')
   })
 
   it('writes amounts in words in both languages', () => {

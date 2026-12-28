@@ -4,7 +4,7 @@ import { balanceIn, closingOf, GL_ACCOUNTS, ledgerPath, readBranchBooks } from '
 import { readAll } from '@/data/collect'
 import { createSimClient } from '@/data/sim-client'
 import { checkEntry, closedReason, emptyLine, entryLines, fieldOf, payloadLines, totalsOf, type EntryLineDraft } from '@/pages/ledger/rules'
-import { openApp } from '../support/app'
+import { openApp, setWidth } from '../support/app'
 import { closeDays, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
 
@@ -118,6 +118,25 @@ describe('the ledger pages', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /^2020/ })).toBeInTheDocument()
     expect(window.location.hash).toBe('#/ledger/2020?from=2026-01-01&to=2026-01-30')
     expect((await screen.findAllByText('879.300.000')).length).toBeGreaterThan(0)
+  })
+
+  it('put the closing balance first on a phone, and every total under its own column', async () => {
+    setWidth(390)
+    openApp('/ledger', finance())
+    const table = await screen.findByRole('table', { name: 'GL accounts in IDR' })
+    expect(within(table).getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual(['GL account', 'Closing', 'Opening', 'Debits', 'Credits'])
+    expect(within(table).getByRole('row', { name: /^2020/ })).toHaveTextContent('879.300.000 C')
+    const cells = within(within(table).getByRole('row', { name: /^Total/ })).getAllByRole('cell')
+    expect(cells.map(({ textContent }) => textContent)).toEqual(['101.522.024.932 D101.522.024.932 C', '', '105.200.000', '105.200.000'])
+  })
+
+  it('start an entry that recurs without touching a reason already typed', async () => {
+    const { user } = openApp('/ledger/entry', finance())
+    const reason = await screen.findByRole('textbox', { name: 'Reason' })
+    await user.type(reason, 'Tax of January')
+    await user.click(screen.getByRole('button', { name: 'Tax remittance' }))
+    expect(reason).toHaveValue('Tax of January')
+    expect(screen.getAllByRole('combobox', { name: 'GL account' }).map((select) => (select as HTMLSelectElement).value)).toEqual(['2200', '1130'])
   })
 
   it('hold a stored balance beside the ledger of the same date', async () => {

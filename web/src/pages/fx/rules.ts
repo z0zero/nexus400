@@ -2,7 +2,7 @@ import type { Account, Schemas } from '@/data/contract'
 import type { TextRef } from '@/i18n/core'
 import { errorText } from '@/i18n/errors'
 import { fx } from '@/i18n/fx.id'
-import { isIsoDate } from '@/lib/dates'
+import { daysBetween, isIsoDate } from '@/lib/dates'
 import { fromScaled, pow10, toMoney, toScaled } from '@/lib/exact'
 import { compare, formatDecimal, formatMoneyWithSymbol, subtract, type Decimal } from '@/lib/money'
 import { accountProblem, amountOf, amountProblem, isTransactional, messageOf, obstacleOf, problemsOf, type Problem } from '@/ui/posting/checks'
@@ -145,6 +145,19 @@ export function checkRate(draft: RateDraft, businessDate: string): readonly Prob
     ['buy', buy && mid && isHigher(buy, mid) ? fx.ref('error.buy') : undefined],
     ['sell', mid && sell && isHigher(mid, sell) ? fx.ref('error.sell') : undefined],
   ])
+}
+
+/** What setting a rate does: it leads from now on, replaces the leading one, belongs to the past, or is too old for any deal. */
+export type RateEffect = 'NEW' | 'REPLACES' | 'HISTORY' | 'CORRECTS' | 'TOO_OLD'
+
+/**
+ * The rate a new one is held against, and its effect. Deals take the latest date that is not older than the parameter allows,
+ * so a rate for an earlier date changes only the history.
+ */
+export function effectOf(wanted: Rate, latest: DatedRate | undefined, stored: Rate | undefined, businessDate: string, maxAgeDays: string | undefined): { before: Rate | undefined; effect: RateEffect } {
+  if (latest && latest.rateDate > wanted.rateDate) return { before: stored, effect: stored ? 'CORRECTS' : 'HISTORY' }
+  if (maxAgeDays !== undefined && daysBetween(wanted.rateDate, businessDate) > Number(maxAgeDays)) return { before: latest, effect: 'TOO_OLD' }
+  return { before: latest, effect: latest?.rateDate === wanted.rateDate ? 'REPLACES' : 'NEW' }
 }
 
 export interface Position {

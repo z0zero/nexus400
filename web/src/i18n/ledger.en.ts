@@ -31,6 +31,7 @@ export default {
   'col.opening': 'Opening',
   'col.debit': 'Debits',
   'col.credit': 'Credits',
+  'col.closing': 'Closing',
   'col.closingDebit': 'Closing debit',
   'col.closingCredit': 'Closing credit',
   'trial.total': 'Total',

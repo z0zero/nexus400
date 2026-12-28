@@ -6,9 +6,34 @@ export interface Location {
   query: URLSearchParams
 }
 
+/**
+ * How many pages of this visit lie behind the one on screen. Each history entry keeps its own number, so followed links
+ * count as well, and the number is still right after a reload or after the browser's own back button.
+ */
+let depth: number | undefined
+const numberOf = (): number | undefined => (window.history.state as { depth?: number } | null)?.depth
+const stamp = (value: number): number => {
+  window.history.replaceState({ depth: value }, '')
+  return value
+}
+
+/** The page on screen before anything moves. Read on first use, because the engine loads this file without a window. */
+const here = (): number => (depth ??= numberOf() ?? stamp(0))
+
+/** A new entry has no number yet. A replaced one takes the number of the page it stands for. */
+function arrive(replaced: boolean): void {
+  const before = here()
+  depth = numberOf() ?? stamp(replaced ? before : before + 1)
+}
+
 const subscribe = (listener: () => void) => {
-  window.addEventListener('hashchange', listener)
-  return () => window.removeEventListener('hashchange', listener)
+  here()
+  const arrived = () => {
+    arrive(false)
+    listener()
+  }
+  window.addEventListener('hashchange', arrived)
+  return () => window.removeEventListener('hashchange', arrived)
 }
 
 export const currentHash = (): string => window.location.hash.replace(/^#/, '') || '/'
@@ -24,21 +49,18 @@ export const useLocation = (): Location => parseLocation(useHash())
 
 export const href = (path: string): string => `#${path}`
 
-let steps = 0
-
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
   if (path === currentHash()) return
+  here()
   if (options.replace) window.location.replace(href(path))
-  else {
-    steps += 1
-    window.location.hash = path
-  }
+  else window.location.hash = path
+  arrive(options.replace === true)
 }
 
 /** Goes back one step inside the app, or to the given page when this tab has no earlier step here. */
 export function goBack(fallback: string): void {
-  if (steps > 0) {
-    steps -= 1
+  if (here() > 0) {
+    depth = here() - 1
     window.history.back()
   } else navigate(fallback, { replace: true })
 }

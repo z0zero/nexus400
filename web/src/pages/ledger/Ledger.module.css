@@ -64,13 +64,28 @@
   @media (max-width: 1199px) {
     .gl {
       display: block;
-      min-width: 168px;
+      min-width: 156px;
+    }
+
+    .trial :is(th, td) {
+      padding-inline: 8px;
+    }
+
+    .trial :is(th, td):first-child {
+      padding-inline-start: 12px;
     }
   }
 
   @media (max-width: 720px) {
     .gl {
       min-width: 132px;
+    }
+  }
+
+  /* The side stands behind the amount, so the closing balance has to fit whole. */
+  @media (max-width: 360px) {
+    .gl {
+      min-width: 108px;
     }
   }
 }

@@ -7,6 +7,7 @@ import { useLanguage, useT } from '@/i18n/core'
 import { approvals } from '@/i18n/approvals.id'
 import { useNames } from '@/i18n/useNames'
 import { useRoleList } from '@/i18n/useRoleList'
+import { focusTitle } from '@/lib/arrival'
 import { usePageMessage, type Message } from '@/lib/dock'
 import { formatDateTime } from '@/lib/format'
 import { formatMoneyWithSymbol } from '@/lib/money'
@@ -50,6 +51,7 @@ function Decision({ approval }: { approval: ApprovalDetail }) {
           obstacle={obstacle && texts[obstacle]}
           note={approval.operation === 'ORDER_RESOLVE' && !order ? t('orderUnread') : undefined}
           deciders={decidersOf(users, approval, order?.maker)}
+          onDecided={focusTitle}
         />
       )}
     </Section>
@@ -72,7 +74,7 @@ function useMessage(approval: ApprovalDetail | undefined): Message | undefined {
     case 'PENDING':
       return { text: t('message.pending'), tone: 'wait' }
     case 'APPROVED':
-      return { text: t('message.approved', { reference: approval.reference ?? '' }), tone: 'ok' }
+      return { text: approval.reference ? t('message.approved', { reference: approval.reference }) : t('message.approvedOnly'), tone: 'ok' }
     case 'REJECTED':
       return { text: t('message.rejected'), tone: 'fail' }
     case 'EXPIRED':

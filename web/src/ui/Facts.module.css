@@ -21,7 +21,7 @@
 
   .pairs {
     display: grid;
-    grid-template-columns: minmax(110px, 34%) minmax(0, 1fr);
+    grid-template-columns: var(--facts-label, minmax(110px, 34%)) minmax(0, 1fr);
     gap: 8px 16px;
     align-items: baseline;
   }

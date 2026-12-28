@@ -131,8 +131,7 @@ const accounts =
 
 const tills: Side = async (client, signal) => {
   const amounts: Amounts = new Map()
-  const { items } = await client.read('tills', {}, signal)
-  for (const till of items) if (till.status === 'OPEN') put(amounts, keyOf(till.branch, '', till.currency), toMinor(till.expectedAmount))
+  for (const till of await readAll(client, 'tills', {}, signal)) if (till.status === 'OPEN') put(amounts, keyOf(till.branch, '', till.currency), toMinor(till.expectedAmount))
   return amounts
 }
 
@@ -180,5 +179,9 @@ export function readDetail(text: string): Detail | undefined {
   const silent = /^(.+) did not confirm (\S+)$/.exec(text)
   return silent ? { kind: 'silent', rail: silent[1]!, order: silent[2]! } : undefined
 }
+
+/** The contract has no read for one run or one exception, so a link to an old one looks through all of them. */
+export const findRun = async (client: BankClient, { id }: { id: string }, signal?: AbortSignal): Promise<Run | null> => (await readAll(client, 'recon/runs', {}, signal)).find(({ reconId }) => reconId === id) ?? null
+export const findException = async (client: BankClient, { id }: { id: string }, signal?: AbortSignal): Promise<ExceptionRow | null> => (await readAll(client, 'recon/exceptions', {}, signal)).find(({ exceptionId }) => exceptionId === id) ?? null
 
 export type ExceptionStatus = Schemas['ExceptionStatus']

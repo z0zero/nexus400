@@ -43,6 +43,9 @@ export function CollectDialog({ operation, desk, loan, title, submit, amount, li
   const { data: from } = useAccount(draft.from)
   const lines = useMemo(() => (from && from.currency === 'IDR' ? linesFrom(from) : []), [from, linesFrom])
 
+  // The contract lets anyone pay, so the teller is told when it is somebody else.
+  const other = from && from.cifNo !== loan.cifNo && t('source.other', { payer: from.customerName, borrower: loan.customerName })
+
   const untouched = draft.from === '' && !intent.locked
   useEffect(() => {
     if (untouched) change({ from: formatAccountNo(loan.settlementAccountNo) })
@@ -60,7 +63,7 @@ export function CollectDialog({ operation, desk, loan, title, submit, amount, li
   }
 
   return (
-    <CommandDialog operation={operation} intent={intent} title={title} submit={submit} amount={amount} payload={payload} note={note} onPosted={openJournal} onClose={onClose} effect={<PreviewEntries title={p('entries')} lines={lines} waiting={t('source.waiting')} />}>
+    <CommandDialog operation={operation} intent={intent} title={title} submit={submit} amount={amount} payload={payload} note={[other, note].filter(Boolean).join(' ')} onPosted={openJournal} onClose={onClose} effect={<PreviewEntries title={p('entries')} lines={lines} waiting={t('source.waiting')} />}>
       <FieldRow id={SOURCE} label={t('source')} error={problem && text(problem)} hint={<AccountEcho text={draft.from} />}>
         <AccountCombobox
           id={SOURCE}

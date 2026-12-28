@@ -147,6 +147,7 @@ describe('loan pages', () => {
     await user.type(source, DINA)
     await user.keyboard('{Escape}')
     await waitFor(() => expect(dialog.getByRole('row', { name: /Loan penalty income/ })).toHaveTextContent('146'))
+    expect(dialog.getByText(/^Dina Laras pays, but the borrower is Raka Putra\./)).toBeVisible()
     await user.click(dialog.getByRole('button', { name: 'Post repayment' }))
     expect(await screen.findByRole('heading', { level: 1, name: /^Transaction NX4/ })).toBeVisible()
     const loan = await client.read('loans/{accountNo}', { accountNo: LOAN })
@@ -179,6 +180,9 @@ describe('loan pages', () => {
     window.location.hash = '/loans'
     expect(await screen.findByText(/New loans are requested by a loan officer/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'New loan' })).toBeNull()
+    // Said also while no instalment is due, because the loan can be paid off on any day.
+    window.location.hash = `/loans/${LOAN}`
+    expect(await screen.findByText('Repayment and payoff are posted by a teller, a head teller or a loan officer.')).toBeVisible()
   })
 
   it('requests a loan and waits for the manager', async () => {

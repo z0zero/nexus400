@@ -14,6 +14,7 @@ export const loans = dictionary(en, {
 
   'book': 'Portofolio',
   'book.note': 'Semua cabang, IDR',
+  'book.part': 'Hanya {count} pinjaman di halaman ini, dari {total} seluruhnya',
   'book.outstanding': 'Sisa pokok, IDR',
   'book.active': 'Pinjaman aktif',
   'book.dueLoans': 'Pinjaman dengan tunggakan',
@@ -46,7 +47,7 @@ export const loans = dictionary(en, {
   'loan.message.paidOff': 'Lunas. Tidak ada lagi yang terutang pada pinjaman ini.',
   'position': 'Posisi',
   'position.principal': 'Pokok yang dipinjamkan',
-  'position.repaid': 'Sudah dilunasi',
+  'position.repaid': 'Sudah dibayar',
   'position.outstanding': 'Sisa pokok',
 
   'due': 'Harus dibayar',
@@ -113,6 +114,7 @@ export const loans = dictionary(en, {
   'terms.term.value': '{count} bulan',
   'terms.payment': 'Angsuran bulanan, IDR',
   'journals': 'Jurnal',
+  'journals.all': 'Semua jurnal pinjaman ini',
   'journals.note': '{count} pada pinjaman ini',
 
   'repay': 'Bayar angsuran {number}',
@@ -122,6 +124,7 @@ export const loans = dictionary(en, {
   'payoff.title': 'Lunasi pinjaman {number}',
   'payoff.send': 'Bukukan pelunasan',
   'source': 'Dibayar dari',
+  'source.other': '{payer} yang membayar, sedangkan peminjamnya {borrower}.',
   'source.waiting': 'Pilih rekening pembayar. Setelah itu entrinya tampil di sini.',
   'entries': 'Entri yang akan dibukukan',
   'effect.loan': 'Pinjaman',

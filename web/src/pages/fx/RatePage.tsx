@@ -3,6 +3,7 @@ import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
 import { fx } from '@/i18n/fx.id'
 import { posting } from '@/i18n/posting.id'
+import { isIsoDate } from '@/lib/dates'
 import { formatDate } from '@/lib/format'
 import { FieldRow, Select, TextInput } from '@/ui/Field'
 import { EffectBlock, PolicyNote } from '@/ui/posting/EffectBlock'
@@ -22,7 +23,6 @@ export default function RatePage() {
   const { user } = useSession()
   const { data: day } = useRead('system/business-day', {})
   const { data: rates } = useRead('fx/rates', {})
-  const { data: history } = useRead('fx/rates/history', { size: 200 })
   const businessDate = day?.businessDate ?? ''
   const work = useWork({
     desk: rateDesk(user?.userId ?? ''),
@@ -36,8 +36,6 @@ export default function RatePage() {
   const policy = usePolicy('FX_RATE_SET')
   const wanted = rateOf(draft, businessDate)
   const inUse = rates?.items.find(({ currency }) => currency === draft.currency)
-  const replaced = wanted && history?.items.find(({ currency, rateDate }) => currency === wanted.currency && rateDate === wanted.rateDate)
-  const onlyHistory = wanted && inUse && inUse.rateDate > wanted.rateDate
   const control = (field: RateField) => ({ id: `${FORM}-${field}`, invalid: errorOf(field) !== undefined })
   const row = (field: RateField) => ({ id: `${FORM}-${field}`, error: errorOf(field) })
 
@@ -56,15 +54,7 @@ export default function RatePage() {
       />
     </FieldRow>
   )
-  const effect = wanted && (
-    <>
-      <Comparison before={inUse} after={wanted} />
-      <EffectBlock>
-        {replaced && <p>{t('set.effect.replace', { currency: wanted.currency, date: formatDate(wanted.rateDate, language) })}</p>}
-        {onlyHistory ? <p>{t('set.effect.history', { date: formatDate(inUse.rateDate, language) })}</p> : !replaced && <p>{t('set.effect.new')}</p>}
-      </EffectBlock>
-    </>
-  )
+  const effect = wanted && isIsoDate(wanted.rateDate) && <Comparison wanted={wanted} />
   return (
     <WorkPage
       id={FORM}
@@ -90,7 +80,7 @@ export default function RatePage() {
       }
       aside={
         <>
-          {effect ?? (
+          {effect || (
             <EffectBlock>
               <p className="help">{t('set.waiting')}</p>
             </EffectBlock>

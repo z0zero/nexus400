@@ -1,10 +1,16 @@
+import { useEffect, useRef } from 'react'
 import { BRANCHES, CURRENCIES, CUSTOMER_BRANCHES } from '@/data/books'
-import { useT } from '@/i18n/core'
+import { useLanguage, useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { useNames } from '@/i18n/useNames'
 import { isIsoDate } from '@/lib/dates'
+import { say } from '@/lib/dock'
+import { formatDate } from '@/lib/format'
 import { TextInput } from './Field'
 import { Filter, SelectFilter } from './FilterBar'
+
+/** While a year is typed, the browser reports 0002, 0020 and 0202. */
+const FIRST_DATE = '1000-01-01'
 
 interface DateFilterProps {
   id: string
@@ -15,20 +21,41 @@ interface DateFilterProps {
   onChange: (date: string | undefined) => void
 }
 
-/** Changes the page only once the date is complete, because a date is typed part by part. */
+/**
+ * A date is typed part by part, so the field stays as it is while it has the focus and the page follows each complete date
+ * within the limits. On leaving the field, a date the page could not take gives way to the one it shows, and the message
+ * line says so.
+ */
 export function DateFilter({ id, label, value, min, max, onChange }: DateFilterProps) {
+  const t = useT(common)
+  const language = useLanguage()
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (field.current && field.current.value !== value) field.current.value = value
+  }, [value])
+  const allowed = (date: string) => isIsoDate(date) && (!min || date >= min) && (!max || date <= max)
+  const settle = (input: HTMLInputElement) => {
+    const typed = input.value
+    if (typed === value) return
+    input.value = value
+    if (typed === '') onChange(undefined)
+    else if (max) say({ text: t(min ? 'scope.date.between' : 'scope.date.until', { from: formatDate(min ?? '', language), to: formatDate(max, language), shown: formatDate(value, language) }), tone: 'fail' })
+  }
   return (
     <Filter id={id} label={label}>
       <TextInput
-        key={value}
+        ref={field}
         id={id}
         type="date"
         min={min}
         max={max}
         defaultValue={value}
         onChange={({ target }) => {
-          if (target.value === '') onChange(undefined)
-          else if (isIsoDate(target.value) && (!min || target.value >= min) && (!max || target.value <= max)) onChange(target.value)
+          if (allowed(target.value) && target.value >= FIRST_DATE) onChange(target.value)
+        }}
+        onBlur={({ target }) => settle(target)}
+        onKeyDown={({ key, currentTarget }) => {
+          if (key === 'Enter') settle(currentTarget)
         }}
       />
     </Filter>
