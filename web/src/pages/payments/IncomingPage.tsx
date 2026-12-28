@@ -10,6 +10,7 @@ import { useRoleList } from '@/i18n/useRoleList'
 import { usePageMessage } from '@/lib/dock'
 import { formatDate, formatTime } from '@/lib/format'
 import { navigate, useQueryState } from '@/lib/router'
+import { ActAs } from '@/ui/ActAs'
 import { LinkButton } from '@/ui/Button'
 import { Select } from '@/ui/Field'
 import { Filter } from '@/ui/FilterBar'
@@ -107,11 +108,13 @@ function Suspense() {
 /** The page stays useful for a teller, who sees what was credited, so this names the people who see the rest. */
 function SuspenseClosed() {
   const t = useT(words)
+  const { candidatesFor } = useSession()
   const text = t('suspense.closed', { roles: useRoleList()(rolesWith('recon:read')) })
   usePageMessage({ text })
   return (
     <Section title={t('suspense')}>
       <p>{text}</p>
+      <ActAs users={candidatesFor('suspense:resolve')} />
     </Section>
   )
 }
