@@ -92,6 +92,14 @@
     right: 12px;
   }
 
+  /* Too narrow for both on one line. */
+  @media (max-width: 420px) {
+    .countHelp {
+      position: static;
+      margin: 0 var(--pad) 12px;
+    }
+  }
+
   .count input {
     max-width: 120px;
     min-height: var(--row);
