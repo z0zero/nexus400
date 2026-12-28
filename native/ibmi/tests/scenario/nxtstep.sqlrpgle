@@ -72,7 +72,7 @@ dcl-proc readStep;
       from TEST_STEP
      where scenario = :scenario
        and step_no = :stepNo;
-  if sqlcode < 0 or sqlcode = 100;
+  if not nxRowRead(sqlcode);
     return *off;
   endif;
   step = found;
@@ -144,7 +144,7 @@ dcl-proc answerOf;
        and s.step_id = :stepId
      order by a.request_no desc
      fetch first 1 row only;
-  if sqlcode < 0 or sqlcode = 100 or found = '';
+  if not nxRowRead(sqlcode) or found = '';
     tstNote('No earlier answer has ' + stepId + '.' + member);
     return '';
   endif;

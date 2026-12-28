@@ -76,7 +76,7 @@ dcl-proc readRun;
       from V_BATCH_RUN
      where batch_kind = :kind
        and char(business_date) = :businessDate;
-  if sqlcode < 0 or sqlcode = 100;
+  if not nxRowRead(sqlcode);
     return *off;
   endif;
   run = found;
@@ -104,7 +104,7 @@ dcl-proc logSteps;
   exec sql open stepCursor;
   dow sqlcode >= 0;
     exec sql fetch next from stepCursor into :step;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     nxLog(runId + ' ' + step.name + ' ' + step.status + ', ' + %char(step.items) + ' items, '

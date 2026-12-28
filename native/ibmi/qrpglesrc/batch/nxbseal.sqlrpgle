@@ -200,7 +200,7 @@ dcl-proc digestRecords;
   piece = seal.previousDigest + lineFeed.text;
   dow *on;
     exec sql fetch next from auditCursor into :record;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     addToHash(piece: state: hash);

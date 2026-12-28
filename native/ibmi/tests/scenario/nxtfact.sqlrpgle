@@ -301,7 +301,7 @@ dcl-proc tstCompare export;
   exec sql open differenceCursor;
   dow sqlcode >= 0 and differences < MAX_DIFFERENCES;
     exec sql fetch next from differenceCursor into :next;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     differences += 1;

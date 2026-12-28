@@ -126,7 +126,7 @@ dcl-proc requestsOf;
       from TEST_STEP
      where scenario = :scenario
        and step_no = :stepNo;
-  if sqlcode < 0 or sqlcode = 100;
+  if not nxRowRead(sqlcode);
     tstFail('The steps could not be read');
   endif;
   return requests;

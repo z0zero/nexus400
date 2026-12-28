@@ -89,7 +89,7 @@ dcl-proc nxSavingsAccrual export;
       fetch next from savingsCursor
        into :item.branchCode, :item.currency, :item.accountNo, :item.productCode, :item.balance,
             :item.total, :item.posted;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     if startsNextGroup(item: group: tally);
@@ -142,7 +142,7 @@ dcl-proc nxDepositAccrual export;
       fetch next from depositCursor
        into :item.branchCode, :item.currency, :item.accountNo, :item.balance, :item.rate,
             :item.startDate, :item.maturityDate, :item.posted;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     if startsNextGroup(item: group: tally);
@@ -286,7 +286,7 @@ dcl-proc loadRates;
   endif;
   dow *on;
     exec sql fetch next from tierCursor into :productCode, :tier.minBalance, :tier.rate;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     if productCode <> entry.productCode;

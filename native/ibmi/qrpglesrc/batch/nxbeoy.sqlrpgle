@@ -50,7 +50,7 @@ dcl-proc nxCloseProfit export;
   endif;
   dow *on;
     exec sql fetch next from profitCursor into :balance;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     if tally.items = 0;

@@ -8,7 +8,7 @@ ctl-opt datfmt(*iso)
 dcl-f nxbch01d workstn indds(keys) sfile(RUNSFL: rowNo) sfile(STEPSFL: stepRow);
 
 /include 'qrpgleref/nxscreen.rpgleinc'
-/include 'qrpgleref/nxerr.rpgleinc'
+/include 'qrpgleref/nxcore.rpgleinc'
 /include 'qrpgleref/nxbchpgm.rpgleinc'
 
 dcl-c PROGRAM 'NXBCH01';
@@ -133,8 +133,7 @@ dcl-proc loadRuns;
   exec sql open runCursor;
   dow sqlcode >= 0 and rowNo < MAX_ROWS;
     exec sql fetch next from runCursor into :row;
-    // A positive code other than 100 is a warning, and the row is there.
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     OPT = '';
@@ -246,7 +245,7 @@ dcl-proc readRun;
       into :run
       from V_BATCH_RUN
      where run_id = :batchRun;
-  if sqlcode < 0 or sqlcode = 100;
+  if not nxRowRead(sqlcode);
     return *off;
   endif;
   RUNID = batchRun;
@@ -289,7 +288,7 @@ dcl-proc loadSteps;
   exec sql open stepCursor;
   dow sqlcode >= 0;
     exec sql fetch next from stepCursor into :step;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     STEPNO = step.number;

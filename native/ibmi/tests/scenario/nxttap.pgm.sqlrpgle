@@ -9,6 +9,7 @@ ctl-opt main(nxTestReport)
 dcl-f qsysprt printer(132) usropn;
 
 /include 'tests/scenario/nxtest.rpgleinc'
+/include 'qrpgleref/nxcore.rpgleinc'
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
@@ -35,7 +36,7 @@ dcl-proc nxTestReport;
   exec sql open reportCursor;
   dow sqlcode >= 0;
     exec sql fetch next from reportCursor into :line;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     select;
