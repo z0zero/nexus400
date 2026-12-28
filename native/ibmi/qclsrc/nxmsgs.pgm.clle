@@ -219,6 +219,10 @@
                           MSG('A sandbox fault stopped the posting. Nothing +
                           was committed.') +
                           SECLVL('FAULT_INJECTED')
+             ADDMSGD    MSGID(NXB9004) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('The outcome is not known. Look up the +
+                          request before you send it again.') +
+                          SECLVL('OUTCOME_UNKNOWN')
              ADDMSGD    MSGID(NXB9999) MSGF(&PGMLIB/NXMSGF) +
                           MSG('An unexpected error occurred. Nothing was +
                           committed.') +
@@ -313,8 +317,8 @@
                           MSG('Rekening sudah ditutup.') +
                           SECLVL('ACCOUNT_CLOSED')
              ADDMSGD    MSGID(NXB1104) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Pembatasan pada rekening memblokir posting +
-                          ini.') +
+                          MSG('Pembatasan pada rekening menghalangi +
+                          pembukuan ini.') +
                           SECLVL('ACCOUNT_RESTRICTED')
              ADDMSGD    MSGID(NXB1105) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Rekening dorman. Aktifkan kembali terlebih +
@@ -351,7 +355,7 @@
                           MSG('Kunci permintaan wajib diisi.') +
                           SECLVL('IDEMPOTENCY_KEY_REQUIRED')
              ADDMSGD    MSGID(NXB1203) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Posting terus berbenturan dengan proses +
+                          MSG('Pembukuan terus berbenturan dengan proses +
                           lain. Coba lagi dengan kunci yang sama.') +
                           SECLVL('CONCURRENCY_EXHAUSTED')
              ADDMSGD    MSGID(NXB1300) MSGF(&PGMLIB/NXMSGFID) +
@@ -389,7 +393,7 @@
                           pembayaran ini.') +
                           SECLVL('RAIL_AMOUNT_RANGE')
              ADDMSGD    MSGID(NXB1501) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Hari kerja tidak terbuka untuk posting.') +
+                          MSG('Hari kerja tidak terbuka untuk pembukuan.') +
                           SECLVL('BUSINESS_DAY_CLOSED')
              ADDMSGD    MSGID(NXB1502) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Buka laci kas sebelum menangani uang tunai.') +
@@ -482,20 +486,24 @@
                           MSG('Tanda risiko tidak terbuka.') +
                           SECLVL('RISK_FLAG_NOT_OPEN')
              ADDMSGD    MSGID(NXB9001) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Layanan IBM i tidak dapat dijangkau. Tidak +
-                          ada posting oleh mesin lain.') +
+                          MSG('Layanan IBM i tidak dapat dijangkau. Mesin +
+                          lain tidak membukukan apa pun.') +
                           SECLVL('NATIVE_UNAVAILABLE')
              ADDMSGD    MSGID(NXB9002) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Operasi ini tidak tersedia pada layanan IBM +
                           i.') +
                           SECLVL('NATIVE_OPERATION_UNSUPPORTED')
              ADDMSGD    MSGID(NXB9003) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Gangguan sandbox menghentikan posting. Tidak +
-                          ada yang di-commit.') +
+                          MSG('Gangguan sandbox menghentikan pembukuan. +
+                          Tidak ada yang tersimpan.') +
                           SECLVL('FAULT_INJECTED')
+             ADDMSGD    MSGID(NXB9004) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Hasilnya belum diketahui. Periksa permintaan +
+                          ini sebelum mengirimnya lagi.') +
+                          SECLVL('OUTCOME_UNKNOWN')
              ADDMSGD    MSGID(NXB9999) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Terjadi kesalahan tak terduga. Tidak ada +
-                          yang di-commit.') +
+                          yang tersimpan.') +
                           SECLVL('INTERNAL_ERROR')
              ADDMSGD    MSGID(NXS0001) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Periksa rincian, lalu tekan F10 untuk +

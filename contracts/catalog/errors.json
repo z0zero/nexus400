@@ -9,7 +9,7 @@
     {"code": "NXB1101", "symbol": "CUSTOMER_NOT_FOUND", "http": 404, "en": "Customer file not found.", "id": "Berkas nasabah tidak ditemukan."},
     {"code": "NXB1102", "symbol": "ACCOUNT_NOT_FOUND", "http": 404, "en": "Account not found.", "id": "Rekening tidak ditemukan."},
     {"code": "NXB1103", "symbol": "ACCOUNT_CLOSED", "http": 409, "en": "The account is closed.", "id": "Rekening sudah ditutup."},
-    {"code": "NXB1104", "symbol": "ACCOUNT_RESTRICTED", "http": 409, "en": "A restriction on the account blocks this posting.", "id": "Pembatasan pada rekening memblokir posting ini."},
+    {"code": "NXB1104", "symbol": "ACCOUNT_RESTRICTED", "http": 409, "en": "A restriction on the account blocks this posting.", "id": "Pembatasan pada rekening menghalangi pembukuan ini."},
     {"code": "NXB1105", "symbol": "ACCOUNT_DORMANT", "http": 409, "en": "The account is dormant. Reactivate it first.", "id": "Rekening dorman. Aktifkan kembali terlebih dahulu."},
     {"code": "NXB1106", "symbol": "INSUFFICIENT_FUNDS", "http": 422, "en": "The available balance is not sufficient.", "id": "Saldo tersedia tidak mencukupi."},
     {"code": "NXB1107", "symbol": "BALANCE_NOT_ZERO", "http": 409, "en": "The account still has a balance, hold or open obligation.", "id": "Rekening masih memiliki saldo, blokir dana, atau kewajiban terbuka."},
@@ -20,7 +20,7 @@
     {"code": "NXB1112", "symbol": "CUSTOMER_HAS_ACCOUNTS", "http": 409, "en": "The customer still has open accounts.", "id": "Nasabah masih memiliki rekening terbuka."},
     {"code": "NXB1201", "symbol": "IDEMPOTENCY_KEY_REUSED", "http": 409, "en": "This request key was already used with different content.", "id": "Kunci permintaan ini sudah dipakai dengan isi yang berbeda."},
     {"code": "NXB1202", "symbol": "IDEMPOTENCY_KEY_REQUIRED", "http": 400, "en": "A request key is required.", "id": "Kunci permintaan wajib diisi."},
-    {"code": "NXB1203", "symbol": "CONCURRENCY_EXHAUSTED", "http": 503, "en": "The posting kept conflicting with other work. Retry with the same key.", "id": "Posting terus berbenturan dengan proses lain. Coba lagi dengan kunci yang sama."},
+    {"code": "NXB1203", "symbol": "CONCURRENCY_EXHAUSTED", "http": 503, "en": "The posting kept conflicting with other work. Retry with the same key.", "id": "Pembukuan terus berbenturan dengan proses lain. Coba lagi dengan kunci yang sama."},
     {"code": "NXB1300", "symbol": "UNAUTHENTICATED", "http": 401, "en": "Sign in to continue.", "id": "Masuk terlebih dahulu untuk melanjutkan."},
     {"code": "NXB1301", "symbol": "FORBIDDEN", "http": 403, "en": "Your role does not permit this operation.", "id": "Peran Anda tidak mengizinkan operasi ini."},
     {"code": "NXB1302", "symbol": "BRANCH_SCOPE", "http": 403, "en": "This operation belongs to another branch.", "id": "Operasi ini milik cabang lain."},
@@ -31,7 +31,7 @@
     {"code": "NXB1401", "symbol": "LIMIT_TXN_EXCEEDED", "http": 422, "en": "The amount exceeds the channel limit per transaction.", "id": "Jumlah melebihi batas kanal per transaksi."},
     {"code": "NXB1402", "symbol": "LIMIT_DAILY_EXCEEDED", "http": 422, "en": "The amount exceeds the remaining daily channel limit.", "id": "Jumlah melebihi sisa batas harian kanal."},
     {"code": "NXB1403", "symbol": "RAIL_AMOUNT_RANGE", "http": 422, "en": "The amount is outside the range of this payment rail.", "id": "Jumlah berada di luar rentang jalur pembayaran ini."},
-    {"code": "NXB1501", "symbol": "BUSINESS_DAY_CLOSED", "http": 409, "en": "The business day is not open for posting.", "id": "Hari kerja tidak terbuka untuk posting."},
+    {"code": "NXB1501", "symbol": "BUSINESS_DAY_CLOSED", "http": 409, "en": "The business day is not open for posting.", "id": "Hari kerja tidak terbuka untuk pembukuan."},
     {"code": "NXB1502", "symbol": "TILL_NOT_OPEN", "http": 409, "en": "Open a till before handling cash.", "id": "Buka laci kas sebelum menangani uang tunai."},
     {"code": "NXB1503", "symbol": "TILL_ALREADY_OPEN", "http": 409, "en": "This till is already open.", "id": "Laci kas ini sudah terbuka."},
     {"code": "NXB1504", "symbol": "TILL_INSUFFICIENT_CASH", "http": 422, "en": "The till does not hold enough cash.", "id": "Uang tunai di laci kas tidak mencukupi."},
@@ -60,9 +60,10 @@
     {"code": "NXB2006", "symbol": "SUSPENSE_NOT_OPEN", "http": 409, "en": "The suspense item is not open.", "id": "Item suspense tidak terbuka."},
     {"code": "NXB2007", "symbol": "EXCEPTION_NOT_OPEN", "http": 409, "en": "The reconciliation exception is not open.", "id": "Pengecualian rekonsiliasi tidak terbuka."},
     {"code": "NXB2008", "symbol": "RISK_FLAG_NOT_OPEN", "http": 409, "en": "The risk flag is not open.", "id": "Tanda risiko tidak terbuka."},
-    {"code": "NXB9001", "symbol": "NATIVE_UNAVAILABLE", "http": 503, "en": "The IBM i service is not reachable. Nothing was posted by another engine.", "id": "Layanan IBM i tidak dapat dijangkau. Tidak ada posting oleh mesin lain."},
+    {"code": "NXB9001", "symbol": "NATIVE_UNAVAILABLE", "http": 503, "en": "The IBM i service is not reachable. Nothing was posted by another engine.", "id": "Layanan IBM i tidak dapat dijangkau. Mesin lain tidak membukukan apa pun."},
     {"code": "NXB9002", "symbol": "NATIVE_OPERATION_UNSUPPORTED", "http": 501, "en": "This operation is not available on the IBM i service.", "id": "Operasi ini tidak tersedia pada layanan IBM i."},
-    {"code": "NXB9003", "symbol": "FAULT_INJECTED", "http": 500, "en": "A sandbox fault stopped the posting. Nothing was committed.", "id": "Gangguan sandbox menghentikan posting. Tidak ada yang di-commit."},
-    {"code": "NXB9999", "symbol": "INTERNAL_ERROR", "http": 500, "en": "An unexpected error occurred. Nothing was committed.", "id": "Terjadi kesalahan tak terduga. Tidak ada yang di-commit."}
+    {"code": "NXB9003", "symbol": "FAULT_INJECTED", "http": 500, "en": "A sandbox fault stopped the posting. Nothing was committed.", "id": "Gangguan sandbox menghentikan pembukuan. Tidak ada yang tersimpan."},
+    {"code": "NXB9004", "symbol": "OUTCOME_UNKNOWN", "http": 504, "en": "The outcome is not known. Look up the request before you send it again.", "id": "Hasilnya belum diketahui. Periksa permintaan ini sebelum mengirimnya lagi."},
+    {"code": "NXB9999", "symbol": "INTERNAL_ERROR", "http": 500, "en": "An unexpected error occurred. Nothing was committed.", "id": "Terjadi kesalahan tak terduga. Tidak ada yang tersimpan."}
   ]
 }

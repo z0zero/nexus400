@@ -91,6 +91,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Session"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -99,6 +102,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -107,6 +113,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -115,6 +124,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -123,6 +135,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/auth/me:
     get:
       operationId: getCurrentUser
@@ -137,6 +152,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CurrentUser"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -145,6 +163,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -153,6 +174,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -161,6 +185,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -169,6 +196,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/system/info:
     get:
       operationId: getSystemInfo
@@ -184,6 +214,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SystemInfo"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -192,6 +225,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -200,6 +236,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/system/business-day:
     get:
       operationId: getBusinessDay
@@ -214,6 +253,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BusinessDay"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -222,6 +264,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -230,6 +275,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -238,6 +286,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -246,6 +297,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/overview:
     get:
       operationId: getOverview
@@ -271,6 +325,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Overview"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -279,6 +336,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -287,6 +347,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -295,6 +358,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -303,6 +369,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -311,6 +380,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -319,6 +391,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/requests/{requestKey}:
     get:
       operationId: getRequestResult
@@ -341,6 +416,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandResult"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -349,6 +427,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`NOT_FOUND` (NXB1006)"
           x-symbols:
@@ -357,6 +438,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -365,6 +449,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -373,6 +460,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -381,6 +471,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/customers:
     get:
       operationId: listCustomers
@@ -409,6 +502,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CustomerPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -417,6 +513,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -425,6 +524,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -433,6 +535,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -441,6 +546,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -449,6 +557,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -457,6 +568,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/customers/{cifNo}:
     parameters:
       - $ref: "#/components/parameters/cifNo"
@@ -473,6 +587,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CustomerDetail"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -481,6 +598,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -489,6 +609,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`CUSTOMER_NOT_FOUND` (NXB1101)"
           x-symbols:
@@ -497,6 +620,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -505,6 +631,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -513,6 +642,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -521,6 +653,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/customers/{cifNo}/accounts:
     parameters:
       - $ref: "#/components/parameters/cifNo"
@@ -540,6 +675,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AccountPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -548,6 +686,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -556,6 +697,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -564,6 +708,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`CUSTOMER_NOT_FOUND` (NXB1101)"
           x-symbols:
@@ -572,6 +719,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -580,6 +730,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -588,6 +741,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -596,6 +752,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/accounts:
     get:
       operationId: listAccounts
@@ -629,6 +788,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AccountPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -637,6 +799,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -645,6 +810,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -653,6 +821,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -661,6 +832,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -669,6 +843,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -677,6 +854,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/accounts/{accountNo}:
     parameters:
       - $ref: "#/components/parameters/accountNo"
@@ -693,6 +873,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AccountDetail"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -701,6 +884,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -709,6 +895,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`ACCOUNT_NOT_FOUND` (NXB1102)"
           x-symbols:
@@ -717,6 +906,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -725,6 +917,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -733,6 +928,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -741,6 +939,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/accounts/{accountNo}/statement:
     parameters:
       - $ref: "#/components/parameters/accountNo"
@@ -769,6 +970,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AccountStatement"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -777,6 +981,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -785,6 +992,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -793,6 +1003,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`ACCOUNT_NOT_FOUND` (NXB1102)"
           x-symbols:
@@ -801,6 +1014,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -809,6 +1025,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -817,6 +1036,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -825,6 +1047,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/accounts/{accountNo}/holds:
     parameters:
       - $ref: "#/components/parameters/accountNo"
@@ -844,6 +1069,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HoldPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -852,6 +1080,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -860,6 +1091,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -868,6 +1102,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`ACCOUNT_NOT_FOUND` (NXB1102)"
           x-symbols:
@@ -876,6 +1113,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -884,6 +1124,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -892,6 +1135,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -900,6 +1146,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/journals:
     get:
       operationId: listJournals
@@ -950,6 +1199,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/JournalPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -958,6 +1210,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -966,6 +1221,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -974,6 +1232,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -982,6 +1243,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -990,6 +1254,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -998,6 +1265,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/journals/{reference}:
     get:
       operationId: getJournal
@@ -1019,6 +1289,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/JournalDetail"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1027,6 +1300,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1035,6 +1311,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`JOURNAL_NOT_FOUND` (NXB1602)"
           x-symbols:
@@ -1043,6 +1322,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1051,6 +1333,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1059,6 +1344,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1067,6 +1355,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/approvals:
     get:
       operationId: listApprovals
@@ -1089,6 +1380,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApprovalPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1097,6 +1391,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1105,6 +1402,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1113,6 +1413,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1121,6 +1424,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1129,6 +1435,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1137,6 +1446,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/approvals/{approvalId}:
     get:
       operationId: getApproval
@@ -1159,6 +1471,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApprovalDetail"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1167,6 +1482,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1175,6 +1493,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`APPROVAL_NOT_FOUND` (NXB1305)"
           x-symbols:
@@ -1183,6 +1504,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1191,6 +1515,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1199,6 +1526,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1207,6 +1537,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/tills:
     get:
       operationId: listTills
@@ -1236,6 +1569,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TillPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1244,6 +1580,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1252,6 +1591,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1260,6 +1602,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1268,6 +1613,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1276,6 +1624,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1284,6 +1635,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/term-deposits:
     get:
       operationId: listTermDeposits
@@ -1301,6 +1655,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TermDepositPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1309,6 +1666,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1317,6 +1677,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1325,6 +1688,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1333,6 +1699,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1341,6 +1710,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1349,6 +1721,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/term-deposits/{accountNo}:
     parameters:
       - $ref: "#/components/parameters/accountNo"
@@ -1365,6 +1740,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TermDepositDetail"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1373,6 +1751,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1381,6 +1762,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`ACCOUNT_NOT_FOUND` (NXB1102)"
           x-symbols:
@@ -1389,6 +1773,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1397,6 +1784,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1405,6 +1795,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1413,6 +1806,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/loans:
     get:
       operationId: listLoans
@@ -1432,6 +1828,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LoanPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1440,6 +1839,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1448,6 +1850,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1456,6 +1861,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1464,6 +1872,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1472,6 +1883,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1480,6 +1894,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/loans/{accountNo}:
     parameters:
       - $ref: "#/components/parameters/accountNo"
@@ -1498,6 +1915,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LoanDetail"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1506,6 +1926,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1514,6 +1937,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`ACCOUNT_NOT_FOUND` (NXB1102)"
           x-symbols:
@@ -1522,6 +1948,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1530,6 +1959,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1538,6 +1970,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1546,6 +1981,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/payments/orders:
     get:
       operationId: listPaymentOrders
@@ -1567,6 +2005,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PaymentOrderPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1575,6 +2016,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1583,6 +2027,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1591,6 +2038,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1599,6 +2049,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1607,6 +2060,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1615,6 +2071,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/payments/virtual-accounts:
     get:
       operationId: listVirtualAccounts
@@ -1636,6 +2095,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VirtualAccountPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1644,6 +2106,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1652,6 +2117,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1660,6 +2128,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1668,6 +2139,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1676,6 +2150,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1684,6 +2161,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/payments/billers:
     get:
       operationId: listBillers
@@ -1701,6 +2181,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BillerPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1709,6 +2192,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1717,6 +2203,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1725,6 +2214,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1733,6 +2225,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1741,6 +2236,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1749,6 +2247,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/payments/merchants:
     get:
       operationId: listMerchants
@@ -1766,6 +2267,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MerchantPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1774,6 +2278,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1782,6 +2289,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1790,6 +2300,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1798,6 +2311,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1806,6 +2322,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1814,6 +2333,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/suspense:
     get:
       operationId: listSuspenseItems
@@ -1835,6 +2357,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuspensePage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1843,6 +2368,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1851,6 +2379,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1859,6 +2390,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1867,6 +2401,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1875,6 +2412,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1883,6 +2423,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/fx/rates:
     get:
       operationId: listFxRates
@@ -1905,6 +2448,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FxRatePage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1913,6 +2459,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -1921,6 +2470,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -1929,6 +2481,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -1937,6 +2492,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -1945,6 +2503,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -1953,6 +2514,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/fx/rates/history:
     get:
       operationId: listFxRateHistory
@@ -1984,6 +2548,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FxRateHistoryPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -1992,6 +2559,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2000,6 +2570,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2008,6 +2581,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2016,6 +2592,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2024,6 +2603,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2032,6 +2614,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/gl/accounts:
     get:
       operationId: listGlAccounts
@@ -2049,6 +2634,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GlAccountPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2057,6 +2645,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2065,6 +2656,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2073,6 +2667,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2081,6 +2678,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2089,6 +2689,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2097,6 +2700,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/gl/trial-balance:
     get:
       operationId: getTrialBalance
@@ -2119,6 +2725,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TrialBalance"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2127,6 +2736,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2135,6 +2747,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2143,6 +2758,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2151,6 +2769,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2159,6 +2780,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2167,6 +2791,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/gl/ledger/{gl}:
     get:
       operationId: getGlLedger
@@ -2207,6 +2834,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GlLedger"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2215,6 +2845,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2223,6 +2856,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2231,6 +2867,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`NOT_FOUND` (NXB1006)"
           x-symbols:
@@ -2239,6 +2878,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2247,6 +2889,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2255,6 +2900,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2263,6 +2911,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/gl/snapshots:
     get:
       operationId: listGlSnapshots
@@ -2299,6 +2950,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GlSnapshotPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2307,6 +2961,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2315,6 +2972,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2323,6 +2983,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2331,6 +2994,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2339,6 +3005,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2347,6 +3016,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/reports/balance-sheet:
     get:
       operationId: getBalanceSheet
@@ -2369,6 +3041,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BalanceSheet"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2377,6 +3052,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2385,6 +3063,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2393,6 +3074,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2401,6 +3085,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2409,6 +3096,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2417,6 +3107,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/reports/income-statement:
     get:
       operationId: getIncomeStatement
@@ -2444,6 +3137,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IncomeStatement"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2452,6 +3148,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2460,6 +3159,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2468,6 +3170,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2476,6 +3181,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2484,6 +3192,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2492,6 +3203,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/reports/branch-cash:
     get:
       operationId: getBranchCash
@@ -2513,6 +3227,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BranchCashReport"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2521,6 +3238,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2529,6 +3249,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2537,6 +3260,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2545,6 +3271,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2553,6 +3282,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2561,6 +3293,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/reports/deposit-maturity:
     get:
       operationId: getDepositMaturity
@@ -2577,6 +3312,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DepositMaturityReport"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2585,6 +3323,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2593,6 +3334,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2601,6 +3345,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2609,6 +3356,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2617,6 +3367,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2625,6 +3378,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/reports/loan-portfolio:
     get:
       operationId: getLoanPortfolio
@@ -2636,11 +3392,14 @@ paths:
         - $ref: "#/components/parameters/branch"
       responses:
         "200":
-          description: Loan portfolio
+          description: Loan portfolio. `branches` lists only branches with active loans
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/LoanPortfolioReport"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2649,6 +3408,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2657,6 +3419,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2665,6 +3430,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2673,6 +3441,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2681,6 +3452,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2689,6 +3463,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/batch/runs:
     get:
       operationId: listBatchRuns
@@ -2706,6 +3483,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BatchRunPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2714,6 +3494,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2722,6 +3505,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2730,6 +3516,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2738,6 +3527,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2746,6 +3538,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2754,6 +3549,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/batch/runs/{runId}:
     get:
       operationId: getBatchRun
@@ -2775,6 +3573,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BatchRunDetail"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2783,6 +3584,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2791,6 +3595,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`NOT_FOUND` (NXB1006)"
           x-symbols:
@@ -2799,6 +3606,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2807,6 +3617,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2815,6 +3628,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2823,6 +3639,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/recon/runs:
     get:
       operationId: listReconRuns
@@ -2840,6 +3659,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReconRunPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2848,6 +3670,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2856,6 +3681,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2864,6 +3692,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2872,6 +3703,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2880,6 +3714,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2888,6 +3725,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/recon/exceptions:
     get:
       operationId: listExceptions
@@ -2909,6 +3749,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ExceptionPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2917,6 +3760,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2925,6 +3771,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -2933,6 +3782,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -2941,6 +3793,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -2949,6 +3804,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -2957,6 +3815,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/risk/flags:
     get:
       operationId: listRiskFlags
@@ -2978,6 +3839,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RiskFlagPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -2986,6 +3850,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -2994,6 +3861,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -3002,6 +3872,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -3010,6 +3883,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -3018,6 +3894,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -3026,6 +3905,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/audit:
     get:
       operationId: listAuditRecords
@@ -3066,6 +3948,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -3074,6 +3959,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -3082,6 +3970,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -3090,6 +3981,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -3098,6 +3992,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -3106,6 +4003,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -3114,6 +4014,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/audit/seals:
     get:
       operationId: listAuditSeals
@@ -3131,6 +4034,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditSealPage"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -3139,6 +4045,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -3147,6 +4056,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -3155,6 +4067,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -3163,6 +4078,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -3171,6 +4089,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -3179,6 +4100,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/params/{set}:
     get:
       operationId: getParameterSet
@@ -3201,6 +4125,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ParameterSet"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -3209,6 +4136,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -3217,6 +4147,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -3225,6 +4158,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -3233,6 +4169,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -3241,6 +4180,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -3249,6 +4191,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/sandbox/reset:
     post:
       operationId: resetSandbox
@@ -3272,6 +4217,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SandboxReset"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -3280,6 +4228,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -3288,6 +4239,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -3296,6 +4250,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`NOT_FOUND` (NXB1006)"
           x-symbols:
@@ -3304,6 +4261,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -3312,6 +4272,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -3320,6 +4283,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -3328,6 +4294,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/sandbox/state:
     get:
       operationId: getSandboxState
@@ -3351,6 +4320,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NormalisedState"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -3359,6 +4331,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -3367,6 +4342,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -3375,6 +4353,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`NOT_FOUND` (NXB1006)"
           x-symbols:
@@ -3383,6 +4364,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -3391,6 +4375,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -3399,6 +4386,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -3407,6 +4397,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/sandbox/faults:
     post:
       operationId: setSandboxFault
@@ -3431,6 +4424,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SandboxFaults"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           description: "`VALIDATION_FAILED` (NXB1001)"
           x-symbols:
@@ -3439,6 +4435,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "401":
           description: "`UNAUTHENTICATED` (NXB1300)"
           x-symbols:
@@ -3447,6 +4446,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "403":
           description: "`FORBIDDEN` (NXB1301)"
           x-symbols:
@@ -3455,6 +4457,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "404":
           description: "`NOT_FOUND` (NXB1006)"
           x-symbols:
@@ -3463,6 +4468,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "500":
           description: "`INTERNAL_ERROR` (NXB9999)"
           x-symbols:
@@ -3471,6 +4479,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "501":
           description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
           x-symbols:
@@ -3479,6 +4490,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "503":
           description: "`NATIVE_UNAVAILABLE` (NXB9001)"
           x-symbols:
@@ -3487,6 +4501,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
   /api/v1/commands/cif-create:
     post:
       operationId: cifCreate
@@ -3534,6 +4551,9 @@ paths:
                         type: object
                         required:
                           - cifNo
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -3552,6 +4572,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/cif-update:
     post:
       operationId: cifUpdate
@@ -3599,6 +4621,9 @@ paths:
                         type: object
                         required:
                           - cifNo
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -3617,6 +4642,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/account-open:
     post:
       operationId: accountOpen
@@ -3662,6 +4689,9 @@ paths:
                         type: object
                         required:
                           - accountNo
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -3680,6 +4710,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/account-restrict:
     post:
       operationId: accountRestrict
@@ -3716,6 +4748,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -3734,6 +4769,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/account-reactivate:
     post:
       operationId: accountReactivate
@@ -3770,6 +4807,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -3788,6 +4828,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/account-close:
     post:
       operationId: accountClose
@@ -3825,6 +4867,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -3843,6 +4888,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/hold-place:
     post:
       operationId: holdPlace
@@ -3887,6 +4934,9 @@ paths:
                         type: object
                         required:
                           - holdId
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -3905,6 +4955,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/hold-release:
     post:
       operationId: holdRelease
@@ -3941,6 +4993,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -3959,6 +5014,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/va-open:
     post:
       operationId: vaOpen
@@ -4002,6 +5059,9 @@ paths:
                         type: object
                         required:
                           - vaNo
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4020,6 +5080,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/va-close:
     post:
       operationId: vaClose
@@ -4062,6 +5124,9 @@ paths:
                         type: object
                         required:
                           - vaNo
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4080,6 +5145,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/till-open:
     post:
       operationId: tillOpen
@@ -4116,12 +5183,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4140,6 +5213,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/till-close:
     post:
       operationId: tillClose
@@ -4191,12 +5266,18 @@ paths:
                         type: object
                         required:
                           - tillDifference
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4215,6 +5296,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/cash-deposit:
     post:
       operationId: cashDeposit
@@ -4253,12 +5336,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4277,6 +5366,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/cash-withdrawal:
     post:
       operationId: cashWithdrawal
@@ -4315,12 +5406,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4339,6 +5436,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/atm-withdrawal:
     post:
       operationId: atmWithdrawal
@@ -4376,6 +5475,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4394,6 +5496,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/transfer-internal:
     post:
       operationId: transferInternal
@@ -4436,12 +5540,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4460,6 +5570,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/reversal:
     post:
       operationId: reversal
@@ -4499,6 +5611,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4517,6 +5632,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/va-payment:
     post:
       operationId: vaPayment
@@ -4559,12 +5676,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4583,6 +5706,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/bill-payment:
     post:
       operationId: billPayment
@@ -4626,12 +5751,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4650,6 +5781,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/payroll-batch:
     post:
       operationId: payrollBatch
@@ -4690,6 +5823,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4708,6 +5844,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/qris-payment:
     post:
       operationId: qrisPayment
@@ -4746,6 +5884,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4764,6 +5905,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/external-transfer:
     post:
       operationId: externalTransfer
@@ -4824,12 +5967,18 @@ paths:
                         required:
                           - orderId
                           - orderStatus
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4848,6 +5997,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/order-resolve:
     post:
       operationId: orderResolve
@@ -4888,6 +6039,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4906,6 +6060,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/incoming-credit:
     post:
       operationId: incomingCredit
@@ -4947,6 +6103,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4965,6 +6124,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/suspense-resolve:
     post:
       operationId: suspenseResolve
@@ -5002,6 +6163,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5020,6 +6184,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/td-open:
     post:
       operationId: tdOpen
@@ -5069,12 +6235,18 @@ paths:
                         type: object
                         required:
                           - accountNo
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5093,6 +6265,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/td-break:
     post:
       operationId: tdBreak
@@ -5130,6 +6304,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5148,6 +6325,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/td-instruction:
     post:
       operationId: tdInstruction
@@ -5191,6 +6370,9 @@ paths:
                         type: object
                         required:
                           - accountNo
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5209,6 +6391,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/loan-originate:
     post:
       operationId: loanOriginate
@@ -5249,6 +6433,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5267,6 +6454,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/loan-repay:
     post:
       operationId: loanRepay
@@ -5304,12 +6493,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5328,6 +6523,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/loan-payoff:
     post:
       operationId: loanPayoff
@@ -5365,12 +6562,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5389,6 +6592,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/fx-deal:
     post:
       operationId: fxDeal
@@ -5439,12 +6644,18 @@ paths:
                         required:
                           - rate
                           - idrAmount
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "202":
           description: Waiting for approval
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5463,6 +6674,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/fx-rate-set:
     post:
       operationId: fxRateSet
@@ -5501,6 +6714,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5519,6 +6735,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/gl-journal:
     post:
       operationId: glJournal
@@ -5565,6 +6783,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5583,6 +6804,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/batch-run:
     post:
       operationId: batchRun
@@ -5638,6 +6861,9 @@ paths:
                           - runId
                           - runStatus
                           - steps
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5656,6 +6882,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/reconcile:
     post:
       operationId: reconcile
@@ -5697,6 +6925,9 @@ paths:
                         type: object
                         required:
                           - checks
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5715,6 +6946,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/exception-resolve:
     post:
       operationId: exceptionResolve
@@ -5748,6 +6981,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5766,6 +7002,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/risk-disposition:
     post:
       operationId: riskDisposition
@@ -5800,6 +7038,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5818,6 +7059,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/parameter-update:
     post:
       operationId: parameterUpdate
@@ -5854,6 +7097,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandPending"
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5872,6 +7118,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/approve:
     post:
       operationId: approve
@@ -5914,6 +7162,9 @@ paths:
                         type: object
                         required:
                           - approvalStatus
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5932,6 +7183,8 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
   /api/v1/commands/reject:
     post:
       operationId: reject
@@ -5975,6 +7228,9 @@ paths:
                         type: object
                         required:
                           - approvalStatus
+          headers:
+            X-Nexus-Execution-Mode:
+              $ref: "#/components/headers/ExecutionMode"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5993,12 +7249,22 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+        "504":
+          $ref: "#/components/responses/CommandUnknown"
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       description: Token from `POST /api/v1/auth/login`
+  headers:
+    ExecutionMode:
+      description: Engine that produced the answer
+      schema:
+        type: string
+        enum:
+          - REFERENCE
+          - NATIVE
   parameters:
     idempotencyKey:
       name: Idempotency-Key
@@ -9851,6 +11117,7 @@ components:
         - NATIVE_UNAVAILABLE
         - NATIVE_OPERATION_UNSUPPORTED
         - FAULT_INJECTED
+        - OUTCOME_UNKNOWN
         - INTERNAL_ERROR
     TxnCode:
       type: string
@@ -11431,6 +12698,9 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CommandRejected"
+      headers:
+        X-Nexus-Execution-Mode:
+          $ref: "#/components/headers/ExecutionMode"
     CommandUnauthenticated:
       description: "`UNAUTHENTICATED` (NXB1300)"
       x-symbols:
@@ -11439,6 +12709,9 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CommandRejected"
+      headers:
+        X-Nexus-Execution-Mode:
+          $ref: "#/components/headers/ExecutionMode"
     CommandForbidden:
       description: "`FORBIDDEN` (NXB1301), `BRANCH_SCOPE` (NXB1302), `SELF_APPROVAL_FORBIDDEN` (NXB1303), `AUTHORITY_INSUFFICIENT` (NXB1304)"
       x-symbols:
@@ -11450,6 +12723,9 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CommandRejected"
+      headers:
+        X-Nexus-Execution-Mode:
+          $ref: "#/components/headers/ExecutionMode"
     CommandNotFound:
       description: "`CUSTOMER_NOT_FOUND` (NXB1101), `ACCOUNT_NOT_FOUND` (NXB1102), `HOLD_NOT_FOUND` (NXB1109), `APPROVAL_NOT_FOUND` (NXB1305), `JOURNAL_NOT_FOUND` (NXB1602), `VA_NOT_FOUND` (NXB2001), `BILLER_NOT_FOUND` (NXB2002), `MERCHANT_NOT_FOUND` (NXB2003), `ORDER_NOT_FOUND` (NXB2004)"
       x-symbols:
@@ -11466,6 +12742,9 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CommandRejected"
+      headers:
+        X-Nexus-Execution-Mode:
+          $ref: "#/components/headers/ExecutionMode"
     CommandConflict:
       description: "`ACCOUNT_CLOSED` (NXB1103), `ACCOUNT_RESTRICTED` (NXB1104), `ACCOUNT_DORMANT` (NXB1105), `BALANCE_NOT_ZERO` (NXB1107), `CUSTOMER_INACTIVE` (NXB1108), `ACCOUNT_INACTIVE` (NXB1111), `CUSTOMER_HAS_ACCOUNTS` (NXB1112), `IDEMPOTENCY_KEY_REUSED` (NXB1201), `APPROVAL_NOT_PENDING` (NXB1306), `BUSINESS_DAY_CLOSED` (NXB1501), `TILL_NOT_OPEN` (NXB1502), `TILL_ALREADY_OPEN` (NXB1503), `TILLS_STILL_OPEN` (NXB1505), `ALREADY_REVERSED` (NXB1603), `NOT_REVERSIBLE` (NXB1604), `BATCH_ALREADY_COMPLETED` (NXB1701), `BATCH_SEQUENCE` (NXB1702), `TD_NOT_ACTIVE` (NXB1901), `LOAN_NOT_ACTIVE` (NXB1902), `NO_INSTALMENT_DUE` (NXB1903), `ORDER_NOT_IN_DOUBT` (NXB2005), `SUSPENSE_NOT_OPEN` (NXB2006), `EXCEPTION_NOT_OPEN` (NXB2007), `RISK_FLAG_NOT_OPEN` (NXB2008)"
       x-symbols:
@@ -11497,6 +12776,9 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CommandRejected"
+      headers:
+        X-Nexus-Execution-Mode:
+          $ref: "#/components/headers/ExecutionMode"
     CommandUnprocessable:
       description: "`CURRENCY_MISMATCH` (NXB1005), `INSUFFICIENT_FUNDS` (NXB1106), `PRODUCT_NOT_ELIGIBLE` (NXB1110), `LIMIT_TXN_EXCEEDED` (NXB1401), `LIMIT_DAILY_EXCEEDED` (NXB1402), `RAIL_AMOUNT_RANGE` (NXB1403), `TILL_INSUFFICIENT_CASH` (NXB1504), `VAULT_INSUFFICIENT_CASH` (NXB1506), `UNBALANCED_JOURNAL` (NXB1601), `GL_ACCOUNT_INVALID` (NXB1605), `NOT_BUSINESS_DAY` (NXB1704), `FX_RATE_UNAVAILABLE` (NXB1801), `FX_PAIR_UNSUPPORTED` (NXB1802), `LOAN_TERMS_INVALID` (NXB1904)"
       x-symbols:
@@ -11518,6 +12800,9 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CommandRejected"
+      headers:
+        X-Nexus-Execution-Mode:
+          $ref: "#/components/headers/ExecutionMode"
     CommandServerError:
       description: "`BATCH_STEP_FAILED` (NXB1703), `FAULT_INJECTED` (NXB9003), `INTERNAL_ERROR` (NXB9999)"
       x-symbols:
@@ -11528,6 +12813,9 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CommandFailed"
+      headers:
+        X-Nexus-Execution-Mode:
+          $ref: "#/components/headers/ExecutionMode"
     CommandNotSupported:
       description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
       x-symbols:
@@ -11536,6 +12824,9 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CommandFailed"
+      headers:
+        X-Nexus-Execution-Mode:
+          $ref: "#/components/headers/ExecutionMode"
     CommandUnavailable:
       description: "`CONCURRENCY_EXHAUSTED` (NXB1203), `NATIVE_UNAVAILABLE` (NXB9001)"
       x-symbols:
@@ -11545,3 +12836,17 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/CommandFailed"
+      headers:
+        X-Nexus-Execution-Mode:
+          $ref: "#/components/headers/ExecutionMode"
+    CommandUnknown:
+      description: "`OUTCOME_UNKNOWN` (NXB9004)"
+      x-symbols:
+        - OUTCOME_UNKNOWN
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CommandFailed"
+      headers:
+        X-Nexus-Execution-Mode:
+          $ref: "#/components/headers/ExecutionMode"

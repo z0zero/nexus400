@@ -539,7 +539,7 @@ insert into ERROR_MESSAGE (
   ('ACCOUNT_NOT_FOUND', 'NXB1102', 404, 'Account not found.', 'Rekening tidak ditemukan.'),
   ('ACCOUNT_CLOSED', 'NXB1103', 409, 'The account is closed.', 'Rekening sudah ditutup.'),
   ('ACCOUNT_RESTRICTED', 'NXB1104', 409, 'A restriction on the account blocks this posting.',
-    'Pembatasan pada rekening memblokir posting ini.'),
+    'Pembatasan pada rekening menghalangi pembukuan ini.'),
   ('ACCOUNT_DORMANT', 'NXB1105', 409, 'The account is dormant. Reactivate it first.',
     'Rekening dorman. Aktifkan kembali terlebih dahulu.'),
   ('INSUFFICIENT_FUNDS', 'NXB1106', 422, 'The available balance is not sufficient.',
@@ -563,7 +563,7 @@ insert into ERROR_MESSAGE (
     'Kunci permintaan wajib diisi.'),
   ('CONCURRENCY_EXHAUSTED', 'NXB1203', 503,
     'The posting kept conflicting with other work. Retry with the same key.',
-    'Posting terus berbenturan dengan proses lain. Coba lagi dengan kunci yang sama.'),
+    'Pembukuan terus berbenturan dengan proses lain. Coba lagi dengan kunci yang sama.'),
   ('UNAUTHENTICATED', 'NXB1300', 401, 'Sign in to continue.',
     'Masuk terlebih dahulu untuk melanjutkan.'),
   ('FORBIDDEN', 'NXB1301', 403, 'Your role does not permit this operation.',
@@ -587,7 +587,7 @@ insert into ERROR_MESSAGE (
   ('RAIL_AMOUNT_RANGE', 'NXB1403', 422, 'The amount is outside the range of this payment rail.',
     'Jumlah berada di luar rentang jalur pembayaran ini.'),
   ('BUSINESS_DAY_CLOSED', 'NXB1501', 409, 'The business day is not open for posting.',
-    'Hari kerja tidak terbuka untuk posting.'),
+    'Hari kerja tidak terbuka untuk pembukuan.'),
   ('TILL_NOT_OPEN', 'NXB1502', 409, 'Open a till before handling cash.',
     'Buka laci kas sebelum menangani uang tunai.'),
   ('TILL_ALREADY_OPEN', 'NXB1503', 409, 'This till is already open.',
@@ -644,14 +644,17 @@ insert into ERROR_MESSAGE (
     'Tanda risiko tidak terbuka.'),
   ('NATIVE_UNAVAILABLE', 'NXB9001', 503,
     'The IBM i service is not reachable. Nothing was posted by another engine.',
-    'Layanan IBM i tidak dapat dijangkau. Tidak ada posting oleh mesin lain.'),
+    'Layanan IBM i tidak dapat dijangkau. Mesin lain tidak membukukan apa pun.'),
   ('NATIVE_OPERATION_UNSUPPORTED', 'NXB9002', 501,
     'This operation is not available on the IBM i service.',
     'Operasi ini tidak tersedia pada layanan IBM i.'),
   ('FAULT_INJECTED', 'NXB9003', 500, 'A sandbox fault stopped the posting. Nothing was committed.',
-    'Gangguan sandbox menghentikan posting. Tidak ada yang di-commit.'),
+    'Gangguan sandbox menghentikan pembukuan. Tidak ada yang tersimpan.'),
+  ('OUTCOME_UNKNOWN', 'NXB9004', 504,
+    'The outcome is not known. Look up the request before you send it again.',
+    'Hasilnya belum diketahui. Periksa permintaan ini sebelum mengirimnya lagi.'),
   ('INTERNAL_ERROR', 'NXB9999', 500, 'An unexpected error occurred. Nothing was committed.',
-    'Terjadi kesalahan tak terduga. Tidak ada yang di-commit.');
+    'Terjadi kesalahan tak terduga. Tidak ada yang tersimpan.');
 
 insert into HOLIDAY (
   holiday_date, name, kind
