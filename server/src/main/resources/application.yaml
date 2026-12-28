@@ -29,7 +29,7 @@ spring:
     version: '@project.version@'
   datasource:
     url: jdbc:postgresql://${NEXUS_DB_HOST:localhost}:${NEXUS_DB_PORT:5432}/${NEXUS_DB_NAME:nexus400}
-    username: ${NEXUS_DB_USER:nexus400}
+    username: ${NEXUS_DB_USER:nexus400_server}
     password: ${NEXUS_DB_PASSWORD:}
     hikari:
       schema: nexus
@@ -44,6 +44,7 @@ spring:
         # unknown and answered as such. The longest statement measured took 5 seconds, over twelve million journal lines.
         socketTimeout: 120
         tcpKeepAlive: true
+  # The command "migrate" applies the migrations as the owner of the schema. The server only compares.
   flyway:
     schemas: nexus
     default-schema: nexus

@@ -8,6 +8,7 @@ import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.reference.platform.LostConnection;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -36,6 +37,8 @@ class LostConnectionIT {
     @Autowired
     private JdbcClient jdbc;
     @Autowired
+    private Database database;
+    @Autowired
     private DataSource dataSource;
 
     @BeforeEach
@@ -45,17 +48,19 @@ class LostConnectionIT {
 
     @AfterEach
     void removeTrigger() {
-        jdbc.sql("drop trigger if exists test_end_session on journal").update();
-        jdbc.sql("drop function if exists test_end_session()").update();
+        JdbcClient owner = JdbcClient.create(database.owner());
+        owner.sql("drop trigger if exists test_end_session on journal").update();
+        owner.sql("drop function if exists test_end_session()").update();
     }
 
     /** PostgreSQL runs a deferred trigger while it commits, so the session ends in the middle of the commit. */
     @Test
     void aSessionThatEndsDuringTheCommitHasAnUnknownOutcome() {
-        jdbc.sql("""
+        JdbcClient owner = JdbcClient.create(database.owner());
+        owner.sql("""
                 create function test_end_session() returns trigger language plpgsql as
                 $$ begin perform pg_terminate_backend(pg_backend_pid()); return null; end $$""").update();
-        jdbc.sql("""
+        owner.sql("""
                 create constraint trigger test_end_session after insert on journal deferrable initially deferred
                 for each row execute function test_end_session()""").update();
         String key = Bank.newKey();

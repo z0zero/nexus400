@@ -12,6 +12,7 @@ import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -19,7 +20,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.concurrent.CompletableFuture;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class DeadlockIT {
     @Autowired
     private JdbcClient jdbc;
     @Autowired
-    private DataSource dataSource;
+    private Database database;
 
     private final String key = Bank.newKey();
     private Connection opponent;
@@ -52,7 +52,7 @@ class DeadlockIT {
     @BeforeEach
     void connectOpponent() throws SQLException {
         bank.reset();
-        opponent = dataSource.getConnection();
+        opponent = database.administrator().getConnection();
         opponent.setAutoCommit(false);
         opponentPid = number("select pg_backend_pid()");
         run("set local deadlock_timeout = '1min'");

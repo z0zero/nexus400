@@ -12,3 +12,4 @@ Each record states a decision that shapes more than one part of the project.
 - [0008. Books balance per currency and per branch](0008-balanced-per-branch.md)
 - [0009. One form, two eras](0009-one-form-two-eras.md)
 - [0010. A static public demo](0010-static-demo.md)
+- [0011. The server does not own its tables](0011-server-without-ownership.md)

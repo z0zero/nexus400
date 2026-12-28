@@ -1,0 +1,5 @@
+# The command "migrate" signs in as the owner of the schema. The running server never gets this login.
+spring:
+  datasource:
+    username: ${NEXUS_DB_OWNER:nexus400}
+    password: ${NEXUS_DB_OWNER_PASSWORD:}

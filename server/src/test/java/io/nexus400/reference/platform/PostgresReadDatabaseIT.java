@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.zaxxer.hikari.HikariDataSource;
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
@@ -16,7 +16,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** What a query answers when the pool has no living connection for it. */
 @SandboxTest
@@ -32,7 +31,7 @@ class PostgresReadDatabaseIT {
     @Autowired
     private HikariDataSource pool;
     @Autowired
-    private PostgreSQLContainer database;
+    private Database database;
 
     private final List<Connection> taken = new ArrayList<>();
     private Connection administrator;
@@ -41,12 +40,12 @@ class PostgresReadDatabaseIT {
     void signInBefore() throws SQLException {
         bank.reset();
         api.token(Bank.TELLER);
-        administrator = DriverManager.getConnection(database.getJdbcUrl(), database.getUsername(), database.getPassword());
+        administrator = database.administrator().getConnection();
     }
 
     @AfterEach
     void giveBack() throws SQLException {
-        administrate("alter role " + pool.getUsername() + " login");
+        administrate("alter role " + Database.LOGIN + " login");
         administrator.close();
         for (Connection connection : taken) {
             connection.close();
@@ -89,12 +88,12 @@ class PostgresReadDatabaseIT {
 
     @Test
     void theAnswerSaysThatTheDatabaseIsAwayAndTheNextOneThatItIsBack() throws SQLException {
-        administrate("alter role " + pool.getUsername() + " nologin");
+        administrate("alter role " + Database.LOGIN + " nologin");
         endEverySession();
         Api.Answer away = api.get(Bank.TELLER, ACCOUNT, ACCOUNT_NO).expectError(500, "INTERNAL_ERROR");
         assertThat(away.text("/error/detail")).isEqualTo("The database is not reachable.");
 
-        administrate("alter role " + pool.getUsername() + " login");
+        administrate("alter role " + Database.LOGIN + " login");
         api.get(Bank.TELLER, ACCOUNT, ACCOUNT_NO).expect(200);
     }
 

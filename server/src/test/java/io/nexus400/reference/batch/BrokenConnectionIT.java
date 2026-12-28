@@ -11,6 +11,7 @@ import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Database;
 import io.nexus400.support.LostAnswers;
 import io.nexus400.support.SandboxTest;
 import java.sql.Connection;
@@ -21,7 +22,6 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +44,7 @@ class BrokenConnectionIT {
     @Autowired
     private JdbcClient jdbc;
     @Autowired
-    private DataSource dataSource;
+    private Database database;
 
     @BeforeEach
     void startAtTheYearEnd() {
@@ -77,7 +77,7 @@ class BrokenConnectionIT {
         List<String> undisturbed = outcome();
 
         startAtTheYearEnd();
-        try (LostAnswers lost = LostAnswers.after(dataSource, "update on batch_step", "new.status = 'COMPLETED'")) {
+        try (LostAnswers lost = LostAnswers.after(database, "update on batch_step", "new.status = 'COMPLETED'")) {
             closeTheYear();
             await().until(lost::count, count -> count == STEPS_OF_A_YEAR_END);
         }
@@ -90,7 +90,7 @@ class BrokenConnectionIT {
     void aRunnerThatLostTheRunLockCommitsNothingAfterItsSuccessorStarted() throws Exception {
         CompletableFuture<CommandResult> first;
         CompletableFuture<CommandResult> second;
-        try (Connection obstacle = dataSource.getConnection(); Statement statement = obstacle.createStatement()) {
+        try (Connection obstacle = database.administrator().getConnection(); Statement statement = obstacle.createStatement()) {
             obstacle.setAutoCommit(false);
             statement.execute("lock table gl_snapshot in share mode");
             first = CompletableFuture.supplyAsync(() -> bank.batch("EOD", YEAR_END));

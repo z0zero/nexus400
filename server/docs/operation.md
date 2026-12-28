@@ -40,12 +40,65 @@ latest. Whoever asks after its return waits at most that long.
 
 ## Database
 
-- The login of the server owns the tables, because it also applies the migrations. The triggers that keep journals and the audit log
-  append-only stop every ordinary statement, also one of the server itself. They do not stop somebody who has this login: an owner can
-  disable a trigger. A bank that must rule this out gives the migrations a login of their own and the server one without ownership.
-  The sandbox needs ownership for its reset.
-- A database that holds the synthetic bank opens only with the profile `sandbox`. All of its staff share one password, which each
-  start sets to `NEXUS_DEMO_PASSWORD`.
+| Role | Who signs in | Rights |
+|---|---|---|
+| `nexus400`, the owner | the command `migrate`, and whoever loads data from outside | owns schema, tables and functions |
+| `nexus_engine` | nobody | exactly what the engine needs, granted by the migrations |
+| `nexus400_server` | the running server | member of `nexus_engine` and nothing else |
+
+`deploy/postgres/10-roles.sh` creates the roles and the database. The names of the owner and of the login are settings, the name
+`nexus_engine` is fixed. The reasons are in [ADR 0011](../../docs/adr/0011-server-without-ownership.md).
+
+The migrations are a step of their own. The server compares the schema with them when it starts, changes nothing, and ends with a
+message when one is missing. It also ends when its login has the rights of the owner.
+
+```
+export NEXUS_DB_HOST=localhost NEXUS_DB_NAME=nexus400
+NEXUS_DB_OWNER=nexus400 NEXUS_DB_OWNER_PASSWORD=... java -jar nexus400-server.jar migrate
+NEXUS_DB_USER=nexus400_server NEXUS_DB_PASSWORD=... java -jar nexus400-server.jar
+```
+
+For a sandbox both commands get `SPRING_PROFILES_ACTIVE=sandbox`. `compose.yaml` runs them as two services, and only the first one
+knows the password of the owner.
+
+- **What the login cannot do.** It changes no schema, truncates nothing, deletes nothing, and updates only the columns that the engine
+  updates. It has no right to change journals, the audit log or its seals, so the append-only triggers are the second barrier and no
+  longer the only one. `PrivilegesIT` compares the rights with a list and fails for a table that is not on it.
+- **What remains.** The login posts journals and updates balances, because that is the work of the server. Whoever steals it can post
+  balanced journals. The reconciliation finds a balance that no journal explains.
+- **A sandbox.** `migrate` marks the database with the comment `Nexus400 sandbox`, unless it holds a bank that did not come from a
+  sandbox. The two functions that replace the bank run with the rights of the owner and refuse a database without this mark.
+- **Published password.** A database that holds the synthetic bank opens only with the profile `sandbox`. All of its staff share one
+  password, which each start sets to `NEXUS_DEMO_PASSWORD`.
+
+### A database from before this separation
+
+Its tables belong to `nexus400` already, so nothing changes hands. An administrator runs the script once, and the next `migrate` grants
+the rights. With `compose.yaml`:
+
+```
+docker compose up --detach --wait database
+docker compose exec database sh /docker-entrypoint-initdb.d/10-roles.sh
+docker compose up --detach --wait
+```
+
+The script also sets both passwords, so it is the way to change them later. In an installation where the owner has another name, set
+`NEXUS_DB_OWNER` to that name before.
+
+## Metrics
+
+`/actuator/prometheus` on the management port. Besides those of Java, Tomcat and the connection pool there are:
+
+| Metric | Tags | Meaning |
+|---|---|---|
+| `nexus_commands_seconds` | `operation`, `status` | number and duration of answered commands, replays included |
+| `nexus_command_outcomes_total` | `operation`, `outcome` | the same commands by the symbol of their error, or by their status when there is none |
+| `nexus_command_retries_total` | `operation` | attempts after the first one, for example after a deadlock |
+| `nexus_command_replays_total` | `operation` | answers that were the stored result of an earlier request |
+| `nexus_batch_steps_seconds` | `kind`, `step`, `outcome` | attempts to run a batch step with their duration: `COMPLETED`, `FAILED`, or `REFUSED` by the precheck |
+
+All tag values come from the catalogues of the contract, never from a request, so the number of series has a limit. A command without a
+valid session reaches no engine and is not counted here.
 
 ## Log
 

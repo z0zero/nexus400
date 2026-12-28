@@ -20,7 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-DATABASE, USER, STAFF_PASSWORD = "nexus400_sandbox", "nexus400", "nexus400-sandbox"
+DATABASE, OWNER, LOGIN, STAFF_PASSWORD = "nexus400_sandbox", "nexus400", "nexus400_server", "nexus400-sandbox"
 QUERIES = {"overview": "/overview", "customers": "/customers?size=50", "statement": "/accounts/{account}/statement?size=50",
            "journals": "/journals?size=50", "trial balance": "/gl/trial-balance", "balance sheet": "/reports/balance-sheet",
            "income statement": "/reports/income-statement", "payment orders": "/payments/orders?size=50", "approvals": "/approvals?size=50"}
@@ -51,17 +51,18 @@ def free_port():
 
 class Database:
     def __init__(self, memory):
-        self.name, self.port, self.password = f"nx-datagen-{secrets.token_hex(4)}", free_port(), secrets.token_hex(12)
-        self.memory = memory
+        self.name, self.port, self.memory = f"nx-datagen-{secrets.token_hex(4)}", free_port(), memory
+        self.owner = {"NEXUS_DB_NAME": DATABASE, "NEXUS_DB_OWNER": OWNER, "NEXUS_DB_OWNER_PASSWORD": secrets.token_hex(12)}
+        self.login = {"NEXUS_DB_NAME": DATABASE, "NEXUS_DB_USER": LOGIN, "NEXUS_DB_PASSWORD": secrets.token_hex(12)}
 
     def __enter__(self):
-        settings = {"POSTGRES_PASSWORD": secrets.token_hex(12), "NEXUS_DB_NAME": DATABASE, "NEXUS_DB_USER": USER, "NEXUS_DB_PASSWORD": self.password}
+        settings = {"POSTGRES_PASSWORD": secrets.token_hex(12), **self.owner, **self.login}
         output("docker", "run", "--detach", "--name", self.name, "--memory", self.memory, "--shm-size", "256m",
                *(part for name, value in settings.items() for part in ("--env", f"{name}={value}")),
                "--volume", f"{ROOT}/deploy/postgres:/docker-entrypoint-initdb.d:ro", "--publish", f"127.0.0.1:{self.port}:5432",
                "postgres:17-alpine")
         for _ in range(120):
-            probe = ["docker", "exec", self.name, "pg_isready", "--quiet", "--host", "127.0.0.1", "--username", USER, "--dbname", DATABASE]
+            probe = ["docker", "exec", self.name, "pg_isready", "--quiet", "--host", "127.0.0.1", "--username", OWNER, "--dbname", DATABASE]
             if subprocess.run(probe, capture_output=True).returncode == 0:
                 return self
             time.sleep(0.5)
@@ -76,13 +77,22 @@ class Database:
         return round(int(output("docker", "exec", self.name, "sh", "-c", f"cat {files[0]} 2>/dev/null || cat {files[1]}")) / 2 ** 20)
 
 
+def migrate(jar, database, log):
+    """Applies the migrations of the server as the owner of the database."""
+    environment = {**os.environ, **database.owner, "NEXUS_DB_HOST": "127.0.0.1", "NEXUS_DB_PORT": str(database.port),
+                   "SPRING_PROFILES_ACTIVE": "sandbox"}
+    with log.open("ab") as file:
+        if subprocess.run(["java", "-jar", str(jar), "migrate"], env=environment, stdout=file, stderr=file).returncode:
+            raise SystemExit(f"The migrations failed, see {log}")
+
+
 class Server:
-    """The reference server on the database. It applies its own migrations when it starts."""
+    """The reference server on the database, with a login that cannot change the schema."""
 
     def __init__(self, jar, database, log):
         self.port, self.management, self.token, self.log = free_port(), free_port(), None, log
-        self.environment = {**os.environ, "NEXUS_DB_HOST": "127.0.0.1", "NEXUS_DB_PORT": str(database.port), "NEXUS_DB_NAME": DATABASE,
-                            "NEXUS_DB_USER": USER, "NEXUS_DB_PASSWORD": database.password, "NEXUS_DEMO_PASSWORD": STAFF_PASSWORD,
+        self.environment = {**os.environ, **database.login, "NEXUS_DB_HOST": "127.0.0.1", "NEXUS_DB_PORT": str(database.port),
+                            "NEXUS_DEMO_PASSWORD": STAFF_PASSWORD,
                             "SERVER_PORT": str(self.port), "SERVER_ADDRESS": "127.0.0.1", "NEXUS_MANAGEMENT_PORT": str(self.management),
                             "SPRING_PROFILES_ACTIVE": "sandbox"}
         self.command = ["java", "-Xmx768m", "-jar", str(jar)]
@@ -199,13 +209,14 @@ def main():
         folder = work / "first"
         results["verify"] = step("Verify the files", [*python, HERE / "verify.py", folder])
         with Database(options.memory) as database:
-            print(f"\n== Migrate {database.name} with the server")
+            print(f"\n== Migrate {database.name} and start the server once")
+            migrate(options.jar, database, work / "server.log")
             with Server(options.jar, database, work / "server.log"):
                 pass
             report = work / "load.json"
             results["load"] = step("Load", [*python, HERE / "load_postgres.py", folder, "--database", DATABASE, "--host", "127.0.0.1",
-                                            "--port", database.port, "--username", USER, "--replace", "--allow-large", "--report", report],
-                                   env={**os.environ, "PGPASSWORD": database.password})
+                                            "--port", database.port, "--username", OWNER, "--replace", "--allow-large", "--report", report],
+                                   env={**os.environ, "PGPASSWORD": database.owner["NEXUS_DB_OWNER_PASSWORD"]})
             results["load"].update(json.loads(report.read_text(encoding="utf-8")))
             results["databasePeakMiB"] = database.peak_memory()
             print("\n== Reconcile and read with the server")

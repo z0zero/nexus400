@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.nexus400.support.Bank;
+import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,8 @@ class LedgerGuardIT {
     private Bank bank;
     @Autowired
     private JdbcClient jdbc;
+    @Autowired
+    private Database database;
     @Autowired
     private PlatformTransactionManager transactionManager;
 
@@ -43,8 +46,8 @@ class LedgerGuardIT {
         "delete from audit_log",
         "truncate audit_log"
     })
-    void postedRecordsCannotBeChanged(String statement) {
-        assertThatThrownBy(() -> jdbc.sql(statement).update()).hasStackTraceContaining("append-only");
+    void notEvenTheOwnerChangesPostedRecords(String statement) {
+        assertThatThrownBy(() -> JdbcClient.create(database.owner()).sql(statement).update()).hasStackTraceContaining("append-only");
     }
 
     @Test

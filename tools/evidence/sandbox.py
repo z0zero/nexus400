@@ -135,9 +135,9 @@ class Sandbox:
             connection.close()
 
     def psql(self, statement):
-        """The command line of a database session of the owner of the tables."""
+        """The command line of a database session of the administrator, who also sees what the server waits for."""
         return ('docker', 'compose', '--project-name', self.project, 'exec', '--no-TTY', '--env', 'PGOPTIONS=-csearch_path=nexus',
-                'database', 'psql', '--username', 'nexus400', '--dbname', 'nexus400', '--no-psqlrc', '--quiet', '--tuples-only',
+                'database', 'psql', '--username', 'postgres', '--dbname', 'nexus400', '--no-psqlrc', '--quiet', '--tuples-only',
                 '--no-align', '--set', 'ON_ERROR_STOP=1', '--command', statement)
 
     def sql(self, query):
