@@ -5,6 +5,7 @@ import io.nexus400.core.command.CommandError;
 import io.nexus400.core.command.CommandRequest;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
+import io.nexus400.core.command.EngineAvailability;
 import io.nexus400.core.command.EngineInfo;
 import io.nexus400.core.command.ExecutionMode;
 import io.nexus400.core.error.ErrorCode;
@@ -84,8 +85,13 @@ class NativeEngine implements BankingEngine {
 
     @Override
     public EngineInfo info() {
+        String build = service.state().buildId();
+        return new EngineInfo(ExecutionMode.NATIVE, NAME, build == null ? UNKNOWN_VERSION : build);
+    }
+
+    @Override
+    public EngineAvailability availability() {
         ServiceState state = service.state();
-        return new EngineInfo(ExecutionMode.NATIVE, NAME, state.buildId() == null ? UNKNOWN_VERSION : state.buildId(), state.usable(),
-                state.problem(), service.offeredOperations());
+        return new EngineAvailability(state.usable(), state.problem(), service.offeredOperations());
     }
 }

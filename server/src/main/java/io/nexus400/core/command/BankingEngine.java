@@ -8,5 +8,9 @@ public interface BankingEngine {
 
     CommandResult execute(CommandRequest request);
 
+    /** Answers at once, also while the database or the IBM i is away. */
     EngineInfo info();
+
+    /** May ask the database or the IBM i. */
+    EngineAvailability availability();
 }

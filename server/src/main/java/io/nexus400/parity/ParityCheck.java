@@ -2,7 +2,7 @@ package io.nexus400.parity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.nexus400.core.command.BankingEngine;
-import io.nexus400.core.command.EngineInfo;
+import io.nexus400.core.command.EngineAvailability;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
@@ -76,12 +76,12 @@ class ParityCheck {
 
     /** Why the engine cannot run the scenario right now. */
     private Optional<String> gap(Scenario scenario) {
-        EngineInfo info = engine.info();
-        if (!info.available()) {
-            return Optional.of("Engine unavailable: " + info.detail());
+        EngineAvailability now = engine.availability();
+        if (!now.available()) {
+            return Optional.of("Engine unavailable: " + now.detail());
         }
         Set<Operation> missing = new TreeSet<>(scenario.operations());
-        missing.removeAll(info.operations());
+        missing.removeAll(now.operations());
         return missing.isEmpty() ? Optional.empty() : Optional.of("Operations not implemented: " + missing);
     }
 }

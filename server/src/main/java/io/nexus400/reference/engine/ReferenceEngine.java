@@ -6,6 +6,7 @@ import io.nexus400.core.command.CommandError;
 import io.nexus400.core.command.CommandRequest;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
+import io.nexus400.core.command.EngineAvailability;
 import io.nexus400.core.command.EngineInfo;
 import io.nexus400.core.command.ExecutionMode;
 import io.nexus400.core.command.Operation;
@@ -104,8 +105,13 @@ class ReferenceEngine implements BankingEngine {
 
     @Override
     public EngineInfo info() {
+        return new EngineInfo(ExecutionMode.REFERENCE, NAME, release.version());
+    }
+
+    @Override
+    public EngineAvailability availability() {
         String problem = problem();
-        return new EngineInfo(ExecutionMode.REFERENCE, NAME, release.version(), problem == null, problem, Set.of(Operation.values()));
+        return new EngineAvailability(problem == null, problem, Set.of(Operation.values()));
     }
 
     private String problem() {

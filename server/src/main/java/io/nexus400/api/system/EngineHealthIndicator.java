@@ -1,7 +1,7 @@
 package io.nexus400.api.system;
 
 import io.nexus400.core.command.BankingEngine;
-import io.nexus400.core.command.EngineInfo;
+import io.nexus400.core.command.EngineAvailability;
 import org.springframework.boot.health.contributor.AbstractHealthIndicator;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.stereotype.Component;
@@ -19,10 +19,10 @@ class EngineHealthIndicator extends AbstractHealthIndicator {
 
     @Override
     protected void doHealthCheck(Health.Builder builder) {
-        EngineInfo info = engine.info();
-        builder.status(info.available() ? "UP" : "DOWN").withDetail("mode", info.mode());
-        if (info.detail() != null) {
-            builder.withDetail("reason", info.detail());
+        EngineAvailability now = engine.availability();
+        builder.status(now.available() ? "UP" : "DOWN").withDetail("mode", engine.info().mode());
+        if (now.detail() != null) {
+            builder.withDetail("reason", now.detail());
         }
     }
 }
