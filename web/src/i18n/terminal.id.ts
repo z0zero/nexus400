@@ -2,6 +2,7 @@ import { dictionary } from './core'
 import en from './terminal.en'
 
 export const terminal = dictionary(en, {
+  'entries': 'Entri',
   'keyboard': 'KB terbuka',
   'inhibited': 'Input dikunci',
   'status': 'Sistem tersedia. {keyboard}. Kursor baris {row}, kolom {column}.',

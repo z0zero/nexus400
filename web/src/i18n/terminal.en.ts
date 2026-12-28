@@ -1,4 +1,5 @@
 export default {
+  'entries': 'Entries',
   'keyboard': 'KB unlocked',
   'inhibited': 'Input inhibited',
   'status': 'System available. {keyboard}. Cursor row {row}, column {column}.',

@@ -26,8 +26,8 @@ import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { Panel } from '@/ui/terminal/Panel'
 import { Output, Text } from '@/ui/terminal/parts'
+import { TerminalEntries } from '@/ui/terminal/TerminalEntries'
 import { transferDesk } from './desk'
-import { TerminalEntries, useSystemName } from './TerminalTransfer'
 import styles from './Transfer.module.css'
 
 const RECEIPT_FORM = 'receipt-5250'
@@ -85,15 +85,14 @@ function Receipt({ receipt }: { receipt: JournalDetail }) {
   )
 }
 
-function ReceiptPanel({ receipt, message }: { receipt: JournalDetail; message: Message }) {
+function ReceiptPanel({ receipt, message, active }: { receipt: JournalDetail; message: Message; active: boolean }) {
   const t = useT(transfer)
   const language = useLanguage()
   const name = useNames()
-  const system = useSystemName()
   const toLines = useEntryLines()
   const { reference, amount, currency, lines } = receipt
   return (
-    <Panel id={RECEIPT_FORM} code="NXTRF03" title={t('panel.receipt')} system={system} message={message} enter={t('newTransfer')} onEnter={() => navigate('/transfer')}>
+    <Panel id={RECEIPT_FORM} code="NXTRF03" title={t('panel.receipt')} message={message} enter={t('newTransfer')} onEnter={() => navigate('/transfer')} confirms={active}>
       <Text row={4} colour="blu">
         {t('panel.done')}
       </Text>
@@ -161,7 +160,7 @@ export default function ReceiptPage({ params }: PageProps) {
             {(both || !inTerminal) && <Receipt receipt={data} />}
             {(both || inTerminal) && (
               <div className={styles.terminal}>
-                <ReceiptPanel receipt={data} message={message} />
+                <ReceiptPanel receipt={data} message={message} active={inTerminal} />
               </div>
             )}
           </div>

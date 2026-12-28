@@ -9,9 +9,9 @@ export const INPUT_COL = 32
 const LABEL_COL = 2
 const LABEL_SPAN = 30
 
-export function Text({ row, col = LABEL_COL, span, colour = 'grn', end, children }: { row: number; col?: number; span?: number; colour?: TerminalColour; end?: boolean; children: ReactNode }) {
+export function Text({ row, col = LABEL_COL, span, colour = 'grn', end, heading, children }: { row: number; col?: number; span?: number; colour?: TerminalColour; end?: boolean; heading?: boolean; children: ReactNode }) {
   return (
-    <span className={cx(styles.cell, styles[colour], end && styles.end)} style={place(row, col, span ?? 81 - col)}>
+    <span className={cx(styles.cell, styles[colour], end && styles.end, heading && styles.label)} style={place(row, col, span ?? 81 - col)}>
       {children}
     </span>
   )

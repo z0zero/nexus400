@@ -2,12 +2,12 @@ import { useLanguage, useT } from '@/i18n/core'
 import { transfer } from '@/i18n/transfer.id'
 import { useNames } from '@/i18n/useNames'
 import { formatMoneyWithSymbol } from '@/lib/money'
-import { formatAccountNo } from '@/lib/format'
 import { amountInWords } from '@/lib/words'
 import { Button, ButtonRow } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Entries } from '@/ui/Entries'
 import { Facts } from '@/ui/Facts'
+import { Identifier } from '@/ui/Identifier'
 import type { TransferControls } from './useTransfer'
 import styles from './Transfer.module.css'
 
@@ -40,8 +40,8 @@ export function TransferReview({ desk }: { desk: TransferControls }) {
         <Facts
           layout="pairs"
           items={[
-            { label: t('from'), value: `${from.customerName}, ${formatAccountNo(from.accountNo)}` },
-            { label: t('to'), value: `${to.customerName}, ${formatAccountNo(to.accountNo)}` },
+            { label: t('from'), value: <>{from.customerName}, <Identifier value={from.accountNo} /></> },
+            { label: t('to'), value: <>{to.customerName}, <Identifier value={to.accountNo} /></> },
             { label: t('receipt.amount'), value: <strong>{formatMoneyWithSymbol(amount, currency)}</strong> },
             { label: t('receipt.words'), value: amountInWords(amount, currency, language) },
             draft.narrative.trim() !== '' && { label: t('narrative'), value: draft.narrative },

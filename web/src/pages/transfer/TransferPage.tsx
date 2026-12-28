@@ -10,6 +10,7 @@ import { COMPARE, useMedia } from '@/lib/useMedia'
 import { Button, ButtonRow } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { IntentOutcome } from '@/ui/IntentOutcome'
+import { tidyAmount } from '@/ui/MoneyInput'
 import { Page } from '@/ui/Sheet'
 import { Segments } from '@/ui/Tabs'
 import type { Era } from './desk'
@@ -63,6 +64,8 @@ export default function TransferPage() {
   const turn = () => {
     const target: Era = inTerminal ? 'web' : '5250'
     turned.current = target
+    // The field leaves the page without losing the focus first, so its own tidying never runs.
+    desk.change({ amount: tidyAmount(desk.draft.amount, desk.currency) })
     desk.setEra(target)
     if (compare) focusField(target)
   }
