@@ -5,8 +5,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.UUID;
-import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -20,14 +18,11 @@ class CorrelationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String supplied = request.getHeader(Correlation.HEADER);
-        String id = supplied != null && Correlation.ACCEPTED.matcher(supplied).matches() ? supplied : UUID.randomUUID().toString();
-        response.setHeader(Correlation.HEADER, id);
-        MDC.put(Correlation.MDC_KEY, id);
+        response.setHeader(Correlation.HEADER, Correlation.begin(request.getHeader(Correlation.HEADER)));
         try {
             chain.doFilter(request, response);
         } finally {
-            MDC.remove(Correlation.MDC_KEY);
+            Correlation.end();
         }
     }
 }

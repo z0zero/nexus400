@@ -18,9 +18,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
-class ExecutionModeFilter extends OncePerRequestFilter {
+public class ExecutionModeFilter extends OncePerRequestFilter {
 
-    static final String HEADER = "X-Nexus-Execution-Mode";
+    public static final String HEADER = "X-Nexus-Execution-Mode";
 
     private final String mode;
 

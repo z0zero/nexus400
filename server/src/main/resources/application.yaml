@@ -58,9 +58,6 @@ spring:
 
 server:
   shutdown: graceful
-  error:
-    whitelabel:
-      enabled: false
 
 management:
   # Health, build details and metrics are for the operator and never appear on the port of the REST interface.
