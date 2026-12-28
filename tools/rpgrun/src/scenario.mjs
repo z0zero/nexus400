@@ -1,0 +1,138 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { NotInterpreted } from './memory.mjs';
+import { State } from './state.mjs';
+
+const UNSUPPORTED = 'NATIVE_OPERATION_UNSUPPORTED';
+const PLACEHOLDER = /\$\{([^.}]+)\.([^}]+)\}/g;
+const MAX_DIFFERENCES = 40;
+const load = (file) => JSON.parse(readFileSync(file, 'utf8'));
+
+/** STATUS:replayed for a replay, STATUS:SYMBOL for an error, STATUS otherwise. */
+const countKey = (r) => (r.replayed ? `${r.status}:replayed` : r.error ? `${r.status}:${r.error.symbol}` : r.status);
+
+/** Places where two JSON values differ. */
+export function differences(expected, actual, at = '') {
+  const plain = (v) => v === null || typeof v !== 'object';
+  if (plain(expected) || plain(actual) || Array.isArray(expected) !== Array.isArray(actual)) return expected === actual ? [] : [`${at}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`];
+  return [...new Set([...Object.keys(expected), ...Object.keys(actual)])].flatMap((k) => differences(expected[k], actual[k], at ? `${at}.${k}` : k));
+}
+
+/** The operation is a stub in this source tree, so the scenario says nothing about the program. */
+class NotImplemented extends Error {}
+
+/** Contract scenarios and their expected documents. */
+export class Contracts {
+  /** @param {string} dir the contracts directory */
+  constructor(dir) {
+    this.dir = dir;
+    this.ids = readdirSync(path.join(dir, 'fixtures/scenarios')).filter((f) => /^SC-.*\.json$/.test(f)).map((f) => f.slice(0, -5)).sort();
+    this.http = new Map(load(path.join(dir, 'catalog/errors.json')).errors.map((e) => [e.symbol, e]));
+    const schema = load(path.join(dir, 'schema/command-result.schema.json'));
+    this.members = { all: Object.keys(schema.properties), required: schema.required };
+  }
+
+  /** Scenarios by identifier or by its start, such as SC-001. */
+  select(wanted) {
+    if (!wanted.length) return this.ids;
+    return wanted.flatMap((w) => { const found = this.ids.filter((id) => id === w || id.startsWith(`${w}-`)); if (!found.length) throw new RangeError(`There is no scenario ${w}`); return found; });
+  }
+
+  scenario(id) { return load(path.join(this.dir, 'fixtures/scenarios', `${id}.json`)); }
+  expected(id) { return load(path.join(this.dir, 'fixtures/expected', `${id}.json`)); }
+}
+
+/** One scenario in a session of its own. */
+class Run {
+  constructor(contracts, session, scenario) {
+    this.contracts = contracts;
+    this.session = session;
+    this.scenario = scenario;
+    this.results = new Map();
+    this.problems = [];
+  }
+
+  seedOverrides({ businessDate, closeSeedTill } = {}) {
+    if (closeSeedTill) throw new NotInterpreted('The seed override closeSeedTill is not supported');
+    // SPEC section 11: only the open business day moves. The day before it stays before it.
+    if (businessDate) this.session.client.script(`update "business_day" set "business_date" = '${businessDate}', "previous_date" = least("previous_date", date '${businessDate}' - 1)`);
+  }
+
+  document() {
+    this.seedOverrides(this.scenario.seedOverrides);
+    this.state = new State(this.session);
+    const steps = this.scenario.steps.map((s) => this.step(s));
+    return { scenario: this.scenario.id, steps, ...this.state.document() };
+  }
+
+  step(step) {
+    const outcomes = [];
+    const payload = this.resolve(step.payload);
+    for (let n = 1; n <= (step.repeat ?? 1); n++) {
+      const requestKey = step.repeat && step.distinctKeys ? `${step.requestKey}-${n}` : step.requestKey;
+      const { httpStatus, envelope } = this.session.execute({ operation: step.operation, userId: step.actor, channel: step.channel, requestKey, payload, fault: step.fault });
+      if (envelope.error?.symbol === UNSUPPORTED) throw new NotImplemented(`${step.id}: ${envelope.operation || step.operation}`);
+      this.checkEnvelope(step, httpStatus, envelope);
+      outcomes.push(envelope);
+    }
+    this.results.set(step.id, outcomes.at(-1));
+    this.state.label(!!step.repeat);
+    if (step.repeat) {
+      const keys = outcomes.map(countKey);
+      const counts = Object.fromEntries([...new Set(keys)].sort().map((k) => [k, keys.filter((x) => x === k).length]));
+      return { id: step.id, counts };
+    }
+    const [r] = outcomes;
+    return { id: step.id, status: r.status, error: r.error?.symbol ?? null, replayed: r.replayed, journal: this.state.labels.get(r.reference) ?? null };
+  }
+
+  /** What the scenario documents leave out: the members of the envelope, the HTTP status and the message text. */
+  checkEnvelope(step, httpStatus, e) {
+    const bad = (m) => this.problems.push(`${step.id}: ${m}`);
+    const { all, required } = this.contracts.members;
+    for (const k of required) if (!(k in e)) bad(`the envelope has no ${k}`);
+    for (const k of Object.keys(e)) if (!all.includes(k)) bad(`the envelope has an unknown member ${k}`);
+    const entry = e.error ? this.contracts.http.get(e.error.symbol) : null;
+    if (e.error && !entry) bad(`error ${e.error.symbol} is not in the catalogue`);
+    else if (entry && (entry.code !== e.error.code || entry.en !== e.error.message)) bad(`error ${e.error.symbol} has code ${e.error.code} and text "${e.error.message}"`);
+    const wanted = entry ? entry.http : e.status === 'PENDING_APPROVAL' ? 202 : 200;
+    if (httpStatus !== wanted) bad(`HTTP status ${httpStatus} for ${countKey(e)}, expected ${wanted}`);
+  }
+
+  resolve(v) {
+    if (Array.isArray(v)) return v.map((x) => this.resolve(x));
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, this.resolve(x)]));
+    if (typeof v !== 'string') return v;
+    return v.replace(PLACEHOLDER, (text, step, where) => {
+      const found = where.split('.').reduce((o, part) => o?.[part], this.results.get(step));
+      if (found === undefined || found === null) throw new Error(`${text} has no value`);
+      return String(found);
+    });
+  }
+}
+
+/**
+ * Runs one scenario and compares it with the expected document.
+ * @returns {{id: string, outcome: 'match'|'differs'|'not implemented'|'stopped', detail: string[], steps: number, statements: number, milliseconds: number, document?: any, log?: any[]}}
+ */
+export function runScenario(engine, contracts, id) {
+  const started = performance.now();
+  const session = engine.session();
+  const scenario = contracts.scenario(id);
+  const run = new Run(contracts, session, scenario);
+  const done = (outcome, detail, more = {}) => ({ id, outcome, detail, commands: scenario.steps.reduce((n, s) => n + (s.repeat ?? 1), 0), statements: session.machine.steps, milliseconds: Math.round(performance.now() - started), ...more });
+  try {
+    const document = run.document();
+    const { engine: _, ...expected } = contracts.expected(id);
+    const found = [...differences(expected, document), ...run.problems];
+    const detail = found.length > MAX_DIFFERENCES ? [...found.slice(0, MAX_DIFFERENCES), `and ${found.length - MAX_DIFFERENCES} more`] : found;
+    return done(found.length ? 'differs' : 'match', detail, { document, log: session.system.log });
+  } catch (e) {
+    if (e instanceof NotImplemented) return done('not implemented', [e.message]);
+    if (e instanceof NotInterpreted) return done('stopped', [e.message], { log: session.system.log });
+    if (run.results.size && /has no value$/.test(e.message)) return done('differs', [e.message, ...run.problems], { log: session.system.log });
+    throw e;
+  } finally {
+    session.close();
+  }
+}
