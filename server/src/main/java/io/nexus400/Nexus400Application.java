@@ -1,13 +1,18 @@
 package io.nexus400;
 
 import io.nexus400.nativeibmi.NativeConfiguration;
+import io.nexus400.parity.ParityConfiguration;
 import io.nexus400.reference.ReferenceConfiguration;
 import io.nexus400.sandbox.SandboxProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.context.TypeExcludeFilter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.ComponentScan.Filter;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 
 /**
@@ -19,11 +24,15 @@ import org.springframework.context.annotation.Import;
 @SpringBootConfiguration
 @EnableAutoConfiguration
 @EnableConfigurationProperties(SandboxProperties.class)
-@ComponentScan({"io.nexus400.api", "io.nexus400.config", "io.nexus400.parity", "io.nexus400.query"})
+@ComponentScan(basePackages = {"io.nexus400.api", "io.nexus400.config", "io.nexus400.parity", "io.nexus400.query"},
+        excludeFilters = @Filter(type = FilterType.CUSTOM, classes = TypeExcludeFilter.class))
 @Import({ReferenceConfiguration.class, NativeConfiguration.class})
 public class Nexus400Application {
 
     public static void main(String[] arguments) {
-        SpringApplication.run(Nexus400Application.class, arguments);
+        ConfigurableApplicationContext context = SpringApplication.run(Nexus400Application.class, arguments);
+        if (context.getEnvironment().containsProperty(ParityConfiguration.OUTPUT_DIRECTORY)) {
+            System.exit(SpringApplication.exit(context));
+        }
     }
 }

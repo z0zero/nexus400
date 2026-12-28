@@ -20,8 +20,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
-import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -32,9 +30,7 @@ import tools.jackson.databind.node.JsonNodeFactory;
  * <p>A repeated step runs in parallel and reports counts. Each command counts once: STATUS:replayed for a replay,
  * STATUS:SYMBOL for a refusal, STATUS otherwise.
  */
-@Component
-@ConditionalOnBooleanProperty("nexus.sandbox.enabled")
-public class ScenarioRunner {
+class ScenarioRunner {
 
     /** Twice the minimum the contract asks for. */
     private static final int WORKERS = 32;
@@ -59,10 +55,10 @@ public class ScenarioRunner {
      * @param document what the engine did
      * @param problems differences from the expectations and hand-calculated anchors of the scenario
      */
-    public record Run(NormalisedState document, List<String> problems) {
+    record Run(NormalisedState document, List<String> problems) {
     }
 
-    public Run run(Scenario scenario) {
+    Run run(Scenario scenario) {
         long lastSeeded = sandbox.reset(scenario.seedOverrides()).lastJournalNo();
         Placeholders placeholders = new Placeholders();
         List<List<CommandResult>> outcomes = new ArrayList<>();
