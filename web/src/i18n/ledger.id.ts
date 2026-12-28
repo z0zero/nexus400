@@ -34,6 +34,7 @@ export const ledger = dictionary(en, {
   'col.opening': 'Saldo awal',
   'col.debit': 'Debit',
   'col.credit': 'Kredit',
+  'col.closing': 'Saldo akhir',
   'col.closingDebit': 'Akhir debit',
   'col.closingCredit': 'Akhir kredit',
   'trial.total': 'Total',

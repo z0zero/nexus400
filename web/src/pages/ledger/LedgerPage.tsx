@@ -10,11 +10,13 @@ import { useNames } from '@/i18n/useNames'
 import type { CsvRow } from '@/lib/csv'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatDate } from '@/lib/format'
-import { formatMoney, isZero, type Decimal } from '@/lib/money'
+import { formatMoney, isZero, subtract, type Decimal } from '@/lib/money'
 import { navigate, useQueryState } from '@/lib/router'
+import { NARROW, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { ExportActions } from '@/ui/ExportActions'
 import { FilterBar } from '@/ui/FilterBar'
+import { TotalRow } from '@/ui/keyColumns'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { PrintOrigin } from '@/ui/PrintOrigin'
 import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
@@ -61,17 +63,31 @@ function Proof({ books, date }: { books: readonly TrialBalance[]; date: string }
 
 function Trial({ rows, total, branch, date }: { rows: readonly Row[]; total: Total; branch: string | undefined; date: string }) {
   const t = useT(ledger)
+  const narrow = useMedia(NARROW)
   const { currency } = total
   const money = (value: Decimal) => (isZero(value) ? '' : formatMoney(value, currency))
   const scope = { currency, branch, from: yearStart(date), to: date }
-  const columns: readonly Column<Row>[] = [
-    { id: 'gl', header: t('col.gl'), width: '30%', cell: ({ gl }) => <GlCell gl={gl} scope={scope} /> },
+  const balances: readonly Column<Row>[] = narrow
+    ? [{ id: 'closing', header: t('col.closing'), align: 'end', cell: (row) => <Sided value={subtract(row.closingDebit, row.closingCredit)} currency={currency} /> }]
+    : [
+        { id: 'closingDebit', header: t('col.closingDebit'), align: 'end', width: '14%', cell: ({ closingDebit }) => money(closingDebit) },
+        { id: 'closingCredit', header: t('col.closingCredit'), align: 'end', width: '14%', cell: ({ closingCredit }) => money(closingCredit) },
+      ]
+  const movements: readonly Column<Row>[] = [
     { id: 'opening', header: t('col.opening'), align: 'end', width: '14%', cell: ({ opening }) => <Sided value={opening} currency={currency} /> },
     { id: 'debit', header: t('col.debit'), align: 'end', width: '14%', cell: ({ debitTotal }) => money(debitTotal) },
     { id: 'credit', header: t('col.credit'), align: 'end', width: '14%', cell: ({ creditTotal }) => money(creditTotal) },
-    { id: 'closingDebit', header: t('col.closingDebit'), align: 'end', width: '14%', cell: ({ closingDebit }) => money(closingDebit) },
-    { id: 'closingCredit', header: t('col.closingCredit'), align: 'end', width: '14%', cell: ({ closingCredit }) => money(closingCredit) },
   ]
+  // A phone shows the closing balance and its side without scrolling. The two totals then stand above each other.
+  const columns: readonly Column<Row>[] = [{ id: 'gl', header: t('col.gl'), width: '30%', cell: ({ gl }) => <GlCell gl={gl} scope={scope} /> }, ...(narrow ? [...balances, ...movements] : [...movements, ...balances])]
+  const [closingDebit, closingCredit] = [formatMoney(total.closingDebit, currency), formatMoney(total.closingCredit, currency)]
+  const totals = {
+    debit: formatMoney(total.debitTotal, currency),
+    credit: formatMoney(total.creditTotal, currency),
+    closingDebit,
+    closingCredit,
+    closing: <>{closingDebit} {t('side.D')}<br />{closingCredit} {t('side.C')}</>,
+  }
   return (
     <Section title={t('trial', { currency })} note={t('trial.count', { count: rows.length })} flush>
       <div className={styles.trial}>
@@ -83,16 +99,7 @@ function Trial({ rows, total, branch, date }: { rows: readonly Row[]; total: Tot
           rowName={({ gl }) => gl}
           onOpen={({ gl }) => navigate(ledgerPath(gl, scope))}
           tabular
-          footer={
-            <tr>
-              <th scope="row">{t('trial.total')}</th>
-              <td />
-              <td>{formatMoney(total.debitTotal, currency)}</td>
-              <td>{formatMoney(total.creditTotal, currency)}</td>
-              <td>{formatMoney(total.closingDebit, currency)}</td>
-              <td>{formatMoney(total.closingCredit, currency)}</td>
-            </tr>
-          }
+          footer={<TotalRow label={t('trial.total')} columns={columns} totals={totals} />}
         />
       </div>
     </Section>

@@ -10,6 +10,7 @@ import { usePageMessage } from '@/lib/dock'
 import { formatDate } from '@/lib/format'
 import { add, formatMoney, formatMoneyWithSymbol, isZero, type Decimal } from '@/lib/money'
 import { href } from '@/lib/router'
+import { TotalRow, useKeyColumns } from '@/ui/keyColumns'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Section } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
@@ -26,13 +27,16 @@ function Cash({ rows, currency, date }: { rows: readonly CashRow[]; currency: st
   const money = (value: Decimal) => formatMoney(value, currency)
   const figure = (gl: string, { branch }: CashRow, value: Decimal) =>
     can('gl:read') && !isZero(value) ? <a href={href(ledgerPath(gl, { currency, branch, from: yearStart(date), to: date }))}>{money(value)}</a> : money(value)
-  const columns: readonly Column<CashRow>[] = [
-    { id: 'branch', header: t('branch.column'), slot: 'primary', width: '26%', cell: ({ branch }) => name('branch', branch) },
-    { id: 'vault', header: t('cash.vault'), align: 'end', width: '20%', cell: (row) => figure('1010', row, row.vault) },
-    { id: 'tellers', header: t('cash.tellers'), align: 'end', width: '20%', cell: (row) => figure('1020', row, row.tellers) },
-    { id: 'total', header: t('cash.total'), align: 'end', width: '20%', slot: 'amount', cell: ({ total }) => <strong>{money(total)}</strong> },
-    { id: 'tills', header: t('cash.openTills'), align: 'end', slot: 'meta', cell: ({ openTills }) => openTills },
-  ]
+  const columns = useKeyColumns<CashRow>(
+    [
+      { id: 'branch', header: t('branch.column'), width: '26%', cell: ({ branch }) => name('branch', branch) },
+      { id: 'vault', header: t('cash.vault'), align: 'end', width: '20%', cell: (row) => figure('1010', row, row.vault) },
+      { id: 'tellers', header: t('cash.tellers'), align: 'end', width: '20%', cell: (row) => figure('1020', row, row.tellers) },
+      { id: 'total', header: t('cash.total'), align: 'end', width: '20%', cell: ({ total }) => <strong>{money(total)}</strong> },
+      { id: 'tills', header: t('cash.openTills'), align: 'end', cell: ({ openTills }) => openTills },
+    ],
+    ['total'],
+  )
   return (
     <Section title={t('cash.section', { currency })} flush>
       <div className={styles.totalled}>
@@ -43,15 +47,7 @@ function Cash({ rows, currency, date }: { rows: readonly CashRow[]; currency: st
           rowKey={({ branch }) => branch}
           rowName={({ branch }) => name('branch', branch)}
           tabular
-          footer={
-            <tr>
-              <th scope="row">{t('total')}</th>
-              <td>{money(add(...rows.map(({ vault }) => vault)))}</td>
-              <td>{money(add(...rows.map(({ tellers }) => tellers)))}</td>
-              <td>{money(add(...rows.map(({ total }) => total)))}</td>
-              <td>{rows.reduce((sum, { openTills }) => sum + openTills, 0)}</td>
-            </tr>
-          }
+          footer={<TotalRow label={t('total')} columns={columns} totals={{ vault: money(add(...rows.map(({ vault }) => vault))), tellers: money(add(...rows.map(({ tellers }) => tellers))), total: money(add(...rows.map(({ total }) => total))), tills: rows.reduce((sum, { openTills }) => sum + openTills, 0) }} />}
         />
       </div>
     </Section>

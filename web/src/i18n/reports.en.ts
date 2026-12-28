@@ -98,6 +98,7 @@ export default {
   'maturity.none': 'No term deposit is active in this branch.',
   'column.bucket': 'Days',
   'column.count': 'Count',
+  'column.balance': 'Balance or principal',
 
   'cash': 'Cash position',
   'cash.message': '{amount} in rupiah notes on {date}.',
@@ -132,7 +133,7 @@ export default {
   'ageing.suspense': 'Suspense items',
   'ageing.suspense.note': 'Incoming credits without a payable account, GL 2300',
   'ageing.suspense.none': 'No incoming credit waits for an account.',
-  'ageing.suspense.amount': 'Suspense amount',
+  'ageing.suspense.amount': 'Suspense amount, IDR',
   'ageing.exceptions': 'Exceptions',
   'ageing.exceptions.note': 'Differences and payments without an answer',
   'ageing.exceptions.none': 'No exception is open.',
@@ -166,7 +167,9 @@ export default {
   'day.journals.type': '{count} of type {type}',
   'day.every': 'Show every type',
   'day.none': 'No journal was posted on this date',
-  'day.noneBody': 'The bank is closed on weekends. Choose a business day.',
+  'day.none.closed': 'The bank is closed on this date. Choose a business day.',
+  'day.none.today': 'The first journal appears here as soon as it is posted.',
+  'day.none.other': 'Choose another date or branch.',
   'day.tooMany': 'This date has {count} journals',
   'day.tooManyBody': 'Totals for an earlier date read every journal, up to {limit}. Choose a branch, or use the journal list below.',
 } as const

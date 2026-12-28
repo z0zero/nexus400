@@ -1,3 +1,4 @@
+import { isBusinessDay } from '@/data/calendar'
 import { readAll, useCollected } from '@/data/collect'
 import { useBank } from '@/data/context'
 import { useRead } from '@/data/query'
@@ -10,10 +11,12 @@ import { usePageMessage } from '@/lib/dock'
 import { formatDate, formatTime } from '@/lib/format'
 import { formatDecimal, formatMoney, isZero } from '@/lib/money'
 import { navigate } from '@/lib/router'
+import { NARROW, useMedia } from '@/lib/useMedia'
 import { JournalTable } from '@/pages/journal/JournalTable'
 import { Button } from '@/ui/Button'
 import { channelColour } from '@/ui/charts/series'
 import { StackedBar } from '@/ui/charts/StackedBar'
+import { TotalRow } from '@/ui/keyColumns'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Pagination } from '@/ui/Pagination'
 import { Section } from '@/ui/Sheet'
@@ -30,7 +33,7 @@ const Amounts = ({ values }: Pick<Volume, 'values'>) => (
   <span className={styles.amounts}>
     {values.map(({ currency, amount }) => (
       <span key={currency}>
-        {currency} {formatMoney(amount, currency)}
+        {formatMoney(amount, currency)} <span className="help">{currency}</span>
       </span>
     ))}
   </span>
@@ -39,9 +42,10 @@ const Amounts = ({ values }: Pick<Volume, 'values'>) => (
 function Totals({ day, type, onType }: { day: DayTotals; type: string | undefined; onType: (type: string | undefined) => void }) {
   const t = useT(reports)
   const name = useNames()
+  const narrow = useMedia(NARROW)
   const columns: readonly Column<DayTotals['byType'][number]>[] = [
     { id: 'type', header: t('day.type'), slot: 'primary', cell: ({ txnCode }) => <button type="button" className={styles.pick} aria-pressed={txnCode === type} onClick={() => onType(txnCode === type ? undefined : txnCode)}>{name('txn', txnCode)}</button> },
-    { id: 'code', header: t('day.code'), cell: ({ txnCode }) => <span className="mono">{txnCode}</span> },
+    ...(narrow ? [] : ([{ id: 'code', header: t('day.code'), cell: ({ txnCode }) => <span className="mono">{txnCode}</span> }] satisfies Column<DayTotals['byType'][number]>[])),
     { id: 'count', header: t('day.count'), align: 'end', cell: ({ journalCount }) => count(journalCount) },
     { id: 'amount', header: t('day.amounts'), align: 'end', slot: 'amount', cell: ({ values }) => <Amounts values={values} /> },
   ]
@@ -62,16 +66,7 @@ function Totals({ day, type, onType }: { day: DayTotals; type: string | undefine
             onOpen={({ txnCode }) => onType(txnCode === type ? undefined : txnCode)}
             currentKey={type}
             tabular
-            footer={
-              <tr>
-                <th scope="row">{t('total')}</th>
-                <td />
-                <td>{count(day.count)}</td>
-                <td>
-                  <Amounts values={day.values} />
-                </td>
-              </tr>
-            }
+            footer={<TotalRow label={t('total')} columns={columns} totals={{ count: count(day.count), amount: <Amounts values={day.values} /> }} />}
           />
         </div>
       </Section>
@@ -91,7 +86,7 @@ export default function DayPage() {
   const remark = useRemark()
   const scopeText = useScopeText()
   const { client } = useBank()
-  const { filters, setFilters, branch, date } = useScope()
+  const { filters, setFilters, today, branch, date } = useScope()
   const page = Number(filters.page) || 0
   const type = filters.type
   const totals = useCollected('day', { businessDate: filters.date, branch }, readDay)
@@ -102,7 +97,7 @@ export default function DayPage() {
   usePageMessage(day && date ? { text: t('day.message', { count: 'tooMany' in day ? day.tooMany : day.count, date: formatDate(date, language) }) } : undefined)
 
   const file = async (): Promise<CsvRow[]> => [
-    [t('day.journals'), t('day.time'), t('branch.column'), t('day.type'), t('day.channel'), t('currency'), t('amount'), t('day.narrative')],
+    [t('ageing.journal'), t('day.time'), t('branch.column'), t('day.type'), t('day.channel'), t('currency'), t('amount'), t('day.narrative')],
     ...(await readAll(client, 'journals', scope)).map((row) => [row.reference, formatTime(row.postedAt), row.originBranch, name('txn', row.txnCode), name('channel', row.channel), row.currency, row.amount, remark(row)]),
   ]
   const list = journals.data
@@ -115,7 +110,7 @@ export default function DayPage() {
               <p>{t('day.tooManyBody', { limit: count(MOST_JOURNALS) })}</p>
             </Notice>
           ) : answer.count === 0 ? (
-            <EmptyState title={t('day.none')}>{t('day.noneBody')}</EmptyState>
+            <EmptyState title={t('day.none')}>{t(date && !isBusinessDay(date) ? 'day.none.closed' : date === today && !branch ? 'day.none.today' : 'day.none.other')}</EmptyState>
           ) : (
             <Totals day={answer} type={type} onType={(next) => setFilters({ type: next, page: undefined })} />
           )

@@ -101,6 +101,7 @@ export const reports = dictionary(en, {
   'maturity.none': 'Tidak ada deposito aktif di cabang ini.',
   'column.bucket': 'Hari',
   'column.count': 'Banyaknya',
+  'column.balance': 'Saldo atau pokok',
 
   'cash': 'Posisi kas',
   'cash.message': '{amount} uang kertas rupiah pada {date}.',
@@ -135,7 +136,7 @@ export const reports = dictionary(en, {
   'ageing.suspense': 'Pos suspense',
   'ageing.suspense.note': 'Kredit masuk tanpa rekening yang dapat dikredit, GL 2300',
   'ageing.suspense.none': 'Tidak ada kredit masuk yang menunggu rekening.',
-  'ageing.suspense.amount': 'Jumlah suspense',
+  'ageing.suspense.amount': 'Jumlah suspense, IDR',
   'ageing.exceptions': 'Pengecualian',
   'ageing.exceptions.note': 'Selisih dan pembayaran tanpa jawaban',
   'ageing.exceptions.none': 'Tidak ada pengecualian yang terbuka.',
@@ -169,7 +170,9 @@ export const reports = dictionary(en, {
   'day.journals.type': '{count} berjenis {type}',
   'day.every': 'Tampilkan semua jenis',
   'day.none': 'Tidak ada jurnal pada tanggal ini',
-  'day.noneBody': 'Bank tutup pada akhir pekan. Pilih hari kerja.',
+  'day.none.closed': 'Bank tutup pada tanggal ini. Pilih hari kerja.',
+  'day.none.today': 'Jurnal pertama muncul di sini begitu dibukukan.',
+  'day.none.other': 'Pilih tanggal atau cabang lain.',
   'day.tooMany': 'Tanggal ini memiliki {count} jurnal',
   'day.tooManyBody': 'Jumlah untuk tanggal lampau membaca setiap jurnal, paling banyak {limit}. Pilih cabang, atau pakai daftar jurnal di bawah.',
 })

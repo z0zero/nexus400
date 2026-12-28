@@ -12,6 +12,7 @@ import { add, formatMoney, formatMoneyWithSymbol, percentOf, type Decimal } from
 import { navigate } from '@/lib/router'
 import { NARROW, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
+import { TotalRow, useKeyColumns } from '@/ui/keyColumns'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Section } from '@/ui/Sheet'
 import { Ready } from '@/ui/States'
@@ -46,20 +47,27 @@ function Loans({ report, branch }: { report: Portfolio; branch: string | undefin
   const t = useT(reports)
   const name = useNames()
   const { can } = useSession()
+  const narrow = useMedia(NARROW)
   const { buckets, branches, totalCount, totalOutstanding, businessDate } = report
   const ledger = can('gl:read') ? ledgerPath('1200', { branch, from: yearStart(businessDate), to: businessDate }) : undefined
-  const columns: readonly Column<Portfolio['buckets'][number]>[] = [
-    { id: 'bucket', header: t('column.bucket'), width: '28%', cell: ({ bucket }) => <span className="nowrap">{t(`loans.bucket.${bucket}`)}</span> },
-    { id: 'count', header: t('loans.count'), align: 'end', width: '14%', cell: ({ count }) => count },
-    { id: 'outstanding', header: t('loans.outstanding'), align: 'end', width: '22%', cell: ({ outstanding }) => idr(outstanding) },
-    { id: 'share', header: t('loans.share'), align: 'end', width: '14%', cell: ({ outstanding }) => `${percentOf(outstanding, totalOutstanding)}%` },
-    { id: 'due', header: t('loans.due'), align: 'end', width: '22%', cell: ({ dueAmount }) => idr(dueAmount) },
-  ]
-  const links = (
+  const columns = useKeyColumns<Portfolio['buckets'][number]>(
+    [
+      { id: 'bucket', header: t('column.bucket'), width: '28%', cell: ({ bucket }) => <span className="nowrap">{t(`loans.bucket.${bucket}`)}</span> },
+      { id: 'count', header: t('loans.count'), align: 'end', width: '14%', cell: ({ count }) => count },
+      { id: 'outstanding', header: t('loans.outstanding'), align: 'end', width: '22%', cell: ({ outstanding }) => idr(outstanding) },
+      { id: 'share', header: t('loans.share'), align: 'end', width: '14%', cell: ({ outstanding }) => `${percentOf(outstanding, totalOutstanding)}%` },
+      { id: 'due', header: t('loans.due'), align: 'end', width: '22%', cell: ({ dueAmount }) => idr(dueAmount) },
+    ],
+    ['outstanding'],
+  )
+  const lines = ledger && <LinkButton to={ledger}>GL 1200</LinkButton>
+  const links = can('loan:read') ? (
     <ButtonRow>
-      {can('loan:read') && <LinkButton to="/loans">{t('loans.open')}</LinkButton>}
-      {ledger && <LinkButton to={ledger}>GL 1200</LinkButton>}
+      <LinkButton to="/loans">{t('loans.open')}</LinkButton>
+      {lines}
     </ButtonRow>
+  ) : (
+    lines
   )
   return (
     <>
@@ -75,15 +83,7 @@ function Loans({ report, branch }: { report: Portfolio; branch: string | undefin
               rowKey={({ bucket }) => bucket}
               rowName={({ bucket }) => t(`loans.bucket.${bucket}`)}
               tabular
-              footer={
-                <tr>
-                  <th scope="row">{t('total')}</th>
-                  <td>{totalCount}</td>
-                  <td>{idr(totalOutstanding)}</td>
-                  <td />
-                  <td>{idr(add(...buckets.map(({ dueAmount }) => dueAmount)))}</td>
-                </tr>
-              }
+              footer={<TotalRow label={t('total')} columns={columns} totals={{ count: totalCount, outstanding: idr(totalOutstanding), due: idr(add(...buckets.map(({ dueAmount }) => dueAmount))) }} />}
             />
           </div>
         )}
@@ -94,7 +94,7 @@ function Loans({ report, branch }: { report: Portfolio; branch: string | undefin
             caption={t('loans.where.table')}
             columns={[
               { id: 'branch', header: t('branch.column'), slot: 'primary', cell: (row) => name('branch', row.branch) },
-              { id: 'count', header: t('loans.count'), align: 'end', slot: 'meta', cell: ({ count }) => t('loans.count.of', { count }) },
+              { id: 'count', header: t('loans.count'), align: 'end', slot: 'meta', cell: ({ count }) => (narrow ? t('loans.count.of', { count }) : count) },
               { id: 'outstanding', header: t('loans.outstanding'), align: 'end', slot: 'amount', cell: ({ outstanding }) => idr(outstanding) },
             ]}
             rows={branches}
@@ -112,13 +112,16 @@ function Maturities({ report, branch }: { report: Maturity; branch: string | und
   const t = useT(reports)
   const { can } = useSession()
   const { buckets, totalCount, totalPrincipal, businessDate } = report
-  const columns: readonly Column<Maturity['buckets'][number]>[] = [
-    { id: 'bucket', header: t('column.bucket'), width: '28%', cell: ({ bucket }) => <span className="nowrap">{t(`maturity.bucket.${bucket}`)}</span> },
-    { id: 'count', header: t('maturity.count'), align: 'end', width: '14%', cell: ({ count }) => count },
-    { id: 'principal', header: t('maturity.principal'), align: 'end', width: '22%', cell: ({ principal }) => idr(principal) },
-    { id: 'share', header: t('loans.share'), align: 'end', width: '14%', cell: ({ principal }) => `${percentOf(principal, totalPrincipal)}%` },
-    { id: 'accrued', header: t('maturity.accrued'), align: 'end', width: '22%', cell: ({ accruedPosted }) => idr(accruedPosted) },
-  ]
+  const columns = useKeyColumns<Maturity['buckets'][number]>(
+    [
+      { id: 'bucket', header: t('column.bucket'), width: '28%', cell: ({ bucket }) => <span className="nowrap">{t(`maturity.bucket.${bucket}`)}</span> },
+      { id: 'count', header: t('maturity.count'), align: 'end', width: '14%', cell: ({ count }) => count },
+      { id: 'principal', header: t('maturity.principal'), align: 'end', width: '22%', cell: ({ principal }) => idr(principal) },
+      { id: 'share', header: t('loans.share'), align: 'end', width: '14%', cell: ({ principal }) => `${percentOf(principal, totalPrincipal)}%` },
+      { id: 'accrued', header: t('maturity.accrued'), align: 'end', width: '22%', cell: ({ accruedPosted }) => idr(accruedPosted) },
+    ],
+    ['principal'],
+  )
   return (
     <Section
       title={t('maturity')}
@@ -137,15 +140,7 @@ function Maturities({ report, branch }: { report: Maturity; branch: string | und
             rowKey={({ bucket }) => bucket}
             rowName={({ bucket }) => t(`maturity.bucket.${bucket}`)}
             tabular
-            footer={
-              <tr>
-                <th scope="row">{t('total')}</th>
-                <td>{totalCount}</td>
-                <td>{idr(totalPrincipal)}</td>
-                <td />
-                <td>{idr(add(...buckets.map(({ accruedPosted }) => accruedPosted)))}</td>
-              </tr>
-            }
+            footer={<TotalRow label={t('total')} columns={columns} totals={{ count: totalCount, principal: idr(totalPrincipal), accrued: idr(add(...buckets.map(({ accruedPosted }) => accruedPosted))) }} />}
           />
         </div>
       )}
@@ -169,10 +164,10 @@ export default function BranchPage() {
   )
 
   const rows = (): CsvRow[] => [
-    [t('group'), t('column.bucket'), t('column.count'), t('currency'), t('amount')],
-    ...(overview.data?.depositsByCurrency ?? []).map((row) => [t('deposits'), '', row.accountCount, row.currency, row.ledgerBalance]),
-    ...(portfolio?.buckets ?? []).map((row) => [t('loans'), t(`loans.bucket.${row.bucket}`), row.count, 'IDR', row.outstanding]),
-    ...(deposits?.buckets ?? []).map((row) => [t('maturity'), t(`maturity.bucket.${row.bucket}`), row.count, 'IDR', row.principal]),
+    [t('group'), t('column.bucket'), t('column.count'), t('currency'), t('deposits.opening'), t('deposits.credits'), t('deposits.debits'), t('column.balance'), t('loans.due'), t('maturity.accrued')],
+    ...(overview.data?.depositsByCurrency ?? []).map((row) => [t('deposits'), '', row.accountCount, row.currency, row.opening, row.creditTotal, row.debitTotal, row.ledgerBalance, '', '']),
+    ...(portfolio?.buckets ?? []).map((row) => [t('loans'), t(`loans.bucket.${row.bucket}`), row.count, 'IDR', '', '', '', row.outstanding, row.dueAmount, '']),
+    ...(deposits?.buckets ?? []).map((row) => [t('maturity'), t(`maturity.bucket.${row.bucket}`), row.count, 'IDR', '', '', '', row.principal, '', row.accruedPosted]),
   ]
   return (
     <ReportPage
