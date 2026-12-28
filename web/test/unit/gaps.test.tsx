@@ -99,7 +99,7 @@ describe('a table that is wider than its place', () => {
   it('takes the focus and says that there is more', async () => {
     withWidth(900)
     mount(table)
-    const frame = await screen.findByRole('region', { name: 'Orders' })
+    const frame = await screen.findByRole('group', { name: 'Orders' })
     expect(frame).toHaveAttribute('tabindex', '0')
     expect(frame).toHaveAccessibleDescription('Scroll sideways for more columns.')
     expect(within(frame).getByRole('table', { name: 'Orders' })).toBeInTheDocument()
@@ -109,7 +109,7 @@ describe('a table that is wider than its place', () => {
     withWidth(600)
     mount(table)
     expect(await screen.findByRole('table', { name: 'Orders' })).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Orders' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Orders' })).not.toBeInTheDocument()
   })
 })
 
