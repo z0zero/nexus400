@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Runs one profile from generation to the reconciliation of the reference server and measures every step. See README.md.
+
+Everything it creates is its own: a folder, a PostgreSQL container with a random name and port, and a server process. All of it is
+removed at the end.
+"""
+import argparse
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+DATABASE, USER, STAFF_PASSWORD = "nexus400_sandbox", "nexus400", "nexus400-sandbox"
+QUERIES = {"overview": "/overview", "customers": "/customers?size=50", "statement": "/accounts/{account}/statement?size=50",
+           "journals": "/journals?size=50", "trial balance": "/gl/trial-balance", "balance sheet": "/reports/balance-sheet",
+           "income statement": "/reports/income-statement", "payment orders": "/payments/orders?size=50", "approvals": "/approvals?size=50"}
+
+
+def step(title, command, **options):
+    """Runs a child process and returns seconds and peak memory."""
+    print(f"\n== {title}\n$ {' '.join(map(str, command))}", flush=True)
+    started = time.monotonic()
+    process = subprocess.Popen(list(map(str, command)), **options)
+    _, status, usage = os.wait4(process.pid, 0)
+    process.returncode = os.waitstatus_to_exitcode(status)
+    if process.returncode:
+        raise SystemExit(f"{title} ended with code {process.returncode}")
+    return {"seconds": round(time.monotonic() - started, 1), "peakMiB": round(usage.ru_maxrss / 1024)}
+
+
+def output(*command):
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def free_port():
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+class Database:
+    def __init__(self, memory):
+        self.name, self.port, self.password = f"nx-datagen-{secrets.token_hex(4)}", free_port(), secrets.token_hex(12)
+        self.memory = memory
+
+    def __enter__(self):
+        settings = {"POSTGRES_PASSWORD": secrets.token_hex(12), "NEXUS_DB_NAME": DATABASE, "NEXUS_DB_USER": USER, "NEXUS_DB_PASSWORD": self.password}
+        output("docker", "run", "--detach", "--name", self.name, "--memory", self.memory, "--shm-size", "256m",
+               *(part for name, value in settings.items() for part in ("--env", f"{name}={value}")),
+               "--volume", f"{ROOT}/deploy/postgres:/docker-entrypoint-initdb.d:ro", "--publish", f"127.0.0.1:{self.port}:5432",
+               "postgres:17-alpine")
+        for _ in range(120):
+            probe = ["docker", "exec", self.name, "pg_isready", "--quiet", "--host", "127.0.0.1", "--username", USER, "--dbname", DATABASE]
+            if subprocess.run(probe, capture_output=True).returncode == 0:
+                return self
+            time.sleep(0.5)
+        raise SystemExit(f"{self.name} did not become ready")
+
+    def __exit__(self, *_):
+        subprocess.run(["docker", "rm", "--force", "--volumes", self.name], capture_output=True)
+
+    def peak_memory(self):
+        """Peak of the container, page cache included."""
+        files = "/sys/fs/cgroup/memory.peak", "/sys/fs/cgroup/memory/memory.max_usage_in_bytes"  # control groups version 2 and 1
+        return round(int(output("docker", "exec", self.name, "sh", "-c", f"cat {files[0]} 2>/dev/null || cat {files[1]}")) / 2 ** 20)
+
+
+class Server:
+    """The reference server on the database. It applies its own migrations when it starts."""
+
+    def __init__(self, jar, database, log):
+        self.port, self.management, self.token, self.log = free_port(), free_port(), None, log
+        self.environment = {**os.environ, "NEXUS_DB_HOST": "127.0.0.1", "NEXUS_DB_PORT": str(database.port), "NEXUS_DB_NAME": DATABASE,
+                            "NEXUS_DB_USER": USER, "NEXUS_DB_PASSWORD": database.password, "NEXUS_DEMO_PASSWORD": STAFF_PASSWORD,
+                            "SERVER_PORT": str(self.port), "SERVER_ADDRESS": "127.0.0.1", "NEXUS_MANAGEMENT_PORT": str(self.management),
+                            "SPRING_PROFILES_ACTIVE": "sandbox"}
+        self.command = ["java", "-Xmx768m", "-jar", str(jar)]
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def __enter__(self):
+        with self.log.open("ab") as log:
+            self.process = subprocess.Popen(self.command, env=self.environment, stdout=log, stderr=log)
+        for _ in range(240):
+            if self.process.poll() is not None:
+                break
+            try:
+                self.opener.open(f"http://127.0.0.1:{self.management}/actuator/health/readiness", timeout=5).close()
+                return self
+            except (urllib.error.URLError, OSError):
+                time.sleep(0.5)
+        self.__exit__()
+        raise SystemExit(f"The server did not start, see {self.log}")
+
+    def __exit__(self, *_):
+        self.process.terminate()
+        self.process.wait()
+
+    def call(self, path, body=None, headers=None):
+        headers = {"Content-Type": "application/json", **({"Authorization": f"Bearer {self.token}"} if self.token else {}), **(headers or {})}
+        data = None if body is None else json.dumps(body).encode()
+        request = urllib.request.Request(f"http://127.0.0.1:{self.port}/api/v1{path}", data, headers)
+        started = time.monotonic()
+        try:
+            with self.opener.open(request, timeout=600) as answer:
+                return json.load(answer), round(time.monotonic() - started, 3)
+        except urllib.error.HTTPError as problem:
+            raise SystemExit(f"{path} answered {problem.code}: {problem.read().decode()}") from problem
+
+    def sign_in(self, user):
+        self.token = None
+        self.token = self.call("/auth/login", {"userId": user, "password": STAFF_PASSWORD})[0]["token"]
+
+
+def busiest_account(folder):
+    """The account with the most journal lines among the first ones of the file."""
+    counts = {}
+    with (folder / "journal_line.csv").open(encoding="utf-8") as file:
+        for _, line in zip(range(200_000), file):
+            number = line.split(",")[5]
+            if len(number) == 12 and number[3:6] != "530":
+                counts[number] = counts.get(number, 0) + 1
+    return max(counts, key=counts.get)
+
+
+def reconcile(server, results, folder):
+    server.sign_in("OPER01")
+    state = server.call("/system/business-day")[0]
+    print("Business day:", json.dumps(state))
+    seconds = []
+    for number in range(3):
+        answer, elapsed = server.call("/commands/reconcile", {}, {"Idempotency-Key": f"trial-{secrets.token_hex(8)}"})
+        checks = answer["result"]["checks"]
+        failed = [check for check in checks if check["result"] != "PASS"]
+        if len(checks) != 8 or failed:
+            raise SystemExit(f"RECONCILE failed: {json.dumps(answer)}")
+        seconds.append(elapsed)
+    print("RECONCILE:", ", ".join(f"{check['check']} {check['result']}" for check in checks), f"in {seconds} s")
+    results["reconcileSeconds"] = seconds
+    server.sign_in("AUDITOR01")
+    account, results["querySeconds"] = busiest_account(folder), {}
+    for name, path in QUERIES.items():
+        results["querySeconds"][name] = server.call(path.format(account=account))[1]
+    print("Queries in seconds:", json.dumps(results["querySeconds"]))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("profile", choices=("demo", "small", "medium", "large"))
+    parser.add_argument("--jar", type=Path, default=ROOT / "server/target/nexus400-server.jar", help="the packaged reference server")
+    parser.add_argument("--memory", default="2g", help="memory limit of the database container")
+    parser.add_argument("--work", type=Path, default=HERE / "out", help="where the data set is written")
+    parser.add_argument("--report", type=Path, help="write all measurements to this JSON file")
+    options = parser.parse_args()
+    if not options.jar.is_file():
+        raise SystemExit(f"{options.jar} does not exist. Build it with: mvn -f server package -DskipTests")
+    work = options.work / f"trial-{options.profile}-{secrets.token_hex(4)}"
+    work.mkdir(parents=True)
+    python, results = [sys.executable], {"profile": options.profile, "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    try:
+        for name in ("first", "second"):
+            results[f"generate {name}"] = step(f"Generate, {name} run", [*python, HERE / "generate.py", options.profile, "--out", work / name,
+                                                                      "--quiet", "--yes"])
+        first, second = ((work / name / "manifest.json").read_bytes() for name in ("first", "second"))
+        if first != second:
+            raise SystemExit("Two runs gave different manifests")
+        print("Both runs gave the same manifest, which holds the SHA-256 of every file")
+        shutil.rmtree(work / "second")
+        files = json.loads(first)["files"]
+        results["rows"], results["csvBytes"] = sum(file["rows"] for file in files), sum(file["bytes"] for file in files)
+        folder = work / "first"
+        results["verify"] = step("Verify the files", [*python, HERE / "verify.py", folder])
+        with Database(options.memory) as database:
+            print(f"\n== Migrate {database.name} with the server")
+            with Server(options.jar, database, work / "server.log"):
+                pass
+            report = work / "load.json"
+            results["load"] = step("Load", [*python, HERE / "load_postgres.py", folder, "--database", DATABASE, "--host", "127.0.0.1",
+                                            "--port", database.port, "--username", USER, "--replace", "--allow-large", "--report", report],
+                                   env={**os.environ, "PGPASSWORD": database.password})
+            results["load"].update(json.loads(report.read_text(encoding="utf-8")))
+            results["databasePeakMiB"] = database.peak_memory()
+            print("\n== Reconcile and read with the server")
+            with Server(options.jar, database, work / "server.log") as server:
+                reconcile(server, results, folder)
+    finally:
+        shutil.rmtree(work)
+    print("\n" + json.dumps(results, indent=2))
+    if options.report:
+        options.report.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
