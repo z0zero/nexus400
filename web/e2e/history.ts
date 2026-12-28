@@ -18,7 +18,7 @@ export async function startAfter(bank: Bank, userId: string, path: string, work:
   let count = 0
   work((by, operation, payload, channel = 'TELLER') => {
     count += 1
-    return engine.execute({ operation, channel, userId: by, requestKey: `history-${count}`.padEnd(12, '0'), payload } as Parameters<SimulationEngine['execute']>[0])
+    return engine.execute({ operation, channel, userId: by, requestKey: `history-${String(count).padStart(4, '0')}`, payload } as Parameters<SimulationEngine['execute']>[0])
   })
   const stored = { snapshot: engine.snapshot(), user: userId }
   await bank.open('/')
