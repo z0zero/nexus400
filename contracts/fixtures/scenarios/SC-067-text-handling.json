@@ -1,7 +1,7 @@
 {
  "id": "SC-067-text-handling",
  "title": "Whitespace and control characters in request text",
- "description": "Whitespace around identifiers and free text is removed before the check and the fingerprint, so the padded request and the plain one are the same request. 001400000001: 12500000 - 100000 - 50000 = 12350000. 001400000002: 7800000 + 150000 = 7950000. Inside the text a control character is refused, and an amount is not trimmed.",
+ "description": "Whitespace around identifiers and free text is removed before the check and the fingerprint, so the padded request and the plain one are the same request. 001400000001: 12500000 - 100000 - 50000 - 25000 = 12325000. 001400000002: 7800000 + 175000 = 7975000. Length is counted in code points, so 140 characters outside the basic plane fit. Inside the text a control character is refused, and an amount is not trimmed.",
  "seed": "core",
  "tags": [
   "validation",
@@ -88,6 +88,24 @@
    "requestKey": "sc067-longest-text",
    "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "50000.00", "narrative": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
    "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "longest-text-outside-the-basic-plane",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-longest-text-outside-the-basic-plane",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "25000.00", "narrative": "🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "one-too-long-outside-the-basic-plane",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-one-too-long-outside-the-basic-plane",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "25000.00", "narrative": "🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾🌾"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
   },
   {
    "id": "one-too-long",
