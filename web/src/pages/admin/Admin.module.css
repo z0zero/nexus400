@@ -5,6 +5,11 @@
     color: var(--ink-2);
   }
 
+  /* Heading and value side by side in a receipt row. */
+  .label {
+    color: var(--ink-3);
+  }
+
   .becomes {
     font-weight: 600;
   }
@@ -13,7 +18,7 @@
     display: block;
     color: var(--ink-3);
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 400;
     overflow-wrap: anywhere;
   }
@@ -132,7 +137,7 @@
   }
 
   .matrix table th {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 16px;
   }
 
@@ -175,7 +180,7 @@
   }
 
   /* The name of the month gets a line of its own above both buttons. */
-  @media (max-width: 380px) {
+  @media (max-width: 460px) {
     .monthBar {
       flex-wrap: wrap;
     }

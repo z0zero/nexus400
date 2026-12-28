@@ -44,18 +44,20 @@ export const TRAFFIC: readonly Planned[] = [
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** Sends the plan through the same command path as every page. Stops when the signal says so. */
-export async function sendTraffic(client: BankClient, { signal, pace, onSent }: { signal: AbortSignal; pace: number; onSent: (count: number) => void }): Promise<void> {
+/** Sends the plan through the same command path as every page. Stops when the signal says so, and where the browser is offline. The answer is false when a command could not leave. */
+export async function sendTraffic(client: BankClient, { signal, pace, onSent }: { signal: AbortSignal; pace: number; onSent: (count: number) => void }): Promise<boolean> {
   const run = crypto.randomUUID().slice(0, 8)
   const keyOf = (lesson: Lesson) => `${MARK}${run}-${lesson}`
   let approvalId: string | undefined
   for (const [index, { lesson, by, channel, operation, payload, repeats }] of TRAFFIC.entries()) {
-    if (signal.aborted) return
+    if (signal.aborted) return true
     // Where the large transfer did not end in a request, there is nothing to approve.
     if (lesson === 'approve' && !approvalId) continue
     const outcome = await client.demo?.senderAs(by).command(operation, (lesson === 'approve' ? { approvalId } : payload) as never, { requestKey: keyOf(repeats ?? lesson), channel })
+    if (outcome?.kind === 'NOT_SENT') return false
     if (lesson === 'large' && outcome?.kind === 'RESULT') approvalId = outcome.result.approvalId ?? undefined
     onSent(index + 1)
     if (pace > 0) await pause(pace)
   }
+  return true
 }

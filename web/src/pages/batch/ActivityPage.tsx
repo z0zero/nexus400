@@ -98,7 +98,7 @@ function Work({ records }: { records: readonly AuditRecord[] }) {
   // Without any work the page already says that no command has arrived.
   if (rows.length === 0 && seesCommands) return null
   return (
-    <Section title={t(seesCommands ? 'work' : 'work.batches')} note={seesCommands ? t('work.note') : undefined} flush={rows.length > 0}>
+    <Section title={t(seesCommands ? 'work' : 'work.batches')} note={seesCommands ? t('work.note', { count: records.length }) : undefined} flush={rows.length > 0}>
       {rows.length === 0 ? <p>{t('work.none')}</p> : <LedgerTable caption={t('work')} columns={columns} rows={rows} rowKey={({ key }) => key} rowName={({ key }) => key} />}
     </Section>
   )
@@ -108,6 +108,7 @@ function Commands({ records }: { records: readonly AuditRecord[] }) {
   const t = useT(activity)
   const word = useT(common)
   const name = useNames()
+  const { mode } = useSession()
   const sealOf = useSealOf()
   const [filters, setFilters] = useQueryState()
   const [open, setOpen] = useState<AuditRecord>()
@@ -155,7 +156,7 @@ function Commands({ records }: { records: readonly AuditRecord[] }) {
             <>
               {t('commands.latest', { count: records.length })}
               <br />
-              {t('commands.timed')}
+              {mode === 'SIMULATION' && t('commands.timed')}
             </>
           }
           flush
@@ -219,23 +220,28 @@ function TrafficDialog({ onSend, onClose }: { onSend: () => void; onClose: () =>
 function useTraffic() {
   const { client, cache } = useBank()
   const [sent, setSent] = useState<number>()
+  const [halted, setHalted] = useState<number>()
   const running = useRef<AbortController>(undefined)
   useEffect(() => () => running.current?.abort(), [])
   const start = async () => {
     const controller = new AbortController()
     running.current = controller
-    setSent(0)
-    await sendTraffic(client, {
+    let count = 0
+    setSent(count)
+    setHalted(undefined)
+    const complete = await sendTraffic(client, {
       signal: controller.signal,
       pace: PACE_MS,
-      onSent: (count) => {
-        setSent(count)
+      onSent: (latest) => {
+        count = latest
+        setSent(latest)
         void cache.refresh()
       },
     })
     setSent(undefined)
+    if (!complete) setHalted(count)
   }
-  return { sent, start, stop: () => running.current?.abort() }
+  return { sent, halted, start, stop: () => running.current?.abort() }
 }
 
 export default function ActivityPage() {
@@ -246,7 +252,7 @@ export default function ActivityPage() {
   const seesCommands = can('audit:read')
   const query = useRead('audit', { size: LATEST }, { when: seesCommands })
   const [asking, setAsking] = useState(false)
-  const { sent, start, stop } = useTraffic()
+  const { sent, halted, start, stop } = useTraffic()
   const { reload } = query
   useEffect(() => {
     if (client.kind !== 'http' || !seesCommands) return
@@ -258,7 +264,9 @@ export default function ActivityPage() {
   usePageMessage(
     sent !== undefined
       ? { text: t('message.sending', { count: sent, total: TRAFFIC.length }), tone: 'wait' }
-      : records.length > 0
+      : halted !== undefined
+        ? { text: t('message.offline', { count: halted, total: TRAFFIC.length }), tone: 'wait' }
+        : records.length > 0
         ? { text: t('message', { count: records.length, refused: records.filter(isRefused).length }) }
         : undefined,
   )

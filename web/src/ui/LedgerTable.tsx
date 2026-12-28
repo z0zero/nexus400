@@ -17,6 +17,8 @@ export interface Column<Row> {
   cell: (row: Row) => ReactNode
   align?: 'start' | 'end'
   slot?: Slot
+  /** What the receipt row shows in place of the cell, where a value says nothing without its heading. The opened row has the heading and shows the cell. */
+  brief?: (row: Row) => ReactNode
   width?: string
 }
 
@@ -91,7 +93,7 @@ function Table<Row>({ caption, columns, rows, rowKey, onOpen, currentKey, footer
 function ReceiptRows<Row>({ caption, columns, rows, rowKey, rowName, onOpen }: LedgerTableProps<Row>) {
   const t = useT(common)
   const [open, setOpen] = useState<Row>()
-  const inSlot = (slot: Slot, row: Row) => columns.filter((column) => column.slot === slot).map(({ id, cell }) => <span key={id}>{cell(row)}</span>)
+  const inSlot = (slot: Slot, row: Row) => columns.filter((column) => column.slot === slot).map(({ id, cell, brief = cell }) => <span key={id}>{brief(row)}</span>)
   const actionOf = (row: Row) => columns.find(({ slot }) => slot === 'action')?.cell(row)
   return (
     <>

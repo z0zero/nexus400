@@ -8,6 +8,7 @@ import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Section } from '@/ui/Sheet'
 import styles from './Admin.module.css'
+import { Named } from './Named'
 import { formatPercent } from './values'
 
 type Product = (typeof catalogue.products)[number]
@@ -29,11 +30,12 @@ function Accounts() {
         {isZero(minBalance) ? formatPercent(rate) : t('rate.from', { rate: formatPercent(rate), balance: formatMoneyWithSymbol(minBalance, currencies[0]!) })}
       </span>
     ))
+  const monthly = ({ monthlyFee, currencies }: Transactional) => (isZero(monthlyFee) ? t('fee.free') : <Money value={monthlyFee} currency={currencies[0]!} symbol />)
   const columns: readonly Column<Transactional>[] = [
     { id: 'product', header: t('col.product'), slot: 'primary', cell: ({ code }) => <strong>{name('product', code)}</strong> },
-    { id: 'currencies', header: t('col.currencies'), slot: 'metaEnd', cell: ({ currencies }) => currencies.join(', ') },
+    { id: 'currencies', header: t('col.currencies'), slot: 'amount', cell: ({ currencies }) => currencies.join(', ') },
     { id: 'rate', header: t('col.rate'), slot: 'meta', cell: tiers },
-    { id: 'monthly', header: t('col.monthly'), align: 'end', slot: 'amount', cell: ({ monthlyFee, currencies }) => (isZero(monthlyFee) ? t('fee.free') : <Money value={monthlyFee} currency={currencies[0]!} symbol />) },
+    { id: 'monthly', header: t('col.monthly'), align: 'end', slot: 'status', brief: (product) => <Named label={t('col.monthly')}>{monthly(product)}</Named>, cell: monthly },
   ]
   const { inactiveAfterDays, dormantAfterDays } = accounts[0]!
   return (
@@ -49,7 +51,7 @@ function Deposits() {
   const name = useNames()
   const columns: readonly Column<TermDeposit>[] = [
     { id: 'product', header: t('col.product'), slot: 'primary', cell: ({ code }) => <strong>{name('product', code)}</strong> },
-    { id: 'minimum', header: t('col.minimum'), align: 'end', slot: 'meta', cell: ({ minPlacement }) => <Money value={minPlacement} currency="IDR" symbol /> },
+    { id: 'minimum', header: t('col.minimum'), align: 'end', slot: 'meta', brief: ({ minPlacement }) => `${t('col.minimum')} ${formatMoneyWithSymbol(minPlacement, 'IDR')}`, cell: ({ minPlacement }) => <Money value={minPlacement} currency="IDR" symbol /> },
     { id: 'rate', header: t('col.rate'), align: 'end', slot: 'amount', cell: ({ rate }) => formatPercent(rate) },
   ]
   return (

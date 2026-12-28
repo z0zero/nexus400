@@ -44,7 +44,7 @@ function Cycle({ stops }: { stops: readonly CycleStop[] }) {
 
 function StoppedRun({ runId }: { runId: string }) {
   const query = useRead('batch/runs/{runId}', { runId })
-  return <Ready query={query}>{(run) => <CompletedSteps kind={run.kind} steps={run.steps} />}</Ready>
+  return <Ready query={query}>{(run) => <CompletedSteps run={run} />}</Ready>
 }
 
 function Runs() {

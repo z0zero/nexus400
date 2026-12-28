@@ -77,7 +77,7 @@ export function Roles() {
   const named = (codes: readonly string[]) => codes.map((code) => name('role', code)).join(', ')
   const widths = roleWidths(STAFF_ROLES.map((code) => name('role', code)))
   const operation: Column<Right> = { id: 'operation', header: t('col.operation'), slot: 'primary', cell: (right) => <strong>{name('op', right.operation)}</strong> }
-  const approval: Column<Right> = { id: 'approval', header: t('col.approval'), slot: 'status', cell: ({ rule }) => t(matrix ? `approval.${rule}` : `approval.full.${rule}`) }
+  const approval: Column<Right> = { id: 'approval', header: t('col.approval'), slot: 'status', brief: ({ rule, checkers }) => `${t(`approval.full.${rule}`)}${checkers.length > 0 ? `: ${named(checkers)}` : ''}`, cell: ({ rule }) => t(matrix ? `approval.${rule}` : `approval.full.${rule}`) }
   const columns: readonly Column<Right>[] = matrix
     ? [
         { ...operation, width: '17%' },
@@ -86,7 +86,7 @@ export function Roles() {
       ]
     : [
         { ...operation, width: '22%' },
-        role ? { id: 'part', header: name('role', role), slot: 'meta', width: '24%', cell: (right) => t(partOf(role, right)) } : { id: 'makers', header: t('col.makers'), slot: 'meta', width: '24%', cell: ({ makers }) => named(makers) },
+        role ? { id: 'part', header: name('role', role), slot: 'meta', width: '24%', cell: (right) => t(partOf(role, right)) } : { id: 'makers', header: t('col.makers'), slot: 'meta', width: '24%', brief: ({ makers }) => `${t('col.makers')}: ${named(makers)}`, cell: ({ makers }) => named(makers) },
         { ...approval, width: '24%' },
         { id: 'checkers', header: t('col.checkers'), cell: ({ checkers }) => (checkers.length > 0 ? named(checkers) : t('checkers.none')) },
       ]

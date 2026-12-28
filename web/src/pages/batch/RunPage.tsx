@@ -43,7 +43,7 @@ function ClosingBalances({ run }: { run: Run }) {
   const columns: readonly Column<Schemas['GlSnapshot']>[] = [
     { id: 'gl', header: t('col.gl'), slot: 'primary', cell: ({ gl }) => `${gl} ${name('gl', gl)}` },
     { id: 'branch', header: t('col.branch'), slot: 'meta', cell: ({ branch }) => name('branch', branch) },
-    { id: 'currency', header: t('col.currency'), slot: 'metaEnd', cell: ({ currency }) => currency },
+    { id: 'currency', header: t('col.currency'), slot: 'metaEnd', brief: ({ currency, closingBalance }) => (isZero(closingBalance) ? currency : `${t(closingBalance.startsWith('-') ? 'col.credit' : 'col.debit')}, ${currency}`), cell: ({ currency }) => currency },
     { id: 'debit', header: t('col.debit'), align: 'end', slot: 'amount', cell: (row) => side(row, false) },
     { id: 'credit', header: t('col.credit'), align: 'end', slot: 'amount', cell: (row) => side(row, true) },
   ]
@@ -137,7 +137,7 @@ export default function RunPage({ params }: PageProps) {
               <Stopped run={data} />
               <Result run={data} />
               <Section title={t('steps')} note={`${t('steps.count', { count: data.steps.length })}. ${mode === 'SIMULATION' ? t('steps.timed') : ''}`} flush>
-                <CompletedSteps kind={data.kind} steps={data.steps} />
+                <CompletedSteps run={data} />
               </Section>
               {data.kind !== 'SOD' && <ClosingBalances run={data} />}
             </>

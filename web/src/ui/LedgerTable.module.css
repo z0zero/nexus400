@@ -180,6 +180,11 @@
     gap: 0 12px;
   }
 
+  /* A column without a value in this row takes no gap, so amounts end at one edge. */
+  .receipt span:empty {
+    display: none;
+  }
+
   .metaEnd {
     justify-content: flex-end;
     text-align: end;

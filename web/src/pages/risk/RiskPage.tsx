@@ -1,14 +1,17 @@
+import { authorityOf } from '@/data/catalog'
 import type { ParamsOf } from '@/data/contract'
 import { useParameters } from '@/data/parameters'
 import { useRead } from '@/data/query'
+import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
 import { nav } from '@/i18n/nav.id'
 import { risk } from '@/i18n/risk.id'
 import { usePageMessage } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
-import { formatMoney } from '@/lib/money'
+import { compare, formatMoneyWithSymbol } from '@/lib/money'
 import { navigate, useQueryState } from '@/lib/router'
-import { LinkButton } from '@/ui/Button'
+import { startTransferFrom } from '@/pages/transfer/desk'
+import { Button } from '@/ui/Button'
 import { FilterBar, SelectFilter } from '@/ui/FilterBar'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
@@ -41,12 +44,23 @@ function Rules() {
   )
 }
 
+/** No role that reads flags may transfer, so the demo offers somebody whose authority covers the amount. */
 function FirstFlag() {
   const t = useT(risk)
+  const { actAs, candidatesFor } = useSession()
   const limit = useParameters()?.get('risk.highRiskCif.idr')?.value
+  const sender = limit && candidatesFor('transfer:post').find(({ role }) => compare(authorityOf(role, 'IDR'), limit) >= 0)
+  const open = actAs && sender && {
+    label: t('flags.none.open', { name: sender.name }),
+    run: () => {
+      startTransferFrom(sender.userId, formatAccountNo(HIGH_RISK_ACCOUNT))
+      actAs(sender.userId)
+      navigate('/transfer')
+    },
+  }
   return (
-    <EmptyState title={t('flags.none')} action={<LinkButton to="/transfer">{t('flags.none.open')}</LinkButton>}>
-      {limit && t('flags.none.how', { amount: formatMoney(limit, 'IDR'), account: formatAccountNo(HIGH_RISK_ACCOUNT) })}
+    <EmptyState title={t('flags.none')} action={open && <Button onClick={open.run}>{open.label}</Button>}>
+      {limit && t('flags.none.how', { amount: formatMoneyWithSymbol(limit, 'IDR'), account: formatAccountNo(HIGH_RISK_ACCOUNT) })}
     </EmptyState>
   )
 }
@@ -90,7 +104,9 @@ export default function RiskPage() {
               ) : filters.status ? (
                 <EmptyState title={t('flags.empty.title')}>{t('flags.empty.body')}</EmptyState>
               ) : (
-                <FirstFlag />
+                <div className={styles.first}>
+                  <FirstFlag />
+                </div>
               )}
               <Rules />
             </>

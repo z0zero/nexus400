@@ -79,6 +79,8 @@ export default {
   'result.TD_ACCRUAL': '{count} {count|deposit|deposits} accrued',
   'result.DORMANCY': '{count} {count|account|accounts} changed status',
   'result.RECONCILE': '{count} checks done',
+  'result.RECONCILE.PASS': 'All {count} checks pass',
+  'result.RECONCILE.FAIL': '{count} of {total} checks {count|differs|differ}, see reconciliation',
   'result.GL_SNAPSHOT': '{count} balances stored',
   'result.AUDIT_SEAL': '{count} {count|record|records} sealed',
   'result.CLOSE_DAY': 'Day closed',

@@ -93,3 +93,30 @@ it('verifies the chain on the page and breaks a copy of it', async () => {
   await user.click(screen.getByRole('button', { name: 'Change the copy and verify' }))
   expect(await screen.findByRole('group', { name: /The copy verifies/ })).toBeInTheDocument()
 })
+
+it('says that nothing was verified when the records cannot be read', async () => {
+  const client = createSimClient()
+  await closeDays(client, 1)
+  client.demo!.actAs('AUDITOR01')
+  const { user } = openApp('/audit/seals', client)
+  await user.click(await screen.findByRole('button', { name: 'Verify the chain' }))
+  expect(await screen.findByText('Every seal matches its records, 1 checked. Computed in this browser.')).toBeInTheDocument()
+  client.demo!.setNetwork('OFFLINE')
+  await user.click(screen.getByRole('button', { name: 'Verify the chain' }))
+  expect(await screen.findByText('The records could not be read, so nothing was verified. Try again.')).toBeInTheDocument()
+  // The result of before does not stand for the records of now, and the page can be used again.
+  expect(screen.queryByText('Intact')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Verify the chain' })).toBeEnabled()
+})
+
+it('finds what the synthetic channels sent', async () => {
+  const client = createSimClient()
+  await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '1000.00' })
+  await client.demo!.senderAs().command('ATM_WITHDRAWAL', { accountNo: '001400000002', amount: '100000.00', terminalId: 'SYN-ATM-01' }, { requestKey: newRequestKey(), channel: 'ATM' })
+  client.demo!.actAs('AUDITOR01')
+  const { user } = openApp('/audit', client)
+  await user.selectOptions(await screen.findByLabelText('User'), 'Synthetic channels, SVCCHNL')
+  const table = within(await screen.findByRole('table', { name: 'Records' }))
+  await waitFor(() => expect(table.getAllByRole('row')).toHaveLength(1 + 1))
+  expect(table.getByText('ATM withdrawal')).toBeInTheDocument()
+})
