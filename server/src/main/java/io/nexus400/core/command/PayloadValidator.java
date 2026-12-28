@@ -26,10 +26,13 @@ public final class PayloadValidator {
 
     static final int MAX_TEXT = 140;
     static final int MAX_REF = 64;
-    static final int MAX_ROWS = 500;
 
     /** The only amounts that may be zero: a drawer can be counted empty. */
     private static final Map<Operation, Set<String>> ZERO_ALLOWED = Map.of(Operation.TILL_CLOSE, Set.of("countedAmount"));
+
+    private static final String LINES = "lines";
+    private static final int MIN_JOURNAL_LINES = 2;
+    private static final int MAX_PAYROLL_LINES = 500;
 
     private final Map<Operation, Map<String, FieldSpec>> specs = new EnumMap<>(Operation.class);
     private final BigDecimal maxAmount;
@@ -49,9 +52,20 @@ public final class PayloadValidator {
         }
         Map<String, JsonNode> amounts = new LinkedHashMap<>();
         ObjectNode shaped = object("", specs.get(operation), payload, amounts);
+        requireLineCount(operation, shaped);
         Set<String> zeroAllowed = ZERO_ALLOWED.getOrDefault(operation, Set.of());
         amounts.forEach((path, node) -> requireAmount(path, node, zeroAllowed.contains(path)));
         return shaped;
+    }
+
+    private static void requireLineCount(Operation operation, ObjectNode payload) {
+        int lines = payload.path(LINES).size();
+        if (operation == Operation.PAYROLL_BATCH && (lines < 1 || lines > MAX_PAYROLL_LINES)) {
+            throw NxException.invalid(LINES, "Expected 1 to " + MAX_PAYROLL_LINES + " lines.");
+        }
+        if (operation == Operation.GL_JOURNAL && lines < MIN_JOURNAL_LINES) {
+            throw NxException.invalid(LINES, "Expected at least " + MIN_JOURNAL_LINES + " lines.");
+        }
     }
 
     private ObjectNode object(String prefix, Map<String, FieldSpec> fields, JsonNode source, Map<String, JsonNode> amounts) {
@@ -104,8 +118,8 @@ public final class PayloadValidator {
     }
 
     private JsonNode rows(String path, FieldType.Rows rows, JsonNode value, Map<String, JsonNode> amounts) {
-        if (!value.isArray() || value.size() > MAX_ROWS) {
-            throw NxException.invalid(path, "Expected a list of at most " + MAX_ROWS + " lines.");
+        if (!value.isArray()) {
+            throw NxException.invalid(path, "Expected a list.");
         }
         ArrayNode result = JsonNodeFactory.instance.arrayNode();
         for (int index = 0; index < value.size(); index++) {

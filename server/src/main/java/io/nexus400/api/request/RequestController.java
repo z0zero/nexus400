@@ -1,8 +1,8 @@
 package io.nexus400.api.request;
 
-import io.nexus400.api.error.ApiException;
-import io.nexus400.api.error.HttpError;
 import io.nexus400.core.command.UserContext;
+import io.nexus400.core.error.ErrorCode;
+import io.nexus400.core.error.NxException;
 import io.nexus400.query.request.RequestQueries;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,6 +30,6 @@ class RequestController {
     ObjectNode result(@PathVariable String requestKey, @AuthenticationPrincipal UserContext user) {
         return requests.findResult(requestKey, user.userId())
                 .map(stored -> mapper.readValue(stored, ObjectNode.class).put("replayed", true))
-                .orElseThrow(() -> new ApiException(HttpError.NOT_FOUND));
+                .orElseThrow(() -> new NxException(ErrorCode.NOT_FOUND));
     }
 }

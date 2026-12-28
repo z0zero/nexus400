@@ -20,14 +20,7 @@ public class ErrorResponses {
     }
 
     public ResponseEntity<ErrorResponse> of(ErrorCode code, String field, String detail, Locale locale) {
-        return of(catalog.error(code), field, detail, locale);
-    }
-
-    public ResponseEntity<ErrorResponse> of(HttpError error, Locale locale) {
-        return of(error.definition(), null, null, locale);
-    }
-
-    private static ResponseEntity<ErrorResponse> of(ErrorDefinition definition, String field, String detail, Locale locale) {
+        ErrorDefinition definition = catalog.error(code);
         return ResponseEntity.status(definition.http())
                 .body(new ErrorResponse(describe(definition, field, detail, locale), Correlation.id()));
     }
@@ -35,10 +28,6 @@ public class ErrorResponses {
     /** The error of a command result, or null when the command succeeded. */
     public ErrorDetail describe(CommandError error, Locale locale) {
         return error == null ? null : describe(catalog.error(error.code()), error.field(), error.detail(), locale);
-    }
-
-    public ErrorDetail describe(HttpError error, Locale locale) {
-        return describe(error.definition(), null, null, locale);
     }
 
     private static ErrorDetail describe(ErrorDefinition definition, String field, String detail, Locale locale) {

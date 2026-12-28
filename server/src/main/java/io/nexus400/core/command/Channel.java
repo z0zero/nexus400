@@ -1,5 +1,6 @@
 package io.nexus400.core.command;
 
+import io.nexus400.core.catalog.OperationDefinition;
 import java.util.Arrays;
 import java.util.Optional;
 
@@ -31,8 +32,13 @@ public enum Channel {
         return code;
     }
 
-    /** Staff work at a counter or terminal; the synthetic channel identity uses the self-service channels. */
-    public boolean fits(UserContext user) {
-        return audience == (user.role().service() ? Audience.SERVICE : Audience.STAFF);
+    /** Staff work at a counter or terminal; the service identity uses only the channels its operation is open on. */
+    public boolean fits(UserContext user, OperationDefinition operation) {
+        return user.role().service() ? operation.serviceChannels().contains(code) : audience == Audience.STAFF;
+    }
+
+    /** Customers serve themselves on these channels, so every debit needs a matching limit rule. */
+    public boolean selfService() {
+        return this == WEB || this == MOBILE || this == ATM;
     }
 }

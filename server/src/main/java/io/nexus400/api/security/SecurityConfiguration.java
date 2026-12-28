@@ -4,7 +4,6 @@ import io.nexus400.api.command.CommandEnvelope;
 import io.nexus400.api.command.UnauthenticatedCommands;
 import io.nexus400.api.error.ErrorResponses;
 import io.nexus400.api.error.ErrorWriter;
-import io.nexus400.api.error.HttpError;
 import io.nexus400.core.error.ErrorCode;
 import java.util.Locale;
 import java.util.Optional;
@@ -60,10 +59,9 @@ class SecurityConfiguration {
             LocaleResolver locales) {
         return (request, response, failure) -> {
             Locale locale = locales.resolveLocale(request);
+            ResponseEntity<?> answer = responses.of(ErrorCode.UNAUTHENTICATED, null, null, locale);
             Optional<CommandEnvelope> refused = commands.refuse(request, locale);
-            writer.write(response, refused.isPresent()
-                    ? ResponseEntity.status(HttpError.UNAUTHENTICATED.definition().http()).body(refused.get())
-                    : responses.of(HttpError.UNAUTHENTICATED, locale));
+            writer.write(response, refused.isPresent() ? ResponseEntity.status(answer.getStatusCode()).body(refused.get()) : answer);
         };
     }
 

@@ -33,8 +33,8 @@ record CatalogDocuments(
     record ProductFile(List<Product> products) {
     }
 
-    record LimitFile(Map<String, Map<String, BigDecimal>> roleAuthority, List<ChannelLimit> channelLimits, List<Rail> rails,
-            List<Fee> fees) {
+    record LimitFile(Map<String, Map<String, BigDecimal>> roleAuthority, Map<String, BigDecimal> tillDifferenceAuthority,
+            List<ChannelLimit> channelLimits, List<Rail> rails, List<Fee> fees) {
     }
 
     record Fee(String code, String currency, BigDecimal amount) {

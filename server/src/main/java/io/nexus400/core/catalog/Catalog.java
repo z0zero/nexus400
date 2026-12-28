@@ -154,6 +154,11 @@ public final class Catalog {
         return byRole.getOrDefault(role.code(), BigDecimal.ZERO);
     }
 
+    /** The largest till difference per owner and business date that the role may close without a second person. */
+    public BigDecimal tillDifferenceAuthority(Role role) {
+        return documents.limits().tillDifferenceAuthority().getOrDefault(role.code(), BigDecimal.ZERO);
+    }
+
     public Set<String> approverRoles(String operation) {
         return documents.operations().approverRoles().getOrDefault(operation, Set.of());
     }

@@ -34,18 +34,13 @@ class ApiExceptionHandler {
     }
 
     @ExceptionHandler
-    ResponseEntity<ErrorResponse> refused(ApiException refusal, Locale locale) {
-        return responses.of(refusal.error(), locale);
-    }
-
-    @ExceptionHandler
     ResponseEntity<ErrorResponse> forbidden(AccessDeniedException refusal, Locale locale) {
         return responses.of(ErrorCode.FORBIDDEN, null, null, locale);
     }
 
     @ExceptionHandler
     ResponseEntity<ErrorResponse> unknownPath(NoResourceFoundException refusal, Locale locale) {
-        return responses.of(HttpError.NOT_FOUND, locale);
+        return responses.of(ErrorCode.NOT_FOUND, null, null, locale);
     }
 
     @ExceptionHandler

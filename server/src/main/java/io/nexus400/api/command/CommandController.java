@@ -1,8 +1,6 @@
 package io.nexus400.api.command;
 
-import io.nexus400.api.error.ApiException;
 import io.nexus400.api.error.ErrorResponses;
-import io.nexus400.api.error.HttpError;
 import io.nexus400.api.web.Correlation;
 import io.nexus400.core.catalog.Catalog;
 import io.nexus400.core.catalog.OperationDefinition;
@@ -12,6 +10,8 @@ import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.command.UserContext;
+import io.nexus400.core.error.ErrorCode;
+import io.nexus400.core.error.NxException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.Locale;
@@ -61,7 +61,7 @@ class CommandController {
             @RequestHeader(name = "Idempotency-Key", required = false) String requestKey,
             @RequestHeader(name = "X-Nexus-Channel", defaultValue = "TELLER") String channel,
             @AuthenticationPrincipal UserContext user, HttpServletRequest http, Locale locale) throws IOException {
-        OperationDefinition definition = catalog.findOperationByPath(path).orElseThrow(() -> new ApiException(HttpError.NOT_FOUND));
+        OperationDefinition definition = catalog.findOperationByPath(path).orElseThrow(() -> new NxException(ErrorCode.NOT_FOUND));
         CommandResult result = commands.execute(new CommandRequest(Operation.valueOf(definition.code()),
                 Channel.find(channel).orElse(null), user, requestKey, payload(http), Correlation.id()));
         return ResponseEntity.status(status(result)).body(CommandEnvelope.of(result, errors.describe(result.error(), locale)));

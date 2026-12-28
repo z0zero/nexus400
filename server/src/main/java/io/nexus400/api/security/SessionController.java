@@ -1,9 +1,9 @@
 package io.nexus400.api.security;
 
-import io.nexus400.api.error.ApiException;
-import io.nexus400.api.error.HttpError;
 import io.nexus400.core.catalog.Catalog;
 import io.nexus400.core.command.UserContext;
+import io.nexus400.core.error.ErrorCode;
+import io.nexus400.core.error.NxException;
 import io.nexus400.core.identity.StaffDirectory;
 import io.nexus400.core.identity.StaffMember;
 import jakarta.validation.Valid;
@@ -54,7 +54,7 @@ class SessionController {
         // An unknown user costs the same hash as a known one, so the response time does not tell them apart.
         boolean matches = passwords.matches(request.password(), member == null ? unknownUserHash : member.passwordHash());
         if (member == null || !matches || !member.active()) {
-            throw new ApiException(HttpError.UNAUTHENTICATED);
+            throw new NxException(ErrorCode.UNAUTHENTICATED);
         }
         SessionTokens.Session session = tokens.issue(member.user());
         return new Session(session.token(), session.expiresAt().atZone(catalog.timeZone()).toOffsetDateTime(),

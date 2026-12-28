@@ -11,14 +11,17 @@ public final class Money {
     public static final int STORAGE_SCALE = 2;
     public static final BigDecimal ZERO = BigDecimal.ZERO.setScale(STORAGE_SCALE);
 
-    private static final Pattern PLAIN_DECIMAL = Pattern.compile("[0-9]{1,18}(\\.[0-9]{1,18})?");
+    private static final Pattern PLAIN_DECIMAL = Pattern.compile("[0-9]+(\\.[0-9]+)?");
+
+    /** Far longer than any amount. It only keeps a hostile text from costing time. */
+    private static final int MAX_LENGTH = 140;
 
     private Money() {
     }
 
     /** Parses a plain decimal string. Signs, exponents, separators and blanks are not plain decimals. */
     public static Optional<BigDecimal> parsePlain(String text) {
-        if (text == null || !PLAIN_DECIMAL.matcher(text).matches()) {
+        if (text == null || text.length() > MAX_LENGTH || !PLAIN_DECIMAL.matcher(text).matches()) {
             return Optional.empty();
         }
         return Optional.of(normalise(new BigDecimal(text)));

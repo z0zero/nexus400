@@ -1,7 +1,7 @@
 package io.nexus400.api.sandbox;
 
-import io.nexus400.api.error.ApiException;
-import io.nexus400.api.error.HttpError;
+import io.nexus400.core.error.ErrorCode;
+import io.nexus400.core.error.NxException;
 import io.nexus400.parity.NormalisedState;
 import io.nexus400.parity.StateReader;
 import io.nexus400.sandbox.FaultPoint;
@@ -81,7 +81,7 @@ class SandboxController {
     private SandboxControl available() {
         SandboxControl control = sandbox.getIfAvailable();
         if (control == null) {
-            throw new ApiException(HttpError.NOT_FOUND);
+            throw new NxException(ErrorCode.NOT_FOUND);
         }
         return control;
     }

@@ -1,6 +1,7 @@
 package io.nexus400.core.command;
 
 import java.time.LocalDate;
+import java.util.Map;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -37,8 +38,10 @@ public record CommandResult(
     }
 
     /** The result after work that had to wait for the first commit. */
-    public CommandResult withFinal(CommandStatus finalStatus, String finalReference, ObjectNode finalResult, int totalAttempts) {
-        return new CommandResult(finalStatus, operation, requestKey, finalReference, approvalId, businessDate, executionMode,
-                replayed, correlationId, totalAttempts, error, finalResult);
+    public CommandResult withChanges(Map<String, String> changes, int totalAttempts) {
+        ObjectNode changed = result.deepCopy();
+        changes.forEach(changed::put);
+        return new CommandResult(status, operation, requestKey, reference, approvalId, businessDate, executionMode, replayed,
+                correlationId, totalAttempts, error, changed);
     }
 }
