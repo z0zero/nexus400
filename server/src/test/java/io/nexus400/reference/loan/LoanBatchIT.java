@@ -8,13 +8,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
-import io.nexus400.sandbox.SandboxControl;
-import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Bank;
 import io.nexus400.support.Rival;
 import io.nexus400.support.SandboxTest;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import javax.sql.DataSource;
@@ -25,7 +22,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Falling due and collection of the seeded loan, which is settled from 001400000002 with a balance of 7,800,000. */
+/**
+ * Falling due and collection of the seeded loan, which is settled from 001400000002 with a balance of 7,800,000. The dates used here
+ * have no month end after them, so interest and fees of other accounts cannot disturb the balances.
+ */
 @SandboxTest
 class LoanBatchIT {
 
@@ -38,17 +38,10 @@ class LoanBatchIT {
     private JdbcClient jdbc;
     @Autowired
     private DataSource dataSource;
-    @Autowired
-    private SandboxControl sandbox;
-
-    /** The dates used here have no month end after them, so interest and fees of other accounts cannot disturb the balances. */
-    private void startOn(String businessDate) {
-        sandbox.reset(new SeedOverrides(LocalDate.parse(businessDate), true));
-    }
 
     /** The first instalment, due on 2 February, is recognised at the start of the 3rd. */
     private void openTheThirdOfFebruary() {
-        startOn("2026-02-02");
+        bank.startOn("2026-02-02");
         assertCompleted(bank.batch("EOD", "2026-02-02"));
         assertCompleted(bank.batch("SOD", "2026-02-03"));
     }
@@ -85,7 +78,7 @@ class LoanBatchIT {
 
     @Test
     void aRepeatedStepRecognisesAndCollectsNothingTwice() {
-        startOn("2026-02-02");
+        bank.startOn("2026-02-02");
         assertCompleted(bank.batch("EOD", "2026-02-02"));
         bank.batchFailingAt("OPEN_DAY", "SOD", "2026-02-03");
         bank.forgetCompletionOf("LOAN_DUE");
@@ -118,7 +111,7 @@ class LoanBatchIT {
     @ParameterizedTest
     @CsvSource({"1066185, 0", "1070273, 0", "1070274, 1", "2136458, 1", "2136459, 2"})
     void collectionStopsAtTheFirstInstalmentThatIsNotCovered(BigDecimal available, int collected) {
-        startOn("2026-03-02");
+        bank.startOn("2026-03-02");
         assertCompleted(bank.batch("EOD", "2026-03-02"));
         assertCompleted(bank.batch("SOD", "2026-03-03"));
         assertThat(jdbc.sql("update loan_instalment set recognised_on = '2026-02-03' where account_no = ? and instalment_no = 1")
@@ -136,7 +129,7 @@ class LoanBatchIT {
     /** All twelve instalments are overdue at once: 12000000 principal and 794226 interest. */
     @Test
     void theLastInstalmentClosesTheLoan() {
-        startOn("2027-01-04");
+        bank.startOn("2027-01-04");
         assertPosted(bank.transfer("001410000001", SETTLEMENT, "10000000.00"));
         assertCompleted(bank.batch("EOD", "2027-01-04"));
         assertCompleted(bank.batch("SOD", "2027-01-06"));

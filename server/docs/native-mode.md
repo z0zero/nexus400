@@ -121,8 +121,10 @@ It deletes everything in the schema.
 | `NEXUS_NATIVE_RESET_SOURCE_ROOT` | | Directory `native/ibmi` in the IFS, for example `/home/nexus/nexus400/native/ibmi` |
 | `NEXUS_NATIVE_PROGRAM_LIBRARY` | `NEXUS400` | Library of `NXRESET` and `NXFAULT` |
 
-The server deletes no row itself. It calls CL program `NXRESET` through the remote command server, then checks business day and last
-journal number against the core seed. `NXRESET` needs the ledger tables exclusively and changes nothing when another job has them
+The server deletes no row itself. It calls CL program `NXRESET` through the remote command server and hands over the business day of
+`seedOverrides`, or blanks for the day of the seed. Then it checks business day and last journal number. A day that is not a business
+day or lies before 2026-01-02 is refused with `VALIDATION_FAILED` before the program is called, as in reference mode. A build whose
+`NXRESET` does not know the parameter opens the day of the seed, and the reset answers `NATIVE_UNAVAILABLE`. `NXRESET` needs the ledger tables exclusively and changes nothing when another job has them
 open. The server gives back its idle connections first and tries up to five times, two seconds apart. End 5250 sessions and other
 JDBC clients before a reset.
 
@@ -137,11 +139,8 @@ The profile also needs `*RX` on the directories of the sources and `*R` on the f
 of the libraries. Do not set `LMTCPB(*YES)`: the server changes `NXFAULT` with command `CHGDTAARA`. Delete the profile when the
 runs are done.
 
-Differences from the reference engine:
-
-- `seedOverrides` answer `NATIVE_OPERATION_UNSUPPORTED`. `NXRESET` knows only the core seed.
-- `NXFAULT` holds one fault point and no counter. `remaining` can be 1 or 0, and an armed point stays armed for every command until
-  it is set to 0 or the data is reset.
+One difference from the reference engine: `NXFAULT` holds one fault point and no counter. `remaining` can be 1 or 0, and an armed
+point stays armed for every command until it is set to 0 or the data is reset.
 
 ## Parity run on an IBM i
 
@@ -187,11 +186,9 @@ documents.
 | 1 | At least one differs, or the run stopped with an error |
 | 2 | None differs, but some are pending |
 
-`PENDING` means that nothing was compared. It is not a match, and a summary that contains only pending scenarios is no evidence for
-the native engine, whatever its provenance says. These stay pending for now:
-
-- 16 scenarios with `seedOverrides`, until `NXRESET` can load a changed seed.
-- Scenarios with operations that the native build does not offer yet.
+`PENDING` means that nothing was compared, because the IBM i went away or lacks an operation or a sandbox program. It is not a match,
+and a summary that contains only pending scenarios is no evidence for the native engine, whatever its provenance says. With a complete
+build none of the 68 scenarios has a reason to stay pending: `NXRESET` opens the business day that 17 of them start on.
 
 ## What was tested without an IBM i
 

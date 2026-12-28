@@ -10,8 +10,6 @@ import io.nexus400.core.catalog.BatchKind;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
-import io.nexus400.sandbox.SandboxControl;
-import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Bank;
 import io.nexus400.support.LostAnswers;
 import io.nexus400.support.SandboxTest;
@@ -40,8 +38,6 @@ class BrokenConnectionIT {
     @Autowired
     private Bank bank;
     @Autowired
-    private SandboxControl sandbox;
-    @Autowired
     private BatchRunner runner;
     @Autowired
     private BatchRunStore runs;
@@ -52,7 +48,7 @@ class BrokenConnectionIT {
 
     @BeforeEach
     void startAtTheYearEnd() {
-        sandbox.reset(new SeedOverrides(LocalDate.parse(YEAR_END), true));
+        bank.startOn(YEAR_END);
     }
 
     private void closeTheYear() {

@@ -1,6 +1,9 @@
 package io.nexus400.sandbox;
 
+import io.nexus400.core.catalog.HolidayCalendar;
 import io.nexus400.core.contract.ContractFiles;
+import io.nexus400.core.error.NxException;
+import io.nexus400.rules.CalendarRules;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -27,6 +30,19 @@ public record CoreSeed(
 
     public static CoreSeed load() {
         return ContractFiles.read("fixtures/seed-core.json", CoreSeed.class);
+    }
+
+    /** The business day to open. Another one than the day of the seed must be a business day on which the seeded deposits run. */
+    public LocalDate openingDay(SeedOverrides overrides, HolidayCalendar calendar) {
+        LocalDate day = overrides.businessDate();
+        if (day == null) {
+            return businessDate;
+        }
+        LocalDate earliest = termDeposits.stream().map(TermDeposit::startDate).max(LocalDate::compareTo).orElse(day);
+        if (day.isBefore(earliest) || !CalendarRules.isBusinessDay(day, calendar)) {
+            throw NxException.invalid("seedOverrides.businessDate", "Use a business day, not before " + earliest + ".");
+        }
+        return day;
     }
 
     public record User(String userId, String name, String role, String branch) {

@@ -120,9 +120,9 @@ class FxDealIT {
 
     @Test
     void aRateIsUsedForThreeDaysAndMissingBeforeFundsAre() {
-        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 2, 2), true));
+        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 2, 2)));
         assertPosted(deal(TELLER, DOLLARS, RUPIAH, "1.00"));
-        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 2, 3), true));
+        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 2, 3)));
         assertRefused(deal(TELLER, DOLLARS, RUPIAH, "5000.00"), ErrorCode.FX_RATE_UNAVAILABLE);
     }
 
