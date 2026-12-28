@@ -39,7 +39,7 @@ function Credited() {
     { id: 'status', header: t('status'), slot: 'status', cell: ({ status }) => <StatusWord code={status} /> },
   ]
   return (
-    <Section title={t('incoming.credited')} note={journals.data && t('incoming.count', { count: journals.data.total })} flush={Boolean(journals.data?.total)}>
+    <Section title={t('incoming.credited')} note={Boolean(journals.data?.total) && t('incoming.count', { count: journals.data?.total ?? 0 })} flush={Boolean(journals.data?.total)}>
       <Ready query={journals} permission="journal:read">
         {({ items, total }) =>
           total === 0 ? (

@@ -71,8 +71,10 @@ export default function ReceiptPage({ params }: PageProps) {
   const journal = query.data
   const again = journal && AGAIN[journal.txnCode]
   usePageMessage(again ? { text: journal.reversedBy ? p('receipt.reversed', { reference: journal.reversedBy }) : p('message.posted', { reference }), ...(!journal.reversedBy && { tone: 'ok' as const }) } : undefined)
-  usePrimaryAction(again && can(again.permission) ? { label: t(`${again.operation}.again`), run: () => navigate(again.path) } : { label: t('title'), run: () => navigate('/payments') })
-  useKeys([{ key: 'F6', label: t('title'), run: () => navigate('/payments') }])
+  const overview = { label: t('title'), run: () => navigate('/payments') }
+  const pays = again && can(again.permission) ? { label: t(`${again.operation}.again`), run: () => navigate(again.path) } : undefined
+  usePrimaryAction(pays ?? overview)
+  useKeys(pays ? [{ key: 'F6', ...overview }] : [])
   const missing = (
     <Sheet>
       <EmptyState title={p('receipt.missing', { reference })}>{p('receipt.missingBody')}</EmptyState>

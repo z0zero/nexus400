@@ -137,8 +137,13 @@ function rangeProblem(code: string, amount: Decimal | undefined): TextRef | unde
   return rail && amount && !fits(rail, amount) ? messageOf(words, 'error.range', { rail: rail.name, min: rp(rail.minAmount), max: rp(rail.maxAmount) }) : undefined
 }
 
-/** Whatever can be told at a field before anything is sent. The engine repeats it all and has the last word. */
-export function checkPayment(operation: PaymentOperation, draft: PaymentDraft, { from, to, virtual }: Parties): readonly Problem[] {
+/** Whatever can be told at a field before anything is sent, in the order of the form. The engine repeats it all and has the last word. */
+export function checkPayment(operation: PaymentOperation, draft: PaymentDraft, parties: Parties): readonly Problem[] {
+  const order: readonly string[] = FIELDS[operation]
+  return [...problemsWith(operation, draft, parties)].sort((left, right) => order.indexOf(left.field) - order.indexOf(right.field))
+}
+
+function problemsWith(operation: PaymentOperation, draft: PaymentDraft, { from, to, virtual }: Parties): readonly Problem[] {
   const amount = rupiah(draft.amount)
   const money: readonly (readonly [string, TextRef | undefined])[] = [
     ['from', accountProblem(draft.from, from, 'DEBIT')],

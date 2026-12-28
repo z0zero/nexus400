@@ -36,6 +36,8 @@ import styles from './Payments.module.css'
 const CODE = 'NXPAY11'
 const FORM = 'channel'
 const pathOf = (operation: string) => `/api/v1/commands/${operationOf(operation)?.path ?? ''}`
+type OrderStatus = 'SENT' | 'SETTLED' | 'REJECTED' | 'IN_DOUBT'
+const TONE = { SENT: 'wait', SETTLED: 'ok', REJECTED: 'fail', IN_DOUBT: 'unknown' } as const
 const canShow = (operation: string): operation is PaymentOperation => operation in FIELDS
 
 /** The request the way the adapter puts it on the wire, so that it can be compared with the API contract. */
@@ -56,10 +58,24 @@ function AnswerLink({ entry: { detail, reference } }: { entry: Exchange }) {
   return reference ? <Identifier value={reference} to={`/journal/${reference}`} /> : null
 }
 
-function Answers() {
+/** What an answer means for the money, in one sentence. */
+function useMeaning(): (entry: Exchange) => string {
   const t = useT(words)
   const text = useText()
+  return ({ status, error, replayed, detail }) => {
+    if (error) return `${text(errorText(error))} ${errorEntry(error).code}`
+    if (status === 'UNKNOWN') return t('answer.UNKNOWN')
+    if (status === 'NOT_SENT') return t('answer.NOT_SENT')
+    if (replayed) return t('answer.replayed')
+    if (detail?.suspenseId) return t('answer.suspense')
+    return detail?.orderStatus ? t(`answer.${detail.orderStatus as OrderStatus}`) : t('answer.POSTED')
+  }
+}
+
+function Answers() {
+  const t = useT(words)
   const name = useNames()
+  const meaning = useMeaning()
   const { client, cache } = useBank()
   const entries = useStore(exchanges())
   const [busy, setBusy] = useState('')
@@ -73,16 +89,8 @@ function Answers() {
       setBusy('')
     }
   }
-  const meaning = ({ status, error, replayed, detail }: Exchange): string => {
-    if (error) return `${text(errorText(error))} ${errorEntry(error).code}`
-    if (status === 'UNKNOWN') return t('answer.UNKNOWN')
-    if (status === 'NOT_SENT') return t('answer.NOT_SENT')
-    if (replayed) return t('answer.replayed')
-    if (detail?.suspenseId) return t('answer.suspense')
-    return detail?.orderStatus ? t(`answer.${detail.orderStatus as 'SENT' | 'SETTLED' | 'REJECTED' | 'IN_DOUBT'}`) : t('answer.POSTED')
-  }
   const columns: readonly Column<Exchange>[] = [
-    { id: 'at', header: t('answer.at'), slot: 'metaEnd', width: '88px', cell: ({ at }) => formatTime(at) },
+    { id: 'at', header: t('answer.at'), slot: 'meta', width: '88px', cell: ({ at }) => formatTime(at) },
     {
       id: 'request',
       header: t('request.short'),
@@ -95,7 +103,7 @@ function Answers() {
     },
     { id: 'status', header: t('answer'), slot: 'status', cell: ({ status }) => <StatusWord code={status === 'NOT_SENT' ? 'FAILED' : status} word={status === 'NOT_SENT' ? t('answer.notSent') : undefined} /> },
     { id: 'meaning', header: t('answer.meaning'), slot: 'meta', width: '32%', cell: meaning },
-    { id: 'link', header: t('answer.link'), slot: 'amount', cell: (entry) => <AnswerLink entry={entry} /> },
+    { id: 'link', header: t('answer.link'), slot: 'amount', cell: (entry) => <span className={styles.evidence}><AnswerLink entry={entry} /></span> },
     {
       id: 'again',
       header: t('answer.repeat'),
@@ -128,6 +136,8 @@ function Adapter({ channel, operation, adapters, onChannel, onOperation }: Adapt
   const name = useNames()
   const toEntries = useEntries()
   const [sender] = useState(() => recordingAdapter(adapters, channel))
+  const [answered, setAnswered] = useState<Exchange>()
+  const meaning = useMeaning()
   const desk = paymentDesk(operation, channel)
   const work = useWork({
     desk,
@@ -139,6 +149,7 @@ function Adapter({ channel, operation, adapters, onChannel, onOperation }: Adapt
     payload: (draft) => payloadFor(operation, draft),
     check: async (draft) => checkRequest(operation, draft),
     onPosted: () => {
+      setAnswered(exchanges().get()[0])
       desk.intent.set(freshIntent()) // the answer stands in the list below; the next press of Enter is a new request
       document.getElementById('channel-answers')?.focus()
     },
@@ -150,7 +161,8 @@ function Adapter({ channel, operation, adapters, onChannel, onOperation }: Adapt
   const entries = <Entries title={p('entries')} currency="IDR" lines={lines} waiting={p('entries.waiting')} />
   const limit = limitOn(channel, operation)
   const fee = feeFor(operation, draft)
-  const body = payloadFor(operation, draft)
+  // Blank fields are not part of a request, so they do not show here either.
+  const body = Object.fromEntries(Object.entries(payloadFor(operation, draft)).filter(([name, value]) => value !== '' && (name !== 'amount' || amount !== undefined)))
   const request = <Request operation={operation} channel={channel} requestKey={intent.requestKey} body={body} />
   return (
     <WorkPage
@@ -160,7 +172,7 @@ function Adapter({ channel, operation, adapters, onChannel, onOperation }: Adapt
       code={CODE}
       sub={t('channels.sub')}
       back="/payments"
-      resting={{ text: t('channels.message') }}
+      resting={answered ? { text: meaning(answered), tone: TONE[(answered.detail?.orderStatus ?? 'SETTLED') as OrderStatus] } : { text: t('channels.message') }}
       reviewLabel={t('channels.review')}
       before={
         <div className={styles.adapter}>

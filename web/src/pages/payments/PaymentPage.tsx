@@ -38,7 +38,7 @@ export function useReceiver(): (operation: PaymentOperation, draft: PaymentDraft
       case 'EXTERNAL_TRANSFER':
         return [
           { label: t('receiver'), value: `${draft.name.trim()}, ${draft.bank.trim()} ${draft.to.trim()}` },
-          { label: t('rail'), value: railOf(chosenRail(draft))?.name ?? '' },
+          { label: t('rail.single'), value: railOf(chosenRail(draft))?.name ?? '' },
         ]
       case 'VA_PAYMENT':
         return [{ label: t('virtual'), value: `${virtual?.name ?? ''} ${draft.virtual.trim()}` }, to !== undefined && { label: t('receiver'), value: `${to.customerName}, ${formatAccountNo(to.accountNo)}` }]

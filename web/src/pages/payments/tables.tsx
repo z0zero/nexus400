@@ -33,7 +33,7 @@ export function OrderTable({ caption, orders }: { caption: string; orders: reado
         </>
       ),
     },
-    { id: 'rail', header: t('rail.single'), slot: 'meta', cell: ({ rail }) => railOf(rail)?.name ?? rail },
+    { id: 'rail', header: t('rail.single'), slot: 'meta', cell: ({ rail }) => <span className="nowrap">{railOf(rail)?.name ?? rail}</span> },
     { id: 'at', header: t('orders.at'), slot: 'meta', cell: ({ businessDate, createdAt }) => <span className="nowrap">{`${formatDate(businessDate, language)}, ${formatTime(createdAt)}`}</span> },
     { id: 'amount', header: t('amount.idr'), align: 'end', slot: 'amount', cell: ({ amount }) => <Money value={amount} currency="IDR" /> },
     { id: 'status', header: t('status'), slot: 'status', cell: ({ status }) => <StatusWord code={status} /> },

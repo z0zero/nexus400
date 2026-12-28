@@ -7,8 +7,6 @@ import { payments as words } from '@/i18n/payments.id'
 import { posting } from '@/i18n/posting.id'
 import { formatAccountNo } from '@/lib/format'
 import { add, formatMoneyWithSymbol, type Decimal } from '@/lib/money'
-import { LedgerTable, type Column } from '@/ui/LedgerTable'
-import { Money } from '@/ui/Money'
 import { EffectSection } from '@/ui/posting/EffectSection'
 import { textOf } from '@/ui/posting/payload'
 import { useAccount } from '@/ui/useAccountOptions'
@@ -17,7 +15,6 @@ import { billLines, outgoingLines, payrollLines, returnedLines, settlementLines,
 import { usePerson } from './people'
 import { EMPTY_PAYMENT, feeFor } from './rules'
 import { useOrder, useSuspenseItem } from './useListed'
-import styles from './Payments.module.css'
 
 const REQUESTS: readonly string[] = ['EXTERNAL_TRANSFER', 'VA_PAYMENT', 'BILL_PAYMENT', 'PAYROLL_BATCH', 'ORDER_RESOLVE', 'SUSPENSE_RESOLVE']
 export const isPaymentRequest = (operation: string): boolean => REQUESTS.includes(operation)
@@ -46,7 +43,7 @@ function TransferEffect({ approval: { payload } }: EffectProps) {
       facts={[
         fact,
         { label: t('receiver'), value: `${textOf(payload, 'beneficiaryName')}, ${textOf(payload, 'toBank')} ${textOf(payload, 'toAccountNo')}` },
-        { label: t('rail'), value: railOf(rail)?.name ?? rail },
+        { label: t('rail.single'), value: railOf(rail)?.name ?? rail },
         { label: p('amount'), value: rp(amount) },
         { label: p('fee'), value: rp(fee) },
       ]}
@@ -77,12 +74,12 @@ function BillEffect({ approval: { payload } }: EffectProps) {
 }
 
 interface RequestedLine {
-  no: number
   accountNo: string
   amount: Decimal
 }
-const linesOf = (payload: ApprovalDetail['payload']): readonly RequestedLine[] => (Array.isArray(payload.lines) ? (payload.lines as { accountNo: string; amount: Decimal }[]).map(({ accountNo, amount }, index) => ({ no: index + 1, accountNo, amount })) : [])
+const linesOf = (payload: ApprovalDetail['payload']): readonly RequestedLine[] => (Array.isArray(payload.lines) ? (payload.lines as RequestedLine[]) : [])
 
+/** The entries name every employee with the amount, so the list of the request is not repeated. */
 function PayrollEffect({ approval: { payload } }: EffectProps) {
   const t = useT(words)
   const p = useT(posting)
@@ -95,21 +92,11 @@ function PayrollEffect({ approval: { payload } }: EffectProps) {
   })
   const total = add('0.00', ...lines.map(({ amount }) => amount))
   const fee = payrollFee(lines.length)
-  const columns: readonly Column<RequestedLine>[] = [
-    { id: 'no', header: t('line'), slot: 'metaEnd', width: '56px', cell: ({ no }) => no },
-    { id: 'employee', header: t('line.employee'), slot: 'primary', cell: ({ accountNo }) => <strong>{find(accountNo).data?.customerName ?? ''}</strong> },
-    { id: 'account', header: p('account'), slot: 'meta', cell: ({ accountNo }) => <span className="mono nowrap">{formatAccountNo(accountNo)}</span> },
-    { id: 'amount', header: t('amount.idr'), slot: 'amount', align: 'end', cell: ({ amount }) => <Money value={amount} currency="IDR" /> },
-  ]
   return (
     <EffectSection
       facts={[fact, { label: t('payroll.batch'), value: textOf(payload, 'batchName') }, { label: t('payroll.lines'), value: lines.length }, { label: t('payroll.sum'), value: rp(total) }, { label: p('fee'), value: rp(fee) }, { label: t('total'), value: <strong>{rp(add(total, fee))}</strong> }]}
       lines={from && credits.length === lines.length ? payrollLines(from, credits, fee) : []}
-    >
-      <div className={styles.effectList}>
-        <LedgerTable caption={t('payroll.list')} columns={columns} rows={lines} rowKey={({ no }) => String(no)} rowName={({ no }) => t('line.name', { line: no })} />
-      </div>
-    </EffectSection>
+    />
   )
 }
 

@@ -105,7 +105,7 @@ function OrderSheet({ order, children }: { order: PaymentOrder; children?: React
           items={[
             { label: p('from'), value: <><AccountName accountNo={order.fromAccountNo} fallback="" /> <Identifier value={order.fromAccountNo} /></> },
             { label: t('receiver'), value: <>{order.beneficiaryName}, {order.toBank} <span className="mono">{order.toAccountNo}</span></> },
-            { label: t('rail'), value: railOf(order.rail)?.name ?? order.rail },
+            { label: t('rail.single'), value: railOf(order.rail)?.name ?? order.rail },
             { label: p('amount'), value: <strong>{rp(order.amount)}</strong> },
             { label: p('fee'), value: isZero(order.fee) ? p('fee.none') : rp(order.fee) },
             { label: t('total'), value: rp(add(order.amount, order.fee)) },
@@ -139,7 +139,8 @@ function ShowOrder({ order }: { order: PaymentOrder }) {
   const list = useRoleList()
   const { user, can } = useSession()
   usePageMessage(useOrderMessage(order))
-  usePrimaryAction(can('payment:post') ? { label: t('EXTERNAL_TRANSFER.again'), run: () => navigate('/payments/transfer') } : undefined)
+  // While the outcome is open, a new transfer is the wrong next step: it could pay twice.
+  usePrimaryAction(can('payment:post') && !isUnresolved(order) ? { label: t('EXTERNAL_TRANSFER.again'), run: () => navigate('/payments/transfer') } : { label: t('orders'), run: () => navigate('/payments/orders') })
   const own = order.maker === user?.userId
   return (
     <Page title={t('order.title', { id: order.orderId })} code={CODE} sub={t('order.sub')} tools={<Button onClick={() => window.print()}>{word('print')}</Button>}>

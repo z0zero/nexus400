@@ -33,10 +33,9 @@ function Kinds() {
   const t = useT(words)
   const list = useRoleList()
   const { can } = useSession()
-  const fees = BANK_RAILS.map(({ fee }) => fee)
   const qris = railOf('QRIS')
   const feeText: Record<Kind['operation'], string> = {
-    EXTERNAL_TRANSFER: t('kind.fee.between', { low: rp(fees[0]!), high: rp(fees.at(-1)!) }),
+    EXTERNAL_TRANSFER: t('kind.fee.from', { fee: rp(BANK_RAILS[0]!.fee) }),
     VA_PAYMENT: t('kind.fee.none'),
     BILL_PAYMENT: rp(feeOf('BILL_PAYMENT', 'IDR')),
     QRIS_PAYMENT: t('kind.fee.none'),

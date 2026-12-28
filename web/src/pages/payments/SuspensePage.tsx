@@ -61,7 +61,7 @@ function ItemSheet({ item, children }: { item: SuspenseItem; children?: React.Re
             { label: t('suspense.sender'), value: `${item.senderName}, ${item.senderBank}` },
             { label: t('suspense.to'), value: <Identifier value={item.toAccountNo} /> },
             { label: t('suspense.reason'), value: text(errorText(item.reason)) },
-            { label: t('rail'), value: railOf(item.rail)?.name ?? item.rail },
+            { label: t('rail.single'), value: railOf(item.rail)?.name ?? item.rail },
             { label: t('suspense.arrived'), value: `${formatDate(item.businessDate, language)}` },
             item.resolvedAt !== null && { label: t('suspense.resolvedAt'), value: formatDateTime(item.resolvedAt, language) },
           ]}

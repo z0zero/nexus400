@@ -24,6 +24,7 @@ import { useEntries } from '@/ui/posting/useEntries'
 import { usePolicy } from '@/ui/posting/usePolicy'
 import { useWork } from '@/ui/posting/useWork'
 import { PolicyNote, WorkPage } from '@/ui/posting/WorkPage'
+import { useRowText } from '@/ui/rowText'
 import { StatusWord } from '@/ui/StatusWord'
 import { useAccount } from '@/ui/useAccountOptions'
 import { payrollDesk } from './desks'
@@ -45,6 +46,12 @@ function listProblem(lines: readonly CheckedLine[]): TextRef | undefined {
   return wrong[0] && messageOf(words, 'error.lines', { count: wrong.length, line: wrong[0].no })
 }
 
+/** On a small screen the column title is gone, so the number says what it counts. */
+function LineNo({ no }: { no: number }) {
+  const t = useT(words)
+  return useRowText() ? t('line.name', { line: no }) : no
+}
+
 /** Every line with the account holder the bank found, and what is wrong with it. */
 function LineTable({ lines, onOpen }: { lines: readonly CheckedLine[]; onOpen: (line: CheckedLine) => void }) {
   const t = useT(words)
@@ -52,7 +59,7 @@ function LineTable({ lines, onOpen }: { lines: readonly CheckedLine[]; onOpen: (
   const [wanted, setPage] = useState(0)
   const page = Math.min(wanted, Math.max(0, Math.ceil(lines.length / ROWS) - 1))
   const columns: readonly Column<CheckedLine>[] = [
-    { id: 'no', header: t('line'), slot: 'metaEnd', width: '56px', cell: ({ no }) => no },
+    { id: 'no', header: t('line'), slot: 'meta', width: '56px', cell: ({ no }) => <LineNo no={no} /> },
     {
       id: 'employee',
       header: t('line.employee'),

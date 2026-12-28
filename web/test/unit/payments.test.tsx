@@ -182,7 +182,7 @@ describe('the rail that suits an amount', () => {
 
 describe('checks before anything is sent', () => {
   it('names every empty field of a transfer', () => {
-    expect(problemsAt(checkPayment('EXTERNAL_TRANSFER', EMPTY_PAYMENT, {}))).toEqual(['bank', 'to', 'name', 'from', 'amount'])
+    expect(problemsAt(checkPayment('EXTERNAL_TRANSFER', EMPTY_PAYMENT, {}))).toEqual(['from', 'bank', 'to', 'name', 'amount'])
   })
 
   it('knows the virtual account of the payer itself', async () => {
@@ -234,7 +234,7 @@ describe('payroll lines', () => {
     const lines = parsePayroll([`${DINA};Dina Laras;1000`, `${RAKA};Somebody Else;1000`, `${DINA};1000`, `${TIRTA};1000`, '001400009999;1000', '001400000006;1000', `${RAKA};0`, ';1000'].join('\n'))
     const seen = checkLines(lines, TIRTA, find).map(({ problem, hint }) => problem?.en ?? (hint ? `hint: ${hint.en}` : 'ready'))
     expect(seen[0]).toBe('ready')
-    expect(seen[1]).toBe('hint: The list says Somebody Else. Check that this is the right person.')
+    expect(seen[1]).toBe('hint: Listed as Somebody Else, so check the person.')
     expect(seen[2]).toBe('hint: The same account as in line 1. It would be paid twice.')
     expect(seen.slice(3).every((text) => text !== 'ready' && !text.startsWith('hint'))).toBe(true)
     expect(seen[4]).toBe('No savings or giro account has this number.')
@@ -339,6 +339,20 @@ describe('pages', () => {
     await user.click(await screen.findByRole('button', { name: 'Send transfer' }))
     await waitFor(() => expect(window.location.hash).toMatch(/^#\/payments\/orders\//))
     expect((await screen.findAllByText('Settled')).length).toBeGreaterThan(0)
+  })
+
+  it('keeps a problem while the person only leaves the field, and clears it with the first correction', async () => {
+    const { user, container } = openApp('/payments/qris')
+    const amount = () => container.querySelector<HTMLInputElement>('#pay-qris-payment-amount')!
+    await waitFor(() => expect(amount()).toBeInTheDocument())
+    await user.click(amount())
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(amount()).toHaveAttribute('aria-invalid', 'true'))
+    await user.click(amount())
+    await user.tab()
+    expect(amount()).toHaveAttribute('aria-invalid', 'true')
+    await user.type(amount(), '4')
+    expect(amount()).not.toHaveAttribute('aria-invalid')
   })
 
   it('tells a role without the permission who can pay', async () => {
