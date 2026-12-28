@@ -89,7 +89,12 @@ const opaque = (c) => { c.args.forEach((_, i) => { if (c.args[i].t !== 'special'
 /** Result type and argument rules of each built-in function in the subset. */
 export const BUILTIN_TYPES = {
   '%ABS': (c) => { const t = needNum(c, 0, false); return t?.b === 'numlit' ? { ...t } : t; },
-  '%ADDR': (c) => { c.type(0); return { b: 'ptr' }; },
+  '%ADDR': (c) => {
+    c.type(0);
+    const sym = ['name', 'sub'].includes(c.args[0]?.t) ? c.cx.scope.lookup(rootName(c.args[0])) : null;
+    if ((sym?.parm?.pass === 'const' || sym?.isConst) && !c.cx.comparing) c.d.error('RPG-TARGET', c.e.pos, `%ADDR of ${sym.name}, which is CONST, may only be compared`);
+    return { b: 'ptr' };
+  },
   '%CHAR': (c) => {
     const t = c.type(0);
     if (!t) return varchar(1);

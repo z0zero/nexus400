@@ -145,6 +145,7 @@ brokenSnippets('RPG', base, [
   ['unused procedure', 'dcl-proc clearLine;', 'dcl-proc neverCalled;\nend-proc;\n\ndcl-proc clearLine;', 'RPG-UNUSED'],
   ['unused variable', '  dcl-s side char(1);', '  dcl-s side char(1);\n  dcl-s spare char(1);', 'RPG-UNUSED', { line: 1 }],
   ['parameter declared CONST is changed', '  return(h) amount * percent / 100;', '  amount = 1;\n  return(h) amount * percent / 100;', 'RPG-TARGET'],
+  ['address of a CONST parameter is taken', '  return(h) amount * percent / 100;', '  dcl-s where pointer;\n\n  where = %addr(amount);\n  return(h) amount * percent / 100;', 'RPG-TARGET', { line: 2, also: ['RPG-ORDER', 'RPG-UNUSED'] }],
   ['constant is changed', '  runningTotal = total;', '  MAX_LINES = 5;', 'RPG-TARGET'],
   ['floating point literal', 'fee = 0;', 'fee = 1E2;', 'RPG-FLOAT'],
   ['empty error handler', '    clearLine(line);\n', '', 'RPG-EMPTY', { line: -1, also: ['RPG-UNUSED'] }],

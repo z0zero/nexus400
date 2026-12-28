@@ -545,8 +545,9 @@ class Analyzer {
         return t.b === 'uns' ? { b: 'int', d: t.d } : t;
       }
       case 'bin': {
-        const l = this.expr(e.l, cx);
-        const r = this.expr(e.r, cx);
+        const inner = COMPARISONS.has(e.op) ? { ...cx, comparing: true } : cx;
+        const l = this.expr(e.l, inner);
+        const r = this.expr(e.r, inner);
         return this.binaryType(e, l, r, cx);
       }
       case 'bif': return this.builtin(e, cx);
@@ -838,6 +839,7 @@ class Analyzer {
   }
 }
 
+const COMPARISONS = new Set(['=', '<>', '<', '>', '<=', '>=']);
 const isConstTrue = (e) => e?.t === 'special' && e.name === '*ON' || (e?.t === 'str' && e.v === '1') || (e?.t === 'paren' && isConstTrue(e.e));
 const isConstFalse = (e) => e?.t === 'special' && e.name === '*OFF' || (e?.t === 'str' && e.v === '0') || (e?.t === 'paren' && isConstFalse(e.e));
 
