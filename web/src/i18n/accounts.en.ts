@@ -233,6 +233,7 @@ export default {
   'open.number': 'Given by the bank, starts with {start}',
   'open.idle': 'Inactive after {inactive} days without use, dormant after {dormant}',
   'open.tiers': 'Interest by balance',
+  'open.tiers.table': 'Rate by balance',
   'open.tier.from': 'Balance from, {currency}',
   'open.tier.rate': 'Rate a year',
   'open.note': 'Opens at once. No entry is posted and no approval is needed.',

@@ -42,7 +42,7 @@ test('a hold follows its request from the desk to the release of the approver', 
   await dialog.getByRole('button', { name: say(accounts, 'sendForApproval') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.open(`/accounts/${DINA}`)
-  await expect(page.getByRole('region', { name: say(accounts, 'requests') }).getByRole('link', { name: 'AP1' })).toBeVisible()
+  await expect(page.getByRole('region', { name: say(accounts, 'requests') }).getByRole(bank.narrow ? 'button' : 'link', { name: /AP1\b/ })).toBeVisible()
   await bank.inspect('account-request-open')
 })
 
@@ -67,7 +67,7 @@ test('a dormant account is reactivated only by request', async ({ page, bank, sa
   await bank.open('/accounts/001400000006')
   await bank.actAs('CSR01')
   await bank.inspect('account-dormant')
-  await page.getByRole('button', { name: say(accounts, 'reactivate') }).first().click()
+  await page.getByRole('button', { name: say(accounts, 'reactivate'), exact: true }).first().click()
   await page.locator('#reactivate-reason').fill('Customer came to the branch')
   await bank.inspect('reactivate')
 })
@@ -75,16 +75,16 @@ test('a dormant account is reactivated only by request', async ({ page, bank, sa
 test('a statement keeps its period, prints on white paper and exports the same lines', async ({ page, bank, say }) => {
   await bank.open(`/accounts/${DINA}/statement`)
   await bank.inspect('statement')
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: say(accounts, 'statement.export') }).click()])
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: say(accounts, 'statement.export'), exact: true }).click()])
   const rows = (await readFile(await download.path(), 'utf8')).trim().split(/\r?\n/)
-  const lines = await page.locator('table tbody tr').count()
-  expect(lines).toBeGreaterThan(0)
-  // One heading, then the opening and closing balances around the lines of the page.
-  expect(rows.length).toBeGreaterThan(lines - 2)
+  // One row of headings, one with the opening balance, then the entries of the page.
+  const count = rows.length - 2
+  expect(count).toBeGreaterThan(0)
+  await expect(page.getByText(say(accounts, 'entries.count', { count }))).toBeVisible()
   if (bank.narrow) return
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
   await expect(page.getByRole('navigation')).toBeHidden()
-  await expect(page.getByRole('button', { name: say(accounts, 'statement.export') })).toBeHidden()
+  await expect(page.getByRole('button', { name: say(accounts, 'statement.export'), exact: true })).toBeHidden()
   await expect(page.getByText(say(common, 'mode.SIMULATION')).locator('visible=true')).toHaveCount(1)
   await page.screenshot({ path: 'test-results/screens/desktop/02-statement-print.png', fullPage: true })
 })

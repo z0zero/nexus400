@@ -236,6 +236,7 @@ export const accounts = dictionary(en, {
   'open.number': 'Diberikan bank, diawali {start}',
   'open.idle': 'Tidak aktif setelah {inactive} hari tanpa transaksi, dorman setelah {dormant}',
   'open.tiers': 'Bunga menurut saldo',
+  'open.tiers.table': 'Suku bunga menurut saldo',
   'open.tier.from': 'Saldo mulai, {currency}',
   'open.tier.rate': 'Bunga per tahun',
   'open.note': 'Langsung dibuka. Tidak ada entri yang dibukukan dan tidak perlu persetujuan.',

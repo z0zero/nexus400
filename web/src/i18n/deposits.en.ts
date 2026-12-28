@@ -62,7 +62,7 @@ export default {
   'new.ready': 'Not posted yet. Check the maturity value and the entries.',
   'new.from': 'From account',
   'new.product': 'Term',
-  'new.product.option': '{product}, {rate}% a year',
+  'new.product.option': '{product}, {rate}%',
   'new.amount': 'Amount, IDR',
   'new.amount.hint': 'From {minimum}.',
   'new.instruction': 'At maturity',

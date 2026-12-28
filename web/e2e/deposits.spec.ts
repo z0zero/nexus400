@@ -51,7 +51,7 @@ test('an amount above the limit waits for a second person', async ({ page, bank,
 test('the instruction changes at once, a break needs a decision', async ({ page, bank, say }) => {
   await bank.open(`/deposits/${DEPOSIT}`)
   await bank.inspect('deposit')
-  await page.getByRole('button', { name: say(deposits, 'instruction.change') }).click()
+  await page.getByRole('button', { name: say(deposits, 'instruction.change'), exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('radio', { name: say(deposits, 'instruction.ROLLOVER_ALL') }).check()
   await bank.inspect('instruction')
@@ -59,7 +59,7 @@ test('the instruction changes at once, a break needs a decision', async ({ page,
   await expect(dialog).toHaveCount(0)
   await expect(bank.message()).toHaveAttribute('data-tone', 'ok')
 
-  await page.getByRole('button', { name: say(deposits, 'break') }).click()
+  await page.getByRole('button', { name: say(deposits, 'break'), exact: true }).click()
   await page.locator('#break-reason').fill('Hospital bill')
   await bank.inspect('break')
   await dialog.getByRole('button', { name: say(accounts, 'sendForApproval') }).click()

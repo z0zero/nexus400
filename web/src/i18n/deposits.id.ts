@@ -65,7 +65,7 @@ export const deposits = dictionary(en, {
   'new.ready': 'Belum dibukukan. Periksa nilai saat jatuh tempo dan entrinya.',
   'new.from': 'Dari rekening',
   'new.product': 'Tenor',
-  'new.product.option': '{product}, {rate}% per tahun',
+  'new.product.option': '{product}, {rate}%',
   'new.amount': 'Jumlah, IDR',
   'new.amount.hint': 'Mulai {minimum}.',
   'new.instruction': 'Saat jatuh tempo',

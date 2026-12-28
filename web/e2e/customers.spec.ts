@@ -78,7 +78,7 @@ test('an inactive file says what it cannot do, and a request shows on the file',
   await page.getByRole('dialog').getByRole('button', { name: say(accounts, 'sendForApproval') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.open(`/customers/${DINA}`)
-  await expect(page.getByRole('link', { name: 'AP1' })).toBeVisible()
+  await expect(page.getByRole(bank.narrow ? 'button' : 'link', { name: /AP1\b/ })).toBeVisible()
   await bank.inspect('customer-request-open')
 })
 

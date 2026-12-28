@@ -91,7 +91,7 @@ export default function OpenAccountPage() {
               />
             </EffectBlock>
             <EffectBlock title={t('open.tiers')} flush>
-              <LedgerTable caption={t('open.tiers')} columns={tiers} rows={product.rateTiers} rowKey={(row) => row.minBalance} rowName={(row) => row.minBalance} tabular />
+              <LedgerTable caption={t('open.tiers.table')} columns={tiers} rows={product.rateTiers} rowKey={(row) => row.minBalance} rowName={(row) => row.minBalance} tabular />
             </EffectBlock>
             <EffectNote>{t('open.note')}</EffectNote>
           </>
