@@ -10,7 +10,7 @@ import { NARROW, useMedia } from '@/lib/useMedia'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
-import type { Statement } from './statement'
+import { raises, type Statement } from './statement'
 import styles from './Accounts.module.css'
 
 type Line = Statement['lines'][number]
@@ -42,8 +42,8 @@ export function StatementTable({ statement, totals }: { statement: Statement; to
     ),
   }
   const side = (id: 'D' | 'C', header: string): Column<Line> => ({ id, header, align: 'end', cell: (row) => row.drCr === id && <Money value={row.amount} currency={currency} /> })
-  // A receipt row has one amount, so its sign tells the side.
-  const signed: Column<Line> = { id: 'amount', header: t('entry.amount', { currency }), align: 'end', slot: 'amount', cell: (row) => <span className="nowrap">{`${row.drCr === 'D' ? '\u2212' : '+'}${formatMoney(row.amount, currency)}`}</span> }
+  // A receipt row has one amount, so its sign tells what it does to the balance below it.
+  const signed: Column<Line> = { id: 'amount', header: t('entry.amount', { currency }), align: 'end', slot: 'amount', cell: (row) => <span className="nowrap">{`${raises(statement, row.drCr) ? '+' : '\u2212'}${formatMoney(row.amount, currency)}`}</span> }
   const balance: Column<Line> = {
     id: 'balance',
     header: `${t('entry.balance')}, ${currency}`,

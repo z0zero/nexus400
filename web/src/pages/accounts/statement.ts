@@ -1,7 +1,28 @@
+import products from '@contracts/catalog/products.json'
 import type { DataOf } from '@/data/contract'
 import { addDays, addMonths, daysBetween, isIsoDate } from '@/lib/dates'
 
 export type Statement = DataOf<'accounts/{accountNo}/statement'>
+
+const LOANS: ReadonlySet<string> = new Set(products.products.flatMap(({ code, kind }) => (kind === 'LOAN' ? [code] : [])))
+
+/** The customer owes the balance of a loan, so its debits raise the balance and its credits lower it. */
+export const raises = ({ productCode }: Pick<Statement, 'productCode'>, drCr: 'D' | 'C'): boolean => (drCr === 'D') === LOANS.has(productCode)
+
+export interface Movement {
+  label: 'opening' | 'credits' | 'debits'
+  value: string
+  sign?: '+' | '\u2212'
+}
+
+/** What the closing balance is made of, in an order that adds up from left to right. */
+export function movementsOf(statement: Pick<Statement, 'productCode' | 'opening' | 'totals'>): readonly Movement[] {
+  const { opening, totals } = statement
+  const debits = { label: 'debits', value: totals.debitAmount } as const
+  const credits = { label: 'credits', value: totals.creditAmount } as const
+  const [up, down] = raises(statement, 'D') ? [debits, credits] : [credits, debits]
+  return [{ label: 'opening', value: opening }, { ...up, sign: '+' }, { ...down, sign: '\u2212' }]
+}
 
 export interface Range {
   from: string
