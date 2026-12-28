@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Account } from '@/data/contract'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
 import { deposits } from '@/i18n/deposits.id'
 import { posting } from '@/i18n/posting.id'
@@ -13,6 +13,7 @@ import { AlreadyAsked } from '@/ui/posting/AlreadyAsked'
 import { CommandDialog } from '@/ui/posting/CommandDialog'
 import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import { ReasonField, useReason } from '@/ui/posting/ReasonField'
+import { wholeNumbers } from '@/ui/wholeNumbers'
 import { breakLines, INSTRUCTIONS, outcomeOf, postsOn, type DepositDetail, type Instruction, type Yield } from './rules'
 
 interface DepositDialogProps {
@@ -25,7 +26,7 @@ interface DepositDialogProps {
 export function InstructionDialog({ deposit, projection, onClose }: DepositDialogProps) {
   const t = useT(deposits)
   const language = useLanguage()
-  const intent = useIntent()
+  const intent = useRecordIntent('TD_INSTRUCTION', deposit.accountNo)
   const id = 'instruction'
   const [instruction, setInstruction] = useState<Instruction>(deposit.instruction)
   const [unchanged, setUnchanged] = useState(false)
@@ -44,7 +45,7 @@ export function InstructionDialog({ deposit, projection, onClose }: DepositDialo
         return undefined
       }}
       onClose={onClose}
-      onPosted={() => say({ text: t('instruction.changed', { instruction: t(`instruction.${instruction}`) }), tone: 'ok' })}
+      onPosted={(_, sent) => say({ text: t('instruction.changed', { instruction: t(`instruction.${sent.instruction}`) }), tone: 'ok' })}
     >
       <Choice
         id={id}
@@ -70,7 +71,7 @@ export function BreakDialog({ deposit, projection, linked, onClose }: DepositDia
   const t = useT(deposits)
   const p = useT(posting)
   const language = useLanguage()
-  const intent = useIntent()
+  const intent = useRecordIntent('TD_BREAK', deposit.accountNo)
   const id = 'break-reason'
   const reason = useReason(id)
   const { principal, accruedPosted } = deposit
@@ -83,7 +84,7 @@ export function BreakDialog({ deposit, projection, linked, onClose }: DepositDia
       submit={t('break')}
       intro={
         <>
-          <p>{t('break.body', { number: formatAccountNo(linked.accountNo) })}</p>
+          <p>{wholeNumbers(t('break.body', { number: formatAccountNo(linked.accountNo) }))}</p>
           <AlreadyAsked operation="TD_BREAK" field="accountNo" number={deposit.accountNo} />
         </>
       }

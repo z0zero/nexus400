@@ -3,7 +3,7 @@ import { useBank } from '@/data/context'
 import type { IntentPhase } from '@/data/intent'
 import { readFresh } from '@/data/query'
 import { useSession } from '@/data/session'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { batch } from '@/i18n/batch.id'
 import { useT } from '@/i18n/core'
 import { navigate } from '@/lib/router'
@@ -60,7 +60,7 @@ export function RunDialog({ kind, businessDate, resumeAt, onClose }: RunDialogPr
   const t = useT(batch)
   const words = useBatchWords()
   const { client, cache } = useBank()
-  const intent = useIntent()
+  const intent = useRecordIntent('BATCH_RUN', `${kind}.${businessDate}`)
   const [failAtStep, setFailAtStep] = useState<StepName | ''>('')
   const remaining = resumeAt ? STEPS[kind].slice(STEPS[kind].indexOf(resumeAt)) : STEPS[kind]
   const text = { kind: words.kindInText(kind), date: words.date(businessDate) }

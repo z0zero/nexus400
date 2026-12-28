@@ -1,7 +1,7 @@
 import { useCollected } from '@/data/collect'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
 import { reconciliation } from '@/i18n/reconciliation.id'
 import { focusTitle } from '@/lib/arrival'
@@ -108,7 +108,7 @@ export default function ReconciliationPage() {
   const language = useLanguage()
   const { can } = useSession()
   const starter = useStarter()
-  const intent = useIntent()
+  const intent = useRecordIntent('RECONCILE')
   const [filters, setFilters] = useQueryState()
   const page = Number(filters.page) || 0
   const status: ExceptionStatus = filters.exceptions === 'resolved' ? 'RESOLVED' : 'OPEN'
@@ -147,7 +147,7 @@ export default function ReconciliationPage() {
   return (
     <Page title={t('title')} code="NXREC01" sub={t('sub')}>
       <Sheet busy={sending}>
-        <IntentOutcome intent={intent} onSettled={focusTitle} />
+        <IntentOutcome intent={intent} onSettled={() => focusTitle()} />
         <Ready query={newest} permission="recon:read">
           {() =>
             shown ? (

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Parameter } from '@/data/parameters'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { admin } from '@/i18n/admin.id'
 import { useT } from '@/i18n/core'
 import { Facts } from '@/ui/Facts'
@@ -17,7 +17,7 @@ const REASON = 'parameter-reason'
 export function ParameterDialog({ parameter, onClose }: { parameter: Parameter; onClose: () => void }) {
   const t = useT(admin)
   const words = useParameterWords()
-  const intent = useIntent()
+  const intent = useRecordIntent('PARAMETER_UPDATE', parameter.key)
   const reason = useReason(REASON)
   const [text, setText] = useState('')
   const [problem, setProblem] = useState<ValueProblem>()

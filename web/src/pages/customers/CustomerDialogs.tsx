@@ -3,7 +3,7 @@ import { readAll } from '@/data/collect'
 import { useBank } from '@/data/context'
 import type { Account, CustomerDetail } from '@/data/contract'
 import { useParameter } from '@/data/parameters'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { useT, useText } from '@/i18n/core'
 import { customers } from '@/i18n/customers.id'
 import { useNames } from '@/i18n/useNames'
@@ -20,6 +20,7 @@ import { changesOf, openAccounts, profileProblems, sameName, type Changes, type 
 import styles from './Customers.module.css'
 
 const ID = 'edit'
+const FIELDS = ['name', 'riskRating', 'email', 'phone'] as const
 
 /** Shows each change as old and new value, so a wrong field is seen before it is sent. */
 export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: () => void }) {
@@ -27,7 +28,7 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
   const text = useText()
   const name = useNames()
   const { client } = useBank()
-  const intent = useIntent()
+  const intent = useRecordIntent('CIF_UPDATE', file.cifNo)
   const threshold = useParameter('risk.highRiskCif.idr')
   const [profile, setProfile] = useState<Profile>({ name: file.name, riskRating: file.riskRating, email: file.email, phone: file.phone })
   const [another, setAnother] = useState(false)
@@ -37,7 +38,7 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
   const { same } = useNamesakes(profile.name, file.cifNo)
   const changes = changesOf(file, profile)
   const shown = (field: keyof Changes, value: string) => (field === 'riskRating' ? name('risk', value) : value.trim() || t('edit.blank'))
-  const fields = (['name', 'riskRating', 'email', 'phone'] as const).filter((field) => changes[field] !== undefined)
+  const fields = FIELDS.filter((field) => changes[field] !== undefined)
   const label = { name: t('form.name'), riskRating: t('profile.risk'), email: t('profile.email'), phone: t('profile.phone') }
   return (
     <CommandDialog
@@ -71,7 +72,7 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
         </div>
       }
       onClose={onClose}
-      onPosted={() => say({ text: t('edit.done', { fields: fields.map((field) => label[field]).join(', ') }), tone: 'ok' })}
+      onPosted={(_, sent) => say({ text: t('edit.done', { fields: FIELDS.filter((field) => sent[field] !== undefined).map((field) => label[field]).join(', ') }), tone: 'ok' })}
     >
       <FormGrid>
         <ProfileFields
@@ -104,8 +105,8 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
 export function StatusDialog({ file, accounts, onClose }: { file: CustomerDetail; accounts: readonly Account[]; onClose: () => void }) {
   const t = useT(customers)
   const name = useNames()
-  const intent = useIntent()
   const next = file.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
+  const intent = useRecordIntent('CIF_UPDATE', `${file.cifNo}.${next}`)
   const open = next === 'INACTIVE' ? openAccounts(accounts) : []
   const title = t(`status.${next}`)
   return (

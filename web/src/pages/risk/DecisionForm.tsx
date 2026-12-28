@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { IntentPhase } from '@/data/intent'
 import { useBank } from '@/data/context'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { risk } from '@/i18n/risk.id'
@@ -23,7 +23,7 @@ export function DecisionForm({ flagId }: { flagId: string }) {
   const t = useT(risk)
   const word = useT(common)
   const { cache } = useBank()
-  const intent = useIntent()
+  const intent = useRecordIntent('RISK_DISPOSITION', flagId)
   const note = useReason(NOTE)
   const [decision, setDecision] = useState<Decision | ''>('')
   const [missing, setMissing] = useState(false)
@@ -43,31 +43,33 @@ export function DecisionForm({ flagId }: { flagId: string }) {
   return (
     <>
       <IntentOutcome intent={intent} onSettled={settle} />
-      <form
-        id={FORM}
-        className={styles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault()
-          void submit()
-        }}
-      >
-        <Choice
-          id={CHOICE}
-          label={t('decision.choose')}
-          readOnly={intent.locked}
-          value={decision}
-          error={missing ? t('decision.choose.empty') : undefined}
-          onChange={(next) => {
-            setDecision(next)
-            setMissing(false)
+      {!intent.resumed && (
+        <form
+          id={FORM}
+          className={styles.form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault()
+            void submit()
           }}
-          options={DECISIONS.map((option) => ({ value: option, label: t(`decision.${option}`), detail: t(`decision.${option}.hint`) }))}
-        />
-        <ReasonField id={NOTE} reason={note} readOnly={intent.locked} hint={t('decision.note.hint')} />
-        <p>{t('decision.once')}</p>
-        <EnterButton />
-      </form>
+        >
+          <Choice
+            id={CHOICE}
+            label={t('decision.choose')}
+            readOnly={intent.locked}
+            value={decision}
+            error={missing ? t('decision.choose.empty') : undefined}
+            onChange={(next) => {
+              setDecision(next)
+              setMissing(false)
+            }}
+            options={DECISIONS.map((option) => ({ value: option, label: t(`decision.${option}`), detail: t(`decision.${option}.hint`) }))}
+          />
+          <ReasonField id={NOTE} reason={note} readOnly={intent.locked} hint={t('decision.note.hint')} />
+          <p>{t('decision.once')}</p>
+          <EnterButton />
+        </form>
+      )}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useSession } from '@/data/session'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
 import { reconciliation } from '@/i18n/reconciliation.id'
 import { useNames } from '@/i18n/useNames'
@@ -69,7 +69,7 @@ function About({ row, onRun }: Pick<ExceptionDialogProps, 'row' | 'onRun'>) {
 export function ExceptionDialog({ row, onRun, onClose }: ExceptionDialogProps) {
   const t = useT(reconciliation)
   const access = useAccess('recon:resolve')
-  const intent = useIntent()
+  const intent = useRecordIntent('EXCEPTION_RESOLVE', row.exceptionId)
   const reason = useReason(NOTE)
   const title = t('exc.title', { id: row.exceptionId })
   if (row.status !== 'OPEN' || !access.allowed)

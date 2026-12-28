@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { AccountDetail } from '@/data/contract'
 import { useTaxRule } from '@/data/parameters'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { accounts } from '@/i18n/accounts.id'
 import { useT, useText } from '@/i18n/core'
 import { posting } from '@/i18n/posting.id'
@@ -17,6 +17,7 @@ import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import { ReasonField, useReason } from '@/ui/posting/ReasonField'
 import { LoadingState } from '@/ui/States'
 import { useAccount } from '@/ui/useAccountOptions'
+import { wholeNumbers } from '@/ui/wholeNumbers'
 import { useObligations } from './obligations'
 import { closingLines, closingOf, payoutProblem } from './rules'
 import styles from './Accounts.module.css'
@@ -29,7 +30,7 @@ export function CloseDialog({ account, onClose }: { account: AccountDetail; onCl
   const t = useT(accounts)
   const p = useT(posting)
   const text = useText()
-  const intent = useIntent()
+  const intent = useRecordIntent('ACCOUNT_CLOSE', account.accountNo)
   const reason = useReason(REASON)
   const tax = useTaxRule()
   const open = useObligations(account)
@@ -69,7 +70,7 @@ export function CloseDialog({ account, onClose }: { account: AccountDetail; onCl
             <p>{t('close.first')}</p>
             <ul className={styles.obstacles}>
               {obstacles.map(({ text: what, to }: { text: string; to?: string }) => (
-                <li key={what}>{to ? <a href={href(to)}>{what}</a> : what}</li>
+                <li key={what}>{to ? <a href={href(to)}>{wholeNumbers(what)}</a> : what}</li>
               ))}
             </ul>
           </>

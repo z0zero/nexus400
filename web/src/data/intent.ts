@@ -1,6 +1,6 @@
 import type { CommandOutcome, CommandSender } from './client'
 import type { CommandChannel, CommandError, CommandResult, Operation, Payload, PayloadOf } from './contract'
-import { createStore, readPersisted, writePersisted, type Store } from '@/lib/store'
+import { clearPersisted, createStore, readPersisted, writePersisted, type Store } from '@/lib/store'
 import { workspaceSlot } from '@/lib/workspace'
 
 /**
@@ -58,6 +58,15 @@ export function createIntentStore(name?: string): IntentStore {
   if (!name) return createStore(freshIntent())
   const persistence = workspaceSlot(name, isIntent)
   return createStore(resumeIntent(readPersisted(persistence)), (value) => writePersisted(persistence, value))
+}
+
+/** True while nobody can say what the bank did: sending, or sent without a definitive answer. */
+export const isOpen = ({ phase }: IntentState): boolean => phase.at === 'SENDING' || phase.at === 'UNKNOWN'
+
+/** For a command without a draft of its own. Only a request with an open outcome survives a reload, everything else starts over. */
+export function createOutcomeStore(name: string): IntentStore {
+  const persistence = workspaceSlot(name, isIntent)
+  return createStore(resumeIntent(readPersisted(persistence)), (value) => (isOpen(value) ? writePersisted(persistence, value) : clearPersisted(persistence)))
 }
 
 const sameRequest = (left: SentRequest, right: SentRequest): boolean => JSON.stringify(left) === JSON.stringify(right)

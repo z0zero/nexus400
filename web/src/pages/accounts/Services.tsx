@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { AccountDetail } from '@/data/contract'
 import { useParameter } from '@/data/parameters'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { accounts } from '@/i18n/accounts.id'
 import { common } from '@/i18n/common.id'
 import { useLanguage, useT } from '@/i18n/core'
@@ -20,6 +20,7 @@ import { AlreadyAsked } from '@/ui/posting/AlreadyAsked'
 import { CommandDialog } from '@/ui/posting/CommandDialog'
 import { ReasonField, useReason } from '@/ui/posting/ReasonField'
 import { StatusWord } from '@/ui/StatusWord'
+import { wholeNumbers } from '@/ui/wholeNumbers'
 import type { Hold, VirtualAccount } from './obligations'
 import { idleCount, type Restriction } from './rules'
 
@@ -33,7 +34,7 @@ const RESTRICTIONS = ['NONE', 'DEBIT', 'CREDIT', 'ALL'] as const satisfies reado
 export function RestrictDialog({ account, onClose }: ServiceProps) {
   const t = useT(accounts)
   const name = useNames()
-  const intent = useIntent()
+  const intent = useRecordIntent('ACCOUNT_RESTRICT', account.accountNo)
   const id = 'restrict-reason'
   const reason = useReason(id)
   const [restriction, setRestriction] = useState<Restriction>(account.restriction === 'NONE' ? 'DEBIT' : 'NONE')
@@ -82,7 +83,7 @@ export function ReactivateDialog({ account, businessDate, onClose }: ServiceProp
   const t = useT(accounts)
   const word = useT(common)
   const language = useLanguage()
-  const intent = useIntent()
+  const intent = useRecordIntent('ACCOUNT_REACTIVATE', account.accountNo)
   const id = 'reactivate-reason'
   const reason = useReason(id)
   const threshold = useParameter('risk.reactivated.idr')
@@ -126,7 +127,7 @@ export function ReactivateDialog({ account, businessDate, onClose }: ServiceProp
 export function PlaceHoldDialog({ account, onClose }: ServiceProps) {
   const t = useT(accounts)
   const word = useT(common)
-  const intent = useIntent()
+  const intent = useRecordIntent('HOLD_PLACE', account.accountNo)
   const reasonId = 'hold-reason'
   const amountId = 'hold-amount'
   const reason = useReason(reasonId)
@@ -191,7 +192,7 @@ export function PlaceHoldDialog({ account, onClose }: ServiceProps) {
 
 export function ReleaseHoldDialog({ account, hold, onClose }: ServiceProps & { hold: Hold }) {
   const t = useT(accounts)
-  const intent = useIntent()
+  const intent = useRecordIntent('HOLD_RELEASE', hold.holdId)
   return (
     <CommandDialog
       title={t('release.title', { hold: hold.holdId })}
@@ -222,7 +223,7 @@ export function ReleaseHoldDialog({ account, hold, onClose }: ServiceProps & { h
 
 export function OpenVirtualAccountDialog({ account, onClose }: ServiceProps) {
   const t = useT(accounts)
-  const intent = useIntent()
+  const intent = useRecordIntent('VA_OPEN', account.accountNo)
   const id = 'va-name'
   const [name, setName] = useState('')
   const [missing, setMissing] = useState(false)
@@ -232,7 +233,7 @@ export function OpenVirtualAccountDialog({ account, onClose }: ServiceProps) {
       operation="VA_OPEN"
       intent={intent}
       submit={t('va.open')}
-      intro={<p>{t('va.open.body', { number: formatAccountNo(account.accountNo) })}</p>}
+      intro={<p>{wholeNumbers(t('va.open.body', { number: formatAccountNo(account.accountNo) }))}</p>}
       payload={() => {
         if (name.trim()) return { accountNo: account.accountNo, name: name.trim() }
         setMissing(true)
@@ -262,7 +263,7 @@ export function OpenVirtualAccountDialog({ account, onClose }: ServiceProps) {
 
 export function CloseVirtualAccountDialog({ item, onClose }: { item: VirtualAccount; onClose: () => void }) {
   const t = useT(accounts)
-  const intent = useIntent()
+  const intent = useRecordIntent('VA_CLOSE', item.vaNo)
   return (
     <CommandDialog
       title={t('va.close.title')}

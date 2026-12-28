@@ -34,7 +34,7 @@ interface CommandDialogProps<O extends Operation> {
   size?: 'normal' | 'wide'
   onClose: () => void
   /** Runs when the bank has completed the command at once. A request that waits for approval opens its own page instead. */
-  onPosted?: (result: CommandResult) => void
+  onPosted?: (result: CommandResult, sent: PayloadOf<O>) => void
   /** Replaces the usual words for the outcome, where a page can do more than explain a refusal. */
   outcome?: ReactNode
   /** Runs after every answer, a refusal included. */
@@ -52,20 +52,20 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
   const sending = intent.phase.at === 'SENDING'
   const unknown = intent.phase.at === 'UNKNOWN'
 
-  const settle = (phase: IntentPhase) => {
+  const settle = (phase: IntentPhase, sent: PayloadOf<O>) => {
     onAnswer?.(phase)
     if (phase.at !== 'DONE') return
     const { status, approvalId } = phase.result
     if (status === 'PENDING_APPROVAL' && approvalId) return openApproval(approvalId)
     onClose()
-    onPosted?.(phase.result)
+    onPosted?.(phase.result, sent)
   }
   const send = async () => {
     if (submit === undefined || checking || intent.locked) return
     setChecking(true)
     try {
       const ready = await payload()
-      if (ready) settle(await intent.send(operation, ready))
+      if (ready) settle(await intent.send(operation, ready), ready)
     } finally {
       setChecking(false)
     }
@@ -90,7 +90,7 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
         )
       }
     >
-      {outcome === undefined ? <IntentOutcome intent={intent} onSettled={settle} /> : outcome}
+      {outcome === undefined ? <IntentOutcome intent={intent} onSettled={(phase) => settle(phase, intent.sent?.payload as PayloadOf<O>)} /> : outcome}
       <form
         id={form}
         className={styles.command}
@@ -101,10 +101,10 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
         }}
       >
         {intro && <div className={styles.intro}>{intro}</div>}
-        {children}
+        {!intent.resumed && children}
       </form>
-      {effect && <div className={styles.effect}>{effect}</div>}
-      {submit !== undefined && (
+      {effect && !intent.resumed && <div className={styles.effect}>{effect}</div>}
+      {submit !== undefined && !intent.resumed && (
         <div className={styles.lastWord}>
           <PolicyNote policy={policy} note={note} />
         </div>

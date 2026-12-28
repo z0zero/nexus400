@@ -1,5 +1,5 @@
 import type { JournalDetail } from '@/data/contract'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { useT } from '@/i18n/core'
 import { journal } from '@/i18n/journal.id'
 import { posting } from '@/i18n/posting.id'
@@ -13,7 +13,7 @@ const REASON = 'reversal-reason'
 export function ReversalDialog({ transaction, onClose }: { transaction: JournalDetail; onClose: () => void }) {
   const t = useT(journal)
   const p = useT(posting)
-  const intent = useIntent()
+  const intent = useRecordIntent('REVERSAL', transaction.reference)
   const reason = useReason(REASON)
   const { reference } = transaction
   return (

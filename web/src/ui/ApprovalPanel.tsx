@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ActingUser } from '@/data/client'
 import type { IntentPhase } from '@/data/intent'
-import { useIntent } from '@/data/useIntent'
+import { useRecordIntent } from '@/data/useIntent'
 import { useT } from '@/i18n/core'
 import { approvals } from '@/i18n/approvals.id'
 import { common } from '@/i18n/common.id'
@@ -31,7 +31,7 @@ export function ApprovalPanel({ approvalId, obstacle, note, deciders, posts = tr
   const t = useT(approvals)
   const word = useT(common)
   const p = useT(posting)
-  const intent = useIntent()
+  const intent = useRecordIntent('APPROVE', approvalId)
   const [rejecting, setRejecting] = useState(false)
   const reason = useReason(REASON)
   const sending = intent.phase.at === 'SENDING'
