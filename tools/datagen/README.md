@@ -69,9 +69,9 @@ code, control totals per currency and per GL code, the last number of each seque
   date has 2,009 transactions and the quietest 918. Salaries arrive on the 25th or the last business date before it, and spending rises
   on the days that follow and at month end.
 - **Every feature occurs in every profile**: all 17 customer transaction codes, fees, holds, restrictions, inactive, dormant, and
-  closed accounts, term deposits with all three instructions, breaks, loans with late and early payment, FX deals in USD and EUR
-  (in SGD from `small` on), rejected and doubtful rail orders, suspense items, reversals, till differences, all five risk rules, and approvals in every
-  status.
+  closed accounts, term deposits with all three instructions, breaks, loans with late and early payment, FX deals in USD and EUR (in
+  SGD from `small` on), rejected and doubtful rail orders, suspense items, reversals, till differences, all five risk rules, and
+  approvals in every status.
 - **Names and contacts** cannot belong to anybody. A person is called by two words for plants and landscape with the marker `SYN` and a
   number (`Rotan Basalt SYN1000008`), a company starts with `Contoh` ("example"). E-mail addresses use the reserved domain
   `example.invalid`, and phone numbers are `SYN-` with the customer number, as in the core seed.
