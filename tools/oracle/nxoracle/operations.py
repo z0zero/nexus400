@@ -358,7 +358,7 @@ def till_close(bank, command):
     difference = counted - expected
     earlier = sum(abs(t.difference) for t in bank.tills if t.user == owner and t.closed_on == bank.today)
     allowed = D(bank.till_difference_authority.get(command.user.role, ZERO))
-    unusual = earlier + abs(difference) > allowed or owner != command.user.id and difference != 0
+    unusual = difference != 0 and (owner != command.user.id or earlier + abs(difference) > allowed)
 
     def apply():
         reference = bank.post(command, "TIC", [

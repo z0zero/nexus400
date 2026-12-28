@@ -99,10 +99,14 @@ class Oracle:
         manual = self.bank.by_reference[request.payload["reference"]].code == "GLJ"
         return listed and manual == (role == "FINANCE")
 
-    def _makers(self, request):
-        """Users who may not decide: the maker and, for a resolution, also the maker of the order."""
-        order = self.bank.orders[request.payload["orderId"]] if request.operation == "ORDER_RESOLVE" else None
-        return (request.maker, order and order.maker)
+    def _involved(self, request):
+        """Users who may not decide: the maker, the maker of the order to resolve and the owner of the till to close."""
+        users = {request.maker}
+        if request.operation == "ORDER_RESOLVE":
+            users.add(self.bank.orders[request.payload["orderId"]].maker)
+        if request.operation == "TILL_CLOSE":
+            users.add(request.payload.get("tellerId", request.maker))
+        return users
 
     def _submit(self, command):
         bank, plan = self.bank, self._check(command)
@@ -128,7 +132,7 @@ class Oracle:
         require(approval, "APPROVAL_NOT_FOUND")
         require(approval.status == "PENDING", "APPROVAL_NOT_PENDING")
         request = approval.command
-        require(checker.id not in self._makers(request), "SELF_APPROVAL_FORBIDDEN")
+        require(checker.id not in self._involved(request), "SELF_APPROVAL_FORBIDDEN")
         require(self._may_decide(checker.role, request), "AUTHORITY_INSUFFICIENT")
         require(bank.roles[checker.role]["scope"] == "BANK" or checker.branch == request.origin, "BRANCH_SCOPE")
         if command.operation == "REJECT":

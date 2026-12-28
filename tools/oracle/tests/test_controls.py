@@ -172,8 +172,23 @@ class Rules(unittest.TestCase):
             result = close(1000000 + counted)
             self.assertEqual(result["status"], status)
         self.assertEqual(self.bank.approvals[result["approvalId"]].amount, 1)
+        self.assertEqual(self.session.approve("HEADTLR01", result)["status"], "POSTED")
+        self.session.run("TILL_OPEN", "TELLER01", {"amount": "1000000"})
+        self.assertEqual(close(1000000)["status"], "POSTED")  # an exact closing never waits
         self.bank.today += timedelta(days=3)
+        self.session.run("TILL_OPEN", "TELLER01", {"amount": "1000000"})
         self.assertEqual(close(1100000)["status"], "POSTED")
+
+    def test_the_owner_of_a_till_does_not_decide_its_closing(self):
+        self.session.run("TILL_OPEN", "HEADTLR01", {"amount": "1000000"})
+        pending = self.session.run("TILL_CLOSE", "HEADTLR02", {"countedAmount": "999999", "tellerId": "HEADTLR01"})
+        for user, error in (("HEADTLR01", "SELF_APPROVAL_FORBIDDEN"), ("HEADTLR02", "SELF_APPROVAL_FORBIDDEN"), ("BRMGR01", None)):
+            self.assertEqual(self.session.approve(user, pending)["error"], error)
+
+    def test_leading_zeros_do_not_change_a_request(self):
+        command = ("TRANSFER_INTERNAL", "TELLER01", "TELLER", "zero-key", {"fromAccountNo": A, "toAccountNo": JAKARTA})
+        results = [self.session.oracle.execute(*command[:4], {**command[4], "amount": a}) for a in ("750000", "000750000.00", "0750001")]
+        self.assertEqual([(r["replayed"], r["error"]) for r in results], [(False, None), (True, None), (False, "IDEMPOTENCY_KEY_REUSED")])
 
 
 class RailOrders(unittest.TestCase):
