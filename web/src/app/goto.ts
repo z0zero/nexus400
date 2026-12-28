@@ -28,7 +28,7 @@ export function destinations(input: string, can: (permission: string) => boolean
   if (/^AP[1-9]\d*$/.test(upper)) return [{ path: `/approvals/${upper}`, mark: upper, label: labelled('goto.approval', upper) }]
   if (/^[\d-]+$/.test(text)) {
     const digits = digitsOnly(text)
-    if (digits.length === 12) return [{ path: `/journal?account=${digits}`, mark: formatAccountNo(digits), label: labelled('goto.account', formatAccountNo(digits)) }]
+    if (digits.length === 12) return [{ path: `/accounts/${digits}`, mark: formatAccountNo(digits), label: labelled('goto.account', formatAccountNo(digits)) }]
     if (digits.length === 10) return [{ path: `/customers/${digits}`, mark: digits, label: labelled('goto.customer', digits) }]
   }
   const words = text.toLowerCase()

@@ -56,7 +56,7 @@ export function findRoute(path: string): { route: PageRoute; params: RouteParams
   return undefined
 }
 
-/** The menu option a page belongs to, so that a detail page keeps its list marked. */
+/** The menu option a page belongs to. A detail page has none of its own, so it keeps the first list of its area marked. */
 export function optionOf(route: PageRoute): number | undefined {
-  return AREAS.find(({ routes }) => routes.includes(route))?.routes.find(({ option }) => option !== undefined)?.option
+  return route.option ?? AREAS.find(({ routes }) => routes.includes(route))?.routes.find(({ option }) => option !== undefined)?.option
 }

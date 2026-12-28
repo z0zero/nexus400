@@ -74,7 +74,7 @@ function DeniedPage({ route, title }: { route: PageRoute; title: string }) {
   return (
     <Page title={title} code={route.code}>
       <Sheet>
-        <DeniedState permission={route.permissions[0]!} />
+        <DeniedState permissions={route.permissions} />
       </Sheet>
     </Page>
   )
