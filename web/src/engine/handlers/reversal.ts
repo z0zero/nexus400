@@ -6,6 +6,7 @@ import { type DraftLine, findJournal } from '../journal'
 import { type Minor, formatMoney, parseMoney, sum } from '../money'
 import { expectedCash, moveCash } from '../tills'
 import type { EngineState, Journal, Till } from '../types'
+import { requireVaultCash } from '../vault'
 import { amountText, isFinance, isManualJournal, originFor, postRequired, posted, requireBranch } from './shared'
 
 export function reversedLines(journal: Journal): DraftLine[] {
@@ -23,8 +24,14 @@ export function postReversal(context: CommandContext, original: Journal, originB
   })
 }
 
+/** Paid out to a biller or merchant on the next date, so the money can no longer be taken back. */
+const SAME_DAY_ONLY: ReadonlySet<string> = new Set(['BIL', 'QRP'])
+
 /** Cash journals are reversible only on their own date while the original till session is open. */
 function requireOriginalTill(context: CommandContext, original: Journal): Till | null {
+  if (SAME_DAY_ONLY.has(original.txnCode) && original.businessDate !== context.state.day.businessDate) {
+    return reject('NOT_REVERSIBLE', { field: 'reference', detail: `${original.txnCode} is reversible on ${original.businessDate} only` })
+  }
   if (original.txnCode !== 'DEP' && original.txnCode !== 'WDL') return null
   const till = original.tillId === null ? undefined : context.state.tills[original.tillId]
   if (!till || till.status !== 'OPEN' || original.businessDate !== context.state.day.businessDate) {
@@ -75,6 +82,7 @@ export const reversalHandlers: HandlerTable = {
     checkFunds(context, original)
     const { amount, currency } = reversalAuthority(original)
     if (till && original.txnCode === 'DEP' && expectedCash(till) < amount) reject('TILL_INSUFFICIENT_CASH', { field: 'reference', detail: formatMoney(expectedCash(till)) })
+    if (isManualJournal(original)) requireVaultCash(state, reversedLines(original), 'reference')
 
     const originBranch = originFor(context)
     return {

@@ -1,4 +1,5 @@
 /** Append-only audit records and the chained daily seal. */
+import { auditRow } from './queries/rows'
 import { sha256 } from './sha256'
 import type { AuditRecord, AuditSeal, EngineState } from './types'
 import type { UnitOfWork } from './unit-of-work'
@@ -10,9 +11,9 @@ export function appendAudit(state: EngineState, work: UnitOfWork, fields: Omit<A
   work.append(state.audit, Object.freeze({ no, ...fields }))
 }
 
-/** Digest of the previous seal followed by each record as canonical JSON, joined by line feeds. */
+/** Digest of the previous seal, then each record as canonical JSON of its V_AUDIT columns, joined by line feeds. */
 export function sealDigest(previousDigest: string | null, records: readonly AuditRecord[]): string {
-  return sha256([previousDigest ?? '', ...records.map(canonicalJson)].join('\n'))
+  return sha256([previousDigest ?? '', ...records.map((record) => canonicalJson(auditRow(record)))].join('\n'))
 }
 
 /**

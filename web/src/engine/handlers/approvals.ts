@@ -24,6 +24,9 @@ function requireDecidable(context: CommandContext, approvalId: string): Approval
   if (approval.status !== 'PENDING') reject('APPROVAL_NOT_PENDING', { field: 'approvalId', detail: approval.status })
   const checker = context.user
   if (approval.maker === checker.userId) reject('SELF_APPROVAL_FORBIDDEN', { field: 'approvalId' })
+  if (approval.operation === 'ORDER_RESOLVE' && context.state.orders[String(approval.payload.orderId)]?.maker === checker.userId) {
+    reject('SELF_APPROVAL_FORBIDDEN', { field: 'approvalId', detail: 'the maker of an order cannot decide its resolution' })
+  }
   if (!mayDecide(context, approval)) reject('AUTHORITY_INSUFFICIENT', { field: 'approvalId', detail: `${checker.role} may not decide ${approval.operation}` })
   if (isBranchScoped(checker) && approval.originBranch !== checker.branch) reject('BRANCH_SCOPE', { field: 'approvalId', detail: approval.originBranch })
   return approval

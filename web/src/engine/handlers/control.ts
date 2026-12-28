@@ -8,6 +8,7 @@ import type { GlJournalLine, Payloads } from '../payloads'
 import { runReconciliation } from '../reconcile'
 import type { FxRate, Parameter } from '../types'
 import { postingAmount } from '../validation'
+import { requireVaultCash } from '../vault'
 import { completed, originFor, postRequired, posted } from './shared'
 
 const COMPARE_SCALE = 40
@@ -43,9 +44,10 @@ export function parameterValue(parameter: Pick<Parameter, 'type' | 'min' | 'max'
     return String(Number(text))
   }
   if (parameter.type === 'MONEY_IDR') {
-    if (decimal.scale > 18 || parseScaled(text, 18) % 10n ** 18n !== 0n) return invalid('must be whole rupiah')
-    const value = parseScaled(text, 18) / 10n ** 16n
-    return value <= 99999999999999n ? formatScaled(value, 2) : invalid('is above the supported range')
+    const unit = 10n ** BigInt(decimal.scale)
+    if (decimal.units % unit !== 0n) return invalid('must be whole rupiah')
+    const rupiah = decimal.units / unit
+    return rupiah <= 999_999_999_999n ? formatScaled(rupiah * 100n, 2) : invalid('is above the supported range')
   }
   if (decimal.scale > 6) return invalid('must not have more than 6 decimals')
   const rate = parseScaled(text, 6)
@@ -78,6 +80,7 @@ function decide(context: CommandContext, note: string): { by: string; at: string
 export const controlHandlers: HandlerTable = {
   GL_JOURNAL: (context, payload) => {
     const lines = manualLines(payload.lines)
+    requireVaultCash(context.state, lines, 'lines')
     const originBranch = originFor(context)
     return {
       originBranch,

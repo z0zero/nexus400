@@ -13,7 +13,7 @@ import { type Minor, parseMoney, parseRate } from './money'
 
 export type AccountKind = 'SAVINGS' | 'GIRO' | 'TERM_DEPOSIT' | 'LOAN'
 export type GlClass = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'EXPENSE'
-export type ApprovalPolicy = 'NEVER' | 'OVER_AUTHORITY' | 'ALWAYS'
+export type ApprovalPolicy = 'NEVER' | 'OVER_AUTHORITY' | 'ALWAYS' | 'TILL_DIFFERENCE'
 export type Rail = 'BIFAST' | 'SKNBI' | 'RTGS' | 'QRIS'
 
 export interface Product {
@@ -115,6 +115,11 @@ export function approverRoles(operation: string): readonly string[] {
 export function roleAuthority(role: string, currency: string): Minor {
   const table = limitFile.roleAuthority as Readonly<Record<string, Readonly<Record<string, string>>>>
   return parseMoney(table[currency]?.[role] ?? '0.00')
+}
+
+/** Till differences of one day that a role may close without a second person. No entry means zero. */
+export function tillDifferenceAuthority(role: string): Minor {
+  return parseMoney((limitFile.tillDifferenceAuthority as Readonly<Record<string, string>>)[role] ?? '0.00')
 }
 
 export function fee(code: string, currency: string): Minor {

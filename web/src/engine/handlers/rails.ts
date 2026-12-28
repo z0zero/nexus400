@@ -3,7 +3,7 @@ import { checkCredit, displayAccount, isTransactional, requireAccount, requireCr
 import { BASE_CURRENCY, HEAD_OFFICE, rail } from '../catalog'
 import type { CommandContext, HandlerTable } from '../context'
 import { EngineError, reject } from '../errors'
-import { resolveExceptions } from '../exceptions'
+import { hasOpenException, resolveExceptions } from '../exceptions'
 import { findJournal, onAccount, onGl } from '../journal'
 import { checkLimits, recordUsage } from '../limits'
 import { type Minor, formatMoney, parseMoney } from '../money'
@@ -20,16 +20,19 @@ function orderById(state: EngineState, orderId: string): PaymentOrder {
   return state.orders[orderId] ?? reject('ORDER_NOT_FOUND', { field: 'orderId', detail: orderId })
 }
 
-function originalOf(state: EngineState, order: PaymentOrder): Journal {
-  const journal = findJournal(state, order.reference)
-  if (!journal) throw new RangeError(`Order ${order.orderId} has no outgoing journal`)
+function journalOf(state: EngineState, order: PaymentOrder, reference: string | null): Journal {
+  const journal = reference === null ? undefined : findJournal(state, reference)
+  if (!journal) throw new RangeError(`Order ${order.orderId} has no journal ${String(reference)}`)
   return journal
 }
 
-/** Settles the order against the rail or reverses the outgoing journal. */
+/** Settles the order against the rail or reverses the outgoing journal, after its settlement if there is one. */
 function finishOrder(context: CommandContext, orderId: string, outcome: Outcome, originBranch: string, message: string): Journal {
   const order = orderById(context.state, orderId)
-  const original = originalOf(context.state, order)
+  const original = journalOf(context.state, order, order.reference)
+  if (outcome === 'REJECTED' && order.status === 'SETTLED') {
+    postReversal(context, journalOf(context.state, order, order.settlementReference), originBranch, `Settlement withdrawn: ${orderId}`)
+  }
   const amount = parseMoney(order.amount)
   const journal = outcome === 'SETTLED'
     ? postRequired(context, {
@@ -124,8 +127,10 @@ export const railHandlers: HandlerTable = {
   ORDER_RESOLVE: (context, payload) => {
     const order = orderById(context.state, payload.orderId)
     if (order.maker === context.user.userId) reject('SELF_APPROVAL_FORBIDDEN', { field: 'orderId', detail: 'the maker of an order cannot resolve it' })
-    if (!isUnresolved(order)) reject('ORDER_NOT_IN_DOUBT', { field: 'orderId', detail: order.status })
-    if (payload.outcome === 'REJECTED') requireOpenAccounts(context.state, originalOf(context.state, order), 'orderId')
+    // The rail rejected an order that people had settled: the only way back from SETTLED.
+    const contradicted = payload.outcome === 'REJECTED' && order.status === 'SETTLED' && hasOpenException(context.state, 'RAIL_MISMATCH', order.orderId)
+    if (!isUnresolved(order) && !contradicted) reject('ORDER_NOT_IN_DOUBT', { field: 'orderId', detail: order.status })
+    if (payload.outcome === 'REJECTED') requireOpenAccounts(context.state, journalOf(context.state, order, order.reference), 'orderId')
     const originBranch = originFor(context)
     return {
       originBranch,
@@ -133,7 +138,7 @@ export const railHandlers: HandlerTable = {
       authority: null,
       post: () => {
         const journal = finishOrder(context, order.orderId, payload.outcome, originBranch, `Resolved by ${context.user.userId} as ${payload.outcome}`)
-        resolveExceptions(context, 'RAIL_TIMEOUT', order.orderId, `Order resolved as ${payload.outcome}`)
+        resolveExceptions(context, contradicted ? 'RAIL_MISMATCH' : 'RAIL_TIMEOUT', order.orderId, `Order resolved as ${payload.outcome}`)
         return posted(journal, { orderId: order.orderId, orderStatus: payload.outcome })
       },
     }
@@ -180,7 +185,7 @@ export const railHandlers: HandlerTable = {
     return {
       originBranch,
       summary: `${account ? `Credit ${displayAccount(account.accountNo)} with` : 'Return'} suspense ${item.suspenseId} ${amountText(amount, item.currency)}`,
-      authority: null,
+      authority: account ? { amount, currency: item.currency } : null,
       post: () => {
         const journal = postRequired(context, {
           txnCode: 'SUR', originBranch, narrative: `Suspense ${item.suspenseId} ${account ? 'credited' : 'returned'}`,

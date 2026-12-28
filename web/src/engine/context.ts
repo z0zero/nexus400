@@ -36,6 +36,8 @@ export interface Prepared {
   readonly tillId?: string
   /** Amount compared with role authority. Null when the operation has none. */
   readonly authority: { readonly amount: Minor; readonly currency: string } | null
+  /** Decision of an operation with its own approval rule. The amount above still binds the checker. */
+  readonly needsSecondPerson?: boolean
   readonly post: () => Effect
 }
 

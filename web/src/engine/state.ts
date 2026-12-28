@@ -91,6 +91,7 @@ function seedTills(journals: readonly Journal[]): Till[] {
     status: till.status as Till['status'],
     openedAt: journals.find((journal) => journal.txnCode === 'TIL' && journal.maker === till.userId)?.postedAt ?? utc(`${till.businessDate}T08:00:00+07:00`),
     closedAt: null,
+    closedBy: null,
   }))
 }
 
@@ -125,7 +126,7 @@ export function createCoreState(overrides: SeedOverrides = {}): EngineState {
   let lastNo = seed.nextReferenceNumber - 1
   if (overrides.closeSeedTill) {
     for (const till of tills) journals.push(closingJournal(till, (lastNo += 1)))
-    tills = tills.map((till) => ({ ...till, counted: till.opening, difference: '0.00', status: 'CLOSED', closedAt: till.openedAt }))
+    tills = tills.map((till) => ({ ...till, counted: till.opening, difference: '0.00', status: 'CLOSED', closedAt: till.openedAt, closedBy: till.userId }))
   }
   const businessDate = overrides.businessDate ?? seed.businessDate
   return {

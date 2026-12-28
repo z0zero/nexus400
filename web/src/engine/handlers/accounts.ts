@@ -109,7 +109,7 @@ export const accountHandlers: HandlerTable = {
     return {
       originBranch: originFor(context),
       summary: `Close ${displayAccount(account.accountNo)}, payout ${account.currency} ${formatMoney(total)}`,
-      authority: null,
+      authority: { amount: total, currency: account.currency },
       post: () => ({ journal: closeAccount(context, account, payout), result: { accountNo: account.accountNo, payoutAmount: formatMoney(total) } }),
     }
   },

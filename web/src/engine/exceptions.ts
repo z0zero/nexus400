@@ -1,6 +1,6 @@
 /** Operational exceptions: opened by cash differences, rail timeouts and failed reconciliation checks. */
 import type { CommandContext } from './context'
-import type { OperationalException } from './types'
+import type { EngineState, OperationalException } from './types'
 
 type Opening = Pick<OperationalException, 'type' | 'branch' | 'amount' | 'currency' | 'sourceRef' | 'detail'>
 
@@ -17,6 +17,10 @@ export function openException(context: ExceptionContext, item: Opening): string 
     openedAt: context.now(), resolvedBy: null, resolvedAt: null, resolutionNote: null,
   })
   return exceptionId
+}
+
+export function hasOpenException(state: EngineState, type: string, sourceRef: string): boolean {
+  return Object.values(state.exceptions).some((item) => item.type === type && item.sourceRef === sourceRef && item.status === 'OPEN')
 }
 
 export function resolveExceptions(context: CommandContext, type: string, sourceRef: string, note: string): void {

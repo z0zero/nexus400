@@ -112,6 +112,8 @@ export interface Till {
   readonly status: 'OPEN' | 'CLOSED'
   readonly openedAt: string
   readonly closedAt: string | null
+  /** Who asked for the closing, which can be a supervisor. */
+  readonly closedBy: string | null
 }
 
 export interface TermDeposit {
@@ -298,6 +300,8 @@ export interface AuditRecord {
   readonly errorCode: string | null
   readonly reference: string | null
   readonly approvalId: string | null
+  /** The command returned a stored result and changed nothing. */
+  readonly replayed: boolean
   readonly correlationId: string
   readonly payloadDigest: string | null
   readonly executionMs: number

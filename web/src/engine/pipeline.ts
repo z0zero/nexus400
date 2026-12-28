@@ -156,7 +156,8 @@ export class CommandPipeline {
     }
   }
 
-  private needsApproval(user: User, definition: OperationDefinition, { authority }: Prepared): boolean {
+  private needsApproval(user: User, definition: OperationDefinition, { authority, needsSecondPerson }: Prepared): boolean {
+    if (definition.approval === 'TILL_DIFFERENCE') return needsSecondPerson === true
     if (definition.approval !== 'OVER_AUTHORITY') return definition.approval === 'ALWAYS'
     return authority !== null && authority.amount > roleAuthority(user.role, authority.currency)
   }
@@ -210,6 +211,7 @@ export class CommandPipeline {
       errorCode: result.error?.code ?? null,
       reference: result.reference,
       approvalId: result.approvalId,
+      replayed: result.replayed,
       correlationId,
       payloadDigest: sha256(canonicalJson(request.payload ?? {})),
       executionMs: Math.max(Math.round(finishedAt - startedAt), 0),

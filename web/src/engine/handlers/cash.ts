@@ -1,14 +1,15 @@
 import { displayAccount, requireAccount, requireCurrency, requireFunds, checkCredit, checkDebit } from '../accounts'
-import { BASE_CURRENCY, roles } from '../catalog'
+import { BASE_CURRENCY, roles, tillDifferenceAuthority } from '../catalog'
 import type { CommandContext, HandlerTable } from '../context'
 import { reject } from '../errors'
 import { openException } from '../exceptions'
-import { glBalances, onAccount, onGl, postJournal } from '../journal'
+import { onAccount, onGl, postJournal } from '../journal'
 import { checkLimits, recordUsage } from '../limits'
 import { type Minor, absolute, formatMoney } from '../money'
-import { expectedCash, moveCash, openTillOf } from '../tills'
+import { differencesOfDay, expectedCash, moveCash, openTillOf } from '../tills'
 import type { Till } from '../types'
 import { postingAmount } from '../validation'
+import { requireVaultCash } from '../vault'
 import { amountText, postRequired, posted, requireBranch } from './shared'
 
 /** The till of an approved request, or the one its user has open now. */
@@ -40,7 +41,7 @@ function closeTill(context: CommandContext, till: Till, counted: Minor): Record<
       line('4040', 'C', difference > 0n ? difference : 0n),
     ],
   })
-  context.work.patch(till, { status: 'CLOSED', counted: formatMoney(counted), difference: formatMoney(difference), closedAt: context.now() })
+  context.work.patch(till, { status: 'CLOSED', counted: formatMoney(counted), difference: formatMoney(difference), closedAt: context.now(), closedBy: context.user.userId })
   const exceptionId = difference === 0n ? null : openException(context, {
     type: 'CASH_DIFFERENCE', branch: till.branch, amount: formatMoney(absolute(difference)), currency: till.currency, sourceRef: till.tillId,
     detail: `${difference < 0n ? 'Shortage' : 'Overage'} at till close by ${till.userId}`,
@@ -53,8 +54,8 @@ export const cashHandlers: HandlerTable = {
     const { state, work, user } = context
     if (openTillOf(state, user.userId)) reject('TILL_ALREADY_OPEN', { detail: user.userId })
     const amount = postingAmount(payload.amount, BASE_CURRENCY)
-    const vault = glBalances(state).get(`${user.branch}/1010/${BASE_CURRENCY}`) ?? 0n
-    if (vault < amount) reject('VAULT_INSUFFICIENT_CASH', { field: 'amount', detail: formatMoney(vault) })
+    const lines = [onGl(user.branch, '1020', BASE_CURRENCY, 'D', amount), onGl(user.branch, '1010', BASE_CURRENCY, 'C', amount)]
+    requireVaultCash(state, lines, 'amount')
     return {
       originBranch: user.branch,
       summary: `Open till with ${amountText(amount, BASE_CURRENCY)}`,
@@ -62,14 +63,11 @@ export const cashHandlers: HandlerTable = {
       post: () => {
         const number = state.sequences.till + 1
         const tillId = `TL${number}`
-        const journal = postRequired(context, {
-          txnCode: 'TIL', originBranch: user.branch, tillId,
-          lines: [onGl(user.branch, '1020', BASE_CURRENCY, 'D', amount), onGl(user.branch, '1010', BASE_CURRENCY, 'C', amount)],
-        })
+        const journal = postRequired(context, { txnCode: 'TIL', originBranch: user.branch, tillId, lines })
         work.patch(state.sequences, { till: number })
         work.put(state.tills, tillId, {
           tillId, userId: user.userId, branch: user.branch, businessDate: state.day.businessDate, currency: BASE_CURRENCY,
-          opening: formatMoney(amount), cashIn: '0.00', cashOut: '0.00', counted: null, difference: null, status: 'OPEN', openedAt: context.now(), closedAt: null,
+          opening: formatMoney(amount), cashIn: '0.00', cashOut: '0.00', counted: null, difference: null, status: 'OPEN', openedAt: context.now(), closedAt: null, closedBy: null,
         })
         return posted(journal, { tillId })
       },
@@ -79,11 +77,15 @@ export const cashHandlers: HandlerTable = {
   TILL_CLOSE: (context, payload) => {
     const till = requireTillToClose(context, payload.tellerId)
     const counted = postingAmount(payload.countedAmount, till.currency, 'countedAmount')
+    const difference = absolute(counted - expectedCash(till))
+    const forColleague = till.userId !== context.user.userId
     return {
       originBranch: context.user.branch,
       tillId: till.tillId,
       summary: `Close till of ${till.userId} with ${amountText(counted, till.currency)}`,
-      authority: { amount: absolute(counted - expectedCash(till)), currency: till.currency },
+      authority: { amount: difference, currency: till.currency },
+      // Several small differences on one day count together, so closing in parts hides nothing.
+      needsSecondPerson: (forColleague && difference !== 0n) || differencesOfDay(context.state, till.userId) + difference > tillDifferenceAuthority(context.user.role),
       post: () => {
         const { journal, ...result } = closeTill(context, till, counted)
         return { journal, result }
