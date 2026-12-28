@@ -10,7 +10,7 @@
   /* Form on the left, consequences on the right, as on a slip with its counterfoil. */
   .work {
     display: grid;
-    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 560px) minmax(340px, 1fr);
     align-items: start;
     border-top: 2px solid var(--ink);
     border-bottom: 1px solid var(--rule);

@@ -122,7 +122,7 @@ export const common = dictionary(en, {
   'amount.FORMAT': 'Pakai titik untuk ribuan dan koma untuk desimal, misalnya 1.250.000.',
   'amount.SCALE': 'Masukkan rupiah bulat, tanpa desimal.',
   'amount.RANGE': 'Masukkan jumlah di atas nol dan paling besar 999.999.999.999,99.',
-  'account.search': 'Ketik nama atau nomor',
+  'account.search': 'Nama atau nomor',
   'account.options': 'Rekening',
   'account.none': 'Tidak ada rekening yang cocok.',
   'account.matches': '{count} rekening tersedia.',

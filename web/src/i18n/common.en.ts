@@ -119,7 +119,7 @@ export default {
   'amount.FORMAT': 'Use dots for thousands and a comma for decimals, for example 1.250.000.',
   'amount.SCALE': 'Enter whole rupiah, without decimals.',
   'amount.RANGE': 'Enter an amount above zero and up to 999.999.999.999,99.',
-  'account.search': 'Type a name or number',
+  'account.search': 'Name or number',
   'account.options': 'Accounts',
   'account.none': 'No account matches.',
   'account.matches': '{count} {count|account|accounts} available.',
