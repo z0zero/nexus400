@@ -24,7 +24,7 @@ import { Page, Section, Sheet } from '@/ui/Sheet'
 import { Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import BranchCashPage from './BranchCashPage'
-import { useSessions } from './desk'
+import { useSessions, useWaitingClosing } from './desk'
 import { OpenTill } from './OpenTill'
 import { CASH_REQUESTS, cashBook, type CashMovement, type Till } from './rules'
 import { SessionTable } from './SessionTable'
@@ -40,11 +40,11 @@ function BranchLink() {
 }
 
 /** Requests of this person that move cash and still wait for someone else. */
-function WaitingRequests() {
+function WaitingRequests({ closing = false }: { closing?: boolean }) {
   const say = useT(words)
   return (
     <OwnRequests operations={CASH_REQUESTS} title={(count) => say('waiting.title', { count })}>
-      <p>{say('waiting.body')}</p>
+      <p>{say(closing ? 'waiting.closing' : 'waiting.body')}</p>
     </OwnRequests>
   )
 }
@@ -106,7 +106,8 @@ function OpenSession({ till, earlier }: { till: Till; earlier: readonly Till[] }
   const say = useT(words)
   const { can } = useSession()
   const cash = can('cash:post')
-  usePageMessage({ text: say(cash ? 'message.open' : 'message.openNoCash') })
+  const closing = useWaitingClosing(till.userId) !== undefined
+  usePageMessage(closing ? { text: say('closing.message'), tone: 'wait' } : { text: say(cash ? 'message.open' : 'message.openNoCash') })
   useKeys(
     cash
       ? [
@@ -118,7 +119,7 @@ function OpenSession({ till, earlier }: { till: Till; earlier: readonly Till[] }
   return (
     <Page title={say('title')} code="NXTIL01" sub={say('sub')} tools={<BranchLink />}>
       <Sheet>
-        <WaitingRequests />
+        <WaitingRequests closing={closing} />
         <Section title={say('cash')} note={<><StatusWord code={till.status} /> {say('since', { time: formatTime(till.openedAt), id: till.tillId })}</>}>
           <Position
             currency="IDR"
@@ -139,12 +140,14 @@ function OpenSession({ till, earlier }: { till: Till; earlier: readonly Till[] }
           </Section>
         )}
         <CashBook till={till} />
-        <Section title={say('finish')}>
-          <div className={styles.stack}>
-            <p>{say('finish.body')}</p>
-            <LinkButton to="/till/close">{say('close.title')}</LinkButton>
-          </div>
-        </Section>
+        {!closing && (
+          <Section title={say('finish')}>
+            <div className={styles.stack}>
+              <p>{say('finish.body')}</p>
+              <LinkButton to="/till/close">{say('close.title')}</LinkButton>
+            </div>
+          </Section>
+        )}
         {earlier.length > 0 && <SessionTable title={say('earlier')} sessions={earlier} />}
       </Sheet>
     </Page>

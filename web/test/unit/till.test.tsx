@@ -195,6 +195,20 @@ describe('the till pages', () => {
     expect(within(screen.getByRole('table', { name: 'Cash book' })).getAllByRole('row')[1]).toHaveTextContent('100.205.000')
   })
 
+  it('takes no second count while a closing waits, and warns before cash moves', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('TELLER01')
+    const { status, approvalId } = await must(client, 'TILL_CLOSE', { countedAmount: '99500000.00' })
+    expect(status).toBe('PENDING_APPROVAL')
+    const { container, unmount } = openApp('/till/close', client)
+    expect(await screen.findByRole('group', { name: 'A closing of this till already waits for approval' })).toHaveTextContent('Counted and sent by Arif Setiadi.')
+    expect(screen.getByRole('link', { name: `Open request ${approvalId}` })).toBeInTheDocument()
+    expect(container.querySelector('#till-close-pieces-100000')).toBeNull()
+    unmount()
+    openApp('/till/deposit', client)
+    expect(await screen.findByText('The closing waits for approval. Cash that moves now changes its difference.')).toBeInTheDocument()
+  })
+
   it('keeps cash from anyone without a till and says where to open one', async () => {
     const client = createSimClient()
     client.demo!.actAs('TELLER02')

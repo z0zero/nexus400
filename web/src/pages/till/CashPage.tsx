@@ -15,7 +15,7 @@ import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import type { Review } from '@/ui/posting/ReviewDialog'
 import { Page, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
-import { cashDesk, useSessions } from './desk'
+import { cashDesk, useSessions, useWaitingClosing } from './desk'
 import type { CashKind } from './rules'
 import { RECORDS, TerminalCash } from './TerminalCash'
 import { useCash } from './useCash'
@@ -28,6 +28,7 @@ function CashForm({ kind }: { kind: CashKind }) {
   const name = useNames()
   const language = useLanguage()
   const desk = useCash(kind)
+  const closing = useWaitingClosing(useSession().user?.userId ?? '')
   const { work, eras, account, amount, counted, lines, policy, help } = desk
   const review: Review | undefined = !account || !amount ? undefined : {
       title: say(`${kind}.review.title`),
@@ -53,7 +54,7 @@ function CashForm({ kind }: { kind: CashKind }) {
       eras={eras}
       first="account"
       tidy={desk.tidy}
-      resting={say(`${kind}.message`)}
+      resting={say(closing ? 'closing.message' : `${kind}.message`)}
       reviewLabel={say(`${kind}.review`)}
       review={review}
       keys={[{ key: 'F8', label: help.label, run: help.run }]}

@@ -39,6 +39,11 @@ export default {
 
   'waiting.title': '{count} {count|request waits|requests wait} for approval',
   'waiting.body': 'No cash moves before a head teller or branch manager decides.',
+  'waiting.closing': 'Your till stays open until a head teller or branch manager decides. Serve no more customers from it, because every movement changes the difference.',
+  'closing.title': 'A closing of this till already waits for approval',
+  'closing.body': 'Counted and sent by {name}. The till stays open until a second person decides. Move no more cash, because every movement changes the difference.',
+  'closing.open': 'Open request {id}',
+  'closing.message': 'The closing waits for approval. Cash that moves now changes its difference.',
 
   'open.sub': 'Take the float from the vault of {branch}, count it here, then open your till.',
   'open.count': 'Opening cash, counted',

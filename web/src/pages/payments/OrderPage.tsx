@@ -1,6 +1,6 @@
 import type { PageProps } from '@/app/area'
 import { approverRolesOf, railOf } from '@/data/catalog'
-import type { JournalDetail } from '@/data/contract'
+import type { ApprovalDetail, JournalDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
@@ -12,6 +12,7 @@ import { usePageMessage, usePrimaryAction, type Message } from '@/lib/dock'
 import { formatDate, formatTime } from '@/lib/format'
 import { add, formatMoneyWithSymbol, isZero, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
+import { useStore } from '@/lib/store'
 import { JournalEntries } from '@/pages/journal/lines'
 import { AccountName } from '@/ui/AccountName'
 import { ActAs } from '@/ui/ActAs'
@@ -22,8 +23,10 @@ import { Identifier } from '@/ui/Identifier'
 import { problemsOf } from '@/ui/posting/checks'
 import { PolicyNote } from '@/ui/posting/EffectBlock'
 import { PreviewEntries } from '@/ui/posting/PreviewEntries'
+import { textOf } from '@/ui/posting/payload'
 import { usePolicy } from '@/ui/posting/usePolicy'
 import { useWork } from '@/ui/posting/useWork'
+import { isIdle, useWaiting } from '@/ui/posting/waiting'
 import { WorkPage } from '@/ui/posting/WorkPage'
 import { ProvenanceTag } from '@/ui/ProvenanceTag'
 import { Page, Section, Sheet } from '@/ui/Sheet'
@@ -32,7 +35,7 @@ import { StatusWord } from '@/ui/StatusWord'
 import { Timeline, type TimelineEvent } from '@/ui/Timeline'
 import { useAccount } from '@/ui/useAccountOptions'
 import { orderDesk } from './desks'
-import { usePerson, WaitingRequests } from './people'
+import { usePerson, WaitingRequest } from './people'
 import { returnedLines, settlementLines } from './postings'
 import { isUnresolved, type PaymentOrder } from './rules'
 import { useOrder } from './useListed'
@@ -135,8 +138,8 @@ function OrderSheet({ order, children }: { order: PaymentOrder; children?: React
   )
 }
 
-/** Without the right to resolve: the order as it stands, and who can act on it. */
-function ShowOrder({ order }: { order: PaymentOrder }) {
+/** The order as it stands, with what it waits for: the decision of a second person, or someone who may resolve it. */
+function ShowOrder({ order, waiting }: { order: PaymentOrder; waiting: ApprovalDetail | undefined }) {
   const t = useT(words)
   const word = useT(common)
   const list = useRoleList()
@@ -147,9 +150,9 @@ function ShowOrder({ order }: { order: PaymentOrder }) {
   const own = order.maker === user?.userId
   return (
     <Page title={t('order.title', { id: order.orderId })} code={CODE} sub={t('order.sub')} tools={<Button onClick={() => window.print()}>{word('print')}</Button>}>
-      <WaitingRequests operation="ORDER_RESOLVE" field="orderId" value={order.orderId} />
+      {waiting && <WaitingRequest approval={waiting} />}
       <OrderSheet order={order}>
-        {isUnresolved(order) && (
+        {isUnresolved(order) && !waiting && (
           <Section title={t('resolve')} note={t('resolve.note')}>
             <p>{t(own && can('payment:resolve') ? 'resolve.own' : 'resolve.others', { roles: list(approverRolesOf('ORDER_RESOLVE')) })}</p>
             <ActAs users={candidatesFor('payment:resolve', order.maker)} />
@@ -189,7 +192,6 @@ function ResolveOrder({ order }: { order: PaymentOrder }) {
       resting={{ text: t('resolve.message'), tone: 'unknown' }}
       prompt={false}
       reviewLabel={t('resolve.review')}
-      before={<WaitingRequests operation="ORDER_RESOLVE" field="orderId" value={order.orderId} />}
       review={{
         title: t('resolve.review.title'),
         post: p('submit'),
@@ -231,7 +233,12 @@ export default function OrderPage({ params }: PageProps) {
   const t = useT(words)
   const { user, can } = useSession()
   const { query, order } = useOrder(id)
-  if (order) return isUnresolved(order) && can('payment:resolve') && order.maker !== user?.userId ? <ResolveOrder order={order} /> : <ShowOrder order={order} />
+  const pending = useWaiting('ORDER_RESOLVE', ({ payload }) => textOf(payload, 'orderId') === id)
+  const idle = isIdle(useStore(orderDesk(`${user?.userId}.${id}`).intent).phase)
+  if (order) {
+    const waiting = isUnresolved(order) ? pending : undefined
+    return isUnresolved(order) && can('payment:resolve') && order.maker !== user?.userId && !(waiting && idle) ? <ResolveOrder order={order} /> : <ShowOrder order={order} waiting={waiting} />
+  }
   return (
     <Page title={t('order.title', { id })} code={CODE}>
       <Sheet>
