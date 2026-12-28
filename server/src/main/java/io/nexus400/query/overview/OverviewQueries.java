@@ -1,9 +1,11 @@
 package io.nexus400.query.overview;
 
 import io.nexus400.query.CurrencyAmount;
+import io.nexus400.query.KnownCodes;
 import io.nexus400.query.ReadDatabase;
 import io.nexus400.query.journal.JournalSummary;
 import io.nexus400.query.overview.Overview.Deposits;
+import io.nexus400.query.system.CurrentBusinessDate;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,15 +19,18 @@ public class OverviewQueries {
     private static final int LAST_JOURNALS = 5;
 
     private final ReadDatabase database;
+    private final KnownCodes codes;
 
-    OverviewQueries(ReadDatabase database) {
+    OverviewQueries(ReadDatabase database, KnownCodes codes) {
         this.database = database;
+        this.codes = codes;
     }
 
     /** @param days number of most recent business dates with journals in the daily volume */
     public Overview overview(String branch, int days) {
+        codes.requireBranch(branch);
         return database.read(jdbc -> {
-            LocalDate today = jdbc.sql("select business_date from v_business_day").query(LocalDate.class).single();
+            LocalDate today = CurrentBusinessDate.read(jdbc);
             return new Overview(today, branch, deposits(jdbc, branch, today), loans(jdbc, branch),
                     Volume.OfDay.of(volume(jdbc, branch, today, today)), pendingApprovals(jdbc, branch), openExceptions(jdbc, branch),
                     lastJournals(jdbc, branch), dailyVolume(jdbc, branch, days));

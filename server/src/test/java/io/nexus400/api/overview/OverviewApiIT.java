@@ -130,10 +130,9 @@ class OverviewApiIT {
     }
 
     @Test
-    void anUnknownBranchIsEmptyAndTheOperatorHasNoAccess() {
-        Api.Answer nowhere = branch("999");
-        assertThat(deposits(nowhere)).isEmpty();
-        assertThat(nowhere.body().required("dailyVolume")).isEmpty();
+    void anUnknownBranchIsAMistakeAndTheOperatorHasNoAccess() {
+        assertThat(api.get(TELLER, OVERVIEW, request -> request.param("branch", "999")).expectError(400, "VALIDATION_FAILED")
+                .text("/error/field")).isEqualTo("branch");
         api.get(OPERATOR, OVERVIEW).expectError(403, "FORBIDDEN");
     }
 }

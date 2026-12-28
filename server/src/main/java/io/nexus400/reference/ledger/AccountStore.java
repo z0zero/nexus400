@@ -17,6 +17,11 @@ public class AccountStore {
 
     /** @param posted the rounded part that GL 2100 already holds */
     public record Accrual(String accountNo, BigDecimal accrued, BigDecimal posted) {
+
+        /** The interest was paid out, so counting starts again. */
+        public static Accrual none(String accountNo) {
+            return new Accrual(accountNo, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
     }
 
     private record HoldTotal(String accountNo, BigDecimal amount) {

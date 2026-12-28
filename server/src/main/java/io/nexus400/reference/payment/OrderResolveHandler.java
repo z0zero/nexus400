@@ -15,6 +15,7 @@ import io.nexus400.reference.ledger.Posting;
 import io.nexus400.reference.rail.PaymentOrder;
 import io.nexus400.reference.rail.PaymentOrder.Status;
 import io.nexus400.reference.rail.PaymentOrderStore;
+import io.nexus400.reference.rail.RailDelivery;
 import io.nexus400.reference.rail.RailSettlement;
 import io.nexus400.reference.recon.ExceptionStore;
 import org.springframework.stereotype.Component;
@@ -28,9 +29,6 @@ class OrderResolveHandler implements CommandHandler<OrderResolveHandler.Payload>
 
     record Payload(String orderId, Status outcome) {
     }
-
-    private static final String TIMEOUT = "RAIL_TIMEOUT";
-    private static final String MISMATCH = "RAIL_MISMATCH";
 
     private final PaymentOrderStore orders;
     private final AccountStore accounts;
@@ -62,7 +60,7 @@ class OrderResolveHandler implements CommandHandler<OrderResolveHandler.Payload>
             throw NxException.onField(ErrorCode.SELF_APPROVAL_FORBIDDEN, "orderId");
         }
         boolean contradicted = order.status() == Status.SETTLED && payload.outcome() == Status.REJECTED
-                && exceptions.isOpen(MISMATCH, order.orderId());
+                && exceptions.isOpen(RailDelivery.MISMATCH, order.orderId());
         if (order.status() != Status.SENT && order.status() != Status.IN_DOUBT && !contradicted) {
             throw notInDoubt(order);
         }
@@ -88,7 +86,7 @@ class OrderResolveHandler implements CommandHandler<OrderResolveHandler.Payload>
      * it is what allows this resolution, and the exception can be locked only now, so it must still be open.
      */
     private void closeException(PaymentOrder order, boolean contradicted, String userId) {
-        String type = contradicted ? MISMATCH : TIMEOUT;
+        String type = contradicted ? RailDelivery.MISMATCH : RailDelivery.TIMEOUT;
         boolean closed = exceptions.resolve(type, order.orderId(), userId, "Closed by the resolution of the order");
         if (contradicted && !closed) {
             throw notInDoubt(order);

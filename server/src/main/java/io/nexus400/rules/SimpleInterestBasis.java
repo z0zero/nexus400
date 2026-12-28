@@ -14,13 +14,19 @@ import java.time.temporal.ChronoUnit;
 record SimpleInterestBasis(BigDecimal balance, BigDecimal ratePercent, long days) {
 
     private static final BigDecimal PERCENT_DAYS_PER_YEAR = BigDecimal.valueOf(36_500);
+    private static final int ACCRUAL_SCALE = 6;
 
     /** Interest never runs backwards: when the end lies before the start there are no days. */
     static SimpleInterestBasis between(LocalDate from, LocalDate until, BigDecimal balance, BigDecimal ratePercent) {
         return new SimpleInterestBasis(balance, ratePercent, Math.max(0, ChronoUnit.DAYS.between(from, until)));
     }
 
-    BigDecimal toScale(int scale) {
+    /** Interest that is not posted yet keeps six decimals. */
+    BigDecimal toAccrual() {
+        return toScale(ACCRUAL_SCALE);
+    }
+
+    private BigDecimal toScale(int scale) {
         return balance.multiply(ratePercent).multiply(BigDecimal.valueOf(days))
                 .divide(PERCENT_DAYS_PER_YEAR, scale, RoundingMode.HALF_UP);
     }

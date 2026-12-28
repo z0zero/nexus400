@@ -1,7 +1,9 @@
 package io.nexus400.query.loan;
 
+import io.nexus400.query.KnownCodes;
 import io.nexus400.query.ReadDatabase;
 import io.nexus400.query.loan.LoanPortfolioReport.Position;
+import io.nexus400.query.system.CurrentBusinessDate;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Repository;
@@ -10,15 +12,18 @@ import org.springframework.stereotype.Repository;
 public class LoanPortfolioQueries {
 
     private final ReadDatabase database;
+    private final KnownCodes codes;
 
-    LoanPortfolioQueries(ReadDatabase database) {
+    LoanPortfolioQueries(ReadDatabase database, KnownCodes codes) {
         this.database = database;
+        this.codes = codes;
     }
 
     /** @param branch null for the whole bank */
     public LoanPortfolioReport report(String branch) {
+        codes.requireBranch(branch);
         return database.read(jdbc -> {
-            LocalDate businessDate = jdbc.sql("select business_date from v_business_day").query(LocalDate.class).single();
+            LocalDate businessDate = CurrentBusinessDate.read(jdbc);
             List<Position> positions = jdbc.sql("""
                             select l.branch_code as branch, l.oldest_due_date, count(*) as loans, sum(l.outstanding) as outstanding,
                                    coalesce(sum(due.amount), 0) as due_amount

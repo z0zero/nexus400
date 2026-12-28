@@ -1,7 +1,6 @@
 package io.nexus400.reference.savings;
 
 import io.nexus400.core.catalog.Catalog;
-import io.nexus400.core.money.Money;
 import io.nexus400.reference.batch.BatchContext;
 import io.nexus400.reference.batch.BatchStep;
 import io.nexus400.reference.batch.StepName;
@@ -62,7 +61,7 @@ class InterestCapitalisationStep implements BatchStep {
         sweep.forEach(periodEnds.accountsWithInterest(branch.branch(), context.businessDate()),
                 account -> paid.add(capitalise(context, account, tax)));
         periodEnds.insertCapitalisations(paid, context.businessDate());
-        accounts.saveAccruals(paid.stream().map(entry -> new Accrual(entry.accountNo(), BigDecimal.ZERO, Money.ZERO)).toList());
+        accounts.saveAccruals(paid.stream().map(entry -> Accrual.none(entry.accountNo())).toList());
         return new Tally(paid.size(), (int) paid.stream().map(Capitalisation::journalNo).filter(Objects::nonNull).count());
     }
 

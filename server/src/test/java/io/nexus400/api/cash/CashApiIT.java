@@ -110,14 +110,11 @@ class CashApiIT {
         Api.Answer before = api.get(HEAD_TELLER, BRANCH_CASH, request -> request.param("businessDate", "2026-01-29").param("branch", "001"))
                 .expect(200);
         assertThat(rows(before)).contains("001 IDR 2010000000.00 0.00 2010000000.00 0").hasSize(4);
-        Api.Answer none = api.get(HEAD_TELLER, BRANCH_CASH, request -> request.param("branch", "999")).expect(200);
-        assertThat(rows(none)).isEmpty();
-        assertThat(none.body().required("totals")).isEmpty();
     }
 
     @ParameterizedTest
     @CsvSource({"/api/v1/tills, user, teller01", "/api/v1/tills, businessDate, today", "/api/v1/reports/branch-cash, branch, 1",
-        "/api/v1/reports/branch-cash, businessDate, 30.01.2026"})
+        "/api/v1/reports/branch-cash, branch, 999", "/api/v1/reports/branch-cash, businessDate, 30.01.2026"})
     void aBadParameterIsNamed(String path, String name, String value) {
         assertThat(api.get(HEAD_TELLER, path, request -> request.param(name, value)).expectError(400, "VALIDATION_FAILED")
                 .text("/error/field")).isEqualTo(name);

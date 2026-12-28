@@ -95,6 +95,6 @@ class TdMaturityStep implements BatchStep {
         DepositCycle next = DepositCycle.starting(finished.maturityDate(), product.termMonths(), principal, product.rate());
         deposits.rollOver(TermDeposit.running(finished.accountNo(), finished.linkedAccountNo(), product.termMonths(), next,
                 finished.instruction()));
-        accounts.saveAccruals(List.of(new Accrual(finished.accountNo(), Money.ZERO, Money.ZERO)));
+        accounts.saveAccruals(List.of(Accrual.none(finished.accountNo())));
     }
 }
