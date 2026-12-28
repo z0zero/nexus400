@@ -1,0 +1,13 @@
+*
+!contracts/catalog
+!contracts/fixtures/seed-core.json
+!deploy/web
+!web
+web/node_modules
+web/dist
+web/coverage
+web/test-results
+web/playwright-report
+web/test
+web/e2e
+web/e2e-server
