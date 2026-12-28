@@ -16,7 +16,7 @@
   {"id": "balanced-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J1"},
   {"id": "usd", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
   {"id": "usd-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J2"},
-  {"id": "usd-reversal-by-branch", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
+  {"id": "usd-reversal-by-branch", "status": "REJECTED", "error": "FORBIDDEN", "replayed": false, "journal": null},
   {"id": "usd-reversal", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
   {"id": "usd-reversal-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J3"},
   {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}

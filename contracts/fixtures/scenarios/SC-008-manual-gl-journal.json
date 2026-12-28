@@ -1,7 +1,7 @@
 {
  "id": "SC-008-manual-gl-journal",
  "title": "Manual GL journal checks, approval and reversal",
- "description": "Expense 1000000 at 001 against a sundry liability at 002 needs 1900: credit at 001, debit at 002. The USD journal is reversed to zero.",
+ "description": "Expense 1000000 at 001 against a sundry liability at 002 needs 1900: credit at 001, debit at 002. The USD journal is reversed to zero by two finance users; a teller may not reverse a manual journal.",
  "seed": "core",
  "tags": ["gl", "maker-checker", "interbranch"],
  "steps": [
@@ -122,18 +122,18 @@
    "operation": "REVERSAL",
    "requestKey": "sc008-usd-reversal-by-branch",
    "payload": {"reference": "${usd-approve.reference}", "reason": "Customer correction"},
-   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
   },
   {
    "id": "usd-reversal",
-   "actor": "BACKOFC01",
+   "actor": "FINANCE01",
    "channel": "TELLER",
    "operation": "REVERSAL",
    "requestKey": "sc008-usd-reversal",
    "payload": {"reference": "${usd-approve.reference}", "reason": "Customer correction"},
    "expect": {"status": "PENDING_APPROVAL"}
   },
-  {"id": "usd-reversal-approve", "actor": "BACKOFC02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc008-usd-reversal-approve", "payload": {"approvalId": "${usd-reversal.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "usd-reversal-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc008-usd-reversal-approve", "payload": {"approvalId": "${usd-reversal.approvalId}"}, "expect": {"status": "POSTED"}},
   {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc008-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
  ],
  "anchors": {"gl": {"001/5900/IDR": "1000000.00", "002/2990/IDR": "-1000000.00", "001/1900/IDR": "-1000000.00", "002/1900/IDR": "1000000.00", "001/1990/USD": "0.00", "001/4010/USD": "0.00"}, "journalCount": 3}

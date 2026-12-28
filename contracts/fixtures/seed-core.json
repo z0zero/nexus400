@@ -121,6 +121,12 @@
    "branch": "002"
   },
   {
+   "userId": "CSR31",
+   "name": "Rizki Maulana",
+   "role": "CUSTOMER_SERVICE",
+   "branch": "003"
+  },
+  {
    "userId": "TELLER31",
    "name": "Dewi Kusuma",
    "role": "TELLER",
@@ -136,6 +142,18 @@
    "userId": "BRMGR31",
    "name": "Siti Rahmah",
    "role": "BRANCH_MANAGER",
+   "branch": "003"
+  },
+  {
+   "userId": "LOANOFC21",
+   "name": "Hendra Wijaya",
+   "role": "LOAN_OFFICER",
+   "branch": "002"
+  },
+  {
+   "userId": "LOANOFC31",
+   "name": "Melati Sari",
+   "role": "LOAN_OFFICER",
    "branch": "003"
   },
   {

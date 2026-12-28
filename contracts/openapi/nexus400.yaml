@@ -23,9 +23,12 @@ info:
 
     **Extensions.** `x-permission` is the permission from `catalog/roles.json` a caller needs, `public` for no
     token or `authenticated` for any valid token. `x-permission-alternatives` lists permissions that also grant
-    access. `x-permission-own` grants access to the caller's own records only. `x-view` names the read view in
-    `contracts/read-views.json` behind a schema, `x-columns` the columns that are not the snake-case form of the
-    property, and `x-derived` the properties computed from other data.
+    access. `x-permission-own` grants access to the caller's own records only. `x-permission-fields` lists payload
+    fields that need a further permission; with `exceptOwnUserId` the caller's own user identifier needs none.
+    `x-service-channels` lists the channels on which the service identity may use a command; without it the command
+    is for staff only. `x-view` names the read view in `contracts/read-views.json` behind a schema, `x-columns` the
+    columns that are not the snake-case form of the property, and `x-derived` the properties computed from other
+    data.
 servers:
   - url: /
     description: Same origin as the application
@@ -43,7 +46,7 @@ tags:
   - name: Cash
     description: Tills and cash postings
   - name: Payments
-    description: Transfers, bills, payroll, QRIS and synthetic rails
+    description: Transfers, virtual accounts, bills, payroll, QRIS and synthetic rails
   - name: Term deposits
     description: Placement, maturity and early break
   - name: Loans
@@ -1210,6 +1213,7 @@ paths:
       tags:
         - Cash
       summary: Till sessions of a business date, by branch and user
+      description: A caller without `till:read` sees only their own tills, whatever `user` names.
       x-permission: till:read
       x-permission-own: till:operate
       parameters:
@@ -1218,6 +1222,11 @@ paths:
           description: Defaults to the current business date
           schema:
             $ref: "#/components/schemas/BusinessDate"
+        - name: user
+          in: query
+          description: User identifier of the till owner
+          schema:
+            $ref: "#/components/schemas/UserId"
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/size"
       responses:
@@ -1614,6 +1623,10 @@ paths:
       summary: Virtual accounts, ascending by number
       x-permission: account:read
       parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/VirtualAccountStatus"
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/size"
       responses:
@@ -1940,6 +1953,85 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/fx/rates/history:
+    get:
+      operationId: listFxRateHistory
+      tags:
+        - Foreign exchange
+      summary: Rates of all dates, newest first, then ascending by currency
+      x-permission: params:read
+      parameters:
+        - name: currency
+          in: query
+          schema:
+            $ref: "#/components/schemas/CurrencyCode"
+        - name: from
+          in: query
+          description: First rate date
+          schema:
+            $ref: "#/components/schemas/BusinessDate"
+        - name: to
+          in: query
+          description: Last rate date
+          schema:
+            $ref: "#/components/schemas/BusinessDate"
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/size"
+      responses:
+        "200":
+          description: Rates by date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxRateHistoryPage"
+        "400":
+          description: "`VALIDATION_FAILED` (NXB1001)"
+          x-symbols:
+            - VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "`UNAUTHENTICATED` (NXB1300)"
+          x-symbols:
+            - UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "`FORBIDDEN` (NXB1301)"
+          x-symbols:
+            - FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "`INTERNAL_ERROR` (NXB9999)"
+          x-symbols:
+            - INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
+          x-symbols:
+            - NATIVE_OPERATION_UNSUPPORTED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: "`NATIVE_UNAVAILABLE` (NXB9001)"
+          x-symbols:
+            - NATIVE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/gl/accounts:
     get:
       operationId: listGlAccounts
@@ -2143,6 +2235,90 @@ paths:
           description: "`NOT_FOUND` (NXB1006)"
           x-symbols:
             - NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "`INTERNAL_ERROR` (NXB9999)"
+          x-symbols:
+            - INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
+          x-symbols:
+            - NATIVE_OPERATION_UNSUPPORTED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: "`NATIVE_UNAVAILABLE` (NXB9001)"
+          x-symbols:
+            - NATIVE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/gl/snapshots:
+    get:
+      operationId: listGlSnapshots
+      tags:
+        - General ledger
+      summary: Closing GL balances stored by the period batches
+      description: Newest business date first, then ascending by batch kind, branch, GL code and currency.
+      x-permission: gl:read
+      x-permission-alternatives:
+        - batch:read
+      parameters:
+        - $ref: "#/components/parameters/businessDate"
+        - name: kind
+          in: query
+          description: Batch kind. `SOD` stores no snapshot.
+          schema:
+            $ref: "#/components/schemas/BatchKind"
+        - $ref: "#/components/parameters/branch"
+        - name: gl
+          in: query
+          description: GL code
+          schema:
+            $ref: "#/components/schemas/GlCode"
+        - name: currency
+          in: query
+          schema:
+            $ref: "#/components/schemas/CurrencyCode"
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/size"
+      responses:
+        "200":
+          description: GL snapshots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GlSnapshotPage"
+        "400":
+          description: "`VALIDATION_FAILED` (NXB1001)"
+          x-symbols:
+            - VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "`UNAUTHENTICATED` (NXB1300)"
+          x-symbols:
+            - UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "`FORBIDDEN` (NXB1301)"
+          x-symbols:
+            - FORBIDDEN
           content:
             application/json:
               schema:
@@ -3406,6 +3582,7 @@ paths:
               riskRating: LOW
               email: rani.kartika@example.invalid
               phone: SYN-0010000008
+              status: ACTIVE
       responses:
         "200":
           description: Posted or completed
@@ -3734,11 +3911,14 @@ paths:
       tags:
         - Accounts
       summary: Release a hold
-      description: Takes effect without approval.
+      description: Always waits for approval.
       x-operation: HOLD_RELEASE
       x-permission: account:status
       x-financial: false
-      x-approval: NEVER
+      x-approval: ALWAYS
+      x-approver-roles:
+        - HEAD_TELLER
+        - BRANCH_MANAGER
       x-txn-codes: []
       x-rpg: nxHoldRelease
       x-result:
@@ -3755,6 +3935,58 @@ paths:
             example:
               holdId: HD1
       responses:
+        "202":
+          description: Waiting for approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandPending"
+        "400":
+          $ref: "#/components/responses/CommandBadRequest"
+        "401":
+          $ref: "#/components/responses/CommandUnauthenticated"
+        "403":
+          $ref: "#/components/responses/CommandForbidden"
+        "404":
+          $ref: "#/components/responses/CommandNotFound"
+        "409":
+          $ref: "#/components/responses/CommandConflict"
+        "422":
+          $ref: "#/components/responses/CommandUnprocessable"
+        "500":
+          $ref: "#/components/responses/CommandServerError"
+        "501":
+          $ref: "#/components/responses/CommandNotSupported"
+        "503":
+          $ref: "#/components/responses/CommandUnavailable"
+  /api/v1/commands/va-open:
+    post:
+      operationId: vaOpen
+      tags:
+        - Payments
+      summary: Open a virtual account for a customer account
+      description: Takes effect without approval.
+      x-operation: VA_OPEN
+      x-permission: account:write
+      x-financial: false
+      x-approval: NEVER
+      x-txn-codes: []
+      x-rpg: nxVaOpen
+      x-result:
+        - vaNo
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+        - $ref: "#/components/parameters/channel"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VaOpenRequest"
+            example:
+              accountNo: "001410000001"
+              name: Tirta Niaga orders
+      responses:
         "200":
           description: Posted or completed
           content:
@@ -3769,7 +4001,67 @@ paths:
                       result:
                         type: object
                         required:
-                          - holdId
+                          - vaNo
+        "400":
+          $ref: "#/components/responses/CommandBadRequest"
+        "401":
+          $ref: "#/components/responses/CommandUnauthenticated"
+        "403":
+          $ref: "#/components/responses/CommandForbidden"
+        "404":
+          $ref: "#/components/responses/CommandNotFound"
+        "409":
+          $ref: "#/components/responses/CommandConflict"
+        "422":
+          $ref: "#/components/responses/CommandUnprocessable"
+        "500":
+          $ref: "#/components/responses/CommandServerError"
+        "501":
+          $ref: "#/components/responses/CommandNotSupported"
+        "503":
+          $ref: "#/components/responses/CommandUnavailable"
+  /api/v1/commands/va-close:
+    post:
+      operationId: vaClose
+      tags:
+        - Payments
+      summary: Close a virtual account
+      description: Takes effect without approval.
+      x-operation: VA_CLOSE
+      x-permission: account:write
+      x-financial: false
+      x-approval: NEVER
+      x-txn-codes: []
+      x-rpg: nxVaClose
+      x-result:
+        - vaNo
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+        - $ref: "#/components/parameters/channel"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VaCloseRequest"
+            example:
+              vaNo: "88001000000001"
+      responses:
+        "200":
+          description: Posted or completed
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/CommandDone"
+                  - type: object
+                    required:
+                      - result
+                    properties:
+                      result:
+                        type: object
+                        required:
+                          - vaNo
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -3794,11 +4086,14 @@ paths:
       tags:
         - Cash
       summary: Open the user's till
-      description: Takes effect without approval. Requires an open business day.
+      description: Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
       x-operation: TILL_OPEN
       x-permission: till:operate
       x-financial: true
-      x-approval: NEVER
+      x-approval: OVER_AUTHORITY
+      x-approver-roles:
+        - HEAD_TELLER
+        - BRANCH_MANAGER
       x-txn-codes:
         - TIL
       x-rpg: nxTillOpen
@@ -3813,7 +4108,7 @@ paths:
             schema:
               $ref: "#/components/schemas/TillOpenRequest"
             example:
-              amount: "100000000.00"
+              amount: "50000000.00"
       responses:
         "200":
           description: Posted or completed
@@ -3821,6 +4116,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+        "202":
+          description: Waiting for approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandPending"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -3844,12 +4145,19 @@ paths:
       operationId: tillClose
       tags:
         - Cash
-      summary: Close the user's till
-      description: A difference posts a shortage or overage and opens an exception. Takes effect without approval. Requires an open business day.
+      summary: Close a till
+      description: A difference posts a shortage or overage and opens an exception. Waits for approval when the till owner's differences of the business date exceed `tillDifferenceAuthority` of the maker's role, or when another user's till has a difference. Requires an open business day.
       x-operation: TILL_CLOSE
       x-permission: till:operate
+      x-permission-fields:
+        tellerId:
+          permission: till:supervise
+          exceptOwnUserId: true
       x-financial: true
-      x-approval: NEVER
+      x-approval: TILL_DIFFERENCE
+      x-approver-roles:
+        - HEAD_TELLER
+        - BRANCH_MANAGER
       x-txn-codes:
         - TIC
       x-rpg: nxTillClose
@@ -3883,6 +4191,12 @@ paths:
                         type: object
                         required:
                           - tillDifference
+        "202":
+          description: Waiting for approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandPending"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4034,6 +4348,8 @@ paths:
       description: Takes effect without approval. Requires an open business day.
       x-operation: ATM_WITHDRAWAL
       x-permission: atm:post
+      x-service-channels:
+        - ATM
       x-financial: true
       x-approval: NEVER
       x-txn-codes:
@@ -4087,6 +4403,9 @@ paths:
       description: Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
       x-operation: TRANSFER_INTERNAL
       x-permission: transfer:post
+      x-service-channels:
+        - WEB
+        - MOBILE
       x-financial: true
       x-approval: OVER_AUTHORITY
       x-approver-roles:
@@ -4156,6 +4475,7 @@ paths:
         - HEAD_TELLER
         - BRANCH_MANAGER
         - BACK_OFFICE
+        - FINANCE
       x-txn-codes:
         - REV
       x-rpg: nxReverse
@@ -4206,6 +4526,9 @@ paths:
       description: Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
       x-operation: VA_PAYMENT
       x-permission: payment:post
+      x-service-channels:
+        - WEB
+        - MOBILE
       x-financial: true
       x-approval: OVER_AUTHORITY
       x-approver-roles:
@@ -4269,6 +4592,9 @@ paths:
       description: Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
       x-operation: BILL_PAYMENT
       x-permission: payment:post
+      x-service-channels:
+        - WEB
+        - MOBILE
       x-financial: true
       x-approval: OVER_AUTHORITY
       x-approver-roles:
@@ -4391,6 +4717,9 @@ paths:
       description: Takes effect without approval. Requires an open business day.
       x-operation: QRIS_PAYMENT
       x-permission: payment:post
+      x-service-channels:
+        - WEB
+        - MOBILE
       x-financial: true
       x-approval: NEVER
       x-txn-codes:
@@ -4441,9 +4770,12 @@ paths:
       tags:
         - Payments
       summary: Send a transfer through a synthetic rail
-      description: "`POSTED` means the debit is committed. `orderStatus` tells whether the rail settled, rejected or did not answer. Waits for approval when the amount exceeds the maker's authority. Requires an open business day."
+      description: "`POSTED` means the debit is committed. `orderStatus` tells whether the rail settled, rejected or did not answer. `SENT` means that the answer is still open. Waits for approval when the amount exceeds the maker's authority. Requires an open business day."
       x-operation: EXTERNAL_TRANSFER
       x-permission: payment:post
+      x-service-channels:
+        - WEB
+        - MOBILE
       x-financial: true
       x-approval: OVER_AUTHORITY
       x-approver-roles:
@@ -4521,12 +4853,15 @@ paths:
       operationId: orderResolve
       tags:
         - Payments
-      summary: Settle or reject an order in doubt
-      description: Takes effect without approval. Requires an open business day.
+      summary: Settle or reject an order without a final answer
+      description: The user who made the order can neither request nor approve its resolution. `REJECTED` also corrects a settled order with an open `RAIL_MISMATCH` exception. Always waits for approval. Requires an open business day.
       x-operation: ORDER_RESOLVE
       x-permission: payment:resolve
       x-financial: true
-      x-approval: NEVER
+      x-approval: ALWAYS
+      x-approver-roles:
+        - BACK_OFFICE
+        - FINANCE
       x-txn-codes:
         - EXS
         - REV
@@ -4547,22 +4882,12 @@ paths:
               orderId: PO1
               outcome: SETTLED
       responses:
-        "200":
-          description: Posted or completed
+        "202":
+          description: Waiting for approval
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: "#/components/schemas/CommandDone"
-                  - type: object
-                    required:
-                      - result
-                    properties:
-                      result:
-                        type: object
-                        required:
-                          - orderId
-                          - orderStatus
+                $ref: "#/components/schemas/CommandPending"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4590,6 +4915,8 @@ paths:
       description: A credit that cannot reach its account goes to suspense and is still `POSTED`. Takes effect without approval. Requires an open business day.
       x-operation: INCOMING_CREDIT
       x-permission: rail:receive
+      x-service-channels:
+        - RAIL
       x-financial: true
       x-approval: NEVER
       x-txn-codes:
@@ -4651,6 +4978,7 @@ paths:
       x-approval: ALWAYS
       x-approver-roles:
         - BACK_OFFICE
+        - FINANCE
       x-txn-codes:
         - SUR
       x-rpg: nxSuspResolve
@@ -4820,6 +5148,67 @@ paths:
           $ref: "#/components/responses/CommandNotSupported"
         "503":
           $ref: "#/components/responses/CommandUnavailable"
+  /api/v1/commands/td-instruction:
+    post:
+      operationId: tdInstruction
+      tags:
+        - Term deposits
+      summary: Change the maturity instruction
+      description: Takes effect without approval.
+      x-operation: TD_INSTRUCTION
+      x-permission: deposit:write
+      x-financial: false
+      x-approval: NEVER
+      x-txn-codes: []
+      x-rpg: nxTdInstruct
+      x-result:
+        - accountNo
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+        - $ref: "#/components/parameters/channel"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TdInstructionRequest"
+            example:
+              accountNo: "001500000001"
+              instruction: ROLLOVER_ALL
+      responses:
+        "200":
+          description: Posted or completed
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/CommandDone"
+                  - type: object
+                    required:
+                      - result
+                    properties:
+                      result:
+                        type: object
+                        required:
+                          - accountNo
+        "400":
+          $ref: "#/components/responses/CommandBadRequest"
+        "401":
+          $ref: "#/components/responses/CommandUnauthenticated"
+        "403":
+          $ref: "#/components/responses/CommandForbidden"
+        "404":
+          $ref: "#/components/responses/CommandNotFound"
+        "409":
+          $ref: "#/components/responses/CommandConflict"
+        "422":
+          $ref: "#/components/responses/CommandUnprocessable"
+        "500":
+          $ref: "#/components/responses/CommandServerError"
+        "501":
+          $ref: "#/components/responses/CommandNotSupported"
+        "503":
+          $ref: "#/components/responses/CommandUnavailable"
   /api/v1/commands/loan-originate:
     post:
       operationId: loanOriginate
@@ -4884,11 +5273,14 @@ paths:
       tags:
         - Loans
       summary: Pay the oldest due instalment
-      description: Takes effect without approval. Requires an open business day.
+      description: The total debited is the amount for authority. Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
       x-operation: LOAN_REPAY
       x-permission: loan:repay
       x-financial: true
-      x-approval: NEVER
+      x-approval: OVER_AUTHORITY
+      x-approver-roles:
+        - HEAD_TELLER
+        - BRANCH_MANAGER
       x-txn-codes:
         - LNR
       x-rpg: nxLoanRepay
@@ -4912,6 +5304,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+        "202":
+          description: Waiting for approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandPending"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -4936,11 +5334,14 @@ paths:
       tags:
         - Loans
       summary: Pay off a loan
-      description: Takes effect without approval. Requires an open business day.
+      description: The total debited is the amount for authority. Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
       x-operation: LOAN_PAYOFF
       x-permission: loan:repay
       x-financial: true
-      x-approval: NEVER
+      x-approval: OVER_AUTHORITY
+      x-approver-roles:
+        - HEAD_TELLER
+        - BRANCH_MANAGER
       x-txn-codes:
         - LNO
       x-rpg: nxLoanPayoff
@@ -4956,7 +5357,7 @@ paths:
               $ref: "#/components/schemas/LoanPayoffRequest"
             example:
               loanAccountNo: "001700000001"
-              fromAccountNo: "001400000002"
+              fromAccountNo: "001410000001"
       responses:
         "200":
           description: Posted or completed
@@ -4964,6 +5365,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommandDone"
+        "202":
+          description: Waiting for approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandPending"
         "400":
           $ref: "#/components/responses/CommandBadRequest"
         "401":
@@ -5032,6 +5439,62 @@ paths:
                         required:
                           - rate
                           - idrAmount
+        "202":
+          description: Waiting for approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandPending"
+        "400":
+          $ref: "#/components/responses/CommandBadRequest"
+        "401":
+          $ref: "#/components/responses/CommandUnauthenticated"
+        "403":
+          $ref: "#/components/responses/CommandForbidden"
+        "404":
+          $ref: "#/components/responses/CommandNotFound"
+        "409":
+          $ref: "#/components/responses/CommandConflict"
+        "422":
+          $ref: "#/components/responses/CommandUnprocessable"
+        "500":
+          $ref: "#/components/responses/CommandServerError"
+        "501":
+          $ref: "#/components/responses/CommandNotSupported"
+        "503":
+          $ref: "#/components/responses/CommandUnavailable"
+  /api/v1/commands/fx-rate-set:
+    post:
+      operationId: fxRateSet
+      tags:
+        - Foreign exchange
+      summary: Set the rate of a currency and date
+      description: Replaces an existing rate of that currency and date for later deals. Always waits for approval. Requires an open business day.
+      x-operation: FX_RATE_SET
+      x-permission: fx:rate
+      x-financial: true
+      x-approval: ALWAYS
+      x-approver-roles:
+        - FINANCE
+      x-txn-codes: []
+      x-rpg: nxFxRateSet
+      x-result: []
+      parameters:
+        - $ref: "#/components/parameters/idempotencyKey"
+        - $ref: "#/components/parameters/channel"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FxRateSetRequest"
+            example:
+              currency: USD
+              rateDate: "2026-01-30"
+              buy: "16700.000000"
+              mid: "16800.000000"
+              sell: "16900.000000"
+      responses:
         "202":
           description: Waiting for approval
           content:
@@ -5361,10 +5824,10 @@ paths:
       tags:
         - Reference data
       summary: Request a parameter change
-      description: Always waits for approval.
+      description: Always waits for approval. Requires an open business day.
       x-operation: PARAMETER_UPDATE
       x-permission: params:write
-      x-financial: false
+      x-financial: true
       x-approval: ALWAYS
       x-approver-roles:
         - ADMIN
@@ -5548,7 +6011,7 @@ components:
     channel:
       name: X-Nexus-Channel
       in: header
-      description: Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`.
+      description: Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command.
       schema:
         $ref: "#/components/schemas/CommandChannel"
         default: TELLER
@@ -5608,6 +6071,12 @@ components:
       description: Decimal amount with two decimals
       examples:
         - "250000.00"
+    RateInput:
+      type: string
+      pattern: ^[0-9]{1,9}(\.[0-9]{1,6})?$
+      description: IDR per foreign unit above zero with at most six decimals
+      examples:
+        - "16800.000000"
     Accrual:
       type: string
       pattern: ^-?[0-9]{1,13}\.[0-9]{6}$
@@ -5646,6 +6115,11 @@ components:
       pattern: ^[0-9]{3}$
       examples:
         - "001"
+    VirtualAccountNo:
+      type: string
+      pattern: ^88[0-9]{12}$
+      examples:
+        - "88001000000001"
     GlCode:
       type: string
       pattern: ^[0-9]{4}$
@@ -5890,6 +6364,7 @@ components:
       enum:
         - CASH_DIFFERENCE
         - RAIL_TIMEOUT
+        - RAIL_MISMATCH
         - TRIAL_BALANCE
         - INTERBRANCH
         - SUBLEDGER
@@ -5939,6 +6414,8 @@ components:
           $ref: "#/components/schemas/AccountNo"
         holdId:
           $ref: "#/components/schemas/HoldId"
+        vaNo:
+          $ref: "#/components/schemas/VirtualAccountNo"
         tillDifference:
           $ref: "#/components/schemas/Money"
           description: Counted minus expected cash
@@ -6105,7 +6582,7 @@ components:
             $ref: "#/components/schemas/PermissionCode"
         authority:
           type: array
-          description: Authority per currency. Empty means zero authority.
+          description: Posting authority per currency. Empty means zero authority. Till differences follow `tillDifferenceAuthority` of the set `limits`.
           items:
             $ref: "#/components/schemas/CurrencyAmount"
     SystemInfo:
@@ -6954,6 +7431,7 @@ components:
           enum:
             - ALWAYS
             - OVER_AUTHORITY
+            - TILL_DIFFERENCE
         amount:
           oneOf:
             - $ref: "#/components/schemas/Money"
@@ -7037,6 +7515,7 @@ components:
         - status
         - openedAt
         - closedAt
+        - closedBy
       properties:
         tillId:
           type: string
@@ -7075,6 +7554,11 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Timestamp"
             - type: "null"
+        closedBy:
+          oneOf:
+            - $ref: "#/components/schemas/UserId"
+            - type: "null"
+          description: User who requested the closing. It differs from `userId` when a supervisor closed the till.
     TillPage:
       allOf:
         - $ref: "#/components/schemas/Page"
@@ -7356,6 +7840,7 @@ components:
         - reference
         - settlementReference
         - businessDate
+        - maker
         - createdAt
         - resolvedAt
         - adapterMessage
@@ -7389,6 +7874,9 @@ components:
           description: "`EXS` when settled, `REV` when rejected"
         businessDate:
           $ref: "#/components/schemas/BusinessDate"
+        maker:
+          $ref: "#/components/schemas/UserId"
+          description: User who made the order and so can neither request nor approve its resolution
         createdAt:
           $ref: "#/components/schemas/Timestamp"
         resolvedAt:
@@ -7399,6 +7887,7 @@ components:
           type:
             - string
             - "null"
+          description: Answer of the adapter, also one that came too late to be applied
     PaymentOrderPage:
       allOf:
         - $ref: "#/components/schemas/Page"
@@ -7424,7 +7913,7 @@ components:
         - status
       properties:
         vaNo:
-          type: string
+          $ref: "#/components/schemas/VirtualAccountNo"
         name:
           type: string
         accountNo:
@@ -7562,22 +8051,19 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/SuspenseItem"
-    FxRate:
+    FxRateRecord:
       type: object
       x-view: V_FX_RATE
       x-columns:
         buy: buy_rate
         mid: mid_rate
         sell: sell_rate
-      x-derived:
-        - usable
       required:
         - currency
         - rateDate
         - buy
         - mid
         - sell
-        - usable
       properties:
         currency:
           $ref: "#/components/schemas/CurrencyCode"
@@ -7591,9 +8077,16 @@ components:
         sell:
           $ref: "#/components/schemas/Rate"
           description: IDR the customer pays per foreign unit
-        usable:
-          type: boolean
-          description: The rate is not older than `fx.rate.maxAgeDays` on the requested date
+    FxRate:
+      allOf:
+        - $ref: "#/components/schemas/FxRateRecord"
+        - type: object
+          required:
+            - usable
+          properties:
+            usable:
+              type: boolean
+              description: The rate is not older than `fx.rate.maxAgeDays` on the requested date
     FxRatePage:
       allOf:
         - $ref: "#/components/schemas/Page"
@@ -7605,6 +8098,17 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/FxRate"
+    FxRateHistoryPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/FxRateRecord"
     GlAccountPage:
       allOf:
         - $ref: "#/components/schemas/Page"
@@ -7820,6 +8324,45 @@ components:
         balance:
           $ref: "#/components/schemas/Money"
           description: Balance after this line, debit minus credit
+    GlSnapshot:
+      type: object
+      x-view: V_GL_SNAPSHOT
+      x-columns:
+        kind: batch_kind
+        branch: branch_code
+        gl: gl_code
+      required:
+        - businessDate
+        - kind
+        - branch
+        - gl
+        - currency
+        - closingBalance
+      properties:
+        businessDate:
+          $ref: "#/components/schemas/BusinessDate"
+        kind:
+          $ref: "#/components/schemas/BatchKind"
+        branch:
+          $ref: "#/components/schemas/BranchCode"
+        gl:
+          $ref: "#/components/schemas/GlCode"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        closingBalance:
+          $ref: "#/components/schemas/Money"
+          description: Debit minus credit
+    GlSnapshotPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/GlSnapshot"
     ReportRow:
       type: object
       required:
@@ -8445,6 +8988,7 @@ components:
         - operation
         - requestKey
         - outcome
+        - replayed
         - errorCode
         - reference
         - approvalId
@@ -8476,6 +9020,10 @@ components:
             - "null"
         outcome:
           $ref: "#/components/schemas/CommandStatus"
+          description: Status of the command. A replay keeps the stored status.
+        replayed:
+          type: boolean
+          description: The stored result was returned and nothing was executed
         errorCode:
           type:
             - string
@@ -8762,6 +9310,7 @@ components:
       required:
         - set
         - roleAuthority
+        - tillDifferenceAuthority
         - channelLimits
         - rails
       properties:
@@ -8775,6 +9324,11 @@ components:
             type: object
             additionalProperties:
               $ref: "#/components/schemas/Money"
+        tillDifferenceAuthority:
+          type: object
+          description: Largest till difference in IDR per till owner and business date that a role closes without approval. A role without an entry has zero.
+          additionalProperties:
+            $ref: "#/components/schemas/Money"
         channelLimits:
           type: array
           items:
@@ -8922,6 +9476,8 @@ components:
               key: parameter_key
               value: parameter_value
               type: parameter_type
+              min: min_value
+              max: max_value
             required:
               - key
               - value
@@ -8938,6 +9494,16 @@ components:
                   - RATE
                   - MONEY_IDR
                   - INTEGER
+              min:
+                type:
+                  - integer
+                  - "null"
+                description: Smallest value of an `INTEGER`
+              max:
+                type:
+                  - integer
+                  - "null"
+                description: Largest value of an `INTEGER`
               description:
                 type: string
               updatedBy:
@@ -9030,6 +9596,12 @@ components:
                   - NEVER
                   - OVER_AUTHORITY
                   - ALWAYS
+                  - TILL_DIFFERENCE
+              serviceChannels:
+                type: array
+                description: Channels on which the service identity may use the operation. Absent for staff only.
+                items:
+                  $ref: "#/components/schemas/ChannelCode"
               txnCodes:
                 type: array
                 items:
@@ -9141,11 +9713,7 @@ components:
         - remaining
       properties:
         point:
-          type: string
-          enum:
-            - AFTER_DEBIT
-            - BEFORE_COMMIT
-            - AFTER_OUTGOING_COMMIT
+          $ref: "#/components/schemas/FaultPoint"
           description: "`AFTER_DEBIT` follows the debit line, `BEFORE_COMMIT` precedes the commit, `AFTER_OUTGOING_COMMIT` lies between the outgoing rail journal and the adapter call"
         remaining:
           type: integer
@@ -9172,6 +9740,8 @@ components:
         - ACCOUNT_CLOSE
         - HOLD_PLACE
         - HOLD_RELEASE
+        - VA_OPEN
+        - VA_CLOSE
         - TILL_OPEN
         - TILL_CLOSE
         - CASH_DEPOSIT
@@ -9189,10 +9759,12 @@ components:
         - SUSPENSE_RESOLVE
         - TD_OPEN
         - TD_BREAK
+        - TD_INSTRUCTION
         - LOAN_ORIGINATE
         - LOAN_REPAY
         - LOAN_PAYOFF
         - FX_DEAL
+        - FX_RATE_SET
         - GL_JOURNAL
         - BATCH_RUN
         - RECONCILE
@@ -9203,7 +9775,7 @@ components:
         - REJECT
     ErrorSymbol:
       type: string
-      description: Error symbol from catalog/errors.json and the HTTP layer
+      description: Error symbol from catalog/errors.json
       enum:
         - VALIDATION_FAILED
         - AMOUNT_INVALID
@@ -9222,6 +9794,7 @@ components:
         - HOLD_NOT_FOUND
         - PRODUCT_NOT_ELIGIBLE
         - ACCOUNT_INACTIVE
+        - CUSTOMER_HAS_ACCOUNTS
         - IDEMPOTENCY_KEY_REUSED
         - IDEMPOTENCY_KEY_REQUIRED
         - CONCURRENCY_EXHAUSTED
@@ -9240,6 +9813,7 @@ components:
         - TILL_ALREADY_OPEN
         - TILL_INSUFFICIENT_CASH
         - TILLS_STILL_OPEN
+        - VAULT_INSUFFICIENT_CASH
         - UNBALANCED_JOURNAL
         - JOURNAL_NOT_FOUND
         - ALREADY_REVERSED
@@ -9336,6 +9910,7 @@ components:
         - cif:write
         - deposit:write
         - fx:deal
+        - fx:rate
         - gl:post
         - gl:read
         - journal:read
@@ -9360,6 +9935,7 @@ components:
         - suspense:resolve
         - till:operate
         - till:read
+        - till:supervise
         - transfer:post
     ChannelCode:
       type: string
@@ -9829,6 +10405,13 @@ components:
           format: date
         closeSeedTill:
           type: boolean
+    FaultPoint:
+      type: string
+      description: Fault point of the sandbox
+      enum:
+        - AFTER_DEBIT
+        - BEFORE_COMMIT
+        - AFTER_OUTGOING_COMMIT
     CifCreateRequest:
       description: Payload of CIF_CREATE
       type: object
@@ -9867,14 +10450,12 @@ components:
             - string
             - "null"
           description: Synthetic e-mail address
-          pattern: \S
           maxLength: 140
         phone:
           type:
             - string
             - "null"
           description: Synthetic phone number
-          pattern: \S
           maxLength: 140
     CifUpdateRequest:
       description: Payload of CIF_UPDATE
@@ -9893,7 +10474,6 @@ components:
             - string
             - "null"
           description: Customer name
-          pattern: \S
           maxLength: 140
         riskRating:
           type:
@@ -9910,15 +10490,22 @@ components:
             - string
             - "null"
           description: Synthetic e-mail address
-          pattern: \S
           maxLength: 140
         phone:
           type:
             - string
             - "null"
           description: Synthetic phone number
-          pattern: \S
           maxLength: 140
+        status:
+          type:
+            - string
+            - "null"
+          description: Customer status. `INACTIVE` needs a customer without open accounts.
+          enum:
+            - ACTIVE
+            - INACTIVE
+            - null
     AccountOpenRequest:
       description: Payload of ACCOUNT_OPEN
       type: object
@@ -10012,7 +10599,6 @@ components:
             - string
             - "null"
           description: Account that receives the remaining balance. Required when a balance or interest remains.
-          pattern: \S
           maxLength: 64
         reason:
           type: string
@@ -10053,6 +10639,36 @@ components:
           description: Hold identifier
           pattern: \S
           maxLength: 64
+    VaOpenRequest:
+      description: Payload of VA_OPEN
+      type: object
+      additionalProperties: false
+      required:
+        - accountNo
+        - name
+      properties:
+        accountNo:
+          type: string
+          description: IDR savings or giro account that receives the payments
+          pattern: \S
+          maxLength: 64
+        name:
+          type: string
+          description: Name shown to the payer
+          pattern: \S
+          maxLength: 140
+    VaCloseRequest:
+      description: Payload of VA_CLOSE
+      type: object
+      additionalProperties: false
+      required:
+        - vaNo
+      properties:
+        vaNo:
+          type: string
+          description: Virtual account number
+          pattern: \S
+          maxLength: 64
     TillOpenRequest:
       description: Payload of TILL_OPEN
       type: object
@@ -10073,6 +10689,12 @@ components:
         countedAmount:
           $ref: "#/components/schemas/MoneyInput"
           description: Cash counted in the till. Zero is allowed.
+        tellerId:
+          type:
+            - string
+            - "null"
+          description: User whose till is closed. The caller's own till when absent. Another user's till needs `till:supervise`, the caller's own user identifier does not.
+          maxLength: 64
     CashDepositRequest:
       description: Payload of CASH_DEPOSIT
       type: object
@@ -10094,7 +10716,6 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          pattern: \S
           maxLength: 140
     CashWithdrawalRequest:
       description: Payload of CASH_WITHDRAWAL
@@ -10117,7 +10738,6 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          pattern: \S
           maxLength: 140
     AtmWithdrawalRequest:
       description: Payload of ATM_WITHDRAWAL
@@ -10168,7 +10788,6 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          pattern: \S
           maxLength: 140
     ReversalRequest:
       description: Payload of REVERSAL
@@ -10420,7 +11039,6 @@ components:
             - string
             - "null"
           description: Account to credit. Required for `CREDIT_ACCOUNT`.
-          pattern: \S
           maxLength: 64
     TdOpenRequest:
       description: Payload of TD_OPEN
@@ -10470,6 +11088,26 @@ components:
           description: Reason kept with the request
           pattern: \S
           maxLength: 140
+    TdInstructionRequest:
+      description: Payload of TD_INSTRUCTION
+      type: object
+      additionalProperties: false
+      required:
+        - accountNo
+        - instruction
+      properties:
+        accountNo:
+          type: string
+          description: Active term deposit account
+          pattern: \S
+          maxLength: 64
+        instruction:
+          type: string
+          description: What happens at the next maturity
+          enum:
+            - PAYOUT
+            - ROLLOVER_PRINCIPAL
+            - ROLLOVER_ALL
     LoanOriginateRequest:
       description: Payload of LOAN_ORIGINATE
       type: object
@@ -10561,6 +11199,35 @@ components:
         foreignAmount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount in the foreign currency
+    FxRateSetRequest:
+      description: Payload of FX_RATE_SET
+      type: object
+      additionalProperties: false
+      required:
+        - currency
+        - rateDate
+        - buy
+        - mid
+        - sell
+      properties:
+        currency:
+          type: string
+          description: Foreign currency
+          pattern: \S
+          maxLength: 64
+        rateDate:
+          type: string
+          format: date
+          description: Date of the rate. It is not after the business date.
+        buy:
+          $ref: "#/components/schemas/RateInput"
+          description: IDR the customer receives per foreign unit
+        mid:
+          $ref: "#/components/schemas/RateInput"
+          description: Middle rate
+        sell:
+          $ref: "#/components/schemas/RateInput"
+          description: IDR the customer pays per foreign unit
     GlJournalRequest:
       description: Payload of GL_JOURNAL
       type: object
@@ -10701,7 +11368,7 @@ components:
           maxLength: 64
         value:
           type: string
-          description: New value in the format of the parameter type
+          description: New value in the format of the parameter type and within its `min` and `max`
           pattern: \S
           maxLength: 140
         reason:
@@ -10788,7 +11455,7 @@ components:
           schema:
             $ref: "#/components/schemas/CommandRejected"
     CommandConflict:
-      description: "`ACCOUNT_CLOSED` (NXB1103), `ACCOUNT_RESTRICTED` (NXB1104), `ACCOUNT_DORMANT` (NXB1105), `BALANCE_NOT_ZERO` (NXB1107), `CUSTOMER_INACTIVE` (NXB1108), `ACCOUNT_INACTIVE` (NXB1111), `IDEMPOTENCY_KEY_REUSED` (NXB1201), `APPROVAL_NOT_PENDING` (NXB1306), `BUSINESS_DAY_CLOSED` (NXB1501), `TILL_NOT_OPEN` (NXB1502), `TILL_ALREADY_OPEN` (NXB1503), `TILLS_STILL_OPEN` (NXB1505), `ALREADY_REVERSED` (NXB1603), `NOT_REVERSIBLE` (NXB1604), `BATCH_ALREADY_COMPLETED` (NXB1701), `BATCH_SEQUENCE` (NXB1702), `TD_NOT_ACTIVE` (NXB1901), `LOAN_NOT_ACTIVE` (NXB1902), `NO_INSTALMENT_DUE` (NXB1903), `ORDER_NOT_IN_DOUBT` (NXB2005), `SUSPENSE_NOT_OPEN` (NXB2006), `EXCEPTION_NOT_OPEN` (NXB2007), `RISK_FLAG_NOT_OPEN` (NXB2008)"
+      description: "`ACCOUNT_CLOSED` (NXB1103), `ACCOUNT_RESTRICTED` (NXB1104), `ACCOUNT_DORMANT` (NXB1105), `BALANCE_NOT_ZERO` (NXB1107), `CUSTOMER_INACTIVE` (NXB1108), `ACCOUNT_INACTIVE` (NXB1111), `CUSTOMER_HAS_ACCOUNTS` (NXB1112), `IDEMPOTENCY_KEY_REUSED` (NXB1201), `APPROVAL_NOT_PENDING` (NXB1306), `BUSINESS_DAY_CLOSED` (NXB1501), `TILL_NOT_OPEN` (NXB1502), `TILL_ALREADY_OPEN` (NXB1503), `TILLS_STILL_OPEN` (NXB1505), `ALREADY_REVERSED` (NXB1603), `NOT_REVERSIBLE` (NXB1604), `BATCH_ALREADY_COMPLETED` (NXB1701), `BATCH_SEQUENCE` (NXB1702), `TD_NOT_ACTIVE` (NXB1901), `LOAN_NOT_ACTIVE` (NXB1902), `NO_INSTALMENT_DUE` (NXB1903), `ORDER_NOT_IN_DOUBT` (NXB2005), `SUSPENSE_NOT_OPEN` (NXB2006), `EXCEPTION_NOT_OPEN` (NXB2007), `RISK_FLAG_NOT_OPEN` (NXB2008)"
       x-symbols:
         - ACCOUNT_CLOSED
         - ACCOUNT_RESTRICTED
@@ -10796,6 +11463,7 @@ components:
         - BALANCE_NOT_ZERO
         - CUSTOMER_INACTIVE
         - ACCOUNT_INACTIVE
+        - CUSTOMER_HAS_ACCOUNTS
         - IDEMPOTENCY_KEY_REUSED
         - APPROVAL_NOT_PENDING
         - BUSINESS_DAY_CLOSED
@@ -10818,7 +11486,7 @@ components:
           schema:
             $ref: "#/components/schemas/CommandRejected"
     CommandUnprocessable:
-      description: "`CURRENCY_MISMATCH` (NXB1005), `INSUFFICIENT_FUNDS` (NXB1106), `PRODUCT_NOT_ELIGIBLE` (NXB1110), `LIMIT_TXN_EXCEEDED` (NXB1401), `LIMIT_DAILY_EXCEEDED` (NXB1402), `RAIL_AMOUNT_RANGE` (NXB1403), `TILL_INSUFFICIENT_CASH` (NXB1504), `UNBALANCED_JOURNAL` (NXB1601), `GL_ACCOUNT_INVALID` (NXB1605), `NOT_BUSINESS_DAY` (NXB1704), `FX_RATE_UNAVAILABLE` (NXB1801), `FX_PAIR_UNSUPPORTED` (NXB1802), `LOAN_TERMS_INVALID` (NXB1904)"
+      description: "`CURRENCY_MISMATCH` (NXB1005), `INSUFFICIENT_FUNDS` (NXB1106), `PRODUCT_NOT_ELIGIBLE` (NXB1110), `LIMIT_TXN_EXCEEDED` (NXB1401), `LIMIT_DAILY_EXCEEDED` (NXB1402), `RAIL_AMOUNT_RANGE` (NXB1403), `TILL_INSUFFICIENT_CASH` (NXB1504), `VAULT_INSUFFICIENT_CASH` (NXB1506), `UNBALANCED_JOURNAL` (NXB1601), `GL_ACCOUNT_INVALID` (NXB1605), `NOT_BUSINESS_DAY` (NXB1704), `FX_RATE_UNAVAILABLE` (NXB1801), `FX_PAIR_UNSUPPORTED` (NXB1802), `LOAN_TERMS_INVALID` (NXB1904)"
       x-symbols:
         - CURRENCY_MISMATCH
         - INSUFFICIENT_FUNDS
@@ -10827,6 +11495,7 @@ components:
         - LIMIT_DAILY_EXCEEDED
         - RAIL_AMOUNT_RANGE
         - TILL_INSUFFICIENT_CASH
+        - VAULT_INSUFFICIENT_CASH
         - UNBALANCED_JOURNAL
         - GL_ACCOUNT_INVALID
         - NOT_BUSINESS_DAY

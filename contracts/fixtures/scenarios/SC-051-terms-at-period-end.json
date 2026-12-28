@@ -1,0 +1,125 @@
+{
+ "id": "SC-051-terms-at-period-end",
+ "title": "Parameters and rates cannot change between end of day and the period end",
+ "description": "The tax cut to 10 percent is requested before and refused after the day leaves OPEN, so 20 percent applies: 12500000 + 2055 - 411 - 10000 = 12491644, then deposit interest 22082 gives 12513726. Giro: 29300000 + 1605 - 321 - 25000 = 29276284. 001 result: fees 75000 - savings interest 4723 - deposit interest 27603 = 42674. Month end and year end stop at RECONCILE and resume there.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2026-12-31"},
+ "tags": ["parameters", "fx", "batch", "recovery", "year-end"],
+ "steps": [
+  {
+   "id": "tax-rate",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc051-tax-rate",
+   "payload": {"key": "tax.interest.ratePercent", "value": "10", "reason": "Rate review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "fx-rate",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc051-fx-rate",
+   "payload": {"currency": "USD", "rateDate": "2026-12-31", "buy": "16600", "mid": "16700", "sell": "16800"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc051-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "eod-fails",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc051-eod-fails",
+   "payload": {"kind": "EOD", "businessDate": "2026-12-31", "failAtStep": "EXPIRE_APPROVALS"},
+   "expect": {"status": "FAILED", "error": "BATCH_STEP_FAILED"}
+  },
+  {
+   "id": "tax-rate-closing",
+   "actor": "ADMIN02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc051-tax-rate-closing",
+   "payload": {"approvalId": "${tax-rate.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {
+   "id": "fx-rate-closing",
+   "actor": "FINANCE02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc051-fx-rate-closing",
+   "payload": {"approvalId": "${fx-rate.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc051-eod", "payload": {"kind": "EOD", "businessDate": "2026-12-31"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "tax-rate-closed",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc051-tax-rate-closed",
+   "payload": {"key": "tax.interest.ratePercent", "value": "10", "reason": "Rate review"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {
+   "id": "fx-rate-closed",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc051-fx-rate-closed",
+   "payload": {"currency": "USD", "rateDate": "2026-12-31", "buy": "16600", "mid": "16700", "sell": "16800"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {
+   "id": "eom-fails",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc051-eom-fails",
+   "payload": {"kind": "EOM", "businessDate": "2026-12-31", "failAtStep": "RECONCILE"},
+   "expect": {"status": "FAILED", "error": "BATCH_STEP_FAILED"}
+  },
+  {"id": "eom", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc051-eom", "payload": {"kind": "EOM", "businessDate": "2026-12-31"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "eoy-fails",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc051-eoy-fails",
+   "payload": {"kind": "EOY", "businessDate": "2026-12-31", "failAtStep": "RECONCILE"},
+   "expect": {"status": "FAILED", "error": "BATCH_STEP_FAILED"}
+  },
+  {"id": "eoy", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc051-eoy", "payload": {"kind": "EOY", "businessDate": "2026-12-31"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "sod-without-reconcile",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc051-sod-without-reconcile",
+   "payload": {"kind": "SOD", "businessDate": "2027-01-04", "failAtStep": "RECONCILE"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc051-sod", "payload": {"kind": "SOD", "businessDate": "2027-01-04"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "tax-rate-open",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc051-tax-rate-open",
+   "payload": {"key": "tax.interest.ratePercent", "value": "10", "reason": "Rate review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "tax-rate-open-reject",
+   "actor": "ADMIN02",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc051-tax-rate-open-reject",
+   "payload": {"approvalId": "${tax-rate-open.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc051-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "12513726.00", "001410000001": "29276284.00"}, "gl": {"001/3020/IDR": "-42674.00"}}
+}
