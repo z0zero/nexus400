@@ -33,9 +33,15 @@ public class BusinessDayStore {
         return jdbc.sql(SELECT + " for share").query(BusinessDay.class).single();
     }
 
-    /** Waits for every posting that saw the current state and lets no new one start until the transaction ends. */
+    /**
+     * Waits for every posting that saw the current state and lets no new one start until the transaction ends.
+     *
+     * <p>It locks the table, which {@link #hold} shares as well. New share locks on a row overtake whoever waits for the row, so a bank
+     * that never stops posting would keep the end of day waiting for ever. Requests for the table queue in the order they arrive.
+     */
     public BusinessDay lockForChange() {
-        return jdbc.sql(SELECT + " for update").query(BusinessDay.class).single();
+        jdbc.sql("lock table business_day in exclusive mode").update();
+        return current();
     }
 
     public void changeState(BusinessDay.State state) {

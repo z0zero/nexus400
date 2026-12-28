@@ -5,6 +5,7 @@ import static io.nexus400.support.Bank.TELLER;
 import static io.nexus400.support.Bank.assertPosted;
 import static io.nexus400.support.Bank.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
@@ -22,6 +23,8 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -147,6 +150,30 @@ class BatchRunIT {
                 .allSatisfy(result -> assertThat(result.error().code())
                         .isIn(ErrorCode.BATCH_SEQUENCE, ErrorCode.BATCH_ALREADY_COMPLETED));
         assertThat(jdbc.sql("select max(attempt_count) from batch_step").query(Integer.class).single()).isEqualTo(1);
+    }
+
+    /** Otherwise a bank that is always busy could never end its day. */
+    @Test
+    void aNewPostingDoesNotOvertakeTheWaitingEndOfDay() throws Exception {
+        bank.closeSeededTill();
+        CompletableFuture<CommandResult> endOfDay;
+        CompletableFuture<CommandResult> transfer;
+        try (Connection posting = dataSource.getConnection(); Statement statement = posting.createStatement()) {
+            posting.setAutoCommit(false);
+            statement.execute("select 1 from business_day for share");
+            endOfDay = CompletableFuture.supplyAsync(() -> bank.batch("EOD", "2026-01-30"));
+            await().until(() -> waitingForLocks() == 1);
+            transfer = CompletableFuture.supplyAsync(() -> bank.transfer("001400000001", "001400000002", "1.00"));
+            await().until(() -> transfer.isDone() || waitingForLocks() == 2);
+            posting.rollback();
+        }
+        assertCompleted(endOfDay.get(30, TimeUnit.SECONDS));
+        assertRefused(transfer.get(30, TimeUnit.SECONDS), ErrorCode.BUSINESS_DAY_CLOSED);
+    }
+
+    private long waitingForLocks() {
+        return jdbc.sql("select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'")
+                .query(Long.class).single();
     }
 
     @Test
