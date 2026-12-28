@@ -102,4 +102,10 @@
     cursor: pointer;
     font-weight: 600;
   }
+
+  @media (pointer: coarse) {
+    .data summary {
+      padding: 12px 0;
+    }
+  }
 }

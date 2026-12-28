@@ -155,6 +155,7 @@
     }
 
     .topbar .brand {
+      min-height: 44px;
       margin: 0;
     }
 
@@ -174,11 +175,7 @@
       align-items: center;
     }
 
-    .storage:not(:empty) {
-    margin-bottom: 16px;
-  }
-
-  .main {
+    .main {
       padding: 14px var(--gutter) 24px;
     }
   }
