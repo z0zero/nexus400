@@ -13,6 +13,7 @@ import { useQueryState } from '@/lib/router'
 import { RecordDialog, RecordOutcome } from '@/pages/audit/RecordDialog'
 import type { AuditRecord } from '@/pages/audit/seal'
 import { useSealOf } from '@/pages/audit/useSealOf'
+import { ActAs } from '@/ui/ActAs'
 import { Button, ButtonRow } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { FilterBar, SelectFilter } from '@/ui/FilterBar'
@@ -167,23 +168,10 @@ function Commands({ records }: { records: readonly AuditRecord[] }) {
 /** A batch operator may open this page, but only an auditor reads who sent which command. */
 function HiddenCommands() {
   const t = useT(activity)
-  const word = useT(common)
-  const name = useNames()
-  const { candidatesFor, actAs } = useSession()
   return (
     <Section title={t('commands')}>
       <p>{t('commands.hidden')}</p>
-      {actAs && (
-        <div className={styles.act}>
-          <ButtonRow>
-            {candidatesFor('audit:read').map(({ userId, role, name: person }) => (
-              <Button key={userId} onClick={() => actAs(userId)}>
-                {word('denied.actAs', { name: person, role: name('role', role) })}
-              </Button>
-            ))}
-          </ButtonRow>
-        </div>
-      )}
+      <ActAs permission="audit:read" />
     </Section>
   )
 }
