@@ -259,7 +259,7 @@ export default {
   'statement.emptyBody': 'The balance did not change. Choose a longer period.',
   'period.MONTH': 'This month',
   'period.LAST_MONTH': 'Last month',
-  'period.QUARTER': 'Last 90 days',
+  'period.QUARTER': '90 days',
   'range.FORMAT': 'Enter both dates.',
   'range.ORDER': 'The first date must not be after the last date.',
   'range.FUTURE': 'The last date cannot be after the business date.',

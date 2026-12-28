@@ -262,7 +262,7 @@ export const accounts = dictionary(en, {
   'statement.emptyBody': 'Saldonya tidak berubah. Pilih periode yang lebih panjang.',
   'period.MONTH': 'Bulan ini',
   'period.LAST_MONTH': 'Bulan lalu',
-  'period.QUARTER': '90 hari terakhir',
+  'period.QUARTER': '90 hari',
   'range.FORMAT': 'Isi kedua tanggal.',
   'range.ORDER': 'Tanggal awal tidak boleh setelah tanggal akhir.',
   'range.FUTURE': 'Tanggal akhir tidak boleh melewati tanggal pembukuan.',

@@ -63,6 +63,7 @@
 
   .period > [role='radiogroup'] span {
     align-content: center;
+    white-space: nowrap;
   }
 
   .dates {
@@ -94,6 +95,10 @@
   @media (max-width: 720px) {
     .period {
       padding: 12px var(--pad);
+    }
+
+    .period > [role='radiogroup'] span {
+      padding-inline: 10px;
     }
 
     .dates {
