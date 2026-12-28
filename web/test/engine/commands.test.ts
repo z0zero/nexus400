@@ -124,22 +124,19 @@ describe('sandbox faults', () => {
     expect(outcome(run(engine, 'TELLER01', 'CASH_WITHDRAWAL', { accountNo: DINA, amount: '500000' }, { key }))).toBe('POSTED')
   })
 
-  it('leaves the order SENT, keeps the books reconciled and turns the order into a doubt at engine start', () => {
+  it('leaves the order SENT when the adapter is never called, also after a restart', () => {
     const engine = createEngine()
     engine.setFault('AFTER_OUTGOING_COMMIT')
     const result = run(engine, 'TELLER01', 'EXTERNAL_TRANSFER', external)
     expect(result).toMatchObject({ status: 'POSTED', result: { orderId: 'PO1', orderStatus: 'SENT' } })
+    expect(engine.state.orders.PO1).toMatchObject({ status: 'SENT', maker: 'TELLER01' })
     expect(reconciliationChecks(engine.state).every((check) => check.result === 'PASS')).toBe(true)
 
     const restarted = createEngine()
     restarted.restore(engine.snapshot())
-    expect(restarted.state.orders.PO1?.status).toBe('IN_DOUBT')
-    expect(Object.values(restarted.state.exceptions)).toMatchObject([{ type: 'RAIL_TIMEOUT', sourceRef: 'PO1', status: 'OPEN' }])
-    restarted.restore(restarted.snapshot())
-    expect(Object.keys(restarted.state.exceptions)).toHaveLength(1)
+    expect(restarted.state).toEqual(engine.state)
     expect(outcome(run(restarted, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'REJECTED' }))).toBe('POSTED')
     expect(balance(restarted, DINA)).toBe('12500000.00')
-    expect(restarted.state.exceptions.EX1?.status).toBe('RESOLVED')
 
     expect(outcome(run(engine, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'SETTLED' }))).toBe('POSTED')
     expect(outcome(run(engine, 'BACKOFC01', 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'SETTLED' }))).toBe('ORDER_NOT_IN_DOUBT')
