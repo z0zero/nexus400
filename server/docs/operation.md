@@ -30,7 +30,7 @@ A body may have 256 KB for a command and 4 KB for a sign-in or a sandbox request
 | The database is not reachable | 5 seconds | `INTERNAL_ERROR`, nothing was done |
 | Another transaction holds a lock | 10 seconds for each of up to three attempts | `CONCURRENCY_EXHAUSTED` |
 | The connection breaks during a command | at once | `OUTCOME_UNKNOWN`, ask for the stored result or repeat with the same key |
-| The database stops answering without closing the connection | 120 seconds | `OUTCOME_UNKNOWN` |
+| The database stops answering without closing the connection | 120 seconds, 5 more until the answer | `OUTCOME_UNKNOWN` |
 | Shutdown | 20 seconds for running commands | the usual one |
 
 ## Database
