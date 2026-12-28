@@ -520,6 +520,20 @@ paths:
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/size"
       responses: { "200": { description: Rates by currency, content: { application/json: { schema: { $ref: "#/components/schemas/FxRatePage" } } } } }
+  /api/v1/fx/rates/history:
+    get:
+      operationId: listFxRateHistory
+      tags: [Foreign exchange]
+      summary: Rates of all dates, newest first, then ascending by currency
+      x-permission: params:read
+      x-errors: [VALIDATION_FAILED]
+      parameters:
+        - { name: currency, in: query, schema: { $ref: "#/components/schemas/CurrencyCode" } }
+        - { name: from, in: query, description: First rate date, schema: { $ref: "#/components/schemas/BusinessDate" } }
+        - { name: to, in: query, description: Last rate date, schema: { $ref: "#/components/schemas/BusinessDate" } }
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/size"
+      responses: { "200": { description: Rates by date, content: { application/json: { schema: { $ref: "#/components/schemas/FxRateHistoryPage" } } } } }
 
   /api/v1/gl/accounts:
     get:
@@ -1381,19 +1395,24 @@ components:
         createdAt: { $ref: "#/components/schemas/Timestamp" }
         resolvedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
     SuspensePage: { allOf: [{ $ref: "#/components/schemas/Page" }, { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/SuspenseItem" } } } }] }
-    FxRate:
+    FxRateRecord:
       type: object
       x-view: V_FX_RATE
       x-columns: { buy: buy_rate, mid: mid_rate, sell: sell_rate }
-      x-derived: [usable]
       properties:
         currency: { $ref: "#/components/schemas/CurrencyCode" }
         rateDate: { $ref: "#/components/schemas/BusinessDate" }
         buy: { $ref: "#/components/schemas/Rate", description: IDR the customer receives per foreign unit }
         mid: { $ref: "#/components/schemas/Rate" }
         sell: { $ref: "#/components/schemas/Rate", description: IDR the customer pays per foreign unit }
-        usable: { type: boolean, description: The rate is not older than `fx.rate.maxAgeDays` on the requested date }
+    FxRate:
+      allOf:
+        - $ref: "#/components/schemas/FxRateRecord"
+        - type: object
+          properties:
+            usable: { type: boolean, description: The rate is not older than `fx.rate.maxAgeDays` on the requested date }
     FxRatePage: { allOf: [{ $ref: "#/components/schemas/Page" }, { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/FxRate" } } } }] }
+    FxRateHistoryPage: { allOf: [{ $ref: "#/components/schemas/Page" }, { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/FxRateRecord" } } } }] }
 
     # General ledger and reports
     GlAccountPage: { allOf: [{ $ref: "#/components/schemas/Page" }, { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/GlAccount" } } } }] }

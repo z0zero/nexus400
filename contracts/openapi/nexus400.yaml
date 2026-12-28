@@ -1953,6 +1953,85 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/fx/rates/history:
+    get:
+      operationId: listFxRateHistory
+      tags:
+        - Foreign exchange
+      summary: Rates of all dates, newest first, then ascending by currency
+      x-permission: params:read
+      parameters:
+        - name: currency
+          in: query
+          schema:
+            $ref: "#/components/schemas/CurrencyCode"
+        - name: from
+          in: query
+          description: First rate date
+          schema:
+            $ref: "#/components/schemas/BusinessDate"
+        - name: to
+          in: query
+          description: Last rate date
+          schema:
+            $ref: "#/components/schemas/BusinessDate"
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/size"
+      responses:
+        "200":
+          description: Rates by date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxRateHistoryPage"
+        "400":
+          description: "`VALIDATION_FAILED` (NXB1001)"
+          x-symbols:
+            - VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "`UNAUTHENTICATED` (NXB1300)"
+          x-symbols:
+            - UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "`FORBIDDEN` (NXB1301)"
+          x-symbols:
+            - FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "`INTERNAL_ERROR` (NXB9999)"
+          x-symbols:
+            - INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
+          x-symbols:
+            - NATIVE_OPERATION_UNSUPPORTED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: "`NATIVE_UNAVAILABLE` (NXB9001)"
+          x-symbols:
+            - NATIVE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/gl/accounts:
     get:
       operationId: listGlAccounts
@@ -7971,22 +8050,19 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/SuspenseItem"
-    FxRate:
+    FxRateRecord:
       type: object
       x-view: V_FX_RATE
       x-columns:
         buy: buy_rate
         mid: mid_rate
         sell: sell_rate
-      x-derived:
-        - usable
       required:
         - currency
         - rateDate
         - buy
         - mid
         - sell
-        - usable
       properties:
         currency:
           $ref: "#/components/schemas/CurrencyCode"
@@ -8000,9 +8076,16 @@ components:
         sell:
           $ref: "#/components/schemas/Rate"
           description: IDR the customer pays per foreign unit
-        usable:
-          type: boolean
-          description: The rate is not older than `fx.rate.maxAgeDays` on the requested date
+    FxRate:
+      allOf:
+        - $ref: "#/components/schemas/FxRateRecord"
+        - type: object
+          required:
+            - usable
+          properties:
+            usable:
+              type: boolean
+              description: The rate is not older than `fx.rate.maxAgeDays` on the requested date
     FxRatePage:
       allOf:
         - $ref: "#/components/schemas/Page"
@@ -8014,6 +8097,17 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/FxRate"
+    FxRateHistoryPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/FxRateRecord"
     GlAccountPage:
       allOf:
         - $ref: "#/components/schemas/Page"
