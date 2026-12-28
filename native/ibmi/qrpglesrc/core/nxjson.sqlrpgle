@@ -83,7 +83,11 @@ dcl-proc nxParsePayload export;
       into :isObject
       from SYSIBM.SYSDUMMY1
      where :doc is json object with unique keys;
-  if sqlcode < 0 or isObject = 0;
+  if not isDataException(sqlstate)
+     and not nxSqlOk(sqlstate: sqlcode: 'check payload document': res);
+    return *off;
+  endif;
+  if isObject = 0;
     nxFail(res: NXE_VALIDATION_FAILED: '': 'The payload must be a JSON object.');
     return *off;
   endif;
@@ -108,6 +112,16 @@ dcl-proc nxParsePayload export;
     return *off;
   endmon;
   return *on;
+end-proc;
+
+// The JSON functions report text that they cannot take as a data exception, SQLSTATE class 22. Any
+// other error says nothing about the payload.
+dcl-proc isDataException;
+  dcl-pi *n ind;
+    state char(5) const;
+  end-pi;
+
+  return (%subst(state: 1: 2) = '22');
 end-proc;
 
 dcl-proc setWhitespace;
@@ -240,8 +254,11 @@ dcl-proc readFields;
                                  null on empty null on error), '')
         into :raw, :text
         from SYSIBM.SYSDUMMY1;
-    if sqlcode < 0;
+    if isDataException(sqlstate);
       nxFail(res: NXE_VALIDATION_FAILED: specs.item(index).name: 'The value is too long.');
+      return *off;
+    endif;
+    if not nxSqlOk(sqlstate: sqlcode: 'read payload field': res);
       return *off;
     endif;
     if not addField(specs.item(index): raw: text: payload: res);
@@ -682,7 +699,11 @@ dcl-proc readRows;
       into :isArray
       from SYSIBM.SYSDUMMY1
      where json_query(:doc, 'lax $.lines' returning clob(131072) ccsid 1208) is json array;
-  if sqlcode < 0 or isArray = 0;
+  if not isDataException(sqlstate)
+     and not nxSqlOk(sqlstate: sqlcode: 'check payload list': res);
+    return *off;
+  endif;
+  if isArray = 0;
     nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'Expected a list.');
     return *off;
   endif;
