@@ -35,8 +35,10 @@ export const approvalHandlers: HandlerTable = {
       summary: `Approve ${approval.approvalId}: ${approval.summary}`,
       authority: null,
       post: () => {
+        // The decision comes first, so its timestamp must not follow the posting it allows.
+        const decidedAt = context.now()
         const effect = prepared.post()
-        context.work.patch(approval, { status: 'APPROVED', checker: context.user.userId, decidedAt: context.now(), reference: effect.journal?.reference ?? null })
+        context.work.patch(approval, { status: 'APPROVED', checker: context.user.userId, decidedAt, reference: effect.journal?.reference ?? null })
         return { ...effect, result: { ...effect.result, approvalStatus: 'APPROVED', approvedOperation: approval.operation } }
       },
     }
