@@ -97,7 +97,9 @@ describe('checks in pipeline order', () => {
     ['a delete character', { narrative: 'a\u007fb' }, 'VALIDATION_FAILED'],
     ['a control character in an identifier', { toAccountNo: `${RAKA.slice(0, 6)}\t${RAKA.slice(6)}` }, 'VALIDATION_FAILED'],
     ['a no-break space, which is content', { narrative: '\u00a0' }, 'POSTED'],
-    ['a character above the control range', { narrative: 'a\u0080b' }, 'POSTED'],
+    ['the first C1 control character', { narrative: 'a\u0080b' }, 'VALIDATION_FAILED'],
+    ['the last C1 control character', { narrative: 'a\u009fb' }, 'VALIDATION_FAILED'],
+    ['a character above the control ranges', { narrative: 'a\u00a1b' }, 'POSTED'],
     ['an account number with a no-break space', { toAccountNo: `${RAKA}\u00a0` }, 'ACCOUNT_NOT_FOUND'],
     ['a space before the amount', { amount: ' 250000' }, 'AMOUNT_INVALID'],
     ['a line feed after the amount', { amount: '250000\n' }, 'AMOUNT_INVALID'],
@@ -111,6 +113,14 @@ describe('checks in pipeline order', () => {
     for (const payload of [{ kind: 'EOD ', businessDate: '2026-01-30' }, { kind: 'EOD', businessDate: ' 2026-01-30' }]) {
       expect(outcome(engine.execute({ operation: 'BATCH_RUN', userId: 'OPER01', channel: 'TELLER', requestKey: newKey(), payload }))).toBe('VALIDATION_FAILED')
     }
+  })
+})
+
+describe('audit', () => {
+  it('records an unknown channel as NONE', () => {
+    const engine = createEngine()
+    for (const channel of ['MOBILE', 'FAX', '']) run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '002400000001', amount: '750000' }, { channel })
+    expect(engine.state.audit.slice(-3).map((record) => [record.channel, record.outcome])).toEqual([['MOBILE', 'REJECTED'], ['NONE', 'REJECTED'], ['NONE', 'REJECTED']])
   })
 })
 
