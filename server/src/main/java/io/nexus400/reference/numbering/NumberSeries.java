@@ -1,11 +1,13 @@
-package io.nexus400.reference.account;
+package io.nexus400.reference.numbering;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Issues customer file and account numbers without gaps. A series row stays locked until the transaction ends. */
+/** Issues customer file, account and virtual account numbers without gaps. A series row stays locked until the transaction ends. */
 @Repository
 public class NumberSeries {
+
+    private static final String VIRTUAL_PREFIX = "88";
 
     private final JdbcClient jdbc;
 
@@ -21,6 +23,10 @@ public class NumberSeries {
         return branch + accountClass + "%06d".formatted(next(accountSeries(branch, accountClass)));
     }
 
+    public String nextVirtualAccountNo(String branch) {
+        return VIRTUAL_PREFIX + branch + "%09d".formatted(next(virtualSeries(branch)));
+    }
+
     /** Continues a series after a number that was loaded from outside. */
     public void continueAfterCif(String cifNo) {
         continueAfter(cifSeries(cifNo.substring(0, 3)), Long.parseLong(cifNo.substring(3)));
@@ -28,6 +34,11 @@ public class NumberSeries {
 
     public void continueAfterAccount(String accountNo) {
         continueAfter(accountSeries(accountNo.substring(0, 3), accountNo.substring(3, 6)), Long.parseLong(accountNo.substring(6)));
+    }
+
+    public void continueAfterVirtualAccount(String vaNo) {
+        String branchAndNumber = vaNo.substring(VIRTUAL_PREFIX.length());
+        continueAfter(virtualSeries(branchAndNumber.substring(0, 3)), Long.parseLong(branchAndNumber.substring(3)));
     }
 
     private long next(String series) {
@@ -52,6 +63,10 @@ public class NumberSeries {
 
     private static String cifSeries(String branch) {
         return "CIF-" + branch;
+    }
+
+    private static String virtualSeries(String branch) {
+        return "VA-" + branch;
     }
 
     private static String accountSeries(String branch, String accountClass) {

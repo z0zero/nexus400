@@ -1,5 +1,6 @@
 package io.nexus400.reference.parameter;
 
+import io.nexus400.rules.InterestTax;
 import java.math.BigDecimal;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -22,6 +23,10 @@ public class ParameterStore {
 
     public BigDecimal decimal(String key) {
         return new BigDecimal(value(key));
+    }
+
+    public InterestTax interestTax() {
+        return new InterestTax(decimal("tax.interest.ratePercent"), decimal("tax.interest.exemptUpTo"));
     }
 
     private String value(String key) {

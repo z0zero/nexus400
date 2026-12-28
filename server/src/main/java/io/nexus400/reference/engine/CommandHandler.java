@@ -13,10 +13,18 @@ public interface CommandHandler<P> {
 
     Class<P> payloadType();
 
+    /** Rules on the shape of the payload that the operation catalogue cannot express. Runs before any database access. */
+    default void validate(P payload) {
+    }
+
+    /** Runs first in the transaction, before the request key is locked. Only an operation that must not wait needs it. */
+    default void admit() {
+    }
+
     /**
-     * Takes the locks (till, accounts ascending, customer; request key and business day are held already), runs the
-     * operation's checks in contract order and returns what would be posted. It must not change data: the request may still
-     * be parked for approval.
+     * Takes the locks (payment order, vault, till, accounts ascending, customer; request key, business day and approval are
+     * held already), runs the operation's checks in contract order and returns what would be posted. It must not change data: the
+     * request may still be parked for approval.
      */
     Prepared prepare(CommandContext context, P payload);
 

@@ -10,7 +10,9 @@ import io.nexus400.reference.approval.ApprovalRequest.Status;
 import io.nexus400.reference.engine.ApprovalGate;
 import io.nexus400.reference.engine.ApprovalTerms;
 import io.nexus400.reference.engine.CommandContext;
+import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -28,16 +30,24 @@ class ApprovalDesk implements ApprovalGate {
 
     @Override
     public Optional<String> park(CommandContext context, OperationDefinition definition, ApprovalTerms terms, ObjectNode payload) {
-        return reasonToPark(definition, context.maker(), terms).map(reason -> store.insert(context, terms, reason, payload));
+        if (!needsSecondPerson(definition, context.maker(), terms)) {
+            return Optional.empty();
+        }
+        Set<String> approvers = terms.approverRoles() == null ? catalog.approverRoles(definition.code()) : terms.approverRoles();
+        return Optional.of(store.insert(context, definition.approval(), terms, approvers, payload));
     }
 
-    private Optional<PolicyReason> reasonToPark(OperationDefinition definition, UserContext maker, ApprovalTerms terms) {
+    private boolean needsSecondPerson(OperationDefinition definition, UserContext maker, ApprovalTerms terms) {
         return switch (definition.approval()) {
-            case NEVER -> Optional.empty();
-            case ALWAYS -> Optional.of(PolicyReason.ALWAYS);
-            case OVER_AUTHORITY -> terms.amount().compareTo(catalog.authority(maker.role(), terms.currency())) > 0
-                    ? Optional.of(PolicyReason.OVER_AUTHORITY) : Optional.empty();
+            case NEVER -> false;
+            case ALWAYS -> true;
+            case OVER_AUTHORITY -> exceedsAuthority(terms.amount(), terms.currency(), maker);
+            case TILL_DIFFERENCE -> terms.overTillAuthority();
         };
+    }
+
+    private boolean exceedsAuthority(BigDecimal amount, String currency, UserContext user) {
+        return amount.compareTo(catalog.authority(user.role(), currency)) > 0;
     }
 
     /** Locks a pending request that this checker may decide, checking in contract order. */
@@ -47,12 +57,12 @@ class ApprovalDesk implements ApprovalGate {
         if (request.status() != Status.PENDING) {
             throw new NxException(ErrorCode.APPROVAL_NOT_PENDING, "approvalId", "Status is " + request.status() + ".");
         }
-        if (request.maker().equals(checker.userId())) {
+        if (request.maker().equals(checker.userId()) || checker.userId().equals(request.barredChecker())) {
             throw new NxException(ErrorCode.SELF_APPROVAL_FORBIDDEN);
         }
-        if (!catalog.approverRoles(request.operation().name()).contains(checker.role().code())) {
+        if (!request.approvers().contains(checker.role().code())) {
             throw new NxException(ErrorCode.AUTHORITY_INSUFFICIENT, null,
-                    checker.role().code() + " does not approve " + request.operation() + ".");
+                    checker.role().code() + " does not decide this " + request.operation() + ".");
         }
         if (!checker.mayActFor(request.originBranch())) {
             throw new NxException(ErrorCode.BRANCH_SCOPE, null, "Origin branch is " + request.originBranch() + ".");
@@ -60,10 +70,10 @@ class ApprovalDesk implements ApprovalGate {
         return request;
     }
 
-    void requireAuthority(ApprovalRequest request, UserContext checker) {
-        if (request.amount() != null && request.amount().compareTo(catalog.authority(checker.role(), request.currency())) > 0) {
-            throw new NxException(ErrorCode.AUTHORITY_INSUFFICIENT, null,
-                    "Request is " + Money.text(request.amount()) + " " + request.currency() + ".");
+    /** @param amount null when the operation has no amount to compare */
+    void requireAuthority(BigDecimal amount, String currency, UserContext checker) {
+        if (amount != null && exceedsAuthority(amount, currency, checker)) {
+            throw new NxException(ErrorCode.AUTHORITY_INSUFFICIENT, null, "The amount is " + Money.text(amount) + " " + currency + ".");
         }
     }
 

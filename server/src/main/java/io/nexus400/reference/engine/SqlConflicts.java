@@ -3,10 +3,10 @@ package io.nexus400.reference.engine;
 import java.sql.SQLException;
 import java.util.Set;
 
-/** Recognises the two PostgreSQL outcomes that a fresh attempt can cure: deadlock victim and serialization failure. */
+/** Recognises what a fresh attempt can cure: deadlock victim, serialization failure and lock wait timeout. */
 final class SqlConflicts {
 
-    private static final Set<String> RETRYABLE_STATES = Set.of("40P01", "40001");
+    private static final Set<String> RETRYABLE_STATES = Set.of("40P01", "40001", "55P03");
 
     private SqlConflicts() {
     }

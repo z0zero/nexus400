@@ -31,7 +31,7 @@ public class TransactionRetry {
         this.parameters = parameters;
     }
 
-    /** Counts the attempts of one command across its transactions, so a refusal can report them as well. */
+    /** Counts the attempts of one transaction, so a refusal can report them as well. */
     public static final class Attempts {
         private int count;
 

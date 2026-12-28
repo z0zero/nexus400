@@ -18,7 +18,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Executes a parked request through the handler that prepared it, with the maker's identity and the checker as second person.
- * All checks run again. When one fails, the transaction rolls back and the request stays pending.
+ * All checks run again. When one fails, the transaction rolls back and the request stays pending. The amount may have grown since,
+ * for example by accrued interest, so the authority of the checker is compared with both amounts.
  */
 @Component
 class ApproveHandler implements CommandHandler<ApproveHandler.Payload> {
@@ -57,11 +58,12 @@ class ApproveHandler implements CommandHandler<ApproveHandler.Payload> {
     public Prepared prepare(CommandContext context, Payload payload) {
         UserContext checker = context.maker();
         ApprovalRequest request = desk.claim(payload.approvalId(), checker);
-        desk.requireAuthority(request, checker);
+        desk.requireAuthority(request.amount(), request.currency(), checker);
         if (catalog.operation(request.operation().name()).financial()) {
             days.current().requireOpen();
         }
         Prepared approved = handlers.prepare(asMaker(request, checker, context), mapper.readValue(request.payload(), ObjectNode.class));
+        desk.requireAuthority(approved.terms().amount(), approved.terms().currency(), checker);
         return Prepared.direct(() -> {
             Effect effect = approved.post();
             desk.approved(request, checker, effect.reference());
@@ -71,7 +73,7 @@ class ApproveHandler implements CommandHandler<ApproveHandler.Payload> {
 
     private CommandContext asMaker(ApprovalRequest request, UserContext checker, CommandContext context) {
         return new CommandContext(request.operation(), staff.user(request.maker()), checker,
-                Channel.find(request.channel()).orElseThrow(), request.requestKey(), request.approvalId(), context.correlationId(),
-                context.businessDate());
+                Channel.find(request.channel()).orElseThrow(), request.requestKey(), request.approvalId(), request.tillId(),
+                context.correlationId(), context.businessDate());
     }
 }

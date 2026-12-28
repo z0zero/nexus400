@@ -3,6 +3,7 @@ package io.nexus400.reference.audit;
 import io.nexus400.core.catalog.Catalog;
 import io.nexus400.core.command.CommandRequest;
 import io.nexus400.core.command.CommandResult;
+import io.nexus400.core.command.Fingerprint;
 import java.time.Duration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -27,13 +28,12 @@ public class AuditTrail {
         this.catalog = catalog;
     }
 
-    /** @param payloadDigest null when the payload never became canonical */
-    public void record(CommandRequest request, CommandResult result, String payloadDigest, Duration elapsed) {
+    public void record(CommandRequest request, CommandResult result, Duration elapsed) {
         jdbc.sql("""
                         insert into audit_log (business_date, user_id, role_code, branch_code, channel, operation, request_key, outcome,
-                                               error_code, reference, approval_id, correlation_id, payload_digest, execution_ms)
+                                               replayed, error_code, reference, approval_id, correlation_id, payload_digest, execution_ms)
                         values (:businessDate, :user, :role, :branch, :channel, :operation, :requestKey, :outcome,
-                                :errorCode, :reference, :approvalId, :correlationId, :payloadDigest, :executionMs)
+                                :replayed, :errorCode, :reference, :approvalId, :correlationId, :payloadDigest, :executionMs)
                         """)
                 .param("businessDate", result.businessDate())
                 .param("user", request.user().userId())
@@ -42,12 +42,13 @@ public class AuditTrail {
                 .param("channel", request.channel() == null ? NO_CHANNEL : request.channel().code())
                 .param("operation", request.operation().name())
                 .param("requestKey", shortened(request.requestKey()))
-                .param("outcome", result.replayed() ? "REPLAYED" : result.status().name())
+                .param("outcome", result.status().name())
+                .param("replayed", result.replayed())
                 .param("errorCode", result.error() == null ? null : catalog.error(result.error().code()).code())
                 .param("reference", result.reference())
                 .param("approvalId", result.approvalId())
                 .param("correlationId", request.correlationId())
-                .param("payloadDigest", payloadDigest)
+                .param("payloadDigest", request.payload() == null ? null : Fingerprint.ofPayload(request.payload()))
                 .param("executionMs", (int) elapsed.toMillis())
                 .update();
     }

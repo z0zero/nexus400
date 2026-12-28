@@ -8,6 +8,7 @@ import io.nexus400.reference.ledger.Posting;
 import java.math.BigDecimal;
 import java.util.Optional;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -25,10 +26,12 @@ public record Effect(CommandStatus status, String reference, String approvalId, 
 
     public static Effect posted(Posting posting) {
         Effect effect = of(CommandStatus.POSTED, posting.reference(), null, null);
-        if (!posting.riskFlags().isEmpty()) {
-            posting.riskFlags().forEach(effect.result.putArray("riskFlags")::add);
+        if (posting.riskFlags().isEmpty()) {
+            return effect;
         }
-        return effect;
+        ArrayNode flags = JsonNodeFactory.instance.arrayNode();
+        posting.riskFlags().forEach(flags::add);
+        return effect.with("riskFlags", flags);
     }
 
     /** A journal without lines is not created, and the command then completes without a reference. */
@@ -46,8 +49,7 @@ public record Effect(CommandStatus status, String reference, String approvalId, 
     }
 
     public Effect with(String name, String value) {
-        result.put(name, value);
-        return this;
+        return with(name, JsonNodeFactory.instance.stringNode(value));
     }
 
     public Effect with(String name, BigDecimal money) {
@@ -55,8 +57,9 @@ public record Effect(CommandStatus status, String reference, String approvalId, 
     }
 
     public Effect with(String name, JsonNode value) {
-        result.set(name, value);
-        return this;
+        ObjectNode extended = result.deepCopy();
+        extended.set(name, value);
+        return new Effect(status, reference, approvalId, extended, error, followUp);
     }
 
     public Effect decided(String decidedApprovalId, String approvalStatus) {

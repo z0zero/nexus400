@@ -19,9 +19,11 @@ class CommandIntake {
 
     private final Catalog catalog;
     private final PayloadValidator validator;
+    private final HandlerRegistry handlers;
 
-    CommandIntake(Catalog catalog) {
+    CommandIntake(Catalog catalog, HandlerRegistry handlers) {
         this.catalog = catalog;
+        this.handlers = handlers;
         this.validator = new PayloadValidator(catalog);
     }
 
@@ -33,10 +35,12 @@ class CommandIntake {
         if (request.requestKey() == null || !REQUEST_KEY.matcher(request.requestKey()).matches()) {
             throw new NxException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, "Idempotency-Key", "Use 8 to 64 characters of A-Z a-z 0-9 . _ : -");
         }
-        if (request.channel() == null || !request.channel().fits(request.user())) {
-            throw NxException.invalid("X-Nexus-Channel", "The channel does not fit role " + request.user().role().code() + ".");
+        if (request.channel() == null || !request.channel().fits(request.user(), definition)) {
+            throw NxException.invalid("X-Nexus-Channel",
+                    request.user().role().code() + " does not use " + definition.code() + " on this channel.");
         }
         ObjectNode payload = validator.canonical(request.operation(), request.payload());
+        handlers.validate(request.operation(), payload);
         String fingerprint = Fingerprint.of(request.operation(), request.user(), request.channel(), payload);
         return new AcceptedCommand(request, definition, payload, fingerprint);
     }

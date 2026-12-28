@@ -8,10 +8,11 @@ import io.nexus400.core.command.Operation;
 import io.nexus400.reference.audit.AuditTrail;
 import io.nexus400.reference.day.BusinessDay;
 import io.nexus400.reference.day.BusinessDayStore;
-import io.nexus400.sandbox.FaultPoint;
 import io.nexus400.reference.fault.FaultPoints;
+import io.nexus400.sandbox.FaultPoint;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
@@ -43,11 +44,12 @@ class CommandTransaction {
 
     Outcome perform(AcceptedCommand command, int attempt, long startedNanos) {
         CommandRequest request = command.request();
+        handlers.admit(request.operation());
         idempotency.lock(request.requestKey());
         Optional<CommandResult> stored = idempotency.find(command);
         if (stored.isPresent()) {
             CommandResult replay = stored.get().replayedFor(request.correlationId(), attempt);
-            audit.record(request, replay, command.fingerprint(), elapsed(startedNanos));
+            audit.record(request, replay, elapsed(startedNanos));
             return new Outcome(replay, null);
         }
 
@@ -57,7 +59,7 @@ class CommandTransaction {
         if (result.status().stored()) {
             idempotency.save(command, result);
         }
-        audit.record(request, result, command.fingerprint(), elapsed(startedNanos));
+        audit.record(request, result, elapsed(startedNanos));
         faults.hit(FaultPoint.BEFORE_COMMIT);
         return new Outcome(result, effect.followUp());
     }
@@ -75,22 +77,26 @@ class CommandTransaction {
     private Effect apply(AcceptedCommand command, LocalDate businessDate) {
         CommandRequest request = command.request();
         CommandContext context = new CommandContext(request.operation(), request.user(), null, request.channel(),
-                request.requestKey(), null, request.correlationId(), businessDate);
+                request.requestKey(), null, null, request.correlationId(), businessDate);
         Prepared prepared = handlers.prepare(context, command.payload());
         return approvals.park(context, command.definition(), prepared.terms(), command.payload())
                 .map(Effect::pendingApproval)
                 .orElseGet(prepared::post);
     }
 
-    CommandResult finish(CommandResult firstStage, Supplier<Effect> followUp, int attempts) {
-        Effect effect = followUp.get();
-        CommandResult result = firstStage.withFinal(effect.status(), effect.reference(), effect.result(), attempts);
+    /** @param attempt number of this try; only repetitions add to the attempts of the command */
+    CommandResult finish(CommandResult firstStage, Supplier<Map<String, String>> followUp, int attempt) {
+        Map<String, String> changes = followUp.get();
+        if (changes.isEmpty()) {
+            return firstStage;
+        }
+        CommandResult result = firstStage.withChanges(changes, firstStage.attempts() + attempt - 1);
         idempotency.replace(result);
         return result;
     }
 
-    void recordRefusal(CommandRequest request, CommandResult result, String fingerprint, long startedNanos) {
-        audit.record(request, result, fingerprint, elapsed(startedNanos));
+    void recordRefusal(CommandRequest request, CommandResult result, long startedNanos) {
+        audit.record(request, result, elapsed(startedNanos));
     }
 
     private static CommandResult result(CommandRequest request, Effect effect, LocalDate businessDate, int attempt) {

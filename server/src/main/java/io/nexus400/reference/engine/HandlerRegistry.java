@@ -45,13 +45,28 @@ public class HandlerRegistry implements SmartInitializingSingleton {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    void validate(Operation operation, ObjectNode payload) {
+        validate(handler(operation), payload);
+    }
+
+    private <P> void validate(CommandHandler<P> handler, ObjectNode payload) {
+        handler.validate(mapper.treeToValue(payload, handler.payloadType()));
+    }
+
+    void admit(Operation operation) {
+        handler(operation).admit();
+    }
+
     public Prepared prepare(CommandContext context, ObjectNode payload) {
-        CommandHandler<?> handler = handlers.get(context.operation());
+        return prepare(handler(context.operation()), context, payload);
+    }
+
+    private CommandHandler<?> handler(Operation operation) {
+        CommandHandler<?> handler = handlers.get(operation);
         if (handler == null) {
-            throw new NxException(ErrorCode.INTERNAL_ERROR, null,
-                    context.operation() + " is not implemented by the reference engine.");
+            throw new NxException(ErrorCode.INTERNAL_ERROR, null, operation + " is not implemented by the reference engine.");
         }
-        return prepare(handler, context, payload);
+        return handler;
     }
 
     private <P> Prepared prepare(CommandHandler<P> handler, CommandContext context, ObjectNode payload) {

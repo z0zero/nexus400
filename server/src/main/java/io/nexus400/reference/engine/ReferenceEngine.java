@@ -14,9 +14,10 @@ import io.nexus400.core.platform.Release;
 import io.nexus400.reference.day.BusinessDay;
 import io.nexus400.reference.day.BusinessDayStore;
 import io.nexus400.reference.engine.TransactionRetry.Attempts;
-import io.nexus400.sandbox.FaultPoint;
 import io.nexus400.reference.fault.FaultPoints;
+import io.nexus400.sandbox.FaultPoint;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,25 +57,24 @@ class ReferenceEngine implements BankingEngine {
     public CommandResult execute(CommandRequest request) {
         long started = System.nanoTime();
         Attempts attempts = new Attempts();
-        AcceptedCommand command = null;
         try {
-            command = intake.accept(request);
-            AcceptedCommand accepted = command;
-            CommandTransaction.Outcome outcome = retry.run(attempts, () -> transaction.perform(accepted, attempts.count(), started));
-            return outcome.followUp() == null ? outcome.result() : finish(outcome, attempts);
+            AcceptedCommand command = intake.accept(request);
+            CommandTransaction.Outcome outcome = retry.run(attempts, () -> transaction.perform(command, attempts.count(), started));
+            return outcome.followUp() == null ? outcome.result() : finish(outcome);
         } catch (NxException refusal) {
-            return refuse(request, refusal, command, attempts, started);
+            return refuse(request, refusal, attempts, started);
         } catch (RuntimeException defect) {
             LOG.error("Command {} failed unexpectedly", request.operation(), defect);
-            return refuse(request, new NxException(ErrorCode.INTERNAL_ERROR), command, attempts, started);
+            return refuse(request, new NxException(ErrorCode.INTERNAL_ERROR), attempts, started);
         }
     }
 
     /** The first stage is committed, so whatever happens here, its result is a truthful answer. */
-    private CommandResult finish(CommandTransaction.Outcome firstStage, Attempts attempts) {
+    private CommandResult finish(CommandTransaction.Outcome firstStage) {
         try {
             faults.hit(FaultPoint.AFTER_OUTGOING_COMMIT);
-            Supplier<Effect> completion = firstStage.followUp().call();
+            Supplier<Map<String, String>> completion = firstStage.followUp().call();
+            Attempts attempts = new Attempts();
             return retry.run(attempts, () -> transaction.finish(firstStage.result(), completion, attempts.count()));
         } catch (RuntimeException failure) {
             LOG.warn("Follow-up of {} did not complete", firstStage.result().reference(), failure);
@@ -82,13 +82,12 @@ class ReferenceEngine implements BankingEngine {
         }
     }
 
-    private CommandResult refuse(CommandRequest request, NxException refusal, AcceptedCommand command, Attempts attempts, long started) {
+    private CommandResult refuse(CommandRequest request, NxException refusal, Attempts attempts, long started) {
         CommandStatus status = catalog.error(refusal.code()).technical() ? CommandStatus.FAILED : CommandStatus.REJECTED;
-        String fingerprint = command == null ? null : command.fingerprint();
         try {
             return retry.run(new Attempts(), () -> {
                 CommandResult result = refused(request, status, refusal, days.current().businessDate(), attempts);
-                transaction.recordRefusal(request, result, fingerprint, started);
+                transaction.recordRefusal(request, result, started);
                 return result;
             });
         } catch (RuntimeException failure) {
