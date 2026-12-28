@@ -277,8 +277,15 @@ export class Resolver {
    * @returns {{type: any, nullable: boolean, src?: any, aggregate?: boolean}}
    */
   expr(e, scopes, ctes = new Map(), want = null) {
+    if (!e) return { type: null, nullable: true };
+    const r = this.typed(e, scopes, ctes, want);
+    // The stand-in runner translates date arithmetic and decimals by these types.
+    e.type ??= r.type;
+    return r;
+  }
+
+  typed(e, scopes, ctes, want) {
     const none = { type: null, nullable: true };
-    if (!e) return none;
     switch (e.t) {
       case 'lit': return { type: e.type, nullable: false, lit: e.v };
       case 'null': case 'default': case 'param': return none;
