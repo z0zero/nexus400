@@ -1,0 +1,37 @@
+{
+ "id": "SC-049-inactivity-boundary",
+ "title": "An account is active on day 360 and inactive on day 361",
+ "description": "002400000002 last moved on 2025-02-03, which is day 1. 2026-01-28 is day 360 and keeps it active, 2026-01-29 is day 361 and makes it inactive. The refused debit of more than the balance shows the state without a new customer transaction. The seeded deposit is broken first, because it already accrued to 2026-01-30: 12500000 + 10000000 = 22500000.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2026-01-28"},
+ "tags": ["accounts", "batch", "calendar"],
+ "steps": [
+  {"id": "break", "actor": "TELLER01", "channel": "TELLER", "operation": "TD_BREAK", "requestKey": "sc049-break", "payload": {"accountNo": "001500000001", "reason": "Customer request"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "break-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc049-break-approve", "payload": {"approvalId": "${break.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc049-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod-day-360", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc049-eod-day-360", "payload": {"kind": "EOD", "businessDate": "2026-01-28"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-0129", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc049-sod-0129", "payload": {"kind": "SOD", "businessDate": "2026-01-29"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "active",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc049-active",
+   "payload": {"fromAccountNo": "002400000002", "toAccountNo": "002400000001", "amount": "5000000.00"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {"id": "eod-day-361", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc049-eod-day-361", "payload": {"kind": "EOD", "businessDate": "2026-01-29"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-0130", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc049-sod-0130", "payload": {"kind": "SOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "inactive",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc049-inactive",
+   "payload": {"fromAccountNo": "002400000002", "toAccountNo": "002400000001", "amount": "5000000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_INACTIVE"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc049-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"002400000002": "4250000.00", "001400000001": "22500000.00"}, "gl": {"001/2030/IDR": "0.00"}}
+}
