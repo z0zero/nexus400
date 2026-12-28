@@ -32,6 +32,8 @@ export const nav = dictionary(en, {
   'reports': 'Laporan',
   'reconciliation': 'Rekonsiliasi',
   'batch': 'Batch',
+  'batchRun': 'Proses batch',
+  'activity': 'Monitor aktivitas',
   'risk': 'Tanda risiko',
   'audit': 'Jejak audit',
   'admin': 'Parameter',

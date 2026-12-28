@@ -29,6 +29,8 @@ export default {
   'reports': 'Reports',
   'reconciliation': 'Reconciliation',
   'batch': 'Batch',
+  'batchRun': 'Batch run',
+  'activity': 'Activity monitor',
   'risk': 'Risk flags',
   'audit': 'Audit trail',
   'admin': 'Parameters',
