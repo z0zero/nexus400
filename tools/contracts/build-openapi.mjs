@@ -209,7 +209,8 @@ function commandResponses(errors) {
   ]));
 }
 
-const APPROVAL_NOTES = {
+/** The known approval policies with the sentence each adds to a command. */
+export const APPROVAL_NOTES = {
   NEVER: "Takes effect without approval.",
   OVER_AUTHORITY: "Waits for approval when the amount exceeds the maker's authority.",
   ALWAYS: "Always waits for approval.",

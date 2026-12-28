@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { Validator } from "@seriousme/openapi-schema-validator";
 import Ajv from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
-import { buildDocument, isCurrent, loadSources, parseFieldType, render, ROOT } from "./build-openapi.mjs";
+import { APPROVAL_NOTES, buildDocument, isCurrent, loadSources, parseFieldType, render, ROOT } from "./build-openapi.mjs";
 
 const CONTRACTS = join(ROOT, "contracts");
 const SHAPE_ERRORS = new Set(["VALIDATION_FAILED", "AMOUNT_INVALID", "AMOUNT_SCALE", "FORBIDDEN", "IDEMPOTENCY_KEY_REQUIRED", "IDEMPOTENCY_KEY_REUSED"]);
@@ -220,7 +220,16 @@ export function checkCatalogueReferences({ document, catalogue }) {
   ];
   for (const [label, values] of unique) for (const value of duplicates(values)) problems.push(`Duplicate ${label} ${value}`);
 
+  const policies = Object.keys(APPROVAL_NOTES);
+  const policyLists = [
+    ["The conventions of operations.json", [...catalogue.operations.conventions.approval.matchAll(/\b([A-Z_]+) = /g)].map((match) => match[1]), policies],
+    ["OperationSet", document.components.schemas.OperationSet.properties.operations.items.properties.approval.enum, policies],
+    ["Approval.policyReason", document.components.schemas.Approval.properties.policyReason.enum, policies.filter((policy) => policy !== "NEVER")],
+  ];
+  for (const [label, found, expected] of policyLists) if ([...found].sort().join() !== [...expected].sort().join()) problems.push(`${label} lists the approval policies ${found.join(", ")} instead of ${expected.join(", ")}`);
+
   for (const operation of operations) {
+    if (!policies.includes(operation.approval)) problems.push(`${operation.code}: unknown approval policy ${operation.approval}`);
     if (!granted.has(operation.permission)) problems.push(`${operation.code}: no role has ${operation.permission}`);
     for (const code of missing(operation.txnCodes, txnCodes)) problems.push(`${operation.code}: unknown transaction code ${code}`);
     for (const [name, type] of Object.entries(operation.payload)) {
@@ -256,6 +265,7 @@ export function checkCatalogueReferences({ document, catalogue }) {
     if (!currencies.has(currency)) problems.push(`roleAuthority names the unknown currency ${currency}`);
     for (const role of missing(Object.keys(table), new Set(roles.keys()))) problems.push(`roleAuthority names the unknown role ${role}`);
   }
+  for (const role of missing(Object.keys(catalogue.limits.tillDifferenceAuthority), new Set(roles.keys()))) problems.push(`tillDifferenceAuthority names the unknown role ${role}`);
   for (const limit of catalogue.limits.channelLimits) {
     if (!channels.has(limit.channel) || !currencies.has(limit.currency) || (limit.operation !== "*" && !codes.has(limit.operation))) problems.push(`Channel limit with an unknown code: ${JSON.stringify(limit)}`);
     if (cents(limit.perTransaction) > cents(limit.daily)) problems.push(`Channel limit ${limit.channel} allows more per transaction than per day`);
@@ -416,6 +426,35 @@ export function checkSeed({ document, catalogue, seed }) {
   return problems;
 }
 
+/**
+ * Every branch that has accounts needs an active user for each permission a branch-scoped role brings to a command,
+ * and for each approver role of an operation that can originate there. Bank-scoped approvers may sit in any branch.
+ */
+export function checkStaffing({ catalogue, seed }) {
+  const problems = [];
+  const { operations, approverRoles } = catalogue.operations;
+  const roles = new Map(catalogue.roles.roles.map((role) => [role.code, role]));
+  const active = seed.users.filter((user) => (user.status ?? "ACTIVE") === "ACTIVE");
+  const branchPermissions = new Set([...roles.values()].filter((role) => role.scope === "BRANCH").flatMap((role) => role.permissions));
+  // SPEC.md section 3: a branch-scoped maker gives the origin branch, any other maker takes it from the debited account.
+  const originates = (operation) => branchPermissions.has(operation.permission) || "fromAccountNo" in operation.payload || operation.code === "ATM_WITHDRAWAL";
+  for (const branch of [...new Set(seed.accounts.map((account) => account.branch))].sort()) {
+    const staff = active.filter((user) => user.branch === branch);
+    const held = new Set(staff.flatMap((user) => roles.get(user.role).permissions));
+    for (const permission of new Set(operations.map((operation) => operation.permission))) {
+      if (!branchPermissions.has(permission) || held.has(permission)) continue;
+      problems.push(`Branch ${branch} has no active user with ${permission} (${operations.filter((operation) => operation.permission === permission).map((operation) => operation.code).join(", ")})`);
+    }
+    const wanted = new Map();
+    for (const operation of operations.filter(originates)) for (const role of approverRoles[operation.code] ?? []) wanted.set(role, [...(wanted.get(role) ?? []), operation.code]);
+    for (const [role, codes] of wanted) {
+      const candidates = roles.get(role)?.scope === "BRANCH" ? staff : active;
+      if (!candidates.some((user) => user.role === role)) problems.push(`Branch ${branch} has no active ${role} to approve ${codes.join(", ")}`);
+    }
+  }
+  return problems;
+}
+
 /** Command examples name seeded records, so they can be sent to a fresh sandbox. Identifiers that only an earlier command creates, such as AP1, are not checked. */
 export function checkCommandExamples({ document, catalogue, seed }) {
   const problems = [];
@@ -553,6 +592,7 @@ export const CHECKS = [
   ["Catalogue cross references", checkCatalogueReferences],
   ["SPEC.md tables and symbols", checkSpecification],
   ["Core seed", checkSeed],
+  ["Staff of every branch with accounts", checkStaffing],
   ["Command examples against the core seed", checkCommandExamples],
   ["Scenarios", checkScenarios, ({ scenarios }) => scenarios.length],
   ["Expected outcomes", checkExpected, ({ expected }) => expected.length],

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { parse } from "yaml";
 import { buildDocument, loadSources, parseFieldType, render } from "./build-openapi.mjs";
 import {
-  checkCatalogueReferences, checkCatalogueShapes, checkCommandExamples, checkExpected, checkOpenApiConsistency, checkOpenApiDocument, checkOpenApiSchemas, checkReadViews, checkScenarios, checkSeed, checkSpecification, loadContext,
+  checkCatalogueReferences, checkCatalogueShapes, checkCommandExamples, checkExpected, checkOpenApiConsistency, checkOpenApiDocument, checkOpenApiSchemas, checkReadViews, checkScenarios, checkSeed, checkSpecification, checkStaffing, loadContext,
 } from "./validate.mjs";
 
 const context = loadContext();
@@ -30,6 +30,9 @@ const cases = [
   ["an unknown transaction code", checkCatalogueReferences, (c) => { c.catalogue.operations.operations[7].txnCodes = ["XXX"]; }, /unknown transaction code XXX/],
   ["an approver without permission", checkCatalogueReferences, (c) => { c.catalogue.operations.approverRoles.TD_OPEN = ["TELLER"]; }, /TD_OPEN: approver TELLER/],
   ["a missing approver list", checkCatalogueReferences, (c) => { delete c.catalogue.operations.approverRoles.REVERSAL; }, /REVERSAL: approverRoles/],
+  ["an unknown approval policy", checkCatalogueReferences, (c) => { operation(c, "TILL_CLOSE").approval = "SOMETIMES"; }, /TILL_CLOSE: unknown approval policy SOMETIMES/],
+  ["a policy the approval request cannot name", checkCatalogueReferences, (c) => { c.document.components.schemas.Approval.properties.policyReason.enum.pop(); }, /Approval\.policyReason lists the approval policies/],
+  ["a till difference authority for an unknown role", checkCatalogueReferences, (c) => { c.catalogue.limits.tillDifferenceAuthority.CASHIER = "1.00"; }, /tillDifferenceAuthority names the unknown role CASHIER/],
   ["an empty approver list", checkCatalogueReferences, (c) => { c.catalogue.operations.approverRoles.TILL_OPEN = []; }, /TILL_OPEN: approverRoles/],
   ["a service channel the service role cannot use", checkCatalogueReferences, (c) => { operation(c, "CASH_DEPOSIT").serviceChannels = ["WEB"]; }, /CASH_DEPOSIT: serviceChannels, but the service role lacks cash:post/],
   ["a staff channel as service channel", checkCatalogueReferences, (c) => { operation(c, "VA_PAYMENT").serviceChannels.push("TELLER"); }, /VA_PAYMENT: TELLER is no channel of the service identity/],
@@ -43,6 +46,9 @@ const cases = [
   ["an unknown GL in the specification", checkSpecification, (c) => { c.specification = c.specification.replace("| ACS | D 5010", "| ACS | D 5011"); }, /ACS uses the unknown GL 5011/],
   ["a renamed batch step", checkSpecification, (c) => { c.specification = c.specification.replace("LOAN_DUE, OPEN_DAY", "LOANS_DUE, OPEN_DAY"); }, /LOANS_DUE is unknown/],
   ["an exception type the contract lacks", checkSpecification, (c) => { c.specification = c.specification.replaceAll("RAIL_MISMATCH", "RAIL_CONFLICT"); }, /RAIL_CONFLICT is unknown/],
+  ["a branch without a maker", checkStaffing, (c) => { c.seed.users = c.seed.users.filter((user) => user.userId !== "CSR31"); }, /Branch 003 has no active user with account:status \(ACCOUNT_RESTRICT/],
+  ["a branch whose only approver is inactive", checkStaffing, (c) => { c.seed.users.find((user) => user.userId === "BRMGR21").status = "INACTIVE"; }, /Branch 002 has no active BRANCH_MANAGER to approve .*ACCOUNT_CLOSE/],
+  ["a bank without a bank-scoped approver", checkStaffing, (c) => { c.seed.users = c.seed.users.filter((user) => user.role !== "BACK_OFFICE"); }, /Branch 001 has no active BACK_OFFICE to approve/],
   ["an example with an unknown account", checkCommandExamples, (c) => { command(c.document, "va-open").requestBody.content["application/json"].example.accountNo = "001410000009"; }, /VA_OPEN: \/accountNo 001410000009/],
   ["an example outside the parameter range", checkCommandExamples, (c) => { parameter(c, "risk.velocity.count").max = 11; }, /12 does not fit risk\.velocity\.count/],
   ["an unbalanced seed journal", checkSeed, (c) => { c.seed.journals.at(-1).lines[0].amount = "250001.00"; }, /NX40018 is out of balance/],
