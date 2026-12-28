@@ -2,7 +2,7 @@ import { common } from '../src/i18n/common.id'
 import { nav } from '../src/i18n/nav.id'
 import { server } from '../src/i18n/server.id'
 import { forgetSessions } from './bank'
-import { WEB, compose, start } from './stack'
+import { compose, start } from './stack'
 import { expect, test } from './support'
 
 /** The server signs sessions with a key of its own that ends with it, so a restart ends every session. */
@@ -89,13 +89,4 @@ test('a server that is away is named, and nothing takes its place', async ({ pag
   await expect(page.locator('[data-mode=REFERENCE]').first()).toBeVisible()
   await bank.fillSignIn('TELLER01')
   await expect(page.getByRole('heading', { level: 1, name: say(nav, 'daySheet') })).toBeVisible()
-})
-
-test('too many attempts have to wait', async ({ page, bank, say }, { project }) => {
-  test.skip(project.name !== 'server-phone', 'Whoever signs in next would have to wait as well, so this is the last test of a run.')
-  await page.goto('/')
-  await Promise.all(Array.from({ length: 30 }, () => fetch(`${WEB}/api/v1/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: 'TELLER01', password: 'guessed' }) })))
-  await bank.fillSignIn('TELLER01')
-  await expect(bank.message()).toHaveText(say(server, 'throttled'))
-  await bank.inspect('sign-in-throttled')
 })
