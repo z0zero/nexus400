@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
+import { cx } from './cx'
 import { ErrorSummary } from './ErrorSummary'
 import { FormGrid } from './Field'
 import { Sheet } from './Sheet'
@@ -14,14 +15,16 @@ interface FormSheetProps {
   problems: readonly { field: string; text: string }[]
   attempt: number
   fields: ReactNode
+  /** Lines of a voucher below the fields. They need the full width, so the effect moves below them. */
+  lines?: ReactNode
   /** What the entries on the left mean: figures, entries, approval. */
   effect: ReactNode
   /** Sections below, across the whole sheet. */
   children?: ReactNode
 }
 
-/** A form with its effect beside it. Below 1000 pixels the effect follows the fields. */
-export function FormSheet({ id, onSubmit, problems, attempt, fields, effect, children }: FormSheetProps) {
+/** A form with its effect beside it. Below 1000 pixels, or with lines, the effect follows the fields. */
+export function FormSheet({ id, onSubmit, problems, attempt, fields, lines, effect, children }: FormSheetProps) {
   const t = useT(common)
   // One problem: straight to its field. Several: the summary takes the focus.
   const handled = useRef(attempt)
@@ -32,7 +35,7 @@ export function FormSheet({ id, onSubmit, problems, attempt, fields, effect, chi
   })
   return (
     <Sheet>
-      <div className={styles.desk}>
+      <div className={cx(styles.desk, lines !== undefined && styles.voucher)}>
         <form
           id={id}
           noValidate
@@ -43,6 +46,7 @@ export function FormSheet({ id, onSubmit, problems, attempt, fields, effect, chi
         >
           <ErrorSummary attempt={attempt} errors={problems} />
           <FormGrid>{fields}</FormGrid>
+          {lines}
           {/* The visible button sits in the key bar. This one keeps Enter working where that bar is hidden. */}
           <button type="submit" className="visually-hidden" tabIndex={-1} aria-hidden="true">
             {t('key.enter')}

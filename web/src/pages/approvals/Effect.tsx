@@ -7,6 +7,7 @@ import { formatAccountNo } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { DealEffect, RateEffect } from '@/pages/fx/effects'
 import { contra, JournalEntries } from '@/pages/journal/lines'
+import { JournalEffect } from '@/pages/ledger/effects'
 import { CollectionEffect, OriginationEffect } from '@/pages/loans/effects'
 import { previewLines } from '@/pages/transfer/rules'
 import { Entries } from '@/ui/Entries'
@@ -54,6 +55,7 @@ export function Effect({ approval }: { approval: ApprovalDetail }) {
   if (operation === 'LOAN_ORIGINATE') return <OriginationEffect payload={payload} />
   if (operation === 'LOAN_REPAY' || operation === 'LOAN_PAYOFF') return <CollectionEffect operation={operation} payload={payload} />
   if (operation === 'FX_DEAL') return <DealEffect payload={payload} />
+  if (operation === 'GL_JOURNAL') return <JournalEffect payload={payload} />
   if (operation === 'FX_RATE_SET') return <RateEffect payload={payload} />
   return (
     <Section title={t('details')}>

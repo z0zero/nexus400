@@ -1,0 +1,162 @@
+import { useMemo } from 'react'
+import { byCurrency, ledgerPath, readBranchBooks, yearStart, type TrialBalance } from '@/data/books'
+import { useCollected } from '@/data/collect'
+import { useRead } from '@/data/query'
+import { useSession } from '@/data/session'
+import { useLanguage, useT } from '@/i18n/core'
+import { common } from '@/i18n/common.id'
+import { ledger } from '@/i18n/ledger.id'
+import { useNames } from '@/i18n/useNames'
+import type { CsvRow } from '@/lib/csv'
+import { usePageMessage, usePrimaryAction } from '@/lib/dock'
+import { formatDate } from '@/lib/format'
+import { formatMoney, isZero, type Decimal } from '@/lib/money'
+import { navigate, useQueryState } from '@/lib/router'
+import { ButtonRow, LinkButton } from '@/ui/Button'
+import { ExportActions } from '@/ui/ExportActions'
+import { FilterBar } from '@/ui/FilterBar'
+import { LedgerTable, type Column } from '@/ui/LedgerTable'
+import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
+import { Page, Section, Sheet } from '@/ui/Sheet'
+import { EmptyState, Ready } from '@/ui/States'
+import { StatusWord } from '@/ui/StatusWord'
+import { GlCell } from './GlCell'
+import { Sided } from './Sided'
+import styles from './Ledger.module.css'
+
+type Row = TrialBalance['rows'][number]
+type Total = TrialBalance['totals'][number]
+
+interface ProofRow {
+  total: Total
+  branch: string | null
+}
+
+/** Currency by currency, and inside each currency every branch before the bank. */
+function proofRows(books: readonly TrialBalance[]): ProofRow[] {
+  return books.flatMap(({ branch, totals }) => totals.map((total) => ({ total, branch }))).toSorted((left, right) => byCurrency(left.total.currency, right.total.currency) || (left.branch ?? '~').localeCompare(right.branch ?? '~'))
+}
+
+function Proof({ books, date }: { books: readonly TrialBalance[]; date: string }) {
+  const t = useT(ledger)
+  const name = useNames()
+  const language = useLanguage()
+  const where = ({ branch }: ProofRow) => (branch ? name('branch', branch) : t('proof.bank'))
+  const columns: readonly Column<ProofRow>[] = [
+    { id: 'where', header: t('proof.where'), slot: 'primary', cell: (row) => (row.branch ? where(row) : <strong>{where(row)}</strong>) },
+    { id: 'currency', header: t('proof.currency'), slot: 'meta', cell: ({ total }) => total.currency },
+    { id: 'debit', header: t('proof.debit'), align: 'end', slot: 'amount', cell: ({ total }) => formatMoney(total.closingDebit, total.currency) },
+    { id: 'credit', header: t('proof.credit'), align: 'end', slot: 'metaEnd', cell: ({ total }) => formatMoney(total.closingCredit, total.currency) },
+    { id: 'difference', header: t('proof.difference'), align: 'end', cell: ({ total }) => <strong>{formatMoney(total.difference, total.currency)}</strong> },
+    { id: 'state', header: t('proof.state'), slot: 'status', cell: ({ total }) => <StatusWord code={isZero(total.difference) ? 'PASS' : 'FAIL'} word={t(isZero(total.difference) ? 'proof.ok' : 'proof.off')} /> },
+  ]
+  return (
+    <Section title={t('proof')} note={t('proof.note', { date: formatDate(date, language) })} flush>
+      <LedgerTable caption={t('proof.table')} columns={columns} rows={proofRows(books)} rowKey={({ total, branch }) => `${total.currency}-${branch}`} rowName={(row) => `${where(row)}, ${row.total.currency}`} />
+      {books.length > 1 && <p className={styles.help}>{t('proof.note.bank')}</p>}
+    </Section>
+  )
+}
+
+function Trial({ rows, total, branch, date }: { rows: readonly Row[]; total: Total; branch: string | undefined; date: string }) {
+  const t = useT(ledger)
+  const { currency } = total
+  const money = (value: Decimal) => (isZero(value) ? '' : formatMoney(value, currency))
+  const scope = { currency, branch, from: yearStart(date), to: date }
+  const columns: readonly Column<Row>[] = [
+    { id: 'gl', header: t('col.gl'), cell: ({ gl }) => <GlCell gl={gl} scope={scope} /> },
+    { id: 'opening', header: t('col.opening'), align: 'end', cell: ({ opening }) => <Sided value={opening} currency={currency} /> },
+    { id: 'debit', header: t('col.debit'), align: 'end', cell: ({ debitTotal }) => money(debitTotal) },
+    { id: 'credit', header: t('col.credit'), align: 'end', cell: ({ creditTotal }) => money(creditTotal) },
+    { id: 'closingDebit', header: t('col.closingDebit'), align: 'end', cell: ({ closingDebit }) => money(closingDebit) },
+    { id: 'closingCredit', header: t('col.closingCredit'), align: 'end', cell: ({ closingCredit }) => money(closingCredit) },
+  ]
+  return (
+    <Section title={t('trial', { currency })} note={t('trial.count', { count: rows.length })} flush>
+      <div className={styles.trial}>
+        <LedgerTable
+          caption={t('trial.table', { currency })}
+          columns={columns}
+          rows={rows}
+          rowKey={({ gl }) => gl}
+          rowName={({ gl }) => gl}
+          onOpen={({ gl }) => navigate(ledgerPath(gl, scope))}
+          tabular
+          footer={
+            <tr>
+              <th scope="row">{t('trial.total')}</th>
+              <td />
+              <td>{formatMoney(total.debitTotal, currency)}</td>
+              <td>{formatMoney(total.creditTotal, currency)}</td>
+              <td>{formatMoney(total.closingDebit, currency)}</td>
+              <td>{formatMoney(total.closingCredit, currency)}</td>
+            </tr>
+          }
+        />
+      </div>
+    </Section>
+  )
+}
+
+export default function LedgerPage() {
+  const t = useT(ledger)
+  const word = useT(common)
+  const name = useNames()
+  const { can } = useSession()
+  const [filters, setFilters] = useQueryState()
+  const { data: day } = useRead('system/business-day', {})
+  const { branch } = filters
+  const businessDate = filters.date
+  const query = useRead('gl/trial-balance', { businessDate, branch }, { keepPrevious: true })
+  const perBranch = useCollected('branch books', { businessDate }, readBranchBooks, !branch)
+  const data = query.data
+  const proof = useMemo(() => (data ? (branch ? [data] : [...(perBranch.data ?? []), data]) : []), [branch, data, perBranch.data])
+  const balanced = proof.every((book) => book.balanced)
+
+  usePageMessage(data && (balanced ? { text: branch ? t('message.balanced.branch', { branch: name('branch', branch) }) : t('message.balanced'), tone: 'ok' } : { text: t('message.unbalanced'), tone: 'fail' }))
+  usePrimaryAction(can('gl:post') ? { label: t('entry.new'), run: () => navigate('/ledger/entry') } : undefined)
+
+  const rowsOf = (book: TrialBalance, currency: string) => book.rows.filter((row) => row.currency === currency)
+  const file = (book: TrialBalance): CsvRow[] => [
+    [t('proof.currency'), t('col.gl'), t('line.what'), t('col.opening'), t('col.debit'), t('col.credit'), t('col.closingDebit'), t('col.closingCredit')],
+    ...book.rows.map((row) => [row.currency, row.gl, name('gl', row.gl), row.opening, row.debitTotal, row.creditTotal, row.closingDebit, row.closingCredit]),
+  ]
+  return (
+    <Page
+      title={t('title')}
+      code="NXGLB01"
+      sub={t('sub')}
+      tools={
+        data && (
+          <ButtonRow>
+            <LinkButton to="/ledger/snapshots">{t('snapshots.open')}</LinkButton>
+            <ExportActions name={[t('trial.file'), data.businessDate, branch].filter(Boolean).join('-')} rows={() => file(data)} />
+          </ButtonRow>
+        )
+      }
+    >
+      <Sheet busy={query.fetching}>
+        <FilterBar active={[businessDate, branch].filter(Boolean).length} onClear={() => setFilters({ date: undefined, branch: undefined })}>
+          <DateFilter id="ledger-date" label={word('scope.date')} value={businessDate ?? day?.businessDate ?? ''} max={day?.businessDate} onChange={(date) => setFilters({ date: date === day?.businessDate ? undefined : date })} />
+          <BranchFilter id="ledger-branch" value={branch} onChange={(next) => setFilters({ branch: next })} />
+        </FilterBar>
+        <Ready query={query} permission="gl:read">
+          {(book) =>
+            book.rows.length === 0 ? (
+              <EmptyState title={t('trial.empty')}>{t('trial.emptyBody')}</EmptyState>
+            ) : (
+              <>
+                <Proof books={proof} date={book.businessDate} />
+                {book.totals.toSorted((left, right) => byCurrency(left.currency, right.currency)).map((total) => (
+                  <Trial key={total.currency} rows={rowsOf(book, total.currency)} total={total} branch={branch} date={book.businessDate} />
+                ))}
+                <p className={styles.help}>{t('side.note')}. {!can('gl:post') && t('entry.who')}</p>
+              </>
+            )
+          }
+        </Ready>
+      </Sheet>
+    </Page>
+  )
+}
+
