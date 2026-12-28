@@ -42,6 +42,8 @@ HOLD_PLACE, HOLD_RELEASE, VA_OPEN and VA_CLOSE; TD_OPEN, TD_BREAK and TD_INSTRUC
 BILL_PAYMENT, QRIS_PAYMENT and PAYROLL_BATCH; EXTERNAL_TRANSFER, ORDER_RESOLVE, INCOMING_CREDIT and SUSPENSE_RESOLVE.
 All other operations and the batch runs are stubs in `ops/nxstub.rpgle` and `batch/nxbatch.rpgle`.
 
+Screen `NXORD01` lists the payment orders in doubt and asks for their resolution (1=Settled, 4=Rejected, 5=Display).
+
 ## First run on a real system
 
 Copy the repository to the IFS with stream files in UTF-8, then run from a PASE shell. The builder needs *ALLOBJ and

@@ -239,7 +239,7 @@
              ADDMSGD    MSGID(NXS0006) MSGF(&PGMLIB/NXMSGF) +
                           MSG('No postings found.')
              ADDMSGD    MSGID(NXS0007) MSGF(&PGMLIB/NXMSGF) +
-                          MSG('Select 1, 2 or 90.')
+                          MSG('Select 1, 2, 4 or 90.')
              ADDMSGD    MSGID(NXS0008) MSGF(&PGMLIB/NXMSGF) +
                           MSG('Your profile has no active application user. +
                           Ask the administrator.')
@@ -253,6 +253,14 @@
              ADDMSGD    MSGID(NXS0011) MSGF(&PGMLIB/NXMSGF) +
                           MSG('The result is unknown. Press F10 again. The +
                           same request posts at most once.')
+             ADDMSGD    MSGID(NXS0017) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('Type 1, 4 or 5 next to one order.')
+             ADDMSGD    MSGID(NXS0018) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('Check the order, then press F10 to ask for +
+                          approval.')
+             ADDMSGD    MSGID(NXS0019) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('The list may be incomplete. Press F5 to read +
+                          it again.')
 
              DLTMSGF    MSGF(&PGMLIB/NXMSGFID)
              MONMSG     MSGID(CPF2105)
@@ -491,7 +499,7 @@
              ADDMSGD    MSGID(NXS0006) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Tidak ada posting.')
              ADDMSGD    MSGID(NXS0007) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Pilih 1, 2 atau 90.')
+                          MSG('Pilih 1, 2, 4 atau 90.')
              ADDMSGD    MSGID(NXS0008) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Profil Anda tidak memiliki pengguna aplikasi +
                           aktif. Hubungi administrator.')
@@ -506,6 +514,14 @@
                           MSG('Hasil tidak diketahui. Tekan F10 lagi. +
                           Permintaan yang sama diposting paling banyak +
                           sekali.')
+             ADDMSGD    MSGID(NXS0017) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Ketik 1, 4 atau 5 di samping satu order.')
+             ADDMSGD    MSGID(NXS0018) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Periksa order, lalu tekan F10 untuk meminta +
+                          persetujuan.')
+             ADDMSGD    MSGID(NXS0019) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Daftar mungkin tidak lengkap. Tekan F5 untuk +
+                          membaca ulang.')
 
              RETURN
 
