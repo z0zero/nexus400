@@ -66,18 +66,22 @@ In each run one statement fails instead of being executed, at its first and at i
 
 | Fault | SQLCODE, SQLSTATE | At | Expected |
 |---|---|---|---|
-| `conflict` | -913, 57033 | statements that use a table | A new attempt ends like the undisturbed command |
+| `conflict` | -913, 57033 | statements that use a table, except at isolation level UR | A new attempt ends like the undisturbed command |
 | `conflict in a trigger` | -723, 09000 with 57033 in condition 2 | INSERT, UPDATE, DELETE | The same |
 | `error` | -901, 58004 | every statement | `INTERNAL_ERROR` with HTTP 500 and nothing left but one audit record, or the undisturbed result |
 
 Tables are compared row by row. Clock values are left out, and numbers from sequences are replaced by their order.
 
 A command that commits on its way keeps what it has committed. A batch run that answers `FAILED` is sent a second time
-and must then end like an undisturbed one. An outgoing transfer may also stay `SENT`, as with the sandbox fault
-`AFTER_OUTGOING_COMMIT`. All operations take about a quarter of an hour, so this command is no part of
-`tools/native-check.sh`.
+and must then end like an undisturbed one. An outgoing transfer may also stay `SENT` after an `error`, with or without the
+answer of the rail in its message, but not after a conflict. All operations take about a quarter of an hour, so this
+command is no part of `tools/native-check.sh`.
 
 ### Paths without a scenario
+
+`test/native.test.mjs` lets each statement behind a refused command meet a conflict, `test/recon.test.mjs` changes data
+behind the back of the gate, so that each check of a reconciliation fails once, and `test/callers.test.mjs` runs NXBSEND
+with the helpers of the screens. The screens themselves need a display file and are not interpreted.
 
 `test/batch.test.mjs` runs the end of day where no scenario does: before the seeded accruals, so that the interest of
 a deposit shrinks, and while another job answers an order, rejects a request or uses an account.

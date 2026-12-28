@@ -37,12 +37,12 @@ silence.
 | Prefix | Source | Checks |
 |---|---|---|
 | `RPG-` | `*.rpgle`, `*.sqlrpgle`, `*.rpgleinc` | `**FREE` in column 1, syntax, control options, copy members and their guards, names, types, sizes, call arity and passing mode, prototype against interface, lost digits and decimals, intermediate precision, missing returns, dead code, unused names, order of declarations |
-| `SQL-` | embedded SQL, `qsqlsrc` | Tables, columns and host variables, types and lengths, null indicators, SQLCODE and not-found handling, cursors, isolation level, keys, check constraints, triggers, system names of 10 characters, views against `contracts/read-views.json` |
+| `SQL-` | embedded SQL, `qsqlsrc` | Tables, columns and host variables, types and lengths, null indicators, SQLCODE and not-found handling, errors that look like a missing row, cursors, isolation level, locks searched by a column that changes, order and cache of numbers, keys, rows left without their parent by a script, check constraints, triggers, system names of 10 characters, views against `contracts/read-views.json` |
 | `TXN-` | all | COMMIT and ROLLBACK outside the module that owns the transaction |
 | `DDS-` | `*.dspf` | Column positions, keywords and their level, option indicators, function keys, field length and place on the 24 x 80 screen, overlaps, subfile rules, indicators and fields against the program |
 | `CL-` | `*.clle` | Commands and parameters against the IBM command pages, variables, continuation, groups, labels, subroutines, MONMSG places, unmonitored commands, handler loops, messages |
 | `BND-` | `*.bnd` | Binder syntax, signatures, export order between levels, symbols against module exports including their case |
-| `LINK-`, `OBJ-` | all | Calls between programs, modules and service programs that CRTPGM and CRTSRVPGM bind, parameters byte by byte, service program cycles, message identifiers, object names, operations, error constants and message texts against `contracts/catalog` |
+| `LINK-`, `OBJ-` | all | Calls between programs, modules and service programs that CRTPGM and CRTSRVPGM bind, parameters byte by byte, service program cycles, programs that adopt authority and call through the library list, message identifiers, object names, operations, error constants and message texts against `contracts/catalog` |
 
 `data/cl-commands.json` holds parameter names, positions and closed value lists of the CL commands in
 use. `scripts/fetch-cl-commands.mjs` rebuilds it from the IBM documentation and contains the list.
@@ -59,6 +59,7 @@ A command that is not in the table is an error.
 | `commitModules`, `commitProcedures` | Modules that may end a transaction, and the procedures that do it |
 | `statusProcedures` | Procedures that test SQLCODE for their caller |
 | `rowProcedures` | Those of them that also tell a missing row from a row |
+| `ownObject` | The procedure that gives an object name with the library of the running program |
 | `noReturn` | Procedures that always end with an escape message |
 | `setOption` | Values that `SET OPTION` must have. A list allows several values. |
 | `servicePrograms` | Service program to the directory of its modules |

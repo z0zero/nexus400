@@ -34,8 +34,11 @@ Files carry their type in the name, as sourceorbit expects: `x.pgm.sqlrpgle` is 
 3. It takes its locks in the order of `contracts/SPEC.md` section 4, writes journal, balances, usage, request record and
    audit record, and commits once. Cash postings lock the vault row of the branch and the customer row as well.
 4. A lock conflict or a deadlock (SQLCODE -911 or -913, SQLSTATE 40001 or 57033) is rolled back and tried again, up to
-   the bank parameter `retry.maxAttempts`.
-5. Every error is returned as a result, never as an exception. An operation without native code answers
+   the bank parameter `retry.maxAttempts`. The transaction that writes the audit record of a refused command is repeated too.
+5. An outgoing payment is committed before the rail is asked. The rail is asked once, and booking its answer is a transaction of
+   its own that is repeated after a lock conflict. If it fails for good, the order stays `SENT` and keeps the answer as its
+   message, for the staff who resolve it on `NXORD01`.
+6. Every error is returned as a result, never as an exception. An operation without native code answers
    `NATIVE_OPERATION_UNSUPPORTED`.
 
 Every operation of the contract has native code: TRANSFER_INTERNAL, REVERSAL, APPROVE, REJECT, TILL_OPEN, TILL_CLOSE, CASH_DEPOSIT, CASH_WITHDRAWAL
@@ -47,7 +50,8 @@ INCOMING_CREDIT and SUSPENSE_RESOLVE; BATCH_RUN with every step of SOD, EOD, EOM
 
 Menu `NXMENU` starts the transfer (`NXTRF01`), the posting inquiry (`NXINQ01`), the approvals (`NXAPR01`: waiting requests
 with 1=Approve, 4=Reject, 5=Display), the payment orders in doubt (`NXORD01`: 1=Settled, 4=Rejected, 5=Display) and the
-batch monitor (`NXBCH01`). The screens only read the database and send every change through `NXCMD`.
+batch monitor (`NXBCH01`). The screens only read the database and send every change through `NXCMD`. When a read fails, for
+example at a lock, the message says that the data is in use and the SQLCODE is in the job log. Enter tries again.
 
 ## First run on a real system
 
@@ -125,7 +129,14 @@ abnormally is treated in the same way: Db2 for i rolls its open step back. `NXDI
 of `NXBATCHS` and the run lock.
 
 Only one batch can run. A second one is refused with BATCH_SEQUENCE, because the first holds an exclusive lock on data area
-`NXBCHRUN`. The system releases the lock when that job ends, however it ends.
+`NXBCHRUN` until its last commit. The system releases the lock when that job ends, however it ends.
+
+**What waits for the batch.** Financial commands wait while a step holds the business day, and the seal of the audit records keeps
+other commands out only while it looks up its last record, not while it computes the hash. `RECONCILE` holds the day exclusively
+until it commits, as `contracts/SPEC.md` section 9 asks, because no isolation level of Db2 for i gives a snapshot across tables. It
+reads the ledger once and the accounts twice in that time. Staff may run it on an open day, but every posting then waits, and one
+that waits longer than the record wait time in all its attempts is refused. On a large ledger run it after the branches have
+closed. How long it takes can only be measured on a real system.
 
 ## Scenario tests
 
