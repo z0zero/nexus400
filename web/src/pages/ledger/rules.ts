@@ -1,23 +1,19 @@
 import { balanceIn, byCurrency, glAccount, type TrialBalance } from '@/data/books'
-import { postingBranch, type Currency, type DraftLine } from '@/data/posting'
 import type { PayloadOf } from '@/data/contract'
 import { fill, type TextRef, type Values } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { ledger } from '@/i18n/ledger.id'
 import { names } from '@/i18n/names.id'
+import { posting } from '@/i18n/posting.id'
 import { formatMoneyWithSymbol, fromMinor, parseAmount, toMinor, type Decimal } from '@/lib/money'
+import { messageOf, type Problem } from '@/ui/posting/checks'
+import { completeJournal, onGl, type PostingLine } from '@/ui/posting/lines'
+import { lengthOf, MAX_REASON } from '@/ui/posting/ReasonField'
 
 /** Rules of GL_JOURNAL in SPEC section 5. The page explains with them what the engine would refuse. */
 
 export const VAULT = '1010'
 export const MAX_LINES = 500
-export const MAX_NARRATIVE = 140
-
-type Key = Parameters<typeof ledger.ref>[0]
-export const message = (key: Key, values?: Values): TextRef => {
-  const { en, id } = ledger.ref(key)
-  return { en: fill(en, values), id: fill(id, values) }
-}
 
 const CLOSED = {
   customer: ['1200', '2010', '2020', '2030'],
@@ -90,19 +86,13 @@ type PayloadLines = PayloadOf<'GL_JOURNAL'>['lines']
 
 /** What is sent. The branch is the one chosen; the engine moves centralised accounts to the head office. */
 export const payloadLines = (lines: readonly EntryLineDraft[]): PayloadLines =>
-  readable(lines.filter(isUsed)).map(({ branch, gl, currency, drCr, amount }) => ({ branch, gl, currency: currency as Currency, drCr, amount }))
+  readable(lines.filter(isUsed)).map(({ branch, gl, currency, drCr, amount }) => ({ branch, gl, currency: currency as PayloadLines[number]['currency'], drCr, amount }))
 
-/** The journal those lines post. */
-export const entryLines = (lines: PayloadLines): DraftLine[] => lines.map(({ branch, gl, currency, drCr, amount }) => ({ branch: postingBranch(gl, branch), gl, currency: currency as Currency, drCr, amount }))
+/** The journal those lines post, with the lines between branches. */
+export const entryLines = (lines: PayloadLines): readonly PostingLine[] => completeJournal(lines.map(({ branch, gl, currency, drCr, amount }) => onGl(branch, gl, drCr, amount, currency)))
 
-export interface Problem {
-  /** Id of the control to correct. */
-  field: string
-  text: TextRef
-}
-
-export const fieldId = (index: number, part: keyof EntryLineDraft): string => `line-${index}-${part}`
-export const NARRATIVE = 'entry-narrative'
+/** Name of a control in a row. The form puts its own id before it. */
+export const fieldOf = (index: number, part: keyof EntryLineDraft): string => `lines-${index}-${part}`
 
 const branchName = (branch: string): TextRef => {
   const key = `branch.${branch}` as keyof typeof names.en
@@ -110,7 +100,7 @@ const branchName = (branch: string): TextRef => {
 }
 
 /** Fills a sentence whose values differ between the languages. */
-const both = (key: Key, values: Values, translated: Record<string, TextRef>): TextRef => {
+const both = (key: Parameters<typeof ledger.ref>[0], values: Values, translated: Record<string, TextRef>): TextRef => {
   const { en, id } = ledger.ref(key)
   const pick = (language: 'en' | 'id') => Object.fromEntries(Object.entries(translated).map(([name, text]) => [name, text[language]]))
   return { en: fill(en, { ...values, ...pick('en') }), id: fill(id, { ...values, ...pick('id') }) }
@@ -123,7 +113,7 @@ function vaultProblem(lines: readonly EntryLineDraft[], books: readonly TrialBal
     const taken = cash.filter((line) => line.branch === branch && line.currency === currency).reduce((sum, { drCr, amount }) => sum + (drCr === 'C' ? toMinor(amount) : -toMinor(amount)), 0n)
     const held = balanceIn(books, branch, VAULT, currency)
     if (taken <= 0n || taken <= held) continue
-    return { field: fieldId(index, 'credit'), text: both('error.vault', { number: index + 1, amount: formatMoneyWithSymbol(fromMinor(held), currency) }, { branch: branchName(branch) }) }
+    return { field: fieldOf(index, 'credit'), text: both('error.vault', { number: index + 1, amount: formatMoneyWithSymbol(fromMinor(held), currency) }, { branch: branchName(branch) }) }
   }
   return undefined
 }
@@ -131,20 +121,19 @@ function vaultProblem(lines: readonly EntryLineDraft[], books: readonly TrialBal
 /** Checks that can be explained at a field, in the order of the page. The engine repeats them and has the last word. */
 export function checkEntry({ narrative, lines }: EntryDraft, books: readonly TrialBalance[]): Problem[] {
   const problems: Problem[] = []
-  const reason = narrative.trim()
-  if (reason === '') problems.push({ field: NARRATIVE, text: message('error.narrative') })
-  else if ([...reason].length > MAX_NARRATIVE) problems.push({ field: NARRATIVE, text: message('error.narrative.long') })
+  if (narrative.trim() === '') problems.push({ field: 'narrative', text: posting.ref('reason.empty') })
+  else if (lengthOf(narrative) > MAX_REASON) problems.push({ field: 'narrative', text: posting.ref('reason.long') })
   const used = lines.map((line, index) => ({ line, index, number: index + 1 })).filter(({ line }) => isUsed(line))
   if (used.length < 2) {
     const first = lines.findIndex((line) => !isUsed(line))
-    problems.push({ field: fieldId(Math.max(first, 0), 'gl'), text: message('error.lines') })
+    problems.push({ field: fieldOf(Math.max(first, 0), 'gl'), text: ledger.ref('error.lines') })
   }
   for (const { line, index, number } of used) {
-    if (line.gl === '') problems.push({ field: fieldId(index, 'gl'), text: message('error.gl', { number }) })
-    else if (!glAccount(line.gl)?.manual) problems.push({ field: fieldId(index, 'gl'), text: message('error.gl.closed', { number, gl: line.gl }) })
+    if (line.gl === '') problems.push({ field: fieldOf(index, 'gl'), text: messageOf(ledger, 'error.gl', { number }) })
+    else if (!glAccount(line.gl)?.manual) problems.push({ field: fieldOf(index, 'gl'), text: messageOf(ledger, 'error.gl.closed', { number, gl: line.gl }) })
     const { drCr, parsed } = amountOf(line)
-    const field = fieldId(index, line.credit.trim() && drCr === 'C' ? 'credit' : 'debit')
-    if (!parsed.ok) problems.push({ field, text: parsed.problem === 'EMPTY' ? message('error.amount', { number }) : both('error.amount.bad', { number }, { problem: common.ref(`amount.${parsed.problem}`) }) })
+    const field = fieldOf(index, line.credit.trim() && drCr === 'C' ? 'credit' : 'debit')
+    if (!parsed.ok) problems.push({ field, text: parsed.problem === 'EMPTY' ? messageOf(ledger, 'error.amount', { number }) : both('error.amount.bad', { number }, { problem: common.ref(`amount.${parsed.problem}`) }) })
   }
   if (problems.length > 0) return problems
   for (const { currency, difference } of totalsOf(lines)) {
@@ -152,7 +141,7 @@ export function checkEntry({ narrative, lines }: EntryDraft, books: readonly Tri
     const higher = toMinor(difference) > 0n
     const amount = formatMoneyWithSymbol(fromMinor(higher ? toMinor(difference) : -toMinor(difference)), currency)
     const index = lines.findLastIndex((line) => isUsed(line) && line.currency === currency)
-    problems.push({ field: fieldId(index, higher ? 'credit' : 'debit'), text: message('error.unbalanced', { currency, amount }) })
+    problems.push({ field: fieldOf(index, higher ? 'credit' : 'debit'), text: messageOf(ledger, 'error.unbalanced', { currency, amount }) })
   }
   const vault = vaultProblem(lines, books)
   return vault && problems.length === 0 ? [vault] : problems

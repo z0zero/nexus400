@@ -7,27 +7,28 @@ import { useLanguage, useT, useText } from '@/i18n/core'
 import { errorText } from '@/i18n/errors'
 import { payments as words } from '@/i18n/payments.id'
 import { posting } from '@/i18n/posting.id'
+import { useRoleList } from '@/i18n/useRoleList'
 import { usePageMessage } from '@/lib/dock'
 import { digitsOnly, formatAccountNo, formatDate, formatDateTime } from '@/lib/format'
 import { formatMoneyWithSymbol, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { JournalEntries } from '@/pages/journal/lines'
 import { AccountCombobox, AccountEcho } from '@/ui/AccountCombobox'
-import { Entries } from '@/ui/Entries'
+import { Choice } from '@/ui/Choice'
 import { Facts } from '@/ui/Facts'
 import { FieldRow } from '@/ui/Field'
 import { Identifier } from '@/ui/Identifier'
 import { accountProblem, problemsOf } from '@/ui/posting/checks'
-import { useEntries } from '@/ui/posting/useEntries'
-import { usePolicy, useRoleList } from '@/ui/posting/usePolicy'
+import { PolicyNote } from '@/ui/posting/EffectBlock'
+import { PreviewEntries } from '@/ui/posting/PreviewEntries'
+import { usePolicy } from '@/ui/posting/usePolicy'
 import { useWork } from '@/ui/posting/useWork'
-import { PolicyNote, WorkPage } from '@/ui/posting/WorkPage'
+import { WorkPage } from '@/ui/posting/WorkPage'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { useAccount } from '@/ui/useAccountOptions'
-import { Choice } from './Choice'
-import { EMPTY_SUSPENSE, suspenseDesk } from './desks'
+import { suspenseDesk } from './desks'
 import { SomeoneElse, WaitingRequests } from './people'
 import { suspenseLines } from './postings'
 import { canReceive, type SuspenseItem } from './rules'
@@ -105,11 +106,9 @@ function ShowItem({ item }: { item: SuspenseItem }) {
 function ResolveItem({ item }: { item: SuspenseItem }) {
   const t = useT(words)
   const p = useT(posting)
-  const toEntries = useEntries()
   const { user } = useSession()
   const work = useWork({
     desk: suspenseDesk(`${user?.userId}.${item.suspenseId}`),
-    empty: EMPTY_SUSPENSE,
     operation: 'SUSPENSE_RESOLVE',
     payload: ({ action, account }): PayloadOf<'SUSPENSE_RESOLVE'> => (action === 'CREDIT_ACCOUNT' ? { suspenseId: item.suspenseId, action, accountNo: digitsOnly(account) } : { suspenseId: item.suspenseId, action: 'RETURN' }),
     async check({ action, account }, client) {
@@ -126,8 +125,8 @@ function ResolveItem({ item }: { item: SuspenseItem }) {
   const { data: target } = useAccount(action === 'CREDIT_ACCOUNT' ? account : '')
   const policy = usePolicy('SUSPENSE_RESOLVE', item.amount)
   const { amount, rail } = item
-  const lines = action === 'RETURN' ? toEntries(suspenseLines(rail, undefined, amount)) : target && canReceive(target) ? toEntries(suspenseLines(rail, target, amount)) : []
-  const entries = <Entries title={p('entries')} currency="IDR" lines={lines} waiting={t('resolve.waiting')} />
+  const lines = action === 'RETURN' ? suspenseLines(rail, undefined, amount) : target && canReceive(target) ? suspenseLines(rail, target, amount) : []
+  const entries = <PreviewEntries title={p('entries')} lines={lines} waiting={t('resolve.waiting')} />
   const railName = railOf(rail)?.name ?? rail
   return (
     <WorkPage
@@ -158,22 +157,18 @@ function ResolveItem({ item }: { item: SuspenseItem }) {
           <PolicyNote policy={policy} />
         </>
       }
-      after={
-        <div className={styles.below}>
-          <ItemSheet item={item} />
-        </div>
-      }
+      after={<ItemSheet item={item} />}
     >
       <Choice
         id={`${FORM}-action`}
-        title={t('suspense.question')}
+        label={t('suspense.question')}
         value={action}
         readOnly={work.readOnly}
         error={work.errorOf('action')}
         onChange={(next) => work.change({ action: next })}
         options={[
-          { value: 'CREDIT_ACCOUNT', label: t('suspense.CREDIT_ACCOUNT'), text: t('suspense.CREDIT_ACCOUNT.text') },
-          { value: 'RETURN', label: t('suspense.RETURN'), text: t('suspense.RETURN.text', { bank: item.senderBank, rail: railName }) },
+          { value: 'CREDIT_ACCOUNT', label: t('suspense.CREDIT_ACCOUNT'), detail: t('suspense.CREDIT_ACCOUNT.text') },
+          { value: 'RETURN', label: t('suspense.RETURN'), detail: t('suspense.RETURN.text', { bank: item.senderBank, rail: railName }) },
         ]}
       />
       {action === 'CREDIT_ACCOUNT' && (

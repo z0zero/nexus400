@@ -8,27 +8,26 @@ import { common } from '@/i18n/common.id'
 import { posting } from '@/i18n/posting.id'
 import { till as words } from '@/i18n/till.id'
 import { useNames } from '@/i18n/useNames'
+import { useRoleList } from '@/i18n/useRoleList'
 import { formatTime } from '@/lib/format'
 import { compare, formatMoneyWithSymbol, isZero, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { useStore } from '@/lib/store'
 import { LinkButton } from '@/ui/Button'
-import { cx } from '@/ui/cx'
-import { countedAmount, DenominationCount } from '@/ui/DenominationCount'
-import { Entries } from '@/ui/Entries'
+import { countedAmount } from '@/ui/DenominationCount'
 import { Facts } from '@/ui/Facts'
-import { errorId } from '@/ui/Field'
 import { messageOf, problemsOf } from '@/ui/posting/checks'
-import { useEntries } from '@/ui/posting/useEntries'
-import { useRoleList, type Policy } from '@/ui/posting/usePolicy'
+import { EffectBlock, PolicyNote } from '@/ui/posting/EffectBlock'
+import { PreviewEntries } from '@/ui/posting/PreviewEntries'
+import type { Policy } from '@/ui/posting/usePolicy'
 import { useWork } from '@/ui/posting/useWork'
 import { WorkPage } from '@/ui/posting/WorkPage'
 import { Page, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
-import { closingDesk, EMPTY_COUNT, keepNotes, useSessions } from './desk'
+import { CountField } from './CountField'
+import { closingDesk, keepNotes, useSessions } from './desk'
 import { closingLines } from './postings'
 import { closingVerdict, COUNT_FIELD, isCounted, type ClosingVerdict, type Till } from './rules'
-import styles from './Till.module.css'
 
 const FORM = 'till-close'
 const CODE = { own: 'NXTIL02', colleague: 'NXTIL03' } as const
@@ -53,12 +52,10 @@ function CloseTill({ till, sessions, own }: { till: Till; sessions: readonly Til
   const say = useT(words)
   const word = useT(common)
   const name = useNames()
-  const toEntries = useEntries()
   const { user } = useSession()
   const explain = useVerdictText(own, till.userName)
   const work = useWork({
     desk: closingDesk(`${user?.userId}.${till.tillId}`),
-    empty: EMPTY_COUNT,
     operation: 'TILL_CLOSE',
     payload: ({ pieces }): PayloadOf<'TILL_CLOSE'> => ({ countedAmount: countedAmount(pieces), ...(own ? {} : { tellerId: till.userId }) }),
     async check({ pieces }, client) {
@@ -80,8 +77,7 @@ function CloseTill({ till, sessions, own }: { till: Till; sessions: readonly Til
   const started = isCounted(pieces)
   const verdict = closingVerdict({ counted, till, sessions, role: user?.role ?? '', own })
   const { meaning, policy } = explain(verdict)
-  const lines = started ? toEntries(closingLines(till.branch, counted, till.expectedAmount)) : []
-  const error = work.errorOf(COUNT_FIELD)
+  const lines = started ? closingLines(till.branch, counted, till.expectedAmount) : []
   const title = own ? say('close.title') : say('close.colleague.title', { name: till.userName })
   return (
     <WorkPage
@@ -91,7 +87,8 @@ function CloseTill({ till, sessions, own }: { till: Till; sessions: readonly Til
       code={own ? CODE.own : CODE.colleague}
       sub={own ? say('close.sub') : say('close.colleague.sub', { name: till.userName, time: formatTime(till.openedAt) })}
       back={own ? '/till' : '/till/branch'}
-      resting={{ text: say('close.message') }}
+      resting={say('close.message')}
+      prompt={false}
       reviewLabel={say('close.review')}
       review={{
         title: say('close.review.title'),
@@ -103,21 +100,14 @@ function CloseTill({ till, sessions, own }: { till: Till; sessions: readonly Til
           { label: say('counted'), value: <strong>{rp(counted)}</strong> },
           { label: word('difference'), value: <strong>{rp(verdict.difference)}</strong> },
         ],
-        children: <Entries title={t('entries')} currency="IDR" lines={lines} />,
+        children: <PreviewEntries title={t('entries')} lines={lines} />,
       }}
       aside={
         <>
-          <Entries title={t('entries')} currency="IDR" lines={lines} waiting={say('close.waiting')} />
-          {started && (
-            <div className={styles.verdict}>
-              <p>
-                <strong>{meaning}</strong>
-              </p>
-              <p className={cx(policy.needsApproval && styles.waits)}>{policy.text}</p>
-            </div>
-          )}
+          <PreviewEntries title={t('entries')} lines={lines} waiting={say('close.waiting')} />
+          {started && <PolicyNote policy={policy} note={<strong>{meaning}</strong>} />}
           {own && (
-            <div className={styles.verdict}>
+            <EffectBlock>
               <Facts
                 layout="pairs"
                 items={[
@@ -126,20 +116,12 @@ function CloseTill({ till, sessions, own }: { till: Till; sessions: readonly Til
                   started && { label: say('limit.now'), value: rp(verdict.size) },
                 ]}
               />
-            </div>
+            </EffectBlock>
           )}
         </>
       }
     >
-      <fieldset className={cx(styles.count, styles.countOnly)}>
-        <legend className={styles.countHead}>{say('close.count')}</legend>
-        <DenominationCount id={`${FORM}-pieces`} pieces={pieces} expected={till.expectedAmount} readOnly={work.readOnly} invalid={error !== undefined} onChange={(next) => work.change({ pieces: next })} />
-        {error && (
-          <p className={styles.countError} id={errorId(`${FORM}-pieces`)}>
-            {error}
-          </p>
-        )}
-      </fieldset>
+      <CountField alone id={`${FORM}-pieces`} label={say('close.count')} pieces={pieces} expected={till.expectedAmount} readOnly={work.readOnly} error={work.errorOf(COUNT_FIELD)} onChange={(next) => work.change({ pieces: next })} />
     </WorkPage>
   )
 }

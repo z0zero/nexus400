@@ -2,12 +2,12 @@ import type { Journal } from '@/data/contract'
 import { useLanguage, useT } from '@/i18n/core'
 import { journal } from '@/i18n/journal.id'
 import { useNames } from '@/i18n/useNames'
+import { useRemark } from '@/i18n/useRemark'
 import { formatDate, formatTime } from '@/lib/format'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { StatusWord } from '@/ui/StatusWord'
-import { remarkOf } from './lines'
 import styles from './Journal.module.css'
 
 interface JournalTableProps {
@@ -23,6 +23,7 @@ export function JournalTable({ rows, timeOnly, onOpen, currentKey }: JournalTabl
   const t = useT(journal)
   const name = useNames()
   const language = useLanguage()
+  const remarkOf = useRemark()
   const columns: readonly Column<Journal>[] = [
     { id: 'posted', header: t(timeOnly ? 'col.time' : 'col.posted'), slot: 'meta', cell: (row) => <span className="nowrap">{timeOnly ? formatTime(row.postedAt) : `${formatDate(row.businessDate, language)}, ${formatTime(row.postedAt)}`}</span> },
     { id: 'reference', header: t('col.reference'), slot: 'metaEnd', cell: (row) => <Identifier value={row.reference} to={`/journal/${row.reference}`} /> },

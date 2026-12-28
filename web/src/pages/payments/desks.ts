@@ -15,14 +15,14 @@ export const payrollDesk = workDesks('pay.payroll', EMPTY_PAYROLL)
 export interface OutcomeDraft {
   outcome: '' | 'SETTLED' | 'REJECTED'
 }
-export const EMPTY_OUTCOME: OutcomeDraft = { outcome: '' }
+const EMPTY_OUTCOME: OutcomeDraft = { outcome: '' }
 export const orderDesk = workDesks('pay.order', EMPTY_OUTCOME)
 
 export interface SuspenseDraft {
   action: '' | 'CREDIT_ACCOUNT' | 'RETURN'
   account: string
 }
-export const EMPTY_SUSPENSE: SuspenseDraft = { action: '', account: '' }
+const EMPTY_SUSPENSE: SuspenseDraft = { action: '', account: '' }
 export const suspenseDesk = workDesks('pay.suspense', EMPTY_SUSPENSE)
 
 /** What an adapter sent and what the bank answered. The bank keeps the result, this tab keeps the conversation. */

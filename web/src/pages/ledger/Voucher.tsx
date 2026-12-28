@@ -1,5 +1,4 @@
 import { balanceIn, BRANCHES, CURRENCIES, GL_ACCOUNTS, glAccount, type TrialBalance } from '@/data/books'
-import { postingBranch } from '@/data/posting'
 import { useT } from '@/i18n/core'
 import { ledger } from '@/i18n/ledger.id'
 import { useNames } from '@/i18n/useNames'
@@ -8,12 +7,15 @@ import { Button } from '@/ui/Button'
 import { cx } from '@/ui/cx'
 import { errorId, hintId, Select } from '@/ui/Field'
 import { MoneyInput } from '@/ui/MoneyInput'
+import { postingBranch } from '@/ui/posting/lines'
 import { StatusWord } from '@/ui/StatusWord'
-import { closedReason, fieldId, VAULT, type CurrencyTotal, type EntryLineDraft } from './rules'
+import { closedReason, fieldOf, VAULT, type CurrencyTotal, type EntryLineDraft } from './rules'
 import { useSided } from './Sided'
 import styles from './Voucher.module.css'
 
 interface VoucherProps {
+  /** Id of the form around it. */
+  form: string
   lines: readonly EntryLineDraft[]
   books: readonly TrialBalance[]
   readOnly: boolean
@@ -21,6 +23,9 @@ interface VoucherProps {
   onChange: (index: number, next: Partial<EntryLineDraft>) => void
   onRemove: (index: number) => void
 }
+
+/** Parts of a line that can be wrong. */
+const PARTS = ['gl', 'debit', 'credit'] as const
 
 /** What the chosen account holds now, or why it takes no entry by hand. */
 function useLineNote(books: readonly TrialBalance[]): (line: EntryLineDraft) => string {
@@ -39,7 +44,7 @@ function useLineNote(books: readonly TrialBalance[]): (line: EntryLineDraft) => 
 }
 
 /** The lines of a journal as on a paper voucher: one row each, debit and credit in their own columns. */
-export function Voucher({ lines, books, readOnly, errorOf, onChange, onRemove }: VoucherProps) {
+export function Voucher({ form, lines, books, readOnly, errorOf, onChange, onRemove }: VoucherProps) {
   const t = useT(ledger)
   const name = useNames()
   const noteOf = useLineNote(books)
@@ -61,8 +66,9 @@ export function Voucher({ lines, books, readOnly, errorOf, onChange, onRemove }:
       </div>
       {lines.map((line, index) => {
         const number = index + 1
-        const id = (part: keyof EntryLineDraft) => fieldId(index, part)
-        const errors = (['gl', 'debit', 'credit'] as const).flatMap((part) => errorOf(id(part)) ?? [])
+        const id = (part: keyof EntryLineDraft) => `${form}-${fieldOf(index, part)}`
+        const problem = (part: keyof EntryLineDraft) => errorOf(fieldOf(index, part))
+        const errors = PARTS.flatMap((part) => problem(part) ?? [])
         const note = noteOf(line)
         const label = (part: 'branch' | 'gl' | 'currency' | 'debit' | 'credit') => (
           <label className={styles.label} htmlFor={id(part)}>
@@ -72,7 +78,7 @@ export function Voucher({ lines, books, readOnly, errorOf, onChange, onRemove }:
         const money = (part: 'debit' | 'credit', other: 'debit' | 'credit') => (
           <div className={styles.field} data-part={part}>
             {label(part)}
-            <MoneyInput id={id(part)} invalid={Boolean(errorOf(id(part)))} readOnly={readOnly} currency={line.currency} value={line[part]} onChange={(value) => onChange(index, value.trim() ? { [part]: value, [other]: '' } : { [part]: value })} />
+            <MoneyInput id={id(part)} invalid={problem(part) !== undefined} readOnly={readOnly} currency={line.currency} value={line[part]} onChange={(value) => onChange(index, value.trim() ? { [part]: value, [other]: '' } : { [part]: value })} />
           </div>
         )
         return (
@@ -84,7 +90,7 @@ export function Voucher({ lines, books, readOnly, errorOf, onChange, onRemove }:
             </span>
             <div className={styles.field} data-part="gl">
               {label('gl')}
-              <Select id={id('gl')} invalid={Boolean(errorOf(id('gl')))} hinted={note !== ''} disabled={readOnly} value={line.gl} onChange={({ target }) => onChange(index, { gl: target.value })}>
+              <Select id={id('gl')} invalid={problem('gl') !== undefined} hinted={note !== ''} disabled={readOnly} value={line.gl} onChange={({ target }) => onChange(index, { gl: target.value })}>
                 <option value="">{t('entry.gl.choose')}</option>
                 <optgroup label={t('entry.gl.open')}>{GL_ACCOUNTS.filter(({ manual }) => manual).map(({ code }) => option(code))}</optgroup>
                 <optgroup label={t('entry.gl.closed')}>{GL_ACCOUNTS.filter(({ manual }) => !manual).map(({ code }) => option(code))}</optgroup>
@@ -119,16 +125,14 @@ export function Voucher({ lines, books, readOnly, errorOf, onChange, onRemove }:
             </span>
             {(note || errors.length > 0) && (
               <div className={styles.note}>
-                {(['gl', 'debit', 'credit'] as const).map((part) => {
-                  const problem = errorOf(id(part))
-                  return (
-                    problem && (
+                {PARTS.map(
+                  (part) =>
+                    problem(part) && (
                       <p key={part} id={errorId(id(part))} className={styles.error}>
-                        {problem}
+                        {problem(part)}
                       </p>
-                    )
-                  )
-                })}
+                    ),
+                )}
                 {note && (
                   <p id={hintId(id('gl'))} className={cx(closedReason(line.gl) && styles.closed)}>
                     {note}

@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import type { PageProps } from '@/app/area'
 import type { Account, Schemas } from '@/data/contract'
-import { showResult, useDesk, type DeskOf } from '@/data/desk'
+import type { IntentPhase } from '@/data/intent'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
@@ -20,11 +20,12 @@ import { IntentOutcome } from '@/ui/IntentOutcome'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Position } from '@/ui/Position'
+import { openApproval, openJournal, useDesk } from '@/ui/posting/useWork'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { Statement } from '@/ui/Statement'
 import { CollectDialog } from './CollectDialog'
-import { payoffDesk, repaymentDesk, type Collecting } from './desk'
+import { payoffDesk, repaymentDesk, type CollectingDesk } from './desk'
 import { LoanState } from './LoanState'
 import { accrualBasis, dueInstalments, payoffLines, planOf, repaymentLines, type Collection, type Instalment, type LoanDetail, type PayoffQuote } from './rules'
 import { ScheduleTable, type ScheduleRow } from './ScheduleTable'
@@ -154,15 +155,21 @@ function Journals({ accountNo }: { accountNo: string }) {
 }
 
 /** After a reload the dialog is gone but its request may have posted, and the loan can already look different because of it. */
-function OpenOutcome({ desk, accountNo }: { desk: DeskOf<Collecting>; accountNo: string }) {
-  const { intent } = useDesk(desk, accountNo)
-  return intent.phase.at === 'UNKNOWN' ? <IntentOutcome intent={intent} onSettled={showResult} /> : null
+function OpenOutcome({ desk }: { desk: CollectingDesk }) {
+  const { intent } = useDesk(desk)
+  const settle = (phase: IntentPhase) => {
+    if (phase.at !== 'DONE') return
+    if (phase.result.approvalId && !phase.result.reference) openApproval(phase.result.approvalId)
+    else openJournal(phase.result)
+  }
+  return intent.phase.at === 'UNKNOWN' ? <IntentOutcome intent={intent} onSettled={settle} /> : null
 }
 
 function LoanSheet({ loan }: { loan: LoanDetail }) {
   const t = useT(loans)
   const language = useLanguage()
-  const { can } = useSession()
+  const { can, user } = useSession()
+  const own = `${user?.userId}.${loan.accountNo}`
   const quote = loan.payoffQuote
   const due = quote ? dueInstalments(loan, quote.businessDate) : []
   const oldest = due[0]
@@ -183,8 +190,8 @@ function LoanSheet({ loan }: { loan: LoanDetail }) {
 
   return (
     <Page title={t('loan', { number: formatAccountNo(loan.accountNo) })} code="NXLON03" sub={loan.customerName}>
-      {!(open === 'repay' && oldest) && <OpenOutcome desk={repaymentDesk} accountNo={loan.accountNo} />}
-      {!(open === 'payoff' && quote) && <OpenOutcome desk={payoffDesk} accountNo={loan.accountNo} />}
+      {!(open === 'repay' && oldest) && <OpenOutcome desk={repaymentDesk(own)} />}
+      {!(open === 'payoff' && quote) && <OpenOutcome desk={payoffDesk(own)} />}
       <Sheet>
         <Section title={t('position')} note={<LoanState loan={loan} businessDate={quote?.businessDate ?? loan.startDate} />}>
           <Position
@@ -203,10 +210,10 @@ function LoanSheet({ loan }: { loan: LoanDetail }) {
         {can('journal:read') && <Journals accountNo={loan.accountNo} />}
       </Sheet>
       {open === 'repay' && oldest && (
-        <CollectDialog operation="LOAN_REPAY" desk={repaymentDesk} loan={loan} title={t('repay.title', { number: oldest.number })} submit={t('repay.send')} amount={oldest.total} linesFrom={repayment} onClose={() => setOpen(undefined)} />
+        <CollectDialog operation="LOAN_REPAY" desk={repaymentDesk(own)} loan={loan} title={t('repay.title', { number: oldest.number })} submit={t('repay.send')} amount={oldest.total} linesFrom={repayment} onClose={() => setOpen(undefined)} />
       )}
       {open === 'payoff' && quote && (
-        <CollectDialog operation="LOAN_PAYOFF" desk={payoffDesk} loan={loan} title={t('payoff.title', { number: formatAccountNo(loan.accountNo) })} submit={t('payoff.send')} amount={quote.total} linesFrom={payoff} effect={t('payoff.effect')} onClose={() => setOpen(undefined)} />
+        <CollectDialog operation="LOAN_PAYOFF" desk={payoffDesk(own)} loan={loan} title={t('payoff.title', { number: formatAccountNo(loan.accountNo) })} submit={t('payoff.send')} amount={quote.total} linesFrom={payoff} note={t('payoff.effect')} onClose={() => setOpen(undefined)} />
       )}
     </Page>
   )

@@ -4,9 +4,11 @@ import en from './posting.en'
 export const posting = dictionary(en, {
   'entries': 'Entri yang akan dibukukan',
   'entries.short': 'Entri',
+  'entries.opens': 'Rekening baru, {branch}',
   'entries.waiting': 'Baris debit dan kredit muncul di sini saat Anda mengetik.',
 
-  'review.note': 'Belum ada yang dibukukan.',
+  'view': 'Tampilan',
+  'view.compare': 'Berdampingan',
   'submit': 'Kirim untuk disetujui',
   'change': 'Ubah',
   'amount': 'Jumlah',
@@ -21,11 +23,17 @@ export const posting = dictionary(en, {
   'approval.over': 'Wewenang Anda sampai {limit}. Harus disetujui orang kedua: {roles}.',
   'approval.always': 'Selalu harus disetujui orang kedua: {roles}.',
   'approval.within': 'Masih dalam wewenang Anda, {limit}, jadi langsung dibukukan setelah Anda konfirmasi.',
-  'approval.never': 'Langsung dibukukan setelah Anda konfirmasi. Tidak perlu persetujuan.',
-  'list.or': '{list} atau {last}',
+  'approval.never': 'Langsung berlaku setelah Anda konfirmasi. Tidak perlu persetujuan.',
+  'approval.noAuthority': 'Peran Anda tidak memiliki batas jumlah sendiri, jadi harus disetujui orang kedua: {roles}.',
+
+  'reason': 'Alasan',
+  'reason.hint': 'Disimpan bersama catatan dan dibaca oleh yang menyetujui.',
+  'reason.left': 'Sisa {left} karakter.',
+  'reason.empty': 'Masukkan alasannya.',
+  'reason.long': 'Singkatkan alasan menjadi 140 karakter.',
 
   'message.draft': 'Belum dibukukan. Isi form, lalu tekan Enter untuk memeriksa.',
-  'message.review': 'Periksa entrinya. Belum ada yang dibukukan.',
+  'message.review': 'Periksa permintaannya. Belum ada yang dibukukan.',
   'message.sending': 'Sedang dikirim. Jangan memasukkannya lagi.',
   'message.unknown': 'Tidak ada balasan. Permintaan mungkin sudah dibukukan.',
   'message.offline': 'Tidak terkirim. Tidak ada koneksi.',
@@ -39,6 +47,9 @@ export const posting = dictionary(en, {
   'error.rupiahOnly': 'Rekening ini memakai mata uang {currency}. Pilih rekening rupiah.',
   'error.funds': 'Saldo tersedia {available}. Masukkan jumlah itu atau kurang.',
   'error.fundsWithFee': 'Saldo tersedia {available}, dan biaya {fee} ditambahkan. Masukkan jumlah yang lebih kecil.',
+
+  'panel.confirm': 'Tekan Enter untuk membukukan. Tekan F12 untuk mengubah.',
+  'panel.confirmApproval': 'Tekan Enter untuk meminta persetujuan. Tekan F12 untuk mengubah.',
 
   'exit.title': 'Tinggalkan draf ini?',
   'exit.body': 'Draf belum dibukukan. Simpan untuk melanjutkannya nanti di tab ini.',

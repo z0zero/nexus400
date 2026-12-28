@@ -11,7 +11,7 @@ import { Dialog } from '../Dialog'
 import type { Work } from './useWork'
 
 /** The docked message for every step of the work. The page only says what is asked for while nothing happened yet. */
-export function useWorkMessage<Draft>({ intent, problems }: Work<Draft>, resting?: Message): Message {
+export function useWorkMessage<Draft>({ intent, problems }: Work<Draft>, resting?: string | Message): Message {
   const t = useT(posting)
   const word = useT(common)
   const text = useText()
@@ -34,7 +34,7 @@ export function useWorkMessage<Draft>({ intent, problems }: Work<Draft>, resting
       case 'FAILED':
         return { text: text(errorText(phase.error.symbol)), tone: 'fail', code: errorEntry(phase.error.symbol).code }
       default:
-        return resting ?? { text: t('message.draft') }
+        return typeof resting === 'object' ? resting : { text: resting ?? t('message.draft') }
     }
   })()
   usePageMessage(message)

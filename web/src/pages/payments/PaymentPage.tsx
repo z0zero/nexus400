@@ -9,17 +9,17 @@ import { formatAccountNo } from '@/lib/format'
 import { add, compare, formatMoneyWithSymbol, isZero, subtract, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { amountInWords } from '@/lib/words'
-import { Entries } from '@/ui/Entries'
 import { Facts } from '@/ui/Facts'
-import { rupiah } from '@/ui/posting/checks'
-import { useEntries } from '@/ui/posting/useEntries'
+import { amountOf } from '@/ui/posting/checks'
+import { EffectBlock, PolicyNote } from '@/ui/posting/EffectBlock'
+import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import { usePolicy } from '@/ui/posting/usePolicy'
 import { useWork } from '@/ui/posting/useWork'
-import { PolicyNote, WorkPage } from '@/ui/posting/WorkPage'
+import { WorkPage } from '@/ui/posting/WorkPage'
 import { StatusWord } from '@/ui/StatusWord'
 import { paymentDesk } from './desks'
 import { PaymentFields, useParties } from './PaymentFields'
-import { checkPayment, chosenRail, EMPTY_PAYMENT, feeFor, linesFor, payloadFor, readParties, tidyPayment, type Parties, type PaymentDraft, type PaymentOperation } from './rules'
+import { checkPayment, chosenRail, feeFor, linesFor, payloadFor, readParties, tidyPayment, type Parties, type PaymentDraft, type PaymentOperation } from './rules'
 import styles from './Payments.module.css'
 
 const rp = (amount: Decimal) => formatMoneyWithSymbol(amount, 'IDR')
@@ -63,7 +63,7 @@ export function Totals({ amount, fee, available }: { amount: Decimal; fee: Decim
   const p = useT(posting)
   const total = add(amount, fee)
   return (
-    <div className={styles.block}>
+    <EffectBlock>
       <Facts
         layout="pairs"
         items={[
@@ -73,7 +73,7 @@ export function Totals({ amount, fee, available }: { amount: Decimal; fee: Decim
           available !== undefined && compare(available, total) >= 0 && { label: p('availableAfter'), value: rp(subtract(available, total)) },
         ]}
       />
-    </div>
+    </EffectBlock>
   )
 }
 
@@ -81,8 +81,7 @@ export function Totals({ amount, fee, available }: { amount: Decimal; fee: Decim
 function Outcomes() {
   const t = useT(words)
   return (
-    <div className={styles.block}>
-      <h2 className={styles.blockHead}>{t('outcomes')}</h2>
+    <EffectBlock title={t('outcomes')}>
       <dl className={styles.outcomes}>
         {(['SETTLED', 'REJECTED', 'IN_DOUBT'] as const).map((status) => (
           <div key={status}>
@@ -93,7 +92,7 @@ function Outcomes() {
           </div>
         ))}
       </dl>
-    </div>
+    </EffectBlock>
   )
 }
 
@@ -101,12 +100,10 @@ function PaymentPage({ operation }: { operation: StaffPayment }) {
   const t = useT(words)
   const p = useT(posting)
   const language = useLanguage()
-  const toEntries = useEntries()
   const receiver = useReceiver()
   const { user } = useSession()
   const work = useWork({
     desk: paymentDesk(operation, user?.userId ?? ''),
-    empty: EMPTY_PAYMENT,
     operation,
     tidy: tidyPayment,
     payload: (draft) => payloadFor(operation, draft),
@@ -115,11 +112,11 @@ function PaymentPage({ operation }: { operation: StaffPayment }) {
   })
   const { draft } = work
   const parties = useParties(operation, draft)
-  const amount = rupiah(draft.amount)
+  const amount = amountOf(draft.amount)
   const fee = feeFor(operation, draft)
   const policy = usePolicy(operation, amount)
-  const lines = toEntries(linesFor(operation, draft, parties))
-  const entries = <Entries title={p('entries')} currency="IDR" lines={lines} waiting={p('entries.waiting')} />
+  const lines = linesFor(operation, draft, parties)
+  const entries = <PreviewEntries title={p('entries')} lines={lines} waiting={p('entries.waiting')} />
   const id = `pay-${operation.toLowerCase().replaceAll('_', '-')}`
   return (
     <WorkPage

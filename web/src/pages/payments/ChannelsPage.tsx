@@ -14,13 +14,13 @@ import { formatMoneyWithSymbol, isZero } from '@/lib/money'
 import { useQueryState } from '@/lib/router'
 import { useStore } from '@/lib/store'
 import { Button, ButtonRow } from '@/ui/Button'
-import { Entries } from '@/ui/Entries'
 import { Facts } from '@/ui/Facts'
 import { FieldRow, Select } from '@/ui/Field'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
-import { rupiah } from '@/ui/posting/checks'
-import { useEntries } from '@/ui/posting/useEntries'
+import { amountOf } from '@/ui/posting/checks'
+import { EffectBlock } from '@/ui/posting/EffectBlock'
+import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import { useWork } from '@/ui/posting/useWork'
 import { WorkPage } from '@/ui/posting/WorkPage'
 import { Page, Section, Sheet } from '@/ui/Sheet'
@@ -30,7 +30,7 @@ import { Tabs } from '@/ui/Tabs'
 import { CHANNELS, EXAMPLES, recordingAdapter, repeat } from './adapters'
 import { exchanges, paymentDesk, type Exchange } from './desks'
 import { PaymentFields, useParties } from './PaymentFields'
-import { checkRequest, EMPTY_PAYMENT, feeFor, FIELDS, limitOn, linesFor, payloadFor, tidyPayment, type PaymentOperation } from './rules'
+import { checkRequest, feeFor, FIELDS, limitOn, linesFor, payloadFor, tidyPayment, type PaymentOperation } from './rules'
 import styles from './Payments.module.css'
 
 const CODE = 'NXPAY11'
@@ -44,10 +44,9 @@ const canShow = (operation: string): operation is PaymentOperation => operation 
 function Request({ operation, channel, requestKey, body }: { operation: PaymentOperation; channel: ServiceChannel; requestKey: string; body: object }) {
   const t = useT(words)
   return (
-    <div className={styles.block}>
-      <h2 className={styles.blockHead}>{t('request')}</h2>
+    <EffectBlock title={t('request')}>
       <pre className={styles.wire} tabIndex={0} role="group" aria-label={t('request')}>{`POST ${pathOf(operation)}\nX-Nexus-Channel: ${channel}\nIdempotency-Key: ${requestKey}\n\n${JSON.stringify(body, null, 2)}`}</pre>
-    </div>
+    </EffectBlock>
   )
 }
 
@@ -134,14 +133,12 @@ function Adapter({ channel, operation, adapters, onChannel, onOperation }: Adapt
   const t = useT(words)
   const p = useT(posting)
   const name = useNames()
-  const toEntries = useEntries()
   const [sender] = useState(() => recordingAdapter(adapters, channel))
   const [answered, setAnswered] = useState<Exchange>()
   const meaning = useMeaning()
   const desk = paymentDesk(operation, channel)
   const work = useWork({
     desk,
-    empty: EMPTY_PAYMENT,
     operation,
     channel,
     sender,
@@ -156,9 +153,9 @@ function Adapter({ channel, operation, adapters, onChannel, onOperation }: Adapt
   })
   const { draft, intent } = work
   const parties = useParties(operation, draft)
-  const amount = rupiah(draft.amount)
-  const lines = toEntries(linesFor(operation, draft, parties))
-  const entries = <Entries title={p('entries')} currency="IDR" lines={lines} waiting={p('entries.waiting')} />
+  const amount = amountOf(draft.amount)
+  const lines = linesFor(operation, draft, parties)
+  const entries = <PreviewEntries title={p('entries')} lines={lines} waiting={p('entries.waiting')} />
   const limit = limitOn(channel, operation)
   const fee = feeFor(operation, draft)
   // Blank fields are not part of a request, so they do not show here either.
@@ -172,7 +169,7 @@ function Adapter({ channel, operation, adapters, onChannel, onOperation }: Adapt
       code={CODE}
       sub={t('channels.sub')}
       back="/payments"
-      resting={answered ? { text: meaning(answered), tone: TONE[(answered.detail?.orderStatus ?? 'SETTLED') as OrderStatus] } : { text: t('channels.message') }}
+      resting={answered ? { text: meaning(answered), tone: TONE[(answered.detail?.orderStatus ?? 'SETTLED') as OrderStatus] } : t('channels.message')}
       reviewLabel={t('channels.review')}
       before={
         <div className={styles.adapter}>
@@ -190,7 +187,7 @@ function Adapter({ channel, operation, adapters, onChannel, onOperation }: Adapt
           : {
               title: t('channels.review.title'),
               post: t('channels.send'),
-              policy: { needsApproval: false, text: '' },
+              policy: { needsApproval: false, text: p('approval.never') },
               facts: [
                 { label: t('channel'), value: name('channel', channel) },
                 { label: t('request.short'), value: name('op', operation) },
@@ -204,13 +201,13 @@ function Adapter({ channel, operation, adapters, onChannel, onOperation }: Adapt
         <>
           {request}
           {entries}
-          <div className={styles.block}>
+          <EffectBlock>
             <Facts layout="pairs" items={[{ label: t('request.identity'), value: t('request.service') }, { label: t('request.key'), value: t('request.key.text') }]} />
-          </div>
+          </EffectBlock>
         </>
       }
       after={
-        <div className={styles.below} id="channel-answers" tabIndex={-1} aria-label={t('answers')} role="group">
+        <div className={styles.answers} id="channel-answers" tabIndex={-1} aria-label={t('answers')} role="group">
           <Sheet>
             <Answers />
           </Sheet>

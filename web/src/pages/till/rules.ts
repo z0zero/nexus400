@@ -3,7 +3,7 @@ import { tillDifferenceAuthorityOf } from '@/data/catalog'
 import { till as words } from '@/i18n/till.id'
 import { add, compare, formatMoneyWithSymbol, fromMinor, isZero, subtract, toMinor, type Decimal } from '@/lib/money'
 import { countedAmount, RUPIAH_NOTES, type Pieces } from '@/ui/DenominationCount'
-import { accountProblem, amountProblem, fundsProblem, messageOf, problemsOf, rupiah, type Problem } from '@/ui/posting/checks'
+import { accountProblem, amountOf, amountProblem, fundsProblem, messageOf, problemsOf, type Problem } from '@/ui/posting/checks'
 
 export type Till = Schemas['Till']
 export type CashKind = 'deposit' | 'withdrawal'
@@ -42,7 +42,7 @@ export function fewestNotes(amount: Decimal): Pieces {
 
 /** Everything a teller can correct before the engine is asked. The notes have to match the amount, because cash cannot be corrected later. */
 export function checkCash(kind: CashKind, draft: CashDraft, account: Account | undefined, till: Till | undefined): readonly Problem[] {
-  const amount = rupiah(draft.amount)
+  const amount = amountOf(draft.amount)
   const counted = countedAmount(draft.pieces)
   return problemsOf([
     ['account', accountProblem(draft.account, account, kind === 'deposit' ? 'CREDIT' : 'DEBIT')],

@@ -2,11 +2,11 @@ import { accounts } from '@/i18n/accounts.id'
 import { common } from '@/i18n/common.id'
 import { useLanguage, useT } from '@/i18n/core'
 import { useNames } from '@/i18n/useNames'
+import { useRemark } from '@/i18n/useRemark'
 import { formatDate } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { NARROW, useMedia } from '@/lib/useMedia'
-import { remarkOf } from '@/pages/journal/lines'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
@@ -24,11 +24,12 @@ export function StatementTable({ statement, totals }: { statement: Statement; to
   const word = useT(common)
   const name = useNames()
   const language = useLanguage()
+  const remarkOf = useRemark()
   const narrow = useMedia(NARROW)
   const { currency } = statement
   const date: Column<Line> = { id: 'date', header: t('entry.date'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> }
   const reference: Column<Line> = { id: 'reference', header: t('entry.reference'), slot: 'meta', cell: (row) => <Identifier value={row.reference} to={`/journal/${row.reference}`} /> }
-  const remark = (row: Line) => (SELF_EVIDENT.has(row.txnCode) ? '' : remarkOf({ txnCode: row.txnCode, narrative: row.narrative, reversalOf: null }))
+  const remark = (row: Line) => (SELF_EVIDENT.has(row.txnCode) ? '' : remarkOf(row))
   const type: Column<Line> = {
     id: 'type',
     header: t('entry.type'),

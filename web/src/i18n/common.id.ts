@@ -15,6 +15,7 @@ export const common = dictionary(en, {
   'tryAgain': 'Coba lagi',
   'optional': 'opsional',
   'none': 'Tidak ada',
+  'list.or': '{list} atau {last}',
   'noValue': 'belum diisi',
   'total': 'Total',
   'difference': 'Selisih',
@@ -97,14 +98,6 @@ export const common = dictionary(en, {
   'problem.title': 'Ada masalah',
   'problem.count': '{count} isian perlu diperbaiki.',
 
-  'send.review': 'Periksa permintaannya. Belum ada yang dibukukan.',
-  'send.sending': 'Sedang dikirim. Jangan memasukkannya lagi.',
-  'send.unknown': 'Tidak ada balasan. Permintaan mungkin sudah diterima.',
-  'send.offline': 'Tidak terkirim. Tidak ada koneksi.',
-  'send.refused': 'Tidak ada yang dibukukan. Ubah permintaannya, lalu periksa lagi.',
-  'send.approval': 'Ini memerlukan orang kedua. Pengiriman membuat permintaan persetujuan, dan sebelum disetujui tidak ada yang dibukukan.',
-  'send.overAuthority': 'Ini melebihi wewenang Anda sebesar {limit}. Pengiriman membuat permintaan persetujuan, dan sebelum disetujui tidak ada yang dibukukan.',
-  'send.posts': 'Ini langsung dibukukan dan tidak dapat diubah lagi. Koreksi dilakukan dengan entri baru.',
 
   'key.exit': 'Keluar',
   'key.prompt': 'Pilihan',

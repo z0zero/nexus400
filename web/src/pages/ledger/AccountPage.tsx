@@ -9,13 +9,13 @@ import { useLanguage, useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { ledger } from '@/i18n/ledger.id'
 import { useNames } from '@/i18n/useNames'
+import { useRemark } from '@/i18n/useRemark'
 import type { CsvRow } from '@/lib/csv'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatAccountNo, formatDate, formatTime } from '@/lib/format'
 import { formatMoney, subtract } from '@/lib/money'
 import { navigate, useQueryState } from '@/lib/router'
 import { DRAWER, NARROW, useMedia } from '@/lib/useMedia'
-import { remarkOf } from '@/pages/journal/lines'
 import { AccountName } from '@/ui/AccountName'
 import { LinkButton } from '@/ui/Button'
 import { ExportActions } from '@/ui/ExportActions'
@@ -42,7 +42,7 @@ function Lines({ rows, currency, showBranch }: { rows: readonly Line[]; currency
   const sided = useSided()
   const narrow = useMedia(NARROW)
   const drawer = useMedia(DRAWER)
-  const remark = (line: Line) => remarkOf({ ...line, reversalOf: null })
+  const remark = useRemark()
   const what = (line: Line) => (
     <span className={styles.what}>
       <span>{name('txn', line.txnCode)}</span>

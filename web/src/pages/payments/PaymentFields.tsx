@@ -6,7 +6,7 @@ import { posting } from '@/i18n/posting.id'
 import { AccountCombobox, AccountEcho } from '@/ui/AccountCombobox'
 import { FieldRow, Select, TextInput } from '@/ui/Field'
 import { AmountEcho, MoneyInput } from '@/ui/MoneyInput'
-import { accountProblem, rupiah } from '@/ui/posting/checks'
+import { accountProblem, amountOf } from '@/ui/posting/checks'
 import type { Work } from '@/ui/posting/useWork'
 import { useAccount } from '@/ui/useAccountOptions'
 import { RailChoice } from './RailChoice'
@@ -99,7 +99,7 @@ export function PaymentFields({ id, operation, work, parties }: PaymentFieldsPro
     merchant: () => list('merchant', t('merchant'), merchants.map(({ merchantId, name, city }) => ({ value: merchantId, label: `${name}, ${city}` }))),
     rail: () =>
       operation === 'EXTERNAL_TRANSFER' ? (
-        <RailChoice key="rail" id={`${id}-rail`} amount={rupiah(draft.amount)} value={draft.rail} error={errorOf('rail')} readOnly={readOnly} onChange={(rail) => change({ rail })} />
+        <RailChoice key="rail" id={`${id}-rail`} amount={amountOf(draft.amount)} value={draft.rail} error={errorOf('rail')} readOnly={readOnly} onChange={(rail) => change({ rail })} />
       ) : (
         list('rail', t('rail.single'), BANK_RAILS.map(({ rail, name }) => ({ value: rail, label: name })))
       ),

@@ -2,9 +2,11 @@
 export default {
   'entries': 'Entries to post',
   'entries.short': 'Entries',
+  'entries.opens': 'New account, {branch}',
   'entries.waiting': 'The debit and credit lines appear here while you type.',
 
-  'review.note': 'Nothing is posted yet.',
+  'view': 'View',
+  'view.compare': 'Side by side',
   'submit': 'Send for approval',
   'change': 'Change',
   'amount': 'Amount',
@@ -19,11 +21,17 @@ export default {
   'approval.over': 'Your authority ends at {limit}. A second person has to approve: {roles}.',
   'approval.always': 'A second person always has to approve: {roles}.',
   'approval.within': 'Within your authority of {limit}, so it posts as soon as you confirm.',
-  'approval.never': 'Posts as soon as you confirm. No approval is needed.',
-  'list.or': '{list} or {last}',
+  'approval.never': 'Takes effect as soon as you confirm. No approval is needed.',
+  'approval.noAuthority': 'Your role has no amount limit of its own, so a second person has to approve: {roles}.',
+
+  'reason': 'Reason',
+  'reason.hint': 'Kept with the record and read by whoever approves it.',
+  'reason.left': '{left} characters left.',
+  'reason.empty': 'Enter a reason.',
+  'reason.long': 'Shorten the reason to 140 characters.',
 
   'message.draft': 'Not posted. Fill in the form, then press Enter to review.',
-  'message.review': 'Check the entries. Nothing is posted yet.',
+  'message.review': 'Check the request. Nothing is posted yet.',
   'message.sending': 'Sending. Do not enter it again.',
   'message.unknown': 'No reply. The request may have posted.',
   'message.offline': 'Not sent. There is no connection.',
@@ -37,6 +45,9 @@ export default {
   'error.rupiahOnly': 'This account is held in {currency}. Choose an account in rupiah.',
   'error.funds': 'Available balance is {available}. Enter that amount or less.',
   'error.fundsWithFee': 'Available balance is {available}, and the fee of {fee} is added. Enter a smaller amount.',
+
+  'panel.confirm': 'Press Enter to post. Press F12 to change.',
+  'panel.confirmApproval': 'Press Enter to send for approval. Press F12 to change.',
 
   'exit.title': 'Leave this draft?',
   'exit.body': 'The draft has not been posted. Keep it to continue later in this tab.',

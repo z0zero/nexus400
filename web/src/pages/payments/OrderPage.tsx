@@ -7,6 +7,7 @@ import { useLanguage, useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { payments as words } from '@/i18n/payments.id'
 import { posting } from '@/i18n/posting.id'
+import { useRoleList } from '@/i18n/useRoleList'
 import { usePageMessage, usePrimaryAction, type Message } from '@/lib/dock'
 import { formatDate, formatTime } from '@/lib/format'
 import { add, formatMoneyWithSymbol, isZero, type Decimal } from '@/lib/money'
@@ -14,22 +15,22 @@ import { navigate } from '@/lib/router'
 import { JournalEntries } from '@/pages/journal/lines'
 import { AccountName } from '@/ui/AccountName'
 import { Button } from '@/ui/Button'
-import { Entries } from '@/ui/Entries'
+import { Choice } from '@/ui/Choice'
 import { Facts } from '@/ui/Facts'
 import { Identifier } from '@/ui/Identifier'
 import { problemsOf } from '@/ui/posting/checks'
-import { useEntries } from '@/ui/posting/useEntries'
-import { useRoleList, usePolicy } from '@/ui/posting/usePolicy'
+import { PolicyNote } from '@/ui/posting/EffectBlock'
+import { PreviewEntries } from '@/ui/posting/PreviewEntries'
+import { usePolicy } from '@/ui/posting/usePolicy'
 import { useWork } from '@/ui/posting/useWork'
-import { PolicyNote, WorkPage } from '@/ui/posting/WorkPage'
+import { WorkPage } from '@/ui/posting/WorkPage'
 import { ProvenanceTag } from '@/ui/ProvenanceTag'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { Timeline, type TimelineEvent } from '@/ui/Timeline'
 import { useAccount } from '@/ui/useAccountOptions'
-import { Choice } from './Choice'
-import { EMPTY_OUTCOME, orderDesk } from './desks'
+import { orderDesk } from './desks'
 import { SomeoneElse, usePerson, WaitingRequests } from './people'
 import { returnedLines, settlementLines } from './postings'
 import { isUnresolved, type PaymentOrder } from './rules'
@@ -37,6 +38,7 @@ import { useOrder } from './useListed'
 import styles from './Payments.module.css'
 
 const CODE = 'NXPAY08'
+const FORM = 'order-resolve'
 const rp = (amount: Decimal) => formatMoneyWithSymbol(amount, 'IDR')
 const TONE = { SETTLED: 'ok', REJECTED: 'fail', SENT: 'wait', IN_DOUBT: 'unknown' } as const
 
@@ -160,23 +162,20 @@ function ShowOrder({ order }: { order: PaymentOrder }) {
 function ResolveOrder({ order }: { order: PaymentOrder }) {
   const t = useT(words)
   const p = useT(posting)
-  const toEntries = useEntries()
   const { user } = useSession()
   const { data: from } = useAccount(order.fromAccountNo)
   const work = useWork({
     desk: orderDesk(`${user?.userId}.${order.orderId}`),
-    empty: EMPTY_OUTCOME,
     operation: 'ORDER_RESOLVE',
     payload: ({ outcome }) => ({ orderId: order.orderId, outcome: outcome || 'SETTLED' }),
     check: async ({ outcome }) => problemsOf([['outcome', outcome ? undefined : words.ref('error.outcome')]]),
     onPosted: () => navigate('/payments/orders'), // the policy always asks for approval, so this is only a safeguard
   })
   const { outcome } = work.draft
-  const policy = usePolicy('ORDER_RESOLVE', undefined)
+  const policy = usePolicy('ORDER_RESOLVE')
   const { amount, fee, rail } = order
-  const lines = outcome === 'SETTLED' ? toEntries(settlementLines(rail, amount)) : outcome === 'REJECTED' && from ? toEntries(returnedLines(from, amount, fee)) : []
-  const entries = <Entries title={p('entries')} currency="IDR" lines={lines} waiting={t('resolve.waiting')} />
-  const FORM = 'order-resolve'
+  const lines = outcome === 'SETTLED' ? settlementLines(rail, amount) : outcome === 'REJECTED' && from ? returnedLines(from, amount, fee) : []
+  const entries = <PreviewEntries title={p('entries')} lines={lines} waiting={t('resolve.waiting')} />
   return (
     <WorkPage
       id={FORM}
@@ -186,6 +185,7 @@ function ResolveOrder({ order }: { order: PaymentOrder }) {
       sub={t('resolve.sub')}
       back="/payments/orders"
       resting={{ text: t('resolve.message'), tone: 'unknown' }}
+      prompt={false}
       reviewLabel={t('resolve.review')}
       before={<WaitingRequests operation="ORDER_RESOLVE" field="orderId" value={order.orderId} />}
       review={{
@@ -206,22 +206,18 @@ function ResolveOrder({ order }: { order: PaymentOrder }) {
           <PolicyNote policy={policy} />
         </>
       }
-      after={
-        <div className={styles.below}>
-          <OrderSheet order={order} />
-        </div>
-      }
+      after={<OrderSheet order={order} />}
     >
       <Choice
         id={`${FORM}-outcome`}
-        title={t('resolve.question', { rail: railOf(rail)?.name ?? rail })}
+        label={t('resolve.question', { rail: railOf(rail)?.name ?? rail })}
         value={outcome}
         readOnly={work.readOnly}
         error={work.errorOf('outcome')}
         onChange={(next) => work.change({ outcome: next })}
         options={[
-          { value: 'SETTLED', label: t('resolve.SETTLED'), text: t('resolve.SETTLED.text', { amount: rp(amount) }) },
-          { value: 'REJECTED', label: t('resolve.REJECTED'), text: t('resolve.REJECTED.text', { total: rp(add(amount, fee)) }) },
+          { value: 'SETTLED', label: t('resolve.SETTLED'), detail: t('resolve.SETTLED.text', { amount: rp(amount) }) },
+          { value: 'REJECTED', label: t('resolve.REJECTED'), detail: t('resolve.REJECTED.text', { total: rp(add(amount, fee)) }) },
         ]}
       />
     </WorkPage>

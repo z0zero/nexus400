@@ -1,0 +1,85 @@
+@layer ui {
+  .eras {
+    border-top: 2px solid var(--ink);
+  }
+
+  .eras > * {
+    border-top: 0;
+  }
+
+  .split,
+  .receipts {
+    display: grid;
+    align-items: stretch;
+  }
+
+  .split {
+    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+  }
+
+  .receipts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 712px);
+    background: var(--sheet);
+  }
+
+  .web,
+  .terminal {
+    animation: turn var(--turn) var(--ease);
+  }
+
+  .web {
+    background: var(--sheet);
+  }
+
+  .web form {
+    padding: var(--pad);
+  }
+
+  .terminal {
+    display: grid;
+    background: var(--term-screen);
+  }
+
+  .effect {
+    border-top: 1px solid var(--rule);
+  }
+
+  .effect > * + * {
+    border-top: 1px solid var(--rule);
+  }
+
+  .eras:not(.split) .web {
+    display: grid;
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .eras:not(.split) .effect {
+    align-self: stretch;
+    border-top: 0;
+    border-left: 1px solid var(--rule);
+  }
+
+  @keyframes turn {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 999px) {
+    .eras:not(.split) .web {
+      display: block;
+    }
+
+    .eras:not(.split) .effect {
+      border-top: 1px solid var(--rule);
+      border-left: 0;
+    }
+  }
+
+  @media print {
+    .terminal {
+      display: none;
+    }
+  }
+}

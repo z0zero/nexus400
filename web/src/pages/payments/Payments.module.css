@@ -1,15 +1,4 @@
 @layer page {
-  .block {
-    padding: 14px 12px;
-  }
-
-  .blockHead {
-    margin-bottom: 10px;
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 20px;
-  }
-
   .outcomes {
     display: grid;
     gap: 12px;
@@ -18,102 +7,6 @@
   .outcomes dd {
     margin-top: 2px;
     color: var(--ink-2);
-  }
-
-  /* The rows of a choice run to both edges of the form, like the lines of a ledger. */
-  .rails {
-    min-width: 0;
-    margin: 0 calc(-1 * var(--pad));
-    padding: 0;
-    border: 0;
-    border-block: 1px solid var(--rule);
-  }
-
-  .railsHead {
-    float: left;
-    width: 100%;
-    padding: 10px var(--pad) 6px;
-    font-weight: 600;
-  }
-
-  .railsHead + * {
-    clear: both;
-  }
-
-  /* At the top of a form the edge of the sheet is the upper rule already. */
-  .rails:first-child {
-    border-top: 0;
-  }
-
-  .rails:first-child .railsHead {
-    padding-top: 0;
-  }
-
-  .rail {
-    display: grid;
-    grid-template-columns: 20px minmax(0, 1fr) auto;
-    gap: 2px 12px;
-    align-items: baseline;
-    padding: 10px var(--pad);
-    border-top: 1px solid var(--rule);
-    cursor: pointer;
-  }
-
-  .rail input {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    align-self: center;
-    accent-color: var(--action);
-  }
-
-  .rail:hover {
-    background: var(--band);
-  }
-
-  .chosen {
-    background: var(--action-tint);
-  }
-
-  .impossible {
-    color: var(--ink-3);
-    cursor: default;
-  }
-
-  .impossible:hover {
-    background: none;
-  }
-
-  .chosen.impossible:hover {
-    background: var(--action-tint);
-  }
-
-  .railName {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 12px;
-  }
-
-  .railFee {
-    white-space: nowrap;
-  }
-
-  .railText {
-    grid-column: 2 / -1;
-    color: var(--ink-2);
-    font-size: 13px;
-    line-height: 18px;
-  }
-
-  .impossible .railText {
-    color: var(--ink-3);
-  }
-
-  .railError {
-    padding: 10px var(--pad);
-    border-top: 1px solid var(--rule);
-    color: var(--fail);
-    font-weight: 600;
   }
 
   .lines {
@@ -161,11 +54,7 @@
     max-width: 68ch;
   }
 
-  .below {
-    margin-top: 16px;
-  }
-
-  .below:focus-visible {
+  .answers:focus-visible {
     outline-offset: 2px;
   }
 
@@ -220,15 +109,6 @@
   }
 
   @media (max-width: 420px) {
-    .rail {
-      grid-template-columns: 20px minmax(0, 1fr);
-    }
-
-    .railFee {
-      grid-column: 2;
-      white-space: normal;
-    }
-
     .orderId {
       font-size: 24px;
       line-height: 32px;

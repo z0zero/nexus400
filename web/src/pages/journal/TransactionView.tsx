@@ -3,6 +3,7 @@ import { useSession } from '@/data/session'
 import { useLanguage, useT } from '@/i18n/core'
 import { journal } from '@/i18n/journal.id'
 import { useNames } from '@/i18n/useNames'
+import { useRemark } from '@/i18n/useRemark'
 import { formatDate, formatDateTime, formatTime } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { CopyButton } from '@/ui/CopyButton'
@@ -14,7 +15,7 @@ import { ProvenanceTag } from '@/ui/ProvenanceTag'
 import { Section, Sheet } from '@/ui/Sheet'
 import { StatusWord } from '@/ui/StatusWord'
 import { Timeline } from '@/ui/Timeline'
-import { JournalEntries, remarkOf } from './lines'
+import { JournalEntries } from './lines'
 import styles from './Journal.module.css'
 
 /** The whole story of one journal: what, by whom, which lines, in which order. Used by the page and by the sheet. */
@@ -26,6 +27,7 @@ export function TransactionView({ transaction }: { transaction: JournalDetail })
   const { reference, currency, amount, status, reversalOf, reversedBy, checker, approvalId, orderId, requestKey, correlationId, lines, events, riskFlags } = transaction
   const person = (userId: string) => users.find((user) => user.userId === userId)?.name ?? userId
   const { difference } = totalsOf(lines)
+  const remark = useRemark()(transaction)
   return (
     <Sheet>
       <Section title={t('summary')} note={reference}>
@@ -51,7 +53,7 @@ export function TransactionView({ transaction }: { transaction: JournalDetail })
             approvalId !== null && { label: t('approval'), value: <Identifier value={approvalId} to={`/approvals/${approvalId}`} /> },
             orderId !== null && { label: t('order'), value: <Identifier value={orderId} /> },
             mode && { label: t('engine'), value: <ProvenanceTag mode={mode} /> },
-            Boolean(remarkOf(transaction)) && { label: t('narrative'), value: remarkOf(transaction), wide: true },
+            remark !== '' && { label: t('narrative'), value: remark, wide: true },
           ]}
         />
       </Section>

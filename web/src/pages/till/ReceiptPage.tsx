@@ -7,28 +7,29 @@ import { common } from '@/i18n/common.id'
 import { posting } from '@/i18n/posting.id'
 import { till as words } from '@/i18n/till.id'
 import { useNames } from '@/i18n/useNames'
+import { useRemark } from '@/i18n/useRemark'
 import { usePageMessage, usePrimaryAction, type Message } from '@/lib/dock'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { formatDecimal, formatMoney, formatMoneyWithSymbol, isZero, subtract, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { useStore } from '@/lib/store'
-import { COMPARE, useMedia } from '@/lib/useMedia'
-import { JournalEntries, remarkOf, useEntryLines } from '@/pages/journal/lines'
+import { JournalEntries, useEntryLines } from '@/pages/journal/lines'
 import { AccountName } from '@/ui/AccountName'
 import { Button, ButtonRow, LinkButton } from '@/ui/Button'
 import { countedAmount, RUPIAH_NOTES, type Pieces } from '@/ui/DenominationCount'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
+import { EraReceipt } from '@/ui/posting/EraPage'
+import { useEras } from '@/ui/posting/eras'
 import { ReceiptSheet } from '@/ui/posting/ReceiptSheet'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { Panel } from '@/ui/terminal/Panel'
 import { Output, Text } from '@/ui/terminal/parts'
 import { TerminalEntries } from '@/ui/terminal/TerminalEntries'
-import { cashDesk, tillView, type CountedNotes } from './desk'
+import { cashDesk, cashEras, notesStore, type CountedNotes } from './desk'
 import type { CashKind } from './rules'
-import styles from './Till.module.css'
 
 const CODE = 'NXCSH03'
 const FORM = 'cash-receipt-5250'
@@ -57,6 +58,7 @@ function CashReceiptPanel({ kind, journal, message, active, again }: { kind: Cas
   const name = useNames()
   const language = useLanguage()
   const toLines = useEntryLines()
+  const remarkOf = useRemark()
   return (
     <Panel id={FORM} code={CODE} title={say(`${kind}.panel.receipt`)} message={message} enter={say(`${kind}.again`)} onEnter={again} confirms={active}>
       <Text row={4} colour="blu">
@@ -87,6 +89,7 @@ function CashReceipt({ journal, notes }: { journal: JournalDetail; notes: Counte
   const t = useT(posting)
   const say = useT(words)
   const word = useT(common)
+  const remark = useRemark()(journal)
   const accountNo = journal.lines.find((line) => line.accountNo)?.accountNo
   const closing = journal.txnCode === 'TIC' ? closingFacts(journal) : undefined
   const rp = (amount: Decimal) => formatMoneyWithSymbol(amount, journal.currency)
@@ -96,7 +99,7 @@ function CashReceipt({ journal, notes }: { journal: JournalDetail; notes: Counte
       totalLabel={closing ? false : undefined}
       facts={[
         Boolean(accountNo) && { label: t('account'), value: <><AccountName accountNo={accountNo!} fallback="" />, <Identifier value={accountNo!} /></> },
-        remarkOf(journal) !== '' && { label: t('receipt.description'), value: remarkOf(journal) },
+        remark !== '' && { label: t('receipt.description'), value: remark },
         closing && { label: say('expected.short'), value: rp(closing.expected) },
         closing && { label: say('counted'), value: <strong>{rp(closing.counted)}</strong> },
         closing && { label: word('difference'), value: <strong>{rp(closing.difference)}</strong> },
@@ -117,16 +120,12 @@ export default function ReceiptPage({ params }: PageProps) {
   const say = useT(words)
   const word = useT(common)
   const { user } = useSession()
-  const stores = tillView()
-  const { era, compare } = useStore(stores.view)
-  const notes = useStore(stores.notes).find((entry) => entry.reference === reference)
-  const wide = useMedia(COMPARE)
+  const eras = useEras('cash', cashEras)
+  const notes = useStore(notesStore()).find((entry) => entry.reference === reference)
   const query = useRead('journals/{reference}', { reference })
   const journal = query.data
   const kind = journal && CASH[journal.txnCode]
   const { phase } = useStore(cashDesk(kind ?? 'deposit', user?.userId ?? '').intent)
-  const both = kind !== undefined && wide && compare
-  const inTerminal = kind !== undefined && era === '5250'
   const again = () => navigate(kind ? `/till/${kind}` : '/till')
 
   const message: Message = journal?.reversedBy
@@ -134,11 +133,7 @@ export default function ReceiptPage({ params }: PageProps) {
     : { text: t(phase.at === 'DONE' && phase.result.replayed && phase.result.reference === reference ? 'message.replayed' : 'message.posted', { reference }), tone: 'ok' }
   usePageMessage(journal && isShown(journal) ? message : undefined)
   usePrimaryAction({ label: say(kind ? `${kind}.again` : 'till'), run: again })
-  // Side by side there is nothing to turn: both receipts are in view and neither has fields.
-  useKeys([
-    ...(kind ? [{ key: 'F6' as const, label: say('till'), run: () => navigate('/till') }] : []),
-    ...(kind && !both ? [{ key: 'F9' as const, label: word(inTerminal ? 'key.eraWeb' : 'key.era5250'), run: () => stores.view.set({ era: inTerminal ? 'web' : '5250', compare }) }] : []),
-  ])
+  useKeys(kind ? [{ key: 'F6', label: say('till'), run: () => navigate('/till') }] : [])
 
   const missing = (
     <Sheet>
@@ -158,20 +153,11 @@ export default function ReceiptPage({ params }: PageProps) {
       }
     >
       <Ready query={query} permission="journal:read" missing={missing}>
-        {(data) =>
-          isShown(data) ? (
-            <div className={both ? styles.receipts : styles.single}>
-              {(both || !inTerminal) && <CashReceipt journal={data} notes={notes} />}
-              {kind && (both || inTerminal) && (
-                <div className={styles.terminal}>
-                  <CashReceiptPanel kind={kind} journal={data} message={message} active={inTerminal} again={again} />
-                </div>
-              )}
-            </div>
-          ) : (
-            missing
-          )
-        }
+        {(data) => {
+          if (!isShown(data)) return missing
+          const paper = <CashReceipt journal={data} notes={notes} />
+          return kind ? <EraReceipt eras={eras} paper={paper} terminal={(active) => <CashReceiptPanel kind={kind} journal={data} message={message} active={active} again={again} />} /> : paper
+        }}
       </Ready>
     </Page>
   )

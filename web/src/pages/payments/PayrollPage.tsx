@@ -11,7 +11,6 @@ import { navigate } from '@/lib/router'
 import { AccountCombobox, AccountEcho } from '@/ui/AccountCombobox'
 import { Button } from '@/ui/Button'
 import { cx } from '@/ui/cx'
-import { Entries } from '@/ui/Entries'
 import { Facts } from '@/ui/Facts'
 import { describedBy, FieldRow, TextInput } from '@/ui/Field'
 import field from '@/ui/Field.module.css'
@@ -19,16 +18,17 @@ import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { AmountEcho, MoneyInput, tidyAmount } from '@/ui/MoneyInput'
 import { Pagination } from '@/ui/Pagination'
-import { accountProblem, fundsProblem, amountProblem, messageOf, problemsOf, rupiah } from '@/ui/posting/checks'
-import { useEntries } from '@/ui/posting/useEntries'
+import { accountProblem, amountOf, amountProblem, fundsProblem, messageOf, problemsOf } from '@/ui/posting/checks'
+import { EffectBlock, PolicyNote } from '@/ui/posting/EffectBlock'
+import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import { usePolicy } from '@/ui/posting/usePolicy'
 import { useWork } from '@/ui/posting/useWork'
-import { PolicyNote, WorkPage } from '@/ui/posting/WorkPage'
+import { WorkPage } from '@/ui/posting/WorkPage'
 import { useRowText } from '@/ui/rowText'
 import { StatusWord } from '@/ui/StatusWord'
 import { useAccount } from '@/ui/useAccountOptions'
 import { payrollDesk } from './desks'
-import { checkLines, EMPTY_PAYROLL, MAX_LINES, parsePayroll, payrollFee, totalOf, useAccounts, type CheckedLine, type PayrollDraft } from './payroll'
+import { checkLines, MAX_LINES, parsePayroll, payrollFee, totalOf, useAccounts, type CheckedLine, type PayrollDraft } from './payroll'
 import { payrollLines } from './postings'
 import styles from './Payments.module.css'
 
@@ -103,13 +103,11 @@ function selectLine(no: number): void {
 export default function PayrollPage() {
   const t = useT(words)
   const p = useT(posting)
-  const toEntries = useEntries()
   const { user } = useSession()
   const picker = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<{ name: string; tooLarge: boolean }>()
   const work = useWork({
     desk: payrollDesk(user?.userId ?? ''),
-    empty: EMPTY_PAYROLL,
     operation: 'PAYROLL_BATCH',
     tidy: (draft) => ({ ...draft, control: tidyAmount(draft.control, 'IDR') }),
     payload: (draft) => ({ fromAccountNo: digitsOnly(draft.from), batchName: draft.batch.trim(), lines: parsePayroll(draft.lines).map(({ accountNo, amount }) => ({ accountNo, amount: amount ?? '0.00' })) }),
@@ -119,7 +117,7 @@ export default function PayrollPage() {
       const accounts = new Map(await Promise.all(numbers.slice(0, MAX_LINES + 1).map(async (accountNo) => [accountNo, await readFresh(client, 'accounts/{accountNo}', { accountNo })] as const)))
       const from = accounts.get(digitsOnly(draft.from))
       const found = (accountNo: string): QueryState<Account> => ({ data: accounts.get(accountNo), failure: undefined, fetching: false })
-      const [total, control] = [totalOf(lines), rupiah(draft.control)]
+      const [total, control] = [totalOf(lines), amountOf(draft.control)]
       return problemsOf([
         ['from', accountProblem(draft.from, from, 'DEBIT')],
         ['batch', draft.batch.trim() ? undefined : words.ref('error.batch')],
@@ -140,12 +138,12 @@ export default function PayrollPage() {
   const reading = lines.some(({ waiting }) => waiting)
   const total = totalOf(parsed)
   const fee = payrollFee(parsed.length)
-  const control = rupiah(draft.control)
+  const control = amountOf(draft.control)
   const difference = control && subtract(total, control)
   const policy = usePolicy('PAYROLL_BATCH', total)
   const ready = from?.currency === 'IDR' && lines.length > 0 && lines.length === parsed.length && lines.every(({ account, amount, problem }) => account && amount && !problem)
   const credits = lines.flatMap(({ account, amount }) => (account && amount ? [{ to: account, amount }] : []))
-  const entries = <Entries title={p('entries')} currency="IDR" lines={ready && from ? toEntries(payrollLines(from, credits, fee)) : []} waiting={t('payroll.waiting')} />
+  const entries = <PreviewEntries title={p('entries')} lines={ready && from ? payrollLines(from, credits, fee) : []} waiting={t('payroll.waiting')} />
   const controlOf = (name: keyof PayrollDraft) => ({ id: `${FORM}-${name}`, invalid: errorOf(name) !== undefined, readOnly })
   const row = (name: keyof PayrollDraft) => ({ id: `${FORM}-${name}`, error: errorOf(name) })
   const load = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -182,8 +180,7 @@ export default function PayrollPage() {
       }}
       aside={
         <>
-          <div className={styles.block}>
-            <h2 className={styles.blockHead}>{t('payroll.compare')}</h2>
+          <EffectBlock title={t('payroll.compare')}>
             <Facts
               layout="pairs"
               items={[
@@ -196,7 +193,7 @@ export default function PayrollPage() {
                 from && compare(from.availableBalance, add(total, fee)) >= 0 && { label: p('availableAfter'), value: rp(subtract(from.availableBalance, add(total, fee))) },
               ]}
             />
-          </div>
+          </EffectBlock>
           {lines.length > 0 && (
             <div>
               <p className={cx(styles.verdict, wrong > 0 && styles.wrong)} role="status">

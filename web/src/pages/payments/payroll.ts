@@ -9,7 +9,7 @@ import { errorText } from '@/i18n/errors'
 import { payments as words } from '@/i18n/payments.id'
 import { digitsOnly, formatAccountNo } from '@/lib/format'
 import { add, fromMinor, toMinor, type Decimal } from '@/lib/money'
-import { accountProblem, amountProblem, messageOf, rupiah } from '@/ui/posting/checks'
+import { accountProblem, amountOf, amountProblem, isTransactional, messageOf } from '@/ui/posting/checks'
 
 /** Payroll lines in one request, SPEC section 5. */
 export const MAX_LINES = 500
@@ -58,7 +58,7 @@ export function parsePayroll(text: string): readonly PayrollLine[] {
     if (title) continue
     const cells = cellsOf(line)
     const amountText = cells.length > 1 ? cells.at(-1)! : ''
-    lines.push({ no: index + 1, accountNo: digitsOnly(cells[0] ?? ''), name: cells.length > 2 ? cells[1]! : '', amountText, amount: rupiah(amountText) })
+    lines.push({ no: index + 1, accountNo: digitsOnly(cells[0] ?? ''), name: cells.length > 2 ? cells[1]! : '', amountText, amount: amountOf(amountText) })
   }
   return lines
 }
@@ -78,7 +78,7 @@ const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').t
 function problemOf({ accountNo, amountText }: PayrollLine, account: Account | undefined, from: string): TextRef | undefined {
   if (!accountNo) return words.ref('line.noAccount')
   if (accountNo === digitsOnly(from)) return errorText('SAME_ACCOUNT')
-  if (!account || (account.kind !== 'SAVINGS' && account.kind !== 'GIRO')) return words.ref('line.unknown')
+  if (!account || !isTransactional(account)) return words.ref('line.unknown')
   return accountProblem(formatAccountNo(accountNo), account, 'CREDIT') ?? (amountText ? amountProblem(amountText) : words.ref('line.noAmount'))
 }
 

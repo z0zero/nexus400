@@ -1,12 +1,14 @@
 import type { Account, Schemas } from '@/data/contract'
-import { postingBranch, type Currency, type DraftLine } from '@/data/posting'
-import { fill, type TextRef, type Values } from '@/i18n/core'
-import { common } from '@/i18n/common.id'
+import type { TextRef } from '@/i18n/core'
 import { errorText } from '@/i18n/errors'
 import { fx } from '@/i18n/fx.id'
 import { isIsoDate } from '@/lib/dates'
 import { fromScaled, pow10, toMoney, toScaled } from '@/lib/exact'
-import { compare, formatDecimal, formatMoneyWithSymbol, parseAmount, subtract, type Decimal } from '@/lib/money'
+import { compare, formatDecimal, formatMoneyWithSymbol, subtract, type Decimal } from '@/lib/money'
+import { accountProblem, amountOf, amountProblem, isTransactional, messageOf, obstacleOf, problemsOf, type Problem } from '@/ui/posting/checks'
+import { completeJournal, HEAD_OFFICE, onAccount, onGl, type PostingLine } from '@/ui/posting/lines'
+
+type Currency = Schemas['CurrencyCode']
 
 /** Exchange rules of SPEC sections 3 and 6. The page shows with them what the engine will post, and a test compares both. */
 
@@ -54,21 +56,17 @@ export function dealOf({ currency, rateDate, buy, mid, sell }: Rate, selling: bo
   return { selling, currency, foreign, rate, middle: mid, rateDate, idr, atMiddle, margin: selling ? subtract(atMiddle, idr) : subtract(idr, atMiddle) }
 }
 
-type Side = Pick<Account, 'accountNo' | 'branch' | 'controlGl' | 'currency'>
-const onAccount = ({ accountNo, branch, controlGl, currency }: Side, drCr: 'D' | 'C', amount: Decimal): DraftLine => ({ branch, gl: controlGl, accountNo, currency, drCr, amount })
-const onPosition = (gl: string, currency: Currency, drCr: 'D' | 'C', amount: Decimal): DraftLine => ({ branch: postingBranch(gl, ''), gl, currency, drCr, amount })
-
-/** FXD. Each currency balances on its own through the exchange position. */
-export const dealLines = (from: Side, to: Side, { selling, currency, foreign, idr }: Deal): DraftLine[] =>
-  selling
-    ? [onAccount(from, 'D', foreign), onPosition(POSITION, currency, 'C', foreign), onPosition(COUNTER_VALUE, BASE, 'D', idr), onAccount(to, 'C', idr)]
-    : [onAccount(from, 'D', idr), onPosition(COUNTER_VALUE, BASE, 'C', idr), onPosition(POSITION, currency, 'D', foreign), onAccount(to, 'C', foreign)]
-
-const isOpenForCredit = ({ kind, status, restriction }: Account) => (kind === 'SAVINGS' || kind === 'GIRO') && status === 'ACTIVE' && (restriction === 'NONE' || restriction === 'DEBIT')
+/** FXD. Each currency balances on its own through the exchange position, which head office keeps. */
+export function dealLines(from: Account, to: Account, { selling, currency, foreign, idr }: Deal): readonly PostingLine[] {
+  const [position, counter] = selling ? (['C', 'D'] as const) : (['D', 'C'] as const)
+  const foreignSide = onGl(HEAD_OFFICE, POSITION, position, foreign, currency)
+  const rupiahSide = onGl(HEAD_OFFICE, COUNTER_VALUE, counter, idr, BASE)
+  return completeJournal(selling ? [onAccount(from, 'D', foreign), foreignSide, rupiahSide, onAccount(to, 'C', idr)] : [onAccount(from, 'D', idr), rupiahSide, foreignSide, onAccount(to, 'C', foreign)])
+}
 
 /** The accounts of the same customer that can take the other side: rupiah against foreign currency, never two of a kind. */
 export const otherSides = (from: Account | undefined, accounts: readonly Account[]): Account[] =>
-  from ? accounts.filter((account) => account.accountNo !== from.accountNo && isForeign(account.currency) !== isForeign(from.currency) && isOpenForCredit(account)) : []
+  from ? accounts.filter((account) => account.accountNo !== from.accountNo && isForeign(account.currency) !== isForeign(from.currency) && isTransactional(account) && !obstacleOf(account, 'CREDIT')) : []
 
 export interface DealDraft {
   from: string
@@ -87,42 +85,19 @@ export interface RateDraft {
 }
 export type RateField = keyof RateDraft
 
-export interface Problem<Field extends string> {
-  field: Field
-  text: TextRef
-}
-
-type Key = Parameters<typeof fx.ref>[0]
-const message = (key: Key, values?: Values): TextRef => {
-  const { en, id } = fx.ref(key)
-  return { en: fill(en, values), id: fill(id, values) }
-}
-
-function sourceProblem(text: string, from: Account | undefined): TextRef | undefined {
-  if (!text.trim()) return message('error.from.empty')
-  if (!from || (from.kind !== 'SAVINGS' && from.kind !== 'GIRO')) return message('error.unknownAccount', { number: text.trim() })
-  if (from.status !== 'ACTIVE') return errorText(from.status === 'CLOSED' ? 'ACCOUNT_CLOSED' : from.status === 'DORMANT' ? 'ACCOUNT_DORMANT' : 'ACCOUNT_INACTIVE')
-  if (from.restriction === 'ALL' || from.restriction === 'DEBIT') return errorText('ACCOUNT_RESTRICTED')
-  return undefined
-}
-
 /** Checks that can be explained at a field. The engine repeats them and has the last word. */
-export function checkDeal(draft: DealDraft, from: Account | undefined, to: Account | undefined, rate: DatedRate | undefined): Problem<DealField>[] {
-  const problems: Problem<DealField>[] = []
-  const source = sourceProblem(draft.from, from)
-  if (source) problems.push({ field: 'from', text: source })
-  else if (!to) problems.push({ field: 'to', text: message('error.to.empty') })
-  const currency = from && isForeign(from.currency) ? from.currency : to?.currency
-  const parsed = parseAmount(draft.amount, currency ?? 'USD')
-  if (!parsed.ok) problems.push({ field: 'amount', text: common.ref(`amount.${parsed.problem}`) })
-  else if (from && to && !source) {
-    if (!rate?.usable) problems.push({ field: 'amount', text: errorText('FX_RATE_UNAVAILABLE') })
-    else {
-      const deal = dealOf(rate, isForeign(from.currency), parsed.value)
-      if (compare(from.availableBalance, deal.selling ? deal.foreign : deal.idr) < 0) problems.push({ field: 'amount', text: message('error.funds', { amount: formatMoneyWithSymbol(from.availableBalance, from.currency) }) })
-    }
-  }
-  return problems
+export function checkDeal(draft: DealDraft, from: Account | undefined, to: Account | undefined, rate: DatedRate | undefined): readonly Problem<DealField>[] {
+  const currency = (from && isForeign(from.currency) ? from.currency : to?.currency) ?? 'USD'
+  const source = accountProblem(draft.from, from, 'DEBIT', 'ANY')
+  const amount = amountOf(draft.amount, currency)
+  const deal = from && to && !source && amount && rate?.usable ? dealOf(rate, isForeign(from.currency), amount) : undefined
+  return problemsOf<DealField>([
+    ['from', source],
+    ['to', source || to ? undefined : fx.ref('error.to.empty')],
+    ['amount', amountProblem(draft.amount, currency)],
+    ['amount', from && to && !source && !rate?.usable ? errorText('FX_RATE_UNAVAILABLE') : undefined],
+    ['amount', deal && from && compare(from.availableBalance, deal.selling ? deal.foreign : deal.idr) < 0 ? messageOf(fx, 'error.funds', { amount: formatMoneyWithSymbol(from.availableBalance, from.currency) }) : undefined],
+  ])
 }
 
 export type RateProblem = 'EMPTY' | 'FORMAT' | 'SCALE' | 'RANGE'
@@ -153,17 +128,23 @@ export function rateOf(draft: RateDraft, businessDate: string): Rate | undefined
   return currency && buy.ok && mid.ok && sell.ok ? { currency, rateDate: draft.rateDate || businessDate, buy: buy.value, mid: mid.value, sell: sell.value } : undefined
 }
 
-export function checkRate(draft: RateDraft, businessDate: string): Problem<RateField>[] {
-  const problems: Problem<RateField>[] = []
-  if (!CURRENCIES.some((code) => code === draft.currency)) problems.push({ field: 'currency', text: message('error.currency') })
+export function checkRate(draft: RateDraft, businessDate: string): readonly Problem<RateField>[] {
   const date = draft.rateDate || businessDate
-  if (!isIsoDate(date) || date > businessDate) problems.push({ field: 'rateDate', text: message('error.date') })
-  const values = (['buy', 'mid', 'sell'] as const).map((field) => ({ field, parsed: parseRate(draft[field]) }))
-  for (const { field, parsed } of values) if (!parsed.ok) problems.push({ field, text: message(`rate.${parsed.problem}`) })
-  const [buy, mid, sell] = values.map(({ parsed }) => (parsed.ok ? parsed.value : undefined))
-  if (buy && mid && isHigher(buy, mid)) problems.push({ field: 'buy', text: message('error.buy') })
-  if (mid && sell && isHigher(mid, sell)) problems.push({ field: 'sell', text: message('error.sell') })
-  return problems
+  const typed = (side: (typeof SIDES)[number]): TextRef | undefined => {
+    const parsed = parseRate(draft[side])
+    return parsed.ok ? undefined : fx.ref(`rate.${parsed.problem}`)
+  }
+  const [buy, mid, sell] = SIDES.map((side) => {
+    const parsed = parseRate(draft[side])
+    return parsed.ok ? parsed.value : undefined
+  })
+  return problemsOf<RateField>([
+    ['currency', CURRENCIES.some((code) => code === draft.currency) ? undefined : fx.ref('error.currency')],
+    ['rateDate', isIsoDate(date) && date <= businessDate ? undefined : fx.ref('error.date')],
+    ...SIDES.map((side) => [side, typed(side)] as const),
+    ['buy', buy && mid && isHigher(buy, mid) ? fx.ref('error.buy') : undefined],
+    ['sell', mid && sell && isHigher(mid, sell) ? fx.ref('error.sell') : undefined],
+  ])
 }
 
 export interface Position {

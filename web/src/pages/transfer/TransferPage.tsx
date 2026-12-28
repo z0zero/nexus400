@@ -1,130 +1,54 @@
-import { useEffect, useRef, useState } from 'react'
-import { useT } from '@/i18n/core'
-import { common } from '@/i18n/common.id'
+import { useLanguage, useT } from '@/i18n/core'
+import { posting } from '@/i18n/posting.id'
 import { transfer } from '@/i18n/transfer.id'
-import { usePageMessage, usePrimaryAction } from '@/lib/dock'
-import { openPrompt, useKeys } from '@/lib/keys'
-import { goBack, navigate } from '@/lib/router'
-import { COMPARE, useMedia } from '@/lib/useMedia'
-import { Button, ButtonRow } from '@/ui/Button'
-import { Dialog } from '@/ui/Dialog'
-import { IntentOutcome } from '@/ui/IntentOutcome'
-import { tidyAmount } from '@/ui/MoneyInput'
-import { Page } from '@/ui/Sheet'
-import { Segments } from '@/ui/Tabs'
-import type { Era } from './desk'
-import { useTransferMessage } from './message'
-import { TERMINAL_FORM, terminalId, TerminalTransfer } from './TerminalTransfer'
-import { TransferReview } from './TransferReview'
+import { useNames } from '@/i18n/useNames'
+import { formatMoneyWithSymbol, isZero } from '@/lib/money'
+import { amountInWords } from '@/lib/words'
+import { Identifier } from '@/ui/Identifier'
+import { EraPage } from '@/ui/posting/EraPage'
+import { PreviewEntries } from '@/ui/posting/PreviewEntries'
+import type { Review } from '@/ui/posting/ReviewDialog'
+import { TerminalTransfer } from './TerminalTransfer'
 import { useTransfer } from './useTransfer'
-import { WEB_FORM, webId, WebTransfer } from './WebTransfer'
-import styles from './Transfer.module.css'
-
-const idIn = (era: Era) => (era === 'web' ? webId : terminalId)
+import { WebTransfer } from './WebTransfer'
 
 export default function TransferPage() {
   const t = useT(transfer)
-  const word = useT(common)
+  const p = useT(posting)
+  const name = useNames()
+  const language = useLanguage()
   const desk = useTransfer()
-  const wide = useMedia(COMPARE)
-  const compare = wide && desk.view.compare
-  const { era } = desk.view
-  const [leaving, setLeaving] = useState<() => void>()
-  const message = useTransferMessage(desk)
-  const inTerminal = era === '5250'
-
-  const focusField = (target: Era) => document.getElementById(idIn(target)(desk.field ?? 'from'))?.focus()
-  const turned = useRef<Era>(undefined)
-  const turn = () => {
-    const target: Era = inTerminal ? 'web' : '5250'
-    turned.current = target
-    // The field leaves the page without losing the focus first, so its own tidying never runs.
-    desk.change({ amount: tidyAmount(desk.draft.amount, desk.currency) })
-    desk.setEra(target)
-    if (compare) focusField(target)
-  }
-  // After F9 the same field of the other interface has the keyboard, so typing simply continues.
-  useEffect(() => {
-    if (turned.current !== era) return
-    turned.current = undefined
-    focusField(era)
-  })
-
-  // One problem: straight to the field. Several in the web form: the summary takes focus instead.
-  const { attempt, problems } = desk
-  const handled = useRef(attempt)
-  useEffect(() => {
-    if (handled.current === attempt) return
-    handled.current = attempt
-    if (problems[0] && (inTerminal || problems.length === 1)) document.getElementById(idIn(era)(problems[0].field))?.focus()
-  })
-
-  const leaveTo = (go: () => void) => (desk.untouched ? go() : setLeaving(() => go))
-  useKeys([
-    { key: 'F3', label: word('key.exit'), run: () => leaveTo(() => navigate('/')) },
-    { key: 'F4', label: word('key.prompt'), run: () => openPrompt() || document.getElementById(idIn(era)('from'))?.focus() },
-    { key: 'F9', label: word(compare ? 'key.eraOther' : inTerminal ? 'key.eraWeb' : 'key.era5250'), run: turn },
-    { key: 'F12', label: word('key.cancel'), run: () => (desk.intent.phase.at === 'REVIEW' ? desk.backToDraft() : leaveTo(() => goBack('/'))) },
-  ])
-  usePageMessage(message)
-  usePrimaryAction(
-    desk.intent.locked
-      ? undefined
-      : inTerminal && desk.reviewing
-        ? { label: t(desk.needsApproval ? 'submit' : 'post'), form: TERMINAL_FORM }
-        : { label: t('review'), form: inTerminal ? TERMINAL_FORM : WEB_FORM, busy: desk.checking },
-  )
-
-  const view = compare ? 'compare' : era
+  const { work, eras, from, to, amount, currency, fee, lines, policy } = desk
+  const { narrative } = work.draft
+  const review: Review | undefined = !from || !to || !amount ? undefined : {
+      title: t('review.title'),
+      post: t('post'),
+      policy,
+      facts: [
+        { label: p('from'), value: <>{from.customerName}, <Identifier value={from.accountNo} /></> },
+        { label: p('to'), value: <>{to.customerName}, <Identifier value={to.accountNo} /></> },
+        { label: p('amount'), value: <strong>{formatMoneyWithSymbol(amount, currency)}</strong> },
+        { label: p('words'), value: amountInWords(amount, currency, language) },
+        narrative.trim() !== '' && { label: p('receipt.description'), value: narrative },
+        { label: p('receipt.channel'), value: name('channel', eras.channel) },
+        { label: p('fee'), value: isZero(fee) ? p('fee.none') : formatMoneyWithSymbol(fee, currency) },
+      ],
+      children: <PreviewEntries title={p('entries')} lines={lines} />,
+    }
   return (
-    <Page
+    <EraPage
       title={t('title')}
       code="NXTRF01"
       sub={t('sub')}
-      tools={
-        <Segments
-          label={t('view')}
-          value={view}
-          options={[{ value: 'web', label: t('view.web') }, { value: '5250', label: t('view.5250') }, ...(wide ? [{ value: 'compare' as const, label: t('view.compare') }] : [])]}
-          onChange={(next) => {
-            desk.setCompare(next === 'compare')
-            if (next !== 'compare') desk.setEra(next)
-          }}
-        />
-      }
-    >
-      <IntentOutcome intent={desk.intent} onSettled={desk.leave} refused={t('rejected.key')} />
-      <div className={compare ? styles.split : styles.single}>
-        {(compare || !inTerminal) && <WebTransfer desk={desk} twinned={compare} />}
-        {(compare || inTerminal) && (
-          <div className={styles.terminal}>
-            <TerminalTransfer desk={desk} message={message} twinned={compare} />
-          </div>
-        )}
-      </div>
-      {desk.reviewing && !inTerminal && <TransferReview desk={desk} />}
-      {leaving && (
-        <Dialog title={t('exit.title')} onClose={() => setLeaving(undefined)}>
-          <p>{t('exit.body')}</p>
-          <ButtonRow>
-            <Button look="primary" onClick={leaving}>
-              {t('exit.keep')}
-            </Button>
-            {/* An open outcome cannot be discarded, because the money may have moved. */}
-            {!desk.intent.locked && (
-              <Button
-                onClick={() => {
-                  desk.discard()
-                  leaving()
-                }}
-              >
-                {t('exit.discard')}
-              </Button>
-            )}
-            <Button onClick={() => setLeaving(undefined)}>{t('exit.stay')}</Button>
-          </ButtonRow>
-        </Dialog>
-      )}
-    </Page>
+      back="/"
+      work={work}
+      eras={eras}
+      first="from"
+      tidy={desk.tidy}
+      reviewLabel={t('review')}
+      review={review}
+      web={(twinned) => <WebTransfer desk={desk} twinned={twinned} />}
+      terminal={(twinned, message) => <TerminalTransfer desk={desk} message={message} twinned={twinned} />}
+    />
   )
 }

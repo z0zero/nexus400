@@ -12,6 +12,7 @@ export default {
   'tryAgain': 'Try again',
   'optional': 'optional',
   'none': 'None',
+  'list.or': '{list} or {last}',
   'noValue': 'not set',
   'total': 'Total',
   'difference': 'Difference',
@@ -94,14 +95,6 @@ export default {
   'problem.title': 'There is a problem',
   'problem.count': '{count} {count|field needs|fields need} attention.',
 
-  'send.review': 'Check the request. Nothing is posted yet.',
-  'send.sending': 'Sending. Do not enter it again.',
-  'send.unknown': 'No reply. The request may have been accepted.',
-  'send.offline': 'Not sent. There is no connection.',
-  'send.refused': 'Nothing was posted. Change the request, then review it again.',
-  'send.approval': 'This needs a second person. Sending it creates an approval request, and nothing is posted before that.',
-  'send.overAuthority': 'This is above your authority of {limit}. Sending it creates an approval request, and nothing is posted before that.',
-  'send.posts': 'It posts at once and cannot be edited afterwards. A correction is a new entry.',
 
   'key.exit': 'Exit',
   'key.prompt': 'Prompt',

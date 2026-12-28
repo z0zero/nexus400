@@ -8,7 +8,8 @@ import { digitsOnly, formatAccountNo } from '@/lib/format'
 import { formatDecimal, formatMoney, subtract } from '@/lib/money'
 import { cx } from '@/ui/cx'
 import { countedAmount, RUPIAH_NOTES } from '@/ui/DenominationCount'
-import { tidyAmount } from '@/ui/MoneyInput'
+import { controlsOf, formOf } from '@/ui/posting/eras'
+import { useEntries } from '@/ui/posting/PreviewEntries'
 import { AccountField } from '@/ui/terminal/AccountField'
 import { useLinear } from '@/ui/terminal/linear'
 import { Panel, place } from '@/ui/terminal/Panel'
@@ -18,8 +19,6 @@ import { TerminalEntries } from '@/ui/terminal/TerminalEntries'
 import type { CashControls } from './useCash'
 import styles from './Till.module.css'
 
-export const TERMINAL_FORM = 'cash-5250'
-export const terminalId = (field: string) => `cash-tn-${field}`
 /** Record names of the display file: the entry record and its confirmation. */
 export const RECORDS = { deposit: ['NXCSD01', 'NXCSD02'], withdrawal: ['NXCSW01', 'NXCSW02'] } as const
 
@@ -33,7 +32,7 @@ const PIECES = { at: 14, span: 7 } as const
 const WORTH = { at: 22, span: 15 } as const
 
 /** The count as two subfiles: one note per row, its pieces and their worth. */
-function NoteRows({ desk, control }: { desk: CashControls; control: (field: string) => { id: string; readOnly: boolean; invalid: boolean; twin: boolean; onFocus: () => void } }) {
+function NoteRows({ desk, control }: { desk: CashControls; control: ReturnType<typeof controlsOf> }) {
   const word = useT(common)
   const linear = useLinear()
   const { draft, change } = desk.work
@@ -94,17 +93,18 @@ export function TerminalCash({ desk, message, twinned }: { desk: CashControls; m
   const t = useT(posting)
   const say = useT(words)
   const word = useT(common)
-  const { kind, work, open, account, amount, counted, lines, policy } = desk
-  const { draft, change, errorOf, readOnly } = work
-  const activate = () => desk.view.era !== '5250' && desk.setEra('5250')
-  const inhibited = work.intent.locked
+  const toEntries = useEntries()
+  const { kind, work, eras, open, account, amount, counted, policy } = desk
+  const { draft, change } = work
+  const active = eras.era === '5250'
+  const panel = { id: formOf(eras, '5250'), message, inhibited: work.intent.locked, onActivate: () => !active && eras.setEra('5250') }
   const accountLabel = t(kind === 'deposit' ? 'to' : 'from')
 
   if (work.reviewing && account && amount) {
     return (
-      <Panel id={TERMINAL_FORM} code={RECORDS[kind][1]} title={say(`${kind}.panel.review`)} message={message} enter={policy.needsApproval ? t('submit') : say(`${kind}.post`)} onEnter={() => void work.post()} inhibited={inhibited} onActivate={activate} confirms={desk.view.era === '5250'}>
+      <Panel {...panel} code={RECORDS[kind][1]} title={say(`${kind}.panel.review`)} enter={policy.needsApproval ? t('submit') : say(`${kind}.post`)} onEnter={() => void work.post()} confirms={active}>
         <Text row={4} colour="blu">
-          {say(policy.needsApproval ? 'panel.confirmApproval' : 'panel.confirm')}
+          {t(policy.needsApproval ? 'panel.confirmApproval' : 'panel.confirm')}
         </Text>
         <Output row={6} label={accountLabel}>{`${formatAccountNo(account.accountNo)}  ${account.customerName}`}</Output>
         <Output row={7} label={say(`${kind}.amount`)} width={18} end>
@@ -116,23 +116,14 @@ export function TerminalCash({ desk, message, twinned }: { desk: CashControls; m
         <Output row={9} label={t('receipt.description')}>
           {draft.narrative}
         </Output>
-        <TerminalEntries row={12} currency="IDR" lines={lines} />
+        <TerminalEntries row={12} currency="IDR" lines={toEntries(desk.lines)} />
       </Panel>
     )
   }
 
-  const control = (field: string) => ({
-    id: terminalId(field),
-    readOnly,
-    invalid: errorOf(field) !== undefined,
-    twin: twinned && desk.view.era === 'web' && desk.field === field,
-    onFocus: () => {
-      desk.setField(field)
-      activate()
-    },
-  })
+  const control = controlsOf(eras, '5250', work, twinned)
   return (
-    <Panel id={TERMINAL_FORM} code={RECORDS[kind][0]} title={say(`${kind}.panel.title`)} message={message} enter={say(`${kind}.review`)} onEnter={() => void work.review()} inhibited={inhibited} onActivate={activate}>
+    <Panel {...panel} code={RECORDS[kind][0]} title={say(`${kind}.panel.title`)} enter={say(`${kind}.review`)} onEnter={() => void work.review()}>
       <Text row={3} colour="blu">
         {say('panel.instruction')}
       </Text>
@@ -143,7 +134,7 @@ export function TerminalCash({ desk, message, twinned }: { desk: CashControls; m
       <Output row={6} label={word('account.available', { amount: 'IDR' }).replace(/^./, (first) => first.toUpperCase())} indent={2} width={18} end>
         {account ? formatMoney(account.availableBalance, account.currency) : ''}
       </Output>
-      <Field {...control('amount')} row={7} label={say(`${kind}.amount`)} width={18} numeric inputMode="decimal" value={draft.amount} onChange={(event) => change({ amount: event.target.value })} onBlur={() => change({ amount: tidyAmount(draft.amount, 'IDR') })} />
+      <Field {...control('amount')} row={7} label={say(`${kind}.amount`)} width={18} numeric inputMode="decimal" value={draft.amount} onChange={(event) => change({ amount: event.target.value })} onBlur={desk.tidy} />
       <Field {...control('narrative')} row={9} label={t('receipt.description')} width={48} maxLength={140} value={draft.narrative} onChange={(event) => change({ narrative: event.target.value })} />
       <NoteRows desk={desk} control={control} />
       <Output row={21} label={word('denomination.counted')} colour="wht" width={27} end>

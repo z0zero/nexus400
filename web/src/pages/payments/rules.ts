@@ -8,7 +8,7 @@ import { payments as words } from '@/i18n/payments.id'
 import { digitsOnly } from '@/lib/format'
 import { compare, formatMoneyWithSymbol, type Decimal } from '@/lib/money'
 import { tidyAmount } from '@/ui/MoneyInput'
-import { accountProblem, amountProblem, fundsProblem, messageOf, problemsOf, rupiah, type Problem } from '@/ui/posting/checks'
+import { accountProblem, amountOf, amountProblem, fundsProblem, messageOf, problemsOf, type Problem } from '@/ui/posting/checks'
 import type { PostingLine } from '@/ui/posting/lines'
 import { atmLines, billLines, incomingLines, outgoingLines, qrisLines, virtualAccountLines } from './postings'
 
@@ -61,7 +61,7 @@ export const railFits = (code: string, amount: Decimal): boolean => {
 /** The cheapest rail that takes the amount. */
 export const suggestedRail = (amount: Decimal | undefined): BankRail | undefined => (amount === undefined ? undefined : [...BANK_RAILS].filter((rail) => fits(rail, amount)).sort((left, right) => compare(left.fee, right.fee))[0]?.rail)
 
-export const chosenRail = ({ rail, amount }: Pick<PaymentDraft, 'rail' | 'amount'>): string => rail || (suggestedRail(rupiah(amount)) ?? '')
+export const chosenRail = ({ rail, amount }: Pick<PaymentDraft, 'rail' | 'amount'>): string => rail || (suggestedRail(amountOf(amount)) ?? '')
 
 /** What the payer pays on top of the amount. */
 export function feeFor(operation: PaymentOperation, draft: PaymentDraft): Decimal {
@@ -83,7 +83,7 @@ export const canReceive = (to: Account | undefined): boolean => to !== undefined
 
 /** The entries as they will be posted, or none while something is missing. */
 export function linesFor(operation: PaymentOperation, draft: PaymentDraft, { from, to }: Parties): readonly PostingLine[] {
-  const amount = rupiah(draft.amount)
+  const amount = amountOf(draft.amount)
   if (!amount) return []
   if (operation === 'INCOMING_CREDIT') return draft.rail && draft.to.trim() ? incomingLines(draft.rail, canReceive(to) ? to : undefined, amount) : []
   if (from?.currency !== 'IDR') return []
@@ -106,7 +106,7 @@ export function linesFor(operation: PaymentOperation, draft: PaymentDraft, { fro
 export const payloadFor = <O extends PaymentOperation>(operation: O, draft: PaymentDraft): PayloadOf<O> => bodyOf(operation, draft) as PayloadOf<O>
 
 function bodyOf(operation: PaymentOperation, draft: PaymentDraft): PayloadOf<PaymentOperation> {
-  const amount = rupiah(draft.amount) ?? '0.00'
+  const amount = amountOf(draft.amount) ?? '0.00'
   const fromAccountNo = digitsOnly(draft.from)
   const [toAccountNo, name, bank] = [draft.to, draft.name, draft.bank].map((text) => text.trim()) as [string, string, string]
   switch (operation) {
@@ -144,7 +144,7 @@ export function checkPayment(operation: PaymentOperation, draft: PaymentDraft, p
 }
 
 function problemsWith(operation: PaymentOperation, draft: PaymentDraft, { from, to, virtual }: Parties): readonly Problem[] {
-  const amount = rupiah(draft.amount)
+  const amount = amountOf(draft.amount)
   const money: readonly (readonly [string, TextRef | undefined])[] = [
     ['from', accountProblem(draft.from, from, 'DEBIT')],
     ['amount', amountProblem(draft.amount)],

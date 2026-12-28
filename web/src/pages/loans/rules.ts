@@ -1,13 +1,13 @@
 import catalogue from '@contracts/catalog/products.json'
 import type { Account, Schemas } from '@/data/contract'
-import type { DraftLine } from '@/data/posting'
-import { fill, type TextRef, type Values } from '@/i18n/core'
+import type { TextRef } from '@/i18n/core'
 import { errorText } from '@/i18n/errors'
 import { loans } from '@/i18n/loans.id'
-import { common } from '@/i18n/common.id'
 import { addMonths, daysBetween } from '@/lib/dates'
 import { divideHalfUp, pow10, toMoney, toScaled } from '@/lib/exact'
-import { add, compare, formatMoneyWithSymbol, parseAmount, subtract, type Decimal } from '@/lib/money'
+import { add, compare, formatMoneyWithSymbol, subtract, type Decimal } from '@/lib/money'
+import { accountProblem, amountOf, amountProblem, messageOf, problemsOf, type Problem } from '@/ui/posting/checks'
+import { completeJournal, onAccount, onGl, type PostingLine } from '@/ui/posting/lines'
 
 /** Loan rules of SPEC sections 3 and 7. The page shows with them what the engine will post, and a test compares both. */
 
@@ -110,35 +110,26 @@ export function accrualBasis({ instalments, startDate }: LoanDetail, businessDat
   return { principal: add(...scheduled.map(({ principal }) => principal)), days: Math.max(daysBetween(from, businessDate), 0), from }
 }
 
-type Side = Pick<Account, 'accountNo' | 'branch' | 'controlGl'>
-const onAccount = ({ accountNo, branch, controlGl }: Side, drCr: 'D' | 'C', amount: Decimal): DraftLine => ({ branch, gl: controlGl, accountNo, currency: TERMS.currency, drCr, amount })
-const onGl = (branch: string, gl: string, drCr: 'D' | 'C', amount: Decimal): DraftLine => ({ branch, gl, currency: TERMS.currency, drCr, amount })
-const onLoan = ({ accountNo, branch }: Pick<Loan, 'accountNo' | 'branch'>, amount: Decimal): DraftLine => ({ ...onGl(branch, '1200', 'C', amount), accountNo })
+/** The loan account carries no lines of its own until the journal is posted, so its number is enough here. */
+const onLoan = ({ accountNo, branch, customerName }: LoanDetail, amount: Decimal): PostingLine => ({ ...onGl(branch, '1200', 'C', amount), account: { accountNo, customerName } })
 
 /** LND. The loan account gets its number when the request is approved. */
-export const disbursementLines = (settlement: Side, principal: Decimal, fee: Decimal): DraftLine[] => [
-  onGl(settlement.branch, '1200', 'D', principal),
-  onAccount(settlement, 'C', principal),
-  onAccount(settlement, 'D', fee),
-  onGl(settlement.branch, '4010', 'C', fee),
-]
+export const disbursementLines = (settlement: Account, principal: Decimal, fee: Decimal): readonly PostingLine[] =>
+  completeJournal([{ ...onGl(settlement.branch, '1200', 'D', principal), opens: true }, onAccount(settlement, 'C', principal), onAccount(settlement, 'D', fee), onGl(settlement.branch, '4010', 'C', fee)])
 
 /** LNR */
-export const repaymentLines = (from: Side, loan: Loan, due: Collection): DraftLine[] => [
-  onAccount(from, 'D', due.total),
-  onGl(loan.branch, '1210', 'C', due.interest),
-  onLoan(loan, due.principal),
-  onGl(loan.branch, '4030', 'C', due.penalty),
-]
+export const repaymentLines = (from: Account, loan: LoanDetail, due: Collection): readonly PostingLine[] =>
+  completeJournal([onAccount(from, 'D', due.total), onGl(loan.branch, '1210', 'C', due.interest), onLoan(loan, due.principal), onGl(loan.branch, '4030', 'C', due.penalty)])
 
 /** LNO */
-export const payoffLines = (from: Side, loan: Loan, quote: PayoffQuote): DraftLine[] => [
-  onAccount(from, 'D', quote.total),
-  onLoan(loan, quote.principal),
-  onGl(loan.branch, '1210', 'C', quote.interestDue),
-  onGl(loan.branch, '4020', 'C', quote.accruedInterest),
-  onGl(loan.branch, '4030', 'C', quote.penalty),
-]
+export const payoffLines = (from: Account, loan: LoanDetail, quote: PayoffQuote): readonly PostingLine[] =>
+  completeJournal([
+    onAccount(from, 'D', quote.total),
+    onLoan(loan, quote.principal),
+    onGl(loan.branch, '1210', 'C', quote.interestDue),
+    onGl(loan.branch, '4020', 'C', quote.accruedInterest),
+    onGl(loan.branch, '4030', 'C', quote.penalty),
+  ])
 
 export interface Application {
   settlement: string
@@ -149,17 +140,6 @@ export interface Application {
 export type ApplicationField = keyof Application
 export const EMPTY_APPLICATION: Application = { settlement: '', principal: '', term: '12' }
 
-export interface Problem<Field extends string> {
-  field: Field
-  text: TextRef
-}
-
-type Key = Parameters<typeof loans.ref>[0]
-const message = (key: Key, values?: Values): TextRef => {
-  const { en, id } = loans.ref(key)
-  return { en: fill(en, values), id: fill(id, values) }
-}
-
 export const termOf = (text: string): number | undefined => {
   const months = /^\d{1,3}$/.test(text.trim()) ? Number(text) : 0
   return months >= TERMS.minTermMonths && months <= TERMS.maxTermMonths ? months : undefined
@@ -167,42 +147,33 @@ export const termOf = (text: string): number | undefined => {
 
 /** The principal, if it is an amount the product allows. */
 export function principalOf(text: string): Decimal | undefined {
-  const parsed = parseAmount(text, TERMS.currency)
-  return parsed.ok && compare(parsed.value, TERMS.minPrincipal) >= 0 && compare(parsed.value, TERMS.maxPrincipal) <= 0 ? parsed.value : undefined
+  const amount = amountOf(text, TERMS.currency)
+  return amount && compare(amount, TERMS.minPrincipal) >= 0 && compare(amount, TERMS.maxPrincipal) <= 0 ? amount : undefined
 }
 
+/** The loan is paid out to this account and collected from it, so neither side may be stopped. */
 function settlementProblem(text: string, account: Account | undefined, branch: string | undefined): TextRef | undefined {
-  if (!text.trim()) return message('error.settlement.empty')
-  if (!account || (account.kind !== 'SAVINGS' && account.kind !== 'GIRO')) return message('error.unknownAccount', { number: text.trim() })
-  if (account.currency !== TERMS.currency) return message('error.currency')
-  if (account.status === 'CLOSED') return errorText('ACCOUNT_CLOSED')
-  if (account.status === 'DORMANT') return errorText('ACCOUNT_DORMANT')
-  if (account.restriction !== 'NONE') return errorText('ACCOUNT_RESTRICTED')
-  if (branch && account.branch !== branch) return errorText('BRANCH_SCOPE')
-  return undefined
+  if (!text.trim()) return loans.ref('error.settlement.empty')
+  const problem = accountProblem(text, account, 'CREDIT')
+  if (problem) return problem
+  if (account?.restriction === 'DEBIT') return errorText('ACCOUNT_RESTRICTED')
+  return branch && account?.branch !== branch ? errorText('BRANCH_SCOPE') : undefined
 }
+
+const rp = (amount: Decimal) => formatMoneyWithSymbol(amount, TERMS.currency)
 
 /** Checks that can be explained at a field. The engine repeats them and has the last word. */
-export function checkApplication(draft: Application, settlement: Account | undefined, branch: string | undefined): Problem<ApplicationField>[] {
-  const problems: Problem<ApplicationField>[] = []
-  const account = settlementProblem(draft.settlement, settlement, branch)
-  if (account) problems.push({ field: 'settlement', text: account })
-  const parsed = parseAmount(draft.principal, TERMS.currency)
-  if (!parsed.ok) problems.push({ field: 'principal', text: common.ref(`amount.${parsed.problem}`) })
-  else if (!principalOf(draft.principal)) {
-    problems.push({ field: 'principal', text: message('error.principal', { min: formatMoneyWithSymbol(TERMS.minPrincipal, 'IDR'), max: formatMoneyWithSymbol(TERMS.maxPrincipal, 'IDR') }) })
-  }
-  if (termOf(draft.term) === undefined) problems.push({ field: 'term', text: message('error.term', { min: TERMS.minTermMonths, max: TERMS.maxTermMonths }) })
-  return problems
-}
+export const checkApplication = (draft: Application, settlement: Account | undefined, branch: string | undefined): readonly Problem<ApplicationField>[] =>
+  problemsOf<ApplicationField>([
+    ['settlement', settlementProblem(draft.settlement, settlement, branch)],
+    ['principal', amountProblem(draft.principal, TERMS.currency) ?? (principalOf(draft.principal) ? undefined : messageOf(loans, 'error.principal', { min: rp(TERMS.minPrincipal), max: rp(TERMS.maxPrincipal) }))],
+    ['term', termOf(draft.term) === undefined ? messageOf(loans, 'error.term', { min: TERMS.minTermMonths, max: TERMS.maxTermMonths }) : undefined],
+  ])
 
-/** Why this account cannot pay the amount, if it cannot. */
+/** Why this account cannot pay the amount, if it cannot. The amount is fixed, so the way out is another account. */
 export function sourceProblem(text: string, account: Account | undefined, amount: Decimal): TextRef | undefined {
-  if (!text.trim()) return message('error.source.empty')
-  if (!account || (account.kind !== 'SAVINGS' && account.kind !== 'GIRO')) return message('error.unknownAccount', { number: text.trim() })
-  if (account.currency !== TERMS.currency) return message('error.currency')
-  if (account.status !== 'ACTIVE') return errorText(account.status === 'CLOSED' ? 'ACCOUNT_CLOSED' : account.status === 'DORMANT' ? 'ACCOUNT_DORMANT' : 'ACCOUNT_INACTIVE')
-  if (account.restriction === 'ALL' || account.restriction === 'DEBIT') return errorText('ACCOUNT_RESTRICTED')
-  if (compare(account.availableBalance, amount) < 0) return message('error.funds', { amount: formatMoneyWithSymbol(account.availableBalance, 'IDR') })
-  return undefined
+  if (!text.trim()) return loans.ref('error.source.empty')
+  const problem = accountProblem(text, account, 'DEBIT')
+  if (problem) return problem
+  return account && compare(account.availableBalance, amount) < 0 ? messageOf(loans, 'error.funds', { amount: rp(account.availableBalance) }) : undefined
 }

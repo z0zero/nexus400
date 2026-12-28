@@ -4,12 +4,12 @@ import { useT } from '@/i18n/core'
 import { posting } from '@/i18n/posting.id'
 import { till as words } from '@/i18n/till.id'
 import { useNames } from '@/i18n/useNames'
+import { useRemark } from '@/i18n/useRemark'
 import { usePageMessage } from '@/lib/dock'
 import { formatTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { formatMoneyWithSymbol } from '@/lib/money'
 import { navigate } from '@/lib/router'
-import { remarkOf } from '@/pages/journal/lines'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
@@ -61,6 +61,7 @@ function CashBook({ till }: { till: Till }) {
   const say = useT(words)
   const t = useT(posting)
   const name = useNames()
+  const remarkOf = useRemark()
   const query = useRead('journals', { maker: till.userId, businessDate: till.businessDate, size: 100 })
   const mine = (query.data?.items ?? []).filter(({ txnCode }) => CASH_CODES.includes(txnCode))
   const book = cashBook(mine, till.expectedAmount)

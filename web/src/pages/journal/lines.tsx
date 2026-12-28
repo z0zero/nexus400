@@ -1,5 +1,4 @@
-import txnCodes from '@contracts/catalog/txn-codes.json'
-import type { Journal, JournalLine } from '@/data/contract'
+import type { JournalLine } from '@/data/contract'
 import { useNames } from '@/i18n/useNames'
 import { formatAccountNo } from '@/lib/format'
 import { AccountName } from '@/ui/AccountName'
@@ -16,14 +15,6 @@ export function useEntryLines(): (lines: readonly JournalLine[]) => EntryLine[] 
       drCr,
       amount,
     }))
-}
-
-const DEFAULT_REMARK = new Map(txnCodes.txnCodes.map(({ code, name }) => [code, name]))
-
-/** The description, unless it only repeats what the row already says: its type, or the journal it reverses. */
-export function remarkOf({ txnCode, narrative, reversalOf }: Pick<Journal, 'txnCode' | 'narrative' | 'reversalOf'>): string {
-  if (narrative === null || narrative === DEFAULT_REMARK.get(txnCode)) return ''
-  return reversalOf ? narrative.replace(`Reversal of ${reversalOf}: `, '') : narrative
 }
 
 /** Debit and credit exchanged: what a reversal of these lines would post. */
