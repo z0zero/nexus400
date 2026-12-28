@@ -1,9 +1,9 @@
 {
   "evidence": "parity",
   "passed": true,
-  "startedAt": "2026-12-28T20:52:46+00:00",
-  "finishedAt": "2026-12-28T20:53:35+00:00",
-  "commit": "d6b091a0fddb7000201b250c30b115a7d1377aea",
+  "startedAt": "2026-12-28T23:15:32+00:00",
+  "finishedAt": "2026-12-28T23:16:18+00:00",
+  "commit": "c7206f256cebcad245c8c44d6ef62ff7696c365e",
   "executionMode": "REFERENCE",
   "command": "python3 tools/evidence/parity.py",
   "versions": {
@@ -22,14 +22,14 @@
   },
   "loadAverage": {
     "before": [
-      7.65,
-      5.95,
-      4.82
+      10.54,
+      10.94,
+      10.21
     ],
     "after": [
-      9.35,
-      6.67,
-      5.12
+      9.12,
+      10.55,
+      10.11
     ]
   },
   "checks": [
@@ -59,8 +59,8 @@
     },
     {
       "check": "the server was built from the commit of this file",
-      "expected": "d6b091a0fddb7000201b250c30b115a7d1377aea",
-      "actual": "d6b091a0fddb7000201b250c30b115a7d1377aea",
+      "expected": "c7206f256cebcad245c8c44d6ef62ff7696c365e",
+      "actual": "c7206f256cebcad245c8c44d6ef62ff7696c365e",
       "passed": true
     }
   ],
