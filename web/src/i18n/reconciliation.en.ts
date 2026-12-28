@@ -28,6 +28,7 @@ export default {
   'check.SUSPENSE': 'Suspense',
   'check.CASH_DIFFERENCE': 'Cash difference',
   'check.RAIL_TIMEOUT': 'Payment without an answer',
+  'check.RAIL_MISMATCH': 'Payment answers disagree',
   'rule.TRIAL_BALANCE': 'Debits equal credits, per currency and per branch',
   'rule.INTERBRANCH': 'GL 1900 nets to zero across branches',
   'rule.SUBLEDGER': 'Account balances equal their control accounts',

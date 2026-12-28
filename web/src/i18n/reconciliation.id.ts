@@ -31,6 +31,7 @@ export const reconciliation = dictionary(en, {
   'check.SUSPENSE': 'Rekening penampungan',
   'check.CASH_DIFFERENCE': 'Selisih kas',
   'check.RAIL_TIMEOUT': 'Pembayaran tanpa jawaban',
+  'check.RAIL_MISMATCH': 'Jawaban pembayaran berbeda',
   'rule.TRIAL_BALANCE': 'Debit sama dengan kredit, per mata uang dan per cabang',
   'rule.INTERBRANCH': 'GL 1900 bersaldo nol di seluruh cabang',
   'rule.SUBLEDGER': 'Saldo rekening sama dengan akun kontrolnya',

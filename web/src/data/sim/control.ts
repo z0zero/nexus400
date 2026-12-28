@@ -109,7 +109,7 @@ const PARAMETER_SETS: Record<string, object> = {
 }
 
 function parameterSet(state: EngineState, set: string): DataOf<'params/{set}'> {
-  const values = () => ({ parameters: queries.parameters(state).map((row) => ({ key: row.parameter_key, value: row.parameter_value, type: row.parameter_type, description: row.description })) })
+  const values = () => ({ parameters: queries.parameters(state).map((row) => ({ key: row.parameter_key, value: row.parameter_value, type: row.parameter_type, min: row.min_value, max: row.max_value, description: row.description })) })
   const body = set === 'parameters' ? values() : PARAMETER_SETS[set]
   if (!body) throw new ClientFailure('REFUSED', 'VALIDATION_FAILED')
   return { set, ...body } as unknown as DataOf<'params/{set}'>

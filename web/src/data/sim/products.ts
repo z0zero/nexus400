@@ -83,6 +83,7 @@ const orderShape = shapeOf<Schemas['PaymentOrder']>({
   reference: 'reference',
   settlementReference: 'settlement_reference',
   businessDate: 'business_date',
+  maker: 'maker',
   createdAt: 'created_at',
   resolvedAt: 'resolved_at',
   adapterMessage: 'adapter_message',
@@ -115,8 +116,8 @@ export const productReads: SimReads<
 > = {
   tills: {
     access: { any: ['till:read'], own: 'till:operate' },
-    run: ({ state, user, seesAll }, { businessDate = state.day.businessDate, ...paging }) => {
-      const { items, ...rest } = pageOf(queries.tills(state, { businessDate, userId: seesAll ? undefined : user.userId }), paging)
+    run: ({ state, user, seesAll }, { businessDate = state.day.businessDate, user: owner, ...paging }) => {
+      const { items, ...rest } = pageOf(queries.tills(state, { businessDate, userId: seesAll ? owner : user.userId }), paging)
       return { ...rest, items: items.map((row) => ({ ...toRecord(tillShape, row), userName: state.users[row.user_id]?.name ?? row.user_id })) }
     },
   },
@@ -137,7 +138,7 @@ export const productReads: SimReads<
     },
   },
   'payments/orders': { access: needs('journal:read'), run: ({ state }, { status, ...paging }) => pageOfRecords(orderShape, queries.paymentOrders(state, { status }), paging) },
-  'payments/virtual-accounts': { access: needs('account:read'), run: ({ state }, paging) => pageOfRecords(virtualAccountShape, queries.virtualAccounts(state), paging) },
+  'payments/virtual-accounts': { access: needs('account:read'), run: ({ state }, { status, ...paging }) => pageOfRecords(virtualAccountShape, queries.virtualAccounts(state, { status }), paging) },
   'payments/billers': { access: needs('params:read'), run: ({ state }, paging) => pageOfRecords(billerShape, queries.billers(state), paging) },
   'payments/merchants': { access: needs('params:read'), run: ({ state }, paging) => pageOfRecords(merchantShape, queries.merchants(state), paging) },
   suspense: { access: needs('recon:read'), run: ({ state }, { status, ...paging }) => pageOfRecords(suspenseShape, queries.suspenseItems(state, { status }), paging) },

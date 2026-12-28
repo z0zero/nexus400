@@ -327,7 +327,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Till sessions of a business date, by branch and user */
+        /**
+         * Till sessions of a business date, by branch and user
+         * @description A caller without `till:read` sees only their own tills, whatever `user` names.
+         */
         get: operations["listTills"];
         put?: never;
         post?: never;
@@ -1011,9 +1014,49 @@ export interface paths {
         put?: never;
         /**
          * Release a hold
-         * @description Takes effect without approval.
+         * @description Always waits for approval.
          */
         post: operations["holdRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commands/va-open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a virtual account for a customer account
+         * @description Takes effect without approval.
+         */
+        post: operations["vaOpen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commands/va-close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a virtual account
+         * @description Takes effect without approval.
+         */
+        post: operations["vaClose"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1031,7 +1074,7 @@ export interface paths {
         put?: never;
         /**
          * Open the user's till
-         * @description Takes effect without approval. Requires an open business day.
+         * @description Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
          */
         post: operations["tillOpen"];
         delete?: never;
@@ -1050,8 +1093,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Close the user's till
-         * @description A difference posts a shortage or overage and opens an exception. Takes effect without approval. Requires an open business day.
+         * Close a till
+         * @description A difference posts a shortage or overage and opens an exception. Its absolute value is the amount for authority. Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
          */
         post: operations["tillClose"];
         delete?: never;
@@ -1251,7 +1294,7 @@ export interface paths {
         put?: never;
         /**
          * Send a transfer through a synthetic rail
-         * @description `POSTED` means the debit is committed. `orderStatus` tells whether the rail settled, rejected or did not answer. Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
+         * @description `POSTED` means the debit is committed. `orderStatus` tells whether the rail settled, rejected or did not answer. `SENT` means that the answer is still open. Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
          */
         post: operations["externalTransfer"];
         delete?: never;
@@ -1270,8 +1313,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Settle or reject an order in doubt
-         * @description Takes effect without approval. Requires an open business day.
+         * Settle or reject an order without a final answer
+         * @description The user who made the order cannot resolve it. Takes effect without approval. Requires an open business day.
          */
         post: operations["orderResolve"];
         delete?: never;
@@ -1360,6 +1403,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/commands/td-instruction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the maturity instruction
+         * @description Takes effect without approval.
+         */
+        post: operations["tdInstruction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/commands/loan-originate": {
         parameters: {
             query?: never;
@@ -1391,7 +1454,7 @@ export interface paths {
         put?: never;
         /**
          * Pay the oldest due instalment
-         * @description Takes effect without approval. Requires an open business day.
+         * @description The total debited is the amount for authority. Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
          */
         post: operations["loanRepay"];
         delete?: never;
@@ -1411,7 +1474,7 @@ export interface paths {
         put?: never;
         /**
          * Pay off a loan
-         * @description Takes effect without approval. Requires an open business day.
+         * @description The total debited is the amount for authority. Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
          */
         post: operations["loanPayoff"];
         delete?: never;
@@ -1434,6 +1497,26 @@ export interface paths {
          * @description Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
          */
         post: operations["fxDeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commands/fx-rate-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the rate of a currency and date
+         * @description Replaces an existing rate of that currency and date for later deals. Always waits for approval. Requires an open business day.
+         */
+        post: operations["fxRateSet"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1551,7 +1634,7 @@ export interface paths {
         put?: never;
         /**
          * Request a parameter change
-         * @description Always waits for approval.
+         * @description Always waits for approval. Requires an open business day.
          */
         post: operations["parameterUpdate"];
         delete?: never;
@@ -1615,6 +1698,11 @@ export interface components {
          */
         Money: string;
         /**
+         * @description IDR per foreign unit above zero with at most six decimals
+         * @example 16800.000000
+         */
+        RateInput: string;
+        /**
          * @description Accrued amount with six decimals
          * @example 24931.506849
          */
@@ -1641,6 +1729,8 @@ export interface components {
         AccountNo: string;
         /** @example 001 */
         BranchCode: string;
+        /** @example 88001000000001 */
+        VirtualAccountNo: string;
         /** @example 2010 */
         GlCode: string;
         /** @example SAV-REG */
@@ -1722,7 +1812,7 @@ export interface components {
          * @description A failed reconciliation check uses the check code
          * @enum {string}
          */
-        ExceptionType: "CASH_DIFFERENCE" | "RAIL_TIMEOUT" | "TRIAL_BALANCE" | "INTERBRANCH" | "SUBLEDGER" | "TILL" | "INTEREST_PAYABLE" | "LOAN_INTEREST" | "CLEARING" | "SUSPENSE";
+        ExceptionType: "CASH_DIFFERENCE" | "RAIL_TIMEOUT" | "RAIL_MISMATCH" | "TRIAL_BALANCE" | "INTERBRANCH" | "SUBLEDGER" | "TILL" | "INTEREST_PAYABLE" | "LOAN_INTEREST" | "CLEARING" | "SUSPENSE";
         /** @enum {string} */
         ExceptionStatus: "OPEN" | "RESOLVED";
         /** @enum {string} */
@@ -1739,6 +1829,7 @@ export interface components {
             cifNo?: components["schemas"]["CifNo"];
             accountNo?: components["schemas"]["AccountNo"];
             holdId?: components["schemas"]["HoldId"];
+            vaNo?: components["schemas"]["VirtualAccountNo"];
             /** @description Counted minus expected cash */
             tillDifference?: components["schemas"]["Money"];
             orderId?: components["schemas"]["OrderId"];
@@ -2196,15 +2287,18 @@ export interface components {
             /** @description `EXS` when settled, `REV` when rejected */
             settlementReference: components["schemas"]["JournalReference"] | null;
             businessDate: components["schemas"]["BusinessDate"];
+            /** @description User who made the order and so cannot resolve it */
+            maker: components["schemas"]["UserId"];
             createdAt: components["schemas"]["Timestamp"];
             resolvedAt: components["schemas"]["Timestamp"] | null;
+            /** @description Answer of the adapter, also one that came too late to be applied */
             adapterMessage: string | null;
         };
         PaymentOrderPage: components["schemas"]["Page"] & {
             items: components["schemas"]["PaymentOrder"][];
         };
         VirtualAccount: {
-            vaNo: string;
+            vaNo: components["schemas"]["VirtualAccountNo"];
             name: string;
             accountNo: components["schemas"]["AccountNo"];
             customerName: string;
@@ -2702,6 +2796,10 @@ export interface components {
                 value: string;
                 /** @enum {string} */
                 type: "RATE" | "MONEY_IDR" | "INTEGER";
+                /** @description Smallest value of an `INTEGER` */
+                min?: number | null;
+                /** @description Largest value of an `INTEGER` */
+                max?: number | null;
                 description: string;
                 updatedBy?: components["schemas"]["UserId"] | null;
                 updatedAt?: components["schemas"]["Timestamp"] | null;
@@ -2741,6 +2839,8 @@ export interface components {
                 financial: boolean;
                 /** @enum {string} */
                 approval: "NEVER" | "OVER_AUTHORITY" | "ALWAYS";
+                /** @description Channels on which the service identity may use the operation. Absent for staff only. */
+                serviceChannels?: components["schemas"]["ChannelCode"][];
                 txnCodes: components["schemas"]["TxnCode"][];
                 rpg: string;
                 payload: {
@@ -2805,12 +2905,12 @@ export interface components {
          * @description Operation from catalog/operations.json
          * @enum {string}
          */
-        OperationCode: "CIF_CREATE" | "CIF_UPDATE" | "ACCOUNT_OPEN" | "ACCOUNT_RESTRICT" | "ACCOUNT_REACTIVATE" | "ACCOUNT_CLOSE" | "HOLD_PLACE" | "HOLD_RELEASE" | "TILL_OPEN" | "TILL_CLOSE" | "CASH_DEPOSIT" | "CASH_WITHDRAWAL" | "ATM_WITHDRAWAL" | "TRANSFER_INTERNAL" | "REVERSAL" | "VA_PAYMENT" | "BILL_PAYMENT" | "PAYROLL_BATCH" | "QRIS_PAYMENT" | "EXTERNAL_TRANSFER" | "ORDER_RESOLVE" | "INCOMING_CREDIT" | "SUSPENSE_RESOLVE" | "TD_OPEN" | "TD_BREAK" | "LOAN_ORIGINATE" | "LOAN_REPAY" | "LOAN_PAYOFF" | "FX_DEAL" | "GL_JOURNAL" | "BATCH_RUN" | "RECONCILE" | "EXCEPTION_RESOLVE" | "RISK_DISPOSITION" | "PARAMETER_UPDATE" | "APPROVE" | "REJECT";
+        OperationCode: "CIF_CREATE" | "CIF_UPDATE" | "ACCOUNT_OPEN" | "ACCOUNT_RESTRICT" | "ACCOUNT_REACTIVATE" | "ACCOUNT_CLOSE" | "HOLD_PLACE" | "HOLD_RELEASE" | "VA_OPEN" | "VA_CLOSE" | "TILL_OPEN" | "TILL_CLOSE" | "CASH_DEPOSIT" | "CASH_WITHDRAWAL" | "ATM_WITHDRAWAL" | "TRANSFER_INTERNAL" | "REVERSAL" | "VA_PAYMENT" | "BILL_PAYMENT" | "PAYROLL_BATCH" | "QRIS_PAYMENT" | "EXTERNAL_TRANSFER" | "ORDER_RESOLVE" | "INCOMING_CREDIT" | "SUSPENSE_RESOLVE" | "TD_OPEN" | "TD_BREAK" | "TD_INSTRUCTION" | "LOAN_ORIGINATE" | "LOAN_REPAY" | "LOAN_PAYOFF" | "FX_DEAL" | "FX_RATE_SET" | "GL_JOURNAL" | "BATCH_RUN" | "RECONCILE" | "EXCEPTION_RESOLVE" | "RISK_DISPOSITION" | "PARAMETER_UPDATE" | "APPROVE" | "REJECT";
         /**
-         * @description Error symbol from catalog/errors.json and the HTTP layer
+         * @description Error symbol from catalog/errors.json
          * @enum {string}
          */
-        ErrorSymbol: "VALIDATION_FAILED" | "AMOUNT_INVALID" | "AMOUNT_SCALE" | "SAME_ACCOUNT" | "CURRENCY_MISMATCH" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "ACCOUNT_NOT_FOUND" | "ACCOUNT_CLOSED" | "ACCOUNT_RESTRICTED" | "ACCOUNT_DORMANT" | "INSUFFICIENT_FUNDS" | "BALANCE_NOT_ZERO" | "CUSTOMER_INACTIVE" | "HOLD_NOT_FOUND" | "PRODUCT_NOT_ELIGIBLE" | "ACCOUNT_INACTIVE" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_REQUIRED" | "CONCURRENCY_EXHAUSTED" | "UNAUTHENTICATED" | "FORBIDDEN" | "BRANCH_SCOPE" | "SELF_APPROVAL_FORBIDDEN" | "AUTHORITY_INSUFFICIENT" | "APPROVAL_NOT_FOUND" | "APPROVAL_NOT_PENDING" | "LIMIT_TXN_EXCEEDED" | "LIMIT_DAILY_EXCEEDED" | "RAIL_AMOUNT_RANGE" | "BUSINESS_DAY_CLOSED" | "TILL_NOT_OPEN" | "TILL_ALREADY_OPEN" | "TILL_INSUFFICIENT_CASH" | "TILLS_STILL_OPEN" | "UNBALANCED_JOURNAL" | "JOURNAL_NOT_FOUND" | "ALREADY_REVERSED" | "NOT_REVERSIBLE" | "GL_ACCOUNT_INVALID" | "BATCH_ALREADY_COMPLETED" | "BATCH_SEQUENCE" | "BATCH_STEP_FAILED" | "NOT_BUSINESS_DAY" | "FX_RATE_UNAVAILABLE" | "FX_PAIR_UNSUPPORTED" | "TD_NOT_ACTIVE" | "LOAN_NOT_ACTIVE" | "NO_INSTALMENT_DUE" | "LOAN_TERMS_INVALID" | "VA_NOT_FOUND" | "BILLER_NOT_FOUND" | "MERCHANT_NOT_FOUND" | "ORDER_NOT_FOUND" | "ORDER_NOT_IN_DOUBT" | "SUSPENSE_NOT_OPEN" | "EXCEPTION_NOT_OPEN" | "RISK_FLAG_NOT_OPEN" | "NATIVE_UNAVAILABLE" | "NATIVE_OPERATION_UNSUPPORTED" | "FAULT_INJECTED" | "INTERNAL_ERROR";
+        ErrorSymbol: "VALIDATION_FAILED" | "AMOUNT_INVALID" | "AMOUNT_SCALE" | "SAME_ACCOUNT" | "CURRENCY_MISMATCH" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "ACCOUNT_NOT_FOUND" | "ACCOUNT_CLOSED" | "ACCOUNT_RESTRICTED" | "ACCOUNT_DORMANT" | "INSUFFICIENT_FUNDS" | "BALANCE_NOT_ZERO" | "CUSTOMER_INACTIVE" | "HOLD_NOT_FOUND" | "PRODUCT_NOT_ELIGIBLE" | "ACCOUNT_INACTIVE" | "CUSTOMER_HAS_ACCOUNTS" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_REQUIRED" | "CONCURRENCY_EXHAUSTED" | "UNAUTHENTICATED" | "FORBIDDEN" | "BRANCH_SCOPE" | "SELF_APPROVAL_FORBIDDEN" | "AUTHORITY_INSUFFICIENT" | "APPROVAL_NOT_FOUND" | "APPROVAL_NOT_PENDING" | "LIMIT_TXN_EXCEEDED" | "LIMIT_DAILY_EXCEEDED" | "RAIL_AMOUNT_RANGE" | "BUSINESS_DAY_CLOSED" | "TILL_NOT_OPEN" | "TILL_ALREADY_OPEN" | "TILL_INSUFFICIENT_CASH" | "TILLS_STILL_OPEN" | "VAULT_INSUFFICIENT_CASH" | "UNBALANCED_JOURNAL" | "JOURNAL_NOT_FOUND" | "ALREADY_REVERSED" | "NOT_REVERSIBLE" | "GL_ACCOUNT_INVALID" | "BATCH_ALREADY_COMPLETED" | "BATCH_SEQUENCE" | "BATCH_STEP_FAILED" | "NOT_BUSINESS_DAY" | "FX_RATE_UNAVAILABLE" | "FX_PAIR_UNSUPPORTED" | "TD_NOT_ACTIVE" | "LOAN_NOT_ACTIVE" | "NO_INSTALMENT_DUE" | "LOAN_TERMS_INVALID" | "VA_NOT_FOUND" | "BILLER_NOT_FOUND" | "MERCHANT_NOT_FOUND" | "ORDER_NOT_FOUND" | "ORDER_NOT_IN_DOUBT" | "SUSPENSE_NOT_OPEN" | "EXCEPTION_NOT_OPEN" | "RISK_FLAG_NOT_OPEN" | "NATIVE_UNAVAILABLE" | "NATIVE_OPERATION_UNSUPPORTED" | "FAULT_INJECTED" | "INTERNAL_ERROR";
         /**
          * @description Transaction code from catalog/txn-codes.json
          * @enum {string}
@@ -2825,7 +2925,7 @@ export interface components {
          * @description Permission from catalog/roles.json
          * @enum {string}
          */
-        PermissionCode: "account:read" | "account:status" | "account:write" | "approval:decide" | "approval:read" | "atm:post" | "audit:read" | "batch:read" | "batch:run" | "cash:post" | "cif:read" | "cif:write" | "deposit:write" | "fx:deal" | "gl:post" | "gl:read" | "journal:read" | "loan:originate" | "loan:read" | "loan:repay" | "params:read" | "params:write" | "payment:post" | "payment:resolve" | "payroll:post" | "rail:receive" | "recon:read" | "recon:resolve" | "recon:run" | "report:branch" | "report:finance" | "reversal:request" | "risk:dispose" | "risk:read" | "sandbox:control" | "suspense:resolve" | "till:operate" | "till:read" | "transfer:post";
+        PermissionCode: "account:read" | "account:status" | "account:write" | "approval:decide" | "approval:read" | "atm:post" | "audit:read" | "batch:read" | "batch:run" | "cash:post" | "cif:read" | "cif:write" | "deposit:write" | "fx:deal" | "fx:rate" | "gl:post" | "gl:read" | "journal:read" | "loan:originate" | "loan:read" | "loan:repay" | "params:read" | "params:write" | "payment:post" | "payment:resolve" | "payroll:post" | "rail:receive" | "recon:read" | "recon:resolve" | "recon:run" | "report:branch" | "report:finance" | "reversal:request" | "risk:dispose" | "risk:read" | "sandbox:control" | "suspense:resolve" | "till:operate" | "till:read" | "till:supervise" | "transfer:post";
         /**
          * @description Channel from catalog/channels.json
          * @enum {string}
@@ -3037,6 +3137,11 @@ export interface components {
             email?: string | null;
             /** @description Synthetic phone number */
             phone?: string | null;
+            /**
+             * @description Customer status. `INACTIVE` needs a customer without open accounts.
+             * @enum {string|null}
+             */
+            status?: "ACTIVE" | "INACTIVE" | null;
         };
         /** @description Payload of ACCOUNT_OPEN */
         AccountOpenRequest: {
@@ -3091,6 +3196,18 @@ export interface components {
             /** @description Hold identifier */
             holdId: string;
         };
+        /** @description Payload of VA_OPEN */
+        VaOpenRequest: {
+            /** @description IDR savings or giro account that receives the payments */
+            accountNo: string;
+            /** @description Name shown to the payer */
+            name: string;
+        };
+        /** @description Payload of VA_CLOSE */
+        VaCloseRequest: {
+            /** @description Virtual account number */
+            vaNo: string;
+        };
         /** @description Payload of TILL_OPEN */
         TillOpenRequest: {
             /** @description Opening cash in IDR taken from the vault */
@@ -3100,6 +3217,8 @@ export interface components {
         TillCloseRequest: {
             /** @description Cash counted in the till. Zero is allowed. */
             countedAmount: components["schemas"]["MoneyInput"];
+            /** @description User whose till is closed. The user's own till when absent. */
+            tellerId?: string | null;
         };
         /** @description Payload of CASH_DEPOSIT */
         CashDepositRequest: {
@@ -3266,6 +3385,16 @@ export interface components {
             /** @description Reason kept with the request */
             reason: string;
         };
+        /** @description Payload of TD_INSTRUCTION */
+        TdInstructionRequest: {
+            /** @description Active term deposit account */
+            accountNo: string;
+            /**
+             * @description What happens at the next maturity
+             * @enum {string}
+             */
+            instruction: "PAYOUT" | "ROLLOVER_PRINCIPAL" | "ROLLOVER_ALL";
+        };
         /** @description Payload of LOAN_ORIGINATE */
         LoanOriginateRequest: {
             /** @description Borrower */
@@ -3304,6 +3433,22 @@ export interface components {
             toAccountNo: string;
             /** @description Amount in the foreign currency */
             foreignAmount: components["schemas"]["MoneyInput"];
+        };
+        /** @description Payload of FX_RATE_SET */
+        FxRateSetRequest: {
+            /** @description Foreign currency */
+            currency: string;
+            /**
+             * Format: date
+             * @description Date of the rate. It is not after the business date.
+             */
+            rateDate: string;
+            /** @description IDR the customer receives per foreign unit */
+            buy: components["schemas"]["RateInput"];
+            /** @description Middle rate */
+            mid: components["schemas"]["RateInput"];
+            /** @description IDR the customer pays per foreign unit */
+            sell: components["schemas"]["RateInput"];
         };
         /** @description Payload of GL_JOURNAL */
         GlJournalRequest: {
@@ -3366,7 +3511,7 @@ export interface components {
         ParameterUpdateRequest: {
             /** @description Parameter key */
             key: string;
-            /** @description New value in the format of the parameter type */
+            /** @description New value in the format of the parameter type and within its `min` and `max` */
             value: string;
             /** @description Reason kept with the request */
             reason: string;
@@ -3421,7 +3566,7 @@ export interface components {
                 "application/json": components["schemas"]["CommandRejected"];
             };
         };
-        /** @description `ACCOUNT_CLOSED` (NXB1103), `ACCOUNT_RESTRICTED` (NXB1104), `ACCOUNT_DORMANT` (NXB1105), `BALANCE_NOT_ZERO` (NXB1107), `CUSTOMER_INACTIVE` (NXB1108), `ACCOUNT_INACTIVE` (NXB1111), `IDEMPOTENCY_KEY_REUSED` (NXB1201), `APPROVAL_NOT_PENDING` (NXB1306), `BUSINESS_DAY_CLOSED` (NXB1501), `TILL_NOT_OPEN` (NXB1502), `TILL_ALREADY_OPEN` (NXB1503), `TILLS_STILL_OPEN` (NXB1505), `ALREADY_REVERSED` (NXB1603), `NOT_REVERSIBLE` (NXB1604), `BATCH_ALREADY_COMPLETED` (NXB1701), `BATCH_SEQUENCE` (NXB1702), `TD_NOT_ACTIVE` (NXB1901), `LOAN_NOT_ACTIVE` (NXB1902), `NO_INSTALMENT_DUE` (NXB1903), `ORDER_NOT_IN_DOUBT` (NXB2005), `SUSPENSE_NOT_OPEN` (NXB2006), `EXCEPTION_NOT_OPEN` (NXB2007), `RISK_FLAG_NOT_OPEN` (NXB2008) */
+        /** @description `ACCOUNT_CLOSED` (NXB1103), `ACCOUNT_RESTRICTED` (NXB1104), `ACCOUNT_DORMANT` (NXB1105), `BALANCE_NOT_ZERO` (NXB1107), `CUSTOMER_INACTIVE` (NXB1108), `ACCOUNT_INACTIVE` (NXB1111), `CUSTOMER_HAS_ACCOUNTS` (NXB1112), `IDEMPOTENCY_KEY_REUSED` (NXB1201), `APPROVAL_NOT_PENDING` (NXB1306), `BUSINESS_DAY_CLOSED` (NXB1501), `TILL_NOT_OPEN` (NXB1502), `TILL_ALREADY_OPEN` (NXB1503), `TILLS_STILL_OPEN` (NXB1505), `ALREADY_REVERSED` (NXB1603), `NOT_REVERSIBLE` (NXB1604), `BATCH_ALREADY_COMPLETED` (NXB1701), `BATCH_SEQUENCE` (NXB1702), `TD_NOT_ACTIVE` (NXB1901), `LOAN_NOT_ACTIVE` (NXB1902), `NO_INSTALMENT_DUE` (NXB1903), `ORDER_NOT_IN_DOUBT` (NXB2005), `SUSPENSE_NOT_OPEN` (NXB2006), `EXCEPTION_NOT_OPEN` (NXB2007), `RISK_FLAG_NOT_OPEN` (NXB2008) */
         CommandConflict: {
             headers: {
                 [name: string]: unknown;
@@ -3430,7 +3575,7 @@ export interface components {
                 "application/json": components["schemas"]["CommandRejected"];
             };
         };
-        /** @description `CURRENCY_MISMATCH` (NXB1005), `INSUFFICIENT_FUNDS` (NXB1106), `PRODUCT_NOT_ELIGIBLE` (NXB1110), `LIMIT_TXN_EXCEEDED` (NXB1401), `LIMIT_DAILY_EXCEEDED` (NXB1402), `RAIL_AMOUNT_RANGE` (NXB1403), `TILL_INSUFFICIENT_CASH` (NXB1504), `UNBALANCED_JOURNAL` (NXB1601), `GL_ACCOUNT_INVALID` (NXB1605), `NOT_BUSINESS_DAY` (NXB1704), `FX_RATE_UNAVAILABLE` (NXB1801), `FX_PAIR_UNSUPPORTED` (NXB1802), `LOAN_TERMS_INVALID` (NXB1904) */
+        /** @description `CURRENCY_MISMATCH` (NXB1005), `INSUFFICIENT_FUNDS` (NXB1106), `PRODUCT_NOT_ELIGIBLE` (NXB1110), `LIMIT_TXN_EXCEEDED` (NXB1401), `LIMIT_DAILY_EXCEEDED` (NXB1402), `RAIL_AMOUNT_RANGE` (NXB1403), `TILL_INSUFFICIENT_CASH` (NXB1504), `VAULT_INSUFFICIENT_CASH` (NXB1506), `UNBALANCED_JOURNAL` (NXB1601), `GL_ACCOUNT_INVALID` (NXB1605), `NOT_BUSINESS_DAY` (NXB1704), `FX_RATE_UNAVAILABLE` (NXB1801), `FX_PAIR_UNSUPPORTED` (NXB1802), `LOAN_TERMS_INVALID` (NXB1904) */
         CommandUnprocessable: {
             headers: {
                 [name: string]: unknown;
@@ -3473,7 +3618,7 @@ export interface components {
          * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
          */
         idempotencyKey: components["schemas"]["RequestKey"];
-        /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+        /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
         channel: components["schemas"]["CommandChannel"];
         /** @description Zero-based page number */
         page: number;
@@ -4779,6 +4924,8 @@ export interface operations {
             query?: {
                 /** @description Defaults to the current business date */
                 businessDate?: components["schemas"]["BusinessDate"];
+                /** @description User identifier of the till owner */
+                user?: components["schemas"]["UserId"];
                 /** @description Zero-based page number */
                 page?: components["parameters"]["page"];
                 /** @description Items per page */
@@ -5250,6 +5397,7 @@ export interface operations {
     listVirtualAccounts: {
         parameters: {
             query?: {
+                status?: components["schemas"]["VirtualAccountStatus"];
                 /** @description Zero-based page number */
                 page?: components["parameters"]["page"];
                 /** @description Items per page */
@@ -7212,7 +7360,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7265,7 +7413,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7279,7 +7427,8 @@ export interface operations {
                  *       "name": "Rani Kartika",
                  *       "riskRating": "LOW",
                  *       "email": "rani.kartika@example.invalid",
-                 *       "phone": "SYN-0010000008"
+                 *       "phone": "SYN-0010000008",
+                 *       "status": "ACTIVE"
                  *     }
                  */
                 "application/json": components["schemas"]["CifUpdateRequest"];
@@ -7317,7 +7466,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7368,7 +7517,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7416,7 +7565,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7463,7 +7612,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7511,7 +7660,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7561,7 +7710,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7575,6 +7724,101 @@ export interface operations {
                  *     }
                  */
                 "application/json": components["schemas"]["HoldReleaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Waiting for approval */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandPending"];
+                };
+            };
+            400: components["responses"]["CommandBadRequest"];
+            401: components["responses"]["CommandUnauthenticated"];
+            403: components["responses"]["CommandForbidden"];
+            404: components["responses"]["CommandNotFound"];
+            409: components["responses"]["CommandConflict"];
+            422: components["responses"]["CommandUnprocessable"];
+            500: components["responses"]["CommandServerError"];
+            501: components["responses"]["CommandNotSupported"];
+            503: components["responses"]["CommandUnavailable"];
+        };
+    };
+    vaOpen: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Request key. A repeated key with the same content returns the stored result.
+                 * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
+                 */
+                "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
+                "X-Nexus-Channel"?: components["parameters"]["channel"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "accountNo": "001410000001",
+                 *       "name": "Tirta Niaga orders"
+                 *     }
+                 */
+                "application/json": components["schemas"]["VaOpenRequest"];
+            };
+        };
+        responses: {
+            /** @description Posted or completed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandDone"] & {
+                        result: Record<string, never>;
+                    };
+                };
+            };
+            400: components["responses"]["CommandBadRequest"];
+            401: components["responses"]["CommandUnauthenticated"];
+            403: components["responses"]["CommandForbidden"];
+            404: components["responses"]["CommandNotFound"];
+            409: components["responses"]["CommandConflict"];
+            422: components["responses"]["CommandUnprocessable"];
+            500: components["responses"]["CommandServerError"];
+            501: components["responses"]["CommandNotSupported"];
+            503: components["responses"]["CommandUnavailable"];
+        };
+    };
+    vaClose: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Request key. A repeated key with the same content returns the stored result.
+                 * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
+                 */
+                "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
+                "X-Nexus-Channel"?: components["parameters"]["channel"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "vaNo": "88001000000001"
+                 *     }
+                 */
+                "application/json": components["schemas"]["VaCloseRequest"];
             };
         };
         responses: {
@@ -7609,7 +7853,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7619,7 +7863,7 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "amount": "100000000.00"
+                 *       "amount": "50000000.00"
                  *     }
                  */
                 "application/json": components["schemas"]["TillOpenRequest"];
@@ -7633,6 +7877,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandDone"];
+                };
+            };
+            /** @description Waiting for approval */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandPending"];
                 };
             };
             400: components["responses"]["CommandBadRequest"];
@@ -7655,7 +7908,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7683,6 +7936,15 @@ export interface operations {
                     };
                 };
             };
+            /** @description Waiting for approval */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandPending"];
+                };
+            };
             400: components["responses"]["CommandBadRequest"];
             401: components["responses"]["CommandUnauthenticated"];
             403: components["responses"]["CommandForbidden"];
@@ -7703,7 +7965,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7760,7 +8022,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7817,7 +8079,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7865,7 +8127,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7923,7 +8185,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -7970,7 +8232,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8027,7 +8289,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8085,7 +8347,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8138,7 +8400,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8186,7 +8448,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8248,7 +8510,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8297,7 +8559,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8347,7 +8609,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8394,7 +8656,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8454,7 +8716,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8492,6 +8754,55 @@ export interface operations {
             503: components["responses"]["CommandUnavailable"];
         };
     };
+    tdInstruction: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Request key. A repeated key with the same content returns the stored result.
+                 * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
+                 */
+                "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
+                "X-Nexus-Channel"?: components["parameters"]["channel"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "accountNo": "001500000001",
+                 *       "instruction": "ROLLOVER_ALL"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TdInstructionRequest"];
+            };
+        };
+        responses: {
+            /** @description Posted or completed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandDone"] & {
+                        result: Record<string, never>;
+                    };
+                };
+            };
+            400: components["responses"]["CommandBadRequest"];
+            401: components["responses"]["CommandUnauthenticated"];
+            403: components["responses"]["CommandForbidden"];
+            404: components["responses"]["CommandNotFound"];
+            409: components["responses"]["CommandConflict"];
+            422: components["responses"]["CommandUnprocessable"];
+            500: components["responses"]["CommandServerError"];
+            501: components["responses"]["CommandNotSupported"];
+            503: components["responses"]["CommandUnavailable"];
+        };
+    };
     loanOriginate: {
         parameters: {
             query?: never;
@@ -8501,7 +8812,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8551,7 +8862,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8578,6 +8889,15 @@ export interface operations {
                     "application/json": components["schemas"]["CommandDone"];
                 };
             };
+            /** @description Waiting for approval */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandPending"];
+                };
+            };
             400: components["responses"]["CommandBadRequest"];
             401: components["responses"]["CommandUnauthenticated"];
             403: components["responses"]["CommandForbidden"];
@@ -8598,7 +8918,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8609,7 +8929,7 @@ export interface operations {
                 /**
                  * @example {
                  *       "loanAccountNo": "001700000001",
-                 *       "fromAccountNo": "001400000002"
+                 *       "fromAccountNo": "001410000001"
                  *     }
                  */
                 "application/json": components["schemas"]["LoanPayoffRequest"];
@@ -8623,6 +8943,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandDone"];
+                };
+            };
+            /** @description Waiting for approval */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandPending"];
                 };
             };
             400: components["responses"]["CommandBadRequest"];
@@ -8645,7 +8974,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8695,6 +9024,56 @@ export interface operations {
             503: components["responses"]["CommandUnavailable"];
         };
     };
+    fxRateSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Request key. A repeated key with the same content returns the stored result.
+                 * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
+                 */
+                "Idempotency-Key": components["parameters"]["idempotencyKey"];
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
+                "X-Nexus-Channel"?: components["parameters"]["channel"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "currency": "USD",
+                 *       "rateDate": "2026-01-30",
+                 *       "buy": "16700.000000",
+                 *       "mid": "16800.000000",
+                 *       "sell": "16900.000000"
+                 *     }
+                 */
+                "application/json": components["schemas"]["FxRateSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Waiting for approval */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandPending"];
+                };
+            };
+            400: components["responses"]["CommandBadRequest"];
+            401: components["responses"]["CommandUnauthenticated"];
+            403: components["responses"]["CommandForbidden"];
+            404: components["responses"]["CommandNotFound"];
+            409: components["responses"]["CommandConflict"];
+            422: components["responses"]["CommandUnprocessable"];
+            500: components["responses"]["CommandServerError"];
+            501: components["responses"]["CommandNotSupported"];
+            503: components["responses"]["CommandUnavailable"];
+        };
+    };
     glJournal: {
         parameters: {
             query?: never;
@@ -8704,7 +9083,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8766,7 +9145,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8815,7 +9194,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8859,7 +9238,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8906,7 +9285,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -8954,7 +9333,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -9002,7 +9381,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
@@ -9050,7 +9429,7 @@ export interface operations {
                  * @example 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10
                  */
                 "Idempotency-Key": components["parameters"]["idempotencyKey"];
-                /** @description Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`. */
+                /** @description Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command. */
                 "X-Nexus-Channel"?: components["parameters"]["channel"];
             };
             path?: never;
