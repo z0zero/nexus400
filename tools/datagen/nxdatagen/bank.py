@@ -272,7 +272,8 @@ class Bank:
     # ---- exceptions ---------------------------------------------------------------------------
 
     def open_exception(self, kind, second, branch, amount, source, detail):
-        item = [self.next_id("EX"), kind, self.day_text, branch, money(amount), "IDR", source, detail, "OPEN", self.stamp(second), None, None, None]
+        item = [self.next_id("EX"), kind, self.day_text, self.contract.branch_codes[branch], money(amount), "IDR", source, detail, "OPEN",
+                self.stamp(second), None, None, None]
         self.exceptions.append(item)
         return item
 

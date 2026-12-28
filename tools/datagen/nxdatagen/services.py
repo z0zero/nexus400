@@ -88,7 +88,7 @@ class Services:
         self.write_till(till, counted)
         if difference:
             kind = "shortage" if difference < 0 else "overage"
-            return bank.open_exception("CASH_DIFFERENCE", self.now, self.contract.branch_codes[branch], abs(difference), till.id,
+            return bank.open_exception("CASH_DIFFERENCE", self.now, branch, abs(difference), till.id,
                                        f"Cash {kind} at the closing of {user}")
         return None
 
@@ -199,8 +199,7 @@ class Services:
         if to_account.endswith("888"):
             order.status = "IN_DOUBT"
             self.batches.open_orders[order.id] = order
-            order.exception = bank.open_exception("RAIL_TIMEOUT", self.now, self.contract.branch_codes[bank.branch[source]], amount, order.id,
-                                                  f"No answer from {rail}")
+            order.exception = bank.open_exception("RAIL_TIMEOUT", self.now, HEAD_OFFICE, amount, order.id, f"No answer from {rail}.")
         else:
             self._settle(order, "REJECTED" if to_account.endswith("999") else "SETTLED", context)
         return order

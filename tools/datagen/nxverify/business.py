@@ -232,7 +232,7 @@ class Business:
         if row["settlement_journal_no"]:
             self.settlements[int(row["settlement_journal_no"])] = journal.number
         if row["to_account_no"].endswith(SILENT):
-            self.exceptions.append({"type": "RAIL_TIMEOUT", "business_date": journal.day, "branch_code": account.branch, "amount": show(amount),
+            self.exceptions.append({"type": "RAIL_TIMEOUT", "business_date": journal.day, "branch_code": HEAD_OFFICE, "amount": show(amount),
                                     "currency": IDR, "source_ref": row["order_id"], "resolved_at": row["resolved_at"]})
         self.state.open_orders[journal.number] = amount
         return self._payment(journal, "EXTERNAL_TRANSFER", account, amount, rail["cost"], [head("C", "2310", amount)])
