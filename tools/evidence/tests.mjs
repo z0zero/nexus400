@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { heading, now, Refusal, ROOT, save } from './record.mjs';
+import { heading, now, Refusal, ROOT, run, save } from './record.mjs';
 
 const counts = (tests, failed, skipped) => ({ tests, passed: tests - failed - skipped, failed, skipped });
 
@@ -50,6 +50,9 @@ export const SUITES = {
   parity: { directory: 'tools/parity', command: [...nodeTest, 'test/*.test.mjs', '../evidence/test/*.test.mjs'], sources: ['tools/parity', 'tools/evidence', 'web/src/pages/parity', 'contracts'], read: ({ text }) => fromTap(text) },
 };
 
+/** The web application shows the evidence, and its suites compare every file with the index. So the index is written before and after a suite. */
+const writeIndex = () => run('node', ['tools/evidence/index.mjs']);
+
 function record(name) {
   const { directory, command, sources, read, stale = [] } = SUITES[name];
   const start = heading(sources);
@@ -76,7 +79,12 @@ function record(name) {
 function main(names) {
   if (!names.length || names.some((name) => !Object.hasOwn(SUITES, name))) { console.error(`Usage: node tools/evidence/tests.mjs SUITE...\n  SUITE  ${Object.keys(SUITES).join(', ')}`); return 2; }
   try {
-    return names.map(record).every(Boolean) ? 0 : 1;
+    writeIndex();
+    return names.map((name) => {
+      const passed = record(name);
+      writeIndex();
+      return passed;
+    }).every(Boolean) ? 0 : 1;
   } catch (e) {
     if (!(e instanceof Refusal)) throw e;
     console.error(e.message);

@@ -10,7 +10,8 @@ them with their SHA-256. Nobody types a number: the web application shows what t
 | `node tools/evidence/data.mjs PROFILE [--batches]` | `evidence/data/PROFILE.json`: a bank of `tools/datagen`, generated, verified, loaded and reconciled. Needs Docker and the packaged server. |
 | `node tools/parity/run.mjs ENGINE...` | `evidence/parity/ENGINE.json`, see `tools/parity/README.md` |
 
-Run `index.mjs` after any of them and commit both files.
+Run `index.mjs` after any of them and commit both files. `tests.mjs` does it by itself, because the suites of the web application
+compare every evidence file with the index.
 
 ## Reference mode
 
