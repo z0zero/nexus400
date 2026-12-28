@@ -38,7 +38,7 @@ final class SignOnGuard extends DelegatingDataSource {
         }
     }
 
-    private static boolean wrongPassword(int returnCode) {
+    static boolean wrongPassword(int returnCode) {
         return returnCode == AS400SecurityException.PASSWORD_INCORRECT
                 || returnCode == AS400SecurityException.PASSWORD_INCORRECT_USERID_DISABLE;
     }
