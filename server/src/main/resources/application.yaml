@@ -99,3 +99,7 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+    distribution:
+      # Buckets for the slowest commands. Without them only the average of a period is known.
+      slo:
+        nexus.commands: 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2500ms, 5s, 10s

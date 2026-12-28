@@ -95,10 +95,13 @@ The script also sets both passwords, so it is the way to change them later. In a
 | `nexus_command_outcomes_total` | `operation`, `outcome` | the same commands by the symbol of their error, or by their status when there is none |
 | `nexus_command_retries_total` | `operation` | attempts after the first one, for example after a deadlock |
 | `nexus_command_replays_total` | `operation` | answers that were the stored result of an earlier request |
+| `nexus_reconciliations_total` | `result` | reconciliations on request: `PASS`, or `FAIL` when a check found a difference |
 | `nexus_batch_steps_seconds` | `kind`, `step`, `outcome` | attempts to run a batch step with their duration: `COMPLETED`, `FAILED`, or `REFUSED` by the precheck |
 
 All tag values come from the catalogues of the contract, never from a request, so the number of series has a limit. A command without a
-valid session reaches no engine and is not counted here.
+valid session reaches no engine and is not counted here. The duration of commands is also counted in ten buckets from 10 ms to 10 s,
+so a dashboard can show the slowest ones. Alerts, a dashboard and one failed command followed from end to end are in
+[observability](../../docs/observability.md).
 
 ## Log
 
