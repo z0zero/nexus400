@@ -1,7 +1,7 @@
 **free
 // GENERATED FILE. Do not edit: run python3 tools/rules/build_vectors.py
 
-plan(197);
+plan(199);
 
 addHoliday(d'2026-01-01');
 addHoliday(d'2026-01-16');
@@ -134,6 +134,7 @@ vecPeriodicRate('periodicRate/eleven-and-a-quarter': 11.250000: 0.009375000000);
 vecPeriodicRate('periodicRate/smallest': 0.000001: 0.000000000833);
 vecPeriodicRate('periodicRate/largest': 999.999999: 0.833333332500);
 vecPeriodicRate('periodicRate/zero': 0.000000: 0.000000000000);
+vecPeriodicRate('periodicRate/rounds-up': 0.000002: 0.000000001667);
 
 vecAnnuity('annuityPayment/seed-loan': 12000000.00: 12.000000: 12: 0: 1066185.00);
 vecAnnuity('annuityPayment/minimum-loan': 1000000.00: 12.000000: 3: 0: 340022.00);
@@ -147,6 +148,7 @@ vecAnnuity('annuityPayment/longest-term': 500000000.00: 9.500000: 360: 0: 420427
 vecAnnuity('annuityPayment/smallest-rate': 1000000.00: 0.000001: 12: 0: 83333.00);
 vecAnnuity('annuityPayment/zero-term': 1000000.00: 12.000000: 0: 0: 0.00);
 vecAnnuity('annuityPayment/cents': 10000.00: 7.500000: 48: 2: 241.79);
+vecAnnuity('annuityPayment/factor-rounds-each-month': 2637000000.00: 8.250000: 12: 0: 229693414.00);
 
 vecSchedule('schedule/seed-loan': 12000000.00: 12.000000: 12: d'2026-01-02': 0: 12: 1066185.00
             : 12000000.00: 794226.00: 1055635.00: d'2027-01-02');
