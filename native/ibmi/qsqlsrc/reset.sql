@@ -46,6 +46,7 @@ delete from PRODUCT_CURRENCY;
 delete from PRODUCT;
 delete from HOLIDAY;
 delete from ERROR_MESSAGE;
+delete from OPERATION_FIELD;
 delete from OPERATION_APPROVER;
 delete from OPERATION;
 delete from ROLE_AUTHORITY;

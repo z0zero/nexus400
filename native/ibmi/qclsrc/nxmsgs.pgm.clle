@@ -23,6 +23,9 @@
              ADDMSGD    MSGID(NXB1005) MSGF(&PGMLIB/NXMSGF) +
                           MSG('The accounts use different currencies.') +
                           SECLVL('CURRENCY_MISMATCH')
+             ADDMSGD    MSGID(NXB1006) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('The requested record was not found.') +
+                          SECLVL('NOT_FOUND')
              ADDMSGD    MSGID(NXB1101) MSGF(&PGMLIB/NXMSGF) +
                           MSG('Customer file not found.') +
                           SECLVL('CUSTOMER_NOT_FOUND')
@@ -70,6 +73,9 @@
                           MSG('The posting kept conflicting with other +
                           work. Retry with the same key.') +
                           SECLVL('CONCURRENCY_EXHAUSTED')
+             ADDMSGD    MSGID(NXB1300) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('Sign in to continue.') +
+                          SECLVL('UNAUTHENTICATED')
              ADDMSGD    MSGID(NXB1301) MSGF(&PGMLIB/NXMSGF) +
                           MSG('Your role does not permit this operation.') +
                           SECLVL('FORBIDDEN')
@@ -263,6 +269,9 @@
                           MSG('Kedua rekening memakai mata uang yang +
                           berbeda.') +
                           SECLVL('CURRENCY_MISMATCH')
+             ADDMSGD    MSGID(NXB1006) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Data yang diminta tidak ditemukan.') +
+                          SECLVL('NOT_FOUND')
              ADDMSGD    MSGID(NXB1101) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Berkas nasabah tidak ditemukan.') +
                           SECLVL('CUSTOMER_NOT_FOUND')
@@ -311,6 +320,9 @@
                           MSG('Posting terus berbenturan dengan proses +
                           lain. Coba lagi dengan kunci yang sama.') +
                           SECLVL('CONCURRENCY_EXHAUSTED')
+             ADDMSGD    MSGID(NXB1300) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Masuk terlebih dahulu untuk melanjutkan.') +
+                          SECLVL('UNAUTHENTICATED')
              ADDMSGD    MSGID(NXB1301) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Peran Anda tidak mengizinkan operasi ini.') +
                           SECLVL('FORBIDDEN')
