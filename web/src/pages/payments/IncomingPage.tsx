@@ -1,3 +1,4 @@
+import { rolesWith } from '@/data/catalog'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import type { Journal, ParamsOf } from '@/data/contract'
@@ -5,6 +6,7 @@ import { useLanguage, useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { payments as words } from '@/i18n/payments.id'
 import { posting } from '@/i18n/posting.id'
+import { useRoleList } from '@/i18n/useRoleList'
 import { usePageMessage } from '@/lib/dock'
 import { formatDate, formatTime } from '@/lib/format'
 import { navigate, useQueryState } from '@/lib/router'
@@ -102,6 +104,18 @@ function Suspense() {
   )
 }
 
+/** The page stays useful for a teller, who sees what was credited, so this names the people who see the rest. */
+function SuspenseClosed() {
+  const t = useT(words)
+  const text = t('suspense.closed', { roles: useRoleList()(rolesWith('recon:read')) })
+  usePageMessage({ text })
+  return (
+    <Section title={t('suspense')}>
+      <p>{text}</p>
+    </Section>
+  )
+}
+
 /** Money from other banks: what waits for a decision first, then what arrived without help. */
 export default function IncomingPage() {
   const t = useT(words)
@@ -109,7 +123,7 @@ export default function IncomingPage() {
   return (
     <Page title={t('incoming')} code="NXPAY09" sub={t('incoming.sub')} tools={can('journal:read') && <LinkButton to="/payments/channels?channel=RAIL">{t('incoming.send')}</LinkButton>}>
       <Sheet>
-        <Suspense />
+        {can('recon:read') ? <Suspense /> : <SuspenseClosed />}
         <Credited />
       </Sheet>
     </Page>

@@ -183,6 +183,7 @@ export default {
   'suspense': 'Suspense',
   'suspense.note': 'Every item needs the right account, or goes back.',
   'suspense.open': '{count} {count|item waits|items wait} for a decision.',
+  'suspense.closed': 'Money without an account waits in suspense. Only {roles} can see it.',
   'suspense.clear': 'Nothing waits in suspense.',
   'suspense.none': 'Nothing waits in suspense',
   'suspense.noneBody': 'Money lands here when the account it names does not exist or cannot receive credits.',

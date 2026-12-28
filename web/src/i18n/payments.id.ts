@@ -186,6 +186,7 @@ export const payments = dictionary(en, {
   'suspense': 'Suspense',
   'suspense.note': 'Setiap item perlu rekening yang benar, atau dikembalikan.',
   'suspense.open': '{count} item menunggu keputusan.',
+  'suspense.closed': 'Dana tanpa rekening menunggu di suspense. Hanya {roles} yang dapat melihatnya.',
   'suspense.clear': 'Tidak ada yang menunggu di suspense.',
   'suspense.none': 'Tidak ada yang menunggu di suspense',
   'suspense.noneBody': 'Dana masuk ke sini jika rekening yang disebut tidak ada atau tidak dapat menerima kredit.',
