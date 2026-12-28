@@ -22,7 +22,7 @@ interface DialogProps {
 
 /**
  * Modal dialog. Render it only while it is open. Focus starts on the heading, never on the action that posts,
- * and returns to the element that opened it.
+ * and returns to the element that opened it. When the command removed that element, the page heading takes it.
  */
 export function Dialog({ title, onClose, size = 'normal', flush, footer, locked = false, children }: DialogProps) {
   const t = useT(common)
@@ -41,7 +41,8 @@ export function Dialog({ title, onClose, size = 'normal', flush, footer, locked 
     heading.current?.focus()
     return () => {
       element?.close()
-      if (opener?.isConnected) opener.focus()
+      if (opener?.isConnected && opener !== document.body) opener.focus()
+      else document.querySelector<HTMLElement>('[data-page-title]')?.focus({ preventScroll: true })
     }
   }, [])
 

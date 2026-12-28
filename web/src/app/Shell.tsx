@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType, type LazyExoticComponent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from 'react'
 import { useT, useText } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { nav } from '@/i18n/nav.id'
@@ -55,17 +55,19 @@ function useStandardKeys(): void {
   ])
 }
 
-/** Moves focus to the new heading and names the document after it. The first page keeps the browser's focus. */
+/** Moves focus to the new heading and names the document after it. The page a visit starts with keeps the browser's focus. */
 function useArrival(path: string, title: string): void {
-  const [first] = useState(path)
+  const shown = useRef(path)
   useEffect(() => {
     document.title = `${title} | Nexus400`
   }, [title])
   useEffect(() => {
     window.scrollTo(0, 0)
-    if (path === first && document.activeElement === document.body) return
+    const first = shown.current === path
+    shown.current = path
+    if (first && document.activeElement === document.body) return
     expectHeading()
-  }, [path, first])
+  }, [path])
 }
 
 function DeniedPage({ route, title }: { route: PageRoute; title: string }) {

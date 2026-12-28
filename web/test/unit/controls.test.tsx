@@ -10,7 +10,7 @@ import { Dialog } from '@/ui/Dialog'
 import { Dock } from '@/ui/Dock'
 import { ErrorSummary } from '@/ui/ErrorSummary'
 import { MoneyInput } from '@/ui/MoneyInput'
-import { mount } from '../support/app'
+import { mount, openApp } from '../support/app'
 
 function Accounts({ except = '' }: { except?: string }) {
   const [value, setValue] = useState('')
@@ -97,6 +97,29 @@ describe('dialog', () => {
     stop()
   })
 
+  it('gives the focus to the page heading when the command removed its opener', async () => {
+    const Vanishing = () => {
+      const [state, setState] = useState<'ready' | 'open' | 'gone'>('ready')
+      return (
+        <>
+          <h1 tabIndex={-1} data-page-title>
+            Account
+          </h1>
+          {state !== 'gone' && <button onClick={() => setState('open')}>Close number</button>}
+          {state === 'open' && (
+            <Dialog title="Close number" onClose={() => setState('gone')}>
+              Refuses payments from now on.
+            </Dialog>
+          )}
+        </>
+      )
+    }
+    const { user } = mount(<Vanishing />)
+    await user.click(screen.getByRole('button', { name: 'Close number' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    expect(screen.getByRole('heading', { name: 'Account' })).toHaveFocus()
+  })
+
   it('cannot be closed while a request is open', async () => {
     const close = vi.fn()
     const user = userEvent.setup()
@@ -107,6 +130,19 @@ describe('dialog', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(close).not.toHaveBeenCalled()
+  })
+})
+
+describe('arrival on a page', () => {
+  it('moves the focus to the heading, also on the way back to the page a visit started with', async () => {
+    const { user } = openApp('/deposits')
+    await screen.findByRole('heading', { level: 1, name: 'Term deposits' })
+    await screen.findByRole('table', { name: 'Deposits' })
+    expect(document.body).toHaveFocus()
+    await user.keyboard('{F6}')
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Place term deposit' })).toHaveFocus())
+    window.location.hash = '/deposits'
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Term deposits' })).toHaveFocus())
   })
 })
 
