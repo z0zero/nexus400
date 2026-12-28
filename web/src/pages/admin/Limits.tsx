@@ -3,11 +3,12 @@ import { authorityOf } from '@/data/catalog'
 import { admin } from '@/i18n/admin.id'
 import { useT } from '@/i18n/core'
 import { useNames } from '@/i18n/useNames'
-import { formatMoney, isZero } from '@/lib/money'
+import { formatMoney, formatMoneyWithSymbol, isZero } from '@/lib/money'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Section } from '@/ui/Sheet'
 import styles from './Admin.module.css'
+import { Named } from './Named'
 import { STAFF_ROLES } from './rights'
 
 const CURRENCIES = Object.keys(limits.roleAuthority)
@@ -23,7 +24,8 @@ function OwnLimits() {
       id: currency,
       header: currency,
       align: 'end' as const,
-      ...(index === 0 && { slot: 'amount' as const }),
+      slot: index === 0 ? ('amount' as const) : ('meta' as const),
+      brief: (role: string) => !isZero(authorityOf(role, currency)) && <span className="nowrap">{formatMoneyWithSymbol(authorityOf(role, currency), currency)}</span>,
       cell: (role: string) => (isZero(authorityOf(role, currency)) ? t('authority.none') : <Money value={authorityOf(role, currency)} currency={currency} />),
     })),
   ]
@@ -57,8 +59,8 @@ function Channels() {
   const columns: readonly Column<(typeof limits.channelLimits)[number]>[] = [
     { id: 'channel', header: t('col.channel'), slot: 'primary', cell: ({ channel }) => <strong>{name('channel', channel)}</strong> },
     { id: 'operation', header: t('col.operation'), slot: 'meta', cell: ({ operation }) => (operation === '*' ? t('channels.all') : name('op', operation)) },
-    { id: 'once', header: t('col.once'), align: 'end', slot: 'amount', cell: ({ perTransaction, currency }) => <Money value={perTransaction} currency={currency} /> },
-    { id: 'day', header: t('col.day'), align: 'end', slot: 'metaEnd', cell: ({ daily, currency }) => <Money value={daily} currency={currency} /> },
+    { id: 'once', header: t('col.once'), align: 'end', slot: 'status', brief: ({ perTransaction }) => <Named label={t('col.once')}>{formatMoney(perTransaction, 'IDR')}</Named>, cell: ({ perTransaction, currency }) => <Money value={perTransaction} currency={currency} /> },
+    { id: 'day', header: t('col.day'), align: 'end', slot: 'status', brief: ({ daily }) => <Named label={t('col.day')}>{formatMoney(daily, 'IDR')}</Named>, cell: ({ daily, currency }) => <Money value={daily} currency={currency} /> },
   ]
   return (
     <Section title={t('channels')} note={t('channels.note')} flush>
@@ -73,9 +75,9 @@ function Rails() {
   const fee = (amount: string) => (isZero(amount) ? t('fee.free') : formatMoney(amount, 'IDR'))
   const columns: readonly Column<(typeof limits.rails)[number]>[] = [
     { id: 'rail', header: t('col.rail'), slot: 'primary', cell: (rail) => <strong>{rail.name}</strong> },
-    { id: 'from', header: t('col.from'), align: 'end', cell: ({ minAmount }) => <Money value={minAmount} currency="IDR" /> },
-    { id: 'to', header: t('col.to'), align: 'end', slot: 'amount', cell: ({ maxAmount }) => <Money value={maxAmount} currency="IDR" /> },
-    { id: 'fee', header: t('col.fee'), align: 'end', slot: 'meta', cell: (rail) => fee(rail.fee) },
+    { id: 'from', header: t('col.from'), align: 'end', slot: 'status', brief: ({ minAmount }) => <Named label={t('col.from')}>{formatMoney(minAmount, 'IDR')}</Named>, cell: ({ minAmount }) => <Money value={minAmount} currency="IDR" /> },
+    { id: 'to', header: t('col.to'), align: 'end', slot: 'status', brief: ({ maxAmount }) => <Named label={t('col.to')}>{formatMoney(maxAmount, 'IDR')}</Named>, cell: ({ maxAmount }) => <Money value={maxAmount} currency="IDR" /> },
+    { id: 'fee', header: t('col.fee'), align: 'end', slot: 'amount', brief: (rail) => (isZero(rail.fee) ? fee(rail.fee) : `${t('col.fee')} ${fee(rail.fee)}`), cell: (rail) => fee(rail.fee) },
   ]
   return (
     <Section title={t('rails')} note={t('rails.note')} flush>

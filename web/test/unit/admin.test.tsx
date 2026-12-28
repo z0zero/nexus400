@@ -2,14 +2,14 @@ import calendar from '@contracts/catalog/calendar.json'
 import limits from '@contracts/catalog/limits.json'
 import operations from '@contracts/catalog/operations.json'
 import { screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { BankClient } from '@/data/client'
 import { newRequestKey } from '@/data/intent'
 import { createSimClient } from '@/data/sim-client'
 import { admin } from '@/i18n/admin.id'
 import { CHANNEL_ONLY, RIGHTS } from '@/pages/admin/rights'
 import { formatPercent, parseValue, type Limits } from '@/pages/admin/values'
-import { openApp } from '../support/app'
+import { openApp, setWidth } from '../support/app'
 import { must } from '../support/history'
 
 const parametersOf = async (client: BankClient) => ((await client.read('params/{set}', { set: 'parameters' })) as unknown as { parameters: (Limits & { key: string })[] }).parameters
@@ -121,4 +121,20 @@ it('explains one role and shows a month of the calendar', async () => {
   await user.click(screen.getByRole('button', { name: 'Next month' }))
   expect(await screen.findByRole('table', { name: 'February 2026' })).toBeInTheDocument()
   expect(screen.getByRole('list', { name: 'Days with a meaning' })).toHaveTextContent('Lunar New Year')
+})
+
+describe('on a phone', () => {
+  beforeEach(() => setWidth(390))
+
+  it('names the figures of a limit and of a payment rail, because the headings are gone', async () => {
+    openApp('/admin?view=limits')
+    expect(await screen.findByRole('button', { name: /ATM.*One time 2\.500\.000.*One day 10\.000\.000/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /BI-RTGS.*Fee 30\.000.*From 100\.000\.001.*Up to 999\.999\.999\.999/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Teller.*Rp50\.000\.000.*US\$3\.000,00/ })).toBeInTheDocument()
+  })
+
+  it('says who does and who approves an operation', async () => {
+    openApp('/admin?view=roles')
+    expect(await screen.findByRole('button', { name: /Close account.*Done by: Customer service.*Approval always needed: Branch manager/ })).toBeInTheDocument()
+  })
 })

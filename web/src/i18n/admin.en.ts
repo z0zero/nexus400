@@ -175,7 +175,7 @@ export default {
   'role.nothing': 'Nothing. This role only reads.',
   'role.count': '{count} {count|operation|operations}',
   'rules': 'Four eyes',
-  'rules.self': 'Nobody approves an own request. A till owner does not approve the closing of that till, and whoever made a payment order does not approve its resolution.',
+  'rules.self': 'Nobody approves their own request. A till owner does not approve the closing of that till, and whoever made a payment order does not approve its resolution.',
   'rules.branch': 'A role that works for its own branch approves only what that branch asked for.',
   'rules.limit': 'The authority of the approver has to cover the amount. Requests without an amount need the role only.',
   'rules.again': 'Approving checks everything again. When something changed since the request, it is refused and stays open.',
