@@ -75,7 +75,9 @@ export const nav = dictionary(en, {
   'architecture': 'Arsitektur',
   'lab': 'Lab kegagalan',
   'experiment': 'Percobaan',
-  'tours': 'Tur terpandu',
+  'tours': 'Mulai di sini',
+  'tour': 'Jalur terpandu',
+  'source': 'Kode sumber',
 
   'planned.title': 'Belum dibuat',
   'planned.body': '{page} sudah direncanakan. Halaman ini tidak tampil di menu sampai berfungsi.',

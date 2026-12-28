@@ -72,7 +72,9 @@ export default {
   'architecture': 'Architecture',
   'lab': 'Failure lab',
   'experiment': 'Experiment',
-  'tours': 'Guided tours',
+  'tours': 'Start here',
+  'tour': 'Guided path',
+  'source': 'Source',
 
   'planned.title': 'Not built yet',
   'planned.body': '{page} is planned. It is left out of the menu until it works.',

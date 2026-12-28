@@ -2,7 +2,7 @@
   .frame {
     display: grid;
     grid-template-columns: 208px minmax(0, 1fr);
-    padding-bottom: calc(var(--dock) + 24px);
+    padding-bottom: calc(var(--dock) + var(--guide, 0px) + 24px);
   }
 
   .side {

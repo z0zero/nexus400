@@ -65,6 +65,8 @@ export function Dialog({ title, onClose, size = 'normal', flush, footer, locked 
           <Icon name="close" />
         </Button>
       </div>
+      {/* A guided tour explains its step here, because everything behind a dialog is out of reach. */}
+      <div data-tour-slot />
       <div className={cx(styles.body, flush && styles.flush)}>{children}</div>
       {footer && <div className={styles.foot}>{footer}</div>}
     </dialog>
