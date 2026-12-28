@@ -66,7 +66,8 @@
   "SC-063": "Only the listed roles decide, and only finance changes rates",
   "SC-064": "A customer of another branch is served, an account of another branch is not",
   "SC-065": "After the last listed year only weekends are excluded",
-  "SC-066": "Amount rules for risk look at rupiah amounts only"
+  "SC-066": "Amount rules for risk look at rupiah amounts only",
+  "SC-067": "Whitespace and control characters in request text"
  },
  "operations": {
   "CIF_CREATE": {"succeeded": ["SC-022", "SC-028", "SC-047"], "rejected": ["SC-028"]},
@@ -167,9 +168,10 @@
     "SC-053",
     "SC-057",
     "SC-060",
-    "SC-066"
+    "SC-066",
+    "SC-067"
    ],
-   "rejected": ["SC-006", "SC-010", "SC-013", "SC-014", "SC-015", "SC-022", "SC-027", "SC-030", "SC-035", "SC-036", "SC-049", "SC-050", "SC-057"],
+   "rejected": ["SC-006", "SC-010", "SC-013", "SC-014", "SC-015", "SC-022", "SC-027", "SC-030", "SC-035", "SC-036", "SC-049", "SC-050", "SC-057", "SC-067"],
    "pending": ["SC-007", "SC-053", "SC-057"]
   },
   "REVERSAL": {
@@ -212,7 +214,7 @@
   "GL_JOURNAL": {
    "succeeded": ["SC-008", "SC-042", "SC-043", "SC-055", "SC-063"],
    "rejected": ["SC-008", "SC-043", "SC-055"],
-   "pending": ["SC-008", "SC-042", "SC-043", "SC-055", "SC-063"]
+   "pending": ["SC-008", "SC-042", "SC-043", "SC-055", "SC-063", "SC-067"]
   },
   "BATCH_RUN": {
    "succeeded": [
@@ -420,9 +422,10 @@
    "SC-051",
    "SC-052",
    "SC-062",
-   "SC-065"
+   "SC-065",
+   "SC-067"
   ],
-  "AMOUNT_INVALID": ["SC-008", "SC-015", "SC-018", "SC-022", "SC-035"],
+  "AMOUNT_INVALID": ["SC-008", "SC-015", "SC-018", "SC-022", "SC-035", "SC-067"],
   "AMOUNT_SCALE": ["SC-008", "SC-017", "SC-020", "SC-022", "SC-036", "SC-038", "SC-039", "SC-055"],
   "SAME_ACCOUNT": ["SC-011", "SC-017", "SC-018", "SC-022"],
   "CURRENCY_MISMATCH": ["SC-009", "SC-010", "SC-011", "SC-015", "SC-016", "SC-018", "SC-022", "SC-045"],
@@ -439,7 +442,7 @@
   "PRODUCT_NOT_ELIGIBLE": ["SC-015", "SC-016", "SC-022", "SC-028", "SC-038", "SC-045"],
   "ACCOUNT_INACTIVE": ["SC-030", "SC-049", "SC-050"],
   "CUSTOMER_HAS_ACCOUNTS": ["SC-047"],
-  "IDEMPOTENCY_KEY_REUSED": ["SC-006", "SC-036"],
+  "IDEMPOTENCY_KEY_REUSED": ["SC-006", "SC-036", "SC-067"],
   "IDEMPOTENCY_KEY_REQUIRED": ["SC-006", "SC-022"],
   "CONCURRENCY_EXHAUSTED": [],
   "UNAUTHENTICATED": [],
@@ -567,7 +570,8 @@
    "SC-053",
    "SC-057",
    "SC-060",
-   "SC-066"
+   "SC-066",
+   "SC-067"
   ],
   "VAP": ["SC-018", "SC-036", "SC-045", "SC-056"],
   "BIL": ["SC-018", "SC-036", "SC-043", "SC-056"],
