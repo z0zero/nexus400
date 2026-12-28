@@ -9,8 +9,6 @@ export default {
   'password.hint': 'Everybody here shares the password of the sandbox. Its default stands in the file .env.example. Never use a real one.',
   'submit': 'Sign in',
   'message': 'Enter user and password, or choose somebody below.',
-  'message.signedOut': 'You signed out.',
-  'message.signedIn': 'Signed in as {name}.',
   'failed': 'User and password do not match.',
   'throttled': 'Too many attempts from this address. Wait a minute, then sign in again.',
   'silent': 'The server does not answer. Start it, then sign in again.',

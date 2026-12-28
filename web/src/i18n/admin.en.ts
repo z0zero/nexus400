@@ -39,7 +39,7 @@ export default {
   'effect.risk.highRiskCif.idr': 'Raises a risk flag when a customer rated high risk debits this much.',
   'effect.risk.velocity.count': 'Raises a risk flag when a customer debits one account this often.',
   'effect.risk.reactivated.idr': 'Raises a risk flag for such a debit on the day of a reactivation.',
-  'effect.retry.maxAttempts': 'How often a server tries again when two postings collide. In this browser nothing collides.',
+  'effect.retry.maxAttempts': 'How often a server tries again when two postings collide. Nothing collides in the browser simulation.',
   'unit.fx.rate.maxAgeDays': '{count} {count|day|days}',
   'unit.risk.velocity.count': '{count} {count|debit|debits}',
   'unit.retry.maxAttempts': '{count} {count|attempt|attempts}',

@@ -72,7 +72,7 @@ export default {
   'name': 'Name of receiver',
   'name.sender': 'Name of sender',
   'to.other': 'Account at that bank',
-  'to.other.hint': 'In this simulation a number ending in 999 is rejected, and one ending in 888 gets no answer.',
+  'to.other.hint': 'The payment rails here are synthetic: they reject a number ending in 999 and never answer one ending in 888.',
   'to.incoming': 'Account to credit',
   'to.incoming.hint': 'An account of this bank. An unknown number sends the money to suspense.',
   'to.suspense': 'The money would wait in suspense.',

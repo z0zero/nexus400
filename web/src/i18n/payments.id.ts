@@ -75,7 +75,7 @@ export const payments = dictionary(en, {
   'name': 'Nama penerima',
   'name.sender': 'Nama pengirim',
   'to.other': 'Rekening di bank itu',
-  'to.other.hint': 'Dalam simulasi ini nomor berakhiran 999 ditolak, dan yang berakhiran 888 tidak dijawab.',
+  'to.other.hint': 'Jaringan pembayaran di sini sintetis: nomor berakhiran 999 ditolak, dan yang berakhiran 888 tidak dijawab.',
   'to.incoming': 'Rekening yang dikredit',
   'to.incoming.hint': 'Rekening di bank ini. Nomor yang tidak dikenal membuat dana masuk ke suspense.',
   'to.suspense': 'Dananya akan menunggu di suspense.',

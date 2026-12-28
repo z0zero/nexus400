@@ -7,7 +7,7 @@ import { errorText } from '@/i18n/errors'
 import { LANGUAGES, languageStore, useLanguage, useT, useText } from '@/i18n/core'
 import { nav } from '@/i18n/nav.id'
 import { server } from '@/i18n/server.id'
-import { say, usePageMessage } from '@/lib/dock'
+import { usePageMessage } from '@/lib/dock'
 import { navigate } from '@/lib/router'
 import { Button } from '@/ui/Button'
 import { MessageLine } from '@/ui/Dock'
@@ -116,7 +116,6 @@ export function LoginPage({ login, state }: { login: LoginControls; state: Extra
       const user = await login.signIn(wanted, password)
       // Only the person whose session ended goes on where it ended. The page of somebody else may hold a customer they never looked for.
       if (ended && user.userId !== ended.userId) navigate('/', { replace: true })
-      say({ text: t('message.signedIn', { name: user.name }), tone: 'ok' })
     } catch (error) {
       setProblem(error instanceof ClientFailure ? { kind: error.kind, symbol: error.symbol } : { kind: 'UNUSABLE' })
       setPassword('')

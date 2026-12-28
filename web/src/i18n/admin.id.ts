@@ -42,7 +42,7 @@ export const admin = dictionary(en, {
   'effect.risk.highRiskCif.idr': 'Memberi tanda risiko jika nasabah berisiko tinggi mendebit sebanyak ini.',
   'effect.risk.velocity.count': 'Memberi tanda risiko jika nasabah mendebit satu rekening sesering ini.',
   'effect.risk.reactivated.idr': 'Memberi tanda risiko untuk debit sebesar ini pada hari reaktivasi.',
-  'effect.retry.maxAttempts': 'Berapa kali server mencoba lagi jika dua pembukuan berbenturan. Di peramban ini tidak ada benturan.',
+  'effect.retry.maxAttempts': 'Berapa kali server mencoba lagi jika dua pembukuan berbenturan. Dalam simulasi peramban tidak ada benturan.',
   'unit.fx.rate.maxAgeDays': '{count} hari',
   'unit.risk.velocity.count': '{count} debit',
   'unit.retry.maxAttempts': '{count} percobaan',

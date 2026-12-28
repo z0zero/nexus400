@@ -12,8 +12,6 @@ export const server = dictionary(en, {
   'password.hint': 'Semua orang di sini memakai kata sandi sandbox yang sama. Nilai awalnya ada di berkas .env.example. Jangan pernah memakai kata sandi asli.',
   'submit': 'Masuk',
   'message': 'Isi pengguna dan kata sandi, atau pilih seseorang di bawah.',
-  'message.signedOut': 'Anda sudah keluar.',
-  'message.signedIn': 'Masuk sebagai {name}.',
   'failed': 'Pengguna dan kata sandi tidak cocok.',
   'throttled': 'Terlalu banyak percobaan dari alamat ini. Tunggu satu menit, lalu masuk lagi.',
   'silent': 'Server tidak menjawab. Jalankan servernya, lalu masuk lagi.',

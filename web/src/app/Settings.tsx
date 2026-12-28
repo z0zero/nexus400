@@ -4,7 +4,6 @@ import { common } from '@/i18n/common.id'
 import { nav } from '@/i18n/nav.id'
 import { server as serverWords } from '@/i18n/server.id'
 import { useSession } from '@/data/session'
-import { say } from '@/lib/dock'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Segments } from '@/ui/Tabs'
@@ -20,13 +19,14 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const s = useT(serverWords)
   const { reset, actAs } = useSession()
   const [asking, setAsking] = useState(false)
-  const [state, setState] = useState<'BUSY' | 'FAILED'>()
+  const [state, setState] = useState<'BUSY' | 'DONE' | 'FAILED'>()
+  /** The answer stands here and not in the message line, which every page writes again while it reads the new books. */
   const resetNow = async () => {
     setState('BUSY')
     try {
       await reset?.()
-      onClose()
-      say({ text: t('user.reset.done'), tone: 'ok' })
+      setAsking(false)
+      setState('DONE')
     } catch {
       setState('FAILED')
     }
@@ -59,6 +59,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             <dt>{t('user.reset')}</dt>
             <dd className={styles.reset}>
               <p>{actAs ? t('user.reset.help') : s('reset.help')}</p>
+              {state === 'DONE' && <p role="status">{t('user.reset.done')}</p>}
               {state === 'FAILED' && <p role="alert">{s('reset.failed')}</p>}
               {asking ? (
                 <>
