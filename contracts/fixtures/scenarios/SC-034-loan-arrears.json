@@ -1,0 +1,52 @@
+{
+ "id": "SC-034-loan-arrears",
+ "title": "Many instalments due, partial collection and full repayment",
+ "description": "All 12 instalments are due at the start of 2027-01-04. The settlement account holds 7800000 + 427 - 85 - 10000 = 7790342 and pays 7 * 1066185 = 7463295, leaving 327047. The giro 29300000 + 1605 - 321 - 25000 = 29276284 pays the other five on 2027-01-06: 4 * 1066185 + 1066191 + 5 * 292 penalty = 5332391, leaving 23943893. Interest 11 * 1066185 + 1066191 - 12000000 = 794226 is income of the new year.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2026-12-31"},
+ "tags": ["loan", "batch", "year-end"],
+ "steps": [
+  {
+   "id": "break-deposit",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_BREAK",
+   "requestKey": "sc034-break-deposit",
+   "payload": {"accountNo": "001500000001", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "break-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc034-break-approve", "payload": {"approvalId": "${break-deposit.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc034-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod-2026", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc034-eod-2026", "payload": {"kind": "EOD", "businessDate": "2026-12-31"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom-2026", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc034-eom-2026", "payload": {"kind": "EOM", "businessDate": "2026-12-31"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eoy-2026", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc034-eoy-2026", "payload": {"kind": "EOY", "businessDate": "2026-12-31"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-0104", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc034-sod-0104", "payload": {"kind": "SOD", "businessDate": "2027-01-04"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eod-0104", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc034-eod-0104", "payload": {"kind": "EOD", "businessDate": "2027-01-04"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "sod-holiday",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc034-sod-holiday",
+   "payload": {"kind": "SOD", "businessDate": "2027-01-05"},
+   "expect": {"status": "REJECTED", "error": "NOT_BUSINESS_DAY"}
+  },
+  {"id": "sod-0106", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc034-sod-0106", "payload": {"kind": "SOD", "businessDate": "2027-01-06"}, "expect": {"status": "COMPLETED"}},
+  {"id": "repay-8", "actor": "TELLER01", "channel": "TELLER", "operation": "LOAN_REPAY", "requestKey": "sc034-repay-8", "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"}, "expect": {"status": "POSTED"}},
+  {"id": "repay-9", "actor": "TELLER01", "channel": "TELLER", "operation": "LOAN_REPAY", "requestKey": "sc034-repay-9", "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"}, "expect": {"status": "POSTED"}},
+  {"id": "repay-10", "actor": "TELLER01", "channel": "TELLER", "operation": "LOAN_REPAY", "requestKey": "sc034-repay-10", "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"}, "expect": {"status": "POSTED"}},
+  {"id": "repay-11", "actor": "TELLER01", "channel": "TELLER", "operation": "LOAN_REPAY", "requestKey": "sc034-repay-11", "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"}, "expect": {"status": "POSTED"}},
+  {"id": "repay-12", "actor": "TELLER01", "channel": "TELLER", "operation": "LOAN_REPAY", "requestKey": "sc034-repay-12", "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "repay-after-close",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_REPAY",
+   "requestKey": "sc034-repay-after-close",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"},
+   "expect": {"status": "REJECTED", "error": "LOAN_NOT_ACTIVE"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc034-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000002": "327047.00", "001410000001": "23943893.00", "001700000001": "0.00"}, "gl": {"001/1200/IDR": "0.00", "001/1210/IDR": "0.00", "001/4020/IDR": "-794226.00", "001/4030/IDR": "-1460.00"}}
+}

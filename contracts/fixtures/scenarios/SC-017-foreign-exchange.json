@@ -1,0 +1,97 @@
+{
+ "id": "SC-017-foreign-exchange",
+ "title": "Customer sells and buys foreign currency",
+ "description": "Sell 500 USD at 16650 = 8325000. Buy 200 SGD at 13150 = 2630000. Sell 100.45 EUR at 19450 = 1953752.5, rounded up to 1953753. Sell 4000 USD = 66600000 above teller authority. 12500000 + 8325000 - 2630000 = 18195000. IDR position: 8325000 - 2630000 + 1953753 + 66600000 = 74248753.",
+ "seed": "core",
+ "tags": ["fx", "rounding", "interbranch", "maker-checker"],
+ "steps": [
+  {
+   "id": "sell-usd",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc017-sell-usd",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "500.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "buy-sgd",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc017-buy-sgd",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001420000002", "foreignAmount": "200.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "sell-eur",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc017-sell-eur",
+   "payload": {"fromAccountNo": "001420000003", "toAccountNo": "001400000003", "foreignAmount": "100.45"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "foreign-to-foreign",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc017-foreign-to-foreign",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001420000002", "foreignAmount": "10.00"},
+   "expect": {"status": "REJECTED", "error": "FX_PAIR_UNSUPPORTED"}
+  },
+  {
+   "id": "rupiah-to-rupiah",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc017-rupiah-to-rupiah",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "foreignAmount": "10.00"},
+   "expect": {"status": "REJECTED", "error": "FX_PAIR_UNSUPPORTED"}
+  },
+  {
+   "id": "same-account",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc017-same-account",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001420000001", "foreignAmount": "10.00"},
+   "expect": {"status": "REJECTED", "error": "SAME_ACCOUNT"}
+  },
+  {
+   "id": "third-decimal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc017-third-decimal",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "10.005"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_SCALE"}
+  },
+  {
+   "id": "no-funds",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc017-no-funds",
+   "payload": {"fromAccountNo": "001400000005", "toAccountNo": "001420000001", "foreignAmount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "large",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc017-large",
+   "payload": {"fromAccountNo": "002420000001", "toAccountNo": "002400000001", "foreignAmount": "4000.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "large-approve", "actor": "HEADTLR21", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc017-large-approve", "payload": {"approvalId": "${large.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc017-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001420000001": "500.00", "001400000001": "18195000.00", "001420000002": "700.00", "001420000003": "199.55", "001400000003": "7553753.00", "002420000001": "1000.00", "002400000001": "81600000.00"},
+  "gl": {"000/1300/USD": "-4500.00", "000/1300/SGD": "200.00", "000/1300/EUR": "-100.45", "000/1310/IDR": "74248753.00", "001/1900/USD": "-500.00", "001/1900/IDR": "7648753.00"},
+  "journalCount": 4
+ }
+}
