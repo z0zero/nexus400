@@ -1,4 +1,3 @@
-import branches from '@contracts/catalog/branches.json'
 import { useRead } from '@/data/query'
 import { useLanguage, useT } from '@/i18n/core'
 import { deposits } from '@/i18n/deposits.id'
@@ -14,6 +13,7 @@ import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Pagination } from '@/ui/Pagination'
+import { BranchFilter } from '@/ui/ScopeFilter'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
@@ -84,7 +84,7 @@ function Found({ found, total, businessDate }: { found: readonly Deposit[]; tota
         <SelectFilter id="deposit-status" label={t('filter.status')} all={t('filter.status.active')} value={filters.status} options={[...(['MATURED', 'BROKEN'] as const).map((value) => ({ value, label: t(`status.${value}`) })), { value: 'ANY', label: t('filter.status.any') }]} onChange={(next) => change({ status: next, ...(next && next !== 'ANY' ? { due: undefined } : {}) })} />
         <SelectFilter id="deposit-due" label={t('filter.due')} all={t('filter.due.all')} value={due} options={BUCKETS.map(({ bucket }) => ({ value: bucket, label: t(`bucket.${bucket}`) }))} onChange={(next) => change({ due: next, ...(next ? { status: undefined } : {}) })} />
         <SelectFilter id="deposit-instruction" label={t('filter.instruction')} all={t('filter.instruction.all')} value={filters.instruction} options={INSTRUCTIONS.map((value) => ({ value, label: t(`instruction.${value}`) }))} onChange={(instruction) => change({ instruction })} />
-        <SelectFilter id="deposit-branch" label={t('filter.branch')} all={t('filter.branch.all')} value={filters.branch} options={branches.branches.filter(({ kind }) => kind === 'BRANCH').map(({ code }) => ({ value: code, label: `${name('branch', code)} ${code}` }))} onChange={(branch) => change({ branch })} />
+        <BranchFilter id="deposit-branch" customers value={filters.branch} onChange={(branch) => change({ branch })} />
       </FilterBar>
       {rows.length > 0 ? (
         <Section title={t('list')} note={t('list.count', { count: rows.length })} flush>

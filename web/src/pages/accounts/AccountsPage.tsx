@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import branches from '@contracts/catalog/branches.json'
 import type { Account, ParamsOf } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
@@ -19,6 +18,7 @@ import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Pagination } from '@/ui/Pagination'
 import { isTransactional } from '@/ui/posting/checks'
+import { BranchFilter } from '@/ui/ScopeFilter'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { searchText } from '@/ui/useAccountOptions'
@@ -105,7 +105,7 @@ export default function AccountsPage() {
         <FilterBar active={[filters.status, filters.product, filters.branch, currency].filter(Boolean).length} onClear={() => change({ status: undefined, product: undefined, branch: undefined, currency: undefined })}>
           <SelectFilter id="account-status" label={t('filter.status')} all={t('filter.status.all')} value={filters.status} options={STATUSES.map((status) => ({ value: status, label: word(`status.${status}`) }))} onChange={(status) => change({ status })} />
           <SelectFilter id="account-product" label={t('filter.product')} all={t('filter.product.all')} value={filters.product} options={PRODUCT_CODES.map((code) => ({ value: code, label: name('product', code) }))} onChange={(product) => change({ product })} />
-          <SelectFilter id="account-branch" label={t('filter.branch')} all={t('filter.branch.all')} value={filters.branch} options={branches.branches.filter(({ kind }) => kind === 'BRANCH').map(({ code }) => ({ value: code, label: `${name('branch', code)} ${code}` }))} onChange={(branch) => change({ branch })} />
+          <BranchFilter id="account-branch" customers value={filters.branch} onChange={(branch) => change({ branch })} />
           <SelectFilter id="account-currency" label={t('filter.currency')} all={t('filter.currency.all')} value={currency} options={CURRENCIES.map((code) => ({ value: code, label: code }))} onChange={(next) => change({ currency: next })} />
         </FilterBar>
         <Ready query={query} permission="account:read">

@@ -9,8 +9,6 @@ export const journal = dictionary(en, {
   'filter.period': 'Periode',
   'filter.period.all': 'Semua tanggal',
   'filter.period.today': 'Tanggal pembukuan {date}',
-  'filter.branch': 'Cabang',
-  'filter.branch.all': 'Semua cabang',
   'filter.type': 'Jenis',
   'filter.type.all': 'Semua jenis',
   'filter.channel': 'Kanal',

@@ -20,6 +20,8 @@ export const GL_ACCOUNTS: readonly GlAccount[] = chart.accounts.map(({ code, cla
 export const glAccount = (code: string): GlAccount | undefined => GL_ACCOUNTS.find((account) => account.code === code)
 
 export const BRANCHES: readonly string[] = branchFile.branches.map(({ code }) => code)
+/** Customers and their accounts belong to a branch, never to the head office. */
+export const CUSTOMER_BRANCHES: readonly string[] = branchFile.branches.filter(({ kind }) => kind === 'BRANCH').map(({ code }) => code)
 export const CURRENCIES = ['IDR', 'USD', 'SGD', 'EUR'] as const
 
 /** Rupiah first, then the foreign currencies in the order of the exchange board. */

@@ -15,8 +15,6 @@ export const accounts = dictionary(en, {
   'filter.status.all': 'Semua status',
   'filter.product': 'Produk',
   'filter.product.all': 'Semua produk',
-  'filter.branch': 'Cabang',
-  'filter.branch.all': 'Semua cabang',
   'filter.currency': 'Mata uang',
   'filter.currency.all': 'Semua mata uang',
   'col.number': 'Rekening',

@@ -6,8 +6,6 @@ export default {
   'filter.period': 'Period',
   'filter.period.all': 'All dates',
   'filter.period.today': 'Business date {date}',
-  'filter.branch': 'Branch',
-  'filter.branch.all': 'All branches',
   'filter.type': 'Type',
   'filter.type.all': 'All types',
   'filter.channel': 'Channel',

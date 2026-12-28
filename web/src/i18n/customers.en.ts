@@ -4,7 +4,6 @@ export default {
   'search': 'Name or CIF number',
   'search.title': 'Find customer',
   'branch': 'Branch',
-  'branch.all': 'All branches',
   'risk': 'Risk rating',
   'risk.all': 'All ratings',
   'list': 'Customer files',

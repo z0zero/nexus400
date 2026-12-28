@@ -1,4 +1,4 @@
-import { BRANCHES, CURRENCIES } from '@/data/books'
+import { BRANCHES, CURRENCIES, CUSTOMER_BRANCHES } from '@/data/books'
 import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { useNames } from '@/i18n/useNames'
@@ -35,10 +35,18 @@ export function DateFilter({ id, label, value, min, max, onChange }: DateFilterP
   )
 }
 
-export function BranchFilter({ id, value, onChange }: { id: string; value: string | undefined; onChange: (branch: string | undefined) => void }) {
+interface BranchFilterProps {
+  id: string
+  /** For lists of customers and accounts, which the head office does not have. */
+  customers?: boolean
+  value: string | undefined
+  onChange: (branch: string | undefined) => void
+}
+
+export function BranchFilter({ id, customers, value, onChange }: BranchFilterProps) {
   const t = useT(common)
   const name = useNames()
-  return <SelectFilter id={id} label={t('scope.branch')} all={t('scope.branch.all')} value={value} options={BRANCHES.map((code) => ({ value: code, label: `${name('branch', code)} ${code}` }))} onChange={onChange} />
+  return <SelectFilter id={id} label={t('scope.branch')} all={t('scope.branch.all')} value={value} options={(customers ? CUSTOMER_BRANCHES : BRANCHES).map((code) => ({ value: code, label: `${name('branch', code)} ${code}` }))} onChange={onChange} />
 }
 
 /** A figure of one account always has one currency, so rupiah stands where another filter would say all. */

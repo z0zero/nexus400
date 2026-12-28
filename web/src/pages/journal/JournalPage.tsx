@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import branches from '@contracts/catalog/branches.json'
 import channels from '@contracts/catalog/channels.json'
 import txnCodes from '@contracts/catalog/txn-codes.json'
 import type { Journal, ParamsOf } from '@/data/contract'
@@ -16,6 +15,7 @@ import { Dialog } from '@/ui/Dialog'
 import { TextInput } from '@/ui/Field'
 import { Filter, FilterBar, SelectFilter } from '@/ui/FilterBar'
 import { Pagination } from '@/ui/Pagination'
+import { BranchFilter } from '@/ui/ScopeFilter'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, LoadingState, Ready } from '@/ui/States'
 import { JournalTable } from './JournalTable'
@@ -67,7 +67,7 @@ export default function JournalPage() {
       <Sheet busy={query.fetching}>
         <FilterBar active={active} onClear={() => change(Object.fromEntries(FILTERS.map((filter) => [filter, undefined])))}>
           <SelectFilter id="journal-date" label={t('filter.period')} all={t('filter.period.all')} value={filters.date} options={day ? [{ value: 'today', label: t('filter.period.today', { date: formatDate(day.businessDate, language) }) }] : []} onChange={(date) => change({ date })} />
-          <SelectFilter id="journal-branch" label={t('filter.branch')} all={t('filter.branch.all')} value={filters.branch} options={branches.branches.map(({ code }) => ({ value: code, label: `${name('branch', code)} ${code}` }))} onChange={(branch) => change({ branch })} />
+          <BranchFilter id="journal-branch" value={filters.branch} onChange={(branch) => change({ branch })} />
           <SelectFilter id="journal-type" label={t('filter.type')} all={t('filter.type.all')} value={filters.type} options={txnCodes.txnCodes.map(({ code }) => ({ value: code, label: name('txn', code) }))} onChange={(type) => change({ type })} />
           <SelectFilter id="journal-channel" label={t('filter.channel')} all={t('filter.channel.all')} value={filters.channel} options={channels.channels.map(({ code }) => ({ value: code, label: name('channel', code) }))} onChange={(channel) => change({ channel })} />
           <SelectFilter id="journal-status" label={t('filter.status')} all={t('filter.status.all')} value={filters.status} options={(['POSTED', 'REVERSED'] as const).map((status) => ({ value: status, label: word(`status.${status}`) }))} onChange={(status) => change({ status })} />

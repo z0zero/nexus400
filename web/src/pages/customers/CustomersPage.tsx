@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import branches from '@contracts/catalog/branches.json'
 import type { Customer, ParamsOf } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
@@ -14,6 +13,7 @@ import { Filter, FilterBar, SelectFilter } from '@/ui/FilterBar'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Pagination } from '@/ui/Pagination'
+import { BranchFilter } from '@/ui/ScopeFilter'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
@@ -72,7 +72,7 @@ export default function CustomersPage() {
           </Filter>
         </form>
         <FilterBar active={[filters.branch, filters.risk].filter(Boolean).length} onClear={() => change({ branch: undefined, risk: undefined })}>
-          <SelectFilter id="customer-branch" label={t('branch')} all={t('branch.all')} value={filters.branch} options={branches.branches.map(({ code }) => ({ value: code, label: `${name('branch', code)} ${code}` }))} onChange={(branch) => change({ branch })} />
+          <BranchFilter id="customer-branch" customers value={filters.branch} onChange={(branch) => change({ branch })} />
           <SelectFilter id="customer-risk" label={t('risk')} all={t('risk.all')} value={filters.risk} options={RISKS.map((risk) => ({ value: risk, label: name('risk', risk) }))} onChange={(risk) => change({ risk })} />
         </FilterBar>
         <Ready query={query} permission="cif:read">

@@ -12,8 +12,6 @@ export default {
   'filter.status.all': 'All statuses',
   'filter.product': 'Product',
   'filter.product.all': 'All products',
-  'filter.branch': 'Branch',
-  'filter.branch.all': 'All branches',
   'filter.currency': 'Currency',
   'filter.currency.all': 'All currencies',
   'col.number': 'Account',

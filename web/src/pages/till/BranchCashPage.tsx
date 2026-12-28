@@ -1,4 +1,4 @@
-import catalogue from '@contracts/catalog/branches.json'
+import { CUSTOMER_BRANCHES } from '@/data/books'
 import { scopeOf } from '@/data/catalog'
 import type { Approval } from '@/data/contract'
 import { useRead } from '@/data/query'
@@ -25,9 +25,6 @@ import { StatusWord } from '@/ui/StatusWord'
 import { balanceTills, CASH_REQUESTS, type Till } from './rules'
 import { SessionTable } from './SessionTable'
 import styles from './Till.module.css'
-
-/** Head office has no counter, so it has no tills. */
-const BRANCHES = catalogue.branches.filter(({ kind }) => kind === 'BRANCH').map(({ code }) => code)
 
 function Requests({ branch }: { branch: string }) {
   const say = useT(words)
@@ -132,7 +129,7 @@ export default function BranchCashPage() {
   const [query, setQuery] = useQueryState()
   const day = useRead('system/business-day', {}).data
   const free = scopeOf(user?.role ?? '') === 'BANK'
-  const branch = free ? (BRANCHES.find((code) => code === query.branch) ?? BRANCHES[0]!) : (user?.branch ?? '')
+  const branch = free ? (CUSTOMER_BRANCHES.find((code) => code === query.branch) ?? CUSTOMER_BRANCHES[0]!) : (user?.branch ?? '')
   return (
     <Page
       title={say('branch.title')}
@@ -145,7 +142,7 @@ export default function BranchCashPage() {
           <div className={styles.choice}>
             <Filter id="till-branch" label={say('till.branch')}>
               <Select id="till-branch" value={branch} onChange={(event) => setQuery({ branch: event.target.value })}>
-                {BRANCHES.map((code) => (
+                {CUSTOMER_BRANCHES.map((code) => (
                   <option key={code} value={code}>
                     {name('branch', code)} {code}
                   </option>

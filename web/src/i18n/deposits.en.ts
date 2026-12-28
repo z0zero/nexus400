@@ -27,8 +27,6 @@ export default {
   'filter.status.any': 'All statuses',
   'filter.due': 'Matures in',
   'filter.due.all': 'Any time',
-  'filter.branch': 'Branch',
-  'filter.branch.all': 'All branches',
   'filter.instruction': 'At maturity',
   'filter.instruction.all': 'All instructions',
 

@@ -30,8 +30,6 @@ export const deposits = dictionary(en, {
   'filter.status.any': 'Semua status',
   'filter.due': 'Jatuh tempo dalam',
   'filter.due.all': 'Kapan saja',
-  'filter.branch': 'Cabang',
-  'filter.branch.all': 'Semua cabang',
   'filter.instruction': 'Saat jatuh tempo',
   'filter.instruction.all': 'Semua instruksi',
 

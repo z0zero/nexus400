@@ -7,7 +7,6 @@ export const customers = dictionary(en, {
   'search': 'Nama atau nomor CIF',
   'search.title': 'Cari nasabah',
   'branch': 'Cabang',
-  'branch.all': 'Semua cabang',
   'risk': 'Peringkat risiko',
   'risk.all': 'Semua peringkat',
   'list': 'Berkas nasabah',
