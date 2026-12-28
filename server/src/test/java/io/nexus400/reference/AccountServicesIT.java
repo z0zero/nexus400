@@ -14,6 +14,7 @@ import io.nexus400.reference.ledger.AccountStore;
 import io.nexus400.reference.ledger.JournalHeader;
 import io.nexus400.reference.ledger.LedgerPoster;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -44,6 +45,8 @@ class AccountServicesIT {
     private Bank bank;
     @Autowired
     private JdbcClient jdbc;
+    @Autowired
+    private Database database;
 
     @BeforeEach
     void reset() {
@@ -160,7 +163,8 @@ class AccountServicesIT {
                 Map.of("accountNo", accountNo, "payoutAccountNo", "003410000001", "reason", "Moving"));
         assertPosted(bank.approve("BRMGR31", bank.execute("TELLER31", Operation.TRANSFER_INTERNAL,
                 Bank.transferPayload("003410000001", accountNo, "800000000.00"))));
-        jdbc.sql("update approval set approver_roles = 'HEAD_TELLER,BRANCH_MANAGER' where approval_id = ?").param(request.approvalId()).update();
+        JdbcClient.create(database.owner()).sql("update approval set approver_roles = 'HEAD_TELLER,BRANCH_MANAGER' where approval_id = ?")
+                .param(request.approvalId()).update();
         assertRefused(bank.approve("HEADTLR31", request), ErrorCode.AUTHORITY_INSUFFICIENT);
         assertPosted(bank.approve("BRMGR31", request));
         assertThat(bank.ledger("003410000001")).isEqualTo("856400000.00");

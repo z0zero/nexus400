@@ -7,11 +7,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
 import io.nexus400.sandbox.SandboxControl;
-import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Bank;
 import io.nexus400.support.Rival;
 import io.nexus400.support.SandboxTest;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import javax.sql.DataSource;
@@ -52,7 +50,8 @@ class TermDepositBatchIT {
     }
 
     private void startOn(String businessDate) {
-        lastSeededJournal = sandbox.reset(new SeedOverrides(LocalDate.parse(businessDate), true)).lastJournalNo();
+        bank.startOn(businessDate);
+        lastSeededJournal = sandbox.lastSeededJournal();
     }
 
     private void instruct(String instruction) {

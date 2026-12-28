@@ -12,9 +12,13 @@ import io.nexus400.reference.engine.CommandHandler;
 import io.nexus400.reference.engine.Effect;
 import io.nexus400.reference.engine.Prepared;
 import io.nexus400.reference.ledger.AccountRules;
+import io.nexus400.reference.ledger.Gl;
+import io.nexus400.reference.ledger.LedgerPoster;
+import io.nexus400.reference.ledger.Posting;
 import io.nexus400.reference.recon.ExceptionStore;
 import io.nexus400.reference.recon.ExceptionStore.NewException;
 import java.math.BigDecimal;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,13 +34,13 @@ class TillCloseHandler implements CommandHandler<TillCloseHandler.Payload> {
     private static final String SUPERVISE = "till:supervise";
 
     private final TillStore tills;
-    private final TillClosing closing;
+    private final LedgerPoster ledger;
     private final ExceptionStore exceptions;
     private final Catalog catalog;
 
-    TillCloseHandler(TillStore tills, TillClosing closing, ExceptionStore exceptions, Catalog catalog) {
+    TillCloseHandler(TillStore tills, LedgerPoster ledger, ExceptionStore exceptions, Catalog catalog) {
         this.tills = tills;
-        this.closing = closing;
+        this.ledger = ledger;
         this.exceptions = exceptions;
         this.catalog = catalog;
     }
@@ -81,12 +85,21 @@ class TillCloseHandler implements CommandHandler<TillCloseHandler.Payload> {
 
     private Effect close(CommandContext context, Till till, BigDecimal counted) {
         BigDecimal difference = counted.subtract(till.expected());
-        Effect effect = Effect.postedOrCompleted(closing.close(context.journalHeader(till.branch()), till, counted))
-                .with("tillDifference", difference);
+        tills.close(till.tillId(), counted, context.maker().userId());
+        Effect effect = Effect.postedOrCompleted(returnCash(context, till, counted, difference)).with("tillDifference", difference);
         if (difference.signum() == 0) {
             return effect;
         }
         return exceptions.open(cashDifference(context, till, difference)).map(id -> effect.with("exceptionId", id)).orElse(effect);
+    }
+
+    /** Counted cash returns to the vault. Empty when nothing was in the till and nothing was counted. */
+    private Optional<Posting> returnCash(CommandContext context, Till till, BigDecimal counted, BigDecimal difference) {
+        return ledger.post(context.journalHeader(till.branch()), ledger.draft("TIC").till(till.tillId())
+                .debitGl(Gl.VAULT_CASH, till.branch(), till.currency(), counted)
+                .debitGl(Gl.CASH_SHORTAGE, till.branch(), till.currency(), difference.negate().max(Money.ZERO))
+                .creditGl(Gl.TELLER_CASH, till.branch(), till.currency(), till.expected())
+                .creditGl(Gl.CASH_OVERAGE, till.branch(), till.currency(), difference.max(Money.ZERO)));
     }
 
     private static NewException cashDifference(CommandContext context, Till till, BigDecimal difference) {

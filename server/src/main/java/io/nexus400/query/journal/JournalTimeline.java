@@ -27,10 +27,10 @@ final class JournalTimeline {
         this.jdbc = jdbc;
     }
 
-    List<Event> of(JournalSummary journal, String approvalId, Order order, List<RiskFlag> riskFlags) {
+    List<Event> of(JournalSummary journal, String approvalId, Order order, List<RiskFlag> riskFlags, boolean nameRiskRules) {
         addApproval(approvalId);
         add(journal.postedAt(), EventType.POSTED, journal.maker(), journal.reference(), journal.narrative());
-        riskFlags.forEach(flag -> add(flag.createdAt(), EventType.RISK_FLAGGED, null, flag.flagId(), flag.rule()));
+        riskFlags.forEach(flag -> add(flag.createdAt(), EventType.RISK_FLAGGED, null, flag.flagId(), nameRiskRules ? flag.rule() : null));
         if (order != null) {
             addOrder(order);
         }

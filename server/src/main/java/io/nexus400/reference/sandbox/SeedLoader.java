@@ -123,7 +123,7 @@ class SeedLoader {
                 where l.account_no is not null and l.dr_cr = 'D' and t.customer_initiated
                 group by l.account_no, j.channel, j.business_date
                 """);
-        jdbc.queryForObject("select setval('journal_no_seq', ?, false)", Long.class, seed.nextReferenceNumber());
+        jdbc.query("select sandbox_next_journal(?)", row -> { }, seed.nextReferenceNumber());
     }
 
     private void loadLines(CoreSeed.Journal journal, RunningBalances balances) {

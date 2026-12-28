@@ -1,9 +1,9 @@
 {
   "evidence": "parity",
   "passed": true,
-  "startedAt": "2026-12-28T19:57:00+00:00",
-  "finishedAt": "2026-12-28T19:57:50+00:00",
-  "commit": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+  "startedAt": "2026-12-28T20:52:46+00:00",
+  "finishedAt": "2026-12-28T20:53:35+00:00",
+  "commit": "d6b091a0fddb7000201b250c30b115a7d1377aea",
   "executionMode": "REFERENCE",
   "command": "python3 tools/evidence/parity.py",
   "versions": {
@@ -22,14 +22,14 @@
   },
   "loadAverage": {
     "before": [
-      14.07,
-      11.3,
-      10.37
+      7.65,
+      5.95,
+      4.82
     ],
     "after": [
-      11.13,
-      11.0,
-      10.32
+      9.35,
+      6.67,
+      5.12
     ]
   },
   "checks": [
@@ -59,15 +59,15 @@
     },
     {
       "check": "the server was built from the commit of this file",
-      "expected": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
-      "actual": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+      "expected": "d6b091a0fddb7000201b250c30b115a7d1377aea",
+      "actual": "d6b091a0fddb7000201b250c30b115a7d1377aea",
       "passed": true
     }
   ],
   "observed": {
     "provenance": "REFERENCE",
     "engine": "Reference engine (Java, PostgreSQL)",
-    "matching": 67,
+    "matching": 68,
     "scenarios": {
       "SC-001-bandung-transfer": "MATCH",
       "SC-002-bandung-transfer-5250": "MATCH",
@@ -135,7 +135,8 @@
       "SC-064-cross-branch-services": "MATCH",
       "SC-065-weekend-after-calendar": "MATCH",
       "SC-066-risk-in-rupiah-only": "MATCH",
-      "SC-067-text-handling": "MATCH"
+      "SC-067-text-handling": "MATCH",
+      "SC-068-accrual-before-the-seed": "MATCH"
     }
   }
 }

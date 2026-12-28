@@ -7,6 +7,7 @@ import static org.awaitility.Awaitility.await;
 
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
 import java.io.File;
 import java.io.IOException;
@@ -15,13 +16,10 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Two real processes on one database. One of them is killed inside a batch step, the other one takes over. */
 @SandboxTest
@@ -34,18 +32,14 @@ class KilledProcessIT {
     @Autowired
     private JdbcClient jdbc;
     @Autowired
-    private DataSource dataSource;
-    @Autowired
-    private PostgreSQLContainer database;
+    private Database database;
 
     private Process startOther() throws IOException {
         ProcessBuilder builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-cp", System.getProperty("java.class.path"), BatchProcess.class.getName(),
                 "--spring.profiles.active=sandbox", "--server.port=0", "--management.server.port=0")
                 .redirectErrorStream(true).redirectOutput(new File("target/killed-process.log"));
-        builder.environment().putAll(Map.of("NEXUS_DB_HOST", database.getHost(),
-                "NEXUS_DB_PORT", database.getFirstMappedPort().toString(), "NEXUS_DB_NAME", database.getDatabaseName(),
-                "NEXUS_DB_USER", database.getUsername(), "NEXUS_DB_PASSWORD", database.getPassword()));
+        builder.environment().putAll(database.environment());
         return builder.start();
     }
 
@@ -63,7 +57,7 @@ class KilledProcessIT {
         bank.reset();
         bank.closeSeededTill();
         Process other;
-        try (Connection obstacle = dataSource.getConnection(); Statement statement = obstacle.createStatement()) {
+        try (Connection obstacle = database.administrator().getConnection(); Statement statement = obstacle.createStatement()) {
             obstacle.setAutoCommit(false);
             statement.execute("lock table gl_snapshot in access exclusive mode");
             other = startOther();

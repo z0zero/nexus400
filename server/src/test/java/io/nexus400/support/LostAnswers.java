@@ -28,11 +28,12 @@ public final class LostAnswers implements AutoCloseable {
     }
 
     /**
+     * @param database gives an administrator, because the server may neither create a trigger nor end the session of somebody else
      * @param event change that marks a commit, for example "insert on journal"
      * @param condition what has to be true of the changed row, for example "new.txn_code = 'TRF'"
      */
-    public static LostAnswers after(DataSource dataSource, String event, String condition) throws SQLException {
-        LostAnswers answers = new LostAnswers(dataSource);
+    public static LostAnswers after(Database database, String event, String condition) throws SQLException {
+        LostAnswers answers = new LostAnswers(database.administrator());
         answers.execute("""
                 create function test_lose_answer() returns trigger language plpgsql as
                 $$ begin perform set_config('synchronous_commit', 'on', true); return null; end $$""");

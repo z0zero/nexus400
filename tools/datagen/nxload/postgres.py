@@ -122,8 +122,9 @@ class PostgresLoader:
             self.report(f"  {name} on {table}: {self.mapping.document['triggers'].get(name, 'not described in the mapping')}")
 
     def _check_state(self, replace):
+        # The kind of a session is hidden from anybody but its own user. Helpers of PostgreSQL have no user name.
         others = self.session.value("select count(*) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid() "
-                                    "and backend_type = 'client backend'")
+                                    "and usename is not null")
         if others != "0":
             raise Refused(f"{others} other sessions use the database. Stop the server first")
         if self._is_filled() and not replace:

@@ -2,16 +2,30 @@
 # Everything listens on the loopback interface. Settings and defaults are explained in .env.example.
 name: nexus400
 
+# The owner applies the migrations. The running server has a login of its own that cannot change the schema.
+x-database-owner: &database-owner
+  NEXUS_DB_NAME: nexus400
+  NEXUS_DB_OWNER: nexus400
+  NEXUS_DB_OWNER_PASSWORD: ${NEXUS_DB_OWNER_PASSWORD:-nexus400-local-owner}
+
 x-database-login: &database-login
   NEXUS_DB_NAME: nexus400
-  NEXUS_DB_USER: nexus400
+  NEXUS_DB_USER: nexus400_server
   NEXUS_DB_PASSWORD: ${NEXUS_DB_PASSWORD:-nexus400-local-only}
+
+x-server: &server
+  image: nexus400/server:local
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 
 services:
   database:
     image: postgres:17-alpine
     environment:
-      <<: *database-login
+      <<: [*database-owner, *database-login]
       POSTGRES_PASSWORD: ${NEXUS_DB_ADMIN_PASSWORD:-nexus400-local-admin}
     volumes:
       - database:/var/lib/postgresql/data
@@ -26,13 +40,27 @@ services:
       start_period: 30s
       start_interval: 1s
 
+  # Applies the migrations and ends. The server waits for it.
+  migrate:
+    <<: *server
+    command: ["migrate"]
+    environment:
+      <<: *database-owner
+      NEXUS_DB_HOST: database
+      SPRING_PROFILES_ACTIVE: sandbox
+    healthcheck:
+      disable: true
+    depends_on:
+      database:
+        condition: service_healthy
+
   server:
+    <<: *server
     build:
       context: .
       dockerfile: server/Dockerfile
       args:
         NEXUS_COMMIT: ${NEXUS_COMMIT:-unknown}
-    image: nexus400/server:local
     environment:
       <<: *database-login
       NEXUS_DB_HOST: database
@@ -47,15 +75,10 @@ services:
       - "127.0.0.1:${NEXUS_SERVER_HOST_PORT:-8080}:8080"
       - "127.0.0.1:${NEXUS_MANAGEMENT_HOST_PORT:-8081}:8081"
     depends_on:
-      database:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     # The server lets running commands finish for up to 20 seconds. Docker would kill it after 10.
     stop_grace_period: 30s
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
 
 volumes:
   database:

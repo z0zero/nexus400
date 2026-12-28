@@ -36,18 +36,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/sandbox")
 class SandboxController {
 
-    record ResetRequest(@NotNull @Pattern(regexp = "core") String seed, Overrides seedOverrides) {
+    record ResetRequest(@NotNull @Pattern(regexp = "core") String seed, SeedOverrides seedOverrides) {
 
         SeedOverrides overrides() {
-            return seedOverrides == null ? SeedOverrides.NONE : seedOverrides.values();
-        }
-    }
-
-    /** Both parts are optional. */
-    record Overrides(LocalDate businessDate, Boolean closeSeedTill) {
-
-        SeedOverrides values() {
-            return new SeedOverrides(businessDate, Boolean.TRUE.equals(closeSeedTill));
+            return seedOverrides == null ? SeedOverrides.NONE : seedOverrides;
         }
     }
 
@@ -93,7 +85,7 @@ class SandboxController {
     @GetMapping("/state")
     @PreAuthorize("hasAuthority('sandbox:control')")
     NormalisedState state(@RequestParam(defaultValue = "ad-hoc") @Size(max = 80) String scenario) {
-        return states.read(scenario, available().position().lastJournalNo());
+        return states.read(scenario, available().lastSeededJournal());
     }
 
     @PostMapping("/faults")

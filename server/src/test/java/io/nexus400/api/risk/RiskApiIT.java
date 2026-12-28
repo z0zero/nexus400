@@ -14,11 +14,13 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import tools.jackson.databind.JsonNode;
 
 @SandboxTest
 class RiskApiIT {
 
     private static final String FLAGS = "/api/v1/risk/flags";
+    private static final String JOURNAL = "/api/v1/journals/{reference}";
 
     @Autowired
     private Api api;
@@ -56,6 +58,28 @@ class RiskApiIT {
         assertThat(withStatus("OPEN")).containsExactly(open);
         assertThat(withStatus("CLEARED")).containsExactly(cleared);
         assertThat(withStatus("ESCALATED")).isEmpty();
+    }
+
+    /** Whoever talks to the customer must not be able to say why a posting was flagged. */
+    @Test
+    void aJournalNamesTheReasonOfItsFlagsOnlyToThoseWhoMayReadThem() {
+        String flag = raisedFlag();
+        String reference = Items.of(api.get("AUDITOR01", FLAGS).expect(200), "reference").getFirst();
+
+        Api.Answer audited = api.get("AUDITOR01", JOURNAL, reference).expect(200);
+        assertThat(audited.text("/riskFlags/0/flagId")).isEqualTo(flag);
+        assertThat(flagged(audited).required("detail").stringValue()).isEqualTo("R05_HIGH_RISK_CIF");
+
+        Api.Answer atTheCounter = api.get(TELLER, JOURNAL, reference).expect(200);
+        assertThat(atTheCounter.body().required("riskFlags").isNull()).isTrue();
+        assertThat(flagged(atTheCounter).required("reference").stringValue()).isEqualTo(flag);
+        assertThat(flagged(atTheCounter).required("detail").isNull()).isTrue();
+        assertThat(atTheCounter.body().toString()).doesNotContain("R05");
+    }
+
+    private static JsonNode flagged(Api.Answer journal) {
+        return journal.body().required("events").valueStream()
+                .filter(event -> "RISK_FLAGGED".equals(event.required("type").stringValue())).findFirst().orElseThrow();
     }
 
     @Test

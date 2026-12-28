@@ -25,11 +25,13 @@ class BatchRunner {
     private final BatchRunStore runs;
     private final TransactionRetry transactions;
     private final JsonMapper mapper;
+    private final BatchMetrics metrics;
 
-    BatchRunner(BatchRunStore runs, TransactionRetry transactions, JsonMapper mapper) {
+    BatchRunner(BatchRunStore runs, TransactionRetry transactions, JsonMapper mapper, BatchMetrics metrics) {
         this.runs = runs;
         this.transactions = transactions;
         this.mapper = mapper;
+        this.metrics = metrics;
     }
 
     /** @param failAt step that has to fail before it commits, or null */
@@ -42,11 +44,18 @@ class BatchRunner {
             if (completed.contains(step.name())) {
                 continue;
             }
+            long started = System.nanoTime();
             try {
                 execute(step, run, context, step.name() == failAt);
+                metrics.record(order.kind(), step.name(), StepOutcome.COMPLETED, started);
             } catch (RuntimeException failure) {
                 String detail = step.name() + " failed" + (failure instanceof NxException known ? " with " + known.code() : "") + ".";
-                if (stop(run, step.name(), failure, detail)) {
+                StepOutcome outcome = settle(run, step.name(), failure, detail);
+                metrics.record(order.kind(), step.name(), outcome, started);
+                if (outcome == StepOutcome.REFUSED) {
+                    throw failure;
+                }
+                if (outcome == StepOutcome.FAILED) {
                     LOG.error("Batch run {} stopped at {}", run.runId(), step.name(), failure);
                     return describe(Effect.failed(new NxException(ErrorCode.BATCH_STEP_FAILED, null, detail)), run,
                             BatchRun.Status.FAILED);
@@ -91,12 +100,10 @@ class BatchRunner {
     }
 
     /**
-     * Records that the run stops here. A precheck that finds an unmet condition refuses the command instead.
-     *
-     * @return false when the step has committed after all. Whoever loses the connection during a commit cannot know that, but the
-     *     database does.
+     * Records that the run stops here. A precheck that finds an unmet condition refuses the command instead. The step may also have
+     * committed after all: whoever loses the connection during a commit cannot know that, but the database does.
      */
-    private boolean stop(BatchRun run, StepName step, RuntimeException failure, String detail) {
+    private StepOutcome settle(BatchRun run, StepName step, RuntimeException failure, String detail) {
         boolean refused = step == StepName.PRECHECK && failure instanceof NxException refusal
                 && refusal.code() == ErrorCode.TILLS_STILL_OPEN;
         boolean stopped = commit(run, () -> {
@@ -111,9 +118,9 @@ class BatchRunner {
             return true;
         });
         if (refused) {
-            throw failure;
+            return StepOutcome.REFUSED;
         }
-        return stopped;
+        return stopped ? StepOutcome.FAILED : StepOutcome.COMPLETED;
     }
 
     private Effect describe(Effect effect, BatchRun run, BatchRun.Status status) {
