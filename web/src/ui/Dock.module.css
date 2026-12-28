@@ -10,6 +10,13 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 
+  /* A low window, such as a large zoom or a phone on its side, belongs to the work. The keys then stand at the end of the page. */
+  @media (max-height: 480px) {
+    .dock {
+      position: static;
+    }
+  }
+
   .message {
     display: flex;
     align-items: center;
@@ -24,6 +31,7 @@
     width: 8px;
     height: 8px;
     background: currentColor;
+    forced-color-adjust: none;
   }
 
   .code {

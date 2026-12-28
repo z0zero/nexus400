@@ -73,6 +73,13 @@
     background: var(--sheet);
   }
 
+  @media (max-height: 480px) {
+    .head,
+    .foot {
+      position: static;
+    }
+  }
+
   /* While an outcome is unknown its notice holds the only actions. */
   .foot:has(> :only-child:empty) {
     display: none;
