@@ -156,6 +156,20 @@ describe('the first page', () => {
     languageStore.set('en')
   })
 
+  it('offers no tour on a server, because a tour resets the bank and changes the user', async () => {
+    const { demo, ...server } = createSimClient()
+    expect(demo).toBeDefined()
+    const { unmount } = openApp('/tours', server)
+    expect(await screen.findByText(start.en['what.server'])).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open day sheet' })).toHaveAttribute('href', '#/')
+    expect(screen.queryByRole('button', { name: /^Start/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(start.en['where.alone.body'])).not.toBeInTheDocument()
+    unmount()
+    openApp('/tours/quick', server)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Quick tour' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Start/ })).not.toBeInTheDocument()
+  })
+
   it('has a number in the menu and shows the ways in', () => {
     expect(TOUR_IDS.map((tour) => stepsOf(tour).length > 5)).toEqual([true, true, true, true])
   })

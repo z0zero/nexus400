@@ -144,9 +144,9 @@ export default function TourPage({ params }: PageProps) {
   const { tour } = params
   if (isTourId(tour) && client.demo) return <Tour tour={tour} />
   return (
-    <Page title={t('tour.missing')} code="NXTOU02">
+    <Page title={t(isTourId(tour) ? tour : 'tour.missing')} code="NXTOU02">
       <Sheet>
-        {client.demo ? (
+        {!isTourId(tour) ? (
           <EmptyState title={t('tour.missing')} action={<LinkButton to="/tours">{t('tour.all')}</LinkButton>}>
             {t('tour.missing.body')}
           </EmptyState>

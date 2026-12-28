@@ -11,12 +11,13 @@ export const start = dictionary(en, {
   'what': 'Apa ini',
   'what.bank': 'Nexus400 adalah sandbox sistem perbankan inti: transfer, laci kas, persetujuan, bunga, akhir hari, dan buku besar di baliknya. Anda bekerja di dalamnya seperti pegawai bank.',
   'what.data': 'Semua nasabah, rekening, dan jumlah adalah rekaan. Tidak ada uang sungguhan yang berpindah, dan isian Anda tidak keluar dari peramban ini.',
-  'what.server': 'Halaman ini terhubung ke server lokal. Tur terpandu memerlukan simulasi peramban, karena tur mengatur ulang dan mengganggu bank.',
+  'what.server': 'Halaman ini terhubung ke server lokal. Jalur terpandu memerlukan simulasi peramban, karena jalur itu mengatur ulang bank dan sengaja mengganggunya.',
 
   'where': 'Mulai dari mana',
   'where.note': 'Setiap jalur adalah pekerjaan nyata di sandbox ini',
   'where.alone': 'Melihat-lihat sendiri',
   'where.alone.body': 'Lembar harian menunjukkan apa yang harus dikerjakan bank hari ini. Pilih peran Anda di bagian atas halaman.',
+  'where.server.body': 'Lembar harian menunjukkan apa yang harus dikerjakan bank hari ini.',
   'where.daySheet': 'Buka lembar harian',
 
   'quick': 'Tur singkat',

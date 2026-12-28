@@ -14,6 +14,7 @@ export default {
   'where.note': 'Each path is real work in this sandbox',
   'where.alone': 'Look around alone',
   'where.alone.body': 'The day sheet shows what a bank has to do today. Choose who you are at the top of the page.',
+  'where.server.body': 'The day sheet shows what the bank has to do today.',
   'where.daySheet': 'Open day sheet',
 
   'quick': 'Quick tour',

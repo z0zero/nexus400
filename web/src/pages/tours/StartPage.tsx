@@ -137,12 +137,12 @@ export default function StartPage() {
             <p>{t(demo ? 'what.data' : 'what.server')}</p>
           </div>
         </Section>
-        <Section title={t('where')} note={t('where.note')} flush={demo}>
+        <Section title={t('where')} note={demo && t('where.note')} flush={demo}>
           {demo && <Paths />}
           <div className={demo ? styles.alone : undefined}>
             <div>
               <h3>{t('where.alone')}</h3>
-              <p>{t('where.alone.body')}</p>
+              <p>{t(demo ? 'where.alone.body' : 'where.server.body')}</p>
             </div>
             <LinkButton to="/">{t('where.daySheet')}</LinkButton>
           </div>
