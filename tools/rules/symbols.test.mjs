@@ -96,6 +96,10 @@ const SCRIPT = text([
   "  days * 2",
 ]);
 
+test("one of several overloads is named by a text of its signature", () => {
+  assert.equal(excerpt(JAVA, "rules/Charges.java", "twice/long").start, 24);
+});
+
 test("functions, entries of an object and arrow functions of TypeScript", () => {
   const range = (symbol) => { const { start, end } = excerpt(SCRIPT, "transfers.ts", symbol); return [start, end]; };
   assert.deepEqual(range("transfer"), [1, 6]);

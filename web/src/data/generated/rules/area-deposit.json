@@ -1,0 +1,599 @@
+{
+ "rules": {
+  "TD-PLACEMENT": {
+   "why": {
+    "en": "Later rate changes touch only new deposits and rollovers.",
+    "id": "Perubahan suku bunga sesudahnya hanya mengenai deposito baru dan perpanjangan."
+   },
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 142,
+     "before": "",
+     "text": "**TD_OPEN.** Debit checks on the source, product is a term deposit (`PRODUCT_NOT_ELIGIBLE`), IDR, scale, at least the minimum placement (`AMOUNT_INVALID`), funds. The term deposit account belongs to the source's customer and branch. Start is the business date, maturity is start plus the term in months, clamped to month end. The rate is fixed at placement. The linked account is the source.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle#nxTdOpen"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/deposit/TdOpenHandler.java#prepare",
+     "server/src/main/java/io/nexus400/rules/DepositCycle.java#starting"
+    ],
+    "ts": [
+     "web/src/engine/handlers/products.ts#productHandlers.TD_OPEN"
+    ]
+   },
+   "example": {
+    "scenario": "SC-015",
+    "steps": [
+     {
+      "id": "payout-minimum",
+      "operation": "TD_OPEN",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "8000000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "below-minimum",
+      "operation": "TD_OPEN",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "7999999.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "AMOUNT_INVALID",
+      "replayed": false
+     },
+     {
+      "id": "savings-product",
+      "operation": "TD_OPEN",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "8000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "PRODUCT_NOT_ELIGIBLE",
+      "replayed": false
+     },
+     {
+      "id": "usd-source",
+      "operation": "TD_OPEN",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "8000000.00",
+      "currency": "USD",
+      "status": "REJECTED",
+      "error": "CURRENCY_MISMATCH",
+      "replayed": false
+     },
+     {
+      "id": "no-funds",
+      "operation": "TD_OPEN",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "8000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "TDO",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "8000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2030",
+       "accountNo": "001500000003",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "8000000.00"
+      }
+     ]
+    }
+   }
+  },
+  "TD-ACCRUAL": {
+   "why": {
+    "en": "At maturity the posted interest equals the interest of the contract to the last rupiah.",
+    "id": "Saat jatuh tempo, bunga yang dibukukan sama dengan bunga menurut kontrak sampai rupiah terakhir."
+   },
+   "work": {
+    "en": [
+     "Interest of a full cycle of 29 days"
+    ],
+    "id": [
+     "Bunga satu siklus penuh, 29 hari"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "6",
+     "title": "Interest, tax and fees",
+     "line": 163,
+     "before": "",
+     "text": "**Term deposit accrual** (EOD) is computed from the start, not incrementally: `elapsed = min(next business date, maturity) - start` in days, `accrued = round6(principal * rate * elapsed / 36500)`, then the same posted-delta rule into ACT journals. At maturity the posted figure therefore equals the contractual interest.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxTermAccrual",
+     "native/ibmi/qrpglesrc/batch/nxbacr.sqlrpgle#nxDepositAccrual"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/DepositCycle.java#accruedUntil",
+     "server/src/main/java/io/nexus400/reference/deposit/TdAccrualStep.java#accrue"
+    ],
+    "ts": [
+     "web/src/engine/term-deposits.ts#depositAccrual",
+     "web/src/engine/rules/interest.ts#accrueTo"
+    ]
+   },
+   "example": {
+    "scenario": "SC-026",
+    "steps": [
+     {
+      "id": "sod-0302",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "TDM",
+     "businessDate": "2026-03-02",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2020",
+       "accountNo": "001410000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "20658.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2020",
+       "accountNo": "001410000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "8000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2020",
+       "accountNo": "001410000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "4132.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2030",
+       "accountNo": "001500000002",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "8000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2100",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "20658.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2200",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "4132.00"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "round",
+       "(",
+       "8000000",
+       "*",
+       "3.25",
+       "*",
+       "29",
+       "/",
+       "36500",
+       ")"
+      ],
+      "result": "20658"
+     }
+    ]
+   }
+  },
+  "TD-MATURITY": {
+   "why": {
+    "en": "If maturity falls on a holiday, the deposit is handled on the next business day but its new cycle loses no day.",
+    "id": "Jika jatuh tempo pada hari libur, deposito diproses pada hari kerja berikutnya tetapi siklus barunya tidak kehilangan satu hari pun."
+   },
+   "work": {
+    "en": [
+     "Net interest added to the principal"
+    ],
+    "id": [
+     "Bunga bersih yang ditambahkan ke pokok"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "6",
+     "title": "Interest, tax and fees",
+     "line": 164,
+     "before": "",
+     "text": "**Maturity** (SOD), ascending by account, for active term deposits with maturity on or before the business date. `gross = accruedPosted`. `PAYOUT`: interest and principal to the linked account, deposit closed with status `MATURED`. `ROLLOVER_PRINCIPAL`: interest to the linked account. `ROLLOVER_ALL`: net interest is added to the principal. Each deposit matures at most once per start of day; a further overdue cycle accrues at the next end of day. Rollovers restart from the previous maturity date with the product's current rate and term and zero accrual. System postings ignore restrictions, inactivity and dormancy.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#nxMatureDeposits",
+     "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#mature",
+     "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#rollOver"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/deposit/TdMaturityStep.java#settle",
+     "server/src/main/java/io/nexus400/reference/deposit/TdMaturityStep.java#rollOver"
+    ],
+    "ts": [
+     "web/src/engine/term-deposits.ts#matureDeposit",
+     "web/src/engine/term-deposits.ts#rollOver"
+    ]
+   },
+   "example": {
+    "scenario": "SC-026",
+    "steps": [
+     {
+      "id": "sod-0302",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "TDM",
+     "businessDate": "2026-03-02",
+     "lines": [
+      {
+       "branch": "002",
+       "gl": "2030",
+       "accountNo": "002500000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "25822.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2030",
+       "accountNo": "002500000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "5164.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2100",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "25822.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2200",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "5164.00"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "25822",
+       "-",
+       "5164"
+      ],
+      "result": "20658"
+     }
+    ]
+   }
+  },
+  "TD-BREAK": {
+   "why": {
+    "en": "The rate was agreed for the full term. A real bank may pay a part, this sandbox pays none.",
+    "id": "Suku bunga disepakati untuk jangka waktu penuh. Bank sebenarnya mungkin membayar sebagian, sandbox ini tidak membayar."
+   },
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 143,
+     "before": "",
+     "text": "**TD_BREAK.** `ACCOUNT_NOT_FOUND`, branch rule, `TD_NOT_ACTIVE` (also for an account of another kind). Accrued interest is forfeited and principal returns to the linked account.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle#nxTdBreak",
+     "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle#loadActiveDeposit"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/deposit/TdBreakHandler.java#prepare",
+     "server/src/main/java/io/nexus400/reference/deposit/TdBreakHandler.java#breakUp"
+    ],
+    "ts": [
+     "web/src/engine/term-deposits.ts#breakDeposit"
+    ]
+   },
+   "example": {
+    "scenario": "SC-015",
+    "steps": [
+     {
+      "id": "break-approve",
+      "operation": "APPROVE",
+      "actor": "HEADTLR01",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "break-again",
+      "operation": "TD_BREAK",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "TD_NOT_ACTIVE",
+      "replayed": false
+     },
+     {
+      "id": "break-unknown",
+      "operation": "TD_BREAK",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "ACCOUNT_NOT_FOUND",
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "TDB",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "10000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2030",
+       "accountNo": "001500000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "10000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2100",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "24932.00"
+      },
+      {
+       "branch": "001",
+       "gl": "5020",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "24932.00"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle#nxTdOpen": {
+   "file": "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle",
+   "symbol": "nxTdOpen",
+   "start": 21,
+   "end": 96,
+   "text": "dcl-proc nxTdOpen export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds source likeds(account_t);\n  dcl-ds account likeds(account_t);\n  dcl-ds product likeds(product_t);\n  dcl-ds terms likeds(terms_t) inz(*likeds);\n  dcl-ds draft likeds(draft_t);\n  dcl-s amount like(money_t);\n  dcl-s instruction varchar(18);\n  dcl-s maturityDate date(*iso);\n  dcl-s journalNo int(20);\n\n  if not nxLoadAccount(nxRef(payload: 'fromAccountNo'): 'fromAccountNo': source: res)\n     or not nxCheckDebit(source: 'fromAccountNo': res)\n     or not nxFindProduct(nxRef(payload: 'productCode'): NX_IDR: product: res);\n    return;\n  endif;\n  if product.kind <> 'TERM_DEPOSIT';\n    nxFail(res: NXE_PRODUCT_NOT_ELIGIBLE: 'productCode');\n    return;\n  endif;\n  if source.currency <> NX_IDR;\n    nxFail(res: NXE_CURRENCY_MISMATCH: 'fromAccountNo');\n    return;\n  endif;\n  if not nxCheckScale(payload: 'amount': source.postingScale: res);\n    return;\n  endif;\n  amount = nxAmount(payload: 'amount');\n  if amount < product.minPlacement;\n    nxFail(res: NXE_AMOUNT_INVALID: 'amount': 'Below the minimum placement.');\n    return;\n  endif;\n  if not nxCheckFunds(source: amount: 'amount': res);\n    return;\n  endif;\n\n  terms.hasAmount = *on;\n  terms.amount = amount;\n  terms.currency = source.currency;\n  terms.originBranch = nxOriginBranch(ctx: source.branchCode);\n  terms.summary = 'Term deposit ' + product.code + ', ' + nxMoneyText(amount) + ' '\n                + source.currency + ' from ' + source.accountNo;\n  if not nxAuthorise(ctx: payload: terms: res)\n     or not nxLockCustomer(source.cifNo: 'fromAccountNo': res)\n     or not nxOpenAccountRow(ctx: source.cifNo: product.code: source.currency: source.branchCode:\n                             account: res);\n    return;\n  endif;\n\n  // The rate is copied, so a later change of the product does not touch a running deposit.\n  instruction = nxRef(payload: 'instruction');\n  maturityDate = nxAddMonths(ctx.businessDate: product.termMonths);\n  exec sql\n    insert into TERM_DEPOSIT\n           (account_no, linked_account_no, principal, rate, term_months, start_date,\n            maturity_date, instruction)\n    values (:account.accountNo, :source.accountNo, :amount, :product.rate, :product.termMonths,\n            :ctx.businessDate, :maturityDate, :instruction);\n  if not nxSqlOk(sqlstate: sqlcode: 'insert term deposit': res);\n    return;\n  endif;\n\n  nxDraftOpen(draft: 'TDO': terms.originBranch: '');\n  nxDraftAccount(draft: source: NX_DEBIT: amount);\n  nxDraftAccount(draft: account: NX_CREDIT: amount);\n  journalNo = nxPost(ctx: draft: res);\n  if res.errorSymbol = '' and not res.retry;\n    nxAddDetail(res: 'accountNo': account.accountNo);\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/deposit/TdOpenHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/deposit/TdOpenHandler.java",
+   "symbol": "prepare",
+   "start": 57,
+   "end": 78,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        Account source = AccountRules.existing(accounts.lock(payload.fromAccountNo()), payload.fromAccountNo(), \"fromAccountNo\");\n        AccountRules.requireDebitable(source, \"fromAccountNo\");\n        Product product = catalog.findProduct(payload.productCode()).filter(found -> found.kind() == ProductKind.TERM_DEPOSIT)\n                .orElseThrow(() -> NxException.onField(ErrorCode.PRODUCT_NOT_ELIGIBLE, \"productCode\"));\n        Currency rupiah = catalog.baseCurrency();\n        AccountRules.requireCurrency(source, rupiah, \"fromAccountNo\");\n        AccountRules.requireScale(payload.amount(), rupiah, \"amount\");\n        if (payload.amount().compareTo(product.minPlacement()) < 0) {\n            throw new NxException(ErrorCode.AMOUNT_INVALID, \"amount\",\n                    \"The minimum placement is \" + Money.text(product.minPlacement()) + \".\");\n        }\n        AccountRules.requireFunds(source, payload.amount(), \"amount\");\n        opening.requireActiveCustomer(source.cifNo(), \"fromAccountNo\");\n\n        String origin = context.originBranch(source.branch());\n        String summary = \"Place \" + Money.text(payload.amount()) + \" \" + rupiah.code() + \" from \" + source.accountNo() + \" as \"\n                + product.code();\n        return new Prepared(new ApprovalTerms(origin, payload.amount(), rupiah.code(), summary),\n                () -> place(context, origin, source, product, payload));\n    }"
+  },
+  "server/src/main/java/io/nexus400/rules/DepositCycle.java#starting": {
+   "file": "server/src/main/java/io/nexus400/rules/DepositCycle.java",
+   "symbol": "starting",
+   "start": 10,
+   "end": 13,
+   "text": "    /** A term that ends on the same day of the month, or on the last day of a shorter month. */\n    public static DepositCycle starting(LocalDate startDate, int termMonths, BigDecimal principal, BigDecimal rate) {\n        return new DepositCycle(principal, rate, startDate, startDate.plusMonths(termMonths));\n    }"
+  },
+  "web/src/engine/handlers/products.ts#productHandlers.TD_OPEN": {
+   "file": "web/src/engine/handlers/products.ts",
+   "symbol": "productHandlers.TD_OPEN",
+   "start": 32,
+   "end": 59,
+   "text": "  TD_OPEN: (context, payload) => {\n    const { state, work } = context\n    const from = requireDebitAccount(state, payload.fromAccountNo)\n    const item = products.get(payload.productCode)\n    if (!item || item.kind !== 'TERM_DEPOSIT') return reject('PRODUCT_NOT_ELIGIBLE', { field: 'productCode', detail: payload.productCode })\n    requireCurrency(from, BASE_CURRENCY)\n    const amount = postingAmount(payload.amount, BASE_CURRENCY)\n    if (amount < parseMoney(item.minPlacement ?? '0.00')) reject('AMOUNT_INVALID', { field: 'amount', detail: `Minimum placement ${item.minPlacement}` })\n    requireFunds(state, from, amount)\n    const originBranch = originFor(context, from)\n    return {\n      originBranch,\n      summary: `${item.name} ${amountText(amount, BASE_CURRENCY)} from ${displayAccount(from.accountNo)}, ${payload.instruction}`,\n      authority: { amount, currency: BASE_CURRENCY },\n      post: () => {\n        const account = openAccount(context, { cifNo: from.cifNo, branch: from.branch, productCode: item.code, currency: BASE_CURRENCY })\n        const journal = postRequired(context, { txnCode: 'TDO', originBranch, lines: [onAccount(from, 'D', amount), onAccount(account, 'C', amount)] })\n        const startDate = state.day.businessDate\n        const termMonths = item.termMonths ?? 0\n        const maturityDate = addMonths(startDate, termMonths)\n        work.put(state.termDeposits, account.accountNo, {\n          accountNo: account.accountNo, linkedAccountNo: from.accountNo, principal: formatMoney(amount), rate: item.rate ?? '0.000000',\n          termMonths, startDate, maturityDate, instruction: payload.instruction, status: 'ACTIVE', rolloverCount: 0,\n        })\n        return posted(journal, { accountNo: account.accountNo, maturityDate, rate: item.rate })\n      },\n    }\n  },"
+  },
+  "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxTermAccrual": {
+   "file": "native/ibmi/qrpglesrc/rules/nxintr.rpgle",
+   "symbol": "nxTermAccrual",
+   "start": 62,
+   "end": 78,
+   "text": "dcl-proc nxTermAccrual export;\n  dcl-pi *n like(nxrAccrual_t);\n    principal        like(nxrMoney_t) const;\n    annualRate       like(nxrRate_t) const;\n    startDate        date(*iso) const;\n    maturityDate     date(*iso) const;\n    nextBusinessDate date(*iso) const;\n  end-pi;\n\n  dcl-s accrualEnd date(*iso);\n\n  accrualEnd = maturityDate;\n  if nextBusinessDate < maturityDate;\n    accrualEnd = nextBusinessDate;\n  endif;\n  return nxSimpleInterest(principal: annualRate: nxDaysBetween(startDate: accrualEnd));\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbacr.sqlrpgle#nxDepositAccrual": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbacr.sqlrpgle",
+   "symbol": "nxDepositAccrual",
+   "start": 112,
+   "end": 167,
+   "text": "// The total is always computed from the start of the term, so its rounding never drifts.\ndcl-proc nxDepositAccrual export;\n  dcl-pi *n ind;\n    ctx   likeds(ctx_t) const;\n    run   likeds(run_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-ds item likeds(accruing_t) inz(*likeds);\n  dcl-ds group likeds(group_t) inz(*likeds);\n\n  exec sql declare depositCursor cursor for\n    select a.branch_code, a.currency, a.account_no, d.principal, d.rate, d.start_date,\n           d.maturity_date, a.accrued_posted\n      from TERM_DEPOSIT d\n      join ACCOUNT a on a.account_no = d.account_no\n     where d.status = 'ACTIVE'\n       and not exists (select 1\n                         from INTEREST_ACCRUAL i\n                        where i.account_no = d.account_no\n                          and i.accrual_date = :run.businessDate)\n     order by a.branch_code, a.currency, a.account_no\n     for read only;\n  exec sql open depositCursor;\n  if not nxSqlOk(sqlstate: sqlcode: 'open deposits': res);\n    return *off;\n  endif;\n  dow *on;\n    exec sql\n      fetch next from depositCursor\n       into :item.branchCode, :item.currency, :item.accountNo, :item.balance, :item.rate,\n            :item.startDate, :item.maturityDate, :item.posted;\n    if not nxRowRead(sqlcode);\n      leave;\n    endif;\n    if startsNextGroup(item: group: tally);\n      leave;\n    endif;\n    item.days = nxDaysBetween(item.startDate: item.maturityDate);\n    if run.nextDate < item.maturityDate;\n      item.days = nxDaysBetween(item.startDate: run.nextDate);\n    endif;\n    item.accrued = nxTermAccrual(item.balance: item.rate: item.startDate: item.maturityDate\n                                 : run.nextDate);\n    item.total = item.accrued;\n    if not storeAccrual(run: item: group: tally: res);\n      return *off;\n    endif;\n  enddo;\n  if not nxSqlOk(sqlstate: sqlcode: 'fetch deposits': res);\n    return *off;\n  endif;\n  exec sql close depositCursor;\n  return postGroup(ctx: run: 'ACT': NX_GL_TERM_INTEREST: group: tally: res);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/DepositCycle.java#accruedUntil": {
+   "file": "server/src/main/java/io/nexus400/rules/DepositCycle.java",
+   "symbol": "accruedUntil",
+   "start": 20,
+   "end": 23,
+   "text": "    /** Interest earned from the start until the date, with six decimals. */\n    public BigDecimal accruedUntil(LocalDate date) {\n        return SimpleInterestBasis.between(startDate, capped(date), principal, rate).toAccrual();\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/deposit/TdAccrualStep.java#accrue": {
+   "file": "server/src/main/java/io/nexus400/reference/deposit/TdAccrualStep.java",
+   "symbol": "accrue",
+   "start": 51,
+   "end": 56,
+   "text": "    /** Always counted from the start of the cycle, so the interest of the days and the running total are the same. */\n    private static DailyInterest accrue(Accruing deposit, LocalDate until, Currency currency) {\n        BigDecimal accrued = deposit.cycle().accruedUntil(until);\n        return new DailyInterest(deposit.accountNo(), deposit.principal(), deposit.rate(), deposit.cycle().daysUntil(until), accrued,\n                accrued, Rounding.round(accrued, currency), deposit.posted());\n    }"
+  },
+  "web/src/engine/term-deposits.ts#depositAccrual": {
+   "file": "web/src/engine/term-deposits.ts",
+   "symbol": "depositAccrual",
+   "start": 13,
+   "end": 18,
+   "text": "/** Accrual from the start of the current cycle to the next business date, never past maturity. */\nexport function depositAccrual(account: Account, deposit: TermDeposit, nextBusinessDate: string): AccrualUpdate {\n  const end = nextBusinessDate < deposit.maturityDate ? nextBusinessDate : deposit.maturityDate\n  const elapsed = Math.max(daysBetween(deposit.startDate, end), 0)\n  return accrueTo(account, accrualOf(parseMoney(deposit.principal), parseRate(deposit.rate), elapsed))\n}"
+  },
+  "web/src/engine/rules/interest.ts#accrueTo": {
+   "file": "web/src/engine/rules/interest.ts",
+   "symbol": "accrueTo",
+   "start": 37,
+   "end": 40,
+   "text": "export function accrueTo(account: Account, accrued: bigint): AccrualUpdate {\n  const posted = roundAccrual(accrued, postingScale(account.currency))\n  return { accruedInterest: formatAccrual(accrued), accruedPosted: formatMoney(posted), delta: posted - parseMoney(account.accruedPosted) }\n}"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#nxMatureDeposits": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle",
+   "symbol": "nxMatureDeposits",
+   "start": 56,
+   "end": 93,
+   "text": "// The cursor is a copy, so a deposit whose next cycle has ended as well waits for the next day.\ndcl-proc nxMatureDeposits export;\n  dcl-pi *n ind;\n    ctx   likeds(ctx_t) const;\n    run   likeds(run_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s accountNo varchar(12);\n  dcl-s linkedNo varchar(12);\n\n  exec sql declare maturedCursor insensitive cursor for\n    select account_no, linked_account_no\n      from TERM_DEPOSIT\n     where status = 'ACTIVE'\n       and maturity_date <= :run.businessDate\n     order by account_no\n     for read only;\n  exec sql open maturedCursor;\n  if not nxSqlOk(sqlstate: sqlcode: 'open matured deposits': res);\n    return *off;\n  endif;\n  dow *on;\n    exec sql fetch next from maturedCursor into :accountNo, :linkedNo;\n    if not nxRowRead(sqlcode);\n      leave;\n    endif;\n    if not mature(ctx: run: accountNo: linkedNo: tally: res);\n      return *off;\n    endif;\n  enddo;\n  if not nxSqlOk(sqlstate: sqlcode: 'fetch matured deposits': res);\n    return *off;\n  endif;\n  exec sql close maturedCursor;\n  return nxSqlOk(sqlstate: sqlcode: 'close matured deposits': res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#mature": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle",
+   "symbol": "mature",
+   "start": 95,
+   "end": 163,
+   "text": "dcl-proc mature;\n  dcl-pi *n ind;\n    ctx       likeds(ctx_t) const;\n    run       likeds(run_t) const;\n    accountNo varchar(12) const;\n    linkedNo  varchar(12) const;\n    tally     likeds(tally_t);\n    res       likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n  dcl-ds linked likeds(account_t);\n  dcl-ds target likeds(account_t);\n  dcl-ds matured likeds(matured_t);\n  dcl-ds draft likeds(draft_t);\n  dcl-s gross like(money_t);\n  dcl-s tax like(money_t);\n  dcl-s journalNo int(20);\n\n  if not nxLockAccounts(accountNo: linkedNo: res)\n     or not nxLoadAccount(accountNo: '': account: res)\n     or not nxLoadAccount(linkedNo: '': linked: res)\n     or not readMatured(accountNo: matured: res);\n    return *off;\n  endif;\n  gross = account.accruedPosted;\n  if not nxTaxOnInterest(gross: account.currency: matured.principal: tax: res);\n    return *off;\n  endif;\n\n  target = linked;\n  if matured.instruction = 'ROLLOVER_ALL';\n    target = account;\n  endif;\n  nxDraftOpen(draft: 'TDM': NX_CENTRAL: '');\n  nxDraftGl(draft: account.branchCode: NX_GL_PAYABLE: account.currency: NX_DEBIT: gross);\n  nxDraftAccount(draft: target: NX_CREDIT: gross);\n  nxDraftAccount(draft: target: NX_DEBIT: tax);\n  nxDraftGl(draft: account.branchCode: NX_GL_TAX: account.currency: NX_CREDIT: tax);\n  if matured.instruction = 'PAYOUT';\n    nxDraftAccount(draft: account: NX_DEBIT: matured.principal);\n    nxDraftAccount(draft: linked: NX_CREDIT: matured.principal);\n  endif;\n  journalNo = nxPost(ctx: draft: res);\n  if res.errorSymbol <> '' or res.retry;\n    return *off;\n  endif;\n\n  exec sql\n    insert into TERM_DEPOSIT_CYCLE\n           (account_no, maturity_date, processed_on, instruction, gross, tax, journal_no)\n    values (:accountNo, :matured.maturityDate, :run.businessDate, :matured.instruction, :gross,\n            :tax, nullif(:journalNo, 0));\n  if not nxSqlOk(sqlstate: sqlcode: 'insert deposit cycle': res);\n    return *off;\n  endif;\n  tally.items += 1;\n  if journalNo > 0;\n    tally.journals += 1;\n  endif;\n\n  if matured.instruction = 'PAYOUT';\n    return payOut(ctx: accountNo: res);\n  endif;\n  if matured.instruction = 'ROLLOVER_ALL';\n    matured.principal += gross - tax;\n  endif;\n  return rollOver(matured: res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#rollOver": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle",
+   "symbol": "rollOver",
+   "start": 209,
+   "end": 230,
+   "text": "// The next cycle starts on the maturity date with the terms that the product has now.\ndcl-proc rollOver;\n  dcl-pi *n ind;\n    matured likeds(matured_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s nextMaturity date(*iso);\n\n  nextMaturity = nxAddMonths(matured.maturityDate: matured.termMonths);\n  exec sql\n    update TERM_DEPOSIT\n       set principal = :matured.principal,\n           rate = :matured.rate,\n           term_months = :matured.termMonths,\n           start_date = :matured.maturityDate,\n           maturity_date = :nextMaturity,\n           rollover_count = rollover_count + 1\n     where account_no = :matured.accountNo;\n  return nxSqlOk(sqlstate: sqlcode: 'roll deposit over': res)\n         and nxResetAccrual(matured.accountNo: res);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/deposit/TdMaturityStep.java#settle": {
+   "file": "server/src/main/java/io/nexus400/reference/deposit/TdMaturityStep.java",
+   "symbol": "settle",
+   "start": 63,
+   "end": 90,
+   "text": "    private Optional<Posting> settle(BatchContext context, TermDeposit deposit, InterestTax interestTax) {\n        Map<String, Account> locked = accounts.lock(deposit.accountNo(), deposit.linkedAccountNo());\n        Account account = locked.get(deposit.accountNo());\n        Account linked = locked.get(deposit.linkedAccountNo());\n        Account payee = deposit.instruction() == Instruction.ROLLOVER_ALL ? account : linked;\n        BigDecimal gross = account.accruedPosted();\n        BigDecimal tax = interestTax.on(gross, deposit.principal(), catalog.currency(account.currency()));\n        BigDecimal repaid = deposit.instruction() == Instruction.PAYOUT ? account.ledger() : Money.ZERO;\n\n        JournalDraft draft = ledger.draft(\"TDM\")\n                .debitGl(Gl.INTEREST_PAYABLE, account.branch(), account.currency(), gross)\n                .credit(payee, gross)\n                .debit(payee, tax)\n                .creditGl(Gl.TAX_PAYABLE, account.branch(), account.currency(), tax)\n                .debit(account, repaid)\n                .credit(linked, repaid);\n        Optional<Posting> posting = ledger.post(context.journalHeader(), draft);\n        deposits.recordCycle(deposit, context.businessDate(), gross, tax, posting.orElse(null));\n        switch (deposit.instruction()) {\n            case PAYOUT -> {\n                accounts.close(account.accountNo(), context.businessDate());\n                deposits.end(account.accountNo(), Status.MATURED);\n            }\n            case ROLLOVER_PRINCIPAL -> rollOver(deposit, account, deposit.principal());\n            case ROLLOVER_ALL -> rollOver(deposit, account, deposit.principal().add(gross).subtract(tax));\n        }\n        return posting;\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/deposit/TdMaturityStep.java#rollOver": {
+   "file": "server/src/main/java/io/nexus400/reference/deposit/TdMaturityStep.java",
+   "symbol": "rollOver",
+   "start": 92,
+   "end": 99,
+   "text": "    /** The next term starts where the last one ended, also when that day was not a business day, on the terms offered now. */\n    private void rollOver(TermDeposit finished, Account account, BigDecimal principal) {\n        Product product = catalog.product(account.productCode());\n        DepositCycle next = DepositCycle.starting(finished.maturityDate(), product.termMonths(), principal, product.rate());\n        deposits.rollOver(TermDeposit.running(finished.accountNo(), finished.linkedAccountNo(), product.termMonths(), next,\n                finished.instruction()));\n        accounts.saveAccruals(List.of(Accrual.none(finished.accountNo())));\n    }"
+  },
+  "web/src/engine/term-deposits.ts#matureDeposit": {
+   "file": "web/src/engine/term-deposits.ts",
+   "symbol": "matureDeposit",
+   "start": 54,
+   "end": 83,
+   "text": "/** Pays the contractual interest and either returns the principal or starts the next cycle. */\nexport function matureDeposit(context: CommandContext, deposit: TermDeposit): Journal | null {\n  const { state, work } = context\n  const account = accountByNo(state, deposit.accountNo)\n  const linked = accountByNo(state, deposit.linkedAccountNo)\n  const { branch, currency } = account\n  const principal = ledger(account)\n  const gross = parseMoney(account.accruedPosted)\n  const tax = interestTax(state, gross, currency, principal)\n  const destination = deposit.instruction === 'ROLLOVER_ALL' ? account : linked\n  const paysOut = deposit.instruction === 'PAYOUT'\n  const journal = postJournal(context, {\n    txnCode: 'TDM', originBranch: '000', narrative: `Term deposit maturity ${deposit.maturityDate}`,\n    lines: [\n      onGl(branch, '2100', currency, 'D', gross),\n      onAccount(destination, 'C', gross),\n      onAccount(destination, 'D', tax),\n      onGl(branch, '2200', currency, 'C', tax),\n      ...(paysOut ? [onAccount(account, 'D', principal), onAccount(linked, 'C', principal)] : []),\n    ],\n  })\n  if (paysOut) {\n    work.patch(deposit, { status: 'MATURED' })\n    work.patch(account, { ...NO_ACCRUAL, status: 'CLOSED', closedOn: state.day.businessDate })\n  } else {\n    work.patch(deposit, rollOver(state, deposit, account))\n    work.patch(account, NO_ACCRUAL)\n  }\n  return journal\n}"
+  },
+  "web/src/engine/term-deposits.ts#rollOver": {
+   "file": "web/src/engine/term-deposits.ts",
+   "symbol": "rollOver",
+   "start": 41,
+   "end": 52,
+   "text": "function rollOver(state: EngineState, deposit: TermDeposit, account: Account): Partial<TermDeposit> {\n  const terms = product(account.productCode)\n  const termMonths = terms.termMonths ?? deposit.termMonths\n  return {\n    principal: accountByNo(state, account.accountNo).ledgerBalance,\n    rate: terms.rate ?? deposit.rate,\n    termMonths,\n    startDate: deposit.maturityDate,\n    maturityDate: addMonths(deposit.maturityDate, termMonths),\n    rolloverCount: deposit.rolloverCount + 1,\n  }\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle#nxTdBreak": {
+   "file": "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle",
+   "symbol": "nxTdBreak",
+   "start": 98,
+   "end": 151,
+   "text": "dcl-proc nxTdBreak export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n  dcl-ds linked likeds(account_t);\n  dcl-ds deposit likeds(deposit_t);\n  dcl-ds terms likeds(terms_t) inz(*likeds);\n  dcl-ds draft likeds(draft_t);\n  dcl-s accountNo like(ref_t);\n  dcl-s journalNo int(20);\n\n  accountNo = nxRef(payload: 'accountNo');\n  // The first read only tells which linked account to lock together with the deposit. Everything\n  // else is decided on the second one.\n  if not readDeposit(accountNo: deposit: res)\n     or not nxLockAccounts(accountNo: deposit.linkedAccountNo: res)\n     or not loadActiveDeposit(ctx: accountNo: account: deposit: res)\n     or not nxLoadAccount(deposit.linkedAccountNo: 'accountNo': linked: res);\n    return;\n  endif;\n\n  terms.originBranch = nxOriginBranch(ctx: account.branchCode);\n  terms.summary = 'Early break of term deposit ' + account.accountNo + ', '\n                + nxMoneyText(deposit.principal) + ' ' + account.currency + ' to '\n                + linked.accountNo;\n  if not nxAuthorise(ctx: payload: terms: res);\n    return;\n  endif;\n\n  // The customer loses the interest: what was accrued goes back to the expense account.\n  nxDraftOpen(draft: 'TDB': terms.originBranch: nxText(payload: 'reason'));\n  nxDraftGl(draft: account.branchCode: NX_GL_PAYABLE: account.currency: NX_DEBIT:\n            account.accruedPosted);\n  nxDraftGl(draft: account.branchCode: NX_GL_TERM_INTEREST: account.currency: NX_CREDIT:\n            account.accruedPosted);\n  nxDraftAccount(draft: account: NX_DEBIT: deposit.principal);\n  nxDraftAccount(draft: linked: NX_CREDIT: deposit.principal);\n  journalNo = nxPost(ctx: draft: res);\n  if res.errorSymbol <> '' or res.retry;\n    return;\n  endif;\n  exec sql\n    update TERM_DEPOSIT\n       set status = 'BROKEN'\n     where account_no = :account.accountNo;\n  if nxSqlOk(sqlstate: sqlcode: 'break term deposit': res)\n     and nxCloseAccount(ctx: account.accountNo: res);\n    nxAddDetail(res: 'accountNo': account.accountNo);\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle#loadActiveDeposit": {
+   "file": "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle",
+   "symbol": "loadActiveDeposit",
+   "start": 180,
+   "end": 200,
+   "text": "// Locks the deposit account and applies the checks that every change of a deposit starts with.\ndcl-proc loadActiveDeposit;\n  dcl-pi *n ind;\n    ctx       likeds(ctx_t) const;\n    accountNo like(ref_t) const;\n    account   likeds(account_t);\n    deposit   likeds(deposit_t);\n    res       likeds(result_t);\n  end-pi;\n\n  if not nxLoadAccount(accountNo: 'accountNo': account: res)\n     or not nxCheckBranch(ctx: account.branchCode: 'accountNo': res)\n     or not readDeposit(accountNo: deposit: res);\n    return *off;\n  endif;\n  if deposit.status <> 'ACTIVE';\n    nxFail(res: NXE_TD_NOT_ACTIVE: 'accountNo');\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/deposit/TdBreakHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/deposit/TdBreakHandler.java",
+   "symbol": "prepare",
+   "start": 47,
+   "end": 54,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        ActiveDeposit deposit = active.lock(context, payload.accountNo());\n        String origin = context.originBranch(null);\n        String summary = \"Break deposit \" + payload.accountNo() + \" of \" + Money.text(deposit.terms().principal()) + \": \"\n                + payload.reason();\n        return new Prepared(ApprovalTerms.withoutAmount(origin, summary), () -> breakUp(context, origin, deposit, payload.reason()));\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/deposit/TdBreakHandler.java#breakUp": {
+   "file": "server/src/main/java/io/nexus400/reference/deposit/TdBreakHandler.java",
+   "symbol": "breakUp",
+   "start": 56,
+   "end": 66,
+   "text": "    private Effect breakUp(CommandContext context, String origin, ActiveDeposit deposit, String reason) {\n        Account account = deposit.account();\n        Effect effect = Effect.postedOrCompleted(ledger.post(context.journalHeader(origin), ledger.draft(\"TDB\").narrative(reason)\n                .debitGl(Gl.INTEREST_PAYABLE, account.branch(), account.currency(), account.accruedPosted())\n                .creditGl(Gl.DEPOSIT_INTEREST_EXPENSE, account.branch(), account.currency(), account.accruedPosted())\n                .debit(account, account.ledger())\n                .credit(deposit.linked(), account.ledger())));\n        accounts.close(account.accountNo(), context.businessDate());\n        deposits.end(account.accountNo(), Status.BROKEN);\n        return effect;\n    }"
+  },
+  "web/src/engine/term-deposits.ts#breakDeposit": {
+   "file": "web/src/engine/term-deposits.ts",
+   "symbol": "breakDeposit",
+   "start": 20,
+   "end": 39,
+   "text": "/** Early break: accrued interest is forfeited and the principal returns to the linked account. */\nexport function breakDeposit(context: CommandContext, deposit: TermDeposit, originBranch: string): Journal | null {\n  const { state, work } = context\n  const account = accountByNo(state, deposit.accountNo)\n  const linked = accountByNo(state, deposit.linkedAccountNo)\n  const accrued = parseMoney(account.accruedPosted)\n  const principal = ledger(account)\n  const journal = postJournal(context, {\n    txnCode: 'TDB', originBranch,\n    lines: [\n      onGl(account.branch, '2100', account.currency, 'D', accrued),\n      onGl(account.branch, '5020', account.currency, 'C', accrued),\n      onAccount(account, 'D', principal),\n      onAccount(linked, 'C', principal),\n    ],\n  })\n  work.patch(deposit, { status: 'BROKEN' })\n  work.patch(account, { ...NO_ACCRUAL, status: 'CLOSED', closedOn: state.day.businessDate })\n  return journal\n}"
+  }
+ }
+}

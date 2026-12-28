@@ -6,7 +6,7 @@
  * declaration, is an error: a link never points to a guess.
  *
  * Symbols: `nxPost` for an RPG procedure, `measure/TILL` for the branch of its select that names 'TILL', `prepare` or `Pair.requireSameCurrency` for a member of the class of a Java
- * file, `ReconCheck` for that class itself, `postJournal`, `handlers.TRANSFER_INTERNAL` or `Pipeline.run` in TypeScript,
+ * file, `lock/Set<String>` for the overload whose signature holds that text, `ReconCheck` for that class itself, `postJournal`, `handlers.TRANSFER_INTERNAL` or `Pipeline.run` in TypeScript,
  * `journal_line_balanced` for an object of an SQL file and `*` for a whole file.
  */
 
@@ -51,7 +51,7 @@ function procedure(lines, symbol) {
 
 /** An object of a migration or an install script, up to the semicolon that ends its statement. */
 function sql(lines, symbol) {
-  const start = only(indexesOf(lines, (line) => new RegExp(`^create\\b.*\\b${escaped(symbol)}\\b`, "i").test(line)), symbol);
+  const start = only(indexesOf(lines, (line) => new RegExp(`^create(?: (?:or|replace|unique|constraint|function|trigger|index|table|view|sequence))+ ${escaped(symbol)}\\b`, "i").test(line)), symbol);
   let quoted = false;
   for (let index = start; index < lines.length; index += 1) {
     if ((lines[index].match(/\$\$/g) ?? []).length % 2 === 1) quoted = !quoted;
@@ -74,16 +74,23 @@ const scriptForms = (name) => [
 ];
 const LEAD = /^\s*(?:\/\*\*|\*|\/\/|@\w)/;
 
+/** A signature may run over several lines. It ends where its body starts. */
+function signatureAt(lines, start) {
+  const last = lines.slice(start).findIndex((line) => /[{;]\s*$/.test(line));
+  return lines.slice(start, start + last + 1).join(" ");
+}
+
 /** Walks into a block for every part of the name. Members are indented one level deeper than their block. */
 function block(lines, symbol, step, forms) {
   let from = 0;
   let to = lines.length - 1;
   let indent = 0;
   let found = -1;
-  for (const name of symbol.split(".")) {
+  for (const part of symbol.split(".")) {
+    const [name, signature] = part.split("/");
     const inside = (line, index) => index >= from && index <= to && indentOf(line) === indent && !blank(line) && !LEAD.test(line);
     const matches = forms(escaped(name)).map((form) => indexesOf(lines, (line, index) => inside(line, index) && form.test(line))).find((hits) => hits.length > 0) ?? [];
-    found = only(matches, symbol);
+    found = only(signature === undefined ? matches : matches.filter((index) => signatureAt(lines, index).includes(signature)), symbol);
     to = endOf(lines, found, to);
     from = found + 1;
     indent += step;

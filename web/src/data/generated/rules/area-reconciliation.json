@@ -1,0 +1,799 @@
+{
+ "rules": {
+  "REC-RUN": {
+   "why": {
+    "en": "A person has to find the cause. Stopping the bank would not explain anything.",
+    "id": "Seseorang harus menemukan penyebabnya. Menghentikan bank tidak menjelaskan apa pun."
+   },
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "9",
+     "title": "Reconciliation",
+     "line": 212,
+     "before": "",
+     "text": "Each check returns `PASS` or `FAIL` with the difference: the sum of the absolute differences of its groups, without currency conversion. The groups of TRIAL_BALANCE are branch and currency, which includes the balance per currency. A failing check opens one exception per check and business date. The exception type is the check name, for example `TRIAL_BALANCE`. A failing check does not fail the RECONCILE step. RECONCILE reads one consistent state: a repeatable read snapshot on PostgreSQL, the exclusive business day lock on Db2 for i, whose isolation levels give no snapshot across tables.",
+     "after": ""
+    },
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 152,
+     "before": "",
+     "text": "**EXCEPTION_RESOLVE / RISK_DISPOSITION.** Only open items (`EXCEPTION_NOT_OPEN`, `RISK_FLAG_NOT_OPEN`).",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#nxRunRecon",
+     "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#storeCheck"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/recon/Reconciliation.java#run/String",
+     "server/src/main/java/io/nexus400/reference/recon/Reconciliation.java#openException"
+    ],
+    "ts": [
+     "web/src/engine/reconcile.ts#runReconciliation",
+     "web/src/engine/reconcile.ts#compare"
+    ]
+   },
+   "example": {
+    "scenario": "SC-009",
+    "steps": [
+     {
+      "id": "close-short",
+      "operation": "TILL_CLOSE",
+      "actor": "TELLER02",
+      "channel": "TELLER",
+      "amount": "2345000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "resolve",
+      "operation": "EXCEPTION_RESOLVE",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "resolve-again",
+      "operation": "EXCEPTION_RESOLVE",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "EXCEPTION_NOT_OPEN",
+      "replayed": false
+     },
+     {
+      "id": "reconcile",
+      "operation": "RECONCILE",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "REC-TRIAL-BALANCE": {
+   "why": {
+    "en": "If this fails, a journal was stored that the ledger should have refused.",
+    "id": "Jika ini gagal, ada jurnal tersimpan yang seharusnya ditolak buku besar."
+   },
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "9",
+     "title": "Reconciliation",
+     "line": 203,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "TRIAL_BALANCE",
+      "debits equal credits per currency, and per branch and currency"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/TRIAL_BALANCE"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#TRIAL_BALANCE"
+    ],
+    "ts": [
+     "web/src/engine/reconcile.ts#trialBalance"
+    ]
+   },
+   "example": {
+    "scenario": "SC-009",
+    "steps": [
+     {
+      "id": "reconcile",
+      "operation": "RECONCILE",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "REC-INTERBRANCH": {
+   "why": {
+    "en": "What one branch owes, another one must be owed.",
+    "id": "Yang menjadi utang satu cabang harus menjadi piutang cabang lain."
+   },
+   "work": {
+    "en": [
+     "Bandung owes, Jakarta is owed"
+    ],
+    "id": [
+     "Bandung berutang, Jakarta berpiutang"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "9",
+     "title": "Reconciliation",
+     "line": 204,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "INTERBRANCH",
+      "GL 1900 nets to zero per currency across branches"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/INTERBRANCH"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#INTERBRANCH"
+    ],
+    "ts": [
+     "web/src/engine/reconcile.ts#interBranch"
+    ]
+   },
+   "example": {
+    "scenario": "SC-003",
+    "steps": [
+     {
+      "id": "reconcile",
+      "operation": "RECONCILE",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "gl": [
+     {
+      "branch": "001",
+      "gl": "1900",
+      "currency": "IDR",
+      "balance": "-750000.00"
+     },
+     {
+      "branch": "002",
+      "gl": "1900",
+      "currency": "IDR",
+      "balance": "750000.00"
+     }
+    ],
+    "work": [
+     {
+      "terms": [
+       "750000",
+       "-",
+       "750000"
+      ],
+      "result": "0"
+     }
+    ]
+   }
+  },
+  "REC-SUBLEDGER": {
+   "why": {
+    "en": "Customer balances and the ledger are stored apart. This check proves that they tell the same story.",
+    "id": "Saldo nasabah dan buku besar disimpan terpisah. Pemeriksaan ini membuktikan bahwa keduanya cocok."
+   },
+   "work": {
+    "en": [
+     "The two savings accounts of Jakarta"
+    ],
+    "id": [
+     "Dua rekening tabungan Jakarta"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "9",
+     "title": "Reconciliation",
+     "line": 205,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "SUBLEDGER",
+      "sum of account balances per branch, control GL and currency equals the GL"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/SUBLEDGER"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#SUBLEDGER"
+    ],
+    "ts": [
+     "web/src/engine/reconcile.ts#subledger"
+    ]
+   },
+   "example": {
+    "scenario": "SC-003",
+    "steps": [
+     {
+      "id": "reconcile",
+      "operation": "RECONCILE",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "gl": [
+     {
+      "branch": "002",
+      "gl": "2010",
+      "currency": "IDR",
+      "balance": "-20000000.00"
+     }
+    ],
+    "work": [
+     {
+      "terms": [
+       "15750000",
+       "+",
+       "4250000"
+      ],
+      "result": "20000000"
+     }
+    ]
+   }
+  },
+  "REC-TILL": {
+   "why": {
+    "en": "It shows that every cash journal also moved a till.",
+    "id": "Ini menunjukkan bahwa setiap jurnal tunai juga menggerakkan sebuah laci kas."
+   },
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "9",
+     "title": "Reconciliation",
+     "line": 206,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "TILL",
+      "sum of open till positions per branch equals GL 1020"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/TILL"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#TILL"
+    ],
+    "ts": [
+     "web/src/engine/reconcile.ts#till"
+    ]
+   },
+   "example": {
+    "scenario": "SC-025",
+    "steps": [
+     {
+      "id": "reconcile",
+      "operation": "RECONCILE",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "gl": [
+     {
+      "branch": "001",
+      "gl": "1020",
+      "currency": "IDR",
+      "balance": "99000000.00"
+     }
+    ]
+   }
+  },
+  "REC-INTEREST-PAYABLE": {
+   "why": {
+    "en": "What the bank says it owes must be exactly what the accounts will receive.",
+    "id": "Yang diakui bank sebagai utang harus sama persis dengan yang akan diterima rekening."
+   },
+   "work": {
+    "en": [
+     "Savings and giro, plus term deposits"
+    ],
+    "id": [
+     "Tabungan dan giro, ditambah deposito"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "9",
+     "title": "Reconciliation",
+     "line": 207,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "INTEREST_PAYABLE",
+      "sum of accruedPosted per branch and currency equals GL 2100"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/INTEREST_PAYABLE"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#INTEREST_PAYABLE"
+    ],
+    "ts": [
+     "web/src/engine/reconcile.ts#interestPayable"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "reconcile",
+      "operation": "RECONCILE",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "gl": [
+     {
+      "branch": "001",
+      "gl": "2100",
+      "currency": "IDR",
+      "balance": "-2056.00"
+     }
+    ],
+    "work": [
+     {
+      "terms": [
+       "1166",
+       "+",
+       "890"
+      ],
+      "result": "2056"
+     }
+    ]
+   }
+  },
+  "REC-LOAN-INTEREST": {
+   "why": {
+    "en": "An instalment that was paid but still open, or the reverse, would show here.",
+    "id": "Angsuran yang sudah dibayar tetapi masih terbuka, atau sebaliknya, akan terlihat di sini."
+   },
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "9",
+     "title": "Reconciliation",
+     "line": 208,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "LOAN_INTEREST",
+      "interest of due instalments per branch equals GL 1210"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/LOAN_INTEREST"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#LOAN_INTEREST"
+    ],
+    "ts": [
+     "web/src/engine/reconcile.ts#loanInterest"
+    ]
+   },
+   "example": {
+    "scenario": "SC-030",
+    "steps": [
+     {
+      "id": "reconcile",
+      "operation": "RECONCILE",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "gl": [
+     {
+      "branch": "001",
+      "gl": "1210",
+      "currency": "IDR",
+      "balance": "120000.00"
+     }
+    ]
+   }
+  },
+  "REC-CLEARING": {
+   "why": {
+    "en": "Each rupiah in clearing belongs to one order that somebody can look up.",
+    "id": "Setiap rupiah di kliring milik satu perintah yang bisa dicari."
+   },
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "9",
+     "title": "Reconciliation",
+     "line": 209,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "CLEARING",
+      "amount of `SENT` and `IN_DOUBT` orders equals GL 2310"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/CLEARING"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#CLEARING"
+    ],
+    "ts": [
+     "web/src/engine/reconcile.ts#clearing"
+    ]
+   },
+   "example": {
+    "scenario": "SC-019",
+    "steps": [
+     {
+      "id": "timeout-open",
+      "operation": "EXTERNAL_TRANSFER",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "reconcile",
+      "operation": "RECONCILE",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "gl": [
+     {
+      "branch": "000",
+      "gl": "2310",
+      "currency": "IDR",
+      "balance": "-100000.00"
+     }
+    ]
+   }
+  },
+  "REC-SUSPENSE": {
+   "why": {
+    "en": "An amount without an item would be money nobody is looking for.",
+    "id": "Jumlah tanpa pos berarti uang yang tidak dicari siapa pun."
+   },
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "9",
+     "title": "Reconciliation",
+     "line": 210,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "SUSPENSE",
+      "open suspense items equal GL 2300"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/SUSPENSE"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#SUSPENSE"
+    ],
+    "ts": [
+     "web/src/engine/reconcile.ts#suspense"
+    ]
+   },
+   "example": {
+    "scenario": "SC-020",
+    "steps": [
+     {
+      "id": "reconcile",
+      "operation": "RECONCILE",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "gl": [
+     {
+      "branch": "000",
+      "gl": "2300",
+      "currency": "IDR",
+      "balance": "-650000.00"
+     }
+    ]
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#nxRunRecon": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle",
+   "symbol": "nxRunRecon",
+   "start": 31,
+   "end": 107,
+   "text": "dcl-proc nxRunRecon export;\n  dcl-pi *n ind;\n    ctx     likeds(ctx_t) const;\n    reconId like(id_t);\n    passed  ind;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s checkCode varchar(20) dim(CHECK_COUNT);\n  dcl-s difference like(money_t) dim(CHECK_COUNT);\n  dcl-s businessDate date(*iso);\n  dcl-s runAt timestamp;\n  dcl-s overall varchar(4);\n  dcl-s index int(10);\n\n  // No isolation level of Db2 for i gives a snapshot across tables. The exclusive lock keeps\n  // financial commands out while the checks read. They wait until commit, so the ledger is read\n  // only once.\n  exec sql\n    select business_date\n      into :businessDate\n      from BUSINESS_DAY\n     where id = 1\n      with rs use and keep exclusive locks;\n  if not nxSqlOk(sqlstate: sqlcode: 'lock day for reconciliation': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'No business day is set.');\n    return *off;\n  endif;\n\n  checkCode(1) = 'TRIAL_BALANCE';\n  checkCode(2) = 'INTERBRANCH';\n  checkCode(3) = 'SUBLEDGER';\n  checkCode(4) = 'TILL';\n  checkCode(5) = 'INTEREST_PAYABLE';\n  checkCode(6) = 'LOAN_INTEREST';\n  checkCode(7) = 'CLEARING';\n  checkCode(8) = 'SUSPENSE';\n  if not sumLedger(res);\n    return *off;\n  endif;\n  passed = *on;\n  for index = 1 to CHECK_COUNT;\n    difference(index) = measure(checkCode(index): res);\n    if res.errorSymbol <> '' or res.retry;\n      return *off;\n    endif;\n    passed = passed and difference(index) = 0;\n  endfor;\n  if not clearLedger(res);\n    return *off;\n  endif;\n\n  reconId = nxNextId('RC': res);\n  if reconId = '';\n    return *off;\n  endif;\n  overall = 'FAIL';\n  if passed;\n    overall = 'PASS';\n  endif;\n  runAt = nxNow();\n  exec sql\n    insert into RECON_RUN (recon_id, business_date, run_at, triggered_by, overall_result)\n    values (:reconId, :businessDate, :runAt, :ctx.userId, :overall);\n  if not nxSqlOk(sqlstate: sqlcode: 'insert reconciliation run': res);\n    return *off;\n  endif;\n  for index = 1 to CHECK_COUNT;\n    if not storeCheck(businessDate: reconId: index: checkCode(index): difference(index): res);\n      return *off;\n    endif;\n  endfor;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#storeCheck": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle",
+   "symbol": "storeCheck",
+   "start": 134,
+   "end": 168,
+   "text": "dcl-proc storeCheck;\n  dcl-pi *n ind;\n    businessDate date(*iso) const;\n    reconId      like(id_t) const;\n    checkNo      int(10) const;\n    checkCode    varchar(20) const;\n    difference   like(money_t) const;\n    res          likeds(result_t);\n  end-pi;\n\n  dcl-ds finding likeds(exception_t) inz(*likeds);\n  dcl-s outcome varchar(4) inz('PASS');\n\n  if difference <> 0;\n    outcome = 'FAIL';\n  endif;\n  exec sql\n    insert into RECON_CHECK (recon_id, check_no, check_code, check_result, difference)\n    values (:reconId, :checkNo, :checkCode, :outcome, :difference);\n  if not nxSqlOk(sqlstate: sqlcode: 'insert reconciliation check': res);\n    return *off;\n  endif;\n  if difference = 0;\n    return *on;\n  endif;\n\n  finding.exceptionType = checkCode;\n  finding.businessDate = businessDate;\n  finding.amount = difference;\n  finding.currency = NX_IDR;\n  finding.sourceRef = reconId;\n  finding.detail = 'Reconciliation difference ' + nxMoneyText(difference) + '.';\n  finding.uniqueMarker = 'RECON:' + checkCode + ':' + %char(businessDate: *iso);\n  return (nxOpenException(finding: res) <> '');\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/recon/Reconciliation.java#run/String": {
+   "file": "server/src/main/java/io/nexus400/reference/recon/Reconciliation.java",
+   "symbol": "run",
+   "start": 36,
+   "end": 46,
+   "text": "    /** Runs in the caller's transaction. */\n    public Run run(LocalDate businessDate, String triggeredBy) {\n        List<Check> checks = jdbc.sql(ReconCheck.sql()).query(Check.class).list();\n        String result = result(checks.stream().allMatch(Check::passed));\n        Run run = new Run(insertRun(businessDate, triggeredBy, result), result, checks);\n        for (int index = 0; index < checks.size(); index++) {\n            insertCheck(run.reconId(), index + 1, checks.get(index));\n        }\n        checks.stream().filter(check -> !check.passed()).forEach(check -> openException(run.reconId(), check, businessDate));\n        return run;\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/recon/Reconciliation.java#openException": {
+   "file": "server/src/main/java/io/nexus400/reference/recon/Reconciliation.java",
+   "symbol": "openException",
+   "start": 65,
+   "end": 68,
+   "text": "    private void openException(String reconId, Check check, LocalDate businessDate) {\n        exceptions.open(new NewException(check.code(), businessDate, null, check.difference(), null, reconId,\n                \"Reconciliation differs by \" + Money.text(check.difference()), check.code() + \":\" + businessDate));\n    }"
+  },
+  "web/src/engine/reconcile.ts#runReconciliation": {
+   "file": "web/src/engine/reconcile.ts",
+   "symbol": "runReconciliation",
+   "start": 108,
+   "end": 129,
+   "text": "/** Stores the run and opens one exception per failed check and business date. */\nexport function runReconciliation(context: CommandContext, triggeredBy: string): ReconRun {\n  const { state, work } = context\n  const checks = reconciliationChecks(state)\n  const number = state.sequences.recon + 1\n  const run: ReconRun = {\n    reconId: `RC${number}`,\n    businessDate: state.day.businessDate,\n    runAt: context.now(),\n    triggeredBy,\n    overall: checks.every((check) => check.result === 'PASS') ? 'PASS' : 'FAIL',\n    checks,\n  }\n  work.patch(state.sequences, { recon: number })\n  work.put(state.reconRuns, run.reconId, run)\n  for (const check of checks) {\n    const known = Object.values(state.exceptions).some((item) => item.type === check.code && item.businessDate === run.businessDate)\n    if (check.result === 'PASS' || known) continue\n    openException(context, { type: check.code, branch: null, amount: check.difference, currency: null, sourceRef: run.reconId, detail: check.detail ?? check.code })\n  }\n  return run\n}"
+  },
+  "web/src/engine/reconcile.ts#compare": {
+   "file": "web/src/engine/reconcile.ts",
+   "symbol": "compare",
+   "start": 18,
+   "end": 29,
+   "text": "/** Sum of absolute differences over the union of keys, with the first differing key as detail. */\nfunction compare(code: string, expected: Balances, actual: Balances): ReconCheck {\n  let difference = 0n\n  let detail: string | null = null\n  for (const key of [...new Set([...expected.keys(), ...actual.keys()])].sort()) {\n    const gap = absolute((expected.get(key) ?? 0n) - (actual.get(key) ?? 0n))\n    if (gap === 0n) continue\n    difference += gap\n    detail ??= `${key} differs by ${formatMoney(gap)}`\n  }\n  return { code, result: difference === 0n ? 'PASS' : 'FAIL', difference: formatMoney(difference), detail }\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/TRIAL_BALANCE": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle",
+   "symbol": "measure",
+   "start": 182,
+   "end": 188,
+   "text": "    when checkCode = 'TRIAL_BALANCE';\n      exec sql\n        select coalesce(sum(abs(net)), 0)\n          into :total\n          from (select sum(net_debit) as net\n                  from RECON_LEDGER\n                 group by branch_code, currency) as grouped;"
+  },
+  "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#TRIAL_BALANCE": {
+   "file": "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java",
+   "symbol": "TRIAL_BALANCE",
+   "start": 12,
+   "end": 16,
+   "text": "    TRIAL_BALANCE(\"\"\"\n            select sum(case dr_cr when 'D' then amount else -amount end) as difference\n            from journal_line\n            group by branch_code, currency\n            \"\"\"),"
+  },
+  "web/src/engine/reconcile.ts#trialBalance": {
+   "file": "web/src/engine/reconcile.ts",
+   "symbol": "trialBalance",
+   "start": 38,
+   "end": 46,
+   "text": "/** Branches that balance in every currency also balance per currency. */\nfunction trialBalance(gl: Balances): ReconCheck {\n  const perBranch: Totals = new Map()\n  for (const [key, balance] of gl) {\n    const [branch, , currency] = key.split('/')\n    add(perBranch, `${branch}/${currency}`, balance)\n  }\n  return compare('TRIAL_BALANCE', perBranch, new Map())\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/INTERBRANCH": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle",
+   "symbol": "measure",
+   "start": 190,
+   "end": 197,
+   "text": "    when checkCode = 'INTERBRANCH';\n      exec sql\n        select coalesce(sum(abs(net)), 0)\n          into :total\n          from (select sum(net_debit) as net\n                  from RECON_LEDGER\n                 where gl_code = '1900'\n                 group by currency) as grouped;"
+  },
+  "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#INTERBRANCH": {
+   "file": "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java",
+   "symbol": "INTERBRANCH",
+   "start": 18,
+   "end": 23,
+   "text": "    INTERBRANCH(\"\"\"\n            select sum(case dr_cr when 'D' then amount else -amount end) as difference\n            from journal_line\n            where gl_code = '1900'\n            group by currency\n            \"\"\"),"
+  },
+  "web/src/engine/reconcile.ts#interBranch": {
+   "file": "web/src/engine/reconcile.ts",
+   "symbol": "interBranch",
+   "start": 48,
+   "end": 52,
+   "text": "function interBranch(gl: Balances): ReconCheck {\n  const net: Totals = new Map()\n  for (const [key, balance] of glSide(gl, [INTER_BRANCH_GL], 1n)) add(net, key.split('/')[2] ?? '', balance)\n  return compare('INTERBRANCH', net, new Map())\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/SUBLEDGER": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle",
+   "symbol": "measure",
+   "start": 199,
+   "end": 213,
+   "text": "    when checkCode = 'SUBLEDGER';\n      exec sql\n        select coalesce(sum(abs(net)), 0)\n          into :total\n          from (select sum(amount) as net\n                  from (select branch_code, gl_code, currency, net_debit as amount\n                          from RECON_LEDGER\n                         where gl_code in (select control_gl from PRODUCT)\n                        union all\n                        select a.branch_code, a.control_gl, a.currency,\n                               case g.gl_class when 'ASSET' then - a.ledger_balance\n                                               else a.ledger_balance end\n                          from ACCOUNT a\n                          join GL_ACCOUNT g on g.code = a.control_gl) as entry\n                 group by branch_code, gl_code, currency) as grouped;"
+  },
+  "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#SUBLEDGER": {
+   "file": "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java",
+   "symbol": "SUBLEDGER",
+   "start": 25,
+   "end": 35,
+   "text": "    SUBLEDGER(\"\"\"\n            select sum(value) as difference\n            from (select a.branch_code, a.control_gl as gl_code, a.currency,\n                         case p.kind when 'LOAN' then a.ledger_balance else -a.ledger_balance end as value\n                  from account a join product p on p.code = a.product_code\n                  union all\n                  select branch_code, gl_code, currency, case dr_cr when 'D' then -amount else amount end\n                  from journal_line\n                  where gl_code in (select control_gl from product)) positions\n            group by branch_code, gl_code, currency\n            \"\"\"),"
+  },
+  "web/src/engine/reconcile.ts#subledger": {
+   "file": "web/src/engine/reconcile.ts",
+   "symbol": "subledger",
+   "start": 54,
+   "end": 62,
+   "text": "function subledger(state: EngineState, gl: Balances): ReconCheck {\n  const books: Totals = new Map()\n  for (const account of Object.values(state.accounts)) {\n    const code = controlGl(account)\n    const balance = parseMoney(account.ledgerBalance)\n    add(books, `${account.branch}/${code}/${account.currency}`, code === '1200' ? balance : -balance)\n  }\n  return compare('SUBLEDGER', books, glSide(gl, ['1200', '2010', '2020', '2030'], 1n))\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/TILL": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle",
+   "symbol": "measure",
+   "start": 215,
+   "end": 227,
+   "text": "    when checkCode = 'TILL';\n      exec sql\n        select coalesce(sum(abs(net)), 0)\n          into :total\n          from (select sum(amount) as net\n                  from (select branch_code, currency, net_debit as amount\n                          from RECON_LEDGER\n                         where gl_code = '1020'\n                        union all\n                        select branch_code, currency, - (opening_amount + cash_in - cash_out)\n                          from TILL\n                         where status = 'OPEN') as entry\n                 group by branch_code, currency) as grouped;"
+  },
+  "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#TILL": {
+   "file": "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java",
+   "symbol": "TILL",
+   "start": 37,
+   "end": 45,
+   "text": "    TILL(\"\"\"\n            select sum(value) as difference\n            from (select branch_code, currency, opening_amount + cash_in - cash_out as value from till where status = 'OPEN'\n                  union all\n                  select branch_code, currency, case dr_cr when 'D' then -amount else amount end\n                  from journal_line\n                  where gl_code = '1020') positions\n            group by branch_code, currency\n            \"\"\"),"
+  },
+  "web/src/engine/reconcile.ts#till": {
+   "file": "web/src/engine/reconcile.ts",
+   "symbol": "till",
+   "start": 64,
+   "end": 68,
+   "text": "function till(state: EngineState, gl: Balances): ReconCheck {\n  const positions: Totals = new Map()\n  for (const item of openTills(state)) add(positions, `${item.branch}/1020/${item.currency}`, expectedCash(item))\n  return compare('TILL', positions, glSide(gl, ['1020'], 1n))\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/INTEREST_PAYABLE": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle",
+   "symbol": "measure",
+   "start": 229,
+   "end": 240,
+   "text": "    when checkCode = 'INTEREST_PAYABLE';\n      exec sql\n        select coalesce(sum(abs(net)), 0)\n          into :total\n          from (select sum(amount) as net\n                  from (select branch_code, currency, net_debit as amount\n                          from RECON_LEDGER\n                         where gl_code = '2100'\n                        union all\n                        select branch_code, currency, accrued_posted\n                          from ACCOUNT) as entry\n                 group by branch_code, currency) as grouped;"
+  },
+  "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#INTEREST_PAYABLE": {
+   "file": "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java",
+   "symbol": "INTEREST_PAYABLE",
+   "start": 47,
+   "end": 55,
+   "text": "    INTEREST_PAYABLE(\"\"\"\n            select sum(value) as difference\n            from (select branch_code, currency, accrued_posted as value from account\n                  union all\n                  select branch_code, currency, case dr_cr when 'D' then amount else -amount end\n                  from journal_line\n                  where gl_code = '2100') positions\n            group by branch_code, currency\n            \"\"\"),"
+  },
+  "web/src/engine/reconcile.ts#interestPayable": {
+   "file": "web/src/engine/reconcile.ts",
+   "symbol": "interestPayable",
+   "start": 70,
+   "end": 74,
+   "text": "function interestPayable(state: EngineState, gl: Balances): ReconCheck {\n  const accrued: Totals = new Map()\n  for (const account of Object.values(state.accounts)) add(accrued, `${account.branch}/2100/${account.currency}`, parseMoney(account.accruedPosted))\n  return compare('INTEREST_PAYABLE', accrued, glSide(gl, ['2100'], -1n))\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/LOAN_INTEREST": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle",
+   "symbol": "measure",
+   "start": 242,
+   "end": 255,
+   "text": "    when checkCode = 'LOAN_INTEREST';\n      exec sql\n        select coalesce(sum(abs(net)), 0)\n          into :total\n          from (select sum(amount) as net\n                  from (select branch_code, currency, net_debit as amount\n                          from RECON_LEDGER\n                         where gl_code = '1210'\n                        union all\n                        select a.branch_code, a.currency, - i.interest\n                          from LOAN_INSTALMENT i\n                          join ACCOUNT a on a.account_no = i.account_no\n                         where i.status = 'DUE') as entry\n                 group by branch_code, currency) as grouped;"
+  },
+  "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#LOAN_INTEREST": {
+   "file": "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java",
+   "symbol": "LOAN_INTEREST",
+   "start": 57,
+   "end": 67,
+   "text": "    LOAN_INTEREST(\"\"\"\n            select sum(value) as difference\n            from (select a.branch_code, a.currency, i.interest as value\n                  from loan_instalment i join account a on a.account_no = i.account_no\n                  where i.status = 'DUE'\n                  union all\n                  select branch_code, currency, case dr_cr when 'D' then -amount else amount end\n                  from journal_line\n                  where gl_code = '1210') positions\n            group by branch_code, currency\n            \"\"\"),"
+  },
+  "web/src/engine/reconcile.ts#loanInterest": {
+   "file": "web/src/engine/reconcile.ts",
+   "symbol": "loanInterest",
+   "start": 76,
+   "end": 84,
+   "text": "function loanInterest(state: EngineState, gl: Balances): ReconCheck {\n  const due: Totals = new Map()\n  for (const loan of Object.values(state.loans)) {\n    const account = state.accounts[loan.accountNo]\n    if (!account) continue\n    for (const item of loan.instalments) if (item.status === 'DUE') add(due, `${account.branch}/1210/${account.currency}`, parseMoney(item.interest))\n  }\n  return compare('LOAN_INTEREST', due, glSide(gl, ['1210'], 1n))\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/CLEARING": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle",
+   "symbol": "measure",
+   "start": 257,
+   "end": 267,
+   "text": "    when checkCode = 'CLEARING';\n      exec sql\n        select abs(coalesce(sum(amount), 0))\n          into :total\n          from (select net_debit as amount\n                  from RECON_LEDGER\n                 where gl_code = '2310'\n                union all\n                select amount\n                  from PAYMENT_ORDER\n                 where status in ('SENT', 'IN_DOUBT')) as entry;"
+  },
+  "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#CLEARING": {
+   "file": "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java",
+   "symbol": "CLEARING",
+   "start": 69,
+   "end": 74,
+   "text": "    CLEARING(\"\"\"\n            select sum(value) as difference\n            from (select amount as value from payment_order where status in ('SENT', 'IN_DOUBT')\n                  union all\n                  select case dr_cr when 'D' then amount else -amount end from journal_line where gl_code = '2310') positions\n            \"\"\"),"
+  },
+  "web/src/engine/reconcile.ts#clearing": {
+   "file": "web/src/engine/reconcile.ts",
+   "symbol": "clearing",
+   "start": 86,
+   "end": 92,
+   "text": "function clearing(state: EngineState, gl: Balances): ReconCheck {\n  const open: Totals = new Map()\n  for (const order of Object.values(state.orders)) {\n    if (order.status === 'SENT' || order.status === 'IN_DOUBT') add(open, '000/2310/IDR', parseMoney(order.amount))\n  }\n  return compare('CLEARING', open, glSide(gl, ['2310'], -1n))\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle#measure/SUSPENSE": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrecon.sqlrpgle",
+   "symbol": "measure",
+   "start": 269,
+   "end": 279,
+   "text": "    when checkCode = 'SUSPENSE';\n      exec sql\n        select abs(coalesce(sum(amount), 0))\n          into :total\n          from (select net_debit as amount\n                  from RECON_LEDGER\n                 where gl_code = '2300'\n                union all\n                select amount\n                  from SUSPENSE_ITEM\n                 where status = 'OPEN') as entry;"
+  },
+  "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java#SUSPENSE": {
+   "file": "server/src/main/java/io/nexus400/reference/recon/ReconCheck.java",
+   "symbol": "SUSPENSE",
+   "start": 76,
+   "end": 84,
+   "text": "    SUSPENSE(\"\"\"\n            select sum(value) as difference\n            from (select currency, amount as value from suspense_item where status = 'OPEN'\n                  union all\n                  select currency, case dr_cr when 'D' then amount else -amount end\n                  from journal_line\n                  where gl_code = '2300') positions\n            group by currency\n            \"\"\");"
+  },
+  "web/src/engine/reconcile.ts#suspense": {
+   "file": "web/src/engine/reconcile.ts",
+   "symbol": "suspense",
+   "start": 94,
+   "end": 98,
+   "text": "function suspense(state: EngineState, gl: Balances): ReconCheck {\n  const open: Totals = new Map()\n  for (const item of Object.values(state.suspense)) if (item.status === 'OPEN') add(open, `000/2300/${item.currency}`, parseMoney(item.amount))\n  return compare('SUSPENSE', open, glSide(gl, ['2300'], -1n))\n}"
+  }
+ }
+}
