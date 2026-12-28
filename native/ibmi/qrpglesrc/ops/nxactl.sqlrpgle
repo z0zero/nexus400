@@ -94,7 +94,7 @@ dcl-proc nxAcctClose export;
      or not nxCheckBranch(ctx: account.branchCode: 'accountNo': res)
      or not nxCheckUsable(account: 'DEBIT': 'accountNo': res)
      or not checkNoObligations(account: res)
-     or not computeTax(account: tax: res);
+     or not nxTaxOnInterest(account.accruedPosted: account.currency: account.ledger: tax: res);
     return;
   endif;
   gross = account.accruedPosted;
@@ -194,27 +194,6 @@ dcl-proc checkNoObligations;
   return *on;
 end-proc;
 
-// Tax on the interest that a closing pays, by the rule of the monthly capitalisation.
-dcl-proc computeTax;
-  dcl-pi *n ind;
-    account likeds(account_t) const;
-    tax     like(money_t);
-    res     likeds(result_t);
-  end-pi;
-
-  dcl-s ratePercent like(rate_t);
-  dcl-s exemptUpTo like(money_t);
-
-  ratePercent = %dec(nxParameterNumber('tax.interest.ratePercent': res): 9: 6);
-  exemptUpTo = %dec(nxParameterNumber('tax.interest.exemptUpTo': res): 19: 2);
-  if res.errorSymbol <> '' or res.retry;
-    return *off;
-  endif;
-  tax = nxInterestTax(account.accruedPosted: ratePercent: account.currency: account.ledger:
-                      exemptUpTo);
-  return *on;
-end-proc;
-
 dcl-proc loadPayout;
   dcl-pi *n ind;
     account  likeds(account_t) const;
@@ -237,5 +216,26 @@ dcl-proc loadPayout;
     nxFail(res: NXE_CURRENCY_MISMATCH: 'payoutAccountNo');
     return *off;
   endif;
+  return *on;
+end-proc;
+
+dcl-proc nxTaxOnInterest export;
+  dcl-pi *n ind;
+    gross       like(money_t) const;
+    currency    varchar(3) const;
+    taxableBase like(money_t) const;
+    tax         like(money_t);
+    res         likeds(result_t);
+  end-pi;
+
+  dcl-s ratePercent like(rate_t);
+  dcl-s exemptUpTo like(money_t);
+
+  ratePercent = %dec(nxParameterNumber('tax.interest.ratePercent': res): 9: 6);
+  exemptUpTo = %dec(nxParameterNumber('tax.interest.exemptUpTo': res): 19: 2);
+  if res.errorSymbol <> '' or res.retry;
+    return *off;
+  endif;
+  tax = nxInterestTax(gross: ratePercent: currency: taxableBase: exemptUpTo);
   return *on;
 end-proc;

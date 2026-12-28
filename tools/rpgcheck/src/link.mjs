@@ -50,6 +50,32 @@ export function parseBinder(text, file, name, diags) {
   return b;
 }
 
+/** The CRTPGM and CRTSRVPGM commands of a CL source, with subroutines expanded for the constants set before CALLSUBR. */
+function bindCommands(commands) {
+  const subrs = new Map();
+  const main = [];
+  let open = main;
+  const word = (c, kw) => c.parms.find((p) => p.kw === kw || (!p.kw && c.parms.length === 1))?.values[0]?.v;
+  for (const c of commands) {
+    if (c.name === 'SUBR') { open = []; subrs.set(word(c, 'SUBR'), open); } else if (c.name === 'ENDSUBR') open = main; else open.push(c);
+  }
+  const constants = new Map();
+  const found = [];
+  const object = (v) => { const n = v.split('/').pop(); return n.startsWith('&') ? constants.get(n) ?? null : n.toUpperCase(); };
+  const objects = (c, kw) => (c.parms.find((p) => p.kw === kw)?.values ?? []).flatMap((v) => (v.k === 'group' ? v.items.slice(0, 1) : [v])).map((v) => object(v.v)).filter(Boolean);
+  const walk = (list, depth) => {
+    for (const c of list) {
+      if (c.name === 'CHGVAR') {
+        const value = c.parms.find((p) => p.kw === 'VALUE')?.values;
+        constants.set(word(c, 'VAR'), value?.length === 1 && value[0].k === 'str' ? value[0].v.toUpperCase() : null);
+      } else if (c.name === 'CALLSUBR' && depth < 9) walk(subrs.get(word(c, 'SUBR')) ?? [], depth + 1);
+      else if (c.name === 'CRTPGM' || c.name === 'CRTSRVPGM') found.push({ create: objects(c, c.name.slice(3))[0], pos: c.pos, modules: objects(c, 'MODULE'), services: objects(c, 'BNDSRVPGM') });
+    }
+  };
+  walk(main, 0);
+  return found;
+}
+
 /** Checks between objects: bound calls, dynamic calls, exports, external procedures and layers. */
 export class Linker {
   constructor({ modules, cls, binders, model, diags, config, contracts, messages, messageUses, displays }) {
@@ -63,6 +89,7 @@ export class Linker {
     this.collect();
     this.bind();
     this.bound();
+    this.bindings();
     this.dynamic();
     this.external();
     this.layers();
@@ -146,6 +173,31 @@ export class Linker {
         } else if (!target && call && !m.exports.some((e) => e.external === sig.external)) {
           if (!system.has(sig.external) && !system.has(pr.name)) this.diags.error('LINK-UNDEF', call.pos, `Procedure ${pr.name} (${sig.external}) is called, but no module exports it`);
         }
+      }
+    }
+  }
+
+  /**
+   * CRTPGM and CRTSRVPGM in the CL sources against the calls of the modules they bind. The binder needs every service
+   * program that exports a called procedure in BNDSRVPGM. It does not search those behind them.
+   */
+  bindings() {
+    const byName = new Map(this.modules.map((m) => [m.name, m]));
+    const system = new Map(Object.entries(this.config.systemProcedures ?? {}).map(([name, note]) => [name, /service program (\w+)/i.exec(note)?.[1].toUpperCase()]));
+    for (const c of this.cls) {
+      for (const { create, pos, modules, services } of bindCommands(c.src.commands)) {
+        const own = modules.map((n) => byName.get(n)).filter(Boolean);
+        const wanted = new Map();
+        const want = (service, m, proc) => { if (service && !wanted.has(service)) wanted.set(service, `${proc} for module ${m.name}`); };
+        for (const m of own) {
+          for (const e of this.edges) {
+            if (e.from !== m || !e.to || own.includes(e.to)) continue;
+            if (e.to.service) want(e.to.service, m, e.proc);
+            else this.diags.error('LINK-BIND', pos, `${create} binds module ${m.name}, but not module ${e.to.name}, which exports ${e.proc}`);
+          }
+          for (const pr of m.prototypes) if (pr.used && pr.sig && !pr.sig.isPgm) want(system.get(pr.sig.external) ?? system.get(pr.name), m, pr.name);
+        }
+        for (const [service, use] of wanted) if (service !== create && !services.includes(service)) this.diags.error('LINK-BIND', pos, `${create} needs service program ${service} in BNDSRVPGM: ${use}`);
       }
     }
   }

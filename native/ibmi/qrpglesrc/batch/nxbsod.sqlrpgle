@@ -118,7 +118,7 @@ dcl-proc mature;
     return *off;
   endif;
   gross = account.accruedPosted;
-  if not nxBatchTax(gross: account.currency: matured.principal: tax: res);
+  if not nxTaxOnInterest(gross: account.currency: matured.principal: tax: res);
     return *off;
   endif;
 

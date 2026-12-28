@@ -58,16 +58,6 @@ dcl-pr nxSnapshotStep ind;
   res   likeds(result_t);
 end-pr;
 
-// Tax on interest by the current parameters. taxableBase is the ledger balance before the
-// capitalisation or the principal of a deposit.
-dcl-pr nxBatchTax ind;
-  gross       like(money_t) const;
-  currency    varchar(3) const;
-  taxableBase like(money_t) const;
-  tax         like(money_t);
-  res         likeds(result_t);
-end-pr;
-
 // Starts the accrual of an account again at zero, after its interest was paid.
 dcl-pr nxResetAccrual ind;
   accountNo varchar(12) const;

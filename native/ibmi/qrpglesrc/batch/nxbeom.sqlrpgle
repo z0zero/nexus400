@@ -69,7 +69,7 @@ dcl-proc payInterest;
     return *off;
   endif;
   gross = account.accruedPosted;
-  if not nxBatchTax(gross: account.currency: account.ledger: tax: res);
+  if not nxTaxOnInterest(gross: account.currency: account.ledger: tax: res);
     return *off;
   endif;
 

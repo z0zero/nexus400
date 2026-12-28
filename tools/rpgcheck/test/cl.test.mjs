@@ -147,6 +147,25 @@ brokenSnippets('module links', { ...linked, target: 'inc/core.rpgleinc' }, [
   ['procedure that no module exports', "dcl-proc entry;\n  dcl-pi *n extpgm('ENTRY');\n    total int(10);\n  end-pi;\n  total = nxTwice(", "dcl-pr nxHalf int(10);\n  a int(10) const;\nend-pr;\ndcl-proc entry;\n  dcl-pi *n extpgm('ENTRY');\n    total int(10);\n  end-pi;\n  total = nxHalf(", 'LINK-UNDEF', { file: 'pgm/entry.pgm.rpgle', line: 7 }],
 ]);
 
+const BUILD = `             PGM
+             DCL        VAR(&OBJ) TYPE(*CHAR) LEN(10)
+             MONMSG     MSGID(CPF0000)
+             CRTSRVPGM  SRVPGM(MYLIB/CORE) MODULE(MYLIB/CORE) +
+                          EXPORT(*SRCFILE) SRCSTMF('srv/core.bnd')
+             CHGVAR     VAR(&OBJ) VALUE('ENTRY')
+             CALLSUBR   SUBR(BIND)
+             RETURN
+             SUBR       SUBR(BIND)
+             CRTPGM     PGM(MYLIB/&OBJ) MODULE(MYLIB/&OBJ) +
+                          BNDSRVPGM((MYLIB/CORE))
+             ENDSUBR
+             ENDPGM
+`;
+brokenSnippets('binding', { files: { ...linked.files, 'cl/build.pgm.clle': BUILD }, config: linked.config, target: 'cl/build.pgm.clle' }, [
+  ['service program that is not bound', ' +\n                          BNDSRVPGM((MYLIB/CORE))', '', 'LINK-BIND'],
+  ['other service program', 'BNDSRVPGM((MYLIB/CORE))', 'BNDSRVPGM((MYLIB/COPE))', 'LINK-BIND', { line: -1 }],
+]);
+
 const MESSAGES = `             PGM        PARM(&LIB)
              DCL        VAR(&LIB) TYPE(*CHAR) LEN(10)
              MONMSG     MSGID(CPF0000) EXEC(GOTO CMDLBL(FAILED))

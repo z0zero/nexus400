@@ -42,7 +42,7 @@ silence.
 | `DDS-` | `*.dspf` | Column positions, keywords and their level, option indicators, function keys, field length and place on the 24 x 80 screen, overlaps, subfile rules, indicators and fields against the program |
 | `CL-` | `*.clle` | Commands and parameters against the IBM command pages, variables, continuation, groups, labels, subroutines, MONMSG places, unmonitored commands, handler loops, messages |
 | `BND-` | `*.bnd` | Binder syntax, signatures, export order between levels, symbols against module exports including their case |
-| `LINK-`, `OBJ-` | all | Calls between programs, parameters byte by byte, service program cycles, message identifiers, object names, operations, error constants and message texts against `contracts/catalog` |
+| `LINK-`, `OBJ-` | all | Calls between programs, modules and service programs that CRTPGM and CRTSRVPGM bind, parameters byte by byte, service program cycles, message identifiers, object names, operations, error constants and message texts against `contracts/catalog` |
 
 `data/cl-commands.json` holds parameter names, positions and closed value lists of the CL commands in
 use. `scripts/fetch-cl-commands.mjs` rebuilds it from the IBM documentation and contains the list.
@@ -62,7 +62,7 @@ A command that is not in the table is an error.
 | `noReturn` | Procedures that always end with an escape message |
 | `setOption` | Values that `SET OPTION` must have. A list allows several values. |
 | `servicePrograms` | Service program to the directory of its modules |
-| `systemProcedures` | Procedures of IBM service programs, with the documentation page |
+| `systemProcedures` | Procedures of IBM service programs: `Service program NAME, documentation page` |
 | `errorConstantPrefix`, `messageCatalog` | Constants and message files that copy `catalog/errors.json` |
 | `messageSymbolInSecondLevel` | The second-level text of every such message is the symbol of the error |
 | `allowPtfFeatures` | Language features that need a PTF after 7.5 GA and are accepted anyway |

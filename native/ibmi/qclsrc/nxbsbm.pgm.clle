@@ -5,7 +5,7 @@
 /* &DATE  business date, YYYY-MM-DD                                           */
 /* &MSGQ  message queue in the program library for the completion message,    */
 /*        blank for the message queue of the user                             */
-/* &JOB   returns number/user/name, blank when nothing was submitted          */
+/* &JOB   returns number/user/name, blank when it is not known                */
              PGM        PARM(&KIND &DATE &MSGQ &JOB)
              DCL        VAR(&KIND) TYPE(*CHAR) LEN(3)
              DCL        VAR(&DATE) TYPE(*CHAR) LEN(10)
@@ -16,6 +16,10 @@
              DCL        VAR(&TOQ) TYPE(*CHAR) LEN(10)
              DCL        VAR(&TOLIB) TYPE(*CHAR) LEN(10)
              DCL        VAR(&JOBDTA) TYPE(*CHAR) LEN(26)
+             DCL        VAR(&MSGID) TYPE(*CHAR) LEN(7)
+             DCL        VAR(&TEXT) TYPE(*CHAR) LEN(80) VALUE('was +
+                          not submitted, see the messages before +
+                          this one')
              MONMSG     MSGID(CPF0000) EXEC(GOTO CMDLBL(FAILED))
 
              CHGVAR     VAR(&JOB) VALUE(' ')
@@ -32,16 +36,23 @@
                           JOBQ(&LIB/NXBATCHQ) INLLIBL(*JOBD) +
                           LOG(4 00 *SECLVL) LOGCLPGM(*YES) +
                           MSGQ(&TOLIB/&TOQ)
-/* CPC1221 starts with name, user and number of the submitted job.            */
-             RCVMSG     MSGTYPE(*COMP) RMV(*NO) MSGDTA(&JOBDTA)
+/* CPC1221 starts with name, user and number of the submitted job. Without it */
+/* the job runs, but nobody can wait for it.                                  */
+             RCVMSG     MSGTYPE(*LAST) RMV(*NO) MSGDTA(&JOBDTA) +
+                          MSGID(&MSGID)
+             IF         COND(&MSGID *NE 'CPC1221') THEN(DO)
+             CHGVAR     VAR(&TEXT) VALUE('was submitted without +
+                          CPC1221, look for it in job queue +
+                          NXBATCHQ')
+             GOTO       CMDLBL(FAILED)
+             ENDDO
              CHGVAR     VAR(&JOB) VALUE(%SST(&JOBDTA 21 6) *CAT '/' +
                           *CAT %SST(&JOBDTA 11 10) *TCAT '/' *CAT +
                           %SST(&JOBDTA 1 10))
              RETURN
 
  FAILED:     SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
-                          MSGDTA(&PGM *BCAT 'was not submitted, see +
-                          the messages before this one') +
+                          MSGDTA(&PGM *BCAT &TEXT) +
                           MSGTYPE(*DIAG)
              MONMSG     MSGID(CPF0000)
              ENDPGM

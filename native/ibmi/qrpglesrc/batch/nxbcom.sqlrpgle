@@ -105,27 +105,6 @@ dcl-proc nxSnapshotStep export;
   return *on;
 end-proc;
 
-dcl-proc nxBatchTax export;
-  dcl-pi *n ind;
-    gross       like(money_t) const;
-    currency    varchar(3) const;
-    taxableBase like(money_t) const;
-    tax         like(money_t);
-    res         likeds(result_t);
-  end-pi;
-
-  dcl-s ratePercent like(rate_t);
-  dcl-s exemptUpTo like(money_t);
-
-  ratePercent = %dec(nxParameterNumber('tax.interest.ratePercent': res): 9: 6);
-  exemptUpTo = %dec(nxParameterNumber('tax.interest.exemptUpTo': res): 19: 2);
-  if res.errorSymbol <> '' or res.retry;
-    return *off;
-  endif;
-  tax = nxInterestTax(gross: ratePercent: currency: taxableBase: exemptUpTo);
-  return *on;
-end-proc;
-
 dcl-proc nxResetAccrual export;
   dcl-pi *n ind;
     accountNo varchar(12) const;
