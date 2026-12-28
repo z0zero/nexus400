@@ -6,8 +6,8 @@ import { isZero } from '@/lib/money'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Section } from '@/ui/Sheet'
-import { StatusWord } from '@/ui/StatusWord'
 import type { Till } from './rules'
+import { TillStatus } from './TillStatus'
 
 interface SessionTableProps {
   title: string
@@ -37,7 +37,7 @@ export function SessionTable({ title, note, sessions, named, action }: SessionTa
       slot: 'metaEnd',
       cell: ({ differenceAmount }) => differenceAmount !== null && (isZero(differenceAmount) ? <Money value={differenceAmount} currency="IDR" /> : <strong><Money value={differenceAmount} currency="IDR" /></strong>),
     },
-    { id: 'status', header: say('status'), slot: 'status', cell: ({ status }) => <StatusWord code={status} /> },
+    { id: 'status', header: say('status'), slot: 'status', cell: ({ status }) => <TillStatus status={status} /> },
     action !== undefined && { id: 'action', header: say('action'), slot: 'action', cell: action },
   ]
   return (

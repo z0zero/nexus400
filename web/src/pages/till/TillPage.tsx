@@ -22,12 +22,12 @@ import { Position } from '@/ui/Position'
 import { OwnRequests } from '@/ui/posting/OwnRequests'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { Ready } from '@/ui/States'
-import { StatusWord } from '@/ui/StatusWord'
 import BranchCashPage from './BranchCashPage'
 import { useSessions, useWaitingClosing } from './desk'
 import { OpenTill } from './OpenTill'
 import { CASH_REQUESTS, cashBook, type CashMovement, type Till } from './rules'
 import { SessionTable } from './SessionTable'
+import { TillStatus } from './TillStatus'
 import styles from './Till.module.css'
 
 const ROWS = 20
@@ -120,7 +120,7 @@ function OpenSession({ till, earlier }: { till: Till; earlier: readonly Till[] }
     <Page title={say('title')} code="NXTIL01" sub={say('sub')} tools={<BranchLink />}>
       <Sheet>
         <WaitingRequests closing={closing} />
-        <Section title={say('cash')} note={<><StatusWord code={till.status} /> {say('since', { time: formatTime(till.openedAt), id: till.tillId })}</>}>
+        <Section title={say('cash')} note={<><TillStatus status={till.status} /> {say('since', { time: formatTime(till.openedAt), id: till.tillId })}</>}>
           <Position
             currency="IDR"
             terms={[
