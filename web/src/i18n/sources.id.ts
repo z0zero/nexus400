@@ -4,7 +4,7 @@ import en from './sources.en'
 export const sources = dictionary(en, {
   'sub': 'Dibaca dari repositori versi ini. Nomor baris sama dengan nomor di berkasnya.',
   'missing': 'Tidak ada sumber di alamat ini',
-  'missing.body': 'Buka sumber dari tur terpandu.',
+  'missing.body': 'Buka sumber dari jalur terpandu.',
   'whole': 'Tampilkan seluruh berkas',
   'passages': 'Tampilkan bagian terpilih',
   'lines': 'Baris {from} sampai {to}',

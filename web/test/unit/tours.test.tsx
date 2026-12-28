@@ -126,6 +126,9 @@ describe('a guided tour', () => {
     const { user } = openApp('/tours')
     await user.click(await screen.findByRole('button', { name: 'Start: IBM i specialists' }))
     expect(await screen.findByRole('heading', { name: 'Sign on' })).toBeInTheDocument()
+    // A page that opens says its own message, so the visitor leaves after it is there.
+    expect(await screen.findByRole('heading', { level: 1, name: '5250 terminal' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Enter=/ })).toBeInTheDocument()
     await user.click(guide().getByRole('button', { name: 'Leave' }))
     expect(tourStore.get()).toBeNull()
     expect(await screen.findByText(tours.en.left)).toBeInTheDocument()
