@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus400.invalid/schema/scenario.schema.json",
+  "title": "Parity scenario",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "seed", "tags", "steps"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^SC-[0-9]{3}-[a-z0-9-]+$" },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "seed": { "const": "core" },
+    "seedOverrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Applied after loading the core seed and before the first step",
+      "properties": { "businessDate": { "type": "string", "format": "date" }, "closeSeedTill": { "type": "boolean" } }
+    },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "actor", "channel", "operation", "requestKey", "payload", "expect"],
+        "properties": {
+          "id": { "type": "string" },
+          "actor": { "type": "string" },
+          "channel": { "enum": ["TELLER", "5250", "WEB", "MOBILE", "ATM", "RAIL"] },
+          "operation": { "type": "string" },
+          "requestKey": { "type": ["string", "null"] },
+          "payload": { "type": "object", "description": "String values may reference earlier results as ${stepId.reference}, ${stepId.approvalId} or ${stepId.result.name}" },
+          "repeat": { "type": "integer", "minimum": 2 },
+          "distinctKeys": { "type": "boolean" },
+          "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "status": { "enum": ["POSTED", "PENDING_APPROVAL", "COMPLETED", "REJECTED", "FAILED"] },
+              "error": { "type": "string", "description": "Error symbol" },
+              "replayed": { "type": "boolean" },
+              "counts": { "type": "object", "additionalProperties": { "type": "integer" }, "description": "For repeated steps: keys STATUS, STATUS:SYMBOL or STATUS:replayed" }
+            }
+          }
+        }
+      }
+    },
+    "anchors": {
+      "type": "object",
+      "description": "Hand-calculated values every engine must meet, independent of the oracle",
+      "additionalProperties": false,
+      "properties": {
+        "ledger": { "type": "object", "additionalProperties": { "type": "string" } },
+        "gl": { "type": "object", "description": "key branch/gl/currency, value debit minus credit", "additionalProperties": { "type": "string" } },
+        "journalCount": { "type": "integer" }
+      }
+    }
+  }
+}
