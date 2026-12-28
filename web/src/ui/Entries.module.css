@@ -63,5 +63,21 @@
     .entries td {
       padding-inline: 8px;
     }
+
+    /* Large amounts need the width. A GL with its branch may wrap, an account number never does. */
+    .words {
+      white-space: normal;
+    }
+  }
+
+  @media (max-width: 359px) {
+    .entries th,
+    .entries td {
+      padding-inline: 8px 0;
+    }
+
+    .entries :is(th, td):last-child {
+      padding-right: 8px;
+    }
   }
 }
