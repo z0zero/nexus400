@@ -15,6 +15,7 @@ import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,14 +42,14 @@ class LoanApiIT {
 
     @BeforeEach
     void reset() {
-        sandbox.reset(new SeedOverrides(null, true));
+        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 2, 2), true));
     }
 
-    /** The first instalment is due since 2 February and could not be collected. */
+    /** The first instalment was due on 2 February, recognised on the 3rd and could not be collected then. */
     private void openTheDayAfterAMissedInstalment() {
         jdbc.sql("update account set restriction = 'DEBIT' where account_no = '001400000002'").update();
-        for (List<String> batch : List.of(List.of("EOD", "2026-01-30"), List.of("EOM", "2026-01-30"), List.of("SOD", "2026-02-02"),
-                List.of("EOD", "2026-02-02"), List.of("SOD", "2026-02-03"))) {
+        for (List<String> batch : List.of(List.of("EOD", "2026-02-02"), List.of("SOD", "2026-02-03"), List.of("EOD", "2026-02-03"),
+                List.of("SOD", "2026-02-04"))) {
             assertCompleted(bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", batch.get(0), "businessDate", batch.get(1))));
         }
     }
@@ -80,16 +81,16 @@ class LoanApiIT {
         assertThat(loan.text("/oldestDueDate")).isEqualTo("2026-02-02");
         assertThat(loan.body().required("instalments")).hasSize(12);
         assertThat(loan.text("/instalments/0/status")).isEqualTo("DUE");
-        assertThat(loan.text("/payoffQuote/businessDate")).isEqualTo("2026-02-03");
+        assertThat(loan.text("/payoffQuote/businessDate")).isEqualTo("2026-02-04");
         assertThat(loan.text("/payoffQuote/principal")).isEqualTo("12000000.00");
         assertThat(loan.text("/payoffQuote/interestDue")).isEqualTo("120000.00");
-        assertThat(loan.text("/payoffQuote/accruedInterest")).isEqualTo("3634.00");
+        assertThat(loan.text("/payoffQuote/accruedInterest")).isEqualTo("7268.00");
         assertThat(loan.text("/payoffQuote/penalty")).isEqualTo("146.00");
-        assertThat(loan.text("/payoffQuote/total")).isEqualTo("12123780.00");
+        assertThat(loan.text("/payoffQuote/total")).isEqualTo("12127414.00");
 
         CommandResult paid = bank.execute(TELLER, Operation.LOAN_PAYOFF, Map.of("loanAccountNo", LOAN, "fromAccountNo", GIRO));
         assertPosted(paid);
-        assertThat(bank.ledger(GIRO)).isEqualTo("17176220.00");
+        assertThat(bank.ledger(GIRO)).isEqualTo("17172586.00");
         Api.Answer closed = api.get(TELLER, "/api/v1/loans/{accountNo}", LOAN).expect(200);
         assertThat(closed.text("/status")).isEqualTo("PAID_OFF");
         assertThat(closed.body().required("payoffQuote").isNull()).isTrue();

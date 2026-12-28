@@ -63,15 +63,16 @@ class LoanBatchIT {
                         """).param(step).update()).isEqualTo(1);
     }
 
-    private void closeMonth(String businessDate) {
+    /** The dates used here have no month end after them, so interest and fees of other accounts cannot disturb the balances. */
+    private void startOn(String businessDate) {
         sandbox.reset(new SeedOverrides(LocalDate.parse(businessDate), true));
-        assertCompleted(batch("EOD", businessDate));
-        assertCompleted(batch("EOM", businessDate));
     }
 
-    private void openTheFirstDueDate() {
-        closeMonth("2026-01-30");
-        assertCompleted(batch("SOD", "2026-02-02"));
+    /** The first instalment, due on 2 February, is recognised at the start of the 3rd. */
+    private void openTheThirdOfFebruary() {
+        startOn("2026-02-02");
+        assertCompleted(batch("EOD", "2026-02-02"));
+        assertCompleted(batch("SOD", "2026-02-03"));
     }
 
     private List<String> lines(String txnCode) {
@@ -90,15 +91,15 @@ class LoanBatchIT {
 
     @Test
     void anInstalmentFallsDueAndIsCollectedOnTheSameDay() {
-        openTheFirstDueDate();
+        openTheThirdOfFebruary();
         assertThat(lines("LNI")).containsExactly("001 1210 D 120000.00", "001 4020 C 120000.00");
-        assertThat(instalments("DUE")).containsExactly("1 2026-02-02");
+        assertThat(instalments("DUE")).containsExactly("1 2026-02-03");
         bank.assertReconciled();
 
-        assertCompleted(batch("EOD", "2026-02-02"));
+        assertCompleted(batch("EOD", "2026-02-03"));
         assertThat(lines("LNR")).containsExactly("001 2010 001400000002 D 1066185.00", "001 1210 C 120000.00",
                 "001 1200 001700000001 C 946185.00");
-        assertThat(instalments("PAID")).containsExactly("1 0.00 2026-02-02 2026-02-02");
+        assertThat(instalments("PAID")).containsExactly("1 0.00 2026-02-03 2026-02-03");
         assertThat(bank.ledger(SETTLEMENT)).isEqualTo("6733815.00");
         assertThat(bank.ledger(LOAN)).isEqualTo("11053815.00");
         bank.assertReconciled();
@@ -106,15 +107,16 @@ class LoanBatchIT {
 
     @Test
     void aRepeatedStepRecognisesAndCollectsNothingTwice() {
-        closeMonth("2026-01-30");
-        failAt("SOD", "2026-02-02", "OPEN_DAY");
+        startOn("2026-02-02");
+        assertCompleted(batch("EOD", "2026-02-02"));
+        failAt("SOD", "2026-02-03", "OPEN_DAY");
         forgetCompletionOf("LOAN_DUE");
-        assertCompleted(batch("SOD", "2026-02-02"));
+        assertCompleted(batch("SOD", "2026-02-03"));
         assertThat(lines("LNI")).hasSize(2);
 
-        failAt("EOD", "2026-02-02", "SAVINGS_ACCRUAL");
+        failAt("EOD", "2026-02-03", "SAVINGS_ACCRUAL");
         forgetCompletionOf("LOAN_AUTODEBIT");
-        assertCompleted(batch("EOD", "2026-02-02"));
+        assertCompleted(batch("EOD", "2026-02-03"));
         assertThat(lines("LNR")).hasSize(3);
         assertThat(bank.ledger(SETTLEMENT)).isEqualTo("6733815.00");
         bank.assertReconciled();
@@ -123,30 +125,31 @@ class LoanBatchIT {
     @ParameterizedTest
     @ValueSource(strings = {"restriction = 'DEBIT'", "restriction = 'ALL'", "status = 'INACTIVE'", "status = 'DORMANT'"})
     void aBlockedSettlementAccountLeavesTheInstalmentDue(String change) {
-        openTheFirstDueDate();
+        openTheThirdOfFebruary();
         jdbc.sql("update account set " + change + " where account_no = ?").param(SETTLEMENT).update();
-        assertCompleted(batch("EOD", "2026-02-02"));
-        assertThat(instalments("DUE")).containsExactly("1 2026-02-02");
+        assertCompleted(batch("EOD", "2026-02-03"));
+        assertThat(instalments("DUE")).containsExactly("1 2026-02-03");
         assertThat(bank.ledger(SETTLEMENT)).isEqualTo("7800000.00");
         bank.assertReconciled();
     }
 
     /**
-     * The first instalment is 28 days late and costs 1066185 + 4089 = 1070274, the second falls due today and costs 1066185. An
+     * The first instalment is 28 days late and costs 1066185 + 4089 = 1070274, the second was recognised today and costs 1066185. An
      * available balance that covers only the second one must not be used for it.
      */
     @ParameterizedTest
     @CsvSource({"1066185, 0", "1070273, 0", "1070274, 1", "2136458, 1", "2136459, 2"})
     void collectionStopsAtTheFirstInstalmentThatIsNotCovered(BigDecimal available, int collected) {
-        closeMonth("2026-02-27");
-        assertCompleted(batch("SOD", "2026-03-02"));
-        assertThat(jdbc.sql("update loan_instalment set recognised_on = '2026-02-02' where account_no = ? and instalment_no = 1")
+        startOn("2026-03-02");
+        assertCompleted(batch("EOD", "2026-03-02"));
+        assertCompleted(batch("SOD", "2026-03-03"));
+        assertThat(jdbc.sql("update loan_instalment set recognised_on = '2026-02-03' where account_no = ? and instalment_no = 1")
                 .param(LOAN).update()).isEqualTo(1);
         assertCompleted(bank.execute("CSR01", Operation.HOLD_PLACE, Map.of("accountNo", SETTLEMENT,
                 "amount", new BigDecimal("7800000").subtract(available).toPlainString(), "reason", "Dispute")));
 
-        assertCompleted(batch("EOD", "2026-03-02"));
-        assertThat(instalments("PAID")).isEqualTo(List.of("1 4089.00 2026-02-02 2026-03-02", "2 0.00 2026-03-02 2026-03-02")
+        assertCompleted(batch("EOD", "2026-03-03"));
+        assertThat(instalments("PAID")).isEqualTo(List.of("1 4089.00 2026-02-03 2026-03-03", "2 0.00 2026-03-03 2026-03-03")
                 .subList(0, collected));
         assertThat(instalments("DUE")).hasSize(2 - collected);
         bank.assertReconciled();
@@ -155,20 +158,18 @@ class LoanBatchIT {
     /** All twelve instalments are overdue at once: 12000000 principal and 794226 interest. */
     @Test
     void theLastInstalmentClosesTheLoan() {
-        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 12, 31), true));
+        startOn("2027-01-04");
         assertPosted(bank.transfer("001410000001", SETTLEMENT, "10000000.00"));
-        for (String kind : List.of("EOD", "EOM", "EOY")) {
-            assertCompleted(batch(kind, "2026-12-31"));
-        }
-        assertCompleted(batch("SOD", "2027-01-04"));
-        assertThat(instalments("DUE")).hasSize(12);
         assertCompleted(batch("EOD", "2027-01-04"));
+        assertCompleted(batch("SOD", "2027-01-06"));
+        assertThat(instalments("DUE")).hasSize(12);
+        assertCompleted(batch("EOD", "2027-01-06"));
 
         assertThat(instalments("PAID")).hasSize(12);
         assertThat(bank.ledger(SETTLEMENT)).isEqualTo("5005774.00");
         assertThat(jdbc.sql("select l.status || ' ' || a.status || ' ' || a.ledger_balance || ' ' || a.closed_on"
                 + " from loan l join account a using (account_no) where account_no = ?").param(LOAN).query(String.class).single())
-                .isEqualTo("PAID_OFF CLOSED 0.00 2027-01-04");
+                .isEqualTo("PAID_OFF CLOSED 0.00 2027-01-06");
         assertRefused(bank.execute(TELLER, Operation.LOAN_REPAY, Map.of("loanAccountNo", LOAN, "fromAccountNo", SETTLEMENT)),
                 ErrorCode.BUSINESS_DAY_CLOSED);
         bank.assertReconciled();
@@ -177,8 +178,8 @@ class LoanBatchIT {
     /** Restrictions and holds may still be placed while the day is closing. */
     @Test
     void aRestrictionThatGetsThereFirstStopsTheCollection() throws Exception {
-        openTheFirstDueDate();
-        assertCompleted(Rival.overtakes(dataSource, () -> batch("EOD", "2026-02-02"),
+        openTheThirdOfFebruary();
+        assertCompleted(Rival.overtakes(dataSource, () -> batch("EOD", "2026-02-03"),
                 "update account set restriction = 'DEBIT' where account_no = '" + SETTLEMENT + "'"));
         assertThat(instalments("DUE")).hasSize(1);
         assertThat(bank.ledger(SETTLEMENT)).isEqualTo("7800000.00");

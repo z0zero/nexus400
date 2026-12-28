@@ -17,6 +17,7 @@ import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
 import io.nexus400.support.Together;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,18 +67,17 @@ class LoanIT {
         assertCompleted(bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", kind, "businessDate", businessDate)));
     }
 
-    private void restrictSettlement() {
-        jdbc.sql("update account set restriction = 'DEBIT' where account_no = ?").param(SETTLEMENT).update();
-    }
-
-    /** The first instalment fell due on 2 February, could not be collected and is one day late. */
+    /**
+     * The first instalment was due on 2 February and recognised on the 3rd. It could not be collected, so on the 4th it is one day
+     * late. No month end lies in between, so interest and fees of other accounts cannot disturb the balances.
+     */
     private void openTheDayAfterAMissedInstalment() {
-        restrictSettlement();
-        batch("EOD", "2026-01-30");
-        batch("EOM", "2026-01-30");
-        batch("SOD", "2026-02-02");
+        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 2, 2), true));
+        jdbc.sql("update account set restriction = 'DEBIT' where account_no = ?").param(SETTLEMENT).update();
         batch("EOD", "2026-02-02");
         batch("SOD", "2026-02-03");
+        batch("EOD", "2026-02-03");
+        batch("SOD", "2026-02-04");
     }
 
     private String text(String sql, Object... parameters) {
@@ -172,7 +172,7 @@ class LoanIT {
         assertPosted(repaid);
         assertThat(lines(repaid.reference())).containsExactly("001 2020 D 1066331.00", "001 1210 C 120000.00", "001 1200 C 946185.00",
                 "001 4030 C 146.00");
-        assertThat(instalments(LOAN, 2)).containsExactly("1 2026-02-02 946185.00 120000.00 146.00 PAID 2026-02-03",
+        assertThat(instalments(LOAN, 2)).containsExactly("1 2026-02-02 946185.00 120000.00 146.00 PAID 2026-02-04",
                 "2 2026-03-02 955647.00 110538.00 SCHEDULED");
         assertThat(text("select paid_reference from v_loan_instalment where account_no = ? and instalment_no = 1", LOAN))
                 .isEqualTo(repaid.reference());
@@ -181,15 +181,15 @@ class LoanIT {
         bank.assertReconciled();
     }
 
-    /** Principal 12000000, interest due 120000, 11053815 * 12 / 36500 = 3634 for one day, and 146 penalty. */
+    /** Principal 12000000, interest due 120000, two days since the due date 11053815 * 12 * 2 / 36500 = 7268.26, and 146 penalty. */
     @Test
     void aPayoffSettlesWhatIsDueAndCancelsTheRest() {
         openTheDayAfterAMissedInstalment();
         CommandResult paid = settle(Operation.LOAN_PAYOFF, TELLER, LOAN, GIRO);
         assertPosted(paid);
-        assertThat(lines(paid.reference())).containsExactly("001 2020 D 12123780.00", "001 1200 C 12000000.00", "001 1210 C 120000.00",
-                "001 4020 C 3634.00", "001 4030 C 146.00");
-        assertThat(instalments(LOAN, 2)).containsExactly("1 2026-02-02 946185.00 120000.00 146.00 PAID 2026-02-03",
+        assertThat(lines(paid.reference())).containsExactly("001 2020 D 12127414.00", "001 1200 C 12000000.00", "001 1210 C 120000.00",
+                "001 4020 C 7268.00", "001 4030 C 146.00");
+        assertThat(instalments(LOAN, 2)).containsExactly("1 2026-02-02 946185.00 120000.00 146.00 PAID 2026-02-04",
                 "2 2026-03-02 955647.00 110538.00 CANCELLED");
         assertThat(bank.count("loan_instalment where status = 'CANCELLED'")).isEqualTo(11);
         assertThat(text("select l.status || ' ' || a.status || ' ' || a.ledger_balance from loan l join account a using (account_no)"
@@ -228,7 +228,7 @@ class LoanIT {
         assertThat(results.stream().filter(result -> result.error() != null)).allSatisfy(result ->
                 assertThat(result.error().code()).isIn(ErrorCode.LOAN_NOT_ACTIVE, ErrorCode.NO_INSTALMENT_DUE));
         assertThat(bank.count("journal where txn_code = 'LNO'")).isEqualTo(1);
-        assertThat(bank.ledger(GIRO)).isEqualTo("17176220.00");
+        assertThat(bank.ledger(GIRO)).isEqualTo("17172586.00");
         assertThat(bank.ledger(LOAN)).isEqualTo("0.00");
         bank.assertReconciled();
     }

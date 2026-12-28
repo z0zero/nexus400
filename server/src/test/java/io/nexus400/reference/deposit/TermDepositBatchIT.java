@@ -36,8 +36,9 @@ class TermDepositBatchIT {
 
     private static final String SAVINGS = "001400000001";
     private static final String DEPOSIT = "001500000001";
-    private static final String LAST_DAY = "2026-01-30";
+    private static final String SEED_DAY = "2026-01-30";
     private static final String MATURITY = "2026-02-02";
+    private static final String DAY_AFTER = "2026-02-03";
 
     @Autowired
     private Bank bank;
@@ -52,7 +53,7 @@ class TermDepositBatchIT {
 
     @BeforeEach
     void reset() {
-        startOn(LAST_DAY);
+        startOn(SEED_DAY);
     }
 
     private void startOn(String businessDate) {
@@ -95,14 +96,15 @@ class TermDepositBatchIT {
                         """).params(txnCode, lastSeededJournal).query(String.class).list();
     }
 
-    private void closeJanuary() {
-        assertCompleted(batch("EOD", LAST_DAY));
-        assertCompleted(batch("EOM", LAST_DAY));
+    /** No month end lies between this day and the next one, so interest and fees of other accounts cannot disturb the balances. */
+    private void closeTheMaturityDate() {
+        startOn(MATURITY);
+        assertCompleted(batch("EOD", MATURITY));
     }
 
     @Test
     void theEndOfDayAccruesUpToTheNextBusinessDateButNotBeyondMaturity() {
-        assertCompleted(batch("EOD", LAST_DAY));
+        assertCompleted(batch("EOD", SEED_DAY));
         assertThat(lines("ACT")).containsExactly("001 5020 D 2671.00", "001 2100 C 2671.00");
         assertThat(jdbc.sql("select concat_ws(' ', days, balance, rate, accrued, posted_delta) from interest_accrual where account_no = ?")
                 .param(DEPOSIT).query(String.class).single()).isEqualTo("31 10000000.00 3.250000 27602.739726 2671.00");
@@ -118,15 +120,15 @@ class TermDepositBatchIT {
         "ROLLOVER_ALL, 12500000.00, 10022082.00, ACTIVE 10022082.00 3.250000 1 2026-02-02 2026-03-02 0.00 1"
     })
     void maturityFollowsTheInstructionGivenLast(String instruction, String savings, String balance, String state) {
-        closeJanuary();
+        closeTheMaturityDate();
         instruct(instruction);
-        assertCompleted(batch("SOD", MATURITY));
+        assertCompleted(batch("SOD", DAY_AFTER));
 
         assertThat(deposit()).isEqualTo(state);
         assertThat(bank.ledger(SAVINGS)).isEqualTo(savings);
         assertThat(bank.ledger(DEPOSIT)).isEqualTo(balance);
         assertThat(jdbc.sql("select concat_ws(' ', maturity_date, processed_on, instruction, gross, tax) from term_deposit_cycle")
-                .query(String.class).list()).containsExactly("2026-02-02 2026-02-02 " + instruction + " 27603.00 5521.00");
+                .query(String.class).list()).containsExactly("2026-02-02 2026-02-03 " + instruction + " 27603.00 5521.00");
         assertThat(jdbc.sql("select status from account where account_no = ?").param(DEPOSIT).query(String.class).single())
                 .isEqualTo("PAYOUT".equals(instruction) ? "CLOSED" : "ACTIVE");
         bank.assertReconciled();
@@ -134,27 +136,27 @@ class TermDepositBatchIT {
 
     @Test
     void aPayoutIsOneJournalAndReachesALinkedAccountInAnyState() {
+        closeTheMaturityDate();
         instruct("PAYOUT");
         jdbc.sql("update account set status = 'DORMANT', restriction = 'ALL' where account_no = ?").param(SAVINGS).update();
-        closeJanuary();
-        assertCompleted(batch("SOD", MATURITY));
+        assertCompleted(batch("SOD", DAY_AFTER));
         assertThat(lines("TDM")).containsExactly("001 2100 D 27603.00", "001 2010 001400000001 C 27603.00", "001 2010 001400000001 D 5521.00",
                 "001 2200 C 5521.00", "001 2030 001500000001 D 10000000.00", "001 2010 001400000001 C 10000000.00");
     }
 
     @Test
     void aRolloverTakesTheRateOfTheProductAndNotTheOldOne() {
+        closeTheMaturityDate();
         jdbc.sql("update term_deposit set rate = 4.5 where account_no = ?").param(DEPOSIT).update();
-        closeJanuary();
-        assertCompleted(batch("SOD", MATURITY));
+        assertCompleted(batch("SOD", DAY_AFTER));
         assertThat(deposit()).startsWith("ACTIVE 10000000.00 3.250000 1 2026-02-02");
     }
 
     @Test
     void aRepeatedAccrualFindsNothingLeftToDo() {
-        failAt("EOD", LAST_DAY, "DORMANCY");
+        failAt("EOD", SEED_DAY, "DORMANCY");
         forgetCompletionOf("TD_ACCRUAL");
-        assertCompleted(batch("EOD", LAST_DAY));
+        assertCompleted(batch("EOD", SEED_DAY));
         assertThat(lines("ACT")).hasSize(2);
         assertThat(bank.count("interest_accrual where account_no = '" + DEPOSIT + "'")).isEqualTo(1);
         bank.assertReconciled();
@@ -193,8 +195,8 @@ class TermDepositBatchIT {
 
     @Test
     void anInstructionThatGetsThereFirstDecidesTheMaturity() throws Exception {
-        closeJanuary();
-        CommandResult opened = Rival.overtakes(dataSource, () -> batch("SOD", MATURITY),
+        closeTheMaturityDate();
+        CommandResult opened = Rival.overtakes(dataSource, () -> batch("SOD", DAY_AFTER),
                 "select 1 from account where account_no = '" + DEPOSIT + "' for no key update",
                 "update term_deposit set instruction = 'PAYOUT' where account_no = '" + DEPOSIT + "'");
         assertCompleted(opened);
