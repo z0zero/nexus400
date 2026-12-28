@@ -45,10 +45,11 @@ class Traffic:
         self.weighted = [account for account in population.accounts if account.weight]
         self.reversals, self.seed_teller = [], None
 
-    def begin_day(self):
-        """The accounts that take part today. Closed, sleeping, restricted and unopened ones stay out."""
+    def begin_day(self, leaving):
+        """The accounts that take part today. Closed, sleeping, restricted and unopened ones stay out, and those that change today."""
         bank, population = self.bank, self.population
-        self.accounts = Weighted([(account.index, account.weight) for account in self.weighted if bank.is_usable(account.index)])
+        self.accounts = Weighted([(account.index, account.weight) for account in self.weighted
+                                  if bank.is_usable(account.index) and account.index not in leaving])
         self.virtual_accounts = [(number, account.index) for number, _, account, status in population.virtual_accounts
                                  if status == "ACTIVE" and not account.seeded and bank.is_usable(account.index)]
         self.pairs = [(owner.index, foreign.index) for owner, foreign in population.foreign_pairs

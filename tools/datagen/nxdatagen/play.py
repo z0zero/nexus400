@@ -192,7 +192,7 @@ class History:
         self.index, self.differences = index, {}
         self.batches.start_of_day(index)
         services.now = 0
-        self.traffic.begin_day()
+        self.traffic.begin_day({details[0].index for _, _, kind, details in self.agenda[index] if kind in ("CLOSE", "RESTRICT")})
         self._plan_office_day(index, is_last)
         ends = LAST_DAY_ENDS if is_last else 21 * HOUR
         quota, self.queue = self._quota(index), self.agenda[index]

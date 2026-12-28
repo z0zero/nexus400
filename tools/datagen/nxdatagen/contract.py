@@ -45,8 +45,9 @@ class Contract:
         self.branches = documents["branches.json"]["branches"]
         self.branch_codes = [row["code"] for row in self.branches]
         self.branch_index = {code: index for index, code in enumerate(self.branch_codes)}
+        self.currency_rows = documents["currencies.json"]["currencies"]
         # Alphabetical, so that the index order is the order the contract asks for.
-        self.currencies = sorted(documents["currencies.json"]["currencies"], key=lambda row: row["code"])
+        self.currencies = sorted(self.currency_rows, key=lambda row: row["code"])
         self.currency_codes = [row["code"] for row in self.currencies]
         self.currency_index = {code: index for index, code in enumerate(self.currency_codes)}
         self.idr = self.currency_index["IDR"]

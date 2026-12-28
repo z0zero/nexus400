@@ -32,7 +32,7 @@ class Closing:
         contract, output, seed = self.contract, self.output, self.contract.seed
         for row in contract.branches:
             output["branch"].row(row["code"], row["name"], row["city"], row["kind"])
-        for row in contract.currencies:
+        for row in contract.currency_rows:
             output["currency"].row(row["code"], row["name"], row["postingScale"])
         for row in contract.gl_accounts:
             output["gl_account"].row(row["code"], row["name"], row["class"], flag(row["centralised"]), flag(row["manual"]))
