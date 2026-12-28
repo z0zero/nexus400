@@ -25,10 +25,10 @@ export function checkTransfer(draft: TransferDraft, from: Account | undefined, t
   return problemsOf<TransferField>([
     ['from', accountProblem(draft.from, from, 'DEBIT', 'ANY')],
     ['to', accountProblem(draft.to, to, 'CREDIT', 'ANY')],
-    ['to', from && to && from.accountNo === to.accountNo ? transfer.ref('error.same') : undefined],
-    ['to', from && to && from.currency !== to.currency ? messageOf(transfer, 'error.currency', { from: from.currency, to: to.currency }) : undefined],
+    ['to', from && to && from.accountNo === to.accountNo ? transfer.ref('error.same') : undefined, ['from']],
+    ['to', from && to && from.currency !== to.currency ? messageOf(transfer, 'error.currency', { from: from.currency, to: to.currency }) : undefined, ['from']],
     ['amount', amountProblem(draft.amount, currency)],
-    ['amount', fundsProblem(from, amountOf(draft.amount, currency), feeOf('TRANSFER_INTERNAL', currency))],
+    ['amount', fundsProblem(from, amountOf(draft.amount, currency), feeOf('TRANSFER_INTERNAL', currency)), ['from']],
   ])
 }
 

@@ -95,8 +95,8 @@ export function checkDeal(draft: DealDraft, from: Account | undefined, to: Accou
     ['from', source],
     ['to', source || to ? undefined : fx.ref('error.to.empty')],
     ['amount', amountProblem(draft.amount, currency)],
-    ['amount', from && to && !source && !rate?.usable ? errorText('FX_RATE_UNAVAILABLE') : undefined],
-    ['amount', deal && from && compare(from.availableBalance, deal.selling ? deal.foreign : deal.idr) < 0 ? messageOf(fx, 'error.funds', { amount: formatMoneyWithSymbol(from.availableBalance, from.currency) }) : undefined],
+    ['amount', from && to && !source && !rate?.usable ? errorText('FX_RATE_UNAVAILABLE') : undefined, ['from', 'to']],
+    ['amount', deal && from && compare(from.availableBalance, deal.selling ? deal.foreign : deal.idr) < 0 ? messageOf(fx, 'error.funds', { amount: formatMoneyWithSymbol(from.availableBalance, from.currency) }) : undefined, ['from', 'to']],
   ])
 }
 
@@ -142,8 +142,8 @@ export function checkRate(draft: RateDraft, businessDate: string): readonly Prob
     ['currency', CURRENCIES.some((code) => code === draft.currency) ? undefined : fx.ref('error.currency')],
     ['rateDate', isIsoDate(date) && date <= businessDate ? undefined : fx.ref('error.date')],
     ...SIDES.map((side) => [side, typed(side)] as const),
-    ['buy', buy && mid && isHigher(buy, mid) ? fx.ref('error.buy') : undefined],
-    ['sell', mid && sell && isHigher(mid, sell) ? fx.ref('error.sell') : undefined],
+    ['buy', buy && mid && isHigher(buy, mid) ? fx.ref('error.buy') : undefined, ['mid']],
+    ['sell', mid && sell && isHigher(mid, sell) ? fx.ref('error.sell') : undefined, ['mid']],
   ])
 }
 

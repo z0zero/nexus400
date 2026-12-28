@@ -23,7 +23,7 @@ export function WebTransfer({ desk: { work, eras, currency, lines, policy }, twi
       effect={
         <>
           <PreviewEntries title={p('entries')} currency={currency} lines={lines} waiting={p('entries.waiting')} />
-          {lines.length > 0 && <PolicyNote policy={policy} />}
+          {(lines.length > 0 || policy.blocked) && <PolicyNote policy={policy} />}
         </>
       }
     >

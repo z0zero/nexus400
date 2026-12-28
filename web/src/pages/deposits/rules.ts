@@ -150,7 +150,7 @@ export function checkPlacement({ from, product, amount }: PlacementDraft, accoun
   return problemsOf<keyof PlacementDraft>([
     ['from', source],
     ['amount', amountProblem(amount)],
-    ['amount', value && compare(value, minimum) < 0 ? messageOf(words, 'error.amount.minimum', { minimum: formatMoneyWithSymbol(minimum, 'IDR') }) : undefined],
-    ['amount', source ? undefined : fundsProblem(account, value)],
+    ['amount', value && compare(value, minimum) < 0 ? messageOf(words, 'error.amount.minimum', { minimum: formatMoneyWithSymbol(minimum, 'IDR') }) : undefined, ['product']],
+    ['amount', source ? undefined : fundsProblem(account, value), ['from']],
   ])
 }

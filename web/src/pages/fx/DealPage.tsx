@@ -127,7 +127,7 @@ export default function DealPage() {
           )}
           {deal && <Calculation deal={deal} />}
           <PreviewEntries title={p('entries')} lines={lines} waiting={expired ? t('deal.expired', { currency: expired.currency, date: formatDate(expired.rateDate, language) }) : t('deal.waiting')} />
-          {deal && <PolicyNote policy={policy} />}
+          {(deal || policy.blocked) && <PolicyNote policy={policy} />}
         </>
       }
     >
