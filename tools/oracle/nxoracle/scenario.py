@@ -41,7 +41,8 @@ class Run:
         first, outcomes = len(self.bank.journals), []
         for number in range(1, (count or 1) + 1):
             key = f"{step['requestKey']}-{number}" if count and step.get("distinctKeys") else step["requestKey"]
-            result = self.oracle.execute(step["operation"], step["actor"], step["channel"], key, self._resolve(step["payload"]))
+            result = self.oracle.execute(step["operation"], step["actor"], step["channel"], key, self._resolve(step["payload"]),
+                                         step.get("fault"))
             outcomes.append(result)
             self.trace.append((step["operation"], result))
         self.results[step["id"]] = outcomes[-1]

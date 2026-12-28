@@ -12,6 +12,7 @@ HEAD_OFFICE = "000"
 INTERBRANCH = "1900"
 TRANSACTIONAL = ("SAVINGS", "GIRO")
 CASH_CODES = ("DEP", "WDL")
+VAULT = "1010"
 
 
 class Rejected(Exception):
@@ -21,6 +22,11 @@ class Rejected(Exception):
 def require(condition, symbol):
     if not condition:
         raise Rejected(symbol)
+
+
+def compact_json(value):
+    """One line of JSON with sorted keys, as used by the seal and the payload digest."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
 class Bank:
@@ -44,6 +50,7 @@ class Bank:
         self.approver_roles = operations["approverRoles"]
         limits = catalog("limits")
         self.authority = limits["roleAuthority"]
+        self.till_difference_authority = limits["tillDifferenceAuthority"]
         self.channel_limits = limits["channelLimits"]
         self.rails = {r["rail"]: r for r in limits["rails"]}
         self.fees = {(f["code"], f["currency"]): D(f["amount"]) for f in limits["fees"]}
@@ -74,8 +81,10 @@ class Bank:
                 no=item["accountNo"], settlement=item["settlementAccountNo"], rate=D(item["rate"]),
                 penalty_rate=D(item["penaltyRate"]), start=day(item["startDate"]), payment=D(item["payment"]),
                 status=item["status"], instalments=rows)
-        self.tills = [Record(user=t["userId"], branch=t["branch"], opening=D(t["opening"]), cash_in=D(t["cashIn"]),
-                             cash_out=D(t["cashOut"]), status=t["status"]) for t in seed["tills"]]
+        self.tills = []
+        for t in seed["tills"]:
+            till = self.new_till(t["userId"], t["branch"], D(t["opening"]))
+            till.cash_in, till.cash_out, till.status = D(t["cashIn"]), D(t["cashOut"]), t["status"]
         self.virtual_accounts = {v["vaNo"]: Record(no=v["vaNo"], account=v["accountNo"], status=v["status"]) for v in seed["virtualAccounts"]}
         self.billers = {b["billerCode"] for b in seed["billers"]}
         self.merchants = {m["merchantId"] for m in seed["merchants"]}
@@ -93,7 +102,7 @@ class Bank:
         self.sequences = defaultdict(int)
         self.holds, self.approvals, self.orders, self.suspense, self.exceptions, self.risk_flags = {}, {}, {}, {}, {}, {}
         self.batch_runs, self.gl_snapshots, self.audit, self.audit_seals = {}, {}, [], []
-        self.sealed_records = 0
+        self.sealed_records, self.fault = 0, None
         self.idempotency, self.usage = {}, defaultdict(lambda: ZERO)
 
     def _apply_overrides(self, overrides):
@@ -108,7 +117,7 @@ class Bank:
             for till in self.tills:
                 cash = self.expected_cash(till)
                 context = Record(origin=till.branch, maker=till.user, checker=None, channel="TELLER")
-                self.post(context, "TIC", [self.gl_line("D", "1010", cash, till.branch), self.gl_line("C", "1020", cash, till.branch)])
+                self.post(context, "TIC", [self.gl_line("D", VAULT, cash, till.branch), self.gl_line("C", "1020", cash, till.branch)])
                 till.status = "CLOSED"
 
     # ---- identifiers and lookups ---------------------------------------------------------------
@@ -145,6 +154,12 @@ class Bank:
             return ZERO
         holds = sum((h.amount for h in self.holds.values() if h.account == account.no and h.status == "ACTIVE"), ZERO)
         return account.ledger - holds - D(self.products[account.product]["minBalance"])
+
+    def new_till(self, user_id, branch, opening):
+        till = Record(user=user_id, branch=branch, opening=opening, cash_in=ZERO, cash_out=ZERO, status="OPEN", closed_on=None,
+                      difference=ZERO)
+        self.tills.append(till)
+        return till
 
     def open_till(self, user_id):
         return next((t for t in self.tills if t.user == user_id and t.status == "OPEN"), None)
