@@ -67,7 +67,8 @@
   "SC-064": "A customer of another branch is served, an account of another branch is not",
   "SC-065": "After the last listed year only weekends are excluded",
   "SC-066": "Amount rules for risk look at rupiah amounts only",
-  "SC-067": "Whitespace and control characters in request text"
+  "SC-067": "Whitespace and control characters in request text",
+  "SC-068": "A day before the seeded accrual takes interest back and the next day returns it"
  },
  "operations": {
   "CIF_CREATE": {"succeeded": ["SC-022", "SC-028", "SC-047"], "rejected": ["SC-028"]},
@@ -133,7 +134,8 @@
     "SC-061",
     "SC-063",
     "SC-065",
-    "SC-066"
+    "SC-066",
+    "SC-068"
    ],
    "rejected": ["SC-009", "SC-040", "SC-061"],
    "pending": ["SC-039", "SC-040", "SC-054", "SC-063"]
@@ -246,7 +248,8 @@
     "SC-059",
     "SC-061",
     "SC-065",
-    "SC-066"
+    "SC-066",
+    "SC-068"
    ],
    "rejected": ["SC-013", "SC-014", "SC-022", "SC-023", "SC-027", "SC-029", "SC-031", "SC-034", "SC-039", "SC-051", "SC-065"]
   },
@@ -544,7 +547,8 @@
    "SC-061",
    "SC-063",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "DEP": ["SC-009", "SC-011", "SC-021", "SC-025", "SC-039", "SC-052", "SC-057", "SC-062"],
   "WDL": ["SC-004", "SC-009", "SC-011", "SC-021", "SC-025"],
@@ -681,7 +685,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "ACT": [
    "SC-012",
@@ -709,7 +714,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "INC": [
    "SC-012",
@@ -780,7 +786,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "EOD.EXPIRE_APPROVALS": [
    "SC-012",
@@ -811,7 +818,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "EOD.LOAN_AUTODEBIT": [
    "SC-012",
@@ -842,7 +850,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "EOD.SAVINGS_ACCRUAL": [
    "SC-012",
@@ -873,7 +882,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "EOD.TD_ACCRUAL": [
    "SC-012",
@@ -904,7 +914,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "EOD.DORMANCY": [
    "SC-012",
@@ -935,7 +946,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "EOD.RECONCILE": [
    "SC-012",
@@ -966,7 +978,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "EOD.GL_SNAPSHOT": [
    "SC-012",
@@ -997,7 +1010,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "EOD.AUDIT_SEAL": [
    "SC-012",
@@ -1028,7 +1042,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "EOD.CLOSE_DAY": [
    "SC-012",
@@ -1059,7 +1074,8 @@
    "SC-059",
    "SC-061",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "EOM.PRECHECK": [
    "SC-012",
@@ -1178,7 +1194,8 @@
    "SC-056",
    "SC-059",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "SOD.ROLL_DATE": [
    "SC-012",
@@ -1203,7 +1220,8 @@
    "SC-056",
    "SC-059",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "SOD.TD_MATURITY": [
    "SC-012",
@@ -1228,7 +1246,8 @@
    "SC-056",
    "SC-059",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "SOD.LOAN_DUE": [
    "SC-012",
@@ -1253,7 +1272,8 @@
    "SC-056",
    "SC-059",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ],
   "SOD.OPEN_DAY": [
    "SC-012",
@@ -1278,7 +1298,8 @@
    "SC-056",
    "SC-059",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-068"
   ]
  },
  "uncovered": {

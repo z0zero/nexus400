@@ -14,7 +14,7 @@
       "type": "object",
       "additionalProperties": false,
       "description": "Applied after loading the core seed and before the first step",
-      "properties": { "businessDate": { "type": "string", "format": "date" }, "closeSeedTill": { "type": "boolean" } }
+      "properties": { "businessDate": { "type": "string", "format": "date", "description": "A business day, not before the seeded term deposit starts on 2026-01-02" } }
     },
     "tags": { "type": "array", "items": { "type": "string" } },
     "steps": {

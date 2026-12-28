@@ -75,12 +75,10 @@ class JournalLines(unittest.TestCase):
             self.session.bank.post(context, "GLJ", [Line("001", "1010", None, "IDR", "D", D(5)), Line("001", "2990", None, "IDR", "C", D(4))])
         self.assertEqual(len(self.session.bank.journals), before)
 
-    def test_closed_seed_till_counts_as_seed_data(self):
-        session = Session({"closeSeedTill": True})
-        self.assertEqual(session.bank.gl["001", "1020", "IDR"], 0)
-        self.assertEqual(session.bank.gl["001", "1010", "IDR"], D(2010000000))
-        self.assertEqual(session.bank.seed_journals, len(session.bank.journals))
-        self.assertEqual(session.failing_checks(), [])
+    def test_business_date_does_not_precede_the_seeded_deposit(self):
+        self.assertEqual(Session({"businessDate": "2026-01-02"}).failing_checks(), [])
+        with self.assertRaisesRegex(AssertionError, "precede"):
+            Session({"businessDate": "2025-12-30"})
 
 
 class Products(unittest.TestCase):
