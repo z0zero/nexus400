@@ -34,11 +34,15 @@ function openEngine(engine: SimulationEngine): SimulationEngine {
   return engine
 }
 
-/** The bank in this browser tab: same contract, permissions and rules as the servers, no network and no login. */
-export function createSimClient(engine: SimulationEngine = SimulationEngine.fromCoreSeed()): BankClient {
-  openEngine(engine)
-  const acting = persistentStore(session('user', isText), DEFAULT_USER)
-  const network = persistentStore(
+/**
+ * The bank in this browser tab: same contract, permissions and rules as the servers, no network and no login.
+ * Without keep it lives only as long as the page that made it and never touches the bank of the tab.
+ */
+export function createSimClient(engine: SimulationEngine = SimulationEngine.fromCoreSeed(), { keep = true }: { keep?: boolean } = {}): BankClient {
+  if (keep) openEngine(engine)
+  const open = <T>(persistence: Persistence<T>, initial: T) => (keep ? persistentStore(persistence, initial) : createStore(initial))
+  const acting = open(session('user', isText), DEFAULT_USER)
+  const network = open(
     session('network', (value): value is NetworkCondition => NETWORK.includes(value as NetworkCondition)),
     'NORMAL',
   )
@@ -47,21 +51,18 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
   const announce = () => listeners.forEach((listener) => listener())
 
   const save = () => {
+    if (!keep) return
     const snapshot = engine.snapshot()
     const saved = writePersisted(snapshotSlot, snapshot)
     storage.set(saved ? (snapshotUsage(snapshot).nearlyFull ? 'NEARLY_FULL' : 'SAVED') : 'FAILED')
   }
 
-  const currentUser = (): ActingUser => {
-    const user = engine.state.users[acting.get()] ?? engine.state.users[DEFAULT_USER]
+  const known = (user: ActingUser | undefined): ActingUser => {
     if (!user) throw new ClientFailure('UNAUTHENTICATED')
     return user
   }
-  const serviceUser = (): ActingUser => {
-    const user = Object.values(engine.state.users).find(({ role }) => role === SERVICE_ROLE)
-    if (!user) throw new ClientFailure('UNAUTHENTICATED')
-    return user
-  }
+  const currentUser = () => known(engine.state.users[acting.get()] ?? engine.state.users[DEFAULT_USER])
+  const serviceUser = () => known(Object.values(engine.state.users).find(({ role }) => role === SERVICE_ROLE))
 
   async function readAs<R extends Resource>(user: ActingUser, resource: R, params: ParamsOf<R>): Promise<DataOf<R>> {
     if (network.get() === 'OFFLINE') throw new ClientFailure('OFFLINE')
@@ -70,7 +71,7 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
     return entry.run({ state: engine.state, user, seesAll: checkAccess(entry.access, permissionsOf(user.role)) }, params)
   }
 
-  /** One way in for everyone: a person at the screen and the adapters differ only in who sends. */
+  /** One way in for everyone: the person at the screen, another user and the channels differ only in who sends. */
   const senderFor = (identity: () => ActingUser): CommandSender => ({
     async command(operation, payload, { requestKey, channel }) {
       const condition = network.get()
@@ -110,9 +111,10 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
         acting.set(userId)
         announce()
       },
+      senderAs: (userId) => senderFor(userId === undefined ? serviceUser : () => known(engine.state.users[userId])),
       async reset() {
         engine.reset()
-        clearPersisted(snapshotSlot)
+        if (keep) clearPersisted(snapshotSlot)
         storage.set('SAVED')
         network.set('NORMAL')
         acting.set(DEFAULT_USER)
@@ -124,7 +126,6 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
         announce()
       },
       setFault: (point) => engine.setFault(point),
-      adapters: senderFor(serviceUser),
     },
   }
 }

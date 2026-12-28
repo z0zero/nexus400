@@ -6,26 +6,25 @@ export interface DayStop {
   id: string
   name: string
   status: StatusCode
-  /** Time, item count or error, already formatted. */
+  /** Replaces the usual word of the status, for example 'Next'. */
+  word?: string
+  /** Date, reason or error, already formatted. */
   detail?: string
   /** The step a restart would resume at. */
   restart?: boolean
 }
 
-/** Steps of a business day in order. Used on batch screens only. */
+/** What a business day still has to pass, in order. Used on batch screens only. A narrow sheet stacks the stops. */
 export function DayLine({ label, stops }: { label: string; stops: readonly DayStop[] }) {
   return (
-    <ol className={styles.line} aria-label={label} tabIndex={0}>
-      {stops.map(({ id, name, status, detail, restart }) => (
+    <ol className={styles.line} aria-label={label}>
+      {stops.map(({ id, name, status, word, detail, restart }) => (
         <li key={id} className={styles.stop}>
-          <span className={styles.mark}>
-            <StatusWord code={status} word="" />
-          </span>
-          <div className={cx(restart && styles.restart)}>
-            <p className={cx('mono', styles.name)}>{name}</p>
-            <StatusWord code={status} />
-            {detail && <p className="help">{detail}</p>}
-          </div>
+          <p className={styles.name}>{name}</p>
+          <p className={styles.mark}>
+            <StatusWord code={status} word={word} />
+          </p>
+          {detail && <p className={cx('help', restart && styles.restart)}>{detail}</p>}
         </li>
       ))}
     </ol>

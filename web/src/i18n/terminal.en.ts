@@ -7,4 +7,5 @@ export default {
   'linear': 'Phone layout',
   'grid': '24 by 80 screen',
   'enter': 'Enter',
+  'reset': 'Reset',
 } as const

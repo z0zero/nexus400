@@ -8,6 +8,7 @@ import { deposits } from '@/i18n/deposits.id'
 import { useNames } from '@/i18n/useNames'
 import { formatAccountNo } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
+import { ParameterEffect } from '@/pages/admin/ParameterEffect'
 import { isInstruction } from '@/pages/deposits/rules'
 import { DealEffect, RateEffect } from '@/pages/fx/effects'
 import { contra, JournalEntries } from '@/pages/journal/lines'
@@ -90,6 +91,7 @@ export function Effect({ approval }: { approval: ApprovalDetail }) {
   if (operation === 'LOAN_REPAY' || operation === 'LOAN_PAYOFF') return <CollectionEffect operation={operation} payload={payload} />
   if (operation === 'FX_DEAL') return <DealEffect payload={payload} />
   if (operation === 'GL_JOURNAL') return <JournalEffect payload={payload} />
+  if (operation === 'PARAMETER_UPDATE') return <ParameterEffect approval={approval} />
   if (operation === 'FX_RATE_SET') return <RateEffect payload={payload} />
   return (
     <>

@@ -58,8 +58,11 @@ export interface DemoControls {
   setNetwork(condition: NetworkCondition): void
   /** Makes the next command stop at this point inside the transaction. Null clears it. */
   setFault(point: FaultPoint | null): void
-  /** The synthetic channel adapters. They send with the service identity, never as the person on the screen. */
-  adapters: CommandSender
+  /**
+   * Sends as another user, while the person at the screen stays who they are.
+   * Without a user it is the service identity of the synthetic channels.
+   */
+  senderAs(userId?: string): CommandSender
 }
 
 export interface LoginControls {

@@ -35,13 +35,13 @@ async function compare(client: BankClient, operation: PaymentOperation, draft: P
     const result = await must(client, operation, payload)
     return { preview, journal: await posted(client, result.reference), result }
   }
-  const outcome = await client.demo!.adapters.command(operation, payload, { requestKey: newRequestKey(), channel })
+  const outcome = await client.demo!.senderAs().command(operation, payload, { requestKey: newRequestKey(), channel })
   if (outcome.kind !== 'RESULT' || outcome.result.error) throw new Error(JSON.stringify(outcome))
   return { preview, journal: await posted(client, outcome.result.reference), result: outcome.result }
 }
 
 async function send<O extends Operation>(client: BankClient, channel: ServiceChannel, operation: O, payload: PayloadOf<O>) {
-  const outcome = await client.demo!.adapters.command(operation, payload, { requestKey: newRequestKey(), channel })
+  const outcome = await client.demo!.senderAs().command(operation, payload, { requestKey: newRequestKey(), channel })
   if (outcome.kind !== 'RESULT') throw new Error(outcome.kind)
   return outcome.result
 }
@@ -289,7 +289,7 @@ describe('synthetic adapters', () => {
 
   it('send with the service identity, and learn a lost answer from the same key', async () => {
     const client = createSimClient()
-    const adapter = recordingAdapter(client.demo!.adapters, 'ATM')
+    const adapter = recordingAdapter(client.demo!.senderAs(), 'ATM')
     const requestKey = newRequestKey()
     client.demo!.setNetwork('LOSE_REPLY')
     const payload = payloadFor('ATM_WITHDRAWAL', EXAMPLES.ATM_WITHDRAWAL[0]!.draft)

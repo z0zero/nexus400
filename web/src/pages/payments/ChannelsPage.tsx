@@ -251,7 +251,7 @@ export default function ChannelsPage() {
   const channel = CHANNELS.find((candidate) => candidate === query.channel) ?? 'ATM'
   const operations = operationsOn(channel).filter(canShow)
   const operation = operations.find((candidate) => candidate === query.operation) ?? operations[0]!
-  const adapters = client.demo?.adapters
+  const adapters = client.demo?.senderAs()
   if (!adapters)
     return (
       <Page title={t('channels')} code={CODE} sub={t('channels.sub')}>

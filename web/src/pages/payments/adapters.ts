@@ -30,7 +30,7 @@ export function recordingAdapter(adapters: CommandSender, channel: ServiceChanne
 
 /** Sends exactly the same request once more, as a network does when it lost the answer. */
 export const repeat = (client: BankClient, { channel, operation, payload, requestKey }: Exchange): Promise<CommandOutcome> | undefined =>
-  client.demo && recordingAdapter(client.demo.adapters, channel).command(operation, payload as PayloadOf<PaymentOperation>, { requestKey, channel })
+  client.demo && recordingAdapter(client.demo.senderAs(), channel).command(operation, payload as PayloadOf<PaymentOperation>, { requestKey, channel })
 
 export type ExampleName = 'plain' | 'limit' | 'suspense' | 'rejected' | 'doubt'
 

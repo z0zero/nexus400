@@ -40,3 +40,9 @@ export function formatTime(timestamp: string, withSeconds = false): string {
 export function formatDateTime(timestamp: string, language: Language): string {
   return `${formatDate(jakartaText(timestamp), language)}, ${formatTime(timestamp, true)} WIB`
 }
+
+/** Run times as they were recorded, in whole milliseconds. From one second on, tenths are enough. */
+export function formatDuration(milliseconds: number): string {
+  if (milliseconds < 1) return '<1 ms'
+  return milliseconds < 1000 ? `${milliseconds} ms` : `${Math.floor(milliseconds / 1000)},${Math.floor((milliseconds % 1000) / 100)} s`
+}

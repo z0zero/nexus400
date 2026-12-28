@@ -21,8 +21,15 @@ import { checkTransfer, EMPTY_DRAFT, isUntouched, previewLines, type Problem, ty
 
 export type TransferControls = ReturnType<typeof useTransfer>
 
+/** Where the transfer page goes with an answer: to the receipt, or to the request that waits for approval. */
+const toResult = (after: IntentPhase) => {
+  if (after.at !== 'DONE') return
+  if (after.result.reference) navigate(`/receipt/${after.result.reference}`)
+  else if (after.result.approvalId) navigate(`/approvals/${after.result.approvalId}`)
+}
+
 /** Everything both interfaces share: one draft, one set of checks, one request key. */
-export function useTransfer() {
+export function useTransfer(leave: (after: IntentPhase) => void = toResult) {
   const t = useT(transfer)
   const text = useText()
   const name = useNames()
@@ -93,12 +100,6 @@ export function useTransfer() {
     } finally {
       setChecking(false)
     }
-  }
-
-  const leave = (after: IntentPhase) => {
-    if (after.at !== 'DONE') return
-    if (after.result.reference) navigate(`/receipt/${after.result.reference}`)
-    else if (after.result.approvalId) navigate(`/approvals/${after.result.approvalId}`)
   }
 
   const post = async () => {

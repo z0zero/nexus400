@@ -25,16 +25,27 @@ interface PanelProps {
   onEnter: () => void
   /** True while a request runs: the keyboard is locked, as on the device. */
   inhibited?: boolean
+  /** Present while an operator error holds the keyboard. Ctrl, Escape or the legend unlocks it, and Enter does nothing until then. */
+  onReset?: () => void
   onActivate?: () => void
   /** For a record without input fields: Enter works at once, as on the device, although no field has the cursor. */
   confirms?: boolean
   children: ReactNode
 }
 
-/** Numeric keypad plus is Field Exit in the common emulators. It moves on without submitting. */
+/** Blanks a field from the cursor on. React has to see it as typing. A selected field was only passed through, so it keeps its text. */
+function eraseToEnd(input: HTMLInputElement): void {
+  const { selectionStart, selectionEnd, value } = input
+  if (selectionStart === null || selectionStart !== selectionEnd || selectionStart === value.length) return
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, value.slice(0, selectionStart))
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+/** Numeric keypad plus is Field Exit in the common emulators. It clears the rest of the field and moves on without submitting. */
 function fieldExit(event: KeyboardEvent<HTMLFormElement>): void {
   if (event.code !== 'NumpadAdd') return
   event.preventDefault()
+  if (event.target instanceof HTMLInputElement && !event.target.readOnly) eraseToEnd(event.target)
   const inputs = [...event.currentTarget.querySelectorAll<HTMLInputElement>('input:not([readonly])')]
   inputs[(inputs.indexOf(event.target as HTMLInputElement) + 1) % inputs.length]?.focus()
 }
@@ -61,14 +72,32 @@ function useConfirmation(active: boolean, onEnter: () => void) {
   return panel
 }
 
+/** Reset comes before every other meaning of these keys, so that Escape does not also leave the screen. */
+function useReset(onReset: (() => void) | undefined): void {
+  const reset = useEffectEvent(() => onReset?.())
+  const active = onReset !== undefined
+  useEffect(() => {
+    if (!active) return
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Control' && event.key !== 'Escape') return
+      event.preventDefault()
+      reset()
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [active])
+}
+
 /**
  * A 5250 screen as one real form on an 80 column grid. Positions follow the display file, inputs keep real labels,
  * and the status area is text. Below 720 pixels it starts in a readable single column.
  */
-export function Panel({ id, code, title, message, enter, onEnter, inhibited = false, onActivate, confirms = false, children }: PanelProps) {
+export function Panel({ id, code, title, message, enter, onEnter, inhibited: busy = false, onReset, onActivate, confirms = false, children }: PanelProps) {
   const t = useT(terminal)
   const keys = usePageKeys()
   const { user } = useSession()
+  const inhibited = busy || onReset !== undefined
+  useReset(onReset)
   const panel = useConfirmation(confirms && !inhibited, onEnter)
   const narrow = useMedia(NARROW)
   const [wantsGrid, setWantsGrid] = useState(false)
@@ -110,14 +139,21 @@ export function Panel({ id, code, title, message, enter, onEnter, inhibited = fa
           <span className={cx(styles.cell, styles.wht)} style={place(1, titleCol, title.length)}>
             {title}
           </span>
-          <span className={cx(styles.cell, styles.blu, styles.end)} style={place(1, 69, 12)}>
+          <span className={cx(styles.cell, styles.blu, styles.end)} style={place(1, 64, 17)}>
             {user && `${user.userId}/${user.branch}`}
           </span>
           <LinearPanel value={linear}>{children}</LinearPanel>
           <div className={cx(styles.cell, styles.legend)} style={place(22, 2, 78)}>
-            <button type="submit">
-              {t('enter')}={enter}
-            </button>
+            {/* Two buttons for React too: one that turned into the submit button during its own click would send the screen. */}
+            {onReset ? (
+              <button key="reset" type="button" onMouseDown={(event) => event.preventDefault()} onClick={onReset}>
+                Ctrl={t('reset')}
+              </button>
+            ) : (
+              <button key="enter" type="submit">
+                {t('enter')}={enter}
+              </button>
+            )}
             {keys.map(({ key, label, run }) => (
               <button key={key} type="button" onMouseDown={(event) => event.preventDefault()} onClick={run} tabIndex={-1}>
                 {key}={label}

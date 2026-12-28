@@ -17,10 +17,10 @@ export function Text({ row, col = LABEL_COL, span, colour = 'grn', end, heading,
   )
 }
 
-function Leader({ label, indent }: { label: string; indent: number }) {
+function Leader({ label, indent, span = LABEL_SPAN }: { label: string; indent: number; span?: number }) {
   return (
     <span className={styles.leader} aria-hidden="true">
-      {leaderFor(label, LABEL_COL + indent, LABEL_SPAN - indent)}
+      {leaderFor(label, LABEL_COL + indent, span - indent)}
     </span>
   )
 }
@@ -43,6 +43,8 @@ export function Output({ row, label, indent = 0, colour = 'trq', width = 48, end
 export interface TerminalInputProps extends Omit<ComponentProps<'input'>, 'width'> {
   id: string
   row: number
+  /** Column of the first position. Every label and its leader fill the columns before it. */
+  at?: number
   label: string
   /** Field length in columns. */
   width: number
@@ -55,14 +57,14 @@ export interface TerminalInputProps extends Omit<ComponentProps<'input'>, 'width
   popup?: ReactNode
 }
 
-export function Field({ id, row, label, width, numeric, invalid, twin, after, popup, ...rest }: TerminalInputProps) {
+export function Field({ id, row, at = INPUT_COL, label, width, numeric, invalid, twin, after, popup, ...rest }: TerminalInputProps) {
   return (
     <>
-      <label className={cx(styles.cell, styles.label)} style={place(row, LABEL_COL, LABEL_SPAN)} htmlFor={id}>
+      <label className={cx(styles.cell, styles.label)} style={place(row, LABEL_COL, at - LABEL_COL)} htmlFor={id}>
         {label}
-        <Leader label={label} indent={0} />
+        <Leader label={label} indent={0} span={at - LABEL_COL} />
       </label>
-      <div className={cx(styles.cell, styles.fieldWrap)} style={place(row, INPUT_COL, width)}>
+      <div className={cx(styles.cell, styles.fieldWrap)} style={place(row, at, width)}>
         <input
           type="text"
           autoComplete="off"
@@ -72,17 +74,35 @@ export function Field({ id, row, label, width, numeric, invalid, twin, after, po
           className={cx(styles.input, numeric && styles.end, twin && styles.twin)}
           aria-invalid={invalid || undefined}
           data-row={row}
-          data-col={INPUT_COL}
+          data-col={at}
           data-width={width}
           data-end={numeric || undefined}
         />
         {popup}
       </div>
       {after !== undefined && (
-        <span className={cx(styles.cell, styles.wht)} style={place(row, INPUT_COL + width + 2, 80 - INPUT_COL - width - 1)}>
+        <span className={cx(styles.cell, styles.wht)} style={place(row, at + width + 2, 80 - at - width - 1)}>
           {after}
         </span>
       )}
     </>
+  )
+}
+
+/** The two positions in front of a list line. Its label is for screen readers, because the column heading names it on screen. */
+export function OptionField({ id, row, label, invalid, ...rest }: Omit<ComponentProps<'input'>, 'width'> & { id: string; row: number; label: string; invalid?: boolean }) {
+  return (
+    <span className={cx(styles.cell, styles.option)} style={place(row, LABEL_COL, 2)}>
+      <input type="text" inputMode="numeric" autoComplete="off" spellCheck={false} {...rest} id={id} className={styles.input} aria-label={label} aria-invalid={invalid || undefined} data-row={row} data-col={LABEL_COL} data-width={2} />
+    </span>
+  )
+}
+
+/** Text that acts when it is clicked, as emulators offer for menu options and list lines. The keyboard uses the option field. */
+export function Hotspot({ row, col, span, colour = 'grn', onUse, children }: { row: number; col: number; span: number; colour?: TerminalColour; onUse: () => void; children: ReactNode }) {
+  return (
+    <button type="button" tabIndex={-1} className={cx(styles.cell, styles.hotspot, styles[colour])} style={place(row, col, span)} onMouseDown={(event) => event.preventDefault()} onClick={onUse}>
+      {children}
+    </button>
   )
 }

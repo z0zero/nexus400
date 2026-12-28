@@ -33,9 +33,10 @@ export type BusinessDay = Schemas['BusinessDay']
 
 export type ExecutionMode = 'SIMULATION' | 'REFERENCE' | 'NATIVE'
 export type StaffChannel = 'TELLER' | '5250'
+/** Every channel a command can name. Batch only posts, it never sends one. */
+export type CommandChannel = Schemas['CommandChannel']
 /** Channels of the service identity. Which operation may use which one stands in `serviceChannels` of the catalogue. */
-export type ServiceChannel = 'ATM' | 'MOBILE' | 'WEB' | 'RAIL'
-export type CommandChannel = StaffChannel | ServiceChannel
+export type ServiceChannel = Exclude<CommandChannel, StaffChannel>
 
 export interface Page<T> {
   items: T[]

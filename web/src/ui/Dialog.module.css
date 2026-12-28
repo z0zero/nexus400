@@ -73,6 +73,11 @@
     background: var(--sheet);
   }
 
+  /* While an outcome is unknown its notice holds the only actions. */
+  .foot:has(> :only-child:empty) {
+    display: none;
+  }
+
   @keyframes slide {
     from {
       transform: translateX(32px);
