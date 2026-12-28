@@ -128,17 +128,16 @@ dcl-proc nxExcResolve export;
     res     likeds(result_t);
   end-pi;
 
-  dcl-s exceptionId like(ref_t);
-  dcl-s note like(text_t);
+  dcl-s wanted like(ref_t);
+  dcl-s exceptionId like(id_t);
   dcl-s status varchar(8);
-  dcl-s resolvedAt timestamp;
 
-  exceptionId = nxRef(payload: 'exceptionId');
+  wanted = nxRef(payload: 'exceptionId');
   exec sql
-    select status
-      into :status
+    select exception_id, status
+      into :exceptionId, :status
       from EXCEPTION_ITEM
-     where exception_id = :exceptionId
+     where exception_id = :wanted
       with rs use and keep exclusive locks;
   if not nxSqlOk(sqlstate: sqlcode: 'lock exception': res);
     return;
@@ -152,16 +151,7 @@ dcl-proc nxExcResolve export;
     return;
   endif;
 
-  note = nxText(payload: 'note');
-  resolvedAt = nxNow();
-  exec sql
-    update EXCEPTION_ITEM
-       set status = 'RESOLVED',
-           resolved_by = :ctx.userId,
-           resolved_at = :resolvedAt,
-           resolution_note = :note
-     where exception_id = :exceptionId;
-  if nxSqlOk(sqlstate: sqlcode: 'resolve exception': res);
+  if nxCloseException(ctx: exceptionId: nxText(payload: 'note'): res);
     res.status = NX_COMPLETED;
   endif;
 end-proc;

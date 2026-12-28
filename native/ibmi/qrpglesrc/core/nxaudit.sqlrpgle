@@ -128,3 +128,31 @@ dcl-proc nxOpenException export;
   endif;
   return exceptionId;
 end-proc;
+
+dcl-proc nxCloseException export;
+  dcl-pi *n ind;
+    ctx         likeds(ctx_t) const;
+    exceptionId like(id_t) const;
+    note        like(text_t) const;
+    res         likeds(result_t);
+  end-pi;
+
+  dcl-s resolvedAt timestamp;
+
+  resolvedAt = nxNow();
+  exec sql
+    update EXCEPTION_ITEM
+       set status = 'RESOLVED',
+           resolved_by = :ctx.userId,
+           resolved_at = :resolvedAt,
+           resolution_note = :note
+     where exception_id = :exceptionId;
+  if not nxSqlOk(sqlstate: sqlcode: 'resolve exception': res);
+    return *off;
+  endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_INTERNAL_ERROR: '': 'The exception to resolve is missing.');
+    return *off;
+  endif;
+  return *on;
+end-proc;

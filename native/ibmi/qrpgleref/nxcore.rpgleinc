@@ -499,6 +499,14 @@ dcl-pr nxOpenException like(id_t);
   res  likeds(result_t);
 end-pr;
 
+// Resolves an exception. The caller has locked its row and seen that it is open.
+dcl-pr nxCloseException ind;
+  ctx         likeds(ctx_t) const;
+  exceptionId like(id_t) const;
+  note        like(text_t) const;
+  res         likeds(result_t);
+end-pr;
+
 // ---------------------------------------------------------------- NXRISK
 
 // Raises the flags of a posted journal and lists them in res.riskFlags. Called by nxPost.

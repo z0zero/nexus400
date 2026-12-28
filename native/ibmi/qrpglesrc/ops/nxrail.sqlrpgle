@@ -23,6 +23,7 @@ dcl-c CREDIT_ACCOUNT 'CREDIT_ACCOUNT';
 dcl-ds order_t qualified template inz;
   orderId      varchar(20);
   rail         varchar(6);
+  accountNo    varchar(12);
   amount       packed(19: 2);
   status       varchar(8);
   journalNo    int(20);
@@ -336,8 +337,18 @@ dcl-proc openOrderException;
   item.currency = NX_IDR;
   item.sourceRef = order.orderId;
   item.detail = detail;
-  item.uniqueMarker = exceptionType + ':' + order.orderId;
+  item.uniqueMarker = orderMarker(exceptionType: order.orderId);
   return nxOpenException(item: res);
+end-proc;
+
+// An order has at most one exception of each type. The end of day marks its findings the same way.
+dcl-proc orderMarker;
+  dcl-pi *n varchar(60);
+    exceptionType varchar(24) const;
+    orderId       like(id_t) const;
+  end-pi;
+
+  return exceptionType + ':' + orderId;
 end-proc;
 
 // ---------------------------------------------------------------- Orders
@@ -437,31 +448,33 @@ dcl-proc resolveException;
   end-pi;
 
   dcl-s exceptionType varchar(24) inz(RAIL_TIMEOUT);
-  dcl-s note like(text_t);
-  dcl-s resolvedAt timestamp;
+  dcl-s marker varchar(60);
+  dcl-s exceptionId like(id_t);
+  dcl-s status varchar(8);
 
   if correcting;
     exceptionType = RAIL_MISMATCH;
   endif;
-  note = 'Order resolved with ' + res.reference;
-  resolvedAt = nxNow();
+  marker = orderMarker(exceptionType: orderId);
+  // EXCEPTION_RESOLVE can close the same exception by hand. The status is judged after the lock is
+  // granted. A search for an open one could be decided before that.
   exec sql
-    update EXCEPTION_ITEM
-       set status = 'RESOLVED',
-           resolved_by = :ctx.userId,
-           resolved_at = :resolvedAt,
-           resolution_note = :note
-     where exception_type = :exceptionType
-       and source_ref = :orderId
-       and status = 'OPEN';
-  if not nxSqlOk(sqlstate: sqlcode: 'resolve exception': res);
+    select exception_id, status
+      into :exceptionId, :status
+      from EXCEPTION_ITEM
+     where unique_marker = :marker
+      with rs use and keep exclusive locks;
+  if not nxSqlOk(sqlstate: sqlcode: 'lock exception of order': res);
     return *off;
   endif;
-  if sqlcode = 100 and correcting;
+  if sqlcode <> 100 and status = 'OPEN';
+    return nxCloseException(ctx: exceptionId: 'Order resolved with ' + res.reference: res);
+  endif;
+  // A correction rests on the open contradiction. An order in doubt can do without its exception.
+  if correcting;
     nxFail(res: NXE_ORDER_NOT_IN_DOUBT: 'orderId');
-    return *off;
   endif;
-  return *on;
+  return not correcting;
 end-proc;
 
 // Leaves order.orderId empty when the order does not exist.
@@ -476,9 +489,10 @@ dcl-proc lockOrder;
 
   clear order;
   exec sql
-    select order_id, rail, amount, status, journal_no, coalesce(settlement_journal_no, 0)
-      into :found.orderId, :found.rail, :found.amount, :found.status, :found.journalNo,
-           :found.settlementNo
+    select order_id, rail, account_no, amount, status, journal_no,
+           coalesce(settlement_journal_no, 0)
+      into :found.orderId, :found.rail, :found.accountNo, :found.amount, :found.status,
+           :found.journalNo, :found.settlementNo
       from PAYMENT_ORDER
      where order_id = :orderId
       with rs use and keep exclusive locks;
@@ -503,6 +517,12 @@ dcl-proc closeOrder;
 
   dcl-s journalNo int(20);
   dcl-s resolvedAt timestamp;
+
+  // A settlement posts nothing to the payer. The lock is for ACCOUNT_CLOSE, which reads the orders
+  // of its account without waiting and relies on none of them ending meanwhile.
+  if not nxLockAccounts(order.accountNo: '': res);
+    return *off;
+  endif;
 
   if closing.outcome = ORDER_SETTLED;
     journalNo = postSettlement(ctx: order: closing: res);

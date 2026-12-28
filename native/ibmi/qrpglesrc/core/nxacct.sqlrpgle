@@ -74,15 +74,10 @@ dcl-proc nxLoadPair export;
     res         likeds(result_t);
   end-pi;
 
-  dcl-s locked ind;
-
-  // Ascending order keeps two opposite transfers from waiting for each other.
-  if debitNo <= creditNo;
-    locked = lockAccount(debitNo: debited: res) and lockAccount(creditNo: credited: res);
-  else;
-    locked = lockAccount(creditNo: credited: res) and lockAccount(debitNo: debited: res);
-  endif;
-  if not locked;
+  // Both locks first, so that two opposite transfers cannot wait for each other.
+  if not nxLockAccounts(debitNo: creditNo: res)
+     or not lockAccount(debitNo: debited: res)
+     or not lockAccount(creditNo: credited: res);
     return *off;
   endif;
 

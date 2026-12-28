@@ -9,12 +9,7 @@ ctl-opt nomain
 /include 'qrpgleref/nxops.rpgleinc'
 /include 'qrpgleref/nxrules.rpgleinc'
 
-// *curcmt: a closing reads payment orders, loans, deposits and virtual accounts while it holds the
-// account. An order is locked before its account, so waiting for one here could deadlock. The
-// committed version is enough: all of these start only under the lock of this account, and one
-// whose end is not committed yet still blocks the closing.
-exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp,
-                    conacc = *curcmt;
+exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
 dcl-proc nxAcctRestrict export;
   dcl-pi *n;
@@ -162,22 +157,37 @@ dcl-proc checkNoObligations;
   end-pi;
 
   dcl-s obligations int(10);
+  dcl-s openOrders int(10);
 
+  // The status is counted, not searched for. Db2 for i passes over a row whose uncommitted change
+  // takes it out of the search, and the loan is active again when that repayment is rolled back.
   exec sql
-    select (select count(*) from TERM_DEPOSIT
-             where linked_account_no = :account.accountNo and status = 'ACTIVE')
-         + (select count(*) from LOAN
-             where settlement_account_no = :account.accountNo and status = 'ACTIVE')
-         + (select count(*) from VIRTUAL_ACCOUNT
-             where account_no = :account.accountNo and status = 'ACTIVE')
-         + (select count(*) from PAYMENT_ORDER
-             where account_no = :account.accountNo and status in ('SENT', 'IN_DOUBT'))
+    select coalesce(sum(case when status = 'ACTIVE' then 1 else 0 end), 0)
       into :obligations
-      from SYSIBM.SYSDUMMY1;
+      from (select status from TERM_DEPOSIT where linked_account_no = :account.accountNo
+            union all
+            select status from LOAN where settlement_account_no = :account.accountNo
+            union all
+            select status from VIRTUAL_ACCOUNT where account_no = :account.accountNo) as obligation;
   if not nxSqlOk(sqlstate: sqlcode: 'count obligations': res);
     return *off;
   endif;
-  if account.holds > 0 or obligations > 0;
+
+  // An order is locked before its account, so waiting for one here could deadlock. WITH UR never
+  // waits. It sees nothing that could be rolled back, because an order starts and ends only under
+  // the lock of its account, and this command holds it.
+  exec sql
+    select count(*)
+      into :openOrders
+      from PAYMENT_ORDER
+     where account_no = :account.accountNo
+       and status in ('SENT', 'IN_DOUBT')
+      with ur;
+  if not nxSqlOk(sqlstate: sqlcode: 'count open orders': res);
+    return *off;
+  endif;
+
+  if account.holds > 0 or obligations > 0 or openOrders > 0;
     nxFail(res: NXE_BALANCE_NOT_ZERO: 'accountNo': 'The account is still in use.');
     return *off;
   endif;

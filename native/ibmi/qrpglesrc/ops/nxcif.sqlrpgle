@@ -11,7 +11,8 @@ ctl-opt nomain
 // *curcmt: CIF_UPDATE reads the accounts of a customer while it holds the customer row. Postings
 // lock in the other direction, account first and then customer, so waiting for an account here
 // could deadlock. The committed version is enough: an account is opened only under the customer
-// lock, and a closing that is not committed yet still counts as open.
+// lock, and a closing that is not committed yet still counts as open. Without a committed version
+// in reach Db2 for i waits, and NXCMD repeats the command if that ends in a deadlock.
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp,
                     conacc = *curcmt;
 
@@ -134,12 +135,13 @@ dcl-proc checkNoAccounts;
 
   dcl-s openCount int(10);
 
+  // The status is counted, not searched for. Db2 for i passes over a row whose uncommitted change
+  // takes it out of the search, and that closing may still be rolled back.
   exec sql
-    select count(*)
+    select coalesce(sum(case when status = 'CLOSED' then 0 else 1 end), 0)
       into :openCount
       from ACCOUNT
-     where cif_no = :cifNo
-       and status <> 'CLOSED';
+     where cif_no = :cifNo;
   if not nxSqlOk(sqlstate: sqlcode: 'count open accounts': res);
     return *off;
   endif;
