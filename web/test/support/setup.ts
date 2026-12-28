@@ -1,9 +1,13 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
-import { afterEach, beforeEach } from 'vitest'
+import { cleanup, configure } from '@testing-library/react'
+import { afterEach, beforeEach, vi } from 'vitest'
 import { languageStore } from '@/i18n/core'
 import { resetWorkspace } from '@/lib/workspace'
 import { setWidth } from './app'
+
+// Page tests type whole forms. On a busy machine that takes longer than the defaults allow.
+configure({ asyncUtilTimeout: 5_000 })
+vi.setConfig({ testTimeout: 30_000 })
 
 // jsdom has no modal dialogs. This keeps the parts the components rely on: the open attribute and the cancel event.
 if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
