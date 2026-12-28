@@ -97,7 +97,8 @@ class LoanOriginateHandler implements CommandHandler<LoanOriginateHandler.Payloa
     private Effect disburse(CommandContext context, String origin, Account settlement, Product product, Payload payload) {
         Currency currency = catalog.currency(settlement.currency());
         String accountNo = opening.open(settlement.cifNo(), settlement.branch(), product, currency.code(), context.businessDate());
-        RepaymentPlan plan = RepaymentPlan.annuity(payload.principal(), product.rate(), payload.termMonths(), context.businessDate(), currency);
+        RepaymentPlan plan = RepaymentPlan.annuity(payload.principal(), product.rate(), payload.termMonths(), context.businessDate(),
+                currency);
         loans.insert(new Loan(accountNo, settlement.accountNo(), payload.principal(), product.rate(), product.penaltyRate(),
                 payload.termMonths(), context.businessDate(), plan.payment(), Loan.Status.ACTIVE),
                 plan.lines().stream().map(line -> new Instalment(accountNo, line.number(), line.dueDate(), line.principal(),

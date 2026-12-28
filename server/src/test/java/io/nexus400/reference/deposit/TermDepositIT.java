@@ -27,6 +27,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @SandboxTest
 class TermDepositIT {
 
+    private interface Service {
+        CommandResult on(String user, String accountNo);
+    }
+
     private static final String SAVINGS = "001400000001";
     private static final String GIRO = "001410000001";
     private static final String DEPOSIT = "001500000001";
@@ -78,7 +82,8 @@ class TermDepositIT {
                 select concat_ws(' ', cif_no, branch_code, product_code, linked_account_no, principal, rate, term_months, start_date,
                                  maturity_date, instruction, td_status, accrued_posted, rollover_count)
                 from v_term_deposit where account_no = ?
-                """, accountNo)).isEqualTo("0010000001 001 TD-03M 001400000001 8000000.00 3.500000 3 2026-01-30 2026-04-30 PAYOUT ACTIVE 0.00 0");
+                """, accountNo)).isEqualTo("0010000001 001 TD-03M 001400000001 8000000.00 3.500000 3 2026-01-30 2026-04-30"
+                        + " PAYOUT ACTIVE 0.00 0");
         assertThat(bank.ledger(SAVINGS)).isEqualTo("4500000.00");
         assertThat(bank.ledger(accountNo)).isEqualTo("8000000.00");
         bank.assertReconciled();
@@ -140,22 +145,15 @@ class TermDepositIT {
 
     @Test
     void servicesOnADepositCheckExistenceThenBranchThenState() {
-        for (Operation operation : List.of(Operation.TD_BREAK, Operation.TD_INSTRUCTION)) {
-            Map<String, String> rest = operation == Operation.TD_BREAK ? Map.of("reason", "Test") : Map.of("instruction", "PAYOUT");
-            assertRefused(onDeposit("TELLER21", operation, "001500009999", rest), ErrorCode.ACCOUNT_NOT_FOUND);
-            assertRefused(onDeposit("TELLER21", operation, DEPOSIT, rest), ErrorCode.BRANCH_SCOPE);
-            assertRefused(onDeposit("TELLER21", operation, SAVINGS, rest), ErrorCode.BRANCH_SCOPE);
-            assertRefused(onDeposit(TELLER, operation, SAVINGS, rest), ErrorCode.TD_NOT_ACTIVE);
+        for (Service service : List.<Service>of(this::requestBreak, (user, accountNo) -> instruct(user, accountNo, "PAYOUT"))) {
+            assertRefused(service.on("TELLER21", "001500009999"), ErrorCode.ACCOUNT_NOT_FOUND);
+            assertRefused(service.on("TELLER21", DEPOSIT), ErrorCode.BRANCH_SCOPE);
+            assertRefused(service.on("TELLER21", SAVINGS), ErrorCode.BRANCH_SCOPE);
+            assertRefused(service.on(TELLER, SAVINGS), ErrorCode.TD_NOT_ACTIVE);
         }
         assertPosted(bank.approve(HEAD_TELLER, requestBreak(TELLER, DEPOSIT)));
         assertRefused(requestBreak(TELLER, DEPOSIT), ErrorCode.TD_NOT_ACTIVE);
         assertRefused(instruct(TELLER, DEPOSIT, "PAYOUT"), ErrorCode.TD_NOT_ACTIVE);
-    }
-
-    private CommandResult onDeposit(String user, Operation operation, String accountNo, Map<String, String> rest) {
-        return bank.execute(user, operation, rest.containsKey("reason")
-                ? Map.of("accountNo", accountNo, "reason", rest.get("reason"))
-                : Map.of("accountNo", accountNo, "instruction", rest.get("instruction")));
     }
 
     @Test
@@ -170,7 +168,8 @@ class TermDepositIT {
     /** The balance would cover three placements. Only the money outside the hold may be placed, which is enough for two. */
     @Test
     void simultaneousPlacementsShareTheAvailableBalance() throws Exception {
-        assertCompleted(bank.execute("CSR01", Operation.HOLD_PLACE, Map.of("accountNo", GIRO, "amount", "1000000.00", "reason", "Dispute")));
+        assertCompleted(bank.execute("CSR01", Operation.HOLD_PLACE,
+                Map.of("accountNo", GIRO, "amount", "1000000.00", "reason", "Dispute")));
         List<CommandResult> results = Together.run(12, number -> place(TELLER, GIRO, "TD-01M", "9500000.00"));
 
         assertThat(results.stream().filter(result -> result.status() == CommandStatus.POSTED)).hasSize(2);

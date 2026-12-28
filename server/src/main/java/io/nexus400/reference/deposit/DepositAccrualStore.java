@@ -71,7 +71,7 @@ class DepositAccrualStore {
     }
 
     /** @param journal the journal with the total of the group, or null when no interest had to be posted */
-    void record(List<Accrued> accruals, LocalDate businessDate, Posting journal) {
+    void save(List<Accrued> accruals, LocalDate businessDate, Posting journal) {
         Long journalNo = journal == null ? null : journal.journalNo();
         batch.batchUpdate("""
                 insert into interest_accrual (account_no, accrual_date, days, balance, rate, accrued, posted_delta, journal_no)

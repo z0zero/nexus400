@@ -54,7 +54,7 @@ class LoanPayoffHandler implements CommandHandler<LoanPayoffHandler.Payload> {
 
     @Override
     public Prepared prepare(CommandContext context, Payload payload) {
-        ActiveLoan loan = active.lock(payload.loanAccountNo(), "loanAccountNo", payload.fromAccountNo());
+        ActiveLoan loan = active.lock(payload.loanAccountNo(), payload.fromAccountNo());
         Account source = AccountRules.existing(loan.locked(), payload.fromAccountNo(), "fromAccountNo");
         AccountRules.requireDebitable(source, "fromAccountNo");
         AccountRules.requireCurrency(source, catalog.baseCurrency(), "fromAccountNo");

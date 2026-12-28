@@ -17,6 +17,8 @@ class ActiveLoans {
     record ActiveLoan(Loan terms, Account account, List<Instalment> plan, Map<String, Account> locked) {
     }
 
+    private static final String FIELD = "loanAccountNo";
+
     private final AccountStore accounts;
     private final LoanStore loans;
 
@@ -25,11 +27,11 @@ class ActiveLoans {
         this.loans = loans;
     }
 
-    ActiveLoan lock(String loanAccountNo, String field, String payingAccountNo) {
+    ActiveLoan lock(String loanAccountNo, String payingAccountNo) {
         Map<String, Account> locked = accounts.lock(loanAccountNo, payingAccountNo);
-        Account account = AccountRules.existing(locked, loanAccountNo, field);
+        Account account = AccountRules.existing(locked, loanAccountNo, FIELD);
         Loan loan = loans.find(loanAccountNo).filter(found -> found.status() == Loan.Status.ACTIVE)
-                .orElseThrow(() -> NxException.onField(ErrorCode.LOAN_NOT_ACTIVE, field));
+                .orElseThrow(() -> NxException.onField(ErrorCode.LOAN_NOT_ACTIVE, FIELD));
         return new ActiveLoan(loan, account, loans.instalments(loanAccountNo), locked);
     }
 }

@@ -51,6 +51,7 @@ public record RepaymentPlan(BigDecimal payment, List<Line> lines) {
 
     /** Divides straight to the posting scale, because rounding an already rounded quotient could move it by one unit. */
     private static BigDecimal quotient(BigDecimal dividend, BigDecimal divisor, Currency currency) {
-        return dividend.divide(divisor, currency.postingScale(), RoundingMode.HALF_UP).setScale(Money.STORAGE_SCALE, RoundingMode.UNNECESSARY);
+        return dividend.divide(divisor, currency.postingScale(), RoundingMode.HALF_UP)
+                .setScale(Money.STORAGE_SCALE, RoundingMode.UNNECESSARY);
     }
 }

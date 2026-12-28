@@ -58,7 +58,7 @@ class TdAccrualStep implements BatchStep {
         }
         BigDecimal delta = accrued.stream().map(Accrued::delta).reduce(BigDecimal.ZERO, BigDecimal::add);
         Optional<Posting> posting = ledger.post(context.journalHeader(), draft(group, delta));
-        accruals.record(accrued, context.businessDate(), posting.orElse(null));
+        accruals.save(accrued, context.businessDate(), posting.orElse(null));
         accounts.saveAccruals(accrued.stream()
                 .map(accrual -> new Accrual(accrual.deposit().accountNo(), accrual.accrued(), accrual.posted())).toList());
         return new Tally(accrued.size(), posting.isPresent() ? 1 : 0);

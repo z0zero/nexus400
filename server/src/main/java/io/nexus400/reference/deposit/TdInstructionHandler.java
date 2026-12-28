@@ -35,7 +35,7 @@ class TdInstructionHandler implements CommandHandler<TdInstructionHandler.Payloa
 
     @Override
     public Prepared prepare(CommandContext context, Payload payload) {
-        active.lock(context, payload.accountNo(), "accountNo");
+        active.lock(context, payload.accountNo());
         return Prepared.direct(() -> {
             deposits.changeInstruction(payload.accountNo(), payload.instruction());
             return Effect.completed().with("accountNo", payload.accountNo());

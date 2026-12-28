@@ -83,7 +83,8 @@ class TermDepositBatchIT {
 
     private String deposit() {
         return jdbc.sql("""
-                        select concat_ws(' ', td_status, principal, rate, term_months, start_date, maturity_date, accrued_posted, rollover_count)
+                        select concat_ws(' ', td_status, principal, rate, term_months, start_date, maturity_date, accrued_posted,
+                                         rollover_count)
                         from v_term_deposit where account_no = ?
                         """).param(DEPOSIT).query(String.class).single();
     }
@@ -140,8 +141,9 @@ class TermDepositBatchIT {
         instruct("PAYOUT");
         jdbc.sql("update account set status = 'DORMANT', restriction = 'ALL' where account_no = ?").param(SAVINGS).update();
         assertCompleted(batch("SOD", DAY_AFTER));
-        assertThat(lines("TDM")).containsExactly("001 2100 D 27603.00", "001 2010 001400000001 C 27603.00", "001 2010 001400000001 D 5521.00",
-                "001 2200 C 5521.00", "001 2030 001500000001 D 10000000.00", "001 2010 001400000001 C 10000000.00");
+        assertThat(lines("TDM")).containsExactly("001 2100 D 27603.00", "001 2010 001400000001 C 27603.00",
+                "001 2010 001400000001 D 5521.00", "001 2200 C 5521.00",
+                "001 2030 001500000001 D 10000000.00", "001 2010 001400000001 C 10000000.00");
     }
 
     @Test

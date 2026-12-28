@@ -46,9 +46,10 @@ class TdBreakHandler implements CommandHandler<TdBreakHandler.Payload> {
 
     @Override
     public Prepared prepare(CommandContext context, Payload payload) {
-        ActiveDeposit deposit = active.lock(context, payload.accountNo(), "accountNo");
+        ActiveDeposit deposit = active.lock(context, payload.accountNo());
         String origin = context.originBranch(null);
-        String summary = "Break deposit " + payload.accountNo() + " of " + Money.text(deposit.terms().principal()) + ": " + payload.reason();
+        String summary = "Break deposit " + payload.accountNo() + " of " + Money.text(deposit.terms().principal()) + ": "
+                + payload.reason();
         return new Prepared(ApprovalTerms.withoutAmount(origin, summary), () -> breakUp(context, origin, deposit, payload.reason()));
     }
 

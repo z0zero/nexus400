@@ -45,7 +45,7 @@ class LoanRepayHandler implements CommandHandler<LoanRepayHandler.Payload> {
 
     @Override
     public Prepared prepare(CommandContext context, Payload payload) {
-        ActiveLoan loan = active.lock(payload.loanAccountNo(), "loanAccountNo", payload.fromAccountNo());
+        ActiveLoan loan = active.lock(payload.loanAccountNo(), payload.fromAccountNo());
         Instalment oldest = loan.plan().stream().filter(instalment -> instalment.state() == Instalment.State.DUE).findFirst()
                 .orElseThrow(() -> NxException.onField(ErrorCode.NO_INSTALMENT_DUE, "loanAccountNo"));
         Account source = AccountRules.existing(loan.locked(), payload.fromAccountNo(), "fromAccountNo");

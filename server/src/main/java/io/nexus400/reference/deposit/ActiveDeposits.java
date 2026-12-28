@@ -19,6 +19,8 @@ class ActiveDeposits {
     record ActiveDeposit(TermDeposit terms, Account account, Account linked) {
     }
 
+    private static final String FIELD = "accountNo";
+
     private final AccountStore accounts;
     private final TermDepositStore deposits;
 
@@ -27,15 +29,15 @@ class ActiveDeposits {
         this.deposits = deposits;
     }
 
-    ActiveDeposit lock(CommandContext context, String accountNo, String field) {
+    ActiveDeposit lock(CommandContext context, String accountNo) {
         // The linked account never changes, so it may be looked up before the locks that have to be taken in one go.
         Optional<String> linkedNo = deposits.find(accountNo).map(TermDeposit::linkedAccountNo);
         Map<String, Account> locked = accounts.lock(linkedNo.map(linked -> List.of(accountNo, linked)).orElse(List.of(accountNo)));
-        Account account = AccountRules.existing(locked, accountNo, field);
-        context.requireBranch(account.branch(), field);
+        Account account = AccountRules.existing(locked, accountNo, FIELD);
+        context.requireBranch(account.branch(), FIELD);
         return linkedNo.flatMap(linked -> deposits.find(accountNo))
                 .filter(deposit -> deposit.status() == Status.ACTIVE)
                 .map(deposit -> new ActiveDeposit(deposit, account, locked.get(deposit.linkedAccountNo())))
-                .orElseThrow(() -> NxException.onField(ErrorCode.TD_NOT_ACTIVE, field));
+                .orElseThrow(() -> NxException.onField(ErrorCode.TD_NOT_ACTIVE, FIELD));
     }
 }
