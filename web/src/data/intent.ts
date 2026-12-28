@@ -16,8 +16,12 @@ export type IntentPhase =
   | { at: 'FAILED'; error: CommandError }
   | { at: 'CONFLICT' }
   | { at: 'OFFLINE' }
-  /** checked: no result was stored. unreachable: the check itself got no answer, so nothing new is known. */
-  | { at: 'UNKNOWN'; checked: boolean; unreachable?: boolean }
+  /**
+   * checked: the bank was asked and has no result for this key. Only then may the request be sent again.
+   * unreachable: the check itself got no answer, so nothing new is known.
+   * refusal: symbol of an answer that spoke only about the repetition, not about the first request.
+   */
+  | { at: 'UNKNOWN'; checked: boolean; unreachable?: boolean; refusal?: string }
 
 export interface SentRequest {
   operation: Operation
@@ -81,13 +85,28 @@ export function phaseAfter(outcome: CommandOutcome): IntentPhase {
   return { at: result.status, error }
 }
 
+/**
+ * A repetition can be turned away before the bank looks at its key: by a session that ended, or by a server that has no database or
+ * that still waits for the first request. None of this says what became of the first one. SPEC section 4 looks up the key before
+ * every rule of the operation, so a refusal by such a rule proves that nothing was stored, and so do these two failures.
+ */
+const FAILED_AFTER_LOOKUP: readonly string[] = ['BATCH_STEP_FAILED', 'FAULT_INJECTED']
+const REFUSED_BEFORE_LOOKUP: readonly string[] = ['UNAUTHENTICATED', 'FORBIDDEN']
+const speaksOnlyOfTheRepetition = (phase: IntentPhase): phase is Extract<IntentPhase, { error: CommandError }> =>
+  (phase.at === 'FAILED' && !FAILED_AFTER_LOOKUP.includes(phase.error.symbol)) || (phase.at === 'REJECTED' && REFUSED_BEFORE_LOOKUP.includes(phase.error.symbol))
+
+function afterRepetition(outcome: CommandOutcome): IntentPhase {
+  if (outcome.kind === 'NOT_SENT') return { at: 'UNKNOWN', checked: false, unreachable: true }
+  const phase = phaseAfter(outcome)
+  return speaksOnlyOfTheRepetition(phase) ? { at: 'UNKNOWN', checked: false, refusal: phase.error.symbol } : phase
+}
+
 async function dispatch(store: IntentStore, sender: CommandSender): Promise<IntentPhase> {
   const { requestKey, sent, phase: before } = store.get()
   if (!sent) throw new Error('Nothing to send')
   store.set((intent) => ({ ...intent, phase: { at: 'SENDING' } }))
   const outcome = await sender.command(sent.operation, sent.payload as PayloadOf<Operation>, { requestKey, channel: sent.channel })
-  // A retry that never left says nothing about the earlier attempt, which may still have posted.
-  const phase: IntentPhase = outcome.kind === 'NOT_SENT' && before.at === 'UNKNOWN' ? { at: 'UNKNOWN', checked: false, unreachable: true } : phaseAfter(outcome)
+  const phase = before.at === 'UNKNOWN' ? afterRepetition(outcome) : phaseAfter(outcome)
   store.set((intent) => (intent.requestKey === requestKey ? { ...intent, phase } : intent))
   return phase
 }
@@ -102,9 +121,10 @@ export async function sendIntent(store: IntentStore, sender: CommandSender, requ
   return dispatch(store, sender)
 }
 
-/** Repeats the last request with the same key, payload and channel. */
+/** Repeats the last request with the same key, payload and channel. While its outcome is open, the bank is asked for it first. */
 export async function retryIntent(store: IntentStore, sender: CommandSender): Promise<IntentPhase> {
   const { phase } = store.get()
+  if (phase.at === 'UNKNOWN' && !phase.checked) return checkIntent(store, sender)
   return phase.at === 'SENDING' || phase.at === 'DONE' ? phase : dispatch(store, sender)
 }
 

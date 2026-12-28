@@ -5,10 +5,11 @@ export type FailureKind =
   | 'OFFLINE' // nothing left this browser
   | 'NO_REPLY' // sent, but no usable answer came back
   | 'UNAUTHENTICATED'
+  | 'THROTTLED' // too many sign-in attempts from this address
   | 'DENIED'
   | 'NOT_FOUND'
   | 'REFUSED' // the server understood and refused the query
-  | 'UNUSABLE' // an answer arrived that is not part of the contract
+  | 'UNUSABLE' // an answer arrived that is not part of the contract, or that no engine signed
 
 export class ClientFailure extends Error {
   readonly kind: FailureKind
@@ -65,20 +66,33 @@ export interface DemoControls {
   senderAs(userId?: string): CommandSender
 }
 
+/** Who works in this tab, or why nobody does. The token itself never leaves the client. */
+export type SignInState =
+  | { at: 'SIGNED_IN'; userId: string; expiresAt: string }
+  /**
+   * EXPIRED: the server no longer accepts the session, and the work of its user waits in this tab.
+   * ENGINE: another engine answers now. Its books are not the ones the user worked on, so nothing is carried over.
+   */
+  | { at: 'SIGNED_OUT'; ended?: { why: 'EXPIRED' | 'ENGINE'; userId: string; engine: ExecutionMode } }
+
 export interface LoginControls {
+  state: Store<SignInState>
   signIn(userId: string, password: string): Promise<CurrentUser>
   signOut(): void
+  /** Replaces all data on the server with the core seed, for everybody who uses it. Only for a sandbox and the right to control it. */
+  resetSandbox(): Promise<void>
 }
 
 /** Sends commands and finds their stored results, always under one identity. */
 export type CommandSender = Pick<BankClient, 'command' | 'storedResult'>
 
-export type OutsideChange = 'SESSION' | 'NETWORK'
+/** SESSION: another person or other books. RENEWED: the same person signed in again and goes on. NETWORK: only the way to the bank changed. */
+export type OutsideChange = 'SESSION' | 'RENEWED' | 'NETWORK'
 
 export interface BankClient {
   readonly kind: 'simulation' | 'http'
-  /** The engine that answers. Over HTTP it is known only after system/info was read. */
-  executionMode(): Promise<ExecutionMode>
+  /** The engine that gave the last answer. Over HTTP it is unknown until the first one, and it never comes from a setting of this site. */
+  engine: Store<ExecutionMode | undefined>
   read<R extends Resource>(resource: R, params: ParamsOf<R>, signal?: AbortSignal): Promise<DataOf<R>>
   command<O extends Operation>(operation: O, payload: PayloadOf<O>, options: CommandOptions): Promise<CommandOutcome>
   /** The stored result of an earlier request of this user, or undefined when nothing definitive is stored. */

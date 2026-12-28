@@ -111,13 +111,16 @@ interface OutcomeUnknownProps {
   requestKey: string
   checked: boolean
   unreachable?: boolean
+  /** Why the last repetition was turned away. It says nothing about the first request. */
+  refusal?: string
   onCheck: () => void
   onRetry: () => void
 }
 
-/** Never called a failure: the request may have posted. Both actions keep the request key. */
-export function OutcomeUnknownState({ requestKey, checked, unreachable, onCheck, onRetry }: OutcomeUnknownProps) {
+/** Never called a failure: the request may have posted. Sending it again is offered only after the bank was asked, and keeps the key. */
+export function OutcomeUnknownState({ requestKey, checked, unreachable, refusal, onCheck, onRetry }: OutcomeUnknownProps) {
   const t = useT(common)
+  const text = useText()
   return (
     <Notice
       tone="unknown"
@@ -128,12 +131,15 @@ export function OutcomeUnknownState({ requestKey, checked, unreachable, onCheck,
           <Button look={checked ? 'plain' : 'primary'} onClick={onCheck}>
             {t('unknown.check')}
           </Button>
-          <Button look={checked ? 'primary' : 'plain'} onClick={onRetry}>
-            {t('unknown.retry')}
-          </Button>
+          {checked && (
+            <Button look="primary" onClick={onRetry}>
+              {t('unknown.retry')}
+            </Button>
+          )}
         </>
       }
     >
+      {refusal && <p>{t('unknown.refusal', { answer: text(errorText(refusal)) })}</p>}
       <p role="status">{t(checked ? 'unknown.notFound' : unreachable ? 'unknown.unreachable' : 'unknown.body')}</p>
       <p className={styles.key}>
         {t('unknown.key')} <span className="mono">{requestKey}</span> <CopyButton value={requestKey} />

@@ -4,8 +4,9 @@
     color: var(--ink-2);
   }
 
-  .branch + .branch {
-    margin-top: 18px;
+  .branches {
+    display: grid;
+    gap: 18px 32px;
   }
 
   .branch h3 {
@@ -49,5 +50,11 @@
 
   .detail {
     font-size: 13px;
+  }
+
+  @media (min-width: 720px) {
+    .beside {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 }

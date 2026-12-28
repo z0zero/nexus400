@@ -123,13 +123,4 @@ export const nav = dictionary(en, {
   'user.reset.help': 'Kembali ke hari pembukuan pertama dan menghapus semua yang Anda bukukan di tab ini.',
   'user.reset.confirm': 'Atur ulang sekarang',
   'user.reset.done': 'Data sandbox kembali ke awal.',
-
-  'login.title': 'Masuk ke server lokal',
-  'login.intro': 'Hanya pengguna sintetis dari sandbox lokal. Jangan memakai kata sandi asli.',
-  'login.user': 'Pengguna',
-  'login.password': 'Kata sandi',
-  'login.submit': 'Masuk',
-  'login.failed': 'Pengguna atau kata sandi tidak cocok.',
-  'login.offline': 'Server lokal tidak menjawab. Jalankan servernya, lalu masuk lagi.',
-  'login.signOut': 'Keluar dari sesi',
 })

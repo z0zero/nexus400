@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSession } from '@/data/session'
 import { common } from '@/i18n/common.id'
 import { session } from '@/i18n/session.id'
 import { useT } from '@/i18n/core'
@@ -46,6 +47,7 @@ export default function TerminalPage() {
   const word = useT(common)
   const title = useT(nav)
   const narrow = useMedia(NARROW)
+  const { mode } = useSession()
   const [stack, setStack] = useState<Stack>(START)
   const [turns, setTurns] = useState(0)
   const area = useRef<HTMLDivElement>(null)
@@ -86,7 +88,7 @@ export default function TerminalPage() {
         </Section>
         <Section title={t('about')}>
           <div className={styles.about}>
-            <p>{t('about.simulation')}</p>
+            {mode && <p>{t(`about.${mode}`)}</p>}
             <p>{t('about.native')}</p>
           </div>
         </Section>

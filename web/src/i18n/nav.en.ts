@@ -120,13 +120,4 @@ export default {
   'user.reset.help': 'Brings back the first business day and removes everything you posted in this tab.',
   'user.reset.confirm': 'Reset now',
   'user.reset.done': 'Sandbox data is back to the start.',
-
-  'login.title': 'Sign in to the local server',
-  'login.intro': 'Synthetic users of the local sandbox only. Do not use a real password.',
-  'login.user': 'User',
-  'login.password': 'Password',
-  'login.submit': 'Sign in',
-  'login.failed': 'The user or password does not match.',
-  'login.offline': 'The local server does not answer. Start it, then sign in again.',
-  'login.signOut': 'Sign out',
 } as const

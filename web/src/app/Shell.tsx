@@ -18,9 +18,11 @@ import { Page, Sheet } from '@/ui/Sheet'
 import { DeniedState, EmptyState, failureView, LoadingState } from '@/ui/States'
 import { isAllowed, type PageProps, type PageRoute } from './area'
 import { ErrorBoundary } from './ErrorBoundary'
+import { EngineNotice } from './EngineNotice'
 import { GoTo } from './GoTo'
 import { Brand, GoToButton, NumberedMenu } from './Menu'
 import { findRoute, optionOf } from './routes'
+import { SessionDialog } from './SessionDialog'
 import { SettingsDialog } from './Settings'
 import { StatusLine } from './StatusLine'
 import { StorageNotice } from './StorageNotice'
@@ -131,7 +133,7 @@ export function Shell() {
   const word = useT(common)
   const { path } = parseLocation(useHash())
   const drawer = useMedia(DRAWER)
-  const { actAs } = useSession()
+  const { client } = useBank()
   const [layer, setLayer] = useState<Layer>()
   const close = () => setLayer(undefined)
   const found = findRoute(path)
@@ -160,7 +162,7 @@ export function Shell() {
       >
         {word('skip')}
       </a>
-      <StatusLine onUser={() => actAs && setLayer('user')} onSettings={() => setLayer('settings')} />
+      <StatusLine onUser={() => setLayer('user')} onSettings={() => setLayer('settings')} />
       {drawer && (
         <header className={styles.topbar} data-print="hide">
           <Brand />
@@ -180,12 +182,13 @@ export function Shell() {
         )}
         <main className={styles.main} id="main">
           <StorageNotice onSettings={() => setLayer('settings')} />
+          <EngineNotice />
           <CurrentPage path={path} />
         </main>
       </div>
       <Dock />
       {layer === 'goto' && <GoTo onClose={close} />}
-      {layer === 'user' && <UserSwitch onClose={close} />}
+      {layer === 'user' && (client.login ? <SessionDialog onClose={close} /> : <UserSwitch onClose={close} />)}
       {layer === 'settings' && <SettingsDialog onClose={close} />}
       {layer === 'menu' && (
         <Dialog title={t('menu')} onClose={close} size="side">

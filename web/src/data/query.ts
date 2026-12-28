@@ -76,6 +76,17 @@ export class QueryCache {
     await Promise.all(visible)
   }
 
+  /** The same person came back after a break. What was read stays on the pages until it is read again. */
+  async renew(): Promise<void> {
+    const visible: Promise<void>[] = []
+    for (const [key, entry] of this.entries) {
+      entry.stale = true
+      this.publish(entry, { ...entry.state, failure: undefined })
+      if (entry.listeners.size > 0) visible.push(this.fetch(key))
+    }
+    await Promise.all(visible)
+  }
+
   /** A different user or a reset sandbox must not show anything from before. */
   async restart(): Promise<void> {
     for (const [key, entry] of this.entries) {

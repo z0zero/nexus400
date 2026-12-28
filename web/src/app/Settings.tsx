@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { languageStore, useLanguage, useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { nav } from '@/i18n/nav.id'
+import { server as serverWords } from '@/i18n/server.id'
 import { useSession } from '@/data/session'
 import { say } from '@/lib/dock'
 import { Button } from '@/ui/Button'
@@ -16,12 +17,19 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const language = useLanguage()
   const theme = useTheme()
   const density = useDensity()
-  const { reset, signOut } = useSession()
+  const s = useT(serverWords)
+  const { reset, actAs } = useSession()
   const [asking, setAsking] = useState(false)
+  const [state, setState] = useState<'BUSY' | 'FAILED'>()
   const resetNow = async () => {
-    await reset?.()
-    onClose()
-    say({ text: t('user.reset.done'), tone: 'ok' })
+    setState('BUSY')
+    try {
+      await reset?.()
+      onClose()
+      say({ text: t('user.reset.done'), tone: 'ok' })
+    } catch {
+      setState('FAILED')
+    }
   }
   return (
     <Dialog title={t('strip.settings')} onClose={onClose}>
@@ -50,10 +58,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           <>
             <dt>{t('user.reset')}</dt>
             <dd className={styles.reset}>
-              <p>{t('user.reset.help')}</p>
+              <p>{actAs ? t('user.reset.help') : s('reset.help')}</p>
+              {state === 'FAILED' && <p role="alert">{s('reset.failed')}</p>}
               {asking ? (
                 <>
-                  <Button look="primary" onClick={() => void resetNow()}>
+                  <Button look="primary" busy={state === 'BUSY'} onClick={() => void resetNow()}>
                     {t('user.reset.confirm')}
                   </Button>{' '}
                   <Button onClick={() => setAsking(false)}>{word('cancel')}</Button>
@@ -65,7 +74,6 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           </>
         )}
       </dl>
-      {signOut && <Button onClick={signOut}>{t('login.signOut')}</Button>}
     </Dialog>
   )
 }
