@@ -1,8 +1,8 @@
--- SUMMARY is a reserved word in Db2 for i, so queries must delimit the column: "SUMMARY".
 create or replace view V_APPROVAL (
   approval_id for column APPRID, operation, channel, origin_branch for column ORIGINBR, maker, checker,
   approval_status for column APPRSTS, policy_reason for column POLICYRSN, amount, currency,
-  payload_json for column PAYLOAD, "SUMMARY", business_date for column BUSDATE,
+  payload_json for column PAYLOAD, request_summary for column SUMMTEXT,
+  business_date for column BUSDATE,
   requested_at for column REQAT, decided_at, decision_reason for column DECREASON, reference
 ) as
 select approval_id, operation, channel, origin_branch, maker, checker, status, policy_reason, amount, currency, payload_json,

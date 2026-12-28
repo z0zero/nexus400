@@ -32,7 +32,7 @@ insert into APP_USER (
   ('TELLER31', 'Dewi Kusuma', 'TELLER', '003'),
   ('HEADTLR31', 'Eko Purnomo', 'HEAD_TELLER', '003'),
   ('BRMGR31', 'Siti Rahmah', 'BRANCH_MANAGER', '003'),
-  ('LOANOFC21', 'Hendra Wijaya', 'LOAN_OFFICER', '002'),
+  ('LOANOFC21', 'Yudi Hartono', 'LOAN_OFFICER', '002'),
   ('LOANOFC31', 'Melati Sari', 'LOAN_OFFICER', '003'),
   ('SVCCHNL', 'Synthetic channel adapter', 'CHANNEL', '000');
 
