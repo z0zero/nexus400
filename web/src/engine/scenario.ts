@@ -2,7 +2,7 @@
 import type { SimulationEngine } from './engine'
 import type { ScenarioStepOutcome } from './normalise'
 import type { SeedOverrides } from './state'
-import type { CommandResult } from './types'
+import type { CommandResult, FaultPoint } from './types'
 
 export interface ScenarioExpectation {
   readonly status?: string
@@ -20,6 +20,8 @@ export interface ScenarioStep {
   readonly payload: Readonly<Record<string, unknown>>
   readonly repeat?: number
   readonly distinctKeys?: boolean
+  /** Sandbox fault for this command only. */
+  readonly fault?: FaultPoint
   readonly expect: ScenarioExpectation
 }
 
@@ -56,14 +58,19 @@ export function runScenario(engine: SimulationEngine, scenario: Scenario): Scena
   return scenario.steps.map((step) => {
     const payload = resolve(step.payload, byStep) as Readonly<Record<string, unknown>>
     const journalsBefore = engine.state.journals.length
-    const results = Array.from({ length: step.repeat ?? 1 }, (_, position) =>
-      engine.execute({
+    const results = Array.from({ length: step.repeat ?? 1 }, (_, position) => {
+      if (step.fault) engine.setFault(step.fault)
+      const result = engine.execute({
         operation: step.operation,
         channel: step.channel,
         userId: step.actor,
         requestKey: step.distinctKeys && step.requestKey !== null ? `${step.requestKey}-${position + 1}` : step.requestKey,
         payload,
-      }))
+      })
+      // A command that never reaches the point must not leave the fault to the next one.
+      if (step.fault) engine.setFault(null)
+      return result
+    })
     const last = results.at(-1)
     if (last) byStep.set(step.id, last)
     return { id: step.id, results, repeated: step.repeat !== undefined, journalsBefore, journalsAfter: engine.state.journals.length }
