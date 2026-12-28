@@ -179,6 +179,23 @@ dcl-pr nxCheckScale ind;
   res          likeds(result_t);
 end-pr;
 
+// Reads a plain decimal such as 250000.00, up to 999999999999.99. decimals counts the digits after
+// the point without trailing zeros, because 10.005 is a scale error and 10.500 is not. amount keeps
+// two decimals. *off for any other text, and for zero unless zeroAllowed is on.
+dcl-pr nxReadAmount ind;
+  text        varchar(560) const;
+  zeroAllowed ind const;
+  amount      like(money_t);
+  decimals    int(10);
+end-pr;
+
+// Reads a plain decimal with at most 6 decimals as written and 9 digits before the point. *off for
+// any other text. The caller judges the range.
+dcl-pr nxReadRate ind;
+  text varchar(560) const;
+  rate like(fxRate_t);
+end-pr;
+
 // Text as a quoted JSON string.
 dcl-pr nxJsonString varchar(1200) ccsid(*utf8);
   text like(text_t) const;
