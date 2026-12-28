@@ -7,7 +7,9 @@ import java.lang.reflect.Proxy;
 import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,6 +41,9 @@ final class JdbcStandIn {
     final Map<Integer, Integer> nullTypes = new TreeMap<>();
     final Map<Integer, Integer> outputTypes = new TreeMap<>();
     final List<String> statements = new ArrayList<>();
+    final List<String> queries = new ArrayList<>();
+    /** Answers the query that contains the key with an error. */
+    final Map<String, SQLException> refusedQueries = new HashMap<>();
     int executions;
     int closedConnections;
     int networkTimeoutMillis;
@@ -56,7 +61,7 @@ final class JdbcStandIn {
     static NativeProperties properties() {
         return new NativeProperties("ibmi.invalid", "NXRUN", "not-a-real-password", null, "NXDATA", true, Duration.ofSeconds(10),
                 Duration.ofSeconds(30), Duration.ofSeconds(60), Duration.ofMinutes(30), 4, Duration.ofSeconds(5),
-                new NativeProperties.Reset(null, null, null, null, "NEXUS400"));
+                new NativeProperties.Reset(false, null, null, null, null, "NEXUS400"));
     }
 
     /** A refused sign-on as JTOpen reports it. The constructors of the cause are not public. */
@@ -83,6 +88,11 @@ final class JdbcStandIn {
                 statements.add((String) arguments[0]);
                 yield statement();
             }
+            case "createStatement" -> proxy(Statement.class, (query, call, sql) -> switch (call.getName()) {
+                case "executeQuery" -> emptyResult((String) sql[0]);
+                case "close" -> null;
+                default -> throw new UnsupportedOperationException(call.getName());
+            });
             case "getMetaData" -> proxy(DatabaseMetaData.class, (metadata, question, none) -> "07.05.0000 V7R5m0");
             case "close" -> {
                 closedConnections++;
@@ -92,6 +102,21 @@ final class JdbcStandIn {
                 yield null;
             }
             default -> throw new UnsupportedOperationException(method.getName());
+        });
+    }
+
+    private ResultSet emptyResult(String sql) throws SQLException {
+        queries.add(sql);
+        for (Map.Entry<String, SQLException> refusal : refusedQueries.entrySet()) {
+            if (sql.contains(refusal.getKey())) {
+                throw refusal.getValue();
+            }
+        }
+        return proxy(ResultSet.class, (result, method, none) -> {
+            if (method.getName().equals("close")) {
+                return null;
+            }
+            throw new UnsupportedOperationException(method.getName());
         });
     }
 

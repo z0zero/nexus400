@@ -3,7 +3,6 @@ package io.nexus400.nativeibmi;
 import io.nexus400.core.command.Operation;
 import java.time.Duration;
 import java.util.EnumSet;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.stereotype.Component;
@@ -20,6 +19,8 @@ class NativeService {
     private final ReentrantLock probing = new ReentrantLock();
     private final Set<Operation> missing = EnumSet.noneOf(Operation.class);
     private volatile Known known;
+    /** Guarded by {@link #probing}. */
+    private String lastBuild;
 
     private record Known(ServiceState state, long nanoTime) {
     }
@@ -52,11 +53,14 @@ class NativeService {
         return System.nanoTime() - current.nanoTime() < interval.toNanos();
     }
 
+    /** A probe that failed names no build. That says nothing about the operations. */
     private void forgetOperationsOfAnotherBuild(ServiceState next) {
-        if (known != null && next.buildId() != null && !Objects.equals(next.buildId(), known.state().buildId())) {
-            synchronized (missing) {
-                missing.clear();
-            }
+        if (next.buildId() == null || next.buildId().equals(lastBuild)) {
+            return;
+        }
+        lastBuild = next.buildId();
+        synchronized (missing) {
+            missing.clear();
         }
     }
 
