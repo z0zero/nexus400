@@ -1,0 +1,67 @@
+@layer ui {
+  .entries {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .entries th,
+  .entries td {
+    height: var(--row);
+    padding: 5px 12px;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .entries thead th {
+    background: var(--head);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    vertical-align: middle;
+  }
+
+  .entries tbody th {
+    font-weight: 400;
+  }
+
+  .entries .end {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .entries thead .end {
+    white-space: normal;
+  }
+
+  .detail {
+    display: block;
+    white-space: nowrap;
+    color: var(--ink-3);
+    line-height: 18px;
+  }
+
+  .waiting {
+    color: var(--ink-3);
+  }
+
+  .entries tfoot tr:first-child > * {
+    border-top: 1px solid var(--ink);
+  }
+
+  .entries tfoot th,
+  .entries tfoot td {
+    font-weight: 600;
+  }
+
+  .entries .difference > * {
+    font-weight: 700;
+    border-bottom: 3px double var(--ink);
+  }
+
+  @media (max-width: 420px) {
+    .entries th,
+    .entries td {
+      padding-inline: 8px;
+    }
+  }
+}

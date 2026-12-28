@@ -1,0 +1,19 @@
+@layer ui {
+  .summary {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 2px solid var(--fail);
+    background: var(--sheet);
+  }
+
+  .summary ul {
+    display: grid;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .summary a {
+    color: var(--fail);
+    font-weight: 600;
+  }
+}
