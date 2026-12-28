@@ -76,8 +76,7 @@ export class Run {
     this.commands = [];
   }
 
-  seedOverrides({ businessDate, closeSeedTill } = {}) {
-    if (closeSeedTill) throw new NotInterpreted('The seed override closeSeedTill is not supported');
+  seedOverrides({ businessDate } = {}) {
     if (businessDate) openDay(this.session, businessDate);
   }
 

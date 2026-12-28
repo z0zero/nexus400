@@ -27,7 +27,7 @@ cd tools/rpgrun && node --test                        tests
 
 Needs Node 22 and the server programs of PostgreSQL 16 or later. They are found in `/usr/lib/postgresql/<version>/bin`,
 on the `PATH` or in `RPGRUN_PG_BIN`. No running server is used. The tool creates a private cluster in a temporary
-directory (`RPGRUN_DIR`), reachable only through a socket file there, and removes it at the end. All 67 scenarios
+directory (`RPGRUN_DIR`), reachable only through a socket file there, and removes it at the end. All scenarios
 take about half a minute on one core.
 
 | Outcome | Meaning |

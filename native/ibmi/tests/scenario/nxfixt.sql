@@ -76,7 +76,9 @@ insert into TEST_SCENARIO (
   ('SC-064', 'A customer of another branch is served, an account of another branch is not', null),
   ('SC-065', 'After the last listed year only weekends are excluded', '2027-12-31'),
   ('SC-066', 'Amount rules for risk look at rupiah amounts only', '2027-01-25'),
-  ('SC-067', 'Whitespace and control characters in request text', null);
+  ('SC-067', 'Whitespace and control characters in request text', null),
+  ('SC-068', 'A day before the seeded accrual takes interest back and the next day returns it'
+    , '2026-01-28');
 
 insert into TEST_STEP (
   scenario, step_no, step_id, operation, user_id, channel, request_key, payload, fault, requests,
@@ -3342,7 +3344,15 @@ insert into TEST_STEP (
     , 'sc067-padded-journal-line'
     , '{"narrative":" Penyesuaian ","lines":[{"branch":"001 ","gl":" 5900","currency":"'
     concat 'IDR ","drCr":"D","amount":"1000.00"},{"branch":"001","gl":"4010","currency":"IDR'
-    concat '","drCr":"C","amount":"1000.00"}]}', null, 1, 'N');
+    concat '","drCr":"C","amount":"1000.00"}]}', null, 1, 'N'),
+  ('SC-068', 1, 'till-close', 'TILL_CLOSE', 'TELLER01', 'TELLER', 'sc068-till-close'
+    , '{"countedAmount":"100000000.00"}', null, 1, 'N'),
+  ('SC-068', 2, 'eod-0128', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc068-eod-0128'
+    , '{"kind":"EOD","businessDate":"2026-01-28"}', null, 1, 'N'),
+  ('SC-068', 3, 'sod-0129', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc068-sod-0129'
+    , '{"kind":"SOD","businessDate":"2026-01-29"}', null, 1, 'N'),
+  ('SC-068', 4, 'eod-0129', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc068-eod-0129'
+    , '{"kind":"EOD","businessDate":"2026-01-29"}', null, 1, 'N');
 
 insert into TEST_FACT (
   scenario, side, kind, item, fact_value
@@ -12598,4 +12608,105 @@ insert into TEST_FACT (
   ('SC-067', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-067', 'E', 'OPEN', 'approvals GL_JOURNAL', '1'),
   ('SC-067', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
-  ('SC-067', 'E', 'DAY', 'day', '2026-01-30 OPEN');
+  ('SC-067', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
+  ('SC-068', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-068', 'E', 'STEP', 'eod-0128', 'COMPLETED'),
+  ('SC-068', 'E', 'STEP', 'sod-0129', 'COMPLETED'),
+  ('SC-068', 'E', 'STEP', 'eod-0129', 'COMPLETED'),
+  ('SC-068', 'E', 'JOURNAL', 'J1'
+    , 'TIC 2026-01-28 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
+  ('SC-068', 'E', 'JOURNAL', 'J2'
+    , 'ACS 2026-01-28 000 001/2100/-/IDR/C/1181.00 001/5010/-/IDR/D/1181.00'),
+  ('SC-068', 'E', 'JOURNAL', 'J3', 'ACS 2026-01-28 000 001/2100/-/USD/C/.01 001/5010/-/USD/D/.01'),
+  ('SC-068', 'E', 'JOURNAL', 'J4'
+    , 'ACS 2026-01-28 000 002/2100/-/IDR/C/674.00 002/5010/-/IDR/D/674.00'),
+  ('SC-068', 'E', 'JOURNAL', 'J5', 'ACS 2026-01-28 000 002/2100/-/USD/C/.03 002/5010/-/USD/D/.03'),
+  ('SC-068', 'E', 'JOURNAL', 'J6'
+    , 'ACS 2026-01-28 000 003/2100/-/IDR/C/11732.00 003/5010/-/IDR/D/11732.00'),
+  ('SC-068', 'E', 'JOURNAL', 'J7'
+    , 'ACT 2026-01-28 000 001/2100/-/IDR/D/891.00 001/5020/-/IDR/C/891.00'),
+  ('SC-068', 'E', 'JOURNAL', 'J8'
+    , 'ACS 2026-01-29 000 001/2100/-/IDR/C/1180.00 001/5010/-/IDR/D/1180.00'),
+  ('SC-068', 'E', 'JOURNAL', 'J9', 'ACS 2026-01-29 000 001/2100/-/SGD/C/.01 001/5010/-/SGD/D/.01'),
+  ('SC-068', 'E', 'JOURNAL', 'J10'
+    , 'ACS 2026-01-29 000 002/2100/-/IDR/C/675.00 002/5010/-/IDR/D/675.00'),
+  ('SC-068', 'E', 'JOURNAL', 'J11'
+    , 'ACS 2026-01-29 000 002/2100/-/USD/C/.04 002/5010/-/USD/D/.04'),
+  ('SC-068', 'E', 'JOURNAL', 'J12'
+    , 'ACS 2026-01-29 000 003/2100/-/IDR/C/11731.00 003/5010/-/IDR/D/11731.00'),
+  ('SC-068', 'E', 'JOURNAL', 'J13'
+    , 'ACT 2026-01-29 000 001/2100/-/IDR/C/891.00 001/5020/-/IDR/D/891.00'),
+  ('SC-068', 'E', 'ACCOUNT', '001400000001'
+    , 'IDR ACTIVE NONE 12500000.00 12500000.00 1027.397260 1027.00'),
+  ('SC-068', 'E', 'ACCOUNT', '001400000002'
+    , 'IDR ACTIVE NONE 7800000.00 7800000.00 213.698630 214.00'),
+  ('SC-068', 'E', 'ACCOUNT', '001400000003'
+    , 'IDR ACTIVE NONE 5600000.00 5600000.00 153.424658 153.00'),
+  ('SC-068', 'E', 'ACCOUNT', '001400000005'
+    , 'IDR ACTIVE NONE 1000000.00 1000000.00 27.397260 27.00'),
+  ('SC-068', 'E', 'ACCOUNT', '001400000006'
+    , 'IDR DORMANT NONE 2000000.00 2000000.00 54.794520 55.00'),
+  ('SC-068', 'E', 'ACCOUNT', '001400000007'
+    , 'IDR ACTIVE DEBIT 3000000.00 3000000.00 82.191780 82.00'),
+  ('SC-068', 'E', 'ACCOUNT', '001410000001'
+    , 'IDR ACTIVE NONE 29300000.00 29300000.00 802.739726 803.00'),
+  ('SC-068', 'E', 'ACCOUNT', '001420000001', 'USD ACTIVE NONE 1000.00 1000.00 .013698 .01'),
+  ('SC-068', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.00 500.00 .006850 .01'),
+  ('SC-068', 'E', 'ACCOUNT', '001420000003', 'EUR ACTIVE NONE 300.00 300.00 .004110 .00'),
+  ('SC-068', 'E', 'ACCOUNT', '001500000001'
+    , 'IDR ACTIVE NONE 10000000.00 .00 24931.506849 24932.00'),
+  ('SC-068', 'E', 'ACCOUNT', '001700000001', 'IDR ACTIVE NONE 12000000.00 .00 .000000 .00'),
+  ('SC-068', 'E', 'ACCOUNT', '002400000001'
+    , 'IDR ACTIVE NONE 15000000.00 15000000.00 1232.876712 1233.00'),
+  ('SC-068', 'E', 'ACCOUNT', '002400000002'
+    , 'IDR INACTIVE NONE 4250000.00 4250000.00 116.438356 116.00'),
+  ('SC-068', 'E', 'ACCOUNT', '002420000001', 'USD ACTIVE NONE 5000.00 5000.00 .068494 .07'),
+  ('SC-068', 'E', 'ACCOUNT', '003400000001'
+    , 'IDR ACTIVE NONE 6400000.00 6400000.00 175.342466 175.00'),
+  ('SC-068', 'E', 'ACCOUNT', '003410000001'
+    , 'IDR ACTIVE NONE 850000000.00 850000000.00 23287.671232 23288.00'),
+  ('SC-068', 'E', 'GL', '000/1030/IDR', '2000000000.00'),
+  ('SC-068', 'E', 'GL', '000/1110/IDR', '20000000000.00'),
+  ('SC-068', 'E', 'GL', '000/1120/IDR', '20000000000.00'),
+  ('SC-068', 'E', 'GL', '000/1130/IDR', '50000000000.00'),
+  ('SC-068', 'E', 'GL', '000/1140/IDR', '1000000000.00'),
+  ('SC-068', 'E', 'GL', '000/3010/IDR', '-93000000000.00'),
+  ('SC-068', 'E', 'GL', '001/1010/EUR', '300.00'),
+  ('SC-068', 'E', 'GL', '001/1010/IDR', '2010000000.00'),
+  ('SC-068', 'E', 'GL', '001/1010/SGD', '500.00'),
+  ('SC-068', 'E', 'GL', '001/1010/USD', '1000.00'),
+  ('SC-068', 'E', 'GL', '001/1200/IDR', '12000000.00'),
+  ('SC-068', 'E', 'GL', '001/2010/EUR', '-300.00'),
+  ('SC-068', 'E', 'GL', '001/2010/IDR', '-31900000.00'),
+  ('SC-068', 'E', 'GL', '001/2010/SGD', '-500.00'),
+  ('SC-068', 'E', 'GL', '001/2010/USD', '-1000.00'),
+  ('SC-068', 'E', 'GL', '001/2020/IDR', '-29300000.00'),
+  ('SC-068', 'E', 'GL', '001/2030/IDR', '-10000000.00'),
+  ('SC-068', 'E', 'GL', '001/2100/IDR', '-27293.00'),
+  ('SC-068', 'E', 'GL', '001/2100/SGD', '-.01'),
+  ('SC-068', 'E', 'GL', '001/2100/USD', '-.01'),
+  ('SC-068', 'E', 'GL', '001/3010/IDR', '-1950800000.00'),
+  ('SC-068', 'E', 'GL', '001/5010/IDR', '2361.00'),
+  ('SC-068', 'E', 'GL', '001/5010/SGD', '.01'),
+  ('SC-068', 'E', 'GL', '001/5010/USD', '.01'),
+  ('SC-068', 'E', 'GL', '001/5020/IDR', '24932.00'),
+  ('SC-068', 'E', 'GL', '002/1010/IDR', '5000000000.00'),
+  ('SC-068', 'E', 'GL', '002/1010/USD', '5000.00'),
+  ('SC-068', 'E', 'GL', '002/2010/IDR', '-19250000.00'),
+  ('SC-068', 'E', 'GL', '002/2010/USD', '-5000.00'),
+  ('SC-068', 'E', 'GL', '002/2100/IDR', '-1349.00'),
+  ('SC-068', 'E', 'GL', '002/2100/USD', '-.07'),
+  ('SC-068', 'E', 'GL', '002/3010/IDR', '-4980750000.00'),
+  ('SC-068', 'E', 'GL', '002/5010/IDR', '1349.00'),
+  ('SC-068', 'E', 'GL', '002/5010/USD', '.07');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
+  ('SC-068', 'E', 'GL', '003/1010/IDR', '1500000000.00'),
+  ('SC-068', 'E', 'GL', '003/2010/IDR', '-6400000.00'),
+  ('SC-068', 'E', 'GL', '003/2020/IDR', '-850000000.00'),
+  ('SC-068', 'E', 'GL', '003/2100/IDR', '-23463.00'),
+  ('SC-068', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
+  ('SC-068', 'E', 'GL', '003/5010/IDR', '23463.00'),
+  ('SC-068', 'E', 'DAY', 'day', '2026-01-29 CLOSED');

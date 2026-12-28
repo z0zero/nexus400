@@ -3,7 +3,8 @@
 /*                                                                            */
 /* &BUSDATE   business day to open, such as 2026-02-13. Left out or blank:    */
 /*            the day of the data. The accounts, terms, rates and journals    */
-/*            keep their dates, as SPEC section 11 asks of seedOverrides.     */
+/*            keep their dates, as SPEC section 11 asks of seedOverrides. It  */
+/*            must be a business day, not before the seeded deposit starts.   */
              PGM        PARM(&ROOT &PGMLIB &DTALIB &BUSDATE)
              DCL        VAR(&ROOT) TYPE(*CHAR) LEN(200)
              DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
@@ -33,6 +34,13 @@
              SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
                           MSGDTA('The business date must look like +
                           2026-02-13, nothing was changed') +
+                          MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
+             IF         COND(&DIGITS *LT '20260102') THEN(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('The business date must not be before +
+                          2026-01-02, nothing was changed') +
                           MSGTYPE(*ESCAPE)
              RETURN
              ENDDO
