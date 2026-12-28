@@ -45,6 +45,14 @@ spring:
     ignore-migration-patterns: 'repeatable:missing'
   jackson:
     default-property-inclusion: always
+  # Bodies are JSON and are read by a controller. These two would read any other body before that, without a useful limit.
+  mvc:
+    formcontent:
+      filter:
+        enabled: false
+  servlet:
+    multipart:
+      enabled: false
   lifecycle:
     timeout-per-shutdown-phase: 20s
 

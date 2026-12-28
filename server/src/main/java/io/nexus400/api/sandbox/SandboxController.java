@@ -20,6 +20,7 @@ import java.util.Map;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,7 +32,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/sandbox")
 class SandboxController {
 
-    record ResetRequest(@NotNull @Pattern(regexp = "core") String seed, SeedOverrides seedOverrides) {
+    record ResetRequest(@NotNull @Pattern(regexp = "core") String seed, Overrides seedOverrides) {
+
+        SeedOverrides overrides() {
+            return seedOverrides == null ? SeedOverrides.NONE : seedOverrides.values();
+        }
+    }
+
+    /** Both parts are optional. */
+    record Overrides(LocalDate businessDate, Boolean closeSeedTill) {
+
+        SeedOverrides values() {
+            return new SeedOverrides(businessDate, Boolean.TRUE.equals(closeSeedTill));
+        }
     }
 
     record Reset(String seed, LocalDate businessDate, String dayState, String lastReference) {
@@ -58,10 +71,16 @@ class SandboxController {
         this.states = states;
     }
 
+    /** Runs before a body is read, so the answer does not depend on it. */
+    @ModelAttribute
+    void requireSandbox() {
+        available();
+    }
+
     @PostMapping("/reset")
     @PreAuthorize("hasAuthority('sandbox:control')")
     Reset reset(@Valid @RequestBody ResetRequest request) {
-        return Reset.of(available().reset(request.seedOverrides() == null ? SeedOverrides.NONE : request.seedOverrides()));
+        return Reset.of(available().reset(request.overrides()));
     }
 
     @GetMapping("/state")

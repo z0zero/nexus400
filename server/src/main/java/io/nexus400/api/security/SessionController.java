@@ -6,8 +6,10 @@ import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import io.nexus400.core.identity.StaffDirectory;
 import io.nexus400.core.identity.StaffMember;
+import io.nexus400.query.CodePatterns;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.OffsetDateTime;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/auth")
 class SessionController {
 
-    record LoginRequest(@NotBlank @Size(max = 10) String userId, @NotBlank @Size(max = 128) String password) {
+    record LoginRequest(@NotBlank @Size(max = 10) @Pattern(regexp = CodePatterns.TEXT) String userId, @NotBlank @Size(max = 128) String password) {
 
         @Override
         public String toString() {

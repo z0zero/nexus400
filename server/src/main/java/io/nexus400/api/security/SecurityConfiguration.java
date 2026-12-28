@@ -5,6 +5,7 @@ import io.nexus400.api.command.UnauthenticatedCommands;
 import io.nexus400.api.error.ErrorResponses;
 import io.nexus400.api.error.ErrorWriter;
 import io.nexus400.core.error.ErrorCode;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -17,9 +18,13 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.servlet.LocaleResolver;
 
 /**
@@ -31,16 +36,22 @@ import org.springframework.web.servlet.LocaleResolver;
 @EnableConfigurationProperties(SecurityProperties.class)
 class SecurityConfiguration {
 
+    private static final RequestMatcher SIGN_IN = PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/auth/login");
+    private static final BearerTokenResolver BEARER = new DefaultBearerTokenResolver();
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SessionTokens tokens, AuthenticationEntryPoint signInRequired,
             AccessDeniedHandler forbidden) {
         return http
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(EndpointRequest.to("health", "info", "prometheus")).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(SIGN_IN).permitAll()
+                        // A sandbox request has a body, which nobody else should be able to have read.
+                        .requestMatchers("/api/v1/sandbox/**").hasAuthority("sandbox:control")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(server -> server
+                        .bearerTokenResolver(SecurityConfiguration::tokenUnlessSigningIn)
                         .jwt(jwt -> jwt.decoder(tokens.decoder())
                                 .jwtAuthenticationConverter(token -> new StaffAuthentication(tokens.user(token))))
                         .authenticationEntryPoint(signInRequired)
@@ -52,6 +63,11 @@ class SecurityConfiguration {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .build();
+    }
+
+    /** A browser may still send the token of its last session. It must not stand in the way of the next sign-in. */
+    private static String tokenUnlessSigningIn(HttpServletRequest request) {
+        return SIGN_IN.matches(request) ? null : BEARER.resolve(request);
     }
 
     @Bean
