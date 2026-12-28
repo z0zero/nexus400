@@ -35,9 +35,9 @@ function finishOrder(context: CommandContext, orderId: string, outcome: Outcome,
   return journal
 }
 
-function leaveInDoubt(context: CommandContext, order: PaymentOrder, message: string): void {
+function leaveInDoubt(context: CommandContext, order: PaymentOrder, message: string): string {
   context.work.patch(order, { status: 'IN_DOUBT', adapterMessage: message })
-  openException(context, {
+  return openException(context, {
     type: 'RAIL_TIMEOUT', branch: HEAD_OFFICE, amount: order.amount, currency: BASE_CURRENCY, sourceRef: order.orderId,
     detail: `${rail(order.rail).name} did not confirm ${order.orderId}`,
   })
@@ -46,17 +46,18 @@ function leaveInDoubt(context: CommandContext, order: PaymentOrder, message: str
 /** Synthetic adapter: 999 is rejected, 888 times out, any other destination is accepted. */
 function deliver(context: CommandContext, orderId: string, originBranch: string): Record<string, unknown> {
   const order = orderById(context.state, orderId)
+  let exceptionId: string | null = null
   try {
     context.fault('AFTER_OUTGOING_COMMIT')
-    if (order.toAccountNo.endsWith('888')) leaveInDoubt(context, order, 'No answer before the timeout')
+    if (order.toAccountNo.endsWith('888')) exceptionId = leaveInDoubt(context, order, 'No answer before the timeout')
     else if (order.toAccountNo.endsWith('999')) finishOrder(context, orderId, 'REJECTED', originBranch, 'Rejected by the destination bank')
     else finishOrder(context, orderId, 'SETTLED', originBranch, 'Accepted')
   } catch (error) {
     if (!(error instanceof EngineError) || error.symbol !== 'FAULT_INJECTED') throw error
     // The outgoing journal is already committed. A lost answer is a doubt, never a silent failure.
-    leaveInDoubt(context, order, 'The answer was lost after the outgoing journal was committed')
+    exceptionId = leaveInDoubt(context, order, 'The answer was lost after the outgoing journal was committed')
   }
-  return { orderStatus: orderById(context.state, orderId).status }
+  return { orderStatus: orderById(context.state, orderId).status, ...(exceptionId === null ? {} : { exceptionId }) }
 }
 
 function createOrder(context: CommandContext, order: Pick<PaymentOrder, 'rail' | 'accountNo' | 'toBank' | 'toAccountNo' | 'beneficiaryName' | 'amount' | 'fee' | 'reference'>): string {
@@ -191,7 +192,7 @@ export const railHandlers: HandlerTable = {
             account ? onAccount(account, 'C', amount) : onGl(HEAD_OFFICE, rail(item.rail).settlementGl, item.currency, 'C', amount),
           ],
         })
-        context.work.patch(item, { status: account ? 'CREDITED' : 'RETURNED', resolutionReference: journal.reference, resolvedAt: context.now() })
+        context.work.patch(item, { status: 'RESOLVED', resolutionReference: journal.reference, resolvedAt: context.now() })
         return posted(journal, { suspenseId: item.suspenseId })
       },
     }

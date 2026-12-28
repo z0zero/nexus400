@@ -35,7 +35,7 @@ function closeTill(context: CommandContext, till: Till, counted: Minor): Record<
     type: 'CASH_DIFFERENCE', branch: till.branch, amount: formatMoney(absolute(difference)), currency: till.currency, sourceRef: till.tillId,
     detail: `${difference < 0n ? 'Shortage' : 'Overage'} at till close by ${till.userId}`,
   })
-  return { journal, tillId: till.tillId, tillDifference: formatMoney(difference), exceptionId }
+  return { journal, tillId: till.tillId, tillDifference: formatMoney(difference), ...(exceptionId === null ? {} : { exceptionId }) }
 }
 
 export const cashHandlers: HandlerTable = {

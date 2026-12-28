@@ -1,6 +1,6 @@
 /** Journal lines, inter-branch completion, balance refusal and posting to account balances. */
 import { accountByNo, controlGl } from './accounts'
-import { HEAD_OFFICE, INTER_BRANCH_GL, branches, glAccounts, postingScale, txnCodes } from './catalog'
+import { BASE_CURRENCY, HEAD_OFFICE, INTER_BRANCH_GL, branches, glAccounts, postingScale, txnCodes } from './catalog'
 import type { CommandContext } from './context'
 import { reject } from './errors'
 import { type Minor, absolute, fitsPostingScale, formatMoney, parseMoney } from './money'
@@ -150,12 +150,13 @@ export function findJournal(state: EngineState, reference: string): Journal | un
   return undefined
 }
 
-/** Total debits of the non-inter-branch lines in the currency of the first debit line. */
+/** Total debits in the currency of the first line, inter-branch lines left out. */
 export function journalAmount(journal: Journal): { amount: Minor; currency: string } {
-  const debits = journal.lines.filter((line) => line.drCr === 'D' && line.gl !== INTER_BRANCH_GL)
-  const currency = debits[0]?.currency ?? journal.lines[0]?.currency ?? 'IDR'
+  const currency = journal.lines[0]?.currency ?? BASE_CURRENCY
   let amount = 0n
-  for (const line of debits) if (line.currency === currency) amount += parseMoney(line.amount)
+  for (const line of journal.lines) {
+    if (line.drCr === 'D' && line.gl !== INTER_BRANCH_GL && line.currency === currency) amount += parseMoney(line.amount)
+  }
   return { amount, currency }
 }
 

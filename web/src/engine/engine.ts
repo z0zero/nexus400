@@ -72,9 +72,9 @@ export class SimulationEngine {
     return result
   }
 
-  /** Back to the core seed with the original overrides. */
-  reset(): void {
-    this.replace(createCoreState(this.options.seedOverrides), 'reset')
+  /** Back to the core seed, with new overrides or else the original ones. */
+  reset(overrides: SeedOverrides | undefined = this.options.seedOverrides): void {
+    this.replace(createCoreState(overrides), 'reset')
   }
 
   /** The complete state as JSON text, ready for sessionStorage. */

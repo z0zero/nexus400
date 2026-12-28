@@ -123,7 +123,7 @@ export class CommandPipeline {
     }
     const flagsBefore = state.sequences.riskFlag
     const effect = prepared.post()
-    const riskFlags = Object.values(state.riskFlags).slice(flagsBefore).map((flag) => ({ flagId: flag.flagId, rule: flag.rule }))
+    const riskFlags = Object.values(state.riskFlags).slice(flagsBefore).map((flag) => flag.flagId)
     const envelope = finish({
       status: effect.journal ? 'POSTED' : 'COMPLETED',
       reference: effect.journal?.reference ?? null,

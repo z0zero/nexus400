@@ -66,7 +66,7 @@ export const controlHandlers: HandlerTable = {
   RECONCILE: (context) =>
     completed(originFor(context), 'Reconciliation run', () => {
       const run = runReconciliation(context, context.user.userId)
-      return { reconId: run.reconId, overall: run.overall, checks: run.checks }
+      return { reconId: run.reconId, overall: run.overall, checks: run.checks.map(({ code, result, difference, detail }) => ({ check: code, result, difference, detail })) }
     }),
 
   EXCEPTION_RESOLVE: (context, payload) => {

@@ -2,6 +2,7 @@
 import { accountsAscending, availableBalance, ledger } from './accounts'
 import { glBalances } from './journal'
 import { formatMoney } from './money'
+import { createCoreState } from './state'
 import { expectedCash, openTills } from './tills'
 import type { CommandResult, EngineState, Journal, JournalLine } from './types'
 
@@ -97,7 +98,28 @@ function openItems(state: EngineState): NormalisedState['openItems'] {
   }
 }
 
+const byAccount = <T extends { readonly accountNo: string }>(items: Readonly<Record<string, T>>): T[] => Object.values(items).sort((a, b) => ascending(a.accountNo, b.accountNo))
+
+function depositRows(state: EngineState): NormalisedState['termDeposits'] {
+  return byAccount(state.termDeposits).map(({ accountNo, status, principal, rate, startDate, maturityDate, instruction }) => ({
+    accountNo, status, principal, rate, startDate, maturityDate, instruction,
+  }))
+}
+
+function loanRows(state: EngineState): NormalisedState['loans'] {
+  return byAccount(state.loans).map(({ accountNo, status, payment, instalments }) => ({
+    accountNo, status, payment, instalments: instalments.map((item) => [item.number, item.status, item.dueDate, item.principal, item.interest].join(':')),
+  }))
+}
+
+/** Rows that are new or differ from the seed. */
+function changed<T>(rows: readonly T[], seededRows: readonly T[]): T[] {
+  const known = new Set(seededRows.map((row) => JSON.stringify(row)))
+  return rows.filter((row) => !known.has(JSON.stringify(row)))
+}
+
 export function normalise(state: EngineState, context: ScenarioContext): NormalisedState {
+  const seeded = createCoreState()
   const journals = orderedJournals(state, context.steps)
   const labels = new Map(journals.map((journal, position) => [journal.reference, `J${position + 1}`]))
   return {
@@ -123,15 +145,8 @@ export function normalise(state: EngineState, context: ScenarioContext): Normali
       accruedPosted: account.accruedPosted,
     })),
     gl: Object.fromEntries([...glBalances(state)].filter(([, balance]) => balance !== 0n).sort(([a], [b]) => ascending(a, b)).map(([key, balance]) => [key, formatMoney(balance)])),
-    termDeposits: Object.values(state.termDeposits).sort((a, b) => ascending(a.accountNo, b.accountNo)).map((item) => ({
-      accountNo: item.accountNo, status: item.status, principal: item.principal, rate: item.rate, startDate: item.startDate, maturityDate: item.maturityDate, instruction: item.instruction,
-    })),
-    loans: Object.values(state.loans).sort((a, b) => ascending(a.accountNo, b.accountNo)).map((loan) => ({
-      accountNo: loan.accountNo,
-      status: loan.status,
-      payment: loan.payment,
-      instalments: loan.instalments.map((item) => [item.number, item.status, item.dueDate, item.principal, item.interest].join(':')),
-    })),
+    termDeposits: changed(depositRows(state), depositRows(seeded)),
+    loans: changed(loanRows(state), loanRows(seeded)),
     openItems: openItems(state),
     day: { businessDate: state.day.businessDate, state: state.day.state },
   }

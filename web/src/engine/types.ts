@@ -231,7 +231,7 @@ export interface SuspenseItem {
   readonly reason: string
   readonly senderBank: string
   readonly senderName: string
-  readonly status: 'OPEN' | 'CREDITED' | 'RETURNED'
+  readonly status: 'OPEN' | 'RESOLVED'
   readonly reference: string
   readonly resolutionReference: string | null
   readonly businessDate: string

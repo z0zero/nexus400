@@ -11,6 +11,8 @@ type Scalar = { kind: 'ref' | 'text' | 'int' | 'date' | 'money' } | { kind: 'enu
 type Field = { name: string; optional: boolean; type: Scalar | { kind: 'list'; fields: readonly Field[] } }
 type Clean = Record<string, unknown>
 
+/** Text limits of the REST contract. */
+const MAX_LENGTH = { ref: 64, text: 140 } as const
 const LIST_BOUNDS: Readonly<Record<string, readonly [number, number]>> = { PAYROLL_BATCH: [1, 500], GL_JOURNAL: [2, Number.MAX_SAFE_INTEGER] }
 const ZERO_ALLOWED: ReadonlySet<string> = new Set(['countedAmount'])
 
@@ -75,7 +77,8 @@ function scalar(type: Scalar, value: unknown, path: string): unknown {
     case 'money':
       return value
     default:
-      return typeof value === 'string' ? value : invalid(path, 'must be text')
+      if (typeof value !== 'string') return invalid(path, 'must be text')
+      return value.length <= MAX_LENGTH[type.kind] ? value : invalid(path, `must not exceed ${MAX_LENGTH[type.kind]} characters`)
   }
 }
 

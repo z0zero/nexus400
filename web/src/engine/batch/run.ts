@@ -126,7 +126,7 @@ export function runBatch(context: CommandContext, payload: BatchPayload): BatchO
     work.patch(run, { status: 'COMPLETED', completedAt: context.now() })
     work.commit()
   }
-  const steps = run.steps.map(({ name, status, itemCount, journalCount, attemptCount }) => ({ name, status, itemCount, journalCount, attemptCount }))
+  const steps = run.steps.map(({ name, status, itemCount, journalCount, attemptCount }) => ({ step: name, status, itemCount, journalCount, attemptCount }))
   return {
     error: failed === null ? null : new EngineError('BATCH_STEP_FAILED', { detail: failed }),
     result: { runId: run.runId, runStatus: run.status, businessDate: state.day.businessDate, dayState: state.day.state, steps },
