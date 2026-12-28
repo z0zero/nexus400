@@ -1,0 +1,123 @@
+{
+ "id": "SC-047-inactive-customer",
+ "title": "A customer without open accounts is made inactive and active again",
+ "description": "An open account blocks the change even with a zero balance. The new customer opens 001400000008, closes it and opens 001400000009 after the return to active. The seeded inactive customer of 002 opens 002400000003. An update without a status keeps it. No operation posts a journal.",
+ "seed": "core",
+ "tags": ["customers", "accounts", "branch-scope"],
+ "steps": [
+  {
+   "id": "has-account",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "CIF_UPDATE",
+   "requestKey": "sc047-has-account",
+   "payload": {"cifNo": "0010000005", "status": "INACTIVE"},
+   "expect": {"status": "REJECTED", "error": "CUSTOMER_HAS_ACCOUNTS"}
+  },
+  {
+   "id": "other-branch",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "CIF_UPDATE",
+   "requestKey": "sc047-other-branch",
+   "payload": {"cifNo": "0010000005", "status": "INACTIVE"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "bad-status",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "CIF_UPDATE",
+   "requestKey": "sc047-bad-status",
+   "payload": {"cifNo": "0010000005", "status": "CLOSED"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "create",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "CIF_CREATE",
+   "requestKey": "sc047-create",
+   "payload": {"name": "Synthetic Person", "type": "INDIVIDUAL", "branch": "001", "riskRating": "LOW"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "open",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc047-open",
+   "payload": {"cifNo": "${create.result.cifNo}", "productCode": "SAV-REG", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "has-empty-account",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "CIF_UPDATE",
+   "requestKey": "sc047-has-empty-account",
+   "payload": {"cifNo": "${create.result.cifNo}", "status": "INACTIVE"},
+   "expect": {"status": "REJECTED", "error": "CUSTOMER_HAS_ACCOUNTS"}
+  },
+  {
+   "id": "close",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc047-close",
+   "payload": {"accountNo": "${open.result.accountNo}", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "close-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc047-close-approve", "payload": {"approvalId": "${close.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "make-inactive", "actor": "CSR01", "channel": "TELLER", "operation": "CIF_UPDATE", "requestKey": "sc047-make-inactive", "payload": {"cifNo": "${create.result.cifNo}", "status": "INACTIVE"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "open-inactive",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc047-open-inactive",
+   "payload": {"cifNo": "${create.result.cifNo}", "productCode": "SAV-REG", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "REJECTED", "error": "CUSTOMER_INACTIVE"}
+  },
+  {
+   "id": "loan-inactive",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc047-loan-inactive",
+   "payload": {"cifNo": "${create.result.cifNo}", "productCode": "LN-ANN", "principal": "6000000.00", "termMonths": 3, "settlementAccountNo": "001400000005"},
+   "expect": {"status": "REJECTED", "error": "CUSTOMER_INACTIVE"}
+  },
+  {"id": "update-name", "actor": "CSR01", "channel": "TELLER", "operation": "CIF_UPDATE", "requestKey": "sc047-update-name", "payload": {"cifNo": "${create.result.cifNo}", "name": "Synthetic Name"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "still-inactive",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc047-still-inactive",
+   "payload": {"cifNo": "${create.result.cifNo}", "productCode": "SAV-REG", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "REJECTED", "error": "CUSTOMER_INACTIVE"}
+  },
+  {"id": "make-active", "actor": "CSR01", "channel": "TELLER", "operation": "CIF_UPDATE", "requestKey": "sc047-make-active", "payload": {"cifNo": "${create.result.cifNo}", "status": "ACTIVE"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "open-active",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc047-open-active",
+   "payload": {"cifNo": "${create.result.cifNo}", "productCode": "SAV-REG", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {"id": "seeded-active", "actor": "CSR21", "channel": "TELLER", "operation": "CIF_UPDATE", "requestKey": "sc047-seeded-active", "payload": {"cifNo": "0020000003", "status": "ACTIVE"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "seeded-open",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc047-seeded-open",
+   "payload": {"cifNo": "0020000003", "productCode": "SAV-REG", "branch": "002", "currency": "IDR"},
+   "expect": {"status": "COMPLETED"}
+  }
+ ],
+ "anchors": {"ledger": {"001400000008": "0.00", "001400000009": "0.00", "002400000003": "0.00"}, "journalCount": 0}
+}
