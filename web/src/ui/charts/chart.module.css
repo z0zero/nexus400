@@ -1,0 +1,126 @@
+@layer ui {
+  .figure {
+    display: grid;
+    gap: 10px;
+  }
+
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 20px;
+  }
+
+  .part {
+    min-width: 3px;
+    outline-offset: 2px;
+  }
+
+  .part:hover,
+  .part:focus-visible {
+    filter: brightness(1.12);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+  }
+
+  .legend li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .swatch {
+    flex: none;
+    align-self: center;
+    width: 10px;
+    height: 10px;
+  }
+
+  .share {
+    color: var(--ink-3);
+  }
+
+  .plot {
+    position: relative;
+  }
+
+  .plot svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .grid {
+    stroke: var(--rule);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .axis {
+    stroke: var(--rule-strong);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .tick {
+    fill: var(--ink-3);
+    font-size: 13px;
+  }
+
+  .cross {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .hit {
+    fill: transparent;
+  }
+
+  .hit:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+
+  .tip {
+    position: absolute;
+    top: 0;
+    z-index: 5;
+    min-width: 140px;
+    padding: 8px 10px;
+    border: 1px solid var(--ink);
+    background: var(--sheet);
+    pointer-events: none;
+    font-size: 13px;
+    line-height: 18px;
+    transform: translateX(-50%);
+  }
+
+  .tip strong {
+    display: block;
+    font-size: 14px;
+  }
+
+  .tipRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .key {
+    width: 12px;
+    height: 2px;
+  }
+
+  .data summary {
+    width: max-content;
+    padding: 4px 0;
+    color: var(--action-strong);
+    cursor: pointer;
+    font-weight: 600;
+  }
+}
