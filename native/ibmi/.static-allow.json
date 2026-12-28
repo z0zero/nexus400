@@ -53,6 +53,11 @@
       "rule": "TXN-OWNER",
       "file": "qrpglesrc/spike/nxspike.pgm.sqlrpgle",
       "reason": "The toolchain proof tests commit and rollback on its own table and is not part of the application."
+    },
+    {
+      "rule": "BND-SYMBOL",
+      "file": "qrpglesrc/ops/nxrev.sqlrpgle",
+      "reason": "The rail and order operations return an outgoing transfer with the same reversal parts. They are stubs in NXSTUB today."
     }
   ]
 }

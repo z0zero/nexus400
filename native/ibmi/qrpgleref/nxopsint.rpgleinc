@@ -18,15 +18,6 @@ dcl-pr nxCheckVault ind;
   res   likeds(result_t);
 end-pr;
 
-// Locks the open till of a user. TILL_NOT_OPEN. An approved request runs on the till session it was
-// made with, whatever till the user has opened since.
-dcl-pr nxLockUserTill ind;
-  ctx    likeds(ctx_t) const;
-  userId like(ref_t) const;
-  till   likeds(till_t);
-  res    likeds(result_t);
-end-pr;
-
 // Locks a till session in any state. till.tillId stays empty when it does not exist.
 dcl-pr nxLockTill ind;
   tillId varchar(20) const;

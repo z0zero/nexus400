@@ -117,7 +117,9 @@ dcl-proc lockVault;
   return *on;
 end-proc;
 
-dcl-proc nxLockUserTill export;
+// Locks the open till of a user. An approved request runs on the till session it was made with,
+// whatever till the user has opened since.
+dcl-proc lockUserTill;
   dcl-pi *n ind;
     ctx    likeds(ctx_t) const;
     userId like(ref_t) const;
@@ -302,7 +304,7 @@ dcl-proc nxTillClose export;
     endif;
     return;
   endif;
-  if not nxLockUserTill(ctx: ownerId: till: res);
+  if not lockUserTill(ctx: ownerId: till: res);
     return;
   endif;
   if not ctx.bankScope and till.branchCode <> ctx.branchCode;
@@ -429,7 +431,7 @@ dcl-proc nxCashDeposit export;
   dcl-s amount like(money_t);
   dcl-s journalNo int(20);
 
-  if not nxLockUserTill(ctx: ctx.userId: till: res)
+  if not lockUserTill(ctx: ctx.userId: till: res)
      or not nxLoadAccount(nxRef(payload: 'accountNo'): 'accountNo': account: res)
      or not nxCheckCredit(account: 'accountNo': res)
      or not checkCash(payload: account: res);
@@ -464,7 +466,7 @@ dcl-proc nxCashWithdraw export;
   dcl-s journalNo int(20);
 
   amount = nxAmount(payload: 'amount');
-  if not nxLockUserTill(ctx: ctx.userId: till: res)
+  if not lockUserTill(ctx: ctx.userId: till: res)
      or not nxLoadAccount(nxRef(payload: 'accountNo'): 'accountNo': account: res)
      or not nxCheckDebit(account: 'accountNo': res)
      or not checkCash(payload: account: res)
