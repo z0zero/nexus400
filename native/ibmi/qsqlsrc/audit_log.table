@@ -1,5 +1,7 @@
+-- ORDER and NO CACHE: AUDIT_SEAL works upwards through the numbers, so a record must never get a lower
+-- number than one that is sealed already. With a cache, two jobs could draw from different ranges.
 create or replace table AUDIT_LOG (
-  audit_no bigint not null generated always as identity (start with 1 increment by 1),
+  audit_no bigint not null generated always as identity (start with 1 increment by 1 no cache order),
   occurred_at for column OCCURAT timestamp not null,
   business_date for column BUSDATE date not null,
   user_id varchar(10) not null,

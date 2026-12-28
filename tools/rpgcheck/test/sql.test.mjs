@@ -134,6 +134,14 @@ brokenSnippets('view DDL', { files, target: 'sql/v_account.view', config }, [
   ['view on a missing table', 'from ACCOUNT a', 'from ACCOUNTX a', 'SQL-UNDEF', { cascade: true }],
 ]);
 
+test('a sequence and an identity column say whether they cache and keep the order', () => {
+  const log = (options) => `create or replace table LOG (\n  id bigint not null generated always as identity${options},\n  constraint LOG_PK primary key (id)\n);\n`;
+  const found = (tree) => check(tree).map((d) => `${d.rule} ${d.line} ${d.message}`);
+  assert.deepEqual(found({ 'sql/log.table': log(' (start with 1 no cache order)'), 'sql/next.sqlseq': 'create sequence NEXT as bigint start with 1 cache 20 no order;\n' }), []);
+  assert.deepEqual(found({ 'sql/log.table': log(' (start with 1 no cache)') }), ['SQL-SEQUENCE 2 Identity column id does not say whether it uses ORDER']);
+  assert.equal(found({ 'sql/log.table': log(''), 'sql/next.sqlseq': 'create sequence NEXT as bigint start with 1;\n' }).length, 4);
+});
+
 test('a qualified host variable must not be the end of a longer name', () => {
   const nested = PROGRAM.replace('  dcl-s closedOn date(*iso);', '  dcl-ds report qualified;\n    total packed(19: 2);\n    row   likeds(row) dim(9);\n  end-ds;\n  dcl-s closedOn date(*iso);').replace('total = 0;', 'total = report.total;');
   const found = check({ ...files, 'src/balance.pgm.sqlrpgle': nested }, { config }).map((d) => `${d.line} ${d.rule} ${d.message}`);

@@ -90,6 +90,7 @@ export class SqlModel {
       }
     }
     if (s.t === 'index') { (this.indexes ??= new Map()).set(s.name.u, { name: s.name.name, pos: s.pos }); this.indexes.set(sys, { name: s.name.name, pos: s.pos }); return; }
+    if (s.t === 'sequence') this.ordered(s.options, s.pos, `Sequence ${s.name.name}`);
     if (s.t === 'sequence') { const o = { name: s.name.name, sys, pos: s.pos }; if (this.sequences.has(s.name.u)) this.diags.error('SQL-DUP', s.name.pos, `Sequence ${s.name.name} is already defined`); this.sequences.set(s.name.u, o); this.sequences.set(sys, o); return; }
     if (s.t === 'procedure') { this.procedures.push(s); return; }
     if (s.t === 'trigger') {
@@ -123,8 +124,15 @@ export class SqlModel {
         names.set(n, c.name);
       }
       if (!view && ['DOUBLE', 'REAL', 'FLOAT', 'DECFLOAT'].includes(c.type.b)) this.diags.error('SQL-TYPE', c.pos, `Column ${c.name} is floating point, which the contract forbids for money, rates and accruals`);
+      if (c.identity) this.ordered(c.sequence, c.pos, `Identity column ${c.name}`);
       if (!view && c.default?.t === 'lit' && c.default.type.b === 'VARCHAR' && sqlClass(c.type) === 'num') this.diags.error('SQL-TYPE', c.pos, `Default of ${c.name} is character data`);
     }
+  }
+
+  /** The defaults are CACHE 20 and NO ORDER. Which of the two a number needs is a decision, so the source states it. */
+  ordered(options, pos, what) {
+    const has = (word) => options?.some((o) => o.words === word || o.words === `NO ${word}`);
+    for (const word of ['CACHE', 'ORDER']) if (!has(word)) this.diags.error('SQL-SEQUENCE', pos, `${what} does not say whether it uses ${word}`);
   }
 
   /** Remembers the literal values a single-column CHECK (col IN (...)) allows. */
