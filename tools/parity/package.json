@@ -1,0 +1,12 @@
+{
+  "name": "nexus400-parity",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runs the contract scenarios on every engine, compares the outcomes and keeps the index of the evidence",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test",
+    "index": "node index.mjs --check"
+  }
+}

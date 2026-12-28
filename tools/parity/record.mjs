@@ -1,0 +1,50 @@
+/** What every evidence file says about its run. All of it is read from the system, nothing is typed by hand. */
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+export const sha256 = (data) => createHash('sha256').update(data).digest('hex');
+export const readJson = (file) => JSON.parse(readFileSync(path.resolve(ROOT, file), 'utf8'));
+export const now = () => `${new Date().toISOString().slice(0, 19)}+00:00`;
+
+export function output(command, args, options = {}) {
+  return execFileSync(command, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 2 ** 28, stdio: ['ignore', 'pipe', 'inherit'], ...options }).trim();
+}
+
+/** Files below the given paths that git tracks, in the order of their names. */
+export const tracked = (paths, root = ROOT) => output('git', ['ls-files', '-z', '--', ...paths], { cwd: root }).split('\0').filter(Boolean).sort();
+
+/** One digest over names and contents. It stays the same when a file is committed again under another commit. */
+export function digestOf(paths, root = ROOT) {
+  const files = tracked(paths, root).filter((file) => statSync(path.join(root, file), { throwIfNoEntry: false })?.isFile());
+  return sha256(files.map((file) => `${sha256(readFileSync(path.join(root, file)))}  ${file}\n`).join(''));
+}
+
+export const contractDigest = (root = ROOT) => digestOf(['contracts'], root);
+
+/** Evidence names the commit that was tested, so the tested files must be those of the commit. */
+export function commitOf(paths) {
+  const changes = output('git', ['status', '--porcelain', '--', ...paths]);
+  if (changes) throw new Refusal(`Commit your changes first: the evidence names the commit that was tested.\n${changes}`);
+  return output('git', ['rev-parse', 'HEAD']);
+}
+
+/** A run that must not start or must not be recorded. */
+export class Refusal extends Error {}
+
+export function hardware() {
+  const [processor] = os.cpus();
+  return { processors: os.cpus().length, model: processor?.model ?? os.machine(), memoryMiB: Math.floor(os.totalmem() / 2 ** 20), system: `${os.type()} ${os.release()}` };
+}
+
+export function save(file, document) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(document, null, 1)}\n`);
+}
+
+export const filesBelow = (directory) => readdirSync(directory, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name)).sort();
