@@ -36,6 +36,7 @@ dcl-c NX_GL_CLEARING       '2310';
 dcl-c NX_GL_BILLER         '2400';
 dcl-c NX_GL_FEE            '4010';
 dcl-c NX_GL_OVERAGE        '4040';
+dcl-c NX_GL_TERM_INTEREST  '5020';
 dcl-c NX_GL_SHORTAGE       '5030';
 
 dcl-s money_t     packed(19: 2) template;
