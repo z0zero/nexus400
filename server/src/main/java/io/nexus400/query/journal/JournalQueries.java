@@ -55,15 +55,16 @@ public class JournalQueries {
         return database.read(jdbc -> NEWEST_FIRST.page(jdbc, filter, page));
     }
 
-    public Optional<JournalDetail> find(String reference) {
+    /** @param showRiskFlags false for a reader who may know that a flag was raised, but not why */
+    public Optional<JournalDetail> find(String reference, boolean showRiskFlags) {
         return database.read(jdbc -> jdbc.sql("select " + JournalSummary.COLUMNS + " from v_journal where reference = ?")
                 .param(reference)
                 .query(JournalSummary.class)
                 .optional()
-                .map(journal -> detail(jdbc, journal)));
+                .map(journal -> detail(jdbc, journal, showRiskFlags)));
     }
 
-    private JournalDetail detail(JdbcClient jdbc, JournalSummary journal) {
+    private JournalDetail detail(JdbcClient jdbc, JournalSummary journal, boolean showRiskFlags) {
         String reference = journal.reference();
         Trace trace = jdbc.sql("select request_key, approval_id, correlation_id from v_journal where reference = ?")
                 .param(reference).query(Trace.class).single();
@@ -73,7 +74,8 @@ public class JournalQueries {
         boolean reversible = catalog.txnCode(journal.txnCode()).reversible() && journal.reversedBy() == null;
         return new JournalDetail(journal, trace.requestKey(), trace.approvalId(), trace.correlationId(),
                 order == null ? null : order.orderId(), reversible, lines(jdbc, reference),
-                new JournalTimeline(jdbc).of(journal, trace.approvalId(), order, riskFlags), riskFlags);
+                new JournalTimeline(jdbc).of(journal, trace.approvalId(), order, riskFlags, showRiskFlags),
+                showRiskFlags ? riskFlags : null);
     }
 
     private List<Line> lines(JdbcClient jdbc, String reference) {
