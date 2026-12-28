@@ -35,11 +35,18 @@ class ParameterApiIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"branches", "currencies", "products", "limits", "calendar", "roles", "operations", "errors", "txn-codes"})
+    @ValueSource(strings = {"branches", "currencies", "products", "calendar", "roles", "operations", "errors", "txn-codes"})
     void aCatalogueSetIsItsDocumentWithItsName(String set) {
         ObjectNode body = (ObjectNode) api.get(TELLER, SET, set).expect(200).body();
         assertThat(body.remove("set").stringValue()).isEqualTo(set);
         assertThat(body).isEqualTo(ContractFiles.read("catalog/" + set + ".json", JsonNode.class));
+    }
+
+    @Test
+    void limitsLeaveOutTheFees() {
+        ObjectNode document = ContractFiles.read("catalog/limits.json", ObjectNode.class);
+        document.remove("fees");
+        assertThat(api.get(TELLER, SET, "limits").expect(200).body()).isEqualTo(document.put("set", "limits"));
     }
 
     @Test

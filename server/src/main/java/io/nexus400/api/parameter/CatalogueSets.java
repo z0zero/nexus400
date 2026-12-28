@@ -21,7 +21,7 @@ class CatalogueSets {
 
     CatalogueSets() {
         FILES.forEach(name -> sets.put(name, named(name).setAll(ContractFiles.read("catalog/" + name + ".json", ObjectNode.class))));
-        sets.put(FEES, named(FEES).set(FEES, sets.get("limits").required(FEES)));
+        sets.put(FEES, named(FEES).set(FEES, sets.get("limits").remove(FEES)));
     }
 
     Optional<ObjectNode> find(String name) {

@@ -38,6 +38,7 @@ public class Api {
         public Answer expectError(int expected, String symbol) {
             expect(expected);
             assertThat(text("/error/symbol")).as("%s", body).isEqualTo(symbol);
+            assertThat(text("/error/detail")).as("no Java class names").doesNotContain("java.", "io.nexus400");
             return this;
         }
     }

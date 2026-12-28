@@ -12,6 +12,7 @@ import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
 import io.nexus400.support.Items;
 import io.nexus400.support.SandboxTest;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,6 +82,15 @@ class AuditApiIT {
     void aBadParameterIsNamed(String name, String value) {
         assertThat(api.get(AUDITOR, AUDIT, request -> request.param(name, value)).expectError(400, "VALIDATION_FAILED").text("/error/field"))
                 .isEqualTo(name);
+    }
+
+    @Test
+    void anUnknownChannelIsRecordedAsNone() {
+        for (String channel : List.of("MOBILE", "FAX")) {
+            api.command(TELLER, "transfer-internal", request -> request.header("Idempotency-Key", Bank.newKey())
+                    .header("X-Nexus-Channel", channel).content("{}")).expectError(400, "VALIDATION_FAILED");
+        }
+        assertThat(Items.of(api.get(AUDITOR, AUDIT).expect(200), "channel")).containsExactly("NONE", "MOBILE");
     }
 
     @Test
