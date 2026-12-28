@@ -50,6 +50,11 @@ class ObservabilityIT {
         managementPort.get().uri("/actuator/info").exchange().expectStatus().isOk();
     }
 
+    private String metrics() {
+        return managementPort.get().uri("/actuator/prometheus").exchange().expectStatus().isOk()
+                .expectBody(String.class).returnResult().getResponseBody();
+    }
+
     @Test
     void commandsAreCountedByOperationAndStatus() {
         bank.reset();
@@ -57,11 +62,37 @@ class ObservabilityIT {
         for (int attempt = 0; attempt < 2; attempt++) {
             api.command(Bank.TELLER, "transfer-internal", key, Bank.transferPayload("001400000001", "001400000002", "1.00")).expect(200);
         }
-        String metrics = managementPort.get().uri("/actuator/prometheus").exchange().expectStatus().isOk()
-                .expectBody(String.class).returnResult().getResponseBody();
-        assertThat(metrics).contains("nexus_command_retries_total")
+        assertThat(metrics()).contains("nexus_command_retries_total")
                 .containsPattern("nexus_commands_seconds_count\\{[^}]*operation=\"TRANSFER_INTERNAL\",status=\"POSTED\"} [1-9]")
                 .containsPattern("nexus_command_replays_total\\{[^}]*operation=\"TRANSFER_INTERNAL\"[^}]*} [1-9]");
+    }
+
+    /** An operator sees which refusal grows, not only that commands are refused. */
+    @Test
+    void commandsAreCountedByTheirOutcome() {
+        bank.reset();
+        api.command(Bank.TELLER, "transfer-internal", Bank.newKey(), Bank.transferPayload("001400000001", "001400000002", "1.00"))
+                .expect(200);
+        api.command(Bank.TELLER, "transfer-internal", Bank.newKey(), Bank.transferPayload("001400000001", "001400000001", "1.00"))
+                .expect(400);
+        assertThat(metrics())
+                .containsPattern("nexus_command_outcomes_total\\{[^}]*operation=\"TRANSFER_INTERNAL\",outcome=\"POSTED\"} [1-9]")
+                .containsPattern("nexus_command_outcomes_total\\{[^}]*operation=\"TRANSFER_INTERNAL\",outcome=\"SAME_ACCOUNT\"} [1-9]");
+    }
+
+    @Test
+    void batchStepsAreCountedByTheirOutcome() {
+        bank.reset();
+        bank.batch("EOD", "2026-01-30");
+        assertThat(metrics()).containsPattern(step("PRECHECK", "REFUSED"));
+
+        bank.closeSeededTill();
+        bank.batchFailingAt("DORMANCY", "EOD", "2026-01-30");
+        assertThat(metrics()).containsPattern(step("PRECHECK", "COMPLETED")).containsPattern(step("DORMANCY", "FAILED"));
+    }
+
+    private static String step(String name, String outcome) {
+        return "nexus_batch_steps_seconds_count\\{[^}]*kind=\"EOD\",outcome=\"" + outcome + "\",step=\"" + name + "\"} [1-9]";
     }
 
     @ParameterizedTest
