@@ -79,6 +79,7 @@ export default {
   'allowed.interestOnly': 'Interest accrues at end of day. This product has no monthly fee.',
 
   'restrict': 'Change restriction',
+  'restrict.short': 'Change',
   'restrict.title': 'Restriction on {number}',
   'restrict.body': 'In force now: {now}. The change starts when it is approved, not when it is sent.',
   'restrict.choose': 'New restriction',
@@ -91,6 +92,7 @@ export default {
   'restrict.after.status': 'Status after approval',
 
   'reactivate': 'Reactivate',
+  'reactivate.short': 'Reactivate',
   'reactivate.title': 'Reactivate {number}',
   'reactivate.body': 'Identify the customer first. After approval the account is active again and the day count starts over.',
   'reactivate.risk': 'A debit of {amount} or more on the day of the reactivation raises a risk flag.',
@@ -134,6 +136,7 @@ export default {
 
   'latest': 'Latest entries',
   'latest.count': '{count} in {days} days',
+  'latest.all': 'All entries',
   'latest.none': 'No entry in the last {days} days. The statement reaches further back.',
   'entries': 'Entries',
   'entries.count': '{count} {count|line|lines}',
@@ -141,6 +144,9 @@ export default {
   'entry.reference': 'Reference',
   'entry.description': 'Description',
   'entry.type': 'Type',
+  'entry.part.interest': 'Interest before tax',
+  'entry.part.tax': 'Tax on interest',
+  'entry.part.principal': 'Principal',
   'entry.amount': 'Amount, {currency}',
   'entry.balance': 'Balance',
   'entry.balanceIs': 'Balance {amount}',
@@ -166,6 +172,7 @@ export default {
   'va.name.hint': 'Shown to the payer, for example the invoice group.',
   'va.name.empty': 'Enter the name the payer will see.',
   'va.open': 'Open virtual account',
+  'va.new': 'New number',
   'va.open.title': 'Open virtual account',
   'va.open.body': 'Payments to the new number are credited to {number}. The bank gives the number.',
   'va.opened': 'Virtual account {number} is open.',

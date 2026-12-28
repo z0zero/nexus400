@@ -134,5 +134,5 @@ export const customers = dictionary(en, {
   'new.phone.hint': 'Jika kosong, bank mengisi nomor rekaan.',
   'activity': 'Jurnal terbaru',
   'activity.empty': 'Belum ada jurnal',
-  'activity.all': 'Semua jurnal rekening ini',
+  'activity.all': 'Semua jurnal',
 })

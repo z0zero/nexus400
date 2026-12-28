@@ -6,7 +6,6 @@ import { accounts } from '@/i18n/accounts.id'
 import { common } from '@/i18n/common.id'
 import { useLanguage, useT } from '@/i18n/core'
 import { useNames } from '@/i18n/useNames'
-import { useRemark } from '@/i18n/useRemark'
 import type { CsvRow } from '@/lib/csv'
 import { usePageMessage } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
@@ -23,7 +22,7 @@ import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { Segments } from '@/ui/Tabs'
 import { MAX_DAYS, movementsOf, periodRange, PERIODS, rangeProblem, type Period, type Range, type Statement } from './statement'
-import { StatementTable } from './StatementTable'
+import { StatementTable, useEntryRemark } from './StatementTable'
 import styles from './Accounts.module.css'
 
 const CODE = 'NXACC03'
@@ -54,7 +53,6 @@ function StatementOf({ account, businessDate }: { account: AccountDetail; busine
   const t = useT(accounts)
   const word = useT(common)
   const name = useNames()
-  const remark = useRemark()
   const language = useLanguage()
   const [query, setQuery] = useQueryState()
   const initial: Range = { ...periodRange('MONTH', businessDate), ...(query.to ? { to: query.to } : {}), ...(query.from ? { from: query.from } : {}) }
@@ -74,6 +72,7 @@ function StatementOf({ account, businessDate }: { account: AccountDetail; busine
     return from === typed.from && to === typed.to
   })
   const { data } = statement
+  const remark = useEntryRemark(data)
   const file = (found: Statement): CsvRow[] => [
     [t('entry.date'), t('entry.reference'), t('entry.type'), t('entry.description'), ...[word('debit'), word('credit'), t('entry.balance')].map((column) => `${column}, ${found.currency}`)],
     [found.from, '', t('opening'), '', '', '', found.opening],

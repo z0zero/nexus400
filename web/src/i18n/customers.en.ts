@@ -55,7 +55,7 @@ export default {
   'deposits': 'Term deposits',
   'deposits.count': '{count} {count|deposit|deposits}',
   'deposits.empty': 'This customer has no term deposit.',
-  'deposits.place': 'Place term deposit',
+  'deposits.place': 'Place deposit',
   'dep.number': 'Deposit',
   'dep.matures': 'Matures',
   'dep.principal': 'Principal, IDR',
@@ -131,5 +131,5 @@ export default {
   'new.phone.hint': 'Left empty, the bank enters an invented number.',
   'activity': 'Latest journals',
   'activity.empty': 'No journal yet',
-  'activity.all': 'All journals of this account',
+  'activity.all': 'All journals',
 } as const

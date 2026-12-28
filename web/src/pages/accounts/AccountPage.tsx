@@ -119,7 +119,7 @@ function Activity({ account, businessDate, access, serve }: PartProps) {
   // A credit starts the count again but leaves an inactive account inactive. Then that limit lies neither behind nor ahead.
   const credited = account.status === 'INACTIVE' && count.day <= count.inactiveAfter
   return (
-    <Section title={t('idle')} note={t('idle.note')} actions={idle && access.allowed && <Button onClick={() => serve({ kind: 'REACTIVATE' })}>{t('reactivate')}</Button>}>
+    <Section title={t('idle')} note={t('idle.note')} actions={idle && access.allowed && <Button aria-label={t('reactivate')} onClick={() => serve({ kind: 'REACTIVATE' })}>{t('reactivate.short')}</Button>}>
       <div className={styles.stack}>
         <Facts
           items={[
@@ -148,8 +148,8 @@ function Latest({ account, businessDate }: PartProps) {
   const query = useRead('accounts/{accountNo}/statement', { accountNo: account.accountNo, from: addDays(businessDate, -(RECENT_DAYS - 1)), to: businessDate })
   const count = query.data?.lines.length ?? 0
   return (
-    <Section title={t('latest')} note={query.data && t('latest.count', { count, days: RECENT_DAYS })} actions={<LinkButton to={`/accounts/${account.accountNo}/statement`}>{t('statement')}</LinkButton>} flush={count > 0}>
-      <Ready query={query}>{(statement) => (count > 0 ? <StatementTable statement={{ ...statement, lines: statement.lines.slice(-RECENT_LINES).reverse() }} /> : <p>{t('latest.none', { days: RECENT_DAYS })}</p>)}</Ready>
+    <Section title={t('latest')} note={query.data && t('latest.count', { count, days: RECENT_DAYS })} actions={<LinkButton to={`/accounts/${account.accountNo}/statement`}>{t('latest.all')}</LinkButton>} flush={count > 0}>
+      <Ready query={query}>{(statement) => (count > 0 ? <StatementTable statement={statement} latest={RECENT_LINES} /> : <p>{t('latest.none', { days: RECENT_DAYS })}</p>)}</Ready>
     </Section>
   )
 }
@@ -211,7 +211,7 @@ function VirtualAccounts({ account, access, serve, held }: PartProps & { held: O
     ...(access.allowed ? [{ id: 'close', header: t('va.close'), slot: 'action' as const, cell: (row: VirtualAccount) => row.status === 'ACTIVE' && <Button aria-label={`${t('va.close')}, ${row.vaNo}`} onClick={() => serve({ kind: 'CLOSE_VA', item: row })}>{t('va.closeShort')}</Button> }] : []),
   ]
   return (
-    <Section title={t('va')} note={t('va.count', { count: active.length })} actions={canOpen && <Button onClick={() => serve({ kind: 'OPEN_VA' })}>{t('va.open')}</Button>} flush={held.virtualAccounts.length > 0}>
+    <Section title={t('va')} note={t('va.count', { count: active.length })} actions={canOpen && <Button aria-label={`${t('va.new')}, ${t('va.open')}`} onClick={() => serve({ kind: 'OPEN_VA' })}>{t('va.new')}</Button>} flush={held.virtualAccounts.length > 0}>
       {held.virtualAccounts.length > 0 ? <LedgerTable caption={t('va')} columns={columns} rows={held.virtualAccounts} rowKey={(row) => row.vaNo} rowName={(row) => row.vaNo} /> : <p>{t('va.none')}</p>}
     </Section>
   )
@@ -299,7 +299,7 @@ function Sections({ account, day }: { account: AccountDetail; day: DataOf<'syste
           <Section
             title={t('allowed')}
             note={account.restriction === 'NONE' ? t('allowed.none') : name('restriction', account.restriction)}
-            actions={access.allowed && open && <Button onClick={() => serve({ kind: 'RESTRICT' })}>{t('restrict')}</Button>}
+            actions={access.allowed && open && <Button aria-label={t('restrict')} onClick={() => serve({ kind: 'RESTRICT' })}>{t('restrict.short')}</Button>}
             flush
           >
             <Allowed account={account} />

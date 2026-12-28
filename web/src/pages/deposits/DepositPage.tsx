@@ -85,7 +85,7 @@ function Running({ deposit, linked, projection, earnedTo, access, serve }: Runni
           />
         </div>
       </Section>
-      <Section title={t('atMaturity')} note={t(`instruction.${instruction}`)} actions={access.allowed && <Button onClick={() => serve('INSTRUCTION')}>{t('instruction.change')}</Button>} flush>
+      <Section title={t('atMaturity')} note={t(`instruction.${instruction}`)} actions={access.allowed && <Button aria-label={t('instruction.change')} onClick={() => serve('INSTRUCTION')}>{t('instruction.short')}</Button>} flush>
         <div className={styles.facts}>
           <div className={styles.stack}>
             <p>{t(`instruction.${instruction}.what`)}</p>

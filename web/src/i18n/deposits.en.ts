@@ -64,7 +64,7 @@ export default {
   'new.review': 'Review placement',
   'new.reviewTitle': 'Place this deposit',
   'new.post': 'Place deposit',
-  'error.amount.minimum': 'The smallest placement is {minimum}.',
+  'error.amount.minimum': 'The minimum placement is {minimum}.',
 
   'principal': 'Principal',
   'interest': 'Interest',
@@ -109,6 +109,7 @@ export default {
   'atMaturity.nextMaturity': 'New maturity',
   'atMaturity.entries': 'Entries at maturity',
   'instruction.change': 'Change instruction',
+  'instruction.short': 'Change',
   'instruction.title': 'Instruction for {number}',
   'instruction.body': 'The instruction applies on {date} and to every later term. Nothing is posted now.',
   'instruction.same': 'This is already the instruction. Choose another one.',

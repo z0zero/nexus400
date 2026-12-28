@@ -24,6 +24,27 @@ export function movementsOf(statement: Pick<Statement, 'productCode' | 'opening'
   return [{ label: 'opening', value: opening }, { ...up, sign: '+' }, { ...down, sign: '\u2212' }]
 }
 
+export type Part = 'interest' | 'tax' | 'principal'
+
+/**
+ * Which part of its journal an entry is. The bank credits interest in full and debits the tax on it in the same
+ * journal, so both entries carry the same type and the tax would look like a correction or a hidden fee.
+ */
+export function partOf({ lines }: Pick<Statement, 'lines'>, { txnCode, drCr, lineNo, reference }: Statement['lines'][number]): Part | undefined {
+  if (txnCode !== 'INC' && txnCode !== 'CLS' && txnCode !== 'TDM') return undefined
+  const others = lines.filter((line) => line.reference === reference && line.lineNo !== lineNo)
+  const debits = others.filter((line) => line.drCr === 'D')
+  const credits = others.filter((line) => line.drCr === 'C')
+  if (drCr === 'D') {
+    // The last debit of a closing is the payout itself. A deposit that is paid out receives nothing in that journal.
+    if (txnCode === 'CLS') return debits.some((line) => line.lineNo > lineNo) ? 'tax' : undefined
+    return credits.length > 0 ? 'tax' : 'principal'
+  }
+  if (credits.some((line) => line.lineNo < lineNo)) return 'principal'
+  // Interest without tax, or the payout of another account, explains itself.
+  return others.length > 0 ? 'interest' : undefined
+}
+
 export interface Range {
   from: string
   to: string

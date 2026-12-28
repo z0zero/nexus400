@@ -82,6 +82,7 @@ export const accounts = dictionary(en, {
   'allowed.interestOnly': 'Bunga dihitung setiap akhir hari. Produk ini tidak memungut biaya bulanan.',
 
   'restrict': 'Ubah pembatasan',
+  'restrict.short': 'Ubah',
   'restrict.title': 'Pembatasan rekening {number}',
   'restrict.body': 'Yang berlaku sekarang: {now}. Perubahan mulai berlaku saat disetujui, bukan saat dikirim.',
   'restrict.choose': 'Pembatasan baru',
@@ -94,6 +95,7 @@ export const accounts = dictionary(en, {
   'restrict.after.status': 'Status setelah disetujui',
 
   'reactivate': 'Aktifkan kembali',
+  'reactivate.short': 'Aktifkan',
   'reactivate.title': 'Aktifkan kembali {number}',
   'reactivate.body': 'Verifikasi identitas nasabah dahulu. Setelah disetujui, rekening aktif kembali dan hitungan hari dimulai dari awal.',
   'reactivate.risk': 'Debit {amount} atau lebih pada hari pengaktifan menimbulkan tanda risiko.',
@@ -137,6 +139,7 @@ export const accounts = dictionary(en, {
 
   'latest': 'Mutasi terbaru',
   'latest.count': '{count} dalam {days} hari',
+  'latest.all': 'Semua mutasi',
   'latest.none': 'Tidak ada mutasi dalam {days} hari terakhir. Rekening koran menjangkau lebih jauh.',
   'entries': 'Mutasi',
   'entries.count': '{count} baris',
@@ -144,6 +147,9 @@ export const accounts = dictionary(en, {
   'entry.reference': 'Referensi',
   'entry.description': 'Keterangan',
   'entry.type': 'Jenis',
+  'entry.part.interest': 'Bunga sebelum pajak',
+  'entry.part.tax': 'Pajak bunga',
+  'entry.part.principal': 'Pokok',
   'entry.amount': 'Jumlah, {currency}',
   'entry.balance': 'Saldo',
   'entry.balanceIs': 'Saldo {amount}',
@@ -169,6 +175,7 @@ export const accounts = dictionary(en, {
   'va.name.hint': 'Terlihat oleh pembayar, misalnya kelompok tagihan.',
   'va.name.empty': 'Masukkan nama yang akan dilihat pembayar.',
   'va.open': 'Buka virtual account',
+  'va.new': 'Nomor baru',
   'va.open.title': 'Buka virtual account',
   'va.open.body': 'Pembayaran ke nomor baru dikreditkan ke {number}. Nomornya diberikan oleh bank.',
   'va.opened': 'Virtual account {number} sudah dibuka.',

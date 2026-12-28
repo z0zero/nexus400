@@ -5,7 +5,7 @@ import { createSimClient } from '@/data/sim-client'
 import { interestOf, interestTax, tierRate } from '@/lib/interest'
 import { add, subtract } from '@/lib/money'
 import { closingLines, closingOf, concerns, idleCount, payoutProblem, productOf } from '@/pages/accounts/rules'
-import { movementsOf, periodRange, rangeProblem } from '@/pages/accounts/statement'
+import { movementsOf, partOf, periodRange, rangeProblem, type Statement } from '@/pages/accounts/statement'
 import { errorText } from '@/i18n/errors'
 import { obstacleOf } from '@/ui/posting/checks'
 import { openApp, setWidth } from '../support/app'
@@ -144,6 +144,55 @@ describe('movements of a balance', () => {
     const period = { opening: '0.00', totals: { debitAmount: '12000000.00', creditAmount: '946185.00', debitCount: 1, creditCount: 1 } }
     expect(movementsOf({ ...period, productCode: 'SAV-REG' }).map(({ label, sign }) => `${sign ?? ''}${label}`)).toEqual(['opening', '+credits', '\u2212debits'])
     expect(movementsOf({ ...period, productCode: 'LN-ANN' }).map(({ label, sign }) => `${sign ?? ''}${label}`)).toEqual(['opening', '+debits', '\u2212credits'])
+  })
+})
+
+describe('parts of an interest journal', () => {
+  const RANGE = { from: '2026-01-01', to: '2026-02-02' }
+  const taxOf = async (client: BankClient) => {
+    const { items } = await client.read('accounts', { size: 200 })
+    const named: string[] = []
+    const withheld: string[] = []
+    for (const { accountNo } of items) {
+      const statement = await client.read('accounts/{accountNo}/statement', { accountNo, ...RANGE })
+      for (const line of statement.lines) {
+        if (partOf(statement, line) !== 'tax') continue
+        named.push(`${line.reference} ${line.amount}`)
+        const { lines } = await client.read('journals/{reference}', { reference: line.reference })
+        withheld.push(...lines.filter(({ gl, drCr }) => gl === '2200' && drCr === 'C').map(({ amount }) => `${line.reference} ${amount}`))
+      }
+    }
+    return { named, withheld }
+  }
+  const parts = async (client: BankClient, accountNo: string, txnCode: string) => {
+    const statement = await client.read('accounts/{accountNo}/statement', { accountNo, ...RANGE })
+    return statement.lines.filter((line) => line.txnCode === txnCode).map((line) => `${line.drCr} ${line.amount} ${partOf(statement, line)}`)
+  }
+
+  it.each([
+    ['PAYOUT', ['C 27603.00 interest', 'D 5521.00 tax', 'C 10000000.00 principal'], ['D 10000000.00 principal']],
+    ['ROLLOVER_PRINCIPAL', ['C 27603.00 interest', 'D 5521.00 tax'], []],
+    ['ROLLOVER_ALL', [], ['C 27603.00 interest', 'D 5521.00 tax']],
+  ] as const)('names the tax the bank withheld when a deposit matures with %s', async (instruction, linked, deposit) => {
+    const client = createSimClient()
+    client.demo!.actAs('CSR01')
+    if (instruction !== 'ROLLOVER_PRINCIPAL') await must(client, 'TD_INSTRUCTION', { accountNo: '001500000001', instruction })
+    client.demo!.actAs('TELLER01')
+    await closeDays(client, 1)
+    expect(await parts(client, DINA, 'TDM')).toEqual(linked)
+    expect(await parts(client, '001500000001', 'TDM')).toEqual(deposit)
+    const { named, withheld } = await taxOf(client)
+    expect(named.length).toBeGreaterThan(1)
+    expect(named).toEqual(withheld)
+  })
+
+  it('tells tax from payout when an account closes', () => {
+    const line = (lineNo: number, drCr: 'D' | 'C') => ({ reference: 'NX1', lineNo, drCr, txnCode: 'CLS' }) as Statement['lines'][number]
+    const lines = [line(2, 'C'), line(3, 'D'), line(5, 'D')]
+    expect(lines.map((entry) => partOf({ lines }, entry))).toEqual(['interest', 'tax', undefined])
+    const untaxed = [line(2, 'C'), line(3, 'D')]
+    expect(untaxed.map((entry) => partOf({ lines: untaxed }, entry))).toEqual(['interest', undefined])
+    expect(partOf({ lines: [line(4, 'C')] }, line(4, 'C'))).toBeUndefined()
   })
 })
 

@@ -51,6 +51,20 @@
     border-bottom: 1px solid var(--rule);
   }
 
+  /* As high as the dates beside it. */
+  .period > [role='radiogroup'] {
+    min-height: var(--control);
+  }
+
+  .period > [role='radiogroup'] > label {
+    display: grid;
+    align-items: stretch;
+  }
+
+  .period > [role='radiogroup'] span {
+    align-content: center;
+  }
+
   .dates {
     display: flex;
     gap: 16px;

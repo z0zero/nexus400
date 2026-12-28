@@ -113,7 +113,7 @@ describe('what the bank posts', () => {
     const source = await accountOf(createSimClient(), DINA)
     const text = (amount: string, account = source) => checkPlacement({ from: DINA, product: 'TD-03M', amount, instruction: 'PAYOUT' }, account).map(({ field, text: { en } }) => `${field}: ${en}`)
     expect(text('8.000.000')).toEqual([])
-    expect(text('7.999.999')).toEqual(['amount: The smallest placement is Rp8.000.000.'])
+    expect(text('7.999.999')).toEqual(['amount: The minimum placement is Rp8.000.000.'])
     expect(text('12.500.001')).toEqual(['amount: Available balance is Rp12.500.000. Enter that amount or less.'])
     expect(text('8.000.000', { ...source, currency: 'USD' })).toHaveLength(1)
     expect(text('8.000.000', { ...source, restriction: 'DEBIT', status: 'DORMANT' })).toEqual([`from: ${errorText('ACCOUNT_RESTRICTED').en}`])
@@ -165,7 +165,7 @@ describe('deposit pages', () => {
     // With Enter the focus is still in the field. Leaving it for the summary must not drop its error.
     await user.type(await screen.findByLabelText('Amount'), '7999999{Enter}')
     const summary = await screen.findByRole('alert', { name: /problem/i })
-    expect(within(summary).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Choose the account to debit.', 'The smallest placement is Rp8.000.000.'])
+    expect(within(summary).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Choose the account to debit.', 'The minimum placement is Rp8.000.000.'])
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
