@@ -73,6 +73,14 @@ dcl-pr nxFail;
   detail varchar(200) const options(*nopass);
 end-pr;
 
+// Adds "member":"value" to the result object. The value is an identifier or a number. Text that a
+// user typed needs nxJsonString instead.
+dcl-pr nxAddDetail;
+  res    likeds(result_t);
+  member varchar(40) const;
+  value  varchar(200) const;
+end-pr;
+
 // Judges the last SQL statement. Row not found counts as success, so test for 100 first. A lock
 // conflict or duplicate key sets retry, anything else is INTERNAL_ERROR with a job log entry.
 dcl-pr nxSqlOk ind;
@@ -417,6 +425,14 @@ dcl-pr nxAuthorise ind;
   ctx     likeds(ctx_t) const;
   payload likeds(payload_t) const;
   terms   likeds(terms_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// nxAuthorise for a command without an authority amount that debits no account, such as a hold.
+dcl-pr nxAuthoriseService ind;
+  ctx     likeds(ctx_t) const;
+  payload likeds(payload_t) const;
+  summary varchar(200) const;
   res     likeds(result_t);
 end-pr;
 

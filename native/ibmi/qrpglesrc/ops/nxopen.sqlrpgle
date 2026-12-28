@@ -19,7 +19,6 @@ dcl-proc nxAcctOpen export;
 
   dcl-ds product likeds(product_t);
   dcl-ds account likeds(account_t);
-  dcl-ds terms likeds(terms_t) inz(*likeds);
   dcl-s cifNo like(ref_t);
   dcl-s currency like(ref_t);
 
@@ -42,15 +41,13 @@ dcl-proc nxAcctOpen export;
     return;
   endif;
 
-  terms.originBranch = nxOriginBranch(ctx: '');
-  terms.summary = 'Opening of a ' + product.code + ' account in ' + currency + ' for customer '
-                + cifNo;
-  if not nxAuthorise(ctx: payload: terms: res)
+  if not nxAuthoriseService(ctx: payload: 'Opening of a ' + product.code + ' account in '
+                            + currency + ' for customer ' + cifNo: res)
      or not nxOpenAccountRow(ctx: cifNo: product.code: currency: ctx.branchCode: account: res);
     return;
   endif;
   res.status = NX_COMPLETED;
-  res.detail = '"accountNo":"' + account.accountNo + '"';
+  nxAddDetail(res: 'accountNo': account.accountNo);
 end-proc;
 
 dcl-proc nxCheckCustomer export;

@@ -62,7 +62,8 @@
     {
       "rule": "BND-SYMBOL",
       "file": "qrpglesrc/ops/nxopen.sqlrpgle",
-      "reason": "Term deposits and loans open their accounts with the same procedures. They are stubs in NXSTUB today."
+      "match": "nxCheckCustomer",
+      "reason": "LOAN_ORIGINATE checks its customer with it. That operation is a stub in NXSTUB today."
     }
   ]
 }

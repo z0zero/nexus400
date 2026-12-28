@@ -49,7 +49,7 @@ dcl-proc nxApprove export;
   endif;
   if nxStoreDecision(ctx: approval.approvalId: 'APPROVED': '': res.reference: res);
     res.approvalId = approval.approvalId;
-    addDetail(res: '"approvalStatus":"APPROVED"');
+    nxAddDetail(res: 'approvalStatus': 'APPROVED');
   endif;
 end-proc;
 
@@ -69,18 +69,6 @@ dcl-proc nxReject export;
   if nxStoreDecision(ctx: approval.approvalId: 'REJECTED': nxText(payload: 'reason'): '': res);
     res.status = NX_COMPLETED;
     res.approvalId = approval.approvalId;
-    addDetail(res: '"approvalStatus":"REJECTED"');
+    nxAddDetail(res: 'approvalStatus': 'REJECTED');
   endif;
-end-proc;
-
-dcl-proc addDetail;
-  dcl-pi *n;
-    res     likeds(result_t);
-    members varchar(200) const;
-  end-pi;
-
-  if res.detail <> '';
-    res.detail += ',';
-  endif;
-  res.detail += members;
 end-proc;
