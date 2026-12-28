@@ -150,6 +150,7 @@ function Maturities({ report, branch }: { report: Maturity; branch: string | und
 
 export default function BranchPage() {
   const t = useT(reports)
+  const name = useNames()
   const language = useLanguage()
   const scopeText = useScopeText()
   const { can } = useSession()
@@ -163,11 +164,13 @@ export default function BranchPage() {
     portfolio && deposits && { text: t('branch.message', { loans: formatMoneyWithSymbol(portfolio.totalOutstanding, 'IDR'), deposits: formatMoneyWithSymbol(deposits.totalPrincipal, 'IDR'), date: formatDate(portfolio.businessDate, language) }) },
   )
 
+  const where = branch ? name('branch', branch) : ''
   const rows = (): CsvRow[] => [
-    [t('group'), t('column.bucket'), t('column.count'), t('currency'), t('deposits.opening'), t('deposits.credits'), t('deposits.debits'), t('column.balance'), t('loans.due'), t('maturity.accrued')],
-    ...(overview.data?.depositsByCurrency ?? []).map((row) => [t('deposits'), '', row.accountCount, row.currency, row.opening, row.creditTotal, row.debitTotal, row.ledgerBalance, '', '']),
-    ...(portfolio?.buckets ?? []).map((row) => [t('loans'), t(`loans.bucket.${row.bucket}`), row.count, 'IDR', '', '', '', row.outstanding, row.dueAmount, '']),
-    ...(deposits?.buckets ?? []).map((row) => [t('maturity'), t(`maturity.bucket.${row.bucket}`), row.count, 'IDR', '', '', '', row.principal, '', row.accruedPosted]),
+    [t('group'), t('branch.column'), t('column.bucket'), t('column.count'), t('currency'), t('deposits.opening'), t('deposits.credits'), t('deposits.debits'), t('column.balance'), t('loans.due'), t('maturity.accrued')],
+    ...(overview.data?.depositsByCurrency ?? []).map((row) => [t('deposits'), where, '', row.accountCount, row.currency, row.opening, row.creditTotal, row.debitTotal, row.ledgerBalance, '', '']),
+    ...(portfolio?.buckets ?? []).map((row) => [t('loans'), where, t(`loans.bucket.${row.bucket}`), row.count, 'IDR', '', '', '', row.outstanding, row.dueAmount, '']),
+    ...(branch ? [] : (portfolio?.branches ?? [])).map((row) => [t('loans.where'), name('branch', row.branch), '', row.count, 'IDR', '', '', '', row.outstanding, '', '']),
+    ...(deposits?.buckets ?? []).map((row) => [t('maturity'), where, t(`maturity.bucket.${row.bucket}`), row.count, 'IDR', '', '', '', row.principal, '', row.accruedPosted]),
   ]
   return (
     <ReportPage

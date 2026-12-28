@@ -33,7 +33,7 @@ export default function IncomePage() {
     [t('currency'), t('group'), 'GL', t('account'), t('amount')],
     ...(data?.sections ?? []).flatMap((section) => [
       ...(['income', 'expense'] as const).flatMap((group) => section[group].map(({ gl, amount }) => [section.currency, t(`income.${group}`), gl, name('gl', gl), amount])),
-      [section.currency, '', '', t('income.net'), section.netResult],
+      [section.currency, t('income.net'), '', t('income.net'), section.netResult],
     ]),
   ]
   return (

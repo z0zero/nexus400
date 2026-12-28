@@ -139,8 +139,14 @@ describe('the report pages', () => {
     await user.click(screen.getByRole('button', { name: 'Download CSV' }))
     await waitFor(() => expect(blobs).toHaveLength(2))
     const branch = await blobs[1]!.text()
-    expect(branch).toMatch(/Deposits today,,\d+,IDR,\d+\.00,\d+\.00,\d+\.00,\d+\.00,,/)
-    expect(branch).toContain('Loans by arrears,No arrears,1,IDR,,,,12000000.00,0.00,')
+    expect(branch).toMatch(/Deposits today,,,\d+,IDR,\d+\.00,\d+\.00,\d+\.00,\d+\.00,,/)
+    expect(branch).toContain('Loans by arrears,,No arrears,1,IDR,,,,12000000.00,0.00,')
+    expect(branch).toContain('Loans by branch,Bandung,,1,IDR,,,,12000000.00,,')
+    window.location.hash = '/reports/income-statement'
+    await screen.findByRole('heading', { level: 1, name: 'Income statement' })
+    await user.click(await screen.findByRole('button', { name: 'Download CSV' }))
+    await waitFor(() => expect(blobs).toHaveLength(3))
+    expect(await blobs[2]!.text()).toMatch(/IDR,Net result,,Net result,-?\d+\.00\r\n/)
   })
 
   it('say why a date has no journal', async () => {
