@@ -49,6 +49,15 @@
     background: var(--canvas);
   }
 
+  /* A list cannot wrap its chosen entry. On the narrowest screens smaller letters show the longest account name whole. */
+  @media (max-width: 340px) {
+    select.input,
+    select.input[aria-invalid='true'] {
+      padding-inline: 6px;
+      font-size: 14px;
+    }
+  }
+
   .mono {
     font-family: var(--mono);
   }

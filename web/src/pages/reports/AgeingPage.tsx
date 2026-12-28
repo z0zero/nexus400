@@ -95,7 +95,7 @@ export default function AgeingPage() {
   usePageMessage(query.data && day && (count === 0 ? { text: t('ageing.message.none'), tone: 'ok' } : { text: t('ageing.message', { suspense: suspense.length, exceptions: exceptions.length, days: oldest }), tone: 'wait' }))
 
   const columns: readonly Column<AgeRow>[] = [
-    { id: 'bucket', header: t('ageing.age'), slot: 'primary', cell: ({ bucket }) => t(`ageing.bucket.${bucket}`) },
+    { id: 'bucket', header: t('ageing.age'), slot: 'primary', cell: ({ bucket }) => <span className="nowrap">{t(`ageing.bucket.${bucket}`)}</span> },
     { id: 'suspense', header: t('ageing.suspense'), align: 'end', cell: (row) => row.suspense },
     { id: 'exceptions', header: t('ageing.exceptions'), align: 'end', cell: (row) => row.exceptions },
     { id: 'amount', header: t('ageing.suspense.amount'), align: 'end', slot: 'amount', cell: ({ amount }) => formatMoney(amount, 'IDR') },
