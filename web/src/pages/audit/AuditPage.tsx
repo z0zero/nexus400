@@ -27,6 +27,8 @@ import { useSealOf } from './useSealOf'
 
 const SIZE = 18
 const OUTCOMES: readonly Schemas['CommandStatus'][] = ['POSTED', 'COMPLETED', 'PENDING_APPROVAL', 'REJECTED', 'FAILED']
+/** ATM, mobile, web and the payment rails send as one identity of the seed. It is no person, so the session does not list it. */
+const CHANNEL_USER = 'SVCCHNL'
 const FILTERS = ['date', 'user', 'operation', 'outcome'] as const
 
 export default function AuditPage() {
@@ -74,7 +76,7 @@ export default function AuditPage() {
       <Sheet busy={query.fetching}>
         <FilterBar active={active} onClear={() => change(Object.fromEntries(FILTERS.map((filter) => [filter, undefined])))}>
           <SelectFilter id="audit-date" label={t('filter.date')} all={t('filter.date.all')} value={filters.date} options={dates.map((date) => ({ value: date, label: formatDate(date, language) }))} onChange={(date) => change({ date })} />
-          <SelectFilter id="audit-user" label={t('filter.user')} all={t('filter.user.all')} value={filters.user} options={users.map((user) => ({ value: user.userId, label: `${user.name}, ${user.userId}` }))} onChange={(user) => change({ user })} />
+          <SelectFilter id="audit-user" label={t('filter.user')} all={t('filter.user.all')} value={filters.user} options={[...users.map((user) => ({ value: user.userId, label: `${user.name}, ${user.userId}` })), { value: CHANNEL_USER, label: `${t('filter.user.channels')}, ${CHANNEL_USER}` }]} onChange={(user) => change({ user })} />
           <SelectFilter id="audit-operation" label={t('filter.operation')} all={t('filter.operation.all')} value={filters.operation} options={operations.operations.map(({ code }) => ({ value: code, label: name('op', code) }))} onChange={(operation) => change({ operation })} />
           <SelectFilter id="audit-outcome" label={t('filter.outcome')} all={t('filter.outcome.all')} value={filters.outcome} options={OUTCOMES.map((outcome) => ({ value: outcome, label: word(`status.${outcome}`) }))} onChange={(outcome) => change({ outcome })} />
         </FilterBar>

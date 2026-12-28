@@ -56,6 +56,7 @@ export default function SealPage() {
   const { client } = useBank()
   const [checks, setChecks] = useState<readonly SealCheck[]>([])
   const [running, setRunning] = useState(false)
+  const [unread, setUnread] = useState(false)
   const query = useRead('audit/seals', { size: 200 })
   const { data: records } = useRead('audit', { size: 1 })
   const seals = query.data?.items ?? []
@@ -64,13 +65,22 @@ export default function SealPage() {
 
   const verify = async () => {
     setRunning(true)
-    const sealed = await readSealed(client)
-    setChecks(await verifyChain(sealed.seals, sealed.records))
-    setRunning(false)
+    setUnread(false)
+    try {
+      const sealed = await readSealed(client)
+      setChecks(await verifyChain(sealed.seals, sealed.records))
+    } catch {
+      // An earlier result says nothing about the records of now.
+      setChecks([])
+      setUnread(true)
+    } finally {
+      setRunning(false)
+    }
   }
   const broken = checks.filter((check) => !isIntact(check)).length
   const message = (): Message => {
     if (running) return { text: t('verify.running', { count: covered }) }
+    if (unread) return { text: t('verify.unread'), tone: 'fail' }
     if (checks.length === 0) return { text: t(able ? 'message.seal' : 'verify.unavailable') }
     return broken === 0 ? { text: t('message.intact', { count: checks.length }), tone: 'ok' } : { text: t('message.broken', { count: broken }), tone: 'fail' }
   }
