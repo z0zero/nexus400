@@ -1,9 +1,9 @@
 {
   "evidence": "contention",
   "passed": true,
-  "startedAt": "2026-12-28T18:18:15+00:00",
-  "finishedAt": "2026-12-28T18:18:20+00:00",
-  "commit": "a9c0b8d9b579c0ca1e8357753cff77e26f05ab9e",
+  "startedAt": "2026-12-28T19:56:22+00:00",
+  "finishedAt": "2026-12-28T19:56:29+00:00",
+  "commit": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
   "executionMode": "REFERENCE",
   "command": "python3 tools/evidence/contention.py",
   "versions": {
@@ -22,14 +22,14 @@
   },
   "loadAverage": {
     "before": [
-      4.84,
-      7.12,
-      10.22
+      11.39,
+      10.35,
+      10.03
     ],
     "after": [
-      4.77,
-      7.07,
-      10.18
+      13.73,
+      10.91,
+      10.21
     ]
   },
   "checks": [
@@ -169,8 +169,8 @@
     },
     {
       "check": "the server was built from the commit of this file",
-      "expected": "a9c0b8d9b579c0ca1e8357753cff77e26f05ab9e",
-      "actual": "a9c0b8d9b579c0ca1e8357753cff77e26f05ab9e",
+      "expected": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+      "actual": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
       "passed": true
     }
   ],
@@ -178,11 +178,11 @@
     "withdrawals": {
       "tills": 4,
       "inFlightTogether": 100,
-      "seconds": 0.728
+      "seconds": 1.703
     },
     "identicalRequests": {
       "inFlightTogether": 50,
-      "seconds": 0.288
+      "seconds": 0.512
     }
   }
 }
