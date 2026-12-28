@@ -1,0 +1,39 @@
+create or replace table JOURNAL (
+  journal_no bigint not null,
+  reference varchar(20) not null,
+  txn_code varchar(3) not null,
+  business_date for column BUSDATE date not null,
+  value_date date not null,
+  origin_branch for column ORIGINBR varchar(3) not null,
+  channel varchar(10) not null,
+  maker varchar(10) not null,
+  checker varchar(10),
+  narrative varchar(140) ccsid 1208,
+  request_key for column REQKEY varchar(64),
+  approval_id for column APPRID varchar(20),
+  correlation_id for column CORRID varchar(64),
+  reversal_of for column REVERSALOF bigint,
+  till_id varchar(20),
+  amount decimal(19, 2) not null,
+  currency varchar(3) not null,
+  line_count integer not null,
+  posted_at timestamp not null,
+  constraint journal_pk primary key (journal_no),
+  constraint journal_reference unique (reference),
+  -- Several nulls are allowed, so this admits at most one reversal per journal.
+  constraint journal_one_reversal unique (reversal_of),
+  constraint journal_reversed foreign key (reversal_of) references JOURNAL (journal_no),
+  constraint journal_txn_code foreign key (txn_code) references TXN_CODE (code),
+  constraint journal_branch foreign key (origin_branch) references BRANCH (code),
+  constraint journal_currency foreign key (currency) references CURRENCY (code),
+  constraint journal_approval foreign key (approval_id) references APPROVAL (approval_id),
+  constraint journal_till foreign key (till_id) references TILL (till_id),
+  constraint journal_reference_form check (reference = 'NX' concat varchar(journal_no)),
+  constraint journal_value_date check (value_date = business_date),
+  constraint journal_second_person check (checker is null or checker <> maker),
+  constraint journal_reversal_code check ((txn_code = 'REV' and reversal_of is not null)
+    or (txn_code <> 'REV' and reversal_of is null)),
+  constraint journal_size check (amount > 0 and line_count >= 2)
+);
+
+label on table JOURNAL is 'Posted journals';

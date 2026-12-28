@@ -1,0 +1,21 @@
+create or replace table TERM_DEPOSIT for system name TERMDEP (
+  account_no varchar(12) not null,
+  linked_account_no for column LINKEDACCT varchar(12) not null,
+  principal decimal(19, 2) not null,
+  rate decimal(9, 6) not null,
+  term_months for column TERMMTHS integer not null,
+  start_date date not null,
+  maturity_date for column MATDATE date not null,
+  instruction for column INSTRUCTN varchar(18) not null,
+  status varchar(7) not null default 'ACTIVE',
+  rollover_count for column ROLLCOUNT integer not null default 0,
+  constraint term_deposit_pk primary key (account_no),
+  constraint term_deposit_account foreign key (account_no) references ACCOUNT (account_no),
+  constraint term_deposit_linked foreign key (linked_account_no) references ACCOUNT (account_no),
+  constraint term_deposit_instruction check (instruction in ('PAYOUT', 'ROLLOVER_PRINCIPAL', 'ROLLOVER_ALL')),
+  constraint term_deposit_status check (status in ('ACTIVE', 'MATURED', 'BROKEN')),
+  constraint term_deposit_terms check (principal > 0 and rate >= 0 and term_months > 0 and rollover_count >= 0),
+  constraint term_deposit_dates check (maturity_date > start_date and linked_account_no <> account_no)
+);
+
+label on table TERM_DEPOSIT is 'Term deposits';

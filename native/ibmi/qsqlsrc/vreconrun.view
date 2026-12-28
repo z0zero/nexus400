@@ -1,0 +1,8 @@
+create or replace view V_RECON_RUN for system name VRECONRUN (
+  recon_id, business_date for column BUSDATE, run_at, triggered_by for column TRIGBY,
+  overall_result for column OVERALL
+) as
+select recon_id, business_date, run_at, triggered_by, overall_result
+  from RECON_RUN;
+
+label on table V_RECON_RUN is 'Reconciliation runs';

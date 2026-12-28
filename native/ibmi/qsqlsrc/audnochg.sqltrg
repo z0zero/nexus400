@@ -1,0 +1,8 @@
+create or replace trigger AUDNOCHG
+  before update or delete on AUDIT_LOG
+  for each row mode db2row
+begin
+  signal sqlstate '75001' set message_text = 'AUDIT_LOG is append-only. Update and delete are refused.';
+end;
+
+label on trigger AUDNOCHG is 'Refuse changes to AUDIT_LOG';

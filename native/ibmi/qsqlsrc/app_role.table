@@ -1,0 +1,11 @@
+create or replace table APP_ROLE (
+  code varchar(20) not null,
+  name varchar(60) ccsid 1208 not null,
+  scope varchar(6) not null,
+  service char(1) not null,
+  constraint app_role_pk primary key (code),
+  constraint app_role_scope check (scope in ('BRANCH', 'BANK')),
+  constraint app_role_service check (service in ('Y', 'N'))
+);
+
+label on table APP_ROLE is 'Application roles';

@@ -1,0 +1,11 @@
+create or replace table VIRTUAL_ACCOUNT for system name VIRTACCT (
+  va_no varchar(20) not null,
+  name varchar(60) ccsid 1208 not null,
+  account_no varchar(12) not null,
+  status varchar(8) not null default 'ACTIVE',
+  constraint virtual_account_pk primary key (va_no),
+  constraint virtual_account_account foreign key (account_no) references ACCOUNT (account_no),
+  constraint virtual_account_status check (status in ('ACTIVE', 'INACTIVE'))
+);
+
+label on table VIRTUAL_ACCOUNT is 'Virtual accounts';

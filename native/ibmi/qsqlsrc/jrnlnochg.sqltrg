@@ -1,0 +1,8 @@
+create or replace trigger JRNLNOCHG
+  before update or delete on JOURNAL_LINE
+  for each row mode db2row
+begin
+  signal sqlstate '75001' set message_text = 'JOURNAL_LINE is append-only. Update and delete are refused.';
+end;
+
+label on trigger JRNLNOCHG is 'Refuse changes to JOURNAL_LINE';

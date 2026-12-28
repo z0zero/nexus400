@@ -1,0 +1,26 @@
+create or replace table PRODUCT (
+  code varchar(10) not null,
+  name varchar(60) ccsid 1208 not null,
+  account_class for column ACCTCLASS varchar(3) not null,
+  kind varchar(12) not null,
+  control_gl varchar(4) not null,
+  min_balance for column MINBAL decimal(19, 2) not null default 0,
+  monthly_fee for column MTHFEE decimal(19, 2) not null default 0,
+  inactive_after_days for column INACTDAYS integer,
+  dormant_after_days for column DORMDAYS integer,
+  term_months for column TERMMTHS integer,
+  min_placement for column MINPLACE decimal(19, 2),
+  rate decimal(9, 6),
+  min_principal for column MINPRIN decimal(19, 2),
+  max_principal for column MAXPRIN decimal(19, 2),
+  min_term_months for column MINTERM integer,
+  max_term_months for column MAXTERM integer,
+  penalty_rate for column PENRATE decimal(9, 6),
+  provision_fee_rate for column PROVRATE decimal(9, 6),
+  constraint product_pk primary key (code),
+  constraint product_gl foreign key (control_gl) references GL_ACCOUNT (code),
+  constraint product_kind check (kind in ('SAVINGS', 'GIRO', 'TERM_DEPOSIT', 'LOAN')),
+  constraint product_amounts check (min_balance >= 0 and monthly_fee >= 0)
+);
+
+label on table PRODUCT is 'Deposit and loan products';

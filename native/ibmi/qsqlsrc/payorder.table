@@ -1,0 +1,30 @@
+create or replace table PAYMENT_ORDER for system name PAYORDER (
+  order_id varchar(20) not null,
+  rail varchar(6) not null,
+  account_no varchar(12) not null,
+  to_bank varchar(140) ccsid 1208 not null,
+  to_account_no for column TOACCTNO varchar(140) ccsid 1208 not null,
+  beneficiary_name for column BENEFNAME varchar(140) ccsid 1208 not null,
+  amount decimal(19, 2) not null,
+  fee decimal(19, 2) not null,
+  status varchar(8) not null default 'SENT',
+  journal_no bigint not null,
+  settlement_journal_no for column SETTLEJRN bigint,
+  business_date for column BUSDATE date not null,
+  created_at timestamp not null,
+  resolved_at for column RESOLVEDAT timestamp,
+  adapter_message for column ADAPTMSG varchar(140) ccsid 1208,
+  constraint payment_order_pk primary key (order_id),
+  constraint payment_order_posting unique (journal_no),
+  constraint payment_order_settlement unique (settlement_journal_no),
+  constraint payment_order_rail foreign key (rail) references RAIL (code),
+  constraint payment_order_account foreign key (account_no) references ACCOUNT (account_no),
+  constraint payment_order_journal foreign key (journal_no) references JOURNAL (journal_no),
+  constraint payment_order_settlement_journal foreign key (settlement_journal_no) references JOURNAL (journal_no),
+  constraint payment_order_amounts check (amount > 0 and fee >= 0),
+  constraint payment_order_status check ((status in ('SENT', 'IN_DOUBT') and settlement_journal_no is null
+    and resolved_at is null)
+    or (status in ('SETTLED', 'REJECTED') and settlement_journal_no is not null and resolved_at is not null))
+);
+
+label on table PAYMENT_ORDER is 'Outgoing rail orders';

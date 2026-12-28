@@ -1,0 +1,23 @@
+create or replace view V_ACCOUNT (
+  account_no, cif_no, customer_name for column CUSTNAME, branch_code for column BRANCHCODE,
+  product_code for column PRODCODE, product_kind for column PRODKIND, control_gl, currency,
+  account_status for column ACCTSTS, restriction for column RESTRCTN, ledger_balance for column LEDGERBAL,
+  hold_balance for column HOLDBAL, available_balance for column AVAILBAL,
+  accrued_interest for column ACCRINT, accrued_posted for column ACCRPOST, opened_on, closed_on,
+  last_customer_txn_on for column LASTTXNON, reactivated_on for column REACTON
+) as
+select a.account_no, a.cif_no, c.name, a.branch_code, a.product_code, p.kind, a.control_gl, a.currency, a.status,
+       a.restriction, a.ledger_balance, cast(coalesce(h.amount, 0) as decimal(19, 2)),
+       cast(case when p.kind in ('SAVINGS', 'GIRO')
+                 then a.ledger_balance - coalesce(h.amount, 0) - p.min_balance
+                 else 0 end as decimal(19, 2)),
+       a.accrued_interest, a.accrued_posted, a.opened_on, a.closed_on, a.last_customer_txn_on, a.reactivated_on
+  from ACCOUNT a
+  join CUSTOMER c on c.cif_no = a.cif_no
+  join PRODUCT p on p.code = a.product_code
+  left join (select account_no, sum(amount) as amount
+               from ACCOUNT_HOLD
+              where status = 'ACTIVE'
+              group by account_no) h on h.account_no = a.account_no;
+
+label on table V_ACCOUNT is 'Accounts with available balance';

@@ -1,0 +1,3 @@
+create index RISK_FLAG_OPEN for system name RISKOPEN
+  on RISK_FLAG (status)
+  where status = 'OPEN';

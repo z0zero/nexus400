@@ -1,0 +1,3 @@
+create index EXCEPTION_ITEM_OPEN for system name EXCOPEN
+  on EXCEPTION_ITEM (exception_type)
+  where status = 'OPEN';

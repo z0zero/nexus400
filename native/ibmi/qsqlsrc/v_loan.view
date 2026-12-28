@@ -1,0 +1,18 @@
+create or replace view V_LOAN (
+  account_no, cif_no, customer_name for column CUSTNAME, branch_code for column BRANCHCODE,
+  product_code for column PRODCODE, settlement_account_no for column SETTLEACCT, principal,
+  outstanding for column OUTSTAND, rate, penalty_rate for column PENRATE, term_months for column TERMMTHS,
+  start_date, payment, loan_status for column LOANSTS, due_count, oldest_due_date for column OLDESTDUE
+) as
+select l.account_no, a.cif_no, c.name, a.branch_code, a.product_code, l.settlement_account_no, l.principal, a.ledger_balance,
+       cast(l.rate as decimal(15, 6)), cast(l.penalty_rate as decimal(15, 6)), l.term_months, l.start_date, l.payment, l.status,
+       cast(coalesce(d.due_count, 0) as integer), d.oldest_due_date
+  from LOAN l
+  join ACCOUNT a on a.account_no = l.account_no
+  join CUSTOMER c on c.cif_no = a.cif_no
+  left join (select account_no, count(*) as due_count, min(due_date) as oldest_due_date
+               from LOAN_INSTALMENT
+              where status = 'DUE'
+              group by account_no) d on d.account_no = l.account_no;
+
+label on table V_LOAN is 'Loans with due instalments';

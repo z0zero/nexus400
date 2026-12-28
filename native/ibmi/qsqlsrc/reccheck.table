@@ -1,0 +1,14 @@
+create or replace table RECON_CHECK for system name RECCHECK (
+  recon_id varchar(20) not null,
+  check_no integer not null,
+  check_code varchar(20) not null,
+  check_result for column CHKRESULT varchar(4) not null,
+  difference decimal(19, 2) not null,
+  detail varchar(200) ccsid 1208,
+  constraint recon_check_pk primary key (recon_id, check_no),
+  constraint recon_check_run foreign key (recon_id) references RECON_RUN (recon_id),
+  constraint recon_check_outcome check ((check_result = 'PASS' and difference = 0)
+    or (check_result = 'FAIL' and difference > 0))
+);
+
+label on table RECON_CHECK is 'Reconciliation checks';

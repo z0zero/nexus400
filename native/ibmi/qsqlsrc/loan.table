@@ -1,0 +1,18 @@
+create or replace table LOAN (
+  account_no varchar(12) not null,
+  settlement_account_no for column SETTLEACCT varchar(12) not null,
+  principal decimal(19, 2) not null,
+  rate decimal(9, 6) not null,
+  penalty_rate for column PENRATE decimal(9, 6) not null,
+  term_months for column TERMMTHS integer not null,
+  start_date date not null,
+  payment decimal(19, 2) not null,
+  status varchar(8) not null default 'ACTIVE',
+  constraint loan_pk primary key (account_no),
+  constraint loan_account foreign key (account_no) references ACCOUNT (account_no),
+  constraint loan_settlement foreign key (settlement_account_no) references ACCOUNT (account_no),
+  constraint loan_status check (status in ('ACTIVE', 'PAID_OFF')),
+  constraint loan_terms check (principal > 0 and rate >= 0 and penalty_rate >= 0 and term_months > 0 and payment > 0)
+);
+
+label on table LOAN is 'Annuity loans';

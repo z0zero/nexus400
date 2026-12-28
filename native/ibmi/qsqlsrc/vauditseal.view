@@ -1,0 +1,8 @@
+create or replace view V_AUDIT_SEAL for system name VAUDITSEAL (
+  business_date for column BUSDATE, record_count for column RECCOUNT, first_audit_no for column FIRSTAUD,
+  last_audit_no for column LASTAUD, digest, previous_digest for column PREVDIGEST, sealed_at
+) as
+select business_date, record_count, first_audit_no, last_audit_no, digest, previous_digest, sealed_at
+  from AUDIT_SEAL;
+
+label on table V_AUDIT_SEAL is 'Audit seals';

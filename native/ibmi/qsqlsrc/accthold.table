@@ -1,0 +1,18 @@
+create or replace table ACCOUNT_HOLD for system name ACCTHOLD (
+  hold_id varchar(20) not null,
+  account_no varchar(12) not null,
+  amount decimal(19, 2) not null,
+  reason varchar(140) ccsid 1208 not null,
+  status varchar(8) not null default 'ACTIVE',
+  placed_by varchar(10) not null,
+  placed_at timestamp not null,
+  released_by for column RELSBY varchar(10),
+  released_at for column RELSAT timestamp,
+  constraint account_hold_pk primary key (hold_id),
+  constraint account_hold_account foreign key (account_no) references ACCOUNT (account_no),
+  constraint account_hold_amount check (amount > 0),
+  constraint account_hold_status check ((status = 'ACTIVE' and released_by is null and released_at is null)
+    or (status = 'RELEASED' and released_by is not null and released_at is not null))
+);
+
+label on table ACCOUNT_HOLD is 'Holds on accounts';

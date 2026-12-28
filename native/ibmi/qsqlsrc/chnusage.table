@@ -1,0 +1,12 @@
+-- Fees are excluded. The lock on the account row guards the row.
+create or replace table CHANNEL_USAGE for system name CHNUSAGE (
+  account_no varchar(12) not null,
+  channel varchar(10) not null,
+  business_date for column BUSDATE date not null,
+  amount decimal(19, 2) not null,
+  constraint channel_usage_pk primary key (account_no, channel, business_date),
+  constraint channel_usage_account foreign key (account_no) references ACCOUNT (account_no),
+  constraint channel_usage_amount check (amount > 0)
+);
+
+label on table CHANNEL_USAGE is 'Customer debits per channel and date';

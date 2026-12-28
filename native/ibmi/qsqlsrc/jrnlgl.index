@@ -1,0 +1,2 @@
+create index JOURNAL_LINE_BY_GL for system name JRNLGL
+  on JOURNAL_LINE (business_date, branch_code, gl_code, currency);

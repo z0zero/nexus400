@@ -1,0 +1,9 @@
+create or replace table OPERATION_APPROVER for system name OPAPPROVER (
+  operation varchar(24) not null,
+  role_code varchar(20) not null,
+  constraint operation_approver_pk primary key (operation, role_code),
+  constraint operation_approver_operation foreign key (operation) references OPERATION (code),
+  constraint operation_approver_role foreign key (role_code) references APP_ROLE (code)
+);
+
+label on table OPERATION_APPROVER is 'Roles that may approve an operation';

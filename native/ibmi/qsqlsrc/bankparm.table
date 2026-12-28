@@ -1,0 +1,12 @@
+create or replace table BANK_PARAMETER for system name BANKPARM (
+  parameter_key for column PARMKEY varchar(64) not null,
+  parameter_value for column PARMVAL varchar(140) not null,
+  parameter_type for column PARMTYPE varchar(10) not null,
+  description for column DESCR varchar(140) ccsid 1208 not null,
+  updated_by varchar(10),
+  updated_at timestamp,
+  constraint bank_parameter_pk primary key (parameter_key),
+  constraint bank_parameter_type check (parameter_type in ('RATE', 'MONEY_IDR', 'INTEGER'))
+);
+
+label on table BANK_PARAMETER is 'Adjustable parameters';

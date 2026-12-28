@@ -1,0 +1,11 @@
+create or replace view V_GL_MOVEMENT for system name VGLMOVE (
+  business_date for column BUSDATE, branch_code for column BRANCHCODE, gl_code, currency,
+  debit_total for column DRTOTAL, credit_total for column CRTOTAL
+) as
+select business_date, branch_code, gl_code, currency,
+       cast(sum(case when dr_cr = 'D' then amount else 0 end) as decimal(19, 2)),
+       cast(sum(case when dr_cr = 'C' then amount else 0 end) as decimal(19, 2))
+  from JOURNAL_LINE
+ group by business_date, branch_code, gl_code, currency;
+
+label on table V_GL_MOVEMENT is 'GL movements per date';

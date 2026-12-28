@@ -1,0 +1,10 @@
+create or replace table PRODUCT_RATE_TIER for system name PRODTIER (
+  product_code for column PRODCODE varchar(10) not null,
+  min_balance for column MINBAL decimal(19, 2) not null,
+  rate decimal(9, 6) not null,
+  constraint product_rate_tier_pk primary key (product_code, min_balance),
+  constraint product_rate_tier_product foreign key (product_code) references PRODUCT (code),
+  constraint product_rate_tier_rate check (rate >= 0 and min_balance >= 0)
+);
+
+label on table PRODUCT_RATE_TIER is 'Interest tiers of savings and giro products';

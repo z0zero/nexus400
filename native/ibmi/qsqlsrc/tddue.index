@@ -1,0 +1,3 @@
+create index TERM_DEPOSIT_DUE for system name TDDUE
+  on TERM_DEPOSIT (maturity_date)
+  where status = 'ACTIVE';

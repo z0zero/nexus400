@@ -1,0 +1,13 @@
+create or replace table RAIL (
+  code varchar(6) not null,
+  name varchar(40) ccsid 1208 not null,
+  settlement_gl for column SETTLEGL varchar(4) not null,
+  min_amount decimal(19, 2) not null,
+  max_amount decimal(19, 2) not null,
+  fee decimal(19, 2) not null,
+  constraint rail_pk primary key (code),
+  constraint rail_gl foreign key (settlement_gl) references GL_ACCOUNT (code),
+  constraint rail_amounts check (min_amount > 0 and max_amount >= min_amount and fee >= 0)
+);
+
+label on table RAIL is 'Payment rails (synthetic)';

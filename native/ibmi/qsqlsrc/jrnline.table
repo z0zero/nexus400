@@ -1,0 +1,25 @@
+create or replace table JOURNAL_LINE for system name JRNLINE (
+  journal_no bigint not null,
+  line_no integer not null,
+  business_date for column BUSDATE date not null,
+  branch_code for column BRANCHCODE varchar(3) not null,
+  gl_code varchar(4) not null,
+  account_no varchar(12),
+  currency varchar(3) not null,
+  dr_cr char(1) not null,
+  amount decimal(19, 2) not null,
+  balance_after for column BALAFTER decimal(19, 2),
+  constraint journal_line_pk primary key (journal_no, line_no),
+  constraint journal_line_journal foreign key (journal_no) references JOURNAL (journal_no),
+  constraint journal_line_branch foreign key (branch_code) references BRANCH (code),
+  constraint journal_line_gl foreign key (gl_code) references GL_ACCOUNT (code),
+  constraint journal_line_currency foreign key (currency) references CURRENCY (code),
+  constraint journal_line_account foreign key (account_no, branch_code, gl_code, currency)
+    references ACCOUNT (account_no, branch_code, control_gl, currency),
+  constraint journal_line_side check (dr_cr in ('D', 'C')),
+  constraint journal_line_amount check (amount > 0 and line_no > 0),
+  constraint journal_line_balance check ((account_no is null and balance_after is null)
+    or (account_no is not null and balance_after is not null))
+);
+
+label on table JOURNAL_LINE is 'Lines of posted journals';

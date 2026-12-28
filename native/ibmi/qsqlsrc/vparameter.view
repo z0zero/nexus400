@@ -1,0 +1,8 @@
+create or replace view V_PARAMETER for system name VPARAMETER (
+  parameter_key for column PARMKEY, parameter_value for column PARMVAL, parameter_type for column PARMTYPE,
+  description for column DESCR, updated_by, updated_at
+) as
+select parameter_key, parameter_value, parameter_type, description, updated_by, updated_at
+  from BANK_PARAMETER;
+
+label on table V_PARAMETER is 'Parameters';

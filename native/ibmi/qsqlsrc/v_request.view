@@ -1,0 +1,8 @@
+create or replace view V_REQUEST (
+  request_key for column REQKEY, user_id, operation, channel, business_date for column BUSDATE,
+  result_json for column RESULTJSON, created_at
+) as
+select request_key, user_id, operation, channel, business_date, result_json, created_at
+  from IDEMPOTENCY_RECORD;
+
+label on table V_REQUEST is 'Stored results by request key';

@@ -1,0 +1,3 @@
+create unique index TILL_ONE_OPEN_PER_USER for system name TILLOPEN
+  on TILL (user_id)
+  where status = 'OPEN';

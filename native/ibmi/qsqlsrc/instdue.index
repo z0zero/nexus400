@@ -1,0 +1,3 @@
+create index LOAN_INSTALMENT_DUE for system name INSTDUE
+  on LOAN_INSTALMENT (due_date)
+  where status in ('SCHEDULED', 'DUE');

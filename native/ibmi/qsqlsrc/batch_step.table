@@ -1,0 +1,19 @@
+create or replace table BATCH_STEP (
+  run_id varchar(20) not null,
+  step_no integer not null,
+  step_name varchar(24) not null,
+  status varchar(9) not null default 'PENDING',
+  item_count integer not null default 0,
+  journal_count for column JRNCOUNT integer not null default 0,
+  attempt_count for column ATTEMPTS integer not null default 0,
+  started_at timestamp,
+  completed_at for column COMPLAT timestamp,
+  error_detail for column ERRDETAIL varchar(200) ccsid 1208,
+  constraint batch_step_pk primary key (run_id, step_no),
+  constraint batch_step_name unique (run_id, step_name),
+  constraint batch_step_run foreign key (run_id) references BATCH_RUN (run_id),
+  constraint batch_step_status check (status in ('PENDING', 'COMPLETED', 'FAILED')),
+  constraint batch_step_counts check (step_no > 0 and item_count >= 0 and journal_count >= 0 and attempt_count >= 0)
+);
+
+label on table BATCH_STEP is 'Batch steps';

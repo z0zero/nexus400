@@ -1,0 +1,13 @@
+create or replace table AUDIT_SEAL (
+  business_date for column BUSDATE date not null,
+  record_count for column RECCOUNT bigint not null,
+  first_audit_no for column FIRSTAUD bigint,
+  last_audit_no for column LASTAUD bigint,
+  digest char(64) not null,
+  previous_digest for column PREVDIGEST char(64),
+  sealed_at timestamp not null,
+  constraint audit_seal_pk primary key (business_date),
+  constraint audit_seal_count check (record_count >= 0)
+);
+
+label on table AUDIT_SEAL is 'Chained digests of the audit trail';

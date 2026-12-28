@@ -1,0 +1,11 @@
+create or replace view V_RISK_FLAG for system name VRISKFLAG (
+  flag_id, rule_code, reference, account_no, cif_no, amount, business_date for column BUSDATE,
+  flag_status for column FLAGSTS, detail, created_at, disposed_by for column DISPBY,
+  disposed_at for column DISPAT, disposition_note for column DISPNOTE
+) as
+select f.flag_id, f.rule_code, j.reference, f.account_no, f.cif_no, f.amount, f.business_date, f.status, f.detail, f.created_at,
+       f.disposed_by, f.disposed_at, f.disposition_note
+  from RISK_FLAG f
+  join JOURNAL j on j.journal_no = f.journal_no;
+
+label on table V_RISK_FLAG is 'Risk flags';

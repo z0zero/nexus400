@@ -1,0 +1,7 @@
+create or replace view V_BILLER (
+  biller_code for column BILLERCODE, biller_name for column BILLERNAME
+) as
+select biller_code, name
+  from BILLER;
+
+label on table V_BILLER is 'Billers';

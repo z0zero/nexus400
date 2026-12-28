@@ -1,0 +1,29 @@
+create or replace table SUSPENSE_ITEM for system name SUSPITEM (
+  suspense_id for column SUSPID varchar(20) not null,
+  rail varchar(6) not null,
+  to_account_no for column TOACCTNO varchar(140) ccsid 1208 not null,
+  amount decimal(19, 2) not null,
+  currency varchar(3) not null,
+  reason varchar(40) not null,
+  sender_bank for column SENDBANK varchar(140) ccsid 1208 not null,
+  sender_name for column SENDNAME varchar(140) ccsid 1208 not null,
+  status varchar(8) not null default 'OPEN',
+  journal_no bigint not null,
+  resolution_journal_no for column RESJRN bigint,
+  business_date for column BUSDATE date not null,
+  created_at timestamp not null,
+  resolved_at for column RESOLVEDAT timestamp,
+  constraint suspense_item_pk primary key (suspense_id),
+  constraint suspense_item_posting unique (journal_no),
+  constraint suspense_item_resolution unique (resolution_journal_no),
+  constraint suspense_item_rail foreign key (rail) references RAIL (code),
+  constraint suspense_item_currency foreign key (currency) references CURRENCY (code),
+  constraint suspense_item_journal foreign key (journal_no) references JOURNAL (journal_no),
+  constraint suspense_item_resolution_journal foreign key (resolution_journal_no) references JOURNAL (journal_no),
+  constraint suspense_item_amount check (amount > 0),
+  constraint suspense_item_status check ((status = 'OPEN' and resolution_journal_no is null
+    and resolved_at is null)
+    or (status in ('CREDITED', 'RETURNED') and resolution_journal_no is not null and resolved_at is not null))
+);
+
+label on table SUSPENSE_ITEM is 'Incoming credits held in suspense';

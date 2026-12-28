@@ -1,0 +1,19 @@
+create or replace table BATCH_RUN (
+  run_id varchar(20) not null,
+  batch_kind varchar(3) not null,
+  business_date for column BUSDATE date not null,
+  status varchar(9) not null default 'RUNNING',
+  started_by varchar(10) not null,
+  started_at timestamp not null,
+  completed_at for column COMPLAT timestamp,
+  attempt_count for column ATTEMPTS integer not null default 1,
+  error_detail for column ERRDETAIL varchar(200) ccsid 1208,
+  constraint batch_run_pk primary key (run_id),
+  constraint batch_run_once unique (batch_kind, business_date),
+  constraint batch_run_kind check (batch_kind in ('SOD', 'EOD', 'EOM', 'EOY')),
+  constraint batch_run_status check ((status = 'COMPLETED' and completed_at is not null)
+    or (status in ('RUNNING', 'FAILED') and completed_at is null)),
+  constraint batch_run_attempts check (attempt_count > 0)
+);
+
+label on table BATCH_RUN is 'Batch runs';

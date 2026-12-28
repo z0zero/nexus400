@@ -1,0 +1,7 @@
+create or replace view V_USER (
+  user_id, user_name, role_code, branch_code for column BRANCHCODE, user_status for column USERSTS
+) as
+select user_id, name, role_code, branch_code, status
+  from APP_USER;
+
+label on table V_USER is 'Application users';

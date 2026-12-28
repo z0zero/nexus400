@@ -1,0 +1,2 @@
+create index CUSTOMER_BY_NAME for system name CUSTNAME
+  on CUSTOMER (upper(name) as name_key);

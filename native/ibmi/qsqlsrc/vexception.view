@@ -1,0 +1,11 @@
+create or replace view V_EXCEPTION for system name VEXCEPTION (
+  exception_id for column EXCID, exception_type for column EXCTYPE, business_date for column BUSDATE,
+  branch_code for column BRANCHCODE, amount, currency, source_ref, detail,
+  exception_status for column EXCSTS, opened_at, resolved_by for column RESOLVEDBY,
+  resolved_at for column RESOLVEDAT, resolution_note for column RESNOTE
+) as
+select exception_id, exception_type, business_date, branch_code, amount, currency, source_ref, detail, status, opened_at,
+       resolved_by, resolved_at, resolution_note
+  from EXCEPTION_ITEM;
+
+label on table V_EXCEPTION is 'Reconciliation exceptions';

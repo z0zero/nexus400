@@ -1,0 +1,10 @@
+create or replace view V_CUSTOMER (
+  cif_no, branch_code for column BRANCHCODE, customer_name for column CUSTNAME,
+  customer_type for column CUSTTYPE, risk_rating for column RISKRATE, customer_status for column CUSTSTS,
+  email, phone, opened_on, account_count for column ACCTCOUNT
+) as
+select c.cif_no, c.branch_code, c.name, c.customer_type, c.risk_rating, c.status, c.email, c.phone, c.opened_on,
+       cast((select count(*) from ACCOUNT a where a.cif_no = c.cif_no) as integer)
+  from CUSTOMER c;
+
+label on table V_CUSTOMER is 'Customers with account count';

@@ -1,0 +1,37 @@
+create or replace table APPROVAL (
+  approval_id for column APPRID varchar(20) not null,
+  operation varchar(24) not null,
+  channel varchar(10) not null,
+  origin_branch for column ORIGINBR varchar(3) not null,
+  maker varchar(10) not null,
+  checker varchar(10),
+  status varchar(8) not null default 'PENDING',
+  policy_reason for column POLICYRSN varchar(14) not null,
+  amount decimal(19, 2),
+  currency varchar(3),
+  payload_json for column PAYLOAD clob(131072) ccsid 1208 not null,
+  summary_text for column SUMMTEXT varchar(200) ccsid 1208 not null,
+  request_key for column REQKEY varchar(64) not null,
+  correlation_id for column CORRID varchar(64) not null,
+  business_date for column BUSDATE date not null,
+  requested_at for column REQAT timestamp not null,
+  decided_at timestamp,
+  decision_reason for column DECREASON varchar(140) ccsid 1208,
+  reference varchar(20),
+  constraint approval_pk primary key (approval_id),
+  constraint approval_request unique (request_key),
+  constraint approval_operation foreign key (operation) references OPERATION (code),
+  constraint approval_branch foreign key (origin_branch) references BRANCH (code),
+  constraint approval_maker foreign key (maker) references APP_USER (user_id),
+  constraint approval_checker foreign key (checker) references APP_USER (user_id),
+  constraint approval_currency foreign key (currency) references CURRENCY (code),
+  constraint approval_status check (status in ('PENDING', 'APPROVED', 'REJECTED', 'EXPIRED')),
+  constraint approval_policy check (policy_reason in ('ALWAYS', 'OVER_AUTHORITY')),
+  constraint approval_second_person check (checker is null or checker <> maker),
+  constraint approval_amount check ((amount is null and currency is null) or (amount >= 0 and currency is not null)),
+  constraint approval_dated check ((status = 'PENDING' and decided_at is null)
+    or (status <> 'PENDING' and decided_at is not null)),
+  constraint approval_signed check (status not in ('APPROVED', 'REJECTED') or checker is not null)
+);
+
+label on table APPROVAL is 'Maker-checker requests';

@@ -1,0 +1,7 @@
+create or replace view V_RECON_CHECK for system name VRECCHECK (
+  recon_id, check_no, check_code, check_result for column CHKRESULT, difference, detail
+) as
+select recon_id, check_no, check_code, check_result, difference, detail
+  from RECON_CHECK;
+
+label on table V_RECON_CHECK is 'Reconciliation checks';

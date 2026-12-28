@@ -1,0 +1,9 @@
+create or replace table HOLIDAY (
+  holiday_date for column HOLDATE date not null,
+  name varchar(60) ccsid 1208 not null,
+  kind varchar(10) not null,
+  constraint holiday_pk primary key (holiday_date),
+  constraint holiday_kind check (kind in ('NATIONAL', 'COLLECTIVE'))
+);
+
+label on table HOLIDAY is 'Days without banking business';

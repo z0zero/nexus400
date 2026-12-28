@@ -1,0 +1,29 @@
+-- Db2 for i has no deferred constraints, so the balance rule is verified when the last announced line arrives.
+-- Balance per branch and currency implies balance per currency.
+create or replace trigger JRNLCHECK
+  after insert on JOURNAL_LINE
+  referencing new row as n
+  for each row mode db2row
+begin
+  declare v_expected integer;
+  declare v_present integer;
+  declare v_unbalanced integer;
+  select line_count into v_expected from JOURNAL where journal_no = n.journal_no;
+  if n.line_no = v_expected then
+    select count(*) into v_present from JOURNAL_LINE where journal_no = n.journal_no;
+    if v_present <> v_expected then
+      signal sqlstate '75003' set message_text = 'The journal has missing lines.';
+    end if;
+    select count(*) into v_unbalanced
+      from (select branch_code, currency
+              from JOURNAL_LINE
+             where journal_no = n.journal_no
+             group by branch_code, currency
+            having sum(case when dr_cr = 'D' then amount else -amount end) <> 0) as x;
+    if v_unbalanced > 0 then
+      signal sqlstate '75004' set message_text = 'The journal is not balanced.';
+    end if;
+  end if;
+end;
+
+label on trigger JRNLCHECK is 'Refuse an unbalanced journal';

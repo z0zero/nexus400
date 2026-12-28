@@ -1,0 +1,14 @@
+-- One row for the whole bank. Posting reads it WITH RS, so a batch cannot close the day under an
+-- open transaction.
+create or replace table BUSINESS_DAY for system name BUSDAY (
+  id smallint not null default 1,
+  business_date for column BUSDATE date not null,
+  day_state varchar(7) not null,
+  previous_date for column PREVDATE date not null,
+  constraint business_day_pk primary key (id),
+  constraint business_day_single check (id = 1),
+  constraint business_day_state check (day_state in ('OPEN', 'CLOSING', 'CLOSED', 'OPENING')),
+  constraint business_day_order check (previous_date < business_date)
+);
+
+label on table BUSINESS_DAY is 'Bank-wide business day';

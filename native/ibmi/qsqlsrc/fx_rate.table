@@ -1,0 +1,12 @@
+create or replace table FX_RATE (
+  currency varchar(3) not null,
+  rate_date date not null,
+  buy_rate decimal(15, 6) not null,
+  mid_rate decimal(15, 6) not null,
+  sell_rate decimal(15, 6) not null,
+  constraint fx_rate_pk primary key (currency, rate_date),
+  constraint fx_rate_currency foreign key (currency) references CURRENCY (code),
+  constraint fx_rate_spread check (buy_rate > 0 and buy_rate <= mid_rate and mid_rate <= sell_rate)
+);
+
+label on table FX_RATE is 'Synthetic FX rates';

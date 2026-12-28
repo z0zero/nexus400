@@ -1,0 +1,9 @@
+create or replace view V_VIRTUAL_ACCOUNT for system name VVIRTACCT (
+  va_no, va_name, account_no, customer_name for column CUSTNAME, va_status
+) as
+select v.va_no, v.name, v.account_no, c.name, v.status
+  from VIRTUAL_ACCOUNT v
+  join ACCOUNT a on a.account_no = v.account_no
+  join CUSTOMER c on c.cif_no = a.cif_no;
+
+label on table V_VIRTUAL_ACCOUNT is 'Virtual accounts';

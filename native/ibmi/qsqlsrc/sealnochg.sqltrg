@@ -1,0 +1,8 @@
+create or replace trigger SEALNOCHG
+  before update or delete on AUDIT_SEAL
+  for each row mode db2row
+begin
+  signal sqlstate '75001' set message_text = 'AUDIT_SEAL is append-only. Update and delete are refused.';
+end;
+
+label on trigger SEALNOCHG is 'Refuse changes to AUDIT_SEAL';

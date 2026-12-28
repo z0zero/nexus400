@@ -1,0 +1,11 @@
+create or replace table ERROR_MESSAGE for system name ERRMSG (
+  symbol varchar(40) not null,
+  code char(7) not null,
+  http_status for column HTTPSTS integer not null,
+  text_en varchar(200) ccsid 1208 not null,
+  text_id varchar(200) ccsid 1208 not null,
+  constraint error_message_pk primary key (symbol),
+  constraint error_message_code unique (code)
+);
+
+label on table ERROR_MESSAGE is 'Error symbols and texts';

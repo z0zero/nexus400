@@ -1,0 +1,13 @@
+create or replace table INTEREST_CAPITALISATION for system name INTCAP (
+  account_no varchar(12) not null,
+  period_end date not null,
+  gross decimal(19, 2) not null,
+  tax decimal(19, 2) not null,
+  journal_no bigint,
+  constraint interest_capitalisation_pk primary key (account_no, period_end),
+  constraint interest_capitalisation_account foreign key (account_no) references ACCOUNT (account_no),
+  constraint interest_capitalisation_journal foreign key (journal_no) references JOURNAL (journal_no),
+  constraint interest_capitalisation_values check (gross >= 0 and tax >= 0)
+);
+
+label on table INTEREST_CAPITALISATION is 'Interest capitalisations';
