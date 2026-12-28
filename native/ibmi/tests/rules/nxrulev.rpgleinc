@@ -1,0 +1,283 @@
+**free
+// GENERATED FILE. Do not edit: run python3 tools/rules/build_vectors.py
+
+plan(197);
+
+addHoliday(d'2026-01-01');
+addHoliday(d'2026-01-16');
+addHoliday(d'2026-02-16');
+addHoliday(d'2026-02-17');
+addHoliday(d'2026-03-18');
+addHoliday(d'2026-03-19');
+addHoliday(d'2026-03-20');
+addHoliday(d'2026-03-23');
+addHoliday(d'2026-03-24');
+addHoliday(d'2026-04-03');
+addHoliday(d'2026-05-01');
+addHoliday(d'2026-05-31');
+addHoliday(d'2026-06-01');
+addHoliday(d'2026-12-24');
+addHoliday(d'2026-12-25');
+addHoliday(d'2027-01-01');
+
+addTier(0.00: 0.500000);
+addTier(10000000.00: 1.500000);
+addTier(100000000.00: 2.250000);
+
+vecPostingScale('postingScale/idr': 'IDR': 0);
+vecPostingScale('postingScale/usd': 'USD': 2);
+vecPostingScale('postingScale/sgd': 'SGD': 2);
+vecPostingScale('postingScale/eur': 'EUR': 2);
+vecPostingScale('postingScale/unknown': 'JPY': -1);
+
+vecRound('round/idr-tie-up-from-zero': 0.5: 0: 1.00);
+vecRound('round/idr-tie-odd': 1.5: 0: 2.00);
+vecRound('round/idr-tie-even': 2.5: 0: 3.00);
+vecRound('round/idr-just-below-tie': 2.499999999999: 0: 2.00);
+vecRound('round/idr-no-double-rounding': 0.499999999999999999999999: 0: 0.00);
+vecRound('round/idr-above-tie': 1541.500001: 0: 1542.00);
+vecRound('round/idr-zero': 0: 0: 0.00);
+vecRound('round/usd-tie-half-cent': 0.005: 2: 0.01);
+vecRound('round/usd-tie-binary-trap': 1.005: 2: 1.01);
+vecRound('round/usd-tie-binary-trap-2': 2.675: 2: 2.68);
+vecRound('round/usd-just-below-tie': 0.0049999: 2: 0.00);
+vecRound('round/usd-carry': 99.995: 2: 100.00);
+vecRound('round/largest-money': 99999999999999999.99: 2: 99999999999999999.99);
+
+vecRoundRefused('roundRefused/scale-one': 1.25: 1);
+vecRoundRefused('roundRefused/unknown-currency': 1.25: -1);
+vecRoundRefused('roundRefused/scale-three': 1.25: 3);
+
+vecRound6('round6/tie': 0.0000005: 0.000001);
+vecRound6('round6/below-tie': 0.000000499999999999999999: 0.000000);
+vecRound6('round6/repeating': 0.342465753424657534246575: 0.342466);
+vecRound6('round6/carry': 9.9999995: 10.000000);
+
+vecRound12('round12/tie': 0.0000000000005: 0.000000000001);
+vecRound12('round12/below-tie': 0.000000000000499999999999: 0.000000000000);
+vecRound12('round12/repeating': 0.008333333333333333333333: 0.008333333333);
+vecRound12('round12/carry': 1.9999999999995: 2.000000000000);
+
+vecAtScale('isAtScale/idr-whole': 250000.00: 0: *on);
+vecAtScale('isAtScale/idr-cents': 250000.01: 0: *off);
+vecAtScale('isAtScale/usd-cents': 10.25: 2: *on);
+vecAtScale('isAtScale/usd-mills': 10.255: 2: *off);
+
+vecTierRate('tierRate/zero': 0.00: 0.500000);
+vecTierRate('tierRate/below-second-floor': 9999999.99: 0.500000);
+vecTierRate('tierRate/at-second-floor': 10000000.00: 1.500000);
+vecTierRate('tierRate/seed-account': 12500000.00: 1.500000);
+vecTierRate('tierRate/below-third-floor': 99999999.99: 1.500000);
+vecTierRate('tierRate/at-third-floor': 100000000.00: 2.250000);
+vecTierRate('tierRate/large': 850000000.00: 2.250000);
+
+vecInterest('simpleInterest/seed-weekend': 12500000.00: 1.500000: 3: 1541.095890);
+vecInterest('simpleInterest/seed-one-day': 12500000.00: 1.500000: 1: 513.698630);
+vecInterest('simpleInterest/low-tier': 7800000.00: 0.500000: 3: 320.547945);
+vecInterest('simpleInterest/low-tier-2': 5600000.00: 0.500000: 3: 230.136986);
+vecInterest('simpleInterest/giro': 29300000.00: 0.500000: 3: 1204.109589);
+vecInterest('simpleInterest/top-tier': 850000000.00: 2.250000: 3: 157191.780822);
+vecInterest('simpleInterest/usd': 1000.00: 0.250000: 3: 0.020548);
+vecInterest('simpleInterest/sgd': 500.00: 0.250000: 3: 0.010274);
+vecInterest('simpleInterest/eur': 300.00: 0.250000: 1: 0.002055);
+vecInterest('simpleInterest/tie-at-seventh-decimal': 36.50: 0.000500: 1: 0.000001);
+vecInterest('simpleInterest/below-tie-at-seventh-decimal': 36.49: 0.000500: 1: 0.000000);
+vecInterest('simpleInterest/one-cent': 0.01: 0.500000: 1: 0.000000);
+vecInterest('simpleInterest/zero-balance': 0.00: 1.500000: 3: 0.000000);
+vecInterest('simpleInterest/zero-rate': 5000000.00: 0.000000: 3: 0.000000);
+vecInterest('simpleInterest/zero-days': 5000000.00: 1.500000: 0: 0.000000);
+vecInterest('simpleInterest/full-year': 36500.00: 1.000000: 365: 365.000000);
+vecInterest('simpleInterest/leap-year-actual-365': 36500.00: 1.000000: 366: 366.000000);
+vecInterest('simpleInterest/wide-factors': 999999999999.99: 99.999999: 366: 1002739715999.989973);
+
+vecPostedDelta('postedDelta/first-day': 1541.095890: 0.00: 0: 1541.00);
+vecPostedDelta('postedDelta/second-day': 2054.794520: 1541.00: 0: 514.00);
+vecPostedDelta('postedDelta/no-change': 2055.400000: 2055.00: 0: 0.00);
+vecPostedDelta('postedDelta/tie': 2055.500000: 2055.00: 0: 1.00);
+vecPostedDelta('postedDelta/below-tie': 2055.499999: 2055.00: 0: 0.00);
+vecPostedDelta('postedDelta/usd-first': 0.020548: 0.00: 2: 0.02);
+vecPostedDelta('postedDelta/usd-tie': 0.025000: 0.02: 2: 0.01);
+vecPostedDelta('postedDelta/usd-no-change': 0.024999: 0.02: 2: 0.00);
+vecPostedDelta('postedDelta/seed-deposit': 27602.739726: 24932.00: 0: 2671.00);
+
+vecTermAccrual('termAccrual/seed-to-maturity': 10000000.00: 3.250000: d'2026-01-02': d'2026-02-02'
+            : d'2026-02-02': 27602.739726);
+vecTermAccrual('termAccrual/seed-before-maturity': 10000000.00: 3.250000: d'2026-01-02'
+            : d'2026-02-02': d'2026-01-30': 24931.506849);
+vecTermAccrual('termAccrual/capped-at-maturity': 10000000.00: 3.250000: d'2026-01-02'
+            : d'2026-02-02': d'2026-02-09': 27602.739726);
+vecTermAccrual('termAccrual/placement-day': 10000000.00: 3.250000: d'2026-01-30': d'2026-02-28'
+            : d'2026-01-30': 0.000000);
+vecTermAccrual('termAccrual/three-months': 50000000.00: 3.500000: d'2026-01-30': d'2026-04-30'
+            : d'2026-05-04': 431506.849315);
+vecTermAccrual('termAccrual/twelve-months': 8000000.00: 4.000000: d'2026-01-30': d'2027-01-30'
+            : d'2027-02-01': 320000.000000);
+
+vecInterestTax('interestTax/idr-taxed': 27603.00: 20.000000: 'IDR': 10000000.00: 7500000.00
+            : 5521.00);
+vecInterestTax('interestTax/idr-exempt-at-limit': 15000.00: 20.000000: 'IDR': 7500000.00
+            : 7500000.00: 0.00);
+vecInterestTax('interestTax/idr-taxed-above-limit': 15000.00: 20.000000: 'IDR': 7500001.00
+            : 7500000.00: 3000.00);
+vecInterestTax('interestTax/idr-rounds-down': 7.00: 20.000000: 'IDR': 10000000.00: 7500000.00
+            : 1.00);
+vecInterestTax('interestTax/idr-rounds-up': 8.00: 20.000000: 'IDR': 10000000.00: 7500000.00: 2.00);
+vecInterestTax('interestTax/idr-tie': 5.00: 10.000000: 'IDR': 10000000.00: 7500000.00: 1.00);
+vecInterestTax('interestTax/usd-never-exempt': 0.63: 20.000000: 'USD': 1000.00: 7500000.00: 0.13);
+vecInterestTax('interestTax/usd-below-cent': 0.02: 20.000000: 'USD': 1000.00: 7500000.00: 0.00);
+vecInterestTax('interestTax/usd-tie': 0.05: 10.000000: 'USD': 1000.00: 7500000.00: 0.01);
+vecInterestTax('interestTax/zero-gross': 0.00: 20.000000: 'IDR': 10000000.00: 7500000.00: 0.00);
+
+vecPeriodicRate('periodicRate/twelve': 12.000000: 0.010000000000);
+vecPeriodicRate('periodicRate/ten': 10.000000: 0.008333333333);
+vecPeriodicRate('periodicRate/eleven-and-a-quarter': 11.250000: 0.009375000000);
+vecPeriodicRate('periodicRate/smallest': 0.000001: 0.000000000833);
+vecPeriodicRate('periodicRate/largest': 999.999999: 0.833333332500);
+vecPeriodicRate('periodicRate/zero': 0.000000: 0.000000000000);
+
+vecAnnuity('annuityPayment/seed-loan': 12000000.00: 12.000000: 12: 0: 1066185.00);
+vecAnnuity('annuityPayment/minimum-loan': 1000000.00: 12.000000: 3: 0: 340022.00);
+vecAnnuity('annuityPayment/maximum-loan': 500000000.00: 12.000000: 60: 0: 11122224.00);
+vecAnnuity('annuityPayment/ten-percent': 25000000.00: 10.000000: 24: 0: 1153623.00);
+vecAnnuity('annuityPayment/fractional-rate': 75000000.00: 11.250000: 36: 0: 2464293.00);
+vecAnnuity('annuityPayment/zero-rate': 1000000.00: 0.000000: 3: 0: 333333.00);
+vecAnnuity('annuityPayment/zero-rate-tie': 1000001.00: 0.000000: 2: 0: 500001.00);
+vecAnnuity('annuityPayment/one-month': 1000000.00: 12.000000: 1: 0: 1010000.00);
+vecAnnuity('annuityPayment/longest-term': 500000000.00: 9.500000: 360: 0: 4204271.00);
+vecAnnuity('annuityPayment/smallest-rate': 1000000.00: 0.000001: 12: 0: 83333.00);
+vecAnnuity('annuityPayment/zero-term': 1000000.00: 12.000000: 0: 0: 0.00);
+vecAnnuity('annuityPayment/cents': 10000.00: 7.500000: 48: 2: 241.79);
+
+vecSchedule('schedule/seed-loan': 12000000.00: 12.000000: 12: d'2026-01-02': 0: 12: 1066185.00
+            : 12000000.00: 794226.00: 1055635.00: d'2027-01-02');
+vecSchedule('schedule/minimum-loan': 1000000.00: 12.000000: 3: d'2026-01-30': 0: 3: 340022.00
+            : 1000000.00: 20067.00: 336656.00: d'2026-04-30');
+vecSchedule('schedule/maximum-loan': 500000000.00: 12.000000: 60: d'2026-01-30': 0: 60
+            : 11122224.00: 500000000.00: 167333427.00: 11012090.00: d'2031-01-30');
+vecSchedule('schedule/fractional-rate': 75000000.00: 11.250000: 36: d'2026-01-30': 0: 36
+            : 2464293.00: 75000000.00: 13714529.00: 2441386.00: d'2029-01-30');
+vecSchedule('schedule/zero-rate': 1000000.00: 0.000000: 3: d'2026-01-30': 0: 3: 333333.00
+            : 1000000.00: 0.00: 333334.00: d'2026-04-30');
+vecSchedule('schedule/one-month': 1000000.00: 12.000000: 1: d'2026-01-31': 0: 1: 1010000.00
+            : 1000000.00: 10000.00: 1000000.00: d'2026-02-28');
+vecSchedule('schedule/longest-term': 500000000.00: 9.500000: 360: d'2026-01-31': 0: 360
+            : 4204271.00: 500000000.00: 1013537590.00: 4171278.00: d'2056-01-31');
+vecSchedule('schedule/cents': 10000.00: 7.500000: 48: d'2026-01-30': 2: 48: 241.79: 10000.00
+            : 1605.89: 240.26: d'2030-01-30');
+
+vecScheduleRefused('scheduleRefused/zero-term': 1000000.00: 12.000000: 0: d'2026-01-30': 0);
+vecScheduleRefused('scheduleRefused/term-above-array': 1000000.00: 12.000000: 361: d'2026-01-30'
+            : 0);
+vecScheduleRefused('scheduleRefused/zero-principal': 0.00: 12.000000: 12: d'2026-01-30': 0);
+vecScheduleRefused('scheduleRefused/repaid-too-early': 10.00: 0.000000: 12: d'2026-01-30': 0);
+vecScheduleRefused('scheduleRefused/nothing-repaid': 5.00: 0.000000: 12: d'2026-01-30': 0);
+
+vecInstalment('instalment/seed-loan-1': 12000000.00: 12.000000: 12: d'2026-01-02': 0: 1
+            : d'2026-02-02': 946185.00: 120000.00);
+vecInstalment('instalment/seed-loan-2': 12000000.00: 12.000000: 12: d'2026-01-02': 0: 2
+            : d'2026-03-02': 955647.00: 110538.00);
+vecInstalment('instalment/seed-loan-6': 12000000.00: 12.000000: 12: d'2026-01-02': 0: 6
+            : d'2026-07-02': 994450.00: 71735.00);
+vecInstalment('instalment/seed-loan-11': 12000000.00: 12.000000: 12: d'2026-01-02': 0: 11
+            : d'2026-12-02': 1045177.00: 21008.00);
+vecInstalment('instalment/seed-loan-12': 12000000.00: 12.000000: 12: d'2026-01-02': 0: 12
+            : d'2027-01-02': 1055635.00: 10556.00);
+vecInstalment('instalment/month-end-february': 6000000.00: 12.000000: 6: d'2026-01-31': 0: 1
+            : d'2026-02-28': 975290.00: 60000.00);
+vecInstalment('instalment/month-end-march-returns-to-31': 6000000.00: 12.000000: 6: d'2026-01-31'
+            : 0: 2: d'2026-03-31': 985043.00: 50247.00);
+vecInstalment('instalment/month-end-april': 6000000.00: 12.000000: 6: d'2026-01-31': 0: 3
+            : d'2026-04-30': 994893.00: 40397.00);
+vecInstalment('instalment/leap-february': 3000000.00: 12.000000: 3: d'2027-11-30': 0: 3
+            : d'2028-02-29': 1009967.00: 10100.00);
+
+vecPenalty('penalty/seed-loan-three-days': 946185.00: 120000.00: 5.000000: 3: 0: 438.00);
+vecPenalty('penalty/seed-loan-same-day': 946185.00: 120000.00: 5.000000: 0: 0: 0.00);
+vecPenalty('penalty/tie': 3533650.00: 120000.00: 5.000000: 1: 0: 501.00);
+vecPenalty('penalty/tie-to-one': 3000.00: 650.00: 5.000000: 1: 0: 1.00);
+vecPenalty('penalty/below-tie': 3000.00: 649.00: 5.000000: 1: 0: 0.00);
+vecPenalty('penalty/no-double-rounding': 3649.99: 0.00: 5.000013: 1: 0: 0.00);
+vecPenalty('penalty/long-overdue': 946185.00: 120000.00: 5.000000: 97: 0: 14167.00);
+
+vecPayoffAccrual('payoffAccrual/seed-loan-from-start': 12000000.00: 12.000000: d'2026-01-02'
+            : d'2026-01-30': 0: 110466.00);
+vecPayoffAccrual('payoffAccrual/after-first-instalment': 11053815.00: 12.000000: d'2026-02-02'
+            : d'2026-02-09': 0: 25439.00);
+vecPayoffAccrual('payoffAccrual/same-day': 11053815.00: 12.000000: d'2026-02-02': d'2026-02-02': 0
+            : 0.00);
+vecPayoffAccrual('payoffAccrual/before-start': 12000000.00: 12.000000: d'2026-02-02'
+            : d'2026-01-30': 0: 0.00);
+vecPayoffAccrual('payoffAccrual/tie': 9125.00: 1.000000: d'2026-01-30': d'2026-02-01': 0: 1.00);
+vecPayoffAccrual('payoffAccrual/nothing-scheduled': 0.00: 12.000000: d'2026-02-02': d'2026-02-09'
+            : 0: 0.00);
+
+vecProvisionFee('provisionFee/seed-loan': 12000000.00: 1.000000: 0: 120000.00);
+vecProvisionFee('provisionFee/tie': 1000050.00: 1.000000: 0: 10001.00);
+vecProvisionFee('provisionFee/below-tie': 1000049.00: 1.000000: 0: 10000.00);
+vecProvisionFee('provisionFee/fractional-rate': 75000000.00: 0.125000: 0: 93750.00);
+
+vecFxConvert('fxConvert/sell-usd': 500.00: 16650.000000: 0: 8325000.00);
+vecFxConvert('fxConvert/buy-usd': 1234.56: 16850.000000: 0: 20802336.00);
+vecFxConvert('fxConvert/one-cent-tie': 0.01: 16650.000000: 0: 167.00);
+vecFxConvert('fxConvert/eur-tie': 99.99: 19450.000000: 0: 1944806.00);
+vecFxConvert('fxConvert/six-decimals': 1000.01: 16650.123456: 0: 16650290.00);
+vecFxConvert('fxConvert/sgd-rounds-down': 0.07: 13150.500000: 0: 921.00);
+vecFxConvert('fxConvert/largest-command': 999999999.99: 19800.999999: 0: 19800999998802.00);
+vecFxConvert('fxConvert/foreign-target': 1000000.00: 0.000060: 2: 60.00);
+
+vecFxDealRate('fxDealRate/customer-sells': *on: 16650.000000: 16850.000000: 16650.000000);
+vecFxDealRate('fxDealRate/customer-buys': *off: 16650.000000: 16850.000000: 16850.000000);
+
+vecFxRateUsable('fxRateUsable/same-day': d'2026-01-30': d'2026-01-30': 3: *on);
+vecFxRateUsable('fxRateUsable/at-limit': d'2026-01-30': d'2026-02-02': 3: *on);
+vecFxRateUsable('fxRateUsable/too-old': d'2026-01-30': d'2026-02-03': 3: *off);
+vecFxRateUsable('fxRateUsable/future': d'2026-02-02': d'2026-01-30': 3: *off);
+
+vecDaysBetween('daysBetween/weekend': d'2026-01-30': d'2026-02-02': 3);
+vecDaysBetween('daysBetween/same-day': d'2026-01-30': d'2026-01-30': 0);
+vecDaysBetween('daysBetween/year': d'2026-01-01': d'2027-01-01': 365);
+vecDaysBetween('daysBetween/leap-february': d'2028-02-28': d'2028-03-01': 2);
+vecDaysBetween('daysBetween/common-february': d'2026-02-28': d'2026-03-01': 1);
+vecDaysBetween('daysBetween/reverse': d'2026-02-02': d'2026-01-30': -3);
+vecDaysBetween('daysBetween/dormancy': d'2020-11-30': d'2026-01-30': 1887);
+
+vecAddMonths('addMonths/plain': d'2026-01-02': 1: d'2026-02-02');
+vecAddMonths('addMonths/clamp-february': d'2026-01-31': 1: d'2026-02-28');
+vecAddMonths('addMonths/clamp-leap-february': d'2028-01-31': 1: d'2028-02-29');
+vecAddMonths('addMonths/clamp-april': d'2026-01-31': 3: d'2026-04-30');
+vecAddMonths('addMonths/no-clamp-march': d'2026-01-31': 2: d'2026-03-31');
+vecAddMonths('addMonths/from-february': d'2026-02-28': 1: d'2026-03-28');
+vecAddMonths('addMonths/across-year': d'2026-01-30': 12: d'2027-01-30');
+vecAddMonths('addMonths/leap-day-one-year': d'2028-02-29': 12: d'2029-02-28');
+vecAddMonths('addMonths/zero': d'2026-01-31': 0: d'2026-01-31');
+
+vecBusinessDay('isBusinessDay/friday': d'2026-01-30': 16: *on);
+vecBusinessDay('isBusinessDay/saturday': d'2026-01-31': 16: *off);
+vecBusinessDay('isBusinessDay/sunday': d'2026-02-01': 16: *off);
+vecBusinessDay('isBusinessDay/monday': d'2026-02-02': 16: *on);
+vecBusinessDay('isBusinessDay/holiday': d'2026-02-17': 16: *off);
+vecBusinessDay('isBusinessDay/last-listed-holiday': d'2027-01-01': 16: *off);
+vecBusinessDay('isBusinessDay/holiday-beyond-count': d'2026-02-17': 3: *on);
+vecBusinessDay('isBusinessDay/single-holiday': d'2026-01-01': 1: *off);
+vecBusinessDay('isBusinessDay/no-holidays-weekday': d'2026-01-01': 0: *on);
+vecBusinessDay('isBusinessDay/no-holidays-saturday': d'2026-01-31': 0: *off);
+vecBusinessDay('isBusinessDay/before-known-saturday': d'1999-12-31': 16: *on);
+vecBusinessDay('isBusinessDay/sunday-in-1999': d'1999-12-26': 16: *off);
+
+vecNextBusinessDay('nextBusinessDay/weekday': d'2026-01-29': d'2026-01-30');
+vecNextBusinessDay('nextBusinessDay/weekend': d'2026-01-30': d'2026-02-02');
+vecNextBusinessDay('nextBusinessDay/holiday-after-weekend': d'2026-02-13': d'2026-02-18');
+vecNextBusinessDay('nextBusinessDay/holiday-week': d'2026-03-17': d'2026-03-25');
+vecNextBusinessDay('nextBusinessDay/from-saturday': d'2026-01-31': d'2026-02-02');
+vecNextBusinessDay('nextBusinessDay/year-change': d'2026-12-31': d'2027-01-04');
+
+vecMonthEnd('isMonthEnd/january': d'2026-01-30': *on);
+vecMonthEnd('isMonthEnd/day-before': d'2026-01-29': *off);
+vecMonthEnd('isMonthEnd/saturday-31st': d'2026-01-31': *off);
+vecMonthEnd('isMonthEnd/holiday-monday-after': d'2026-05-29': *on);
+vecMonthEnd('isMonthEnd/december': d'2026-12-31': *on);
+
+vecYearEnd('isYearEnd/december': d'2026-12-31': *on);
+vecYearEnd('isYearEnd/day-before': d'2026-12-30': *off);
+vecYearEnd('isYearEnd/january': d'2026-01-30': *off);
+vecYearEnd('isYearEnd/saturday-31st': d'2022-12-31': *off);
