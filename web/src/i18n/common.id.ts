@@ -33,6 +33,8 @@ export const common = dictionary(en, {
   'scope.date': 'Tanggal pembukuan',
   'scope.from': 'Dari',
   'scope.to': 'Sampai',
+  'scope.date.until': 'Pilih tanggal paling lambat {to}. Halaman masih menampilkan {shown}.',
+  'scope.date.between': 'Pilih tanggal dari {from} sampai {to}. Halaman masih menampilkan {shown}.',
   'scope.branch': 'Cabang',
   'scope.branch.all': 'Semua cabang',
   'scope.currency': 'Mata uang',

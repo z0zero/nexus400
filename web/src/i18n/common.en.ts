@@ -30,6 +30,8 @@ export default {
   'scope.date': 'Business date',
   'scope.from': 'From',
   'scope.to': 'To',
+  'scope.date.until': 'Choose a date up to {to}. The page still shows {shown}.',
+  'scope.date.between': 'Choose a date from {from} to {to}. The page still shows {shown}.',
   'scope.branch': 'Branch',
   'scope.branch.all': 'All branches',
   'scope.currency': 'Currency',
