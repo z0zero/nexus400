@@ -6,11 +6,11 @@ export const frontDialog = (): Element | undefined => [...document.querySelector
 
 const isFilled = (element: Element) => element instanceof HTMLInputElement && element.type === 'text' && element.value !== ''
 
-/** The first control on the screen that still has something to do. A field with a value is done. */
+/** The first control on the screen that still has something to do. A field with a value is done, and the guide never points at itself. */
 export function findTarget(selectors: readonly string[]): HTMLElement | undefined {
   const dialog = frontDialog()
   for (const selector of selectors)
-    for (const element of document.querySelectorAll<HTMLElement>(selector)) if (element.getClientRects().length > 0 && !isFilled(element) && (!dialog || dialog.contains(element))) return element
+    for (const element of document.querySelectorAll<HTMLElement>(selector)) if (element.getClientRects().length > 0 && !isFilled(element) && !element.closest('[data-tour]') && (!dialog || dialog.contains(element))) return element
   return undefined
 }
 

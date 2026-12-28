@@ -8,8 +8,8 @@ import { start } from '../src/i18n/start.id'
 import { tours } from '../src/i18n/tours.id'
 import { expect, test } from './support'
 
-/** Largest first page a visitor may have to load, in bytes on the wire. */
-const FIRST_LOAD = 330_000
+/** Largest first page a visitor may have to load, in compressed bytes without the headers. */
+const FIRST_LOAD = 250_000
 
 /** Everything a policy refused, and everything asked of another origin. Both have to stay empty. */
 async function watch(page: Page, context: BrowserContext, origin: string) {
@@ -100,23 +100,25 @@ test('a link into the bank opens its page', async ({ page, bank }) => {
 test.describe('without the worker', () => {
   test.use({ serviceWorkers: 'block' })
   test('the first page is small', async ({ page, context, bank }, { project }) => {
-    const sizes: { path: string; bytes: number }[] = []
+    const sizes: { path: string; bytes: number; headers: number }[] = []
     const open: Promise<unknown>[] = []
     context.on('requestfinished', (request) => {
-      open.push(request.sizes().then(({ responseBodySize, responseHeadersSize }) => sizes.push({ path: new URL(request.url()).pathname, bytes: responseBodySize + responseHeadersSize })))
+      open.push(request.sizes().then(({ responseBodySize, responseHeadersSize }) => sizes.push({ path: new URL(request.url()).pathname, bytes: responseBodySize, headers: responseHeadersSize })))
     })
     await page.goto('/')
     await bank.settled()
     await page.waitForLoadState('networkidle')
     await Promise.all(open)
-    const total = sizes.reduce((sum, { bytes }) => sum + bytes, 0)
+    const files = sizes.reduce((sum, { bytes }) => sum + bytes, 0)
+    // Sent in full by this server. A host with HTTP/2 repeats a header in a few bytes.
+    const headers = sizes.reduce((sum, { headers }) => sum + headers, 0)
     const kind = (pattern: RegExp) => sizes.filter(({ path }) => pattern.test(path)).reduce((sum, { bytes }) => sum + bytes, 0)
     mkdirSync('test-results', { recursive: true })
     writeFileSync(
       `test-results/first-load-${project.name}.json`,
-      JSON.stringify({ requests: sizes.length, bytes: total, scripts: kind(/\.js$/), styles: kind(/\.css$/), fonts: kind(/\.woff2$/), largest: sizes.sort((a, b) => b.bytes - a.bytes).slice(0, 8) }, undefined, 2),
+      JSON.stringify({ requests: sizes.length, files, headers, scripts: kind(/\.js$/), styles: kind(/\.css$/), fonts: kind(/\.woff2$/), largest: sizes.sort((a, b) => b.bytes - a.bytes).slice(0, 8) }, undefined, 2),
     )
-    expect(total).toBeLessThan(FIRST_LOAD)
+    expect(files).toBeLessThan(FIRST_LOAD)
   })
 })
 

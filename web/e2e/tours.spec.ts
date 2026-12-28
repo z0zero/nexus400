@@ -44,7 +44,7 @@ class Guide {
 }
 
 /** The command of the page, in the dock. */
-const command = (page: Page) => page.locator('footer [data-look=primary]').last()
+const command = (page: Page) => page.locator('footer [data-look=primary]:not([data-tour] *)')
 const inDialog = (page: Page) => page.getByRole('dialog').locator('[data-look=primary]')
 
 test('the first page says what this is and where to start', async ({ bank, page, say }) => {
@@ -126,6 +126,48 @@ test('the quick tour is real work from start to summary', async ({ bank, page, s
   await bank.inspect('tour-summary')
 })
 
+test('the quick tour needs no mouse', async ({ bank, page, say }) => {
+  test.skip(bank.narrow, 'A phone has no function keys.')
+  const guide = new Guide(page, say, 'quick')
+  /** F1 reads the step, Tab reaches its first button, Enter presses it. */
+  const takeStep = async (step: string, button: 'fill' | 'next' | 'open' | 'finish') => {
+    await guide.at(step)
+    // A page that has just opened takes the focus to its title once.
+    await bank.settled()
+    await page.keyboard.press('F1')
+    await expect(guide.region.getByRole('heading')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(guide.region.getByRole('button', { name: say(tours, button), exact: true })).toBeFocused()
+    await page.keyboard.press('Enter')
+  }
+  await bank.open('/tours')
+  await command(page).focus()
+  await page.keyboard.press('Enter')
+  await takeStep('enter', 'fill')
+  await guide.at('review')
+  await page.keyboard.press('F1')
+  await expect(guide.region.getByRole('heading')).toBeFocused()
+  // Pressed again it leads from the guide to the control the guide speaks of.
+  await page.keyboard.press('F1')
+  await expect(command(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await guide.at('post')
+  await expect(page.getByRole('dialog').getByRole('group', { name: say(tours, 'guide') })).toBeVisible()
+  await page.keyboard.press('F1')
+  await expect(page.getByRole('dialog').getByRole('group', { name: say(tours, 'guide') })).toBeFocused()
+  await page.keyboard.press('F1')
+  await expect(inDialog(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await takeStep('evidence', 'next')
+  await takeStep('terminal', 'open')
+  await expect(page).toHaveURL(/#\/transfer$/)
+  await expect(guide.marked()).toHaveCount(1)
+  await page.keyboard.press('F9')
+  await takeStep('engine', 'finish')
+  await expect(page).toHaveURL(/#\/tours\/quick$/)
+  await expect(page.getByRole('link', { name: 'NX40019' })).toBeVisible()
+})
+
 test('the tour of banking operations closes a month', async ({ bank, page, say }) => {
   test.setTimeout(120_000)
   const guide = new Guide(page, say, 'banking')
@@ -143,6 +185,7 @@ test('the tour of banking operations closes a month', async ({ bank, page, say }
   await guide.at('decide')
   await guide.actAs('Yusuf Hamdani')
   await expect(page).toHaveURL(/#\/approvals\/AP/)
+  await bank.settled()
   await expect(guide.marked()).toHaveCount(1)
   await bank.inspect('banking-decide')
   await page.locator('main [data-look=primary]').click()
@@ -183,6 +226,7 @@ test('the tour of banking operations closes a month', async ({ bank, page, say }
   await bank.inspect('banking-proved')
   await guide.press('finish')
   await expect(page.getByText(say(start, 'finished')).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: /^RC\d+$/ })).toHaveAttribute('href', /#\/reconciliation\?run=RC\d+$/)
   await bank.inspect('banking-summary')
 
   // The same path again needs the first day.

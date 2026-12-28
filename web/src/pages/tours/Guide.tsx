@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useBank } from '@/data/context'
 import { useSession } from '@/data/session'
@@ -42,7 +42,17 @@ const leave = () => tourStore.set(null)
 const setStatus = (status: Progress['status']) => tourStore.set((progress) => progress && { ...progress, status })
 
 /** The step again, inside the dialog that covers the page. F1 works there too, although a dialog hides all other keys. */
-function InDialog({ slot, title, body, onShow }: { slot: Element; title: string; body: string; onShow?: () => void }) {
+function ShowMe({ marked, ...look }: { marked: boolean; look?: 'quiet' }) {
+  const t = useT(tours)
+  // The place stays taken while the page is still loading. A button that came later would push its neighbours from under the pointer.
+  return (
+    <Button {...look} onClick={goToTarget} className={marked ? undefined : styles.waiting}>
+      {t('show')}
+    </Button>
+  )
+}
+
+function InDialog({ slot, title, body, children }: { slot: Element; title: string; body: string; children: ReactNode }) {
   const t = useT(tours)
   const box = useRef<HTMLDivElement>(null)
   useKeys([{ key: 'F1', label: t('guide'), run: () => (box.current?.contains(document.activeElement) ? goToTarget() : box.current?.focus()) }])
@@ -50,11 +60,7 @@ function InDialog({ slot, title, body, onShow }: { slot: Element; title: string;
     <div ref={box} className={styles.inDialog} tabIndex={-1} role="group" aria-label={t('guide')}>
       <h3>{title}</h3>
       <p>{wholeNumbers(body)}</p>
-      {onShow && (
-        <Button look="quiet" onClick={onShow}>
-          {t('show')}
-        </Button>
-      )}
+      {children}
     </div>,
     slot,
   )
@@ -127,10 +133,14 @@ function Running({ progress }: { progress: Progress }) {
   const elsewhere = parseLocation(page).path !== path
   const person = users.find(({ userId }) => userId === step.user)
 
+  // The focus moves in the same turn as the text, so a quick Tab afterwards starts from the heading and not from the old button.
+  const [calls, call] = useReducer((count: number) => count + 1, 0)
+  useLayoutEffect(() => {
+    if (calls > 0) heading.current?.focus({ preventScroll: true })
+  }, [calls])
   const toGuide = () => {
     setHidden(undefined)
-    // On a phone the text may still be folded away.
-    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
+    call()
   }
   useKeys([{ key: 'F1', label: t('guide'), run: () => (box.current?.contains(document.activeElement) && scene.marked ? goToTarget() : toGuide()) }])
 
@@ -182,7 +192,7 @@ function Running({ progress }: { progress: Progress }) {
       {t(last ? 'finish' : 'next')}
     </Button>
   ) : (
-    scene.marked && <Button onClick={goToTarget}>{t('show')}</Button>
+    step.target && <ShowMe marked={scene.marked} />
   )
 
   return (
@@ -233,7 +243,11 @@ function Running({ progress }: { progress: Progress }) {
       <p className="visually-hidden" role="status">
         {[done, t('place', { step: shown + 1, count: steps.length }) + '.', `${title}.`, body].filter(Boolean).join(' ')}
       </p>
-      {scene.slot && <InDialog slot={scene.slot} title={title} body={body} onShow={scene.marked ? goToTarget : undefined} />}
+      {scene.slot && (
+        <InDialog slot={scene.slot} title={title} body={body}>
+          {step.target && !over && <ShowMe marked={scene.marked} look="quiet" />}
+        </InDialog>
+      )}
     </div>
   )
 }

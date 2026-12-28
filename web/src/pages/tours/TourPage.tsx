@@ -23,11 +23,12 @@ import { useWords } from './useWords'
 
 /** Records the tour left in the bank, each with its page. */
 const FOUND = [
-  ['approval', '/approvals'],
-  ['reference', '/journal'],
-  ['EOD', '/batch'],
-  ['EOM', '/batch'],
-  ['SOD', '/batch'],
+  ['approval', '/approvals/'],
+  ['reference', '/journal/'],
+  ['EOD', '/batch/'],
+  ['EOM', '/batch/'],
+  ['SOD', '/batch/'],
+  ['recon', '/reconciliation?run='],
 ] as const
 
 function Steps({ tour, progress }: { tour: TourId; progress: Progress | undefined }) {
@@ -97,7 +98,7 @@ function Tour({ tour }: { tour: TourId }) {
   const { status, busy, begin, resume } = useStart()(tour)
   const finished = status === 'FINISHED'
   const next = TOUR_IDS[TOUR_IDS.indexOf(tour) + 1]
-  const found = FOUND.flatMap(([fact, page]) => (progress?.facts[fact] ? [{ label: t(`found.${fact}`), value: <Identifier value={progress.facts[fact]} to={`${page}/${progress.facts[fact]}`} /> }] : []))
+  const found = FOUND.flatMap(([fact, page]) => (progress?.facts[fact] ? [{ label: t(`found.${fact}`), value: <Identifier value={progress.facts[fact]} to={`${page}${progress.facts[fact]}`} /> }] : []))
   usePageMessage(finished ? { text: t('finished'), tone: 'ok' } : { text: t(`${tour}.for`) })
   usePrimaryAction(status === 'OPEN' ? { label: t('resume'), run: () => void resume(), busy } : { label: t(finished ? 'again' : 'start'), run: () => void begin(), busy })
   const { minutes } = timeOf(measuresOf(tour), language)
