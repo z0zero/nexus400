@@ -5,7 +5,7 @@ import { replaceServer, WEB } from './stack'
 import { expect, test } from './support'
 
 /** A server for the IBM i without an IBM i, the only native state that can be shown here. Native verification pending. */
-test('a native server without its IBM i is named, and no other engine takes over', async ({ page, bank, say }) => {
+test('a native server without its IBM i is named, and no other engine takes over', async ({ page, bank, say, refusal }) => {
   test.setTimeout(300_000)
   await bank.signIn('TELLER01', '/journal')
   // A name that no resolver knows, so the server looks for an IBM i and finds none.
@@ -23,6 +23,8 @@ test('a native server without its IBM i is named, and no other engine takes over
     await bank.fillSignIn('TELLER01')
     await expect(page.getByText(say(server, 'native.UNREACHABLE'))).toBeVisible()
     await expect(page.getByText(say(server, 'native.pending'))).toBeVisible()
+    // The page behind the notice has asked as well, and says why it is empty.
+    await expect(page.getByRole('main').getByText(refusal('NATIVE_UNAVAILABLE')).first()).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText(/^NX4\d+$/)).toHaveCount(0)
     await onlyNative()
     await bank.inspect('native-away')
