@@ -24,6 +24,9 @@ const CHECKS: readonly [statement: string, rule: RegExp, looks: RegExp][] = [
   ['paper shows no controls and cuts no table', /^paper$/, /-print-/],
 ]
 
+/** Findings of one check in the form of the other evidence files. */
+const count = (actual: number) => ({ expected: 0, actual, passed: actual === 0 })
+
 /** Adds up what the workers saw and writes one small file. It is evidence when it is copied to evidence/quality. */
 export default class QualityReporter implements Reporter {
   private readonly started = new Date()
@@ -50,14 +53,16 @@ export default class QualityReporter implements Reporter {
     const findings = this.visits.flatMap(({ state, path, look, findings }) => findings.map((finding) => ({ look, state, path, ...finding })))
     const checks = CHECKS.map(([check, rule, looks]) => {
       const seen = this.visits.filter(({ look }) => looks.test(look))
-      return { check, visits: seen.length, findings: findings.filter((finding) => rule.test(finding.rule)).length }
+      return { check, visits: seen.length, ...count(findings.filter((finding) => rule.test(finding.rule)).length) }
     }).filter(({ check, visits }) => visits > 0 && !(DRAFT && check.startsWith('axe')))
     const unnamed = findings.filter((finding) => !CHECKS.some(([, rule]) => rule.test(finding.rule)))
+    checks.push({ check: 'no finding is left out above', visits: this.visits.length, ...count(unnamed.length) })
+    checks.push({ check: 'every state was reached', visits: this.visits.length, ...count(this.broken.length) })
     const states = new Set(this.visits.map(({ state }) => state))
     const looks = new Set(this.visits.map(({ look }) => look))
     const document = {
       evidence: 'browser-quality',
-      passed: !DRAFT && result.status === 'passed' && findings.length === 0 && this.broken.length === 0,
+      passed: !DRAFT && result.status === 'passed' && checks.every(({ passed }) => passed),
       startedAt: this.started.toISOString(),
       finishedAt: new Date().toISOString(),
       commit: git('rev-parse', 'HEAD'),
@@ -73,7 +78,6 @@ export default class QualityReporter implements Reporter {
       looks: looks.size,
       visits: this.visits.length,
       checks,
-      ...(unnamed.length > 0 && { unnamed: unnamed.length }),
       stopped: this.broken,
     }
     mkdirSync(at('../../test-results/quality'), { recursive: true })

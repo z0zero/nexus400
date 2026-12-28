@@ -18,7 +18,8 @@
     "api:types": "openapi-typescript ../contracts/openapi/nexus400.yaml -o src/data/api.d.ts",
     "parity": "vitest run --config vitest.parity.config.ts",
     "e2e": "playwright test",
-    "quality": "playwright test --config playwright.quality.config.ts"
+    "quality": "playwright test --config playwright.quality.config.ts",
+    "visual": "playwright test --config playwright.visual.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/red-hat-mono": "6.0.0",
