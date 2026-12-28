@@ -6,13 +6,13 @@ import { useNames } from '@/i18n/useNames'
 import { formatAccountNo } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { contra, JournalEntries } from '@/pages/journal/lines'
+import { CashEffect, isCashRequest } from '@/pages/till/effects'
 import { previewLines } from '@/pages/transfer/rules'
 import { Entries } from '@/ui/Entries'
 import { Facts } from '@/ui/Facts'
 import { Section } from '@/ui/Sheet'
+import { textOf } from '@/ui/posting/payload'
 import { useAccount } from '@/ui/useAccountOptions'
-
-const textOf = (payload: ApprovalDetail['payload'], field: string): string => (typeof payload[field] === 'string' ? payload[field] : '')
 
 function ReversalEffect({ reference }: { reference: string }) {
   const t = useT(approvals)
@@ -49,6 +49,7 @@ export function Effect({ approval }: { approval: ApprovalDetail }) {
   const { operation, payload } = approval
   if (operation === 'REVERSAL') return <ReversalEffect reference={textOf(payload, 'reference')} />
   if (operation === 'TRANSFER_INTERNAL') return <TransferEffect payload={payload} />
+  if (isCashRequest(operation)) return <CashEffect approval={approval} />
   return (
     <Section title={t('details')}>
       <Facts
