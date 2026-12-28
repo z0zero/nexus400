@@ -5,8 +5,8 @@ import { Resolver } from '../sql/resolve.mjs';
 const TABLE = JSON.parse(readFileSync(new URL('../../data/cl-commands.json', import.meta.url), 'utf8')).commands;
 
 const DECLARES = new Set(['DCL', 'DCLF', 'DCLPRCOPT', 'COPYRIGHT', 'INCLUDE']);
-/** Commands that never send an escape message worth monitoring. */
-const SAFE = new Set(['PGM', 'ENDPGM', 'DCL', 'DCLF', 'DCLPRCOPT', 'COPYRIGHT', 'INCLUDE', 'MONMSG', 'GOTO', 'IF', 'ELSE', 'DO', 'ENDDO', 'SELECT', 'WHEN', 'OTHERWISE', 'ENDSELECT', 'DOWHILE', 'DOUNTIL', 'DOFOR', 'LEAVE', 'ITERATE', 'SUBR', 'ENDSUBR', 'RTNSUBR', 'CALLSUBR', 'RETURN', '']);
+/** Commands whose failure needs no monitor of its own. */
+const SAFE = new Set(['PGM', 'ENDPGM', 'DCL', 'DCLF', 'DCLPRCOPT', 'COPYRIGHT', 'INCLUDE', 'MONMSG', 'GOTO', 'IF', 'ELSE', 'DO', 'ENDDO', 'SELECT', 'WHEN', 'OTHERWISE', 'ENDSELECT', 'DOWHILE', 'DOUNTIL', 'DOFOR', 'LEAVE', 'ITERATE', 'SUBR', 'ENDSUBR', 'RTNSUBR', 'CALLSUBR', 'RETURN', 'SNDPGMMSG', '']);
 /** MONMSG after these is not valid; CL reference, MONMSG, "Restrictions". */
 const NOT_MONITORED = new Set(['PGM', 'ENDPGM', 'IF', 'ELSE', 'DO', 'ENDDO', 'DOFOR', 'DOWHILE', 'DOUNTIL', 'SELECT', 'WHEN', 'OTHERWISE', 'ENDSELECT', 'GOTO', 'ITERATE', 'LEAVE', 'RETURN', 'SUBR', 'ENDSUBR', 'RTNSUBR', 'CALLSUBR']);
 const OPERATORS = new Set(['*EQ', '*NE', '*GT', '*LT', '*GE', '*LE', '*NG', '*NL', '*AND', '*OR', '*NOT', '*CAT', '*BCAT', '*TCAT', '+', '-', '*', '/', '||', '|>', '|<', '=', '<', '>', '>=', '<=']);
@@ -403,18 +403,16 @@ class ClChecker {
       if (first) this.diags.warning('CL-MONMSG', first.pos, `${first.name} is not monitored and the program has no program-level MONMSG; an unexpected escape stops the job with an inquiry message`);
     }
     if (handler) {
-      const from = list.findIndex((c) => c.label === handler) >= 0 ? list.findIndex((c) => c.label === handler) : commands.findIndex((c) => c.label === handler);
       const start = commands.find((c) => c.label === handler);
       if (start) {
-        const at = commands.indexOf(start);
-        const rest = commands.slice(at).filter((c) => c.name && !c.broken);
+        const after = commands.slice(commands.indexOf(start)).filter((c) => c.name && !c.broken);
+        const end = after.findIndex((c) => c.name === 'SUBR');
+        const rest = end < 0 ? after : after.slice(0, end);
         rest.forEach((c, n) => {
           if (SAFE.has(c.name) || c.name === 'CHGVAR' || c.name === 'SUBR') return;
-          if (c.name === 'SNDPGMMSG' && this.arg(c, 'MSGTYPE')?.values[0]?.v === '*ESCAPE') return;
           if (rest[n + 1]?.name !== 'MONMSG') this.diags.warning('CL-LOOP', c.pos, `${c.name} in the error handler ${handler} is not monitored; if it fails, the program-level MONMSG jumps back to ${handler}`);
         });
       }
-      void from;
     }
   }
 }

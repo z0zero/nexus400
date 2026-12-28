@@ -136,7 +136,9 @@ export class SqlModel {
       if (e.t === 'bin' && e.op === 'AND') { visit(e.l); visit(e.r); return; }
       if (e.t === 'in' && e.e.t === 'col' && e.list.every((x) => x.t === 'lit' && x.type.b === 'VARCHAR')) {
         const c = find(e.e.parts[e.e.parts.length - 1].u);
-        if (c) c.domain = e.list.map((x) => x.v);
+        if (!c) return;
+        c.domain = e.list.map((x) => x.v);
+        if (c.default?.t === 'lit' && c.default.type.b === 'VARCHAR' && !c.domain.includes(c.default.v)) this.diags.error('SQL-DOMAIN', c.default.pos, `Default '${c.default.v}' of ${c.name} is not allowed by its check constraint`);
       }
     };
     for (const c of s.constraints) if (c.kind === 'check') visit(c.e);

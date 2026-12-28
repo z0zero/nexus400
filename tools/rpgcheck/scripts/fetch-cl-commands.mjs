@@ -16,7 +16,8 @@ CHKOBJ CLRSAVF COMMIT CPYF CPYFRMSTMF CPYSPLF CPYTOSTMF CRTBNDCL CRTBNDDIR CRTBN
 CRTSRCPF CRTSRVPGM CRTUSRPRF CVTDAT DCL DCLF DCLPRCOPT DLTBNDDIR DLTDTAARA DLTF DLTJRN DLTJRNRCV DLTLIB DLTMOD DLTMSGF DLTOBJ DLTOVR DLTPGM DLTSPLF DLTSRVPGM DLYJOB DMPCLPGM DO DOFOR DOUNTIL DOWHILE
 DSPBNDDIR DSPDTAARA DSPJOB DSPJOBLOG DSPJRN DSPLIBL DSPMOD DSPOBJD DSPPGM DSPSRVPGM ELSE ENDCMTCTL ENDDO ENDJOB ENDPGM ENDSELECT ENDSUBR GOTO GRTOBJAUT IF INCLUDE ITERATE LEAVE MKDIR MONMSG
 OTHERWISE OVRDBF OVRDSPF OVRPRTF PGM PRTSQLINF QSH RCLACTGRP RCVMSG RETURN RMVDIR RMVENVVAR RMVLIBLE RMVM RMVMSG ROLLBACK RSTLIB RTNSUBR RTVDTAARA RTVJOBA RTVMSG RTVOBJD RTVSYSVAL
-RTVUSRPRF RUNSQL RUNSQLSTM RVKOBJAUT SAVLIB SAVOBJ SBMJOB SELECT SIGNOFF SNDF SNDPGMMSG SNDRCVF RCVF SNDUSRMSG STRCMTCTL STRDBG STRJRNPF STRQMQRY SUBR UPDPGM UPDSRVPGM WHEN WRKACTJOB WRKJOB WRKSPLF WRKOBJLCK CHGMSGD`.split(/\s+/);
+RTVUSRPRF RUNSQL RUNSQLSTM RVKOBJAUT SAVLIB SAVOBJ SBMJOB SELECT SIGNOFF SNDF SNDPGMMSG SNDRCVF RCVF SNDUSRMSG STRCMTCTL STRDBG STRJRNPF STRQMQRY SUBR UPDPGM UPDSRVPGM WHEN WRKACTJOB WRKJOB WRKSPLF WRKOBJLCK CHGMSGD
+ADDAUTLE CHGCURDIR CHGOWN CHGPFTRG CRTAUTL DLTAUTL ENDJRNPF RMVAUTLE WRKCMTDFN CHGJRN CPY DSPUSRPRF`.split(/\s+/);
 
 const strip = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 
@@ -32,7 +33,7 @@ function parse(html) {
     const notes = cells[cells.length - 1].text;
     const choices = cells.length > 3 ? cells[2].text : '';
     const special = [...new Set(choices.match(/\*[A-Z0-9]+/g) ?? [])];
-    const free = /name|number|value|character|integer|decimal|variable|date|time|expression|command|path|text|label|X'/i.test(choices.replace(/\*[A-Z0-9]+/g, ''));
+    const free = /name|number|value|character|integer|decimal|variable|date|time|expression|command|path|text|label|X'|\d/i.test(choices.replace(/\*[A-Z0-9]+/g, ''));
     const pos = /Positional (\d+)/.exec(notes);
     parms.push({ keyword: kw, required: /Required/.test(notes), positional: pos ? Number(pos[1]) : null, key: /Key/.test(notes), special, closed: special.length > 0 && !free && !/Element|Qualifier|Values \(up to/.test(choices + cells[1].text), list: /up to \d+ repetitions|Values \(up to/.test(choices) });
   }

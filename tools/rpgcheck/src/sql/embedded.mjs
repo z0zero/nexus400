@@ -242,7 +242,7 @@ export class EmbeddedSql {
     const pos = target.h.pos;
     const label = c.name ? `column ${c.name}` : 'the result column';
     // A stored NULL is ordinary data. A function that returns NULL for bad input ends in the SQLCODE test.
-    if (c.nullable && !target.ind) this.diags.add(c.src ? 'error' : 'warning', 'SQL-NULLIND', pos, `${what}: ${label} can be null and ${target.name} has no null indicator (SQLCODE -305); add one or use COALESCE`);
+    if (c.nullable && c.type && !target.ind) this.diags.add(c.src ? 'error' : 'warning', 'SQL-NULLIND', pos, `${what}: ${label} can be null and ${target.name} has no null indicator (SQLCODE -305); add one or use COALESCE`);
     if (!c.type || !target.type) return;
     if (!sqlCompatible(c.type, target.type)) { this.diags.error('SQL-TYPE', pos, `${what}: ${label} is ${showSql(c.type)}, ${target.name} is ${showSql(target.type)}`); return; }
     const from = sqlClass(c.type);
@@ -363,8 +363,8 @@ export class EmbeddedSql {
         const sql = names.some((n) => n?.t === 'name' && ['SQLCODE', 'SQLCOD', 'SQLSTATE', 'SQLSTT'].includes(n.u));
         if (!sql) return;
         const lit = names.find((n) => n?.t === 'num' || n?.t === 'str' || (n?.t === 'name' && !/^SQL/.test(n.u)));
-        // "= 0" tells success from no row as well as "= 100" does.
-        if (lit && (['100', '0', '02000', '00000'].includes(lit.v) || lit.t === 'name')) hit = true;
+        // "= 0" tells success from no row as well as "= 100" does, "< 0" does not.
+        if (lit && (['100', '02000'].includes(lit.v) || lit.t === 'name' || (['0', '00000'].includes(lit.v) && ['=', '<>', '>'].includes(x.op)))) hit = true;
         if (names.some((n) => n?.t === 'special')) hit = true;
       });
       headExpressions(siblings[i]).forEach(look);

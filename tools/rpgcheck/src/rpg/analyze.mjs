@@ -112,6 +112,7 @@ class Analyzer {
   initial(inz, type, scope, name) {
     const a = inz.args[0];
     if (!type) return;
+    if (a.t === 'typed') this.typedLiteral(a);
     if (a.t === 'special' && ['*LIKEDS', '*EXTDFT', '*USER', '*SYS', '*JOB', '*DATE'].includes(a.name)) return;
     const v = this.decls.constValue(a, scope);
     if (!v) {
