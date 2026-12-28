@@ -47,7 +47,7 @@ export const loans = dictionary(en, {
   'loan.message.paidOff': 'Lunas. Tidak ada lagi yang terutang pada pinjaman ini.',
   'position': 'Posisi',
   'position.principal': 'Pokok yang dipinjamkan',
-  'position.repaid': 'Sudah dilunasi',
+  'position.repaid': 'Sudah dibayar',
   'position.outstanding': 'Sisa pokok',
 
   'due': 'Harus dibayar',
