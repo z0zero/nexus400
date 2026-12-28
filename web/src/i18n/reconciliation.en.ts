@@ -120,7 +120,6 @@ export default {
   'exc.note.hint': 'What you found and did.',
   'exc.resolve': 'Resolve exception',
   'exc.effect': 'Resolving records your name and reason. It posts nothing, so correct the books first.',
-  'exc.who': 'Back office resolves exceptions.',
   'exc.done': 'Exception {id} is resolved.',
   'exc.open.order': 'Open payment order',
   'exc.open.run': 'Open run {id}',

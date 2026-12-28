@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import { findRoute } from '@/app/routes'
 import type { PageProps } from '@/app/area'
 import type { AccountDetail, DataOf } from '@/data/contract'
 import { useRead } from '@/data/query'
@@ -187,7 +186,7 @@ function LinkedProducts({ held }: { held: Obligations }) {
       amount: loan.outstanding,
       date: loan.oldestDueDate,
       status: <StatusWord code={loan.status} />,
-      to: findRoute(`/loans/${loan.accountNo}`) ? `/loans/${loan.accountNo}` : `/accounts/${loan.accountNo}`,
+      to: `/loans/${loan.accountNo}`,
     })),
   ]
   const columns: readonly Column<Linked>[] = [
@@ -342,7 +341,7 @@ export default function AccountPage({ params }: PageProps) {
   const day = useRead('system/business-day', {})
   const account = query.data
   usePageMessage(useMessage(account, day.data?.businessDate))
-  const productPage = account?.kind === 'TERM_DEPOSIT' ? `/deposits/${accountNo}` : account?.kind === 'LOAN' && findRoute(`/loans/${accountNo}`) ? `/loans/${accountNo}` : undefined
+  const productPage = account?.kind === 'TERM_DEPOSIT' ? `/deposits/${accountNo}` : account?.kind === 'LOAN' ? `/loans/${accountNo}` : undefined
   return (
     <Page
       title={t('account', { number: formatAccountNo(accountNo) })}

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { findRoute } from '@/app/routes'
 import type { BankClient } from '@/data/client'
 import { readAll, useCollected } from '@/data/collect'
 import type { Account, CustomerDetail } from '@/data/contract'
@@ -118,7 +117,7 @@ function Loans({ accounts }: PartProps) {
   const sees = can('loan:read') || can('loan:repay')
   const query = useCollected('customer loans', numbersOf(accounts), readLoans, sees && accounts.length > 0)
   const rows: LoanRow[] = accounts.map((account) => ({ account, loan: query.data?.find(({ accountNo }) => accountNo === account.accountNo) }))
-  const to = ({ account }: LoanRow) => (sees && findRoute(`/loans/${account.accountNo}`) ? `/loans/${account.accountNo}` : `/accounts/${account.accountNo}`)
+  const to = ({ account }: LoanRow) => (sees ? `/loans/${account.accountNo}` : `/accounts/${account.accountNo}`)
   const columns: readonly Column<LoanRow>[] = [
     { id: 'number', header: t('loan.number'), slot: 'meta', cell: (row) => <Identifier value={row.account.accountNo} to={to(row)} /> },
     { id: 'product', header: t('acc.product'), slot: 'primary', cell: ({ account }) => name('product', account.productCode) },

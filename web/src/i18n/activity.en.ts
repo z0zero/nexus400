@@ -57,7 +57,7 @@ export default {
   'lesson.again': 'The phone sends its transfer again. Nothing is posted twice',
   'lesson.rail': 'Money arrives from another bank',
   'lesson.refused': 'Refused, because the balance is too low',
-  'lesson.large': 'Above the teller limit, so it waits for approval',
+  'lesson.large': 'Above the authority of the teller, so it waits for approval',
   'lesson.approve': 'The head teller approves it',
   'lesson.reconcile': 'The operator reconciles the books',
 } as const

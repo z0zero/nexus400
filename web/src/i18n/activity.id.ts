@@ -60,7 +60,7 @@ export const activity = dictionary(en, {
   'lesson.again': 'Ponsel mengirim transfernya lagi. Tidak ada yang dibukukan dua kali',
   'lesson.rail': 'Dana masuk dari bank lain',
   'lesson.refused': 'Ditolak, karena saldonya tidak cukup',
-  'lesson.large': 'Di atas batas teller, jadi menunggu persetujuan',
+  'lesson.large': 'Di atas wewenang teller, jadi menunggu persetujuan',
   'lesson.approve': 'Kepala teller menyetujuinya',
   'lesson.reconcile': 'Operator merekonsiliasi pembukuan',
 })

@@ -40,7 +40,7 @@ export const names = dictionary(en, {
   'restriction.NONE': 'Tanpa pembatasan',
   'restriction.DEBIT': 'Pendebetan diblokir',
   'restriction.CREDIT': 'Pengkreditan diblokir',
-  'restriction.ALL': 'Semua posting diblokir',
+  'restriction.ALL': 'Semua pembukuan diblokir',
 
   'customerType.INDIVIDUAL': 'Perorangan',
   'customerType.CORPORATE': 'Perusahaan',
@@ -109,8 +109,8 @@ export const names = dictionary(en, {
   'op.LOAN_ORIGINATE': 'Ajukan pinjaman',
   'op.LOAN_REPAY': 'Bayar angsuran',
   'op.LOAN_PAYOFF': 'Lunasi pinjaman',
-  'op.VA_OPEN': 'Buka rekening virtual',
-  'op.VA_CLOSE': 'Tutup rekening virtual',
+  'op.VA_OPEN': 'Buka virtual account',
+  'op.VA_CLOSE': 'Tutup virtual account',
   'op.TD_INSTRUCTION': 'Ubah instruksi jatuh tempo',
   'op.FX_RATE_SET': 'Tetapkan kurs',
   'op.FX_DEAL': 'Transaksi valuta asing',
@@ -132,7 +132,7 @@ export const names = dictionary(en, {
   'product.TD-12M': 'Deposito 12 bulan',
   'product.LN-ANN': 'Pinjaman Anuitas Nexus',
 
-  'gl.1010': 'Kas khasanah',
+  'gl.1010': 'Kas khazanah',
   'gl.1020': 'Kas teller',
   'gl.1030': 'Kas jaringan ATM (sintetis)',
   'gl.1110': 'Penyelesaian BI-FAST (sintetis)',

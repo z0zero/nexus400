@@ -41,7 +41,7 @@ export const approvals = dictionary(en, {
   'effect': 'Entri yang akan dibukukan',
   'effect.of': 'Membalik {reference}',
   'effect.done': 'Entri yang dibukukan',
-  'effect.now': 'Dihitung dengan saldo saat ini. Bank menghitung lagi saat posting.',
+  'effect.now': 'Dihitung dengan saldo saat ini. Bank menghitung lagi saat dibukukan.',
   'change': 'Yang diminta',
   'field.accountNo': 'Rekening',
   'field.restriction': 'Pembatasan baru',

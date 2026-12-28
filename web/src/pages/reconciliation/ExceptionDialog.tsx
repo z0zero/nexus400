@@ -1,4 +1,3 @@
-import { findRoute } from '@/app/routes'
 import { useSession } from '@/data/session'
 import { useIntent } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
@@ -7,6 +6,7 @@ import { useNames } from '@/i18n/useNames'
 import { say } from '@/lib/dock'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
+import { AccessNote, useAccess } from '@/ui/Access'
 import { Button, ButtonRow, LinkButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Facts } from '@/ui/Facts'
@@ -56,7 +56,7 @@ function About({ row, onRun }: Pick<ExceptionDialogProps, 'row' | 'onRun'>) {
           <Button onClick={() => onRun(sourceRef)}>{t('exc.open.run', { id: sourceRef })}</Button>
         </ButtonRow>
       )}
-      {sourceRef !== null && type.startsWith('RAIL_') && findRoute(order) && (
+      {sourceRef !== null && type.startsWith('RAIL_') && (
         <ButtonRow>
           <LinkButton to={order}>{t('exc.open.order')}</LinkButton>
         </ButtonRow>
@@ -68,15 +68,19 @@ function About({ row, onRun }: Pick<ExceptionDialogProps, 'row' | 'onRun'>) {
 /** What happened, what it means, and the reason with which it is closed. */
 export function ExceptionDialog({ row, onRun, onClose }: ExceptionDialogProps) {
   const t = useT(reconciliation)
-  const { can } = useSession()
+  const access = useAccess('recon:resolve')
   const intent = useIntent()
   const reason = useReason(NOTE)
   const title = t('exc.title', { id: row.exceptionId })
-  if (row.status !== 'OPEN' || !can('recon:resolve'))
+  if (row.status !== 'OPEN' || !access.allowed)
     return (
       <Dialog title={title} onClose={onClose}>
         <About row={row} onRun={onRun} />
-        {row.status === 'OPEN' && <p className={styles.who}>{t('exc.who')}</p>}
+        {row.status === 'OPEN' && (
+          <div className={styles.who}>
+            <AccessNote access={access} />
+          </div>
+        )}
       </Dialog>
     )
   return (

@@ -85,10 +85,10 @@ test('a failed check opens an exception that is closed with a reason', async ({ 
   await bank.inspect('recon-exceptions-resolved')
 })
 
-test('an auditor reads an exception and sees who resolves it', async ({ page, bank, say }) => {
+test('an auditor reads an exception and sees who resolves it', async ({ page, bank }) => {
   await openAfter(bank, 'AUDITOR01', '/reconciliation?exception=EX1', async (client) => {
     await client.command('EXTERNAL_TRANSFER', { rail: 'BIFAST', fromAccountNo: DINA, toBank: 'BANK-B', toAccountNo: '7700888', beneficiaryName: 'Sari Dewi', amount: '100000.00' }, { requestKey: 'order-without-answer', channel: 'TELLER' })
   })
-  await expect(page.getByRole('dialog').getByText(say(reconciliation, 'exc.who'))).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('button', { name: /Fajar Nugroho/ })).toBeVisible()
   await bank.inspect('recon-exception-read')
 })

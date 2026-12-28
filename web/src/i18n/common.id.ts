@@ -30,7 +30,7 @@ export const common = dictionary(en, {
   'table.scroll': 'Gulir ke samping untuk kolom lainnya.',
   'filters': 'Filter',
   'filters.clear': 'Hapus filter',
-  'scope.date': 'Tanggal kerja',
+  'scope.date': 'Tanggal pembukuan',
   'scope.from': 'Dari',
   'scope.to': 'Sampai',
   'scope.branch': 'Cabang',

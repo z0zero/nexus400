@@ -24,7 +24,7 @@ export const posting = dictionary(en, {
   'approval.always': 'Selalu harus disetujui orang kedua: {roles}.',
   'approval.within': 'Masih dalam wewenang Anda, {limit}, jadi langsung dibukukan setelah Anda konfirmasi.',
   'approval.never': 'Langsung berlaku setelah Anda konfirmasi. Tidak perlu persetujuan.',
-  'approval.noAuthority': 'Peran Anda tidak memiliki batas jumlah sendiri, jadi harus disetujui orang kedua: {roles}.',
+  'approval.noAuthority': 'Peran Anda tidak memiliki wewenang atas jumlah, jadi harus disetujui orang kedua: {roles}.',
 
   'reason': 'Alasan',
   'reason.hint': 'Disimpan bersama catatan dan dibaca oleh yang menyetujui.',
