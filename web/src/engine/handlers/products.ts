@@ -76,7 +76,7 @@ export const productHandlers: HandlerTable = {
     const { account, deposit } = requireActiveDeposit(context, payload.accountNo)
     return completed(originFor(context), `Maturity instruction ${payload.instruction} for ${displayAccount(account.accountNo)}`, () => {
       context.work.patch(deposit, { instruction: payload.instruction })
-      return { accountNo: account.accountNo, instruction: payload.instruction }
+      return { accountNo: account.accountNo }
     })
   },
 

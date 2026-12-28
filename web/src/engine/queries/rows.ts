@@ -177,7 +177,7 @@ export const loanInstalmentRow = (accountNo: string, item: Instalment) => ({
 export const paymentOrderRow = (order: PaymentOrder) => ({
   order_id: order.orderId, rail: order.rail, account_no: order.accountNo, to_bank: order.toBank, to_account_no: order.toAccountNo, beneficiary_name: order.beneficiaryName,
   amount: order.amount, fee: order.fee, order_status: order.status, reference: order.reference, settlement_reference: order.settlementReference,
-  business_date: order.businessDate, created_at: order.createdAt, resolved_at: order.resolvedAt, adapter_message: order.adapterMessage,
+  business_date: order.businessDate, maker: order.maker, created_at: order.createdAt, resolved_at: order.resolvedAt, adapter_message: order.adapterMessage,
 })
 
 export const virtualAccountRow = (state: EngineState, item: VirtualAccount) => ({
@@ -236,7 +236,7 @@ export const auditSealRow = (seal: AuditSeal) => ({
 })
 
 export const parameterRow = (parameter: Parameter) => ({
-  parameter_key: parameter.key, parameter_value: parameter.value, parameter_type: parameter.type, description: parameter.description,
+  parameter_key: parameter.key, parameter_value: parameter.value, parameter_type: parameter.type, min_value: parameter.min, max_value: parameter.max, description: parameter.description,
   updated_by: parameter.updatedBy, updated_at: parameter.updatedAt,
 })
 

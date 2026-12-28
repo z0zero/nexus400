@@ -106,7 +106,7 @@ describe('customers and deposits', () => {
   it('replaces the maturity instruction and follows it at maturity', () => {
     const engine = createEngine()
     expect(outcome(run(engine, 'CSR01', 'TD_INSTRUCTION', { accountNo: DINA, instruction: 'PAYOUT' }))).toBe('TD_NOT_ACTIVE')
-    expect(run(engine, 'CSR01', 'TD_INSTRUCTION', { accountNo: DINA_DEPOSIT, instruction: 'PAYOUT' })).toMatchObject({ status: 'COMPLETED', reference: null })
+    expect(run(engine, 'CSR01', 'TD_INSTRUCTION', { accountNo: DINA_DEPOSIT, instruction: 'PAYOUT' })).toMatchObject({ status: 'COMPLETED', reference: null, result: { accountNo: DINA_DEPOSIT } })
     atFirstDueDate(engine)
     expect(engine.state.termDeposits[DINA_DEPOSIT]?.status).toBe('MATURED')
   })

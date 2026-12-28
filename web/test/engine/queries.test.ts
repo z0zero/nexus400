@@ -169,4 +169,21 @@ describe('operational reports', () => {
     expect(q.businessDayOutlook(seeded)).toMatchObject({ nextBusinessDate: '2026-02-02', isMonthEnd: true, isYearEnd: false, requiredBatch: { kind: 'EOD', businessDate: '2026-01-30' } })
     expect(q.auditRecords(state, { user: 'TELLER01', outcome: 'PENDING_APPROVAL' }).map((row) => row.operation)).toEqual(['REVERSAL'])
   })
+
+  it('filters tills by owner and virtual accounts by status', () => {
+    const engine = createEngine()
+    run(engine, 'TELLER02', 'TILL_OPEN', { amount: '1000000' })
+    run(engine, 'CSR01', 'VA_CLOSE', { vaNo: '88001000000001' })
+    expect(q.tills(engine.state).map((row) => row.user_id)).toEqual(['TELLER01', 'TELLER02'])
+    expect(q.tills(engine.state, { userId: 'TELLER02' }).map((row) => row.user_id)).toEqual(['TELLER02'])
+    expect(q.tills(engine.state, { userId: 'TELLER31' })).toEqual([])
+    const numbers = (status?: string) => q.virtualAccounts(engine.state, { status }).map((row) => row.va_no)
+    expect([numbers(), numbers('ACTIVE'), numbers('CLOSED')]).toEqual([['88001000000001', '88003000000001'], ['88003000000001'], ['88001000000001']])
+  })
+
+  it('names the maker of an order and the range of a parameter', () => {
+    expect(q.paymentOrders(state)).toMatchObject([{ order_id: 'PO1', maker: 'TELLER01' }])
+    expect(q.parameters(state).find((row) => row.parameter_key === 'fx.rate.maxAgeDays')).toMatchObject({ min_value: 0, max_value: 30 })
+    expect(q.parameters(state).find((row) => row.parameter_key === 'tax.interest.ratePercent')).toMatchObject({ min_value: null, max_value: null })
+  })
 })

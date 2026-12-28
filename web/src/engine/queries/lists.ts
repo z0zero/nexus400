@@ -136,7 +136,8 @@ export function loan(state: EngineState, accountNo: string) {
 
 export const paymentOrders = (state: EngineState, filter: { status?: string } = {}) =>
   newestFirst(state.orders).filter((item) => matches(filter.status, item.status)).map(paymentOrderRow)
-export const virtualAccounts = (state: EngineState) => sortedValues(state.virtualAccounts).map((item) => virtualAccountRow(state, item))
+export const virtualAccounts = (state: EngineState, filter: { status?: string } = {}) =>
+  sortedValues(state.virtualAccounts).filter((item) => matches(filter.status, item.status)).map((item) => virtualAccountRow(state, item))
 export const billers = (state: EngineState) => sortedValues(state.billers).map(billerRow)
 export const merchants = (state: EngineState) => sortedValues(state.merchants).map(merchantRow)
 export const suspenseItems = (state: EngineState, filter: { status?: string } = {}) =>
