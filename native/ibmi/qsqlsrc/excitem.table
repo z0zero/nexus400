@@ -12,7 +12,7 @@ create or replace table EXCEPTION_ITEM for system name EXCITEM (
   opened_at timestamp not null,
   resolved_by for column RESOLVEDBY varchar(10),
   resolved_at for column RESOLVEDAT timestamp,
-  resolution_note for column RESNOTE varchar(140) ccsid 1208,
+  resolution_note for column RESNOTE varchar(560) ccsid 1208,
   constraint exception_item_pk primary key (exception_id),
   -- Set for findings that may be raised only once, for example one per reconciliation check and business date.
   constraint exception_item_marker unique (unique_marker),

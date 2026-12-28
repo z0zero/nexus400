@@ -19,6 +19,7 @@ roleperm.table
 roleauth.table
 operation.table
 opapprover.table
+opfield.table
 errmsg.table
 holiday.table
 product.table

@@ -2,7 +2,7 @@ create or replace table ACCOUNT_HOLD for system name ACCTHOLD (
   hold_id varchar(20) not null,
   account_no varchar(12) not null,
   amount decimal(19, 2) not null,
-  reason varchar(140) ccsid 1208 not null,
+  reason varchar(560) ccsid 1208 not null,
   status varchar(8) not null default 'ACTIVE',
   placed_by varchar(10) not null,
   placed_at timestamp not null,

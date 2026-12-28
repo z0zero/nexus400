@@ -8,7 +8,7 @@ create or replace table JOURNAL (
   channel varchar(10) not null,
   maker varchar(10) not null,
   checker varchar(10),
-  narrative varchar(140) ccsid 1208,
+  narrative varchar(560) ccsid 1208,
   request_key for column REQKEY varchar(64),
   approval_id for column APPRID varchar(20),
   correlation_id for column CORRID varchar(64),

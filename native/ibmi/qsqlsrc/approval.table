@@ -16,7 +16,7 @@ create or replace table APPROVAL (
   business_date for column BUSDATE date not null,
   requested_at for column REQAT timestamp not null,
   decided_at timestamp,
-  decision_reason for column DECREASON varchar(140) ccsid 1208,
+  decision_reason for column DECREASON varchar(560) ccsid 1208,
   reference varchar(20),
   constraint approval_pk primary key (approval_id),
   constraint approval_request unique (request_key),

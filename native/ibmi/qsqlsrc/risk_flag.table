@@ -11,7 +11,7 @@ create or replace table RISK_FLAG (
   created_at timestamp not null,
   disposed_by for column DISPBY varchar(10),
   disposed_at for column DISPAT timestamp,
-  disposition_note for column DISPNOTE varchar(140) ccsid 1208,
+  disposition_note for column DISPNOTE varchar(560) ccsid 1208,
   constraint risk_flag_pk primary key (flag_id),
   constraint risk_flag_once unique (rule_code, journal_no),
   constraint risk_flag_journal foreign key (journal_no) references JOURNAL (journal_no),

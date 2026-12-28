@@ -12,7 +12,7 @@ create or replace table BATCH_STEP (
   constraint batch_step_pk primary key (run_id, step_no),
   constraint batch_step_name unique (run_id, step_name),
   constraint batch_step_run foreign key (run_id) references BATCH_RUN (run_id),
-  constraint batch_step_status check (status in ('PENDING', 'COMPLETED', 'FAILED')),
+  constraint batch_step_status check (status in ('PENDING', 'RUNNING', 'COMPLETED', 'FAILED')),
   constraint batch_step_counts check (step_no > 0 and item_count >= 0 and journal_count >= 0 and attempt_count >= 0)
 );
 
