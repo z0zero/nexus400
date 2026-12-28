@@ -51,6 +51,7 @@ export default {
   'account.sub.D': '{class}, balance expected on the debit side.',
   'account.sub.C': '{class}, balance expected on the credit side.',
   'account.message': '{count} {count|line|lines} from {from} to {to}.',
+  'account.message.day': '{count} {count|line|lines} on {date}.',
   'movement': 'Movement',
   'movement.note': '{from} to {to}',
   'movement.opening': 'Opening balance',

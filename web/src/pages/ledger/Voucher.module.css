@@ -6,7 +6,7 @@
 
   .line {
     display: grid;
-    grid-template-columns: 24px minmax(130px, 1fr) minmax(200px, 2.2fr) 92px minmax(130px, 1.1fr) minmax(130px, 1.1fr) 84px;
+    grid-template-columns: 24px minmax(200px, 2.2fr) minmax(130px, 1fr) 92px minmax(130px, 1.1fr) minmax(130px, 1.1fr) 84px;
     gap: 0 12px;
     align-items: center;
     min-width: 0;
@@ -55,7 +55,7 @@
   }
 
   .note {
-    grid-column: 3 / -1;
+    grid-column: 2 / -1;
     padding-top: 4px;
     color: var(--ink-3);
     font-size: 13px;
@@ -64,6 +64,11 @@
 
   .error {
     color: var(--fail);
+    font-weight: 600;
+  }
+
+  .closed {
+    color: var(--wait);
     font-weight: 600;
   }
 
@@ -144,7 +149,6 @@
 
     .field[data-part='gl'] {
       grid-column: 1 / -1;
-      grid-row: 2;
     }
 
     .field[data-part='branch'] {

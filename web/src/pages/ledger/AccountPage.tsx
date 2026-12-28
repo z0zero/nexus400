@@ -82,7 +82,7 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
   const closed = closedReason(gl)
   const range = { from: formatDate(from, language), to: formatDate(to, language) }
 
-  usePageMessage(query.data && { text: t('account.message', { count: query.data.total, ...range }) })
+  usePageMessage(query.data && { text: from === to ? t('account.message.day', { count: query.data.total, date: range.to }) : t('account.message', { count: query.data.total, ...range }) })
   usePrimaryAction(can('gl:post') && account?.manual ? { label: t('entry.new'), run: () => navigate('/ledger/entry') } : undefined)
 
   const change = (next: Readonly<Record<string, string | undefined>>) => setFilters({ page: undefined, ...next })
@@ -119,7 +119,7 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
         >
           {(book) => (
             <>
-              <Section title={t('movement')} note={t('movement.note', range)}>
+              <Section title={t('movement')} note={from === to ? range.to : t('movement.note', range)}>
                 <Position
                   currency={currency}
                   terms={
@@ -138,14 +138,16 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
                   total={{ label: t('movement.closing'), value: normal === 'D' ? book.closing : opposite(book.closing) }}
                 />
               </Section>
-              {book.total === 0 ? (
-                <EmptyState title={t('lines.empty')}>{t('lines.emptyBody')}</EmptyState>
-              ) : (
-                <Section title={t('lines')} note={t('lines.count', { count: book.total })} flush>
-                  <Lines rows={book.items} currency={currency} showBranch={!filters.branch} />
-                  <Pagination page={page} size={SIZE} total={book.total} onPage={(next) => setFilters({ page: next ? String(next) : undefined })} />
-                </Section>
-              )}
+              <Section title={t('lines')} note={book.total > 0 && t('lines.count', { count: book.total })} flush={book.total > 0}>
+                {book.total === 0 ? (
+                  <EmptyState title={t('lines.empty')}>{t('lines.emptyBody')}</EmptyState>
+                ) : (
+                  <>
+                    <Lines rows={book.items} currency={currency} showBranch={!filters.branch} />
+                    <Pagination page={page} size={SIZE} total={book.total} onPage={(next) => setFilters({ page: next ? String(next) : undefined })} />
+                  </>
+                )}
+              </Section>
               <Section title={t('rule')}>
                 <p className={styles.text}>
                   {closed ? t(closed) : t('rule.open')} {account?.centralised && t('rule.central')}

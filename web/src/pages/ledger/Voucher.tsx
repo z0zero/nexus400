@@ -52,8 +52,8 @@ export function Voucher({ lines, books, readOnly, errorOf, onChange, onRemove }:
     <div className={styles.voucher}>
       <div className={cx(styles.line, styles.head)} aria-hidden="true">
         <span />
-        <span>{t('entry.branch')}</span>
         <span>{t('entry.gl')}</span>
+        <span>{t('entry.branch')}</span>
         <span>{t('entry.currency')}</span>
         <span className={styles.end}>{t('entry.debit')}</span>
         <span className={styles.end}>{t('entry.credit')}</span>
@@ -82,6 +82,14 @@ export function Voucher({ lines, books, readOnly, errorOf, onChange, onRemove }:
               <span className={styles.word}>{t('entry.line', { number })}</span>
               <span className={styles.digit}>{number}</span>
             </span>
+            <div className={styles.field} data-part="gl">
+              {label('gl')}
+              <Select id={id('gl')} invalid={Boolean(errorOf(id('gl')))} hinted={note !== ''} disabled={readOnly} value={line.gl} onChange={({ target }) => onChange(index, { gl: target.value })}>
+                <option value="">{t('entry.gl.choose')}</option>
+                <optgroup label={t('entry.gl.open')}>{GL_ACCOUNTS.filter(({ manual }) => manual).map(({ code }) => option(code))}</optgroup>
+                <optgroup label={t('entry.gl.closed')}>{GL_ACCOUNTS.filter(({ manual }) => !manual).map(({ code }) => option(code))}</optgroup>
+              </Select>
+            </div>
             <div className={styles.field} data-part="branch">
               {label('branch')}
               <Select id={id('branch')} disabled={readOnly} value={line.branch} onChange={({ target }) => onChange(index, { branch: target.value })}>
@@ -90,14 +98,6 @@ export function Voucher({ lines, books, readOnly, errorOf, onChange, onRemove }:
                     {code} {name('branch', code)}
                   </option>
                 ))}
-              </Select>
-            </div>
-            <div className={styles.field} data-part="gl">
-              {label('gl')}
-              <Select id={id('gl')} invalid={Boolean(errorOf(id('gl')))} hinted={note !== ''} disabled={readOnly} value={line.gl} onChange={({ target }) => onChange(index, { gl: target.value })}>
-                <option value="">{t('entry.gl.choose')}</option>
-                <optgroup label={t('entry.gl.open')}>{GL_ACCOUNTS.filter(({ manual }) => manual).map(({ code }) => option(code))}</optgroup>
-                <optgroup label={t('entry.gl.closed')}>{GL_ACCOUNTS.filter(({ manual }) => !manual).map(({ code }) => option(code))}</optgroup>
               </Select>
             </div>
             <div className={styles.field} data-part="currency">
@@ -129,7 +129,11 @@ export function Voucher({ lines, books, readOnly, errorOf, onChange, onRemove }:
                     )
                   )
                 })}
-                {note && <p id={hintId(id('gl'))}>{note}</p>}
+                {note && (
+                  <p id={hintId(id('gl'))} className={cx(closedReason(line.gl) && styles.closed)}>
+                    {note}
+                  </p>
+                )}
               </div>
             )}
           </fieldset>

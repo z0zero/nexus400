@@ -54,6 +54,7 @@ export const ledger = dictionary(en, {
   'account.sub.D': '{class}, saldo normal di sisi debit.',
   'account.sub.C': '{class}, saldo normal di sisi kredit.',
   'account.message': '{count} baris dari {from} sampai {to}.',
+  'account.message.day': '{count} baris pada {date}.',
   'movement': 'Mutasi',
   'movement.note': '{from} sampai {to}',
   'movement.opening': 'Saldo awal',

@@ -32,9 +32,9 @@ interface ProofRow {
   branch: string | null
 }
 
-/** Currency by currency, and inside each currency every branch before the bank. */
+/** Currency by currency, and inside each currency the bank before its branches. */
 function proofRows(books: readonly TrialBalance[]): ProofRow[] {
-  return books.flatMap(({ branch, totals }) => totals.map((total) => ({ total, branch }))).toSorted((left, right) => byCurrency(left.total.currency, right.total.currency) || (left.branch ?? '~').localeCompare(right.branch ?? '~'))
+  return books.flatMap(({ branch, totals }) => totals.map((total) => ({ total, branch }))).toSorted((left, right) => byCurrency(left.total.currency, right.total.currency) || (left.branch ?? '').localeCompare(right.branch ?? ''))
 }
 
 function Proof({ books, date }: { books: readonly TrialBalance[]; date: string }) {
@@ -64,12 +64,12 @@ function Trial({ rows, total, branch, date }: { rows: readonly Row[]; total: Tot
   const money = (value: Decimal) => (isZero(value) ? '' : formatMoney(value, currency))
   const scope = { currency, branch, from: yearStart(date), to: date }
   const columns: readonly Column<Row>[] = [
-    { id: 'gl', header: t('col.gl'), cell: ({ gl }) => <GlCell gl={gl} scope={scope} /> },
-    { id: 'opening', header: t('col.opening'), align: 'end', cell: ({ opening }) => <Sided value={opening} currency={currency} /> },
-    { id: 'debit', header: t('col.debit'), align: 'end', cell: ({ debitTotal }) => money(debitTotal) },
-    { id: 'credit', header: t('col.credit'), align: 'end', cell: ({ creditTotal }) => money(creditTotal) },
-    { id: 'closingDebit', header: t('col.closingDebit'), align: 'end', cell: ({ closingDebit }) => money(closingDebit) },
-    { id: 'closingCredit', header: t('col.closingCredit'), align: 'end', cell: ({ closingCredit }) => money(closingCredit) },
+    { id: 'gl', header: t('col.gl'), width: '30%', cell: ({ gl }) => <GlCell gl={gl} scope={scope} /> },
+    { id: 'opening', header: t('col.opening'), align: 'end', width: '14%', cell: ({ opening }) => <Sided value={opening} currency={currency} /> },
+    { id: 'debit', header: t('col.debit'), align: 'end', width: '14%', cell: ({ debitTotal }) => money(debitTotal) },
+    { id: 'credit', header: t('col.credit'), align: 'end', width: '14%', cell: ({ creditTotal }) => money(creditTotal) },
+    { id: 'closingDebit', header: t('col.closingDebit'), align: 'end', width: '14%', cell: ({ closingDebit }) => money(closingDebit) },
+    { id: 'closingCredit', header: t('col.closingCredit'), align: 'end', width: '14%', cell: ({ closingCredit }) => money(closingCredit) },
   ]
   return (
     <Section title={t('trial', { currency })} note={t('trial.count', { count: rows.length })} flush>

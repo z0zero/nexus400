@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { readBranchBooks } from '@/data/books'
+import { glAccount, readBranchBooks } from '@/data/books'
 import { useCollected } from '@/data/collect'
 import { useBank } from '@/data/context'
 import { showResult, useDesk } from '@/data/desk'
@@ -42,7 +42,7 @@ export default function EntryPage() {
   const payload = payloadLines(lines)
   const totals = totalsOf(lines)
   const balanced = totals.length > 0 && totals.every(({ difference }) => isZero(difference))
-  const complete = payload.length === lines.filter(isUsed).length && payload.every(({ gl }) => gl !== '')
+  const complete = payload.length === lines.filter(isUsed).length && payload.every(({ gl }) => glAccount(gl)?.manual)
   const preview = balanced && complete ? completeLines(entryLines(payload)) : []
   const problems = found.map((problem) => ({ field: problem.field, text: text(problem.text) }))
 
@@ -51,7 +51,11 @@ export default function EntryPage() {
     change(next)
     if (!readOnly) setFound([])
   }
-  const editLine = (index: number, next: Partial<EntryLineDraft>) => edit({ lines: lines.map((line, position) => (position === index ? { ...line, ...next } : line)) })
+  const editLine = (index: number, next: Partial<EntryLineDraft>) => {
+    // Leaving an amount reports it again. Only a real change may take the problems away.
+    if ((Object.keys(next) as (keyof EntryLineDraft)[]).every((part) => next[part] === lines[index]![part])) return
+    edit({ lines: lines.map((line, position) => (position === index ? { ...line, ...next } : line)) })
+  }
   const addLine = () => {
     if (readOnly || lines.length >= MAX_LINES) return
     edit({ lines: [...lines, emptyLine(lines.at(-1)?.branch ?? '000')] })
