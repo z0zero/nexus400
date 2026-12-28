@@ -131,7 +131,7 @@ it('says what somebody else changed instead of the time of the refresh', async (
   server.bank.demo!.actAs('HEADTLR01')
   await must(server.bank, 'APPROVE', { approvalId: 'AP1' })
   await user.keyboard('{F5}')
-  expect(await screen.findByText('Approved and posted. Reference NX40020.')).toBeInTheDocument()
+  expect(await screen.findByText('Approved and posted by Yusuf Hamdani. Reference NX40020.')).toBeInTheDocument()
   expect(screen.queryByText(/^Refreshed at/)).not.toBeInTheDocument()
 })
 

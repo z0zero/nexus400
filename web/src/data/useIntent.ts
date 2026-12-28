@@ -33,7 +33,8 @@ export function useIntent(shared?: IntentStore, sender?: CommandSender): IntentC
   const settle = useCallback(
     async (work: Promise<IntentPhase>) => {
       const phase = await work
-      if (phase.at === 'DONE' || phase.at === 'CONFLICT') await cache.refresh()
+      // A refusal can rest on something that changed since the page was read, such as a balance that somebody else has spent.
+      if (phase.at === 'DONE' || phase.at === 'CONFLICT' || phase.at === 'REJECTED') await cache.refresh()
       return phase
     },
     [cache],

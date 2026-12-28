@@ -36,7 +36,8 @@ export function ApprovalPanel({ approvalId, obstacle, note, deciders, posts = tr
   const reason = useReason(REASON)
   const sending = intent.phase.at === 'SENDING'
   const settle = (phase: IntentPhase) => {
-    if (phase.at === 'DONE') onDecided?.(phase)
+    // Somebody else was faster. The request is decided all the same, and the page shows by whom.
+    if (phase.at === 'DONE' || (phase.at === 'REJECTED' && phase.error.symbol === 'APPROVAL_NOT_PENDING')) onDecided?.(phase)
   }
 
   if (obstacle) {

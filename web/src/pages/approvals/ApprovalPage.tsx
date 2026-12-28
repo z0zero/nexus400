@@ -69,15 +69,19 @@ function PostedEntries({ reference }: { reference: string }) {
   )
 }
 
-function useMessage(approval: ApprovalDetail | undefined): Message | undefined {
+function useMessage(approval: ApprovalDetail | undefined, person: (userId: string | null) => string): Message | undefined {
   const t = useT(approvals)
+  const { user } = useSession()
   const posts = approval !== undefined && postsJournal(approval.operation)
+  const checker = approval && approval.checker !== user?.userId ? person(approval.checker) : ''
   switch (approval?.status) {
     case 'PENDING':
       return { text: t(posts ? 'message.pending' : 'message.pending.change'), tone: 'wait' }
     case 'APPROVED':
+      if (checker) return { text: approval.reference ? t('message.approved.by', { name: checker, reference: approval.reference }) : t('message.approved.change.by', { name: checker }), tone: 'ok' }
       return { text: approval.reference ? t('message.approved', { reference: approval.reference }) : t('message.approved.change'), tone: 'ok' }
     case 'REJECTED':
+      if (checker) return { text: t(posts ? 'message.rejected.by' : 'message.rejected.change.by', { name: checker }), tone: 'fail' }
       return { text: t(posts ? 'message.rejected' : 'message.rejected.change'), tone: 'fail' }
     case 'EXPIRED':
       return { text: t(posts ? 'message.expired' : 'message.expired.change') }
@@ -94,8 +98,8 @@ export default function ApprovalPage({ params }: PageProps) {
   const { users } = useSession()
   const query = useRead('approvals/{approvalId}', { approvalId: id })
   const approval = query.data
-  usePageMessage(useMessage(approval))
   const person = (userId: string | null) => users.find((user) => user.userId === userId)?.name ?? userId ?? ''
+  usePageMessage(useMessage(approval, person))
   return (
     <Page title={t('request', { id })} code="NXAPR02" sub={approval && t('request.sub', { operation: name('op', approval.operation), branch: name('branch', approval.originBranch) })}>
       <Ready
