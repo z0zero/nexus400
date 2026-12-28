@@ -138,7 +138,7 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
                   total={{ label: t('movement.closing'), value: normal === 'D' ? book.closing : opposite(book.closing) }}
                 />
               </Section>
-              <Section title={t('lines')} note={book.total > 0 && t('lines.count', { count: book.total })} flush={book.total > 0}>
+              <Section title={t('lines')} note={book.total > 0 && t('lines.count', { count: book.total })} flush>
                 {book.total === 0 ? (
                   <EmptyState title={t('lines.empty')}>{t('lines.emptyBody')}</EmptyState>
                 ) : (

@@ -1,0 +1,195 @@
+import { byCurrency, ledgerPath, yearStart } from '@/data/books'
+import type { DataOf } from '@/data/contract'
+import { useRead } from '@/data/query'
+import { useSession } from '@/data/session'
+import { useLanguage, useT } from '@/i18n/core'
+import { reports } from '@/i18n/reports.id'
+import { useNames } from '@/i18n/useNames'
+import type { CsvRow } from '@/lib/csv'
+import { usePageMessage } from '@/lib/dock'
+import { formatDate } from '@/lib/format'
+import { add, formatMoney, formatMoneyWithSymbol, percentOf, type Decimal } from '@/lib/money'
+import { navigate } from '@/lib/router'
+import { ButtonRow, LinkButton } from '@/ui/Button'
+import { LedgerTable, type Column } from '@/ui/LedgerTable'
+import { Section } from '@/ui/Sheet'
+import { Ready } from '@/ui/States'
+import { DateBranchFilters, LinesNote, ReportPage, useScope, useScopeText } from './ReportPage'
+import styles from './Reports.module.css'
+
+type Portfolio = DataOf<'reports/loan-portfolio'>
+type Maturity = DataOf<'reports/deposit-maturity'>
+type Deposit = DataOf<'overview'>['depositsByCurrency'][number]
+
+const idr = (value: Decimal) => formatMoney(value, 'IDR')
+
+function Deposits({ rows, branch }: { rows: readonly Deposit[]; branch: string | undefined }) {
+  const t = useT(reports)
+  const columns: readonly Column<Deposit>[] = [
+    { id: 'currency', header: t('currency'), slot: 'primary', cell: ({ currency }) => currency },
+    { id: 'accounts', header: t('deposits.accounts'), align: 'end', slot: 'meta', cell: ({ accountCount }) => accountCount },
+    { id: 'opening', header: t('deposits.opening'), align: 'end', cell: ({ opening, currency }) => formatMoney(opening, currency) },
+    { id: 'credits', header: t('deposits.credits'), align: 'end', cell: ({ creditTotal, currency }) => formatMoney(creditTotal, currency) },
+    { id: 'debits', header: t('deposits.debits'), align: 'end', cell: ({ debitTotal, currency }) => formatMoney(debitTotal, currency) },
+    { id: 'closing', header: t('deposits.closing'), align: 'end', slot: 'amount', cell: ({ ledgerBalance, currency }) => <strong>{formatMoney(ledgerBalance, currency)}</strong> },
+  ]
+  return (
+    <Section title={t('deposits')} note={t('deposits.note')} actions={<LinkButton to={`/reports/day${branch ? `?branch=${branch}` : ''}`}>{t('deposits.day')}</LinkButton>} flush>
+      <LedgerTable caption={t('deposits.table')} columns={columns} rows={rows.toSorted((left, right) => byCurrency(left.currency, right.currency))} rowKey={({ currency }) => currency} rowName={({ currency }) => currency} />
+    </Section>
+  )
+}
+
+function Loans({ report, branch }: { report: Portfolio; branch: string | undefined }) {
+  const t = useT(reports)
+  const name = useNames()
+  const { can } = useSession()
+  const { buckets, branches, totalCount, totalOutstanding, businessDate } = report
+  const ledger = can('gl:read') ? ledgerPath('1200', { branch, from: yearStart(businessDate), to: businessDate }) : undefined
+  const columns: readonly Column<Portfolio['buckets'][number]>[] = [
+    { id: 'bucket', header: t('column.bucket'), slot: 'primary', cell: ({ bucket }) => t(`loans.bucket.${bucket}`) },
+    { id: 'count', header: t('loans.count'), align: 'end', slot: 'meta', cell: ({ count }) => count },
+    { id: 'due', header: t('loans.due'), align: 'end', slot: 'metaEnd', cell: ({ dueAmount }) => idr(dueAmount) },
+    { id: 'outstanding', header: t('loans.outstanding'), align: 'end', slot: 'amount', cell: ({ outstanding }) => idr(outstanding) },
+    { id: 'share', header: t('loans.share'), align: 'end', cell: ({ outstanding }) => `${percentOf(outstanding, totalOutstanding)}%` },
+  ]
+  const links = (
+    <ButtonRow>
+      {can('loan:read') && <LinkButton to="/loans">{t('loans.open')}</LinkButton>}
+      {ledger && <LinkButton to={ledger}>GL 1200</LinkButton>}
+    </ButtonRow>
+  )
+  return (
+    <>
+      <Section title={t('loans')} note={t('loans.note', { count: totalCount })} actions={links} flush={totalCount > 0}>
+        {totalCount === 0 ? (
+          <p>{t('loans.none')}</p>
+        ) : (
+          <div className={styles.totalled}>
+            <LedgerTable
+              caption={t('loans.table')}
+              columns={columns}
+              rows={buckets}
+              rowKey={({ bucket }) => bucket}
+              rowName={({ bucket }) => t(`loans.bucket.${bucket}`)}
+              footer={
+                <tr>
+                  <th scope="row">{t('total')}</th>
+                  <td>{totalCount}</td>
+                  <td>{idr(add(...buckets.map(({ dueAmount }) => dueAmount)))}</td>
+                  <td>{idr(totalOutstanding)}</td>
+                  <td />
+                </tr>
+              }
+            />
+          </div>
+        )}
+      </Section>
+      {!branch && branches.length > 0 && (
+        <Section title={t('loans.where')} flush>
+          <LedgerTable
+            caption={t('loans.where.table')}
+            columns={[
+              { id: 'branch', header: t('branch.column'), slot: 'primary', cell: (row) => name('branch', row.branch) },
+              { id: 'count', header: t('loans.count'), align: 'end', slot: 'meta', cell: ({ count }) => count },
+              { id: 'outstanding', header: t('loans.outstanding'), align: 'end', slot: 'amount', cell: ({ outstanding }) => idr(outstanding) },
+            ]}
+            rows={branches}
+            rowKey={(row) => row.branch}
+            rowName={(row) => name('branch', row.branch)}
+            onOpen={(row) => navigate(`/reports/branch?branch=${row.branch}`)}
+          />
+        </Section>
+      )}
+    </>
+  )
+}
+
+function Maturities({ report, branch }: { report: Maturity; branch: string | undefined }) {
+  const t = useT(reports)
+  const { can } = useSession()
+  const { buckets, totalCount, totalPrincipal, businessDate } = report
+  const columns: readonly Column<Maturity['buckets'][number]>[] = [
+    { id: 'bucket', header: t('column.bucket'), slot: 'primary', cell: ({ bucket }) => t(`maturity.bucket.${bucket}`) },
+    { id: 'count', header: t('maturity.count'), align: 'end', slot: 'meta', cell: ({ count }) => count },
+    { id: 'accrued', header: t('maturity.accrued'), align: 'end', slot: 'metaEnd', cell: ({ accruedPosted }) => idr(accruedPosted) },
+    { id: 'principal', header: t('maturity.principal'), align: 'end', slot: 'amount', cell: ({ principal }) => idr(principal) },
+    { id: 'share', header: t('loans.share'), align: 'end', cell: ({ principal }) => `${percentOf(principal, totalPrincipal)}%` },
+  ]
+  return (
+    <Section
+      title={t('maturity')}
+      note={t('maturity.note', { count: totalCount })}
+      actions={can('gl:read') && <LinkButton to={ledgerPath('2030', { branch, from: yearStart(businessDate), to: businessDate })}>GL 2030</LinkButton>}
+      flush={totalCount > 0}
+    >
+      {totalCount === 0 ? (
+        <p>{t('maturity.none')}</p>
+      ) : (
+        <div className={styles.totalled}>
+          <LedgerTable
+            caption={t('maturity.table')}
+            columns={columns}
+            rows={buckets}
+            rowKey={({ bucket }) => bucket}
+            rowName={({ bucket }) => t(`maturity.bucket.${bucket}`)}
+            footer={
+              <tr>
+                <th scope="row">{t('total')}</th>
+                <td>{totalCount}</td>
+                <td>{idr(add(...buckets.map(({ accruedPosted }) => accruedPosted)))}</td>
+                <td>{idr(totalPrincipal)}</td>
+                <td />
+              </tr>
+            }
+          />
+        </div>
+      )}
+    </Section>
+  )
+}
+
+export default function BranchPage() {
+  const t = useT(reports)
+  const language = useLanguage()
+  const scopeText = useScopeText()
+  const { can } = useSession()
+  const { today, branch } = useScope()
+  const loans = useRead('reports/loan-portfolio', { branch }, { keepPrevious: true })
+  const maturity = useRead('reports/deposit-maturity', { branch }, { keepPrevious: true })
+  const overview = useRead('overview', { branch }, { when: can('journal:read'), keepPrevious: true })
+  const [portfolio, deposits] = [loans.data, maturity.data]
+
+  usePageMessage(
+    portfolio && deposits && { text: t('branch.message', { loans: formatMoneyWithSymbol(portfolio.totalOutstanding, 'IDR'), deposits: formatMoneyWithSymbol(deposits.totalPrincipal, 'IDR'), date: formatDate(portfolio.businessDate, language) }) },
+  )
+
+  const rows = (): CsvRow[] => [
+    [t('group'), t('column.bucket'), t('column.count'), t('currency'), t('amount')],
+    ...(overview.data?.depositsByCurrency ?? []).map((row) => [t('deposits'), '', row.accountCount, row.currency, row.ledgerBalance]),
+    ...(portfolio?.buckets ?? []).map((row) => [t('loans'), t(`loans.bucket.${row.bucket}`), row.count, 'IDR', row.outstanding]),
+    ...(deposits?.buckets ?? []).map((row) => [t('maturity'), t(`maturity.bucket.${row.bucket}`), row.count, 'IDR', row.principal]),
+  ]
+  return (
+    <ReportPage
+      id="branch"
+      scope={today && scopeText({ to: today, branch })}
+      busy={loans.fetching || maturity.fetching}
+      file={portfolio && deposits && { name: [t('branch.file'), portfolio.businessDate, branch], rows }}
+      filters={<DateBranchFilters id="branch" dated={false} />}
+    >
+      <Ready query={loans} permission="report:branch">
+        {(report) => (
+          <>
+            {overview.data && <Deposits rows={overview.data.depositsByCurrency} branch={branch} />}
+            <Loans report={report} branch={branch} />
+            <Ready query={maturity} permission="report:branch">
+              {(terms) => <Maturities report={terms} branch={branch} />}
+            </Ready>
+            <LinesNote />
+          </>
+        )}
+      </Ready>
+    </ReportPage>
+  )
+}
