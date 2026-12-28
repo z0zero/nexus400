@@ -47,11 +47,12 @@ dcl-s doc sqltype(clob: 131072) ccsid(*utf8);
 // Shape errors of the whole payload come before amount errors, so the first invalid amount waits
 // here.
 dcl-s invalidAmount varchar(40);
-// Blank, tab, line ends and separators in UTF-8. They are set as bytes, because a literal would be
-// converted from the job CCSID.
+// The whitespace of the contract: space, tab, line feed and carriage return in UTF-8. Every other
+// control character is refused, also at the edge of a text. They are set as bytes, because a
+// literal would be converted from the job CCSID.
 dcl-ds whitespace qualified;
-  code uns(3) dim(10) pos(1);
-  text char(10) ccsid(*utf8) pos(1);
+  code uns(3) dim(4) pos(1);
+  text char(4) ccsid(*utf8) pos(1);
 end-ds;
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
@@ -111,15 +112,10 @@ dcl-proc nxParsePayload export;
 end-proc;
 
 dcl-proc setWhitespace;
-  dcl-s index int(10);
-
   whitespace.code(1) = 32;
-  for index = 2 to 6;
-    whitespace.code(index) = index + 7;
-  endfor;
-  for index = 7 to 10;
-    whitespace.code(index) = index + 21;
-  endfor;
+  whitespace.code(2) = 9;
+  whitespace.code(3) = 10;
+  whitespace.code(4) = 13;
 end-proc;
 
 dcl-proc nxPayloadDigest export;
@@ -556,7 +552,7 @@ dcl-proc parseAmount;
   return *on;
 end-proc;
 
-// Counts characters, not bytes: in UTF-8 only the bytes 80 to BF continue a character. Control
+// Counts code points, not bytes: in UTF-8 only the bytes 80 to BF continue a character. Control
 // characters are refused, also those from U+0080 to U+009F (bytes C2 80 to C2 9F), because they
 // would act on a 5250 screen.
 dcl-proc isPrintable;

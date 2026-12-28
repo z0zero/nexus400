@@ -7,7 +7,8 @@
 /include 'qrpgleref/nxops.rpgleinc'
 
 // Procedures shared by the modules of NXOPS and not exported by the service program. Tills and
-// the vault live in module NXCASH, reversal parts in module NXREV.
+// the vault live in module NXCASH, reversal parts in module NXREV, the opening of accounts in
+// module NXOPEN.
 
 // Locks the vaults that a draft takes cash from, branches ascending, and compares the net credit
 // of GL 1010 per branch and currency with the cash there. VAULT_INSUFFICIENT_CASH. Call it before a
@@ -112,4 +113,56 @@ dcl-pr nxLockJournalAccounts ind;
   field     varchar(40) const;
   needFunds ind const;
   res       likeds(result_t);
+end-pr;
+
+// Terms of a product as they are today. Fields that the kind of product does not use are zero.
+dcl-ds product_t qualified template inz;
+  code             varchar(10);
+  accountClass     varchar(3);
+  kind             varchar(12);
+  controlGl        varchar(4);
+  rate             packed(9: 6);
+  termMonths       int(10);
+  minPlacement     packed(19: 2);
+  minPrincipal     packed(19: 2);
+  maxPrincipal     packed(19: 2);
+  minTermMonths    int(10);
+  maxTermMonths    int(10);
+  penaltyRate      packed(9: 6);
+  provisionFeeRate packed(9: 6);
+end-ds;
+
+// Reads a product that supports the currency. PRODUCT_NOT_ELIGIBLE names productCode when there is
+// none. Compare product.kind afterwards and fail with the same symbol.
+dcl-pr nxFindProduct ind;
+  productCode like(ref_t) const;
+  currency    like(ref_t) const;
+  product     likeds(product_t);
+  res         likeds(result_t);
+end-pr;
+
+// Locks the customer row and requires an active customer: CUSTOMER_NOT_FOUND, CUSTOMER_INACTIVE.
+// The lock keeps CIF_UPDATE from closing the file while an account is opened. It comes after every
+// account lock, so an operation that also uses an existing account calls nxLockAccounts first.
+dcl-pr nxCheckCustomer ind;
+  cifNo like(ref_t) const;
+  field varchar(40) const;
+  res   likeds(result_t);
+end-pr;
+
+// Opens an account of any kind with balance zero and returns it as nxLoadAccount would, so that
+// the draft of its first journal can use it. The number is the next one of the branch and the
+// product class, the opening and last activity date is the business date.
+//
+// Call it after nxAuthorise, with the customer row locked by nxCheckCustomer or nxLockCustomer.
+// The terms of a deposit or loan are not parameters: insert TERM_DEPOSIT or LOAN with
+// account.accountNo afterwards, then post.
+dcl-pr nxOpenAccountRow ind;
+  ctx         likeds(ctx_t) const;
+  cifNo       like(ref_t) const;
+  productCode like(ref_t) const;
+  currency    like(ref_t) const;
+  branchCode  varchar(3) const;
+  account     likeds(account_t);
+  res         likeds(result_t);
 end-pr;

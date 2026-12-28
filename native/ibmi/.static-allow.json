@@ -53,6 +53,12 @@
       "rule": "TXN-OWNER",
       "file": "qrpglesrc/spike/nxspike.pgm.sqlrpgle",
       "reason": "The toolchain proof tests commit and rollback on its own table and is not part of the application."
+    },
+    {
+      "rule": "BND-SYMBOL",
+      "file": "qrpglesrc/ops/nxopen.sqlrpgle",
+      "match": "nxCheckCustomer",
+      "reason": "LOAN_ORIGINATE checks its customer with it. That operation is a stub in NXSTUB today."
     }
   ]
 }

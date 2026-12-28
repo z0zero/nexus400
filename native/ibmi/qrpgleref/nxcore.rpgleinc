@@ -73,6 +73,14 @@ dcl-pr nxFail;
   detail varchar(200) const options(*nopass);
 end-pr;
 
+// Adds "member":"value" to the result object. The value is an identifier or a number. Text that a
+// user typed needs nxJsonString instead.
+dcl-pr nxAddDetail;
+  res    likeds(result_t);
+  member varchar(40) const;
+  value  varchar(200) const;
+end-pr;
+
 // Judges the last SQL statement. Row not found counts as success, so test for 100 first. A lock
 // conflict or duplicate key sets retry, anything else is INTERNAL_ERROR with a job log entry.
 dcl-pr nxSqlOk ind;
@@ -238,15 +246,6 @@ dcl-pr nxLoadAccount ind;
   res       likeds(result_t);
 end-pr;
 
-// Locks 1 to NX_MAX_ACCOUNTS accounts ascending, whatever the order of the list. Numbers without an
-// account are ignored. For commands that report errors in the order of the payload: they call
-// nxLoadAccount afterwards, which finds the lock held.
-dcl-pr nxLockAccountList ind;
-  accountNos like(ref_t) dim(NX_MAX_ACCOUNTS) const;
-  count      int(10) const;
-  res        likeds(result_t);
-end-pr;
-
 // Locks two accounts ascending. Then ACCOUNT_NOT_FOUND for the first, for the second, and
 // SAME_ACCOUNT.
 dcl-pr nxLoadPair ind;
@@ -259,12 +258,53 @@ dcl-pr nxLoadPair ind;
   res         likeds(result_t);
 end-pr;
 
+// Locks one or two account rows ascending without judging them. An empty or unknown number is
+// ignored. For operations that report other errors before a missing second account: they lock
+// first and then call nxLoadAccount, which finds the lock held.
+dcl-pr nxLockAccounts ind;
+  oneNo   like(ref_t) const;
+  otherNo like(ref_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// The same for 1 to NX_MAX_ACCOUNTS numbers in any order, such as the lines of a payroll.
+dcl-pr nxLockAccountList ind;
+  accountNos like(ref_t) dim(NX_MAX_ACCOUNTS) const;
+  count      int(10) const;
+  res        likeds(result_t);
+end-pr;
+
 // Locks the customer row after the account locks. Cash postings, CIF_UPDATE and every operation
 // that opens an account take it. CUSTOMER_NOT_FOUND names field.
 dcl-pr nxLockCustomer ind;
   cifNo like(ref_t) const;
   field varchar(40) const;
   res   likeds(result_t);
+end-pr;
+
+// The branch rule for account services: BRANCH_SCOPE when a branch-scoped maker names an account of
+// another branch.
+dcl-pr nxCheckBranch ind;
+  ctx        likeds(ctx_t) const;
+  branchCode varchar(3) const;
+  field      varchar(40) const;
+  res        likeds(result_t);
+end-pr;
+
+// Kind, closed.
+dcl-pr nxCheckOpen ind;
+  account likeds(account_t) const;
+  field   varchar(40) const;
+  res     likeds(result_t);
+end-pr;
+
+// Kind, closed, restriction. blockedBy is DEBIT or CREDIT, the restriction that forbids the use.
+// Holds and closings use it alone, because inactive and dormant accounts allow both.
+dcl-pr nxCheckUsable ind;
+  account   likeds(account_t) const;
+  blockedBy varchar(6) const;
+  field     varchar(40) const;
+  res       likeds(result_t);
 end-pr;
 
 // Kind, closed, restriction, inactive, dormant.
@@ -286,6 +326,14 @@ dcl-pr nxCheckFunds ind;
   total   like(money_t) const;
   field   varchar(40) const;
   res     likeds(result_t);
+end-pr;
+
+// Closes a locked account and drops its accrued interest. The table refuses it while the ledger
+// balance is not zero, so post the last journal first.
+dcl-pr nxCloseAccount ind;
+  ctx       likeds(ctx_t) const;
+  accountNo varchar(12) const;
+  res       likeds(result_t);
 end-pr;
 
 // ---------------------------------------------------------------- NXLIMIT
@@ -367,6 +415,14 @@ dcl-pr nxAuthorise ind;
   ctx     likeds(ctx_t) const;
   payload likeds(payload_t) const;
   terms   likeds(terms_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// nxAuthorise for a command without an authority amount that debits no account, such as a hold.
+dcl-pr nxAuthoriseService ind;
+  ctx     likeds(ctx_t) const;
+  payload likeds(payload_t) const;
+  summary varchar(200) const;
   res     likeds(result_t);
 end-pr;
 
