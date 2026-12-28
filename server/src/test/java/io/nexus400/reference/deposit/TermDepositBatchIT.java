@@ -70,7 +70,10 @@ class TermDepositBatchIT {
 
     /** As if the process had died after the work of the step was committed, but before the step was completed. */
     private void forgetCompletionOf(String step) {
-        assertThat(jdbc.sql("update batch_step set status = 'RUNNING' where step_name = ?").param(step).update()).isEqualTo(1);
+        assertThat(jdbc.sql("""
+                        update batch_step set status = 'RUNNING'
+                        where step_name = ? and run_id = (select run_id from batch_run where status = 'FAILED')
+                        """).param(step).update()).isEqualTo(1);
     }
 
     private void instruct(String instruction) {
