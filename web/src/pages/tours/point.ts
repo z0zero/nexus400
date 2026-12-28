@@ -20,11 +20,16 @@ export function mark(target: HTMLElement | undefined): void {
   if (target && !target.hasAttribute(MARK)) target.setAttribute(MARK, '')
 }
 
-/** Brings the marked control into view and gives it the keyboard. */
-export function goToTarget(): void {
-  const target = document.querySelector<HTMLElement>(`[${MARK}]`)
-  if (!target) return
+/**
+ * Brings the control into view and gives it the keyboard. False when the page has none.
+ * It is looked up again, because the ring follows a change of the page a moment later.
+ */
+export function goToTarget(selectors: readonly string[]): boolean {
+  const target = findTarget(selectors)
+  if (!target) return false
+  mark(target)
   target.scrollIntoView({ block: 'center' })
   const control = target.matches(FOCUSABLE) ? target : target.querySelector<HTMLElement>(FOCUSABLE)
   control?.focus({ preventScroll: true })
+  return true
 }

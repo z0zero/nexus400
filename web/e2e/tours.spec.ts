@@ -184,7 +184,7 @@ test('the tour of banking operations closes a month', async ({ bank, page, say }
 
   await guide.at('decide')
   await guide.actAs('Yusuf Hamdani')
-  await expect(page).toHaveURL(/#\/approvals\/AP/)
+  await expect(page.getByRole('heading', { level: 1, name: /AP\d/ })).toBeVisible()
   await bank.settled()
   await expect(guide.marked()).toHaveCount(1)
   await bank.inspect('banking-decide')

@@ -42,20 +42,20 @@ const leave = () => tourStore.set(null)
 const setStatus = (status: Progress['status']) => tourStore.set((progress) => progress && { ...progress, status })
 
 /** The step again, inside the dialog that covers the page. F1 works there too, although a dialog hides all other keys. */
-function ShowMe({ marked, ...look }: { marked: boolean; look?: 'quiet' }) {
+function ShowMe({ marked, show, ...look }: { marked: boolean; show: () => void; look?: 'quiet' }) {
   const t = useT(tours)
   // The place stays taken while the page is still loading. A button that came later would push its neighbours from under the pointer.
   return (
-    <Button {...look} onClick={goToTarget} className={marked ? undefined : styles.waiting}>
+    <Button {...look} onClick={show} className={marked ? undefined : styles.waiting}>
       {t('show')}
     </Button>
   )
 }
 
-function InDialog({ slot, title, body, children }: { slot: Element; title: string; body: string; children: ReactNode }) {
+function InDialog({ slot, title, body, show, children }: { slot: Element; title: string; body: string; show: () => void; children: ReactNode }) {
   const t = useT(tours)
   const box = useRef<HTMLDivElement>(null)
-  useKeys([{ key: 'F1', label: t('guide'), run: () => (box.current?.contains(document.activeElement) ? goToTarget() : box.current?.focus()) }])
+  useKeys([{ key: 'F1', label: t('guide'), run: () => (box.current?.contains(document.activeElement) ? show() : box.current?.focus()) }])
   return createPortal(
     <div ref={box} className={styles.inDialog} tabIndex={-1} role="group" aria-label={t('guide')}>
       <h3>{title}</h3>
@@ -142,7 +142,16 @@ function Running({ progress }: { progress: Progress }) {
     setHidden(undefined)
     call()
   }
-  useKeys([{ key: 'F1', label: t('guide'), run: () => (box.current?.contains(document.activeElement) && scene.marked ? goToTarget() : toGuide()) }])
+  const show = () => goToTarget(isOver(progress) ? [] : (current.target ?? []))
+  useKeys([
+    {
+      key: 'F1',
+      label: t('guide'),
+      run: () => {
+        if (!box.current?.contains(document.activeElement) || !show()) toGuide()
+      },
+    },
+  ])
 
   // On a phone the keyboard and the guide would leave no room for the field.
   useEffect(() => {
@@ -192,7 +201,7 @@ function Running({ progress }: { progress: Progress }) {
       {t(last ? 'finish' : 'next')}
     </Button>
   ) : (
-    step.target && <ShowMe marked={scene.marked} />
+    step.target && <ShowMe marked={scene.marked} show={show} />
   )
 
   return (
@@ -244,8 +253,8 @@ function Running({ progress }: { progress: Progress }) {
         {[done, t('place', { step: shown + 1, count: steps.length }) + '.', `${title}.`, body].filter(Boolean).join(' ')}
       </p>
       {scene.slot && (
-        <InDialog slot={scene.slot} title={title} body={body}>
-          {step.target && !over && <ShowMe marked={scene.marked} look="quiet" />}
+        <InDialog slot={scene.slot} title={title} body={body} show={show}>
+          {step.target && !over && <ShowMe marked={scene.marked} show={show} look="quiet" />}
         </InDialog>
       )}
     </div>
