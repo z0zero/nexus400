@@ -1,0 +1,143 @@
+# promtool test rules alerts.test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: the first unknown outcome is noticed, although its series did not exist before
+    interval: 1m
+    input_series:
+      - series: 'nexus_command_outcomes_total{operation="TRANSFER_INTERNAL",outcome="POSTED"}'
+        values: '0+5x30'
+      - series: 'nexus_command_outcomes_total{operation="TRANSFER_INTERNAL",outcome="OUTCOME_UNKNOWN"}'
+        values: '_x14 1x16'
+    alert_rule_test:
+      - { eval_time: 10m, alertname: OutcomeUnknown }
+      - eval_time: 15m
+        alertname: OutcomeUnknown
+        exp_alerts:
+          - exp_labels: { severity: page, operation: TRANSFER_INTERNAL }
+            exp_annotations:
+              summary: The connection broke during TRANSFER_INTERNAL. The command may be posted.
+              action: Find the correlation id in the log, then the audit record and the journal with this id.
+      # Ten quiet minutes later it is over.
+      - { eval_time: 28m, alertname: OutcomeUnknown }
+
+  - name: refusals by a rule of the bank are no alarm
+    interval: 1m
+    input_series:
+      - series: 'nexus_command_outcomes_total{operation="TRANSFER_INTERNAL",outcome="INSUFFICIENT_FUNDS"}'
+        values: '0+20x30'
+    alert_rule_test:
+      - { eval_time: 20m, alertname: CommandFailedInside }
+      - { eval_time: 20m, alertname: OutcomeUnknown }
+      - { eval_time: 20m, alertname: LocksExhausted }
+
+  - name: an internal error counts again after an earlier one
+    interval: 1m
+    input_series:
+      - series: 'nexus_command_outcomes_total{operation="BILL_PAYMENT",outcome="INTERNAL_ERROR"}'
+        values: '1x40 2x10'
+    alert_rule_test:
+      - { eval_time: 35m, alertname: CommandFailedInside }
+      - eval_time: 43m
+        alertname: CommandFailedInside
+        exp_alerts:
+          - exp_labels: { severity: page, operation: BILL_PAYMENT }
+            exp_annotations:
+              summary: BILL_PAYMENT failed for a reason the contract does not know. Nothing was posted.
+              action: The log holds the cause next to the correlation id.
+
+  - name: a control total that fails is an alarm, one that passes is not
+    interval: 1m
+    input_series:
+      - series: 'nexus_reconciliations_total{result="PASS"}'
+        values: '1+1x90'
+      - series: 'nexus_reconciliations_total{result="FAIL"}'
+        values: '_x79 1x11'
+    alert_rule_test:
+      - { eval_time: 70m, alertname: BooksDoNotAgree }
+      - eval_time: 80m
+        alertname: BooksDoNotAgree
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: A control total does not agree.
+              action: Open the reconciliation page. It shows both sides of the check and the exception.
+
+  - name: a batch names the step where it stopped, and a refused precheck is no alarm
+    interval: 1m
+    input_series:
+      - series: 'nexus_batch_steps_seconds_count{kind="EOD",step="PRECHECK",outcome="REFUSED"}'
+        values: '_x4 1x20'
+      - series: 'nexus_batch_steps_seconds_count{kind="EOD",step="SAVINGS_ACCRUAL",outcome="FAILED"}'
+        values: '_x9 1x15'
+    alert_rule_test:
+      - { eval_time: 5m, alertname: BatchStopped }
+      - eval_time: 10m
+        alertname: BatchStopped
+        exp_alerts:
+          - exp_labels: { severity: page, kind: EOD, step: SAVINGS_ACCRUAL }
+            exp_annotations:
+              summary: EOD stopped at SAVINGS_ACCRUAL.
+              action: Remove the cause and start the same batch again. It continues at the step that failed.
+
+  - name: a server that does not answer, waiting requests and given up locks
+    interval: 1m
+    input_series:
+      - series: 'up{job="nexus400",instance="server:8081"}'
+        values: '1x5 0x10'
+      - series: 'hikaricp_connections_pending{pool="HikariPool-1"}'
+        values: '0x5 4x10'
+      - series: 'nexus_command_outcomes_total{operation="CASH_WITHDRAWAL",outcome="CONCURRENCY_EXHAUSTED"}'
+        values: '1x5 3+2x10'
+    alert_rule_test:
+      - { eval_time: 5m, alertname: ServerDoesNotAnswer }
+      - eval_time: 8m
+        alertname: ServerDoesNotAnswer
+        exp_alerts:
+          - exp_labels: { severity: page, job: nexus400, instance: "server:8081" }
+            exp_annotations:
+              summary: The server does not answer on its management port.
+              action: Read the last lines of its log. No command is lost, clients repeat with the same request key.
+      - eval_time: 9m
+        alertname: ConnectionsRunOut
+        exp_alerts:
+          - exp_labels: { severity: ticket, pool: HikariPool-1 }
+            exp_annotations:
+              summary: Requests wait for a connection to the database.
+              action: Look for a long query or a batch. A request gives up after a few seconds and may be repeated.
+      - eval_time: 12m
+        alertname: LocksExhausted
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: Commands give up because others hold their locks or every connection is in use.
+              action: Look at connections in use and at retries by operation.
+
+  - name: slow commands are a ticket, a long batch is not
+    interval: 1m
+    input_series:
+      - series: 'nexus_commands_seconds_bucket{operation="TRANSFER_INTERNAL",le="1.0"}'
+        values: '0+80x30'
+      - series: 'nexus_commands_seconds_bucket{operation="TRANSFER_INTERNAL",le="2.5"}'
+        values: '0+100x30'
+      - series: 'nexus_commands_seconds_bucket{operation="TRANSFER_INTERNAL",le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - { eval_time: 5m, alertname: CommandsAreSlow }
+      - eval_time: 20m
+        alertname: CommandsAreSlow
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: One command in twenty takes longer than a second.
+              action: Compare the time by operation with connections in use and garbage collection.
+  - name: only a batch is slow
+    interval: 1m
+    input_series:
+      - series: 'nexus_commands_seconds_bucket{operation="BATCH_RUN",le="1.0"}'
+        values: '0x30'
+      - series: 'nexus_commands_seconds_bucket{operation="BATCH_RUN",le="+Inf"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - { eval_time: 20m, alertname: CommandsAreSlow }
