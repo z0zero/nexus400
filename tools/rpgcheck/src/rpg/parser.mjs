@@ -148,7 +148,7 @@ export class Parser {
       if (opts.types && TYPE_KEYWORDS.has(t.u) && out.length) {
         this.diags.error('RPG-KEYWORD', t, `Data-type keyword ${t.v} must be the first keyword of ${where}`);
       }
-      if (out.some((k) => k.name === t.u) && !['CCSID'].includes(t.u)) this.diags.error('RPG-KEYWORD', t, `Keyword ${t.v} is repeated`);
+      if (out.some((k) => k.name === t.u) && !['CCSID', 'SFILE'].includes(t.u)) this.diags.error('RPG-KEYWORD', t, `Keyword ${t.v} is repeated`);
       out.push(kw);
     }
     return out;

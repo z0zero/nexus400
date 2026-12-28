@@ -51,6 +51,8 @@ dow not done;
       nxInquiryProgram();
     when %trim(OPTION) = '3';
       nxApprovalProgram();
+    when %trim(OPTION) = '5';
+      nxBatchProgram();
     when OPTION <> '';
       keys.optionError = *on;
       nxSay(PROGRAM: 'NXS0007');
