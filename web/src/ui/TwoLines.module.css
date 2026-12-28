@@ -1,0 +1,12 @@
+@layer ui {
+  .line,
+  .second {
+    display: block;
+  }
+
+  .second {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+}

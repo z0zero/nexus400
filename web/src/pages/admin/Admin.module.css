@@ -183,4 +183,16 @@
       min-height: 40px;
     }
   }
+
+  /* The name of the month gets a line of its own above both buttons. */
+  @media (max-width: 380px) {
+    .monthBar {
+      flex-wrap: wrap;
+    }
+
+    .monthBar strong {
+      flex: 1 0 100%;
+      order: -1;
+    }
+  }
 }

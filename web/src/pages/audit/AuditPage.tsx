@@ -11,6 +11,7 @@ import { useNames } from '@/i18n/useNames'
 import { usePageMessage } from '@/lib/dock'
 import { formatDate, formatTime } from '@/lib/format'
 import { useQueryState } from '@/lib/router'
+import { COMPACT, useMedia } from '@/lib/useMedia'
 import { LinkButton } from '@/ui/Button'
 import { FilterBar, SelectFilter } from '@/ui/FilterBar'
 import { Identifier } from '@/ui/Identifier'
@@ -19,6 +20,7 @@ import { Pagination } from '@/ui/Pagination'
 import { RowButton } from '@/ui/RowButton'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
+import { TwoLines } from '@/ui/TwoLines'
 import { RecordDialog, RecordOutcome } from './RecordDialog'
 import type { AuditRecord } from './seal'
 import { useSealOf } from './useSealOf'
@@ -51,20 +53,21 @@ export default function AuditPage() {
   const active = FILTERS.filter((filter) => filters[filter]).length
   const dates = [...new Set([day?.businessDate, ...(seals?.items ?? []).map(({ businessDate }) => businessDate)].filter((date) => date !== undefined))]
 
+  const compact = useMedia(COMPACT)
   const columns: readonly Column<AuditRecord>[] = [
     { id: 'no', header: t('col.no'), width: '84px', cell: (row) => <RowButton label={t('record', { no: row.auditNo })} onClick={() => setOpen(row)}>{row.auditNo}</RowButton> },
-    { id: 'at', header: t('col.at'), slot: 'meta', cell: (row) => <span className="nowrap">{`${formatDate(row.businessDate, language)}, ${formatTime(row.occurredAt, true)}`}</span> },
+    { id: 'at', header: t('col.at'), slot: 'meta', cell: (row) => (compact ? <TwoLines second={formatTime(row.occurredAt, true)}><span className="nowrap">{formatDate(row.businessDate, language)}</span></TwoLines> : <span className="nowrap">{`${formatDate(row.businessDate, language)}, ${formatTime(row.occurredAt, true)}`}</span>) },
     { id: 'operation', header: t('col.operation'), slot: 'primary', cell: (row) => <strong>{name('op', row.operation)}</strong> },
-    { id: 'user', header: t('col.user'), slot: 'metaEnd', cell: (row) => <span className="mono">{row.userId}</span> },
-    { id: 'channel', header: t('col.channel'), cell: (row) => name('channel', row.channel) },
+    { id: 'user', header: t('col.user'), slot: 'metaEnd', cell: (row) => <TwoLines second={compact && name('channel', row.channel)}><span className="mono">{row.userId}</span></TwoLines> },
+    ...(compact ? [] : [{ id: 'channel', header: t('col.channel'), cell: (row: AuditRecord) => name('channel', row.channel) }]),
     {
       id: 'reference',
       header: t('col.reference'),
       slot: 'amount',
       cell: (row) => (row.reference ? <Identifier value={row.reference} to={`/journal/${row.reference}`} /> : row.approvalId && <Identifier value={row.approvalId} to={`/approvals/${row.approvalId}`} />),
     },
-    { id: 'message', header: t('col.message'), cell: (row) => row.errorCode && <span className="mono">{row.errorCode}</span> },
-    { id: 'outcome', header: t('col.outcome'), slot: 'status', cell: (row) => <RecordOutcome record={row} /> },
+    ...(compact ? [] : [{ id: 'message', header: t('col.message'), cell: (row: AuditRecord) => row.errorCode && <span className="mono">{row.errorCode}</span> }]),
+    { id: 'outcome', header: t('col.outcome'), slot: 'status', cell: (row) => <TwoLines second={compact && row.errorCode && <span className="mono">{row.errorCode}</span>}><RecordOutcome record={row} /></TwoLines> },
   ]
   return (
     <Page title={title('audit')} code="NXAUD01" sub={t('sub')} tools={<LinkButton to="/audit/seals">{t('seals.open')}</LinkButton>}>

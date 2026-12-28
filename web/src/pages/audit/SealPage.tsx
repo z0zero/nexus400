@@ -6,6 +6,7 @@ import { useLanguage, useT } from '@/i18n/core'
 import { nav } from '@/i18n/nav.id'
 import { usePageMessage, usePrimaryAction, type Message } from '@/lib/dock'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { COMPACT, useMedia } from '@/lib/useMedia'
 import { LinkButton } from '@/ui/Button'
 import { Facts } from '@/ui/Facts'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
@@ -29,6 +30,7 @@ function CheckWord({ check }: { check: SealCheck | undefined }) {
 export function SealTable({ seals, checks }: { seals: readonly AuditSeal[]; checks: readonly SealCheck[] }) {
   const t = useT(audit)
   const language = useLanguage()
+  const compact = useMedia(COMPACT)
   const columns: readonly Column<AuditSeal>[] = [
     { id: 'date', header: t('seal.date'), slot: 'primary', cell: ({ businessDate }) => <strong>{formatDate(businessDate, language)}</strong> },
     {
@@ -37,10 +39,11 @@ export function SealTable({ seals, checks }: { seals: readonly AuditSeal[]; chec
       slot: 'meta',
       cell: ({ firstAuditNo, lastAuditNo }) => (firstAuditNo === null || lastAuditNo === null ? t('seal.empty') : t('seal.range', { first: firstAuditNo, last: lastAuditNo })),
     },
-    { id: 'count', header: t('seal.count'), align: 'end', slot: 'amount', cell: ({ recordCount }) => recordCount },
+    ...(compact ? [] : [{ id: 'count', header: t('seal.count'), align: 'end', slot: 'amount', cell: ({ recordCount }: AuditSeal) => recordCount } as const]),
     { id: 'digest', header: t('seal.digest'), slot: 'metaEnd', cell: ({ digest }) => <span className={styles.digest} title={digest}>{short(digest)}</span> },
     { id: 'previous', header: t('seal.previous'), cell: ({ previousDigest }) => (previousDigest === null ? t('seal.first') : <span className={styles.digest} title={previousDigest}>{short(previousDigest)}</span>) },
-    { id: 'at', header: t('seal.at'), cell: ({ sealedAt }) => <span className="nowrap">{formatDateTime(sealedAt, language)}</span> },
+    // The range of records already says how many there are, and the time of sealing plays no part in the check.
+    ...(compact ? [] : [{ id: 'at', header: t('seal.at'), cell: ({ sealedAt }: AuditSeal) => <span className="nowrap">{formatDateTime(sealedAt, language)}</span> }]),
     { id: 'check', header: t('seal.check'), slot: 'status', cell: (seal) => <CheckWord check={checks.find((check) => check.seal.businessDate === seal.businessDate)} /> },
   ]
   return <LedgerTable caption={t('seals')} columns={columns} rows={seals} rowKey={({ businessDate }) => businessDate} rowName={({ businessDate }) => formatDate(businessDate, language)} />

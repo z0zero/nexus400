@@ -25,6 +25,7 @@ test('a risk decision without a reply is recorded once', async ({ page, bank, sa
   await page.locator('#risk-note').fill('Contract of the customer seen')
   await page.locator('#risk-note').press('Enter')
   await expect(page.getByRole('group', { name: say(common, 'unknown.title') })).toBeFocused()
+  await expect(bank.message()).toHaveText(say(common, 'unknown.title'))
   await bank.inspect('risk-unknown')
   await page.getByRole('button', { name: say(common, 'unknown.check') }).click()
   await expect(bank.message()).toHaveText(say(risk, 'message.CLEARED'))

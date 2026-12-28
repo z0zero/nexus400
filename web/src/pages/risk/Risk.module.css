@@ -20,6 +20,11 @@
     max-width: 680px;
   }
 
+  /* The outcome of a try stands above the form. */
+  * + .form {
+    margin-top: 16px;
+  }
+
   .choice {
     margin: 0;
     padding: 0;

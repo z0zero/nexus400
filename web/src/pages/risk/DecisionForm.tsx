@@ -3,8 +3,9 @@ import type { IntentPhase } from '@/data/intent'
 import { useBank } from '@/data/context'
 import { useIntent } from '@/data/useIntent'
 import { useT } from '@/i18n/core'
+import { common } from '@/i18n/common.id'
 import { risk } from '@/i18n/risk.id'
-import { usePrimaryAction } from '@/lib/dock'
+import { say, usePrimaryAction } from '@/lib/dock'
 import { FieldRow, TextInput } from '@/ui/Field'
 import { IntentOutcome } from '@/ui/IntentOutcome'
 import styles from './Risk.module.css'
@@ -17,6 +18,7 @@ type Decision = (typeof DECISIONS)[number]
 /** One decision per flag. The list and the detail change as soon as it is recorded. */
 export function DecisionForm({ flagId }: { flagId: string }) {
   const t = useT(risk)
+  const word = useT(common)
   const { cache } = useBank()
   const intent = useIntent()
   const [decision, setDecision] = useState<Decision>()
@@ -25,6 +27,7 @@ export function DecisionForm({ flagId }: { flagId: string }) {
   const missing = { decision: checked && !decision, note: checked && !note.trim() }
 
   const settle = (phase: IntentPhase) => {
+    say(phase.at === 'UNKNOWN' ? { text: word('unknown.title'), tone: 'unknown' } : undefined)
     // Somebody else was faster. Their decision replaces this form.
     if (phase.at === 'REJECTED' && phase.error.symbol === 'RISK_FLAG_NOT_OPEN') void cache.refresh()
   }

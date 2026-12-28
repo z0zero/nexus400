@@ -102,7 +102,7 @@ export default {
   'try.rewrite': 'And to hide it',
   'try.rewrite.NONE': 'Nothing else',
   'try.rewrite.ONE': 'Rewrite the seal of that day',
-  'try.rewrite.ALL': 'Rewrite that seal and all later ones',
+  'try.rewrite.ALL': 'Rewrite every seal from that one on',
   'try.run': 'Change the copy and verify',
   'try.before': 'Before',
   'try.after': 'After',

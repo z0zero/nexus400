@@ -30,7 +30,8 @@
   }
 
   .details .filter {
-    flex-basis: 40%;
+    /* Two filters share a line only when their choices stay readable. */
+    flex-basis: max(40%, 132px);
     max-width: none;
   }
 

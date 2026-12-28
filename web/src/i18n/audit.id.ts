@@ -105,7 +105,7 @@ export const audit = dictionary(en, {
   'try.rewrite': 'Untuk menyembunyikannya',
   'try.rewrite.NONE': 'Tidak ada lagi yang diubah',
   'try.rewrite.ONE': 'Tulis ulang segel hari itu',
-  'try.rewrite.ALL': 'Tulis ulang segel itu dan semua segel sesudahnya',
+  'try.rewrite.ALL': 'Tulis ulang sejak segel itu',
   'try.run': 'Ubah salinan dan verifikasi',
   'try.before': 'Sebelum',
   'try.after': 'Sesudah',

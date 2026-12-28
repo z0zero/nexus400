@@ -10,6 +10,7 @@ import { useNames } from '@/i18n/useNames'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatDuration, formatTime } from '@/lib/format'
 import { useQueryState } from '@/lib/router'
+import { COMPACT, useMedia } from '@/lib/useMedia'
 import { RecordDialog, RecordOutcome } from '@/pages/audit/RecordDialog'
 import type { AuditRecord } from '@/pages/audit/seal'
 import { useSealOf } from '@/pages/audit/useSealOf'
@@ -24,6 +25,7 @@ import { RowButton } from '@/ui/RowButton'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
+import { TwoLines } from '@/ui/TwoLines'
 import styles from './Batch.module.css'
 import type { BatchRun } from './cycle'
 import { isRefused, jobsOf } from './jobs'
@@ -81,13 +83,14 @@ function Work({ records }: { records: readonly AuditRecord[] }) {
       outcome: <RecordOutcome record={last} />,
     })),
   ].sort((left, right) => right.at.localeCompare(left.at))
+  const compact = useMedia(COMPACT)
   const columns: readonly Column<WorkRow>[] = [
-    { id: 'job', header: t('work.job'), slot: 'primary', cell: (row) => row.job },
-    { id: 'type', header: t('work.type'), slot: 'metaEnd', cell: (row) => <span className="nowrap">{row.type}</span> },
+    { id: 'job', header: t('work.job'), slot: 'primary', cell: (row) => (compact ? <TwoLines second={row.type}>{row.job}</TwoLines> : row.job) },
+    ...(compact ? [] : [{ id: 'type', header: t('work.type'), slot: 'metaEnd', cell: (row: WorkRow) => <span className="nowrap">{row.type}</span> } as const]),
     { id: 'doing', header: t('work.doing'), slot: 'meta', cell: (row) => row.doing },
     { id: 'commands', header: t('work.commands'), align: 'end', cell: (row) => row.commands },
     ...(records.length > 0 ? [{ id: 'refused', header: t('work.refused'), align: 'end', cell: (row: WorkRow) => row.refused } as const] : []),
-    { id: 'used', header: t('work.used'), align: 'end', slot: 'amount', cell: (row) => row.usedMs !== null && formatDuration(row.usedMs) },
+    ...(compact ? [] : [{ id: 'used', header: t('work.used'), align: 'end', slot: 'amount', cell: (row: WorkRow) => row.usedMs !== null && formatDuration(row.usedMs) } as const]),
     { id: 'at', header: t('work.at'), cell: (row) => formatTime(row.at, true) },
     { id: 'outcome', header: t('work.outcome'), slot: 'status', cell: (row) => row.outcome },
   ]
@@ -112,6 +115,7 @@ function Commands({ records }: { records: readonly AuditRecord[] }) {
   const found = records.filter(({ channel, userId, outcome }) => channel === (filters.channel ?? channel) && userId === (filters.user ?? userId) && outcome === (filters.outcome ?? outcome))
   const page = Math.min(Number(filters.page) || 0, Math.max(0, Math.ceil(found.length / SIZE) - 1))
   const seen = (field: 'channel' | 'userId') => [...new Set(records.map((record) => record[field]))].sort()
+  const compact = useMedia(COMPACT)
   const columns: readonly Column<AuditRecord>[] = [
     { id: 'at', header: t('col.at'), slot: 'meta', cell: (row) => <RowButton onClick={() => setOpen(row)}>{formatTime(row.occurredAt, true)}</RowButton> },
     {
@@ -124,8 +128,8 @@ function Commands({ records }: { records: readonly AuditRecord[] }) {
         </>
       ),
     },
-    { id: 'user', header: t('col.user'), slot: 'metaEnd', cell: (row) => <span className="mono">{row.userId}</span> },
-    { id: 'channel', header: t('col.channel'), cell: (row) => <span className="nowrap">{name('channel', row.channel)}</span> },
+    { id: 'user', header: t('col.user'), slot: 'metaEnd', cell: (row) => <TwoLines second={compact && name('channel', row.channel)}><span className="mono">{row.userId}</span></TwoLines> },
+    ...(compact ? [] : [{ id: 'channel', header: t('col.channel'), cell: (row: AuditRecord) => <span className="nowrap">{name('channel', row.channel)}</span> }]),
     {
       id: 'reference',
       header: t('col.reference'),

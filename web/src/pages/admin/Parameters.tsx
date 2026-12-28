@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useParameters, type Parameter } from '@/data/parameters'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
@@ -54,7 +54,14 @@ export function Parameters() {
       cell: ({ key }) => (
         <>
           <strong>{words.name(key)}</strong>
-          <span className={styles.key}>{key}</span>
+          <span className={styles.key}>
+            {key.split('.').map((part, index) => (
+              <Fragment key={part}>
+                {index > 0 && <>.<wbr /></>}
+                {part}
+              </Fragment>
+            ))}
+          </span>
         </>
       ),
     },
