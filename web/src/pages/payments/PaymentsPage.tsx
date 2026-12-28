@@ -105,11 +105,13 @@ export default function PaymentsPage() {
         <Section title={t('kinds')} note={t('kinds.note')} flush>
           <Kinds />
         </Section>
-        <Section title={t('latest')} note={t('latest.note')} actions={reads && <LinkButton to="/payments/orders">{t('orders.show')}</LinkButton>} flush={Boolean(latest.data?.total)}>
-          <Ready query={latest} permission="journal:read">
-            {({ items }) => (items.length === 0 ? <p>{t('latest.none')}</p> : <OrderTable caption={t('latest')} orders={items} />)}
-          </Ready>
-        </Section>
+        {reads && (
+          <Section title={t('latest')} note={t('latest.note')} actions={<LinkButton to="/payments/orders">{t('orders.show')}</LinkButton>} flush={Boolean(latest.data?.total)}>
+            <Ready query={latest} permission="journal:read">
+              {({ items }) => (items.length === 0 ? <p>{t('latest.none')}</p> : <OrderTable caption={t('latest')} orders={items} />)}
+            </Ready>
+          </Section>
+        )}
       </Sheet>
     </Page>
   )

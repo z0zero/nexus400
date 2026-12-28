@@ -8,6 +8,12 @@
   .engine {
     margin-bottom: 14px;
     color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  .limit {
+    display: inline-block;
+    margin-right: 16px;
   }
 
   .note {

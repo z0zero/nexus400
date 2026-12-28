@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ActingUser } from '@/data/client'
 import type { IntentPhase } from '@/data/intent'
-import { useRecordIntent } from '@/data/useIntent'
+import type { IntentControls } from '@/data/useIntent'
 import { useT } from '@/i18n/core'
 import { approvals } from '@/i18n/approvals.id'
 import { common } from '@/i18n/common.id'
@@ -13,6 +13,8 @@ import { ReasonField, useReason } from './posting/ReasonField'
 
 interface ApprovalPanelProps {
   approvalId: string
+  /** Belongs to the page, whose message line must not call a request pending while its outcome is open. */
+  intent: IntentControls
   /** Why the current user cannot decide. */
   obstacle?: string
   /** What to know before deciding, beside the buttons. */
@@ -27,11 +29,10 @@ interface ApprovalPanelProps {
 const REASON = 'rejection-reason'
 
 /** Approve or reject with one request key per decision. The maker sees who can decide instead of dead buttons. */
-export function ApprovalPanel({ approvalId, obstacle, note, deciders, posts = true, onDecided }: ApprovalPanelProps) {
+export function ApprovalPanel({ approvalId, intent, obstacle, note, deciders, posts = true, onDecided }: ApprovalPanelProps) {
   const t = useT(approvals)
   const word = useT(common)
   const p = useT(posting)
-  const intent = useRecordIntent('APPROVE', approvalId)
   const [rejecting, setRejecting] = useState(false)
   const reason = useReason(REASON)
   const sending = intent.phase.at === 'SENDING'

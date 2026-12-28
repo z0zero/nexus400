@@ -1,10 +1,13 @@
 import type { PageProps } from '@/app/area'
 import { approversFor, authorityOf, postsJournal } from '@/data/catalog'
 import type { ApprovalDetail } from '@/data/contract'
+import type { IntentPhase } from '@/data/intent'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
+import { useRecordIntent, type IntentControls } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
 import { approvals } from '@/i18n/approvals.id'
+import { posting } from '@/i18n/posting.id'
 import { useNames } from '@/i18n/useNames'
 import { useRoleList } from '@/i18n/useRoleList'
 import { focusTitle } from '@/lib/arrival'
@@ -25,7 +28,7 @@ import { StatusWord } from '@/ui/StatusWord'
 import { decidersOf, obstacleFor } from './deciders'
 import { Effect } from './Effect'
 
-function Decision({ approval }: { approval: ApprovalDetail }) {
+function Decision({ approval, intent }: { approval: ApprovalDetail; intent: IntentControls }) {
   const t = useT(approvals)
   const name = useNames()
   const { user, users } = useSession()
@@ -48,6 +51,7 @@ function Decision({ approval }: { approval: ApprovalDetail }) {
       ) : (
         <ApprovalPanel
           approvalId={approval.approvalId}
+          intent={intent}
           obstacle={obstacle && texts[obstacle]}
           note={approval.operation === 'ORDER_RESOLVE' && !order ? t('orderUnread') : undefined}
           deciders={decidersOf(users, approval, order?.maker)}
@@ -69,13 +73,15 @@ function PostedEntries({ reference }: { reference: string }) {
   )
 }
 
-function useMessage(approval: ApprovalDetail | undefined, person: (userId: string | null) => string): Message | undefined {
+function useMessage(approval: ApprovalDetail | undefined, phase: IntentPhase, person: (userId: string | null) => string): Message | undefined {
   const t = useT(approvals)
+  const p = useT(posting)
   const { user } = useSession()
   const posts = approval !== undefined && postsJournal(approval.operation)
   const checker = approval && approval.checker !== user?.userId ? person(approval.checker) : ''
   switch (approval?.status) {
     case 'PENDING':
+      if (phase.at === 'UNKNOWN') return { text: p(phase.checked ? 'message.unknownChecked' : 'message.unknown'), tone: 'unknown' }
       return { text: t(posts ? 'message.pending' : 'message.pending.change'), tone: 'wait' }
     case 'APPROVED':
       if (checker) return { text: approval.reference ? t('message.approved.by', { name: checker, reference: approval.reference }) : t('message.approved.change.by', { name: checker }), tone: 'ok' }
@@ -99,7 +105,8 @@ export default function ApprovalPage({ params }: PageProps) {
   const query = useRead('approvals/{approvalId}', { approvalId: id })
   const approval = query.data
   const person = (userId: string | null) => users.find((user) => user.userId === userId)?.name ?? userId ?? ''
-  usePageMessage(useMessage(approval, person))
+  const intent = useRecordIntent('APPROVE', id)
+  usePageMessage(useMessage(approval, intent.phase, person))
   return (
     <Page title={t('request', { id })} code="NXAPR02" sub={approval && t('request.sub', { operation: name('op', approval.operation), branch: name('branch', approval.originBranch) })}>
       <Ready
@@ -132,7 +139,7 @@ export default function ApprovalPage({ params }: PageProps) {
               />
             </Section>
             {data.reference ? <PostedEntries reference={data.reference} /> : <Effect approval={data} />}
-            {data.status === 'PENDING' && <Decision approval={data} />}
+            {data.status === 'PENDING' && <Decision approval={data} intent={intent} />}
           </Sheet>
         )}
       </Ready>

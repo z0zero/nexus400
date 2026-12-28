@@ -59,7 +59,9 @@ function EnginePart() {
         ) : mode ? (
           <>
             <ProvenanceTag mode={mode} />
-            <p>{word(`mode.${mode}.long`)}</p>
+            <p>
+              {word(`mode.${mode}.long`)} {mode === 'NATIVE' && t('native.pending')}
+            </p>
           </>
         ) : (
           <p>{t('engine.asking')}</p>

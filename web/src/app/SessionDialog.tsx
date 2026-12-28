@@ -67,7 +67,7 @@ export function SessionDialog({ onClose }: { onClose: () => void }) {
           { label: t('session.role'), value: name('role', user.role) },
           { label: t('session.branch'), value: `${name('branch', user.branch)} ${user.branch}` },
           { label: t('session.until'), value: <Until state={client.login.state} /> },
-          me && { label: t('session.authority'), wide: true, value: me.authority.length > 0 ? me.authority.map(({ currency, amount }) => formatMoneyWithSymbol(amount, currency)).join('  ') : t('session.authority.none') },
+          me && { label: t('session.authority'), wide: true, value: me.authority.length > 0 ? me.authority.map(({ currency, amount }) => <span key={currency} className={styles.limit}>{formatMoneyWithSymbol(amount, currency)}</span>) : t('session.authority.none') },
         ]}
       />
       <h3 className={styles.part}>{t('session.server')}</h3>
