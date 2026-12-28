@@ -5,6 +5,7 @@ import { useSession } from '@/data/session'
 import { admin } from '@/i18n/admin.id'
 import { useT } from '@/i18n/core'
 import { navigate } from '@/lib/router'
+import { COMPACT, useMedia } from '@/lib/useMedia'
 import { ActAs } from '@/ui/ActAs'
 import { Button } from '@/ui/Button'
 import { Identifier } from '@/ui/Identifier'
@@ -12,6 +13,7 @@ import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Section } from '@/ui/Sheet'
 import { Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
+import { TwoLines } from '@/ui/TwoLines'
 import styles from './Admin.module.css'
 import { ParameterDialog } from './ParameterDialog'
 import { useParameterWords } from './useParameterWords'
@@ -46,6 +48,7 @@ export function Parameters() {
   const [changing, setChanging] = useState<Parameter>()
   const mayAsk = can('params:write')
   const waitingFor = (key: string) => requests.find((request) => request.key === key && request.status === 'PENDING')
+  const compact = useMedia(COMPACT)
   const columns: readonly Column<Parameter>[] = [
     {
       id: 'parameter',
@@ -66,8 +69,8 @@ export function Parameters() {
       ),
     },
     { id: 'effect', header: t('col.effect'), slot: 'meta', cell: (row) => words.effect(row) },
-    { id: 'allowed', header: t('col.allowed'), cell: (row) => <span className="nowrap">{words.allowed(row)}</span> },
-    { id: 'value', header: t('col.value'), align: 'end', slot: 'amount', cell: ({ key, type, value }) => <strong>{words.value(key, type, value)}</strong> },
+    ...(compact ? [] : [{ id: 'allowed', header: t('col.allowed'), cell: (row: Parameter) => <span className="nowrap">{words.allowed(row)}</span> }]),
+    { id: 'value', header: t('col.value'), align: 'end', slot: 'amount', cell: (row) => <TwoLines second={compact && t('value.allowed', { allowed: words.allowed(row) })}><strong>{words.value(row.key, row.type, row.value)}</strong></TwoLines> },
     ...(mayAsk
       ? [
           {

@@ -14,6 +14,7 @@ export default {
   'col.parameter': 'Parameter',
   'col.effect': 'What it decides',
   'col.allowed': 'Allowed',
+  'value.allowed': 'Allowed: {allowed}',
   'col.value': 'Value now',
   'col.change': 'Change',
   'change': 'Change',

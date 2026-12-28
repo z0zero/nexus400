@@ -35,6 +35,10 @@
     max-width: none;
   }
 
+  .details .filter :is(input, select) {
+    padding-inline: 8px 2px;
+  }
+
   @media (min-width: 721px) {
     .filter :is(input, select) {
       font-size: 14px;

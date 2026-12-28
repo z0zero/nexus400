@@ -17,6 +17,7 @@ export const admin = dictionary(en, {
   'col.parameter': 'Parameter',
   'col.effect': 'Yang ditentukan',
   'col.allowed': 'Diizinkan',
+  'value.allowed': 'Diizinkan: {allowed}',
   'col.value': 'Nilai saat ini',
   'col.change': 'Perubahan',
   'change': 'Ubah',

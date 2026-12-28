@@ -81,7 +81,7 @@ export const audit = dictionary(en, {
   'seal.previous': 'Berawal dari',
   'seal.first': 'Segel pertama',
   'seal.at': 'Disegel, WIB',
-  'seal.check': 'Pemeriksaan',
+  'seal.check': 'Hasil',
   'check.none': 'Belum diperiksa',
   'check.intact': 'Utuh',
   'check.own': 'Catatan tidak cocok',
