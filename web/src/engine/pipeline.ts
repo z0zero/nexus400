@@ -6,6 +6,7 @@ import type { CommandContext, Prepared } from './context'
 import { EngineError, errorCatalogue, reject } from './errors'
 import { prepareOperation } from './handlers'
 import { formatMoney } from './money'
+import { leaveUnansweredOrdersInDoubt } from './orders'
 import type { Payloads } from './payloads'
 import { sha256 } from './sha256'
 import type { CommandRequest, CommandResult, CommandStatus, EngineState, FaultPoint, User } from './types'
@@ -31,13 +32,15 @@ const REQUEST_KEY = /^[A-Za-z0-9._:-]{8,64}$/
 const STAFF_CHANNELS: ReadonlySet<string> = new Set(['TELLER', '5250'])
 const SERVICE_CHANNELS: ReadonlySet<string> = new Set(['WEB', 'MOBILE', 'ATM', 'RAIL'])
 
-function requirePermission(state: EngineState, request: CommandRequest): { user: User; definition: OperationDefinition } {
+/** The simulation has no login: an active seeded user stands for a valid session. */
+function requireUser(state: EngineState, userId: string): User {
+  const user = Object.hasOwn(state.users, userId) ? state.users[userId] : undefined
+  return user?.status === 'ACTIVE' ? user : reject('UNAUTHENTICATED')
+}
+
+function requirePermission(user: User, request: CommandRequest): OperationDefinition {
   const definition = operations.get(request.operation) ?? reject('VALIDATION_FAILED', { field: 'operation', detail: 'unknown operation' })
-  const user = Object.hasOwn(state.users, request.userId) ? state.users[request.userId] : undefined
-  if (!user || user.status !== 'ACTIVE' || !roles.get(user.role)?.permissions.includes(definition.permission)) {
-    return reject('FORBIDDEN', { detail: definition.permission })
-  }
-  return { user, definition }
+  return roles.get(user.role)?.permissions.includes(definition.permission) ? definition : reject('FORBIDDEN', { detail: definition.permission })
 }
 
 function requireKey(requestKey: string | null | undefined): string {
@@ -70,9 +73,16 @@ export class CommandPipeline {
     }
   }
 
+  /** Orders whose rail answer was lost when the engine stopped. Runs once when an engine starts. */
+  recover(): void {
+    leaveUnansweredOrdersInDoubt({ state: this.state, work: this.work, now: () => new Date(this.services.clock()).toISOString() })
+    this.work.commit()
+  }
+
   private process(request: CommandRequest, correlationId: string, startedAt: number): CommandResult {
     const { state, work, services } = this
-    const { user, definition } = requirePermission(state, request)
+    const user = requireUser(state, request.userId)
+    const definition = requirePermission(user, request)
     const requestKey = requireKey(request.requestKey)
     requireChannel(user, request.channel)
     const payload = validatePayload(definition.code, definition.payload, request.payload)

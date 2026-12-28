@@ -6,6 +6,7 @@ import type { CommandContext, HandlerTable } from '../context'
 import { reject } from '../errors'
 import { onAccount, onGl, postJournal } from '../journal'
 import { formatMoney, parseMoney } from '../money'
+import { isUnresolved } from '../orders'
 import { interestTax } from '../rules/interest'
 import type { Account, EngineState } from '../types'
 import { postingAmount } from '../validation'
@@ -24,6 +25,7 @@ function obligation(state: EngineState, accountNo: string): string | null {
   if (Object.values(state.termDeposits).some((item) => item.linkedAccountNo === accountNo && item.status === 'ACTIVE')) return 'linked term deposit'
   if (Object.values(state.loans).some((item) => item.settlementAccountNo === accountNo && item.status === 'ACTIVE')) return 'loan settlement account'
   if (Object.values(state.virtualAccounts).some((item) => item.accountNo === accountNo && item.status === 'ACTIVE')) return 'virtual account'
+  if (Object.values(state.orders).some((order) => order.accountNo === accountNo && isUnresolved(order))) return 'unresolved payment order'
   return null
 }
 
@@ -42,7 +44,7 @@ function closeAccount(context: CommandContext, account: Account, payout: Account
   const { branch, currency } = account
   const journal = postJournal(context, {
     txnCode: 'CLS',
-    originBranch: originFor(context, account),
+    originBranch: originFor(context),
     lines: [
       onGl(branch, '2100', currency, 'D', gross),
       onAccount(account, 'C', gross),
@@ -71,7 +73,7 @@ export const accountHandlers: HandlerTable = {
 
   ACCOUNT_RESTRICT: (context, payload) => {
     const account = requireOpenDeposit(context.state, payload.accountNo)
-    return completed(originFor(context, account), `Set restriction ${payload.restriction} on ${displayAccount(account.accountNo)}`, () => {
+    return completed(originFor(context), `Set restriction ${payload.restriction} on ${displayAccount(account.accountNo)}`, () => {
       context.work.patch(account, { restriction: payload.restriction })
       return { accountNo: account.accountNo, restriction: payload.restriction }
     })
@@ -80,7 +82,7 @@ export const accountHandlers: HandlerTable = {
   ACCOUNT_REACTIVATE: (context, payload) => {
     const account = requireOpenDeposit(context.state, payload.accountNo)
     if (account.status === 'ACTIVE') reject('VALIDATION_FAILED', { field: 'accountNo', detail: 'the account is already active' })
-    return completed(originFor(context, account), `Reactivate ${displayAccount(account.accountNo)}`, () => {
+    return completed(originFor(context), `Reactivate ${displayAccount(account.accountNo)}`, () => {
       const today = context.state.day.businessDate
       context.work.patch(account, { status: 'ACTIVE', lastCustomerTxnOn: today, reactivatedOn: today })
       return { accountNo: account.accountNo }
@@ -98,7 +100,7 @@ export const accountHandlers: HandlerTable = {
     if (payload.payoutAccountNo === undefined && total !== 0n) reject('BALANCE_NOT_ZERO', { field: 'payoutAccountNo', detail: formatMoney(total) })
     const payout = payload.payoutAccountNo === undefined ? null : requirePayoutAccount(state, account, payload.payoutAccountNo)
     return {
-      originBranch: originFor(context, account),
+      originBranch: originFor(context),
       summary: `Close ${displayAccount(account.accountNo)}, payout ${account.currency} ${formatMoney(total)}`,
       authority: null,
       post: () => ({ journal: closeAccount(context, account, payout), result: { accountNo: account.accountNo, payoutAmount: formatMoney(total) } }),
@@ -111,7 +113,7 @@ export const accountHandlers: HandlerTable = {
     checkDebit(account, 'accountNo', true)
     const amount = postingAmount(payload.amount, account.currency)
     if (availableBalance(state, account) < amount) reject('INSUFFICIENT_FUNDS', { field: 'amount', detail: account.accountNo })
-    return completed(originFor(context, account), `Hold ${account.currency} ${formatMoney(amount)} on ${displayAccount(account.accountNo)}`, () => {
+    return completed(originFor(context), `Hold ${account.currency} ${formatMoney(amount)} on ${displayAccount(account.accountNo)}`, () => {
       const number = state.sequences.hold + 1
       const holdId = `HD${number}`
       work.patch(state.sequences, { hold: number })
@@ -126,7 +128,7 @@ export const accountHandlers: HandlerTable = {
   HOLD_RELEASE: (context, payload) => {
     const hold = context.state.holds[payload.holdId]
     if (!hold || hold.status !== 'ACTIVE') return reject('HOLD_NOT_FOUND', { field: 'holdId', detail: payload.holdId })
-    return completed(originFor(context, context.state.accounts[hold.accountNo]), `Release hold ${hold.holdId}`, () => {
+    return completed(originFor(context), `Release hold ${hold.holdId}`, () => {
       context.work.patch(hold, { status: 'RELEASED', releasedBy: context.user.userId, releasedAt: context.now() })
       return { holdId: hold.holdId }
     })

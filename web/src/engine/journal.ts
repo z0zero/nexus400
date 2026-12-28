@@ -57,7 +57,14 @@ export function withInterBranchLines(lines: readonly DraftLine[]): DraftLine[] {
   return [...lines, ...extra]
 }
 
-/** Refuses lines that are malformed or do not balance per currency and per branch. */
+const isUnbalanced = (lines: readonly DraftLine[], key: (line: DraftLine) => string): boolean => [...netBy(lines, key).values()].some((net) => net !== 0n)
+
+/** Checked before inter-branch lines are added, because those would hide a one-sided journal. */
+export function assertBusinessBalance(lines: readonly DraftLine[]): void {
+  if (isUnbalanced(lines, (line) => line.currency)) reject('UNBALANCED_JOURNAL')
+}
+
+/** Refuses completed lines that are malformed or do not balance per branch and currency. */
 export function assertPostable(state: EngineState, lines: readonly DraftLine[]): void {
   for (const line of lines) {
     const gl = glAccounts.get(line.gl)
@@ -69,10 +76,7 @@ export function assertPostable(state: EngineState, lines: readonly DraftLine[]):
       throw new RangeError(`Malformed journal line ${line.branch}/${line.gl}/${line.accountNo ?? '-'} ${formatMoney(line.amount)}`)
     }
   }
-  const unbalanced = (key: (line: DraftLine) => string): boolean => [...netBy(lines, key).values()].some((net) => net !== 0n)
-  if (lines.length < 2 || unbalanced((line) => line.currency) || unbalanced((line) => `${line.branch}/${line.currency}`)) {
-    reject('UNBALANCED_JOURNAL')
-  }
+  if (lines.length < 2 || isUnbalanced(lines, (line) => `${line.branch}/${line.currency}`)) reject('UNBALANCED_JOURNAL')
 }
 
 function applyLine(context: CommandContext, line: DraftLine, customerInitiated: boolean): JournalLine {
@@ -92,6 +96,7 @@ function applyLine(context: CommandContext, line: DraftLine, customerInitiated: 
 export function postJournal(context: CommandContext, draft: JournalDraft): Journal | null {
   const business = draft.lines.filter((line) => line.amount !== 0n)
   if (business.length === 0) return null
+  assertBusinessBalance(business)
   const lines = withInterBranchLines(business)
   assertPostable(context.state, lines)
 

@@ -27,7 +27,7 @@ export function requiredBeforeStart(businessDate: string): BatchKind[] {
 
 function isInSequence(state: EngineState, kind: BatchKind): boolean {
   const today = state.day.businessDate
-  if (kind === 'EOD') return state.day.state === 'OPEN' || state.day.state === 'CLOSING'
+  if (kind === 'EOD') return state.day.state === 'OPEN'
   if (kind === 'SOD') return requiredBeforeStart(today).every((item) => isCompleted(state, item, today))
   const before = requiredBeforeStart(today)
   const position = before.indexOf(kind)
@@ -43,18 +43,19 @@ export function nextBatch(state: EngineState): { kind: BatchKind; businessDate: 
   return missing ? { kind: missing, businessDate: today } : { kind: 'SOD', businessDate: nextBusinessDay(today) }
 }
 
-/** Completed already, valid date, sequence, then the open tills that keep the day open. */
+/** Completed already, resume, valid date, sequence, then the open tills that keep the day open. */
 function admit(context: CommandContext, { kind, businessDate, failAtStep }: BatchPayload): BatchRun | null {
   const { state } = context
   if (failAtStep !== undefined && !batchStepNames(kind).includes(failAtStep)) reject('VALIDATION_FAILED', { field: 'failAtStep', detail: `${failAtStep} is not a step of ${kind}` })
   const earlier = findRun(state, kind, businessDate)
   if (earlier?.status === 'COMPLETED') reject('BATCH_ALREADY_COMPLETED', { field: 'businessDate', detail: `${kind} ${businessDate}` })
-  // A start of day that already rolled the date resumes on what is now the current date.
-  const expected = kind === 'SOD' && earlier === null ? nextBusinessDay(state.day.businessDate) : (earlier?.businessDate ?? state.day.businessDate)
+  // An unfinished run resumes: a start of day may already have rolled the date.
+  if (earlier) return earlier
+  const expected = kind === 'SOD' ? nextBusinessDay(state.day.businessDate) : state.day.businessDate
   if (!isBusinessDay(businessDate) || businessDate !== expected) reject('NOT_BUSINESS_DAY', { field: 'businessDate', detail: `expected ${expected}` })
-  if (earlier === null && !isInSequence(state, kind)) reject('BATCH_SEQUENCE', { field: 'kind', detail: `${kind} ${businessDate}` })
+  if (!isInSequence(state, kind)) reject('BATCH_SEQUENCE', { field: 'kind', detail: `${kind} ${businessDate}` })
   if (kind === 'EOD' && openTills(state).length > 0) reject('TILLS_STILL_OPEN', { detail: openTills(state).map((till) => till.userId).join(', ') })
-  return earlier
+  return null
 }
 
 function newRun(context: CommandContext, kind: BatchKind, businessDate: string): BatchRun {

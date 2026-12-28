@@ -35,8 +35,8 @@ function manualLines(lines: readonly GlJournalLine[]): DraftLine[] {
 export function parameterValue(parameter: Pick<Parameter, 'type'>, text: string): string {
   const invalid = (detail: string): never => reject('VALIDATION_FAILED', { field: 'value', detail })
   const decimal = parseDecimal(text)
-  if (!decimal || decimal.units < 0n) return invalid('must be a number that is not negative')
-  if (parameter.type === 'INTEGER') return decimal.scale === 0 && text.length <= 6 ? String(Number(text)) : invalid('must be a whole number up to 999999')
+  if (!decimal || text.startsWith('-')) return invalid('must be a number that is not negative')
+  if (parameter.type === 'INTEGER') return /^\d{1,9}$/.test(text) ? String(Number(text)) : invalid('must be a whole number of at most 9 digits')
   if (parameter.type === 'MONEY_IDR') {
     if (decimal.scale > 18 || parseScaled(text, 18) % 10n ** 18n !== 0n) return invalid('must be whole rupiah')
     const value = parseScaled(text, 18) / 10n ** 16n

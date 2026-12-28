@@ -1,11 +1,11 @@
 import { accountByNo, availableBalance } from '../accounts'
-import { INTER_BRANCH_GL, txnCodes } from '../catalog'
+import { BASE_CURRENCY, INTER_BRANCH_GL, txnCodes } from '../catalog'
 import type { CommandContext, HandlerTable } from '../context'
 import { reject } from '../errors'
-import { type DraftLine, findJournal, journalAmount } from '../journal'
-import { type Minor, formatMoney, parseMoney } from '../money'
+import { type DraftLine, findJournal } from '../journal'
+import { type Minor, formatMoney, parseMoney, sum } from '../money'
 import { expectedCash, moveCash } from '../tills'
-import type { Journal, Till } from '../types'
+import type { EngineState, Journal, Till } from '../types'
 import { amountText, isBranchScoped, originFor, postRequired, posted } from './shared'
 
 export function reversedLines(journal: Journal): DraftLine[] {
@@ -42,12 +42,21 @@ function debitsByAccount(original: Journal): Map<string, Minor> {
   return debits
 }
 
-function checkAccounts(context: CommandContext, original: Journal): void {
-  const { state } = context
+/** A closed account can neither pay nor receive: a credit would leave money on a closed account. */
+export function requireOpenAccounts(state: EngineState, original: Journal, field: string): void {
   for (const line of original.lines) {
-    // A closed account can neither pay nor receive: a credit would leave money on a closed account.
-    if (line.accountNo !== null && accountByNo(state, line.accountNo).status === 'CLOSED') reject('ACCOUNT_CLOSED', { field: 'reference', detail: line.accountNo })
+    if (line.accountNo !== null && accountByNo(state, line.accountNo).status === 'CLOSED') reject('ACCOUNT_CLOSED', { field, detail: line.accountNo })
   }
+}
+
+/** Debits outside GL 1900 in the currency of the first debit line. */
+function reversalAuthority(original: Journal): { amount: Minor; currency: string } {
+  const debits = original.lines.filter((line) => line.drCr === 'D')
+  const currency = debits[0]?.currency ?? BASE_CURRENCY
+  return { currency, amount: sum(debits.filter((line) => line.gl !== INTER_BRANCH_GL && line.currency === currency).map((line) => parseMoney(line.amount))) }
+}
+
+function checkFunds({ state }: CommandContext, original: Journal): void {
   for (const [accountNo, amount] of debitsByAccount(original)) {
     if (availableBalance(state, accountByNo(state, accountNo)) < amount) reject('INSUFFICIENT_FUNDS', { field: 'reference', detail: accountNo })
   }
@@ -61,12 +70,12 @@ export const reversalHandlers: HandlerTable = {
     if (state.reversals[original.reference] !== undefined) reject('ALREADY_REVERSED', { field: 'reference', detail: state.reversals[original.reference] })
     if (isBranchScoped(context.user) && original.originBranch !== context.user.branch) reject('BRANCH_SCOPE', { field: 'reference', detail: original.originBranch })
     const till = requireOriginalTill(context, original)
-    checkAccounts(context, original)
-    const { amount, currency } = journalAmount(original)
+    requireOpenAccounts(state, original, 'reference')
+    checkFunds(context, original)
+    const { amount, currency } = reversalAuthority(original)
     if (till && original.txnCode === 'DEP' && expectedCash(till) < amount) reject('TILL_INSUFFICIENT_CASH', { field: 'reference', detail: formatMoney(expectedCash(till)) })
 
-    const firstDebited = original.lines.find((line) => line.accountNo !== null && line.drCr === 'C' && line.gl !== INTER_BRANCH_GL)?.accountNo
-    const originBranch = originFor(context, firstDebited ? accountByNo(state, firstDebited) : null)
+    const originBranch = originFor(context)
     return {
       originBranch,
       summary: `Reversal of ${original.reference} ${original.txnCode} ${amountText(amount, currency)}`,

@@ -1,6 +1,5 @@
-import { roles } from '../catalog'
+import { HEAD_OFFICE, roles } from '../catalog'
 import type { CommandContext, Effect, Prepared } from '../context'
-import { HEAD_OFFICE } from '../catalog'
 import { type Minor, formatMoney } from '../money'
 import { type JournalDraft, postJournal } from '../journal'
 import type { Account, Journal, User } from '../types'
@@ -9,10 +8,13 @@ export function isBranchScoped(user: User): boolean {
   return roles.get(user.role)?.scope === 'BRANCH'
 }
 
-/** Maker's branch for branch-scoped users, else the debited account's branch, else head office. */
-export function originFor(context: CommandContext, debited?: Account | null): string {
+/**
+ * Maker's branch for branch-scoped users. Other makers use the branch of the account the command
+ * names as the one to debit, and head office when it names none.
+ */
+export function originFor(context: CommandContext, namedDebit?: Account): string {
   if (isBranchScoped(context.user)) return context.user.branch
-  return debited?.branch ?? HEAD_OFFICE
+  return namedDebit?.branch ?? HEAD_OFFICE
 }
 
 export function amountText(amount: Minor, currency: string): string {

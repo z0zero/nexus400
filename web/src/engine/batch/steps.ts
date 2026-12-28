@@ -7,6 +7,7 @@ import type { CommandContext } from '../context'
 import { type DraftLine, glBalances, onAccount, onGl, postJournal } from '../journal'
 import { collectInstalment, collectionAmount } from '../loans'
 import { type Minor, absolute, formatMoney, minimum, parseMoney } from '../money'
+import { leaveUnansweredOrdersInDoubt } from '../orders'
 import { runReconciliation } from '../reconcile'
 import { type AccrualUpdate, accrualOf, accrueBy, interestTax } from '../rules/interest'
 import { depositAccrual, matureDeposit } from '../term-deposits'
@@ -20,6 +21,12 @@ const loansAscending = (context: CommandContext): Loan[] => Object.keys(context.
 function setDay(context: CommandContext, state: 'CLOSING' | 'CLOSED' | 'OPEN'): number {
   context.work.patch(context.state.day, { state })
   return 1
+}
+
+/** The open tills were checked when the run was admitted. */
+const precheckEndOfDay: StepWork = (context) => {
+  leaveUnansweredOrdersInDoubt(context)
+  return setDay(context, 'CLOSING')
 }
 
 const expireApprovals: StepWork = (context) => {
@@ -207,7 +214,7 @@ const recogniseInstalments: StepWork = (context) => {
 /** Steps per batch kind in execution order. */
 export const batchSteps: Readonly<Record<BatchKind, readonly (readonly [string, StepWork])[]>> = {
   EOD: [
-    ['PRECHECK', (context) => setDay(context, 'CLOSING')],
+    ['PRECHECK', precheckEndOfDay],
     ['EXPIRE_APPROVALS', expireApprovals],
     ['LOAN_AUTODEBIT', collectDueInstalments],
     ['SAVINGS_ACCRUAL', accrueSavings],

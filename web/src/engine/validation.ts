@@ -1,6 +1,6 @@
 /**
  * Pipeline check 3: payload shape from the catalogue descriptors, then amounts.
- * The result holds only declared fields, with absent, null and blank optional values left out.
+ * Null and blank values count as missing. An unknown field is refused, not ignored.
  */
 import { maxCommandAmount, postingScale } from './catalog'
 import { isIsoDate } from './calendar'
@@ -84,11 +84,12 @@ function scalar(type: Scalar, value: unknown, path: string): unknown {
 
 function record(fields: readonly Field[], source: Readonly<Record<string, unknown>>, prefix: string, operation: string): Clean {
   const clean: Clean = {}
+  const unknown = Object.keys(source).find((name) => !isBlank(source[name]) && !fields.some((field) => field.name === name))
+  if (unknown !== undefined) invalid(prefix + unknown, 'is not a field of this operation')
   for (const field of fields) {
     const path = prefix + field.name
     const value = source[field.name]
-    // A blank amount is present but not a number, so it is an amount error, not a shape error.
-    if (isBlank(value) && !(field.type.kind === 'money' && value === '')) {
+    if (isBlank(value)) {
       if (!field.optional) invalid(path, 'is required')
       continue
     }

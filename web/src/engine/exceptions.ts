@@ -4,7 +4,10 @@ import type { OperationalException } from './types'
 
 type Opening = Pick<OperationalException, 'type' | 'branch' | 'amount' | 'currency' | 'sourceRef' | 'detail'>
 
-export function openException(context: CommandContext, item: Opening): string {
+/** The part of a command context that opening an exception needs. */
+export type ExceptionContext = Pick<CommandContext, 'state' | 'work' | 'now'>
+
+export function openException(context: ExceptionContext, item: Opening): string {
   const { state, work } = context
   const number = state.sequences.exception + 1
   const exceptionId = `EX${number}`

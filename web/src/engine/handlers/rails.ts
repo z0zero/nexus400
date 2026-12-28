@@ -3,14 +3,15 @@ import { checkCredit, displayAccount, isTransactional, requireAccount, requireCr
 import { BASE_CURRENCY, HEAD_OFFICE, rail } from '../catalog'
 import type { CommandContext, HandlerTable } from '../context'
 import { EngineError, reject } from '../errors'
-import { openException, resolveExceptions } from '../exceptions'
+import { resolveExceptions } from '../exceptions'
 import { findJournal, onAccount, onGl } from '../journal'
 import { checkLimits, recordUsage } from '../limits'
 import { type Minor, formatMoney, parseMoney } from '../money'
+import { isUnresolved, leaveInDoubt } from '../orders'
 import type { Account, EngineState, Journal, PaymentOrder } from '../types'
 import { postingAmount } from '../validation'
 import { requireRailRange } from './payments'
-import { postReversal } from './reversal'
+import { postReversal, requireOpenAccounts } from './reversal'
 import { amountText, originFor, postRequired, posted } from './shared'
 
 type Outcome = 'SETTLED' | 'REJECTED'
@@ -19,11 +20,16 @@ function orderById(state: EngineState, orderId: string): PaymentOrder {
   return state.orders[orderId] ?? reject('ORDER_NOT_FOUND', { field: 'orderId', detail: orderId })
 }
 
+function originalOf(state: EngineState, order: PaymentOrder): Journal {
+  const journal = findJournal(state, order.reference)
+  if (!journal) throw new RangeError(`Order ${order.orderId} has no outgoing journal`)
+  return journal
+}
+
 /** Settles the order against the rail or reverses the outgoing journal. */
 function finishOrder(context: CommandContext, orderId: string, outcome: Outcome, originBranch: string, message: string): Journal {
   const order = orderById(context.state, orderId)
-  const original = findJournal(context.state, order.reference)
-  if (!original) throw new RangeError(`Order ${orderId} has no outgoing journal`)
+  const original = originalOf(context.state, order)
   const amount = parseMoney(order.amount)
   const journal = outcome === 'SETTLED'
     ? postRequired(context, {
@@ -35,29 +41,20 @@ function finishOrder(context: CommandContext, orderId: string, outcome: Outcome,
   return journal
 }
 
-function leaveInDoubt(context: CommandContext, order: PaymentOrder, message: string): string {
-  context.work.patch(order, { status: 'IN_DOUBT', adapterMessage: message })
-  return openException(context, {
-    type: 'RAIL_TIMEOUT', branch: HEAD_OFFICE, amount: order.amount, currency: BASE_CURRENCY, sourceRef: order.orderId,
-    detail: `${rail(order.rail).name} did not confirm ${order.orderId}`,
-  })
-}
-
 /** Synthetic adapter: 999 is rejected, 888 times out, any other destination is accepted. */
 function deliver(context: CommandContext, orderId: string, originBranch: string): Record<string, unknown> {
   const order = orderById(context.state, orderId)
-  let exceptionId: string | null = null
   try {
     context.fault('AFTER_OUTGOING_COMMIT')
-    if (order.toAccountNo.endsWith('888')) exceptionId = leaveInDoubt(context, order, 'No answer before the timeout')
-    else if (order.toAccountNo.endsWith('999')) finishOrder(context, orderId, 'REJECTED', originBranch, 'Rejected by the destination bank')
-    else finishOrder(context, orderId, 'SETTLED', originBranch, 'Accepted')
   } catch (error) {
-    if (!(error instanceof EngineError) || error.symbol !== 'FAULT_INJECTED') throw error
-    // The outgoing journal is already committed. A lost answer is a doubt, never a silent failure.
-    exceptionId = leaveInDoubt(context, order, 'The answer was lost after the outgoing journal was committed')
+    // The outgoing journal is committed and the adapter was never called, so the order stays SENT.
+    if (error instanceof EngineError && error.symbol === 'FAULT_INJECTED') return { orderStatus: order.status }
+    throw error
   }
-  return { orderStatus: orderById(context.state, orderId).status, ...(exceptionId === null ? {} : { exceptionId }) }
+  if (order.toAccountNo.endsWith('888')) return { exceptionId: leaveInDoubt(context, order, 'No answer before the timeout'), orderStatus: order.status }
+  const outcome = order.toAccountNo.endsWith('999') ? 'REJECTED' : 'SETTLED'
+  finishOrder(context, orderId, outcome, originBranch, outcome === 'REJECTED' ? 'Rejected by the destination bank' : 'Accepted')
+  return { orderStatus: order.status }
 }
 
 function createOrder(context: CommandContext, order: Pick<PaymentOrder, 'rail' | 'accountNo' | 'toBank' | 'toAccountNo' | 'beneficiaryName' | 'amount' | 'fee' | 'reference'>): string {
@@ -128,7 +125,8 @@ export const railHandlers: HandlerTable = {
 
   ORDER_RESOLVE: (context, payload) => {
     const order = orderById(context.state, payload.orderId)
-    if (order.status !== 'IN_DOUBT') reject('ORDER_NOT_IN_DOUBT', { field: 'orderId', detail: order.status })
+    if (!isUnresolved(order)) reject('ORDER_NOT_IN_DOUBT', { field: 'orderId', detail: order.status })
+    if (payload.outcome === 'REJECTED') requireOpenAccounts(context.state, originalOf(context.state, order), 'orderId')
     const originBranch = originFor(context)
     return {
       originBranch,

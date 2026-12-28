@@ -55,7 +55,7 @@ export const productHandlers: HandlerTable = {
     const account = requireAccount(context.state, payload.accountNo)
     const deposit = context.state.termDeposits[account.accountNo]
     if (!deposit || deposit.status !== 'ACTIVE') return reject('TD_NOT_ACTIVE', { field: 'accountNo', detail: payload.accountNo })
-    const originBranch = originFor(context, account)
+    const originBranch = originFor(context)
     return {
       originBranch,
       summary: `Early break of ${displayAccount(account.accountNo)}, principal ${amountText(parseMoney(account.ledgerBalance), account.currency)}`,
@@ -81,7 +81,7 @@ export const productHandlers: HandlerTable = {
     if (principal < parseMoney(item.minPrincipal ?? '0.00') || principal > parseMoney(item.maxPrincipal ?? '0.00')) reject('LOAN_TERMS_INVALID', { field: 'principal' })
     if (payload.termMonths < (item.minTermMonths ?? 1) || payload.termMonths > (item.maxTermMonths ?? 0)) reject('LOAN_TERMS_INVALID', { field: 'termMonths' })
     if (isBranchScoped(user) && settlement.branch !== user.branch) reject('BRANCH_SCOPE', { field: 'settlementAccountNo', detail: settlement.branch })
-    const originBranch = originFor(context, settlement)
+    const originBranch = originFor(context)
     return {
       originBranch,
       summary: `${item.name} ${amountText(principal, BASE_CURRENCY)} for ${customer.name}, ${payload.termMonths} months`,
