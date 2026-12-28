@@ -1,15 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseCl } from '../src/cl/parser.mjs';
 import { Diagnostics } from '../src/diag.mjs';
 import { Machine } from '../src/rpg/interp.mjs';
 import { literal } from '../src/rpg/decimal.mjs';
 import { loadModules } from '../src/rpg/vectors.mjs';
 
-// Runs procedures of native/ibmi that need no SQL. The interpreter is not an IBM compiler.
 const NATIVE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../native/ibmi');
 
+// Procedures that need no SQL are interpreted. The interpreter is not an IBM compiler.
 const diags = new Diagnostics();
 const modules = loadModules(NATIVE, [path.join(NATIVE, 'qrpglesrc/core/nxsort.rpgle')], diags);
 
@@ -68,4 +70,23 @@ test('eight levels and 64 members are accepted', () => {
   const wide = `{${Array.from({ length: 64 }, (_, i) => `"k${i}":1`).join(',')}}`;
   assert.equal(sortJson(deep), deep);
   assert.equal(sortJson(wide), sortedJson(JSON.parse(wide)));
+});
+
+test('the schema can be built again: what has no OR REPLACE is created only when it is missing', () => {
+  const TYPES = { '.sqlseq': '*DTAARA', '.index': '*FILE' };
+  const { commands } = parseCl(readFileSync(path.join(NATIVE, 'qclsrc/nxddl.pgm.clle'), 'utf8'), 'nxddl', new Diagnostics());
+  const value = (c, kw) => c.parms.find((p) => p.kw === kw)?.values[0]?.v;
+  const main = commands.slice(0, commands.findIndex((c) => c.name === 'SUBR'));
+  let count = 0;
+  main.forEach((c, i) => {
+    if (c.name !== 'CHGVAR' || value(c, 'VAR') !== '&OBJECT') return;
+    count++;
+    const file = value(c, 'VALUE');
+    if (/^create or replace /m.test(readFileSync(path.join(NATIVE, 'qsqlsrc', file), 'utf8'))) { assert.equal(main[i + 1].name, 'CALLSUBR', file); return; }
+    const { name, ext } = path.parse(file);
+    const [check, monitor] = main.slice(i + 1, i + 3);
+    assert.deepEqual([check.name, value(check, 'OBJ'), value(check, 'OBJTYPE')], ['CHKOBJ', `&DTALIB/${name.toUpperCase()}`, TYPES[ext]]);
+    assert.deepEqual([monitor.name, value(monitor, 'MSGID'), monitor.parms.find((p) => p.kw === 'EXEC').command.name], ['MONMSG', 'CPF9801', 'CALLSUBR']);
+  });
+  assert.ok(count > 100);
 });

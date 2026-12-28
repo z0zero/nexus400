@@ -64,6 +64,7 @@ need a profile with *ALLOBJ, or one of the group `NXOWNER`.
 2. **Build:** `build/build.sh build`. Libraries `NEXUS400` and `NXDATA` come from `PGMLIB` and `DTALIB`. `DATA=*NO` leaves out
    the synthetic data, the scenario tests and the fault data area. The step can be repeated: programs, views and triggers are
    replaced, rows and the numbers of sequences stay, and the synthetic data is loaded only while there is no business day.
+   An index that exists stays as it is, because `CREATE INDEX` has no `OR REPLACE`: drop it first when its source changed.
 3. **Close the objects:** `build/build.sh auth`, again after every later build, because new objects belong to their builder.
 4. **Test:** `system "CALL PGM(NEXUS400/NXRULET)"` for the rules, then the [scenario tests](#scenario-tests).
 5. **Prove the round trip:** `call NXDATA.NX_PING(?, ?, ?, ?)` over JDBC, for example in Run SQL Scripts. It returns the build
@@ -73,7 +74,7 @@ Other steps:
 
 | Step | Effect |
 | --- | --- |
-| `reset` | Empties a sandbox and loads the synthetic data. `BUSDATE=2026-02-13 build/build.sh reset` opens that business day. Accounts, terms, rates and journals keep their dates, as the contract asks of `seedOverrides.businessDate`. |
+| `reset` | Empties a sandbox and loads the synthetic data. The profiles of `IBMI_PROFILE` stay. `BUSDATE=2026-02-13 build/build.sh reset` opens that business day. Accounts, terms, rates and journals keep their dates, as the contract asks of `seedOverrides.businessDate`. |
 | `diag` | Prints jobs, commitment definitions, batch state and the job log, and writes the journal entries to file `NXDIAGJ` in `OUTLIB` (QGPL). |
 | `clean` | `CONFIRM=DELETE build/build.sh clean` deletes both libraries with all records. First `system "ENDSBS SBS(NXBATCHS) OPTION(*IMMED)"`. The profiles, the authorization lists, program `NXBUILD` in QGPL, file `NXDIAGJ` and the spooled files stay. |
 

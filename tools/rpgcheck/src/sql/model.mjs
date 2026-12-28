@@ -219,6 +219,17 @@ export class SqlModel {
       cols.forEach((col, i) => { const r = refs[i]; if (col && (col.type.b !== r.type.b || (col.type.len ?? 0) !== (r.type.len ?? 0) || (col.type.scale ?? 0) !== (r.type.scale ?? 0))) this.diags.error('SQL-FK', c.pos, `Foreign key column ${col.name} is ${showSql(col.type)}, ${ref.name}.${r.name} is ${showSql(r.type)}`); });
       if (order && ref !== t && !(order.get(ref.sys) < order.get(t.sys))) this.diags.error('SQL-ORDER', c.pos, `${ref.name} must be installed before ${t.name}`);
     }
+    for (const p of this.scripts) this.checkEmptied(p.stmts);
+  }
+
+  /** A script that empties whole tables deletes the rows that refer to a table before that table. */
+  checkEmptied(stmts) {
+    const emptied = new Map(stmts.filter((s) => s.t === 'delete' && !s.where).map((s, i) => [this.table(s.table), { s, i }]));
+    for (const { c, t, ref } of this.foreignKeys ?? []) {
+      const target = emptied.get(ref);
+      if (!target || t === ref || c.on?.some((x) => /^DELETE (CASCADE|SET)/.test(x)) || emptied.get(t)?.i < target.i) continue;
+      this.diags.error('SQL-FK', target.s.pos, `The rows of ${t.name} still refer to ${ref.name}: ${emptied.has(t) ? 'empty it before' : 'this script does not empty it'}`);
+    }
   }
 
   checkTrigger(s) {

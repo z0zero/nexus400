@@ -134,6 +134,13 @@ brokenSnippets('view DDL', { files, target: 'sql/v_account.view', config }, [
   ['view on a missing table', 'from ACCOUNT a', 'from ACCOUNTX a', 'SQL-UNDEF', { cascade: true }],
 ]);
 
+test('a script that empties a table empties the ones that refer to it before', () => {
+  const found = (script) => check({ ...files, 'sql/reset.sql': script }, { config }).filter((d) => d.rule === 'SQL-FK').map((d) => `${d.line} ${d.message}`);
+  assert.deepEqual(found('delete from ACCOUNT;\ndelete from BRANCH;\n'), []);
+  assert.deepEqual(found('delete from BRANCH;\ndelete from ACCOUNT;\n'), ['1 The rows of ACCOUNT still refer to BRANCH: empty it before']);
+  assert.deepEqual(found('delete from BRANCH;\n'), ['1 The rows of ACCOUNT still refer to BRANCH: this script does not empty it']);
+});
+
 test('a table name longer than 10 characters needs a system name', () => {
   const long = { 'sql/journal_entry.table': 'create or replace table JOURNAL_ENTRY (\n  id integer not null,\n  constraint JOURNAL_ENTRY_PK primary key (id)\n);\n' };
   assert.deepEqual(check(long).map((d) => d.rule), ['SQL-NAMELEN']);

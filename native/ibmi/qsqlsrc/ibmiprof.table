@@ -1,10 +1,10 @@
 -- The 5250 programs take the application user from this table and the signed-on profile, never from
--- the keyboard.
+-- the keyboard. There is no foreign key to APP_USER: the mapping belongs to the installation and stays
+-- when NXRESET empties the bank. A profile whose user is missing gets no session.
 create or replace table IBMI_PROFILE for system name IBMIPROF (
   profile_name for column PROFILE varchar(10) not null,
   user_id varchar(10) not null,
-  constraint ibmi_profile_pk primary key (profile_name),
-  constraint ibmi_profile_user foreign key (user_id) references APP_USER (user_id)
+  constraint ibmi_profile_pk primary key (profile_name)
 );
 
 label on table IBMI_PROFILE is 'IBM i profile to application user';

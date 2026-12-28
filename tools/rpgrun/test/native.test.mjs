@@ -10,6 +10,7 @@ import { EVIDENCE_CLASS, NOTICE } from '../src/notice.mjs';
 import { PgServer } from '../src/pg/server.mjs';
 import { Contracts, differences, runScenario } from '../src/scenario.mjs';
 import { translateEmbedded } from '../src/sql/embedded.mjs';
+import { translate } from '../src/sql/schema.mjs';
 import { REPO } from './helpers.mjs';
 
 const NATIVE = path.join(REPO, 'native/ibmi');
@@ -44,6 +45,31 @@ test('a scenario runs through NXCMD and gives the expected document', () => {
 
 test('a scenario starts from the seed, whatever ran before it', () => {
   assert.equal(runScenario(engine, contracts, 'SC-001-bandung-transfer').outcome, 'match');
+});
+
+test('a reset empties a used schema, keeps the profiles and loads the data again', () => {
+  const job = engine.session();
+  try {
+    const { model } = engine.project;
+    const rows = () => Object.fromEntries(model.objects.filter((o) => o.kind === 'table').map((o) => [o.name, Number(job.query(`select count(*)::text as n from ${o.name}`)[0].n)]));
+    const run = (name) => { const file = model.parsed.find((f) => path.basename(f.file) === name); for (const s of file.stmts) job.client.script(translate(model, s, file)); };
+    const seeded = rows();
+    const deposit = () => job.execute({ operation: 'CASH_DEPOSIT', channel: 'TELLER', userId: 'TELLER01', requestKey: 'RESET-0000000001', payload: { accountNo: '001400000001', amount: '100000.00' } }).envelope;
+    job.client.script("insert into ibmi_profile (profile_name, user_id) values ('JSMITH', 'TELLER01'); commit");
+    const first = deposit();
+    assert.equal(first.status, 'POSTED');
+    // NXRESET disables these triggers with CHGPFTRG.
+    const triggers = (state) => ['journal', 'journal_line', 'audit_log', 'audit_seal'].forEach((t) => job.client.script(`alter table ${t} ${state} trigger user`));
+    triggers('disable');
+    run('reset.sql');
+    assert.deepEqual(Object.entries(rows()).filter(([, n]) => n), [['IBMI_PROFILE', 1]]);
+    triggers('enable');
+    run('seed-catalog.sql');
+    run('seed-core.sql');
+    job.client.script('commit');
+    assert.deepEqual(rows(), { ...seeded, IBMI_PROFILE: 1 });
+    assert.equal(deposit().reference, first.reference);
+  } finally { job.close(); }
 });
 
 test('a wrong program is found', () => {
