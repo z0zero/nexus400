@@ -60,6 +60,11 @@ fails instead of being executed, at its first and at its last execution.
 
 Tables are compared row by row. Clock values are left out, and numbers from sequences are replaced by their order.
 
+A command that commits on its way keeps what it has committed. A batch run that answers `FAILED` is sent a second time
+and must then end like an undisturbed one. An outgoing transfer may also stay `SENT`, as with the sandbox fault
+`AFTER_OUTGOING_COMMIT`. All operations take about a quarter of an hour, so this command is no part of
+`tools/native-check.sh`.
+
 ## Parts
 
 | File | Task |
