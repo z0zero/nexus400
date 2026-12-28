@@ -14,11 +14,6 @@ x-database-login: &database-login
   NEXUS_DB_PASSWORD: ${NEXUS_DB_PASSWORD:-nexus400-local-only}
 
 x-server: &server
-  build:
-    context: .
-    dockerfile: server/Dockerfile
-    args:
-      NEXUS_COMMIT: ${NEXUS_COMMIT:-unknown}
   image: nexus400/server:local
   read_only: true
   tmpfs:
@@ -61,6 +56,11 @@ services:
 
   server:
     <<: *server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+      args:
+        NEXUS_COMMIT: ${NEXUS_COMMIT:-unknown}
     environment:
       <<: *database-login
       NEXUS_DB_HOST: database

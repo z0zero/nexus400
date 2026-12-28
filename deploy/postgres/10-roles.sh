@@ -14,7 +14,7 @@ if [ "$NEXUS_DB_OWNER" = "$NEXUS_DB_USER" ]; then
     exit 1
 fi
 
-psql --set=ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres <<'SQL'
+psql --set=ON_ERROR_STOP=1 --username "${POSTGRES_USER:-postgres}" --dbname postgres <<'SQL'
 \getenv database NEXUS_DB_NAME
 \getenv owner NEXUS_DB_OWNER
 \getenv owner_password NEXUS_DB_OWNER_PASSWORD
