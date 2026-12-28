@@ -70,6 +70,12 @@ server:
     connection-timeout: 10s
     keep-alive-timeout: 60s
 
+logging:
+  structured:
+    format:
+      # One JSON object per line, with the correlation id and the fields of a command. An empty value gives plain text.
+      console: ecs
+
 management:
   # Health, build details and metrics are for the operator and never appear on the port of the REST interface.
   server:
