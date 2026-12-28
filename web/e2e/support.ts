@@ -61,6 +61,13 @@ export class Bank {
     await expect(this.page.getByRole('dialog')).toHaveCount(0)
   }
 
+  /** What the demo network does with the next command, set before the page reads it. */
+  async breakNetwork(condition: 'LOSE_REPLY' | 'OFFLINE'): Promise<void> {
+    await this.page.evaluate((value) => sessionStorage.setItem('nexus400.network', JSON.stringify({ version: 1, value })), condition)
+    await this.page.reload()
+    await this.settled()
+  }
+
   message() {
     return this.page.locator('[role=status][data-tone]')
   }
