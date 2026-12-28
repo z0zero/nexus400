@@ -34,8 +34,8 @@ export default defineConfig<Look>({
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'off', video: 'off', contextOptions: { reducedMotion: 'reduce' } },
   projects: [
     ...looks,
-    { name: 'desktop', testIgnore: 'slice.spec.ts', use: { viewport: { width: 1440, height: 900 }, colorScheme: 'light', language: 'en' } },
-    { name: 'phone', testIgnore: 'slice.spec.ts', use: { viewport: { width: 390, height: 844 }, colorScheme: 'dark', language: 'id', hasTouch: true } },
+    { name: 'desktop', testIgnore: ['slice.spec.ts', 'quality/**'], use: { viewport: { width: 1440, height: 900 }, colorScheme: 'light', language: 'en' } },
+    { name: 'phone', testIgnore: ['slice.spec.ts', 'quality/**'], use: { viewport: { width: 390, height: 844 }, colorScheme: 'dark', language: 'id', hasTouch: true } },
   ],
   webServer: { command: `npx vite build --outDir node_modules/.cache/e2e && npx vite preview --outDir node_modules/.cache/e2e --host 127.0.0.1 --port ${PORT} --strictPort`, url: `http://127.0.0.1:${PORT}`, reuseExistingServer: false, timeout: 60_000 },
 })

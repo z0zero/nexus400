@@ -3,10 +3,13 @@ import { expect, test as base, type Page } from '@playwright/test'
 import { translate, type Dictionary, type Language, type Values } from '../src/i18n/core'
 import { common } from '../src/i18n/common.id'
 import { nav } from '../src/i18n/nav.id'
+import { Matrix, type Observation } from './quality/matrix'
 
 export interface Look {
   /** Interface language of the run. Tests read their words from the same dictionaries as the pages. */
   language: Language
+  /** Shows every inspected state in all widths and themes. Only the quality run sets it, see e2e/quality/README.md. */
+  everyLook: boolean
 }
 
 /** The words of a sentence before the roles it names. */
@@ -26,6 +29,7 @@ export class Bank {
     readonly page: Page,
     private readonly say: Say,
     private readonly project: string,
+    private readonly matrix?: Matrix,
   ) {}
 
   get narrow(): boolean {
@@ -75,8 +79,15 @@ export class Bank {
     return this.page.locator('[role=status][data-tone]')
   }
 
+  /** Looks at the page once under a special condition. Only the quality run has these. */
+  async observe(name: string, look: string, size: { width: number; height: number }, options?: Observation): Promise<void> {
+    if (!this.matrix) throw new Error('observe belongs to the quality run')
+    await this.matrix.observe(name, look, size, options)
+  }
+
   /** Screenshot for the visual review, plus the checks every view has to pass. */
   async inspect(name: string): Promise<void> {
+    if (this.matrix) return this.matrix.visit(name)
     this.step += 1
     await this.page.evaluate(() => document.fonts.ready)
     await this.page.screenshot({ path: `test-results/screens/${this.project}/${String(this.step).padStart(2, '0')}-${name}.png` })
@@ -92,13 +103,16 @@ export class Bank {
 
 export const test = base.extend<Fixtures & Look>({
   language: ['en', { option: true }],
+  everyLook: [false, { option: true }],
   say: async ({ language }, provide) => provide((dictionary, key, values) => translate(dictionary, language, key, values)),
-  bank: async ({ page, say, language }, provide, testInfo) => {
+  bank: async ({ page, say, language, everyLook }, provide, testInfo) => {
     const problems: string[] = []
     page.on('pageerror', (error) => problems.push(error.message))
     page.on('console', (entry) => entry.type() === 'error' && problems.push(entry.text()))
     await page.addInitScript((value) => localStorage.setItem('nexus400.language', JSON.stringify({ version: 1, value })), language)
-    await provide(new Bank(page, say, testInfo.project.name))
+    const matrix = everyLook ? new Matrix(page, testInfo, language) : undefined
+    await provide(new Bank(page, say, testInfo.project.name, matrix))
+    await matrix?.close(problems)
     expect(problems, 'errors in the browser console').toEqual([])
   },
 })

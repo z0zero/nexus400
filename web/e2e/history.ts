@@ -16,7 +16,7 @@ export interface History {
 }
 
 /** Vite resolves the catalogue files the way it does for the application. Node alone would refuse them. */
-const resolve = { alias: { '@contracts': fileURLToPath(new URL('../../contracts', import.meta.url)), '@': fileURLToPath(new URL('../src', import.meta.url)) } }
+export const resolve = { alias: { '@contracts': fileURLToPath(new URL('../../contracts', import.meta.url)), '@': fileURLToPath(new URL('../src', import.meta.url)) } }
 
 /**
  * Opens a page in a bank that already has a history, for states that take many steps to reach.
