@@ -10,6 +10,19 @@
     padding: 16px 20px 20px;
   }
 
+  .act {
+    margin-top: 12px;
+  }
+
+  .demo {
+    margin-left: 6px;
+    padding: 0 5px;
+    border: 1px solid var(--rule-strong);
+    color: var(--ink-2);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
   @media (max-width: 720px) {
     .form {
       padding-inline: 16px;

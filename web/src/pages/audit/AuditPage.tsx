@@ -21,6 +21,7 @@ import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { RecordDialog, RecordOutcome } from './RecordDialog'
 import type { AuditRecord } from './seal'
+import { useSealOf } from './useSealOf'
 
 const SIZE = 18
 const OUTCOMES: readonly Schemas['CommandStatus'][] = ['POSTED', 'COMPLETED', 'PENDING_APPROVAL', 'REJECTED', 'FAILED']
@@ -37,7 +38,8 @@ export default function AuditPage() {
   const [open, setOpen] = useState<AuditRecord>()
   const page = Number(filters.page) || 0
   const { data: day } = useRead('system/business-day', {})
-  const { data: seals } = useRead('audit/seals', { size: 60 })
+  const { data: seals } = useRead('audit/seals', { size: 200 })
+  const sealOf = useSealOf()
   const query = useRead(
     'audit',
     { from: filters.date, to: filters.date, user: filters.user, operation: filters.operation, outcome: filters.outcome, page, size: SIZE } as ParamsOf<'audit'>,
@@ -48,7 +50,6 @@ export default function AuditPage() {
   const change = (next: Readonly<Record<string, string | undefined>>) => setFilters({ page: undefined, ...next })
   const active = FILTERS.filter((filter) => filters[filter]).length
   const dates = [...new Set([day?.businessDate, ...(seals?.items ?? []).map(({ businessDate }) => businessDate)].filter((date) => date !== undefined))]
-  const sealOf = ({ auditNo }: AuditRecord) => seals?.items.find(({ firstAuditNo, lastAuditNo }) => firstAuditNo !== null && lastAuditNo !== null && auditNo >= firstAuditNo && auditNo <= lastAuditNo)?.businessDate
 
   const columns: readonly Column<AuditRecord>[] = [
     { id: 'no', header: t('col.no'), width: '84px', cell: (row) => <RowButton label={t('record', { no: row.auditNo })} onClick={() => setOpen(row)}>{row.auditNo}</RowButton> },
