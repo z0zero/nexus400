@@ -154,19 +154,11 @@ function rewriteRefs(node, map) {
 const nullable = (schema, description) => ({ ...(description && { description }), oneOf: [schema, { type: "null" }] });
 const codeList = (codes, description) => ({ type: "string", description, enum: codes });
 
-function mergeErrors(catalogue, httpErrors) {
-  const known = new Set(catalogue.map((error) => error.symbol));
-  const codes = new Set(catalogue.map((error) => error.code));
-  const added = httpErrors.filter((error) => !known.has(error.symbol));
-  for (const error of added) if (codes.has(error.code)) fail(`x-http-errors reuses the catalogue code ${error.code}`);
-  return [...added, ...catalogue].sort((a, b) => a.code.localeCompare(b.code));
-}
-
 function catalogueSchemas(catalogue, errors) {
   const permissions = [...new Set(catalogue.roles.roles.flatMap((role) => role.permissions))].sort();
   return {
     OperationCode: codeList(catalogue.operations.operations.map((entry) => entry.code), "Operation from catalog/operations.json"),
-    ErrorSymbol: codeList(errors.map((entry) => entry.symbol), "Error symbol from catalog/errors.json and the HTTP layer"),
+    ErrorSymbol: codeList(errors.map((entry) => entry.symbol), "Error symbol from catalog/errors.json"),
     TxnCode: codeList(catalogue["txn-codes"].txnCodes.map((entry) => entry.code), "Transaction code from catalog/txn-codes.json"),
     RoleCode: codeList(catalogue.roles.roles.map((entry) => entry.code), "Role from catalog/roles.json"),
     PermissionCode: codeList(permissions, "Permission from catalog/roles.json"),
@@ -273,9 +265,9 @@ function expandQuery(operation, bySymbol) {
 }
 
 export function buildDocument(sources) {
-  const { "x-commands": _commands, "x-http-errors": httpErrors, paths: queries, components, ...head } = structuredClone(sources.base);
+  const { "x-commands": _commands, paths: queries, components, ...head } = structuredClone(sources.base);
   const { operations, approverRoles } = sources.catalogue.operations;
-  const errors = mergeErrors(sources.catalogue.errors.errors, httpErrors);
+  const { errors } = sources.catalogue.errors;
   const bySymbol = new Map(errors.map((error) => [error.symbol, error]));
   const errorResponses = commandResponses(errors);
   const commands = new Commands(sources.base);

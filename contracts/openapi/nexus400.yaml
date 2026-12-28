@@ -9536,7 +9536,7 @@ components:
         - REJECT
     ErrorSymbol:
       type: string
-      description: Error symbol from catalog/errors.json and the HTTP layer
+      description: Error symbol from catalog/errors.json
       enum:
         - VALIDATION_FAILED
         - AMOUNT_INVALID

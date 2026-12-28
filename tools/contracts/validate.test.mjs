@@ -81,14 +81,6 @@ test("the build refuses a payload field without wording", () => {
   assert.throws(() => buildDocument(sources), /CIF_CREATE\.nickname/);
 });
 
-test("a catalogue entry replaces the HTTP layer error with the same symbol", () => {
-  const sources = loadSources();
-  sources.catalogue.errors.errors.push({ code: "NXB1390", symbol: "UNAUTHENTICATED", http: 401, en: "x", id: "x" });
-  const response = buildDocument(sources).components.responses.CommandUnauthenticated;
-  assert.match(response.description, /NXB1390/);
-  assert.doesNotMatch(response.description, /NXB1300/);
-});
-
 test("payload types reject malformed text", () => {
   assert.deepEqual(parseFieldType("enum(A,B)?"), { kind: "enum", argument: "A,B", optional: true });
   for (const text of ["number", "enum", "money(2)", "text??"]) assert.throws(() => parseFieldType(text));

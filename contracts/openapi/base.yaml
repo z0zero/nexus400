@@ -3,7 +3,6 @@
 #
 # Shorthand resolved by the build:
 #   x-commands       wording and examples for the command requests derived from catalog/operations.json
-#   x-http-errors    errors raised by the HTTP layer; an entry in catalog/errors.json with the same symbol wins
 #   x-errors         error symbols of a query, expanded into one response per HTTP status
 #   x-engine         false for a query that answers without the engine and so has no engine errors
 #   x-optional       properties left out of `required`; every other property of an object schema is required
@@ -56,10 +55,6 @@ tags:
   - { name: Control, description: "Reconciliation, exceptions, risk flags and audit" }
   - { name: Reference data, description: Catalogue sets and parameters }
   - { name: Sandbox, description: Available only while the sandbox profile is on }
-
-x-http-errors:
-  - { code: NXB1006, symbol: NOT_FOUND, http: 404, en: The requested record was not found., id: Data yang diminta tidak ditemukan. }
-  - { code: NXB1300, symbol: UNAUTHENTICATED, http: 401, en: Sign in to continue., id: Masuk terlebih dahulu untuk melanjutkan. }
 
 x-commands:
   # Field wording by name. A key OPERATION.field overrides the general entry.
