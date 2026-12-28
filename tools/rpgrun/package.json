@@ -1,0 +1,13 @@
+{
+  "name": "nexus400-rpgrun",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stand-in runner: interprets the RPG sources of native/ibmi with a PostgreSQL stand-in for Db2 for i. Not native evidence.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "rpgrun": "./cli.mjs" },
+  "scripts": {
+    "test": "node --test",
+    "scenarios": "node cli.mjs run-scenarios"
+  }
+}

@@ -1,0 +1,166 @@
+import { NotInterpreted } from './memory.mjs';
+import { countKey, differences, isStub, NotImplemented, Run } from './scenario.mjs';
+
+/**
+ * Lets one SQL statement of a command fail and looks at what the program makes of it. The contract documents
+ * never show these paths. For every statement that a command executes, two things must hold:
+ *
+ * - After a lock conflict the command is tried again and ends like the undisturbed command.
+ * - After a lasting error the command either answers INTERNAL_ERROR and leaves nothing but an audit record,
+ *   or it ends like the undisturbed command, because the statement was not needed for the answer.
+ */
+const FAULTS = {
+  conflict: { code: -913, state: '57033' },
+  'conflict in a trigger': { code: -723, state: '09000', cause: '57033' },
+  error: { code: -901, state: '58004' },
+};
+const CHANGES = new Set(['insert', 'update', 'delete']);
+
+const ATTRIBUTES = new Set(['type', 'resolved', 'pos', 'exec']);
+
+/** Whether the statement reads or changes a table, so that another job can be in its way. */
+function usesTable(sql) {
+  const visit = (x) => !!x && typeof x === 'object' && ((x.t === 'table' && x.name?.u !== undefined && x.name.u !== 'SYSDUMMY1') || Object.entries(x).some(([k, y]) => !ATTRIBUTES.has(k) && visit(y)));
+  return CHANGES.has(sql.t) || sql.t === 'open' || sql.t === 'fetch' || visit(sql);
+}
+
+const at = (s) => `${s.pos.file}:${s.pos.line}`;
+
+const IDENTIFIER = /\b(NX4|AP|PO|SU|EX|HD|RF|BR|TL|RC)(\d+)\b/g;
+const NUMBER = /^(journal_no|audit_no|reversal_of|first_audit_no|last_audit_no)$/;
+const VARIABLE = /(_at|execution_ms|correlation_id|digest|fingerprint)$/;
+
+/** Content of every table without clock values. Numbers from sequences may have gaps, so they are replaced by their order. */
+function content(session, tables) {
+  const rows = session.query(tables.map((t) => `select '${t.name}' as t, to_jsonb(x)::text as r from "${t.name.toLowerCase()}" x`).join(' union all ')).map(({ t, r }) => ({ t, r: JSON.parse(r) }));
+  const numbers = new Map();
+  const collect = (kind, n) => { if (!numbers.has(kind)) numbers.set(kind, new Set()); numbers.get(kind).add(BigInt(n)); };
+  const kindOf = (k) => (k.includes('audit') ? 'audit' : 'journal');
+  for (const { r } of rows) for (const [k, v] of Object.entries(r)) {
+    if (v === null) continue;
+    if (NUMBER.test(k)) collect(kindOf(k), v);
+    if (typeof v === 'string') for (const m of v.matchAll(IDENTIFIER)) collect(m[1] === 'NX4' ? 'journal' : m[1], m[2]);
+  }
+  const rank = new Map([...numbers].map(([kind, set]) => [kind, new Map([...set].sort((a, b) => (a < b ? -1 : 1)).map((n, i) => [n, i + 1]))]));
+  const plain = (k, v) => {
+    // By design a command does not fail when only the digest of its audit record cannot be computed.
+    if (k === 'payload_digest') return '-';
+    if (v === null) return v;
+    if (VARIABLE.test(k)) return '-';
+    if (NUMBER.test(k)) return `#${rank.get(kindOf(k)).get(BigInt(v))}`;
+    if (typeof v !== 'string') return v;
+    return v.replace(IDENTIFIER, (_, p, n) => `${p}#${rank.get(p === 'NX4' ? 'journal' : p).get(BigInt(n))}`).replace(/"attempts":\d+/, '"attempts":-').replace(/"correlationId":"[^"]*"/, '"correlationId":"-"');
+  };
+  const out = {};
+  for (const { t, r } of rows) (out[t] ??= []).push(JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, plain(k, v)]))));
+  for (const t of Object.keys(out)) out[t].sort();
+  return out;
+}
+
+/** Tables whose content differs, with the rows that were added and removed. */
+function changes(before, after, ignore = []) {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((t) => !ignore.includes(t)).flatMap((t) => {
+    const [a, b] = [before[t] ?? [], after[t] ?? []];
+    const count = (list, x) => list.filter((y) => y === x).length;
+    const extra = [...new Set(b)].filter((x) => count(b, x) > count(a, x));
+    const missing = [...new Set(a)].filter((x) => count(a, x) > count(b, x));
+    return extra.length || missing.length ? [`${t}: ${[...extra.map((x) => `+${x}`), ...missing.map((x) => `-${x}`)].join(' ').slice(0, 300)}`] : [];
+  });
+}
+
+/** What a caller sees, without identifiers. */
+const answer = (r) => ({ httpStatus: r.httpStatus, key: countKey(r.envelope), reference: r.envelope.reference !== null, approvalId: r.envelope.approvalId !== null, result: Object.keys(r.envelope.result ?? {}).sort() });
+
+/** One command of a scenario with the state before it. */
+export class FaultRun {
+  constructor(engine, contracts, { scenario, step }) {
+    this.engine = engine;
+    this.tables = engine.project.model.objects.filter((o) => o.kind === 'table');
+    this.scenario = contracts.scenario(scenario);
+    this.index = this.scenario.steps.findIndex((s) => s.id === step);
+    this.step = this.scenario.steps[this.index];
+    const session = engine.session();
+    let done = false;
+    try {
+      const run = new Run(contracts, session, { ...this.scenario, steps: this.scenario.steps.slice(0, this.index) });
+      run.document();
+      this.payload = run.resolve(this.step.payload);
+      this.before = content(session, this.tables);
+      this.base = session.database;
+      done = true;
+    } finally { session.close({ keep: done }); }
+  }
+
+  /** Executes the command with one failing statement. */
+  execute(hit) {
+    const session = this.engine.session({ from: this.base });
+    const seen = [];
+    session.machine.sql.intercept = (s) => { seen.push(s); return hit?.(s, seen) ?? null; };
+    try {
+      const { step } = this;
+      const result = session.execute({ operation: step.operation, userId: step.actor, channel: step.channel, requestKey: step.requestKey, payload: this.payload, fault: step.fault });
+      session.machine.sql.intercept = null;
+      return { result, answer: answer(result), content: content(session, this.tables), seen };
+    } finally {
+      session.close();
+    }
+  }
+
+  /** @returns {{statements: number, runs: number, findings: {at: string, statement: string, execution: number, fault: string, problem: string[]}[]}} */
+  run() {
+    try {
+      const clean = this.execute();
+      if (isStub(clean.result.envelope)) throw new NotImplemented(`${this.step.id}: ${this.step.operation}`);
+      return this.disturb(clean);
+    } finally { this.close(); }
+  }
+
+  close() { this.engine.drop(this.base); }
+
+  disturb(clean) {
+    const findings = [];
+    let runs = 0;
+    // The first and the last execution of every source statement, once per fault.
+    const places = new Map();
+    clean.seen.forEach((s, i) => { places.set(s, places.has(s) ? [places.get(s)[0], i] : [i]); });
+    for (const [s, executions] of places) {
+      const sql = this.engine.parsed(s);
+      const faults = Object.keys(FAULTS).filter((f) => (f === 'conflict' ? usesTable(sql) : f === 'error' || CHANGES.has(sql.t)));
+      for (const i of executions) for (const fault of faults) {
+        runs++;
+        const problem = this.outcome(fault, i, clean);
+        if (problem.length) findings.push({ at: at(s), statement: sql.t, execution: i + 1, fault, problem });
+      }
+    }
+    return { statements: places.size, runs, findings };
+  }
+
+  outcome(fault, i, clean) {
+    try { return this.judge(fault, clean, this.execute((_, seen) => (seen.length === i + 1 ? FAULTS[fault] : null))); } catch (e) {
+      if (e instanceof NotInterpreted) return [`stopped: ${e.message}`];
+      throw e;
+    }
+  }
+
+  judge(name, clean, r) {
+    const same = [...differences(clean.answer, r.answer, 'answer'), ...changes(clean.content, r.content)];
+    if (!same.length) return [];
+    if (name !== 'error') return same;
+    if (r.answer.key !== 'FAILED:INTERNAL_ERROR') return same;
+    const left = changes(this.before, r.content, ['AUDIT_LOG']);
+    const audited = (r.content.AUDIT_LOG?.length ?? 0) - (this.before.AUDIT_LOG?.length ?? 0);
+    return [...left, ...(audited === 1 ? [] : [`${audited} audit records for a refused command`]), ...(r.answer.httpStatus === 500 ? [] : [`HTTP status ${r.answer.httpStatus}`])];
+  }
+}
+
+/** One accepted step per operation, taken from the first scenario that has one. A step that posts is preferred to one that waits for approval. */
+export function representatives(contracts) {
+  const found = new Map();
+  for (const scenario of contracts.ids) for (const s of contracts.scenario(scenario).steps) {
+    if (s.repeat || s.expect.error || s.expect.replayed) continue;
+    const waits = s.expect.status === 'PENDING_APPROVAL';
+    const known = found.get(s.operation);
+    if (!known || (known.waits && !waits)) found.set(s.operation, { operation: s.operation, scenario, step: s.id, waits });
+  }
+  return [...found.values()];
+}

@@ -234,6 +234,8 @@ export class Declarations {
       if (n !== null && (n < 1 || n > 16773104)) this.diags.error('RPG-SIZE', dim.pos, `DIM(${n}) of ${label} is outside 1 to 16773104`);
       type = { ...type, dim: n ?? 1, varying: a[0]?.t === 'special' ? a[0].name : undefined };
     }
+    const ccsid = kws.find((k) => k.name === 'CCSID')?.args?.[0];
+    if (ccsid && type) type = withCcsid(type, ccsid.name ?? ccsid.v);
     return type;
   }
 
@@ -463,6 +465,13 @@ export class Declarations {
     if (!caseKept && external && !(pgm && pgm.args)) external = external.toUpperCase();
     return { ret: hasType ? this.fromKeywords(node, scope, node.name) : null, parms, isPgm: !!pgm, external, opdesc: !!kw('OPDESC'), rtnparm: !!kw('RTNPARM'), overload: kw('OVERLOAD')?.args ?? null, dims: null };
   }
+}
+
+/** The CCSID of a declared item. The precompiler gives the one of a LOB to its data subfield. */
+function withCcsid(type, ccsid) {
+  if (!type.lob) return { ...type, ccsid };
+  const subs = new Map([...type.ds.subs].map(([u, s]) => [u, u.endsWith('_DATA') ? { ...s, type: { ...s.type, ccsid } } : s]));
+  return { ...type, ccsid, ds: { ...type.ds, subs } };
 }
 
 export function lobKind(d) {

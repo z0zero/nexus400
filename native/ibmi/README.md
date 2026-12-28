@@ -130,6 +130,8 @@ Set it with `CHGDTAARA DTAARA(NEXUS400/NXFAULT *ALL) VALUE('AFTER_DEBIT')` and c
 - `python3 tools/seed/build_native_seed.py --check` compares the generated files with the contracts.
 - `node tools/rpgcheck/cli.mjs run-vectors` interprets the rule modules against `tools/rules/vectors.json`, and the tests in
   `tools/rpgcheck/test` interpret the JSON sort of `core/nxsort.rpgle`. The interpreter covers a subset of RPG and no SQL.
+- `node tools/rpgrun/cli.mjs run-scenarios` interprets NXCMD and its modules with PostgreSQL in place of Db2 for i and
+  compares the outcome of the contract scenarios. See `tools/rpgrun/README.md` for what this does not show.
 
 Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, recovery
 after an interruption, screens on a terminal, and performance.
