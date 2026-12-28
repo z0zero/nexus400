@@ -1166,7 +1166,9 @@ components:
             reversible: { type: boolean, description: The transaction code allows a reversal and none exists. The command checks the remaining rules. }
             lines: { type: array, items: { $ref: "#/components/schemas/JournalLine" } }
             events: { type: array, description: Timeline in ascending order, items: { $ref: "#/components/schemas/JournalEvent" } }
-            riskFlags: { type: array, items: { $ref: "#/components/schemas/RiskFlag" } }
+            riskFlags:
+              description: "null for a user without risk:read. The result of a command names only the identifiers of its flags."
+              oneOf: [{ type: array, items: { $ref: "#/components/schemas/RiskFlag" } }, { type: "null" }]
     JournalLine:
       type: object
       x-view: V_JOURNAL_LINE

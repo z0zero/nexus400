@@ -8569,9 +8569,12 @@ components:
               items:
                 $ref: "#/components/schemas/JournalEvent"
             riskFlags:
-              type: array
-              items:
-                $ref: "#/components/schemas/RiskFlag"
+              description: null for a user without risk:read. The result of a command names only the identifiers of its flags.
+              oneOf:
+                - type: array
+                  items:
+                    $ref: "#/components/schemas/RiskFlag"
+                - type: "null"
     JournalLine:
       type: object
       x-view: V_JOURNAL_LINE
