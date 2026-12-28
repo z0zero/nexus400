@@ -22,7 +22,9 @@ class RoutePermissionsIT {
 
     @Test
     void routesAskForTheContractedPermission() {
-        Map<String, String> contracted = new OpenApiContract().permissions();
+        OpenApiContract contract = new OpenApiContract();
+        Map<String, String> contracted = contract.permissions();
+        contract.permissionsForOwnRecords().forEach((route, own) -> contracted.merge(route, own, (all, mine) -> all + ", " + mine));
         Map<String, String> actual = new TreeMap<>();
         mapping.getHandlerMethods().forEach((route, method) -> route.getPatternValues().stream()
                 .filter(path -> path.startsWith("/api/") && !path.startsWith("/api/v1/commands/"))
@@ -38,6 +40,6 @@ class RoutePermissionsIT {
             return "public";
         }
         return rule.value().equals("isAuthenticated()") ? "authenticated"
-                : rule.value().replaceAll("^hasAuthority\\('(.+)'\\)$", "$1");
+                : rule.value().replaceAll("^has(Any)?Authority\\('(.+)'\\)$", "$2").replace("', '", ", ");
     }
 }

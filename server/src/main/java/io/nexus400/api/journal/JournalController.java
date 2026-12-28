@@ -27,7 +27,7 @@ class JournalController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('journal:read')")
-    PageResult<JournalSummary> search(JournalFilter filter, @Valid Paging paging) {
+    PageResult<JournalSummary> search(@Valid JournalFilter filter, @Valid Paging paging) {
         return journals.search(filter, paging.request());
     }
 
