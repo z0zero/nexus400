@@ -19,7 +19,8 @@ export default {
   'empty.body': 'Clear a filter, or choose all dates.',
   'message': 'Newest first. Choose a line to see its entries.',
 
-  'col.posted': 'Posted, WIB',
+  'col.posted': 'Business date, time',
+  'col.time': 'Time, WIB',
   'col.reference': 'Reference',
   'col.type': 'Type',
   'col.channel': 'Channel',

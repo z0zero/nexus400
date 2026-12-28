@@ -22,7 +22,8 @@ export const journal = dictionary(en, {
   'empty.body': 'Hapus salah satu filter, atau pilih semua tanggal.',
   'message': 'Terbaru lebih dulu. Pilih satu baris untuk melihat entrinya.',
 
-  'col.posted': 'Dibukukan, WIB',
+  'col.posted': 'Tanggal pembukuan, jam',
+  'col.time': 'Jam, WIB',
   'col.reference': 'Referensi',
   'col.type': 'Jenis',
   'col.channel': 'Kanal',

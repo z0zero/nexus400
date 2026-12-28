@@ -14,6 +14,7 @@ import { compare, parseAmount } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { useStore } from '@/lib/store'
 import type { EntryLine } from '@/ui/Entries'
+import { tidyAmount } from '@/ui/MoneyInput'
 import { useAccount } from '@/ui/useAccountOptions'
 import { transferDesk, type Era } from './desk'
 import { checkTransfer, EMPTY_DRAFT, isUntouched, previewLines, type Problem, type TransferDraft, type TransferField } from './rules'
@@ -76,6 +77,7 @@ export function useTransfer() {
   const review = async () => {
     if (checking || intent.locked || reviewing) return
     setChecking(true)
+    desk.draft.set((current) => ({ ...current, amount: tidyAmount(current.amount, currency) })) // Enter submits without leaving the field
     try {
       const read = (entry: string) => {
         const accountNo = digitsOnly(entry)

@@ -10,7 +10,7 @@ export default {
   'empty.body': 'A request appears here when a reversal is asked for or an amount is above the maker\u2019s authority.',
   'message': '{count} {count|request is|requests are} waiting.',
   'message.none': 'No request is waiting.',
-  'col.requested': 'Requested, WIB',
+  'col.requested': 'Business date, time',
   'col.id': 'Request',
   'col.operation': 'Operation',
   'col.summary': 'Summary',

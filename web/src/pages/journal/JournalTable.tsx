@@ -24,7 +24,7 @@ export function JournalTable({ rows, timeOnly, onOpen, currentKey }: JournalTabl
   const name = useNames()
   const language = useLanguage()
   const columns: readonly Column<Journal>[] = [
-    { id: 'posted', header: t('col.posted'), slot: 'meta', cell: (row) => <span className="nowrap">{timeOnly ? formatTime(row.postedAt) : `${formatDate(row.businessDate, language)}, ${formatTime(row.postedAt)}`}</span> },
+    { id: 'posted', header: t(timeOnly ? 'col.time' : 'col.posted'), slot: 'meta', cell: (row) => <span className="nowrap">{timeOnly ? formatTime(row.postedAt) : `${formatDate(row.businessDate, language)}, ${formatTime(row.postedAt)}`}</span> },
     { id: 'reference', header: t('col.reference'), slot: 'metaEnd', cell: (row) => <Identifier value={row.reference} to={`/journal/${row.reference}`} /> },
     {
       id: 'type',
@@ -39,7 +39,7 @@ export function JournalTable({ rows, timeOnly, onOpen, currentKey }: JournalTabl
         </span>
       ),
     },
-    { id: 'channel', header: t('col.channel'), cell: (row) => name('channel', row.channel) },
+    { id: 'channel', header: t('col.channel'), cell: (row) => <span className="nowrap">{name('channel', row.channel)}</span> },
     {
       id: 'amount',
       header: t('col.amount'),

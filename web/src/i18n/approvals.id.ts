@@ -13,7 +13,7 @@ export const approvals = dictionary(en, {
   'empty.body': 'Permintaan muncul di sini saat pembalikan diajukan atau jumlah melebihi wewenang pembuat.',
   'message': '{count} permintaan menunggu.',
   'message.none': 'Tidak ada permintaan yang menunggu.',
-  'col.requested': 'Diminta, WIB',
+  'col.requested': 'Tanggal pembukuan, jam',
   'col.id': 'Permintaan',
   'col.operation': 'Operasi',
   'col.summary': 'Ringkasan',
