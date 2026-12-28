@@ -64,7 +64,15 @@
   @media (max-width: 1199px) {
     .gl {
       display: block;
-      min-width: 168px;
+      min-width: 156px;
+    }
+
+    .trial :is(th, td) {
+      padding-inline: 8px;
+    }
+
+    .trial :is(th, td):first-child {
+      padding-inline-start: 12px;
     }
   }
 
@@ -78,10 +86,6 @@
   @media (max-width: 360px) {
     .gl {
       min-width: 108px;
-    }
-
-    .trial :is(th, td) {
-      padding-inline: 8px;
     }
   }
 }

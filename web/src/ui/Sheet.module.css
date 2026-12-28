@@ -60,8 +60,8 @@
     padding: 0;
   }
 
-  /* The sheet can be narrow in a wide window, beside a 5250 panel or in a side dialog. */
-  @container sheet (max-width: 760px) {
+  /* The sheet can be narrow in a wide window, beside the menu of a tablet, a 5250 panel or in a side dialog. Then the title stands above, so the last column of a table stays in sight. */
+  @container sheet (max-width: 960px) {
     .section {
       display: block;
     }

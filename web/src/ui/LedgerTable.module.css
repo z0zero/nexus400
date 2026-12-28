@@ -77,6 +77,21 @@
     background: var(--sheet);
   }
 
+  /* A phone gives the room to the figures: tighter columns, and a long header takes a second line. */
+  @media (max-width: 720px) {
+    .table :is(th, td):not(:first-child) {
+      padding-inline-start: 8px;
+    }
+
+    .table :is(th, td):not(:last-child) {
+      padding-inline-end: 8px;
+    }
+
+    .table thead .end {
+      white-space: normal;
+    }
+  }
+
   /* On paper every column has to fit, and a total stands once, at the end. */
   @media print {
     .frame {
