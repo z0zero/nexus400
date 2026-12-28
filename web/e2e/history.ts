@@ -12,15 +12,16 @@ const engineModule = () => runnerImport<typeof import('../src/engine')>('./src/e
 /**
  * Starts the tab with work that is already done, for states that take many steps to reach.
  * The work runs on the same engine as the page and arrives the way a reload would bring it back.
+ * A network condition applies to the first command sent from the page.
  */
-export async function startAfter(bank: Bank, userId: string, path: string, work: (run: Run) => void): Promise<void> {
+export async function startAfter(bank: Bank, userId: string, path: string, work: (run: Run) => void, network?: 'LOSE_REQUEST' | 'LOSE_REPLY'): Promise<void> {
   const engine = (await engineModule()).SimulationEngine.fromCoreSeed()
   let count = 0
   work((by, operation, payload, channel = 'TELLER') => {
     count += 1
     return engine.execute({ operation, channel, userId: by, requestKey: `history-${String(count).padStart(4, '0')}`, payload } as Parameters<SimulationEngine['execute']>[0])
   })
-  const stored = { snapshot: engine.snapshot(), user: userId }
+  const stored = { snapshot: engine.snapshot(), user: userId, ...(network && { network }) }
   await bank.open('/')
   await bank.page.evaluate((values) => {
     for (const [name, value] of Object.entries(values)) sessionStorage.setItem(`nexus400.${name}`, JSON.stringify({ version: 1, value }))
