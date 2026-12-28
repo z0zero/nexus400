@@ -4,10 +4,7 @@ import io.nexus400.core.catalog.Branch;
 import io.nexus400.core.catalog.Catalog;
 import io.nexus400.core.catalog.Rail;
 import io.nexus400.core.command.Operation;
-import io.nexus400.core.error.ErrorCode;
-import io.nexus400.core.error.NxException;
 import io.nexus400.core.money.Currency;
-import io.nexus400.core.money.Money;
 import io.nexus400.reference.engine.CommandContext;
 import io.nexus400.reference.engine.CommandHandler;
 import io.nexus400.reference.engine.Effect;
@@ -19,6 +16,7 @@ import io.nexus400.reference.ledger.ChannelLimits;
 import io.nexus400.reference.ledger.Gl;
 import io.nexus400.reference.ledger.JournalDraft;
 import io.nexus400.reference.ledger.LedgerPoster;
+import io.nexus400.reference.rail.RailRules;
 import io.nexus400.rules.Narrative;
 import java.math.BigDecimal;
 import org.springframework.stereotype.Component;
@@ -65,7 +63,7 @@ class QrisPaymentHandler implements CommandHandler<QrisPaymentHandler.Payload> {
         AccountRules.requireDebitable(from, "fromAccountNo");
         AccountRules.requireCurrency(from, rupiah, "fromAccountNo");
         AccountRules.requireScale(payload.amount(), rupiah, "amount");
-        requireInRange(payload.amount(), rail);
+        RailRules.requireInRange(payload.amount(), rail, "amount");
         limits.check(context.channel(), operation(), context.businessDate(), from, payload.amount());
         AccountRules.requireFunds(from, payload.amount(), "amount");
 
@@ -76,12 +74,5 @@ class QrisPaymentHandler implements CommandHandler<QrisPaymentHandler.Payload> {
                     .creditGl(Gl.QRIS_SETTLEMENT, Branch.HEAD_OFFICE, rupiah.code(), payload.amount());
             return Effect.postedOrCompleted(ledger.post(context.journalHeader(origin), draft));
         });
-    }
-
-    private static void requireInRange(BigDecimal amount, Rail rail) {
-        if (amount.compareTo(rail.minAmount()) < 0 || amount.compareTo(rail.maxAmount()) > 0) {
-            throw new NxException(ErrorCode.RAIL_AMOUNT_RANGE, "amount",
-                    rail.name() + " takes " + Money.text(rail.minAmount()) + " to " + Money.text(rail.maxAmount()) + ".");
-        }
     }
 }
