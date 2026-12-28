@@ -133,7 +133,7 @@
       {"name": "amount", "type": "money", "nullable": true},
       {"name": "currency", "type": "text", "nullable": true},
       {"name": "payload_json", "type": "text", "nullable": false},
-      {"name": "summary", "type": "text", "nullable": false},
+      {"name": "request_summary", "type": "text", "nullable": false},
       {"name": "business_date", "type": "date", "nullable": false},
       {"name": "requested_at", "type": "timestamp", "nullable": false},
       {"name": "decided_at", "type": "timestamp", "nullable": true},

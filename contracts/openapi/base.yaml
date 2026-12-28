@@ -126,7 +126,7 @@ x-commands:
     EXTERNAL_TRANSFER.toAccountNo: { description: Destination account. The synthetic adapter rejects the suffix 999 and times out on 888., example: "9001002003" }
     FX_DEAL.toAccountNo: { description: Account to credit in the other currency, example: "001420000001" }
     FX_RATE_SET.currency: { description: Foreign currency, example: USD }
-    GL_JOURNAL.lines: { description: At least two lines that balance for every currency, minItems: 2 }
+    GL_JOURNAL.lines: { description: Two to 500 lines that balance for every currency, minItems: 2, maxItems: 500 }
     GL_JOURNAL.amount: { description: Line amount, example: "250000.00" }
     HOLD_PLACE.amount: { description: Amount to hold, example: "250000.00" }
     INCOMING_CREDIT.toAccountNo: { description: Destination as sent by the rail. An unusable account leads to suspense., example: "001400000001" }
@@ -1189,7 +1189,7 @@ components:
     Approval:
       type: object
       x-view: V_APPROVAL
-      x-columns: { status: approval_status }
+      x-columns: { status: approval_status, summary: request_summary }
       properties:
         approvalId: { $ref: "#/components/schemas/ApprovalId" }
         operation: { $ref: "#/components/schemas/OperationCode" }
