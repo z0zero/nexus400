@@ -5,9 +5,10 @@
 /* &PGMLIB   library of programs and display files                            */
 /* &DTALIB   schema of tables, views and procedures                           */
 /* &BUILDID  text that NX_PING returns                                        */
-/* &DATA     *YES loads the synthetic data into an empty schema. *NO keeps    */
-/*           the rows and leaves out the fault data area, so that a system    */
-/*           with real records can never be interrupted on purpose.           */
+/* &DATA     *YES makes a sandbox: with the fault data area, the scenario     */
+/*           tests, and the synthetic data if there is no business day yet.   */
+/*           *NO leaves all of this out, so that a system with real records   */
+/*           can never be interrupted on purpose. Rows are always kept.       */
              PGM        PARM(&ROOT &PGMLIB &DTALIB &BUILDID &DATA)
              DCL        VAR(&ROOT) TYPE(*CHAR) LEN(200)
              DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
@@ -24,6 +25,7 @@
              DCL        VAR(&OPTS) TYPE(*CHAR) LEN(240)
              DCL        VAR(&USRPRF) TYPE(*CHAR) LEN(10)
              DCL        VAR(&SQL) TYPE(*CHAR) LEN(300)
+             DCL        VAR(&ROWS) TYPE(*DEC) LEN(10 0)
              MONMSG     MSGID(CPF0000 SQL0000 RNS0000 CPD0000) +
                           EXEC(GOTO CMDLBL(FAILED))
 
@@ -128,8 +130,10 @@
              RUNSQL     SQL(&SQL) COMMIT(*NONE) NAMING(*SQL)
              ENDDO
 
-             IF         COND(&DATA *EQ '*YES') THEN(DO)
              CHGVAR     VAR(&STEP) VALUE('loading synthetic data')
+             RTVMBRD    FILE(&DTALIB/BUSDAY) NBRCURRCD(&ROWS)
+             IF         COND((&DATA *EQ '*YES') *AND (&ROWS *EQ 0)) +
+                          THEN(DO)
              RUNSQLSTM  SRCSTMF('qsqlsrc/seed-catalog.sql') +
                           COMMIT(*CHG) NAMING(*SQL) DATFMT(*ISO) +
                           DFTRDBCOL(&DTALIB) DECMPT(*PERIOD)

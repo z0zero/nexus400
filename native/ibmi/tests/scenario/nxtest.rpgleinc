@@ -78,12 +78,14 @@ dcl-pr nxTestScenario extpgm('NXTST01');
   jobs   char(3) const;
 end-pr;
 
-// One of several jobs that send the requests of a step at the same time.
+// One of several jobs that send the requests of a step at the same time. reportTo names a message
+// queue in the library list, or is blank when nobody waits for the report that the worker started.
 dcl-pr nxTestWorker extpgm('NXTSTW');
   scenario char(6) const;
   stepNo   char(4) const;
   worker   char(3) const;
   workers  char(3) const;
+  reportTo char(10) const;
 end-pr;
 
 // Submits the workers of one step and waits for them. ended is Y when all of them ended.

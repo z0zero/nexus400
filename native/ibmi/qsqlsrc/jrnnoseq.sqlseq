@@ -1,4 +1,4 @@
-create or replace sequence JOURNAL_NO_SEQ for system name JRNNOSEQ
+create sequence JOURNAL_NO_SEQ for system name JRNNOSEQ
   as bigint start with 1 increment by 1 no cycle no cache order;
 
 label on sequence JOURNAL_NO_SEQ is 'Journal numbers';

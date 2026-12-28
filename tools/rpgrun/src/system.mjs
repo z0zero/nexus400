@@ -16,6 +16,8 @@ export class SystemStandIn {
     this.locks = new Map();
     this.hashes = new Map();
     this.log = [];
+    // Messages to queues, sent with SNDMSG.
+    this.sent = [];
     this.waited = 0;
   }
 
@@ -85,6 +87,8 @@ export class SystemStandIn {
     if (delay) { this.waited += Number(delay[1]) * 1_000_000; return; }
     const change = /^CHGDTAARA\s+DTAARA\((\S+)\s+\*ALL\)\s+VALUE\('([^']*)'\)$/i.exec(command);
     if (change) { this.changeArea(this.inLibrary(change[1]), change[2]); return; }
+    const message = /^SNDMSG\s+MSG\('([^']*)'\)\s+TOMSGQ\((\S+)\)$/i.exec(command);
+    if (message) { this.sent.push({ queue: this.inLibrary(message[2]), text: message[1] }); return; }
     const lock = /^(ALCOBJ|DLCOBJ)\s+OBJ\(\((\S+)\s+\*DTAARA\s+\*(?:EXCLRD|SHRRD)\)\)(?:\s+WAIT\(\d+\))?$/i.exec(command);
     if (!lock) throw new NotInterpreted(`Command ${command} is outside the interpreted subset`);
     this.allocate(lock[1].toUpperCase(), this.inLibrary(lock[2]));

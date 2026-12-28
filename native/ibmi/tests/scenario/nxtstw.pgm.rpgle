@@ -15,10 +15,13 @@ dcl-proc nxTestWorker;
     stepNo   char(4) const;
     worker   char(3) const;
     workers  char(3) const;
+    reportTo char(10) const;
   end-pi;
 
-  // NXTFAN holds this lock until all workers have started, so that they send at the same time.
-  if not nxRunCommand('ALCOBJ OBJ((*LIBL/NXTSTGO *DTAARA *SHRRD)) WAIT(300)')
+  // NXTFAN holds the lock until all workers have reported, so that they send at the same time.
+  if reportTo <> ''
+     and not nxRunCommand('SNDMSG MSG(''Ready'') TOMSGQ(*LIBL/' + %trimr(reportTo) + ')')
+     or not nxRunCommand('ALCOBJ OBJ((*LIBL/NXTSTGO *DTAARA *SHRRD)) WAIT(300)')
      or not nxRunCommand('DLCOBJ OBJ((*LIBL/NXTSTGO *DTAARA *SHRRD))');
     tstFail('The start signal did not come');
   endif;

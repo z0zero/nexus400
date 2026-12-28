@@ -30,7 +30,7 @@
              CHGDTAARA  DTAARA(&LIB/NXFAULT *ALL) +
                           VALUE('HOLD_AFTER_DEBIT')
              SBMJOB     CMD(CALL PGM(&LIB/NXTSTW) PARM(&SCENARIO +
-                          '1' '001' '001')) JOB(NXTSTW) +
+                          '1' '001' '001' ' ')) JOB(NXTSTW) +
                           JOBD(&LIB/NXBATCHD) JOBQ(&LIB/NXTESTQ) +
                           INLLIBL(*JOBD) LOG(4 00 *SECLVL) +
                           MSGQ(&LIB/&MSGQ)

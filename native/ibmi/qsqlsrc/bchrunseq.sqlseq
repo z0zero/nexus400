@@ -1,4 +1,4 @@
-create or replace sequence BATCH_RUN_SEQ for system name BCHRUNSEQ
+create sequence BATCH_RUN_SEQ for system name BCHRUNSEQ
   as bigint start with 1 increment by 1 no cycle no cache order;
 
 label on sequence BATCH_RUN_SEQ is 'Batch run numbers';

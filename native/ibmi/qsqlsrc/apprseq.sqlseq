@@ -1,4 +1,4 @@
-create or replace sequence APPROVAL_SEQ for system name APPRSEQ
+create sequence APPROVAL_SEQ for system name APPRSEQ
   as bigint start with 1 increment by 1 no cycle no cache order;
 
 label on sequence APPROVAL_SEQ is 'Approval numbers';

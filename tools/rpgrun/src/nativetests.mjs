@@ -56,13 +56,18 @@ export class NativeTests {
     programs.NXCMD = (args, machine) => machine.invoke(session.gate.module, session.gate.proc, args, null);
     programs.NXTFAN = ([scenario, step, jobs, ended]) => {
       const values = [scenario, step, jobs].map((r) => decode(load(r)).trimEnd());
-      for (let n = 1; n <= Number(values[2]); n++) this.work(session, [values[0], values[1], String(n).padStart(3, '0'), values[2]]);
+      for (let n = 1; n <= Number(values[2]); n++) this.work(session, [values[0], values[1], String(n).padStart(3, '0'), values[2], 'NXT123456']);
       save(ended, encode('Y'));
     };
   }
 
   work(owner, parameters) {
     const job = this.engine.session({ database: owner.database });
-    try { this.connect(job); job.callProgram(PROGRAMS.worker, parameters); } finally { job.close(); }
+    try {
+      this.connect(job);
+      job.callProgram(PROGRAMS.worker, parameters);
+      // NXTFAN gives the start signal only when every worker has sent this message.
+      if (job.system.sent.length !== 1) throw new RpgError(202, 'A test worker did not report to NXTFAN');
+    } finally { job.close(); }
   }
 }
