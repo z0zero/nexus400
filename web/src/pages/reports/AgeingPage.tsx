@@ -8,12 +8,13 @@ import { reports } from '@/i18n/reports.id'
 import type { CsvRow } from '@/lib/csv'
 import { usePageMessage } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
-import { add, formatMoney } from '@/lib/money'
+import { add, formatMoney, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { useDetail } from '@/pages/reconciliation/useDetail'
 import { LinkButton } from '@/ui/Button'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
+import { Money } from '@/ui/Money'
 import { Section } from '@/ui/Sheet'
 import { Ready } from '@/ui/States'
 import { ReportPage } from './ReportPage'
@@ -21,6 +22,15 @@ import { ageOf, ageRows, readOpenItems, type AgeRow, type ExceptionItem, type Su
 import styles from './Reports.module.css'
 
 const NOTHING = {}
+
+/** Open items can be in any currency, so each amount names its own. */
+function InCurrency({ amount, currency }: { amount: Decimal; currency: string }) {
+  return (
+    <>
+      <Money value={amount} currency={currency} /> <span className="help">{currency}</span>
+    </>
+  )
+}
 
 function Suspense({ rows, today }: { rows: readonly SuspenseItem[]; today: string }) {
   const t = useT(reports)
@@ -35,7 +45,7 @@ function Suspense({ rows, today }: { rows: readonly SuspenseItem[]; today: strin
     { id: 'for', header: t('ageing.for'), cell: ({ toAccountNo }) => <span className="mono nowrap">{formatAccountNo(toAccountNo)}</span> },
     { id: 'why', header: t('ageing.why'), cell: ({ reason }) => text(errorText(reason)) },
     { id: 'journal', header: t('ageing.journal'), cell: ({ reference }) => <Identifier value={reference} to={can('journal:read') ? `/journal/${reference}` : undefined} /> },
-    { id: 'amount', header: t('amount'), align: 'end', slot: 'amount', cell: ({ amount, currency }) => formatMoney(amount, currency) },
+    { id: 'amount', header: t('amount'), align: 'end', slot: 'amount', cell: ({ amount, currency }) => <InCurrency amount={amount} currency={currency} /> },
   ]
   return (
     <Section title={t('ageing.suspense')} note={t('ageing.suspense.note')} flush={rows.length > 0}>
@@ -51,11 +61,11 @@ function Exceptions({ rows, today }: { rows: readonly ExceptionItem[]; today: st
   const detailOf = useDetail()
   const columns: readonly Column<ExceptionItem>[] = [
     { id: 'age', header: t('ageing.age'), slot: 'status', cell: (row) => <strong className="nowrap">{t('ageing.days', { count: ageOf(row.businessDate, today) })}</strong> },
-    { id: 'item', header: t('ageing.item'), slot: 'metaEnd', cell: ({ exceptionId }) => <span className="mono nowrap">{exceptionId}</span> },
+    { id: 'item', header: t('ageing.item'), slot: 'metaEnd', cell: ({ exceptionId }) => <Identifier value={exceptionId} to={`/reconciliation?exception=${exceptionId}`} /> },
     { id: 'opened', header: t('ageing.opened'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> },
     { id: 'type', header: t('ageing.type'), slot: 'primary', cell: ({ type }) => check(`check.${type}`) },
     { id: 'detail', header: t('ageing.detail'), cell: ({ detail }) => detailOf(detail) },
-    { id: 'amount', header: t('amount'), align: 'end', slot: 'amount', cell: ({ amount, currency }) => amount !== null && formatMoney(amount, currency ?? 'IDR') },
+    { id: 'amount', header: t('amount'), align: 'end', slot: 'amount', cell: ({ amount, currency }) => amount !== null && <InCurrency amount={amount} currency={currency ?? 'IDR'} /> },
   ]
   return (
     <Section title={t('ageing.exceptions')} note={t('ageing.exceptions.note')} actions={<LinkButton to="/reconciliation">{t('ageing.exceptions.open')}</LinkButton>} flush={rows.length > 0}>
@@ -85,7 +95,7 @@ export default function AgeingPage() {
   usePageMessage(query.data && day && (count === 0 ? { text: t('ageing.message.none'), tone: 'ok' } : { text: t('ageing.message', { suspense: suspense.length, exceptions: exceptions.length, days: oldest }), tone: 'wait' }))
 
   const columns: readonly Column<AgeRow>[] = [
-    { id: 'bucket', header: t('ageing.age'), slot: 'primary', cell: ({ bucket }) => <span className="nowrap">{t(`ageing.bucket.${bucket}`)}</span> },
+    { id: 'bucket', header: t('ageing.age'), slot: 'primary', cell: ({ bucket }) => t(`ageing.bucket.${bucket}`) },
     { id: 'suspense', header: t('ageing.suspense'), align: 'end', cell: (row) => row.suspense },
     { id: 'exceptions', header: t('ageing.exceptions'), align: 'end', cell: (row) => row.exceptions },
     { id: 'amount', header: t('ageing.suspense.amount'), align: 'end', slot: 'amount', cell: ({ amount }) => formatMoney(amount, 'IDR') },

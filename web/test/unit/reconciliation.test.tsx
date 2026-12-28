@@ -117,6 +117,25 @@ describe('the reconciliation page', () => {
     await user.click(screen.getByRole('radio', { name: 'Resolved' }))
     expect(await screen.findByText('Balance corrected by support')).toBeInTheDocument()
   })
+
+  it('opens an exception and an old run with the keyboard and returns to them', async () => {
+    const client = createSimClient(altered('001400000001', '12500007.00'))
+    client.demo!.actAs('BACKOFC01')
+    await must(client, 'RECONCILE', {})
+    await must(client, 'RECONCILE', {})
+    const [, first] = (await client.read('recon/runs', {})).items
+    const { user } = openApp('/reconciliation', client)
+    const exception = await screen.findByRole('link', { name: 'EX1' })
+    exception.focus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('dialog', { name: 'Exception EX1' })).toBeVisible()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.getByRole('link', { name: 'EX1' })).toHaveFocus())
+    screen.getByRole('link', { name: first!.reconId }).focus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText(new RegExp(`^Run ${first!.reconId} of .*, not the latest one`))).toBeVisible()
+  })
+
   it('shows an old run and an old exception from their address, however many came after', async () => {
     const client = createSimClient(altered('001400000001', '12500007.00'))
     client.demo!.actAs('BACKOFC01')

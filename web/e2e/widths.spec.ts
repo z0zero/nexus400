@@ -38,6 +38,8 @@ for (const width of [320, 768, 1024])
               const frame = table.parentElement!
               if (table.getBoundingClientRect().right > frame.getBoundingClientRect().right + 1 && frame.tabIndex !== 0) found.push(`the table "${table.caption?.textContent ?? ''}" is cut off`)
             }
+            // A row that opens with a click needs a link or a button for the keyboard.
+            for (const row of document.querySelectorAll('tr[class*=openable]')) if (!row.querySelector('a, button')) found.push(`the row "${row.textContent.trim().slice(0, 40)}" opens with the mouse only`)
             // A field or a button that stands outside its sheet.
             const edge = document.querySelector('[data-page-title]')!.closest('header')!.getBoundingClientRect().right
             for (const field of document.querySelectorAll('main :is(input, select, textarea, button):not(.visually-hidden)')) if (field.getBoundingClientRect().right > edge + 1) found.push(`a field ends ${Math.round(field.getBoundingClientRect().right - edge)} pixels outside the sheet`)

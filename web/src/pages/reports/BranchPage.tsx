@@ -9,7 +9,7 @@ import type { CsvRow } from '@/lib/csv'
 import { usePageMessage } from '@/lib/dock'
 import { formatDate } from '@/lib/format'
 import { add, formatMoney, formatMoneyWithSymbol, shareOf, type Decimal } from '@/lib/money'
-import { navigate } from '@/lib/router'
+import { href, navigate } from '@/lib/router'
 import { NARROW, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { TotalRow, useKeyColumns } from '@/ui/keyColumns'
@@ -93,7 +93,7 @@ function Loans({ report, branch }: { report: Portfolio; branch: string | undefin
           <LedgerTable
             caption={t('loans.where.table')}
             columns={[
-              { id: 'branch', header: t('branch.column'), slot: 'primary', cell: (row) => name('branch', row.branch) },
+              { id: 'branch', header: t('branch.column'), slot: 'primary', cell: (row) => (narrow ? name('branch', row.branch) : <a href={href(`/reports/branch?branch=${row.branch}`)}>{name('branch', row.branch)}</a>) },
               { id: 'count', header: t('loans.count'), align: 'end', slot: 'meta', cell: ({ count }) => (narrow ? t('loans.count.of', { count }) : count) },
               { id: 'outstanding', header: t('loans.outstanding'), align: 'end', slot: 'amount', cell: ({ outstanding }) => idr(outstanding) },
             ]}
