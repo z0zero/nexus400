@@ -122,15 +122,16 @@ class GlJournalIT {
         bank.assertReconciled();
     }
 
+    /** Of 1910000000 the vault can pay either one entry of 1900000000 or three tills of 20000000, never an entry and a till. */
     @Test
-    void anEntryAndATillCompeteForTheSameCash() throws Exception {
-        CommandResult request = enter("001 2990 IDR D 1900000000", "001 1010 IDR C 1900000000");
-        List<CommandResult> results = Together.run(2, number -> number == 0 ? bank.approve("FINANCE02", request)
-                : bank.execute("TELLER02", Operation.TILL_OPEN, Map.of("amount", "20000000")));
-        assertThat(results.stream().filter(result -> result.status() == CommandStatus.POSTED)).hasSize(1);
-        assertThat(results.stream().filter(result -> result.error() != null)).hasSize(1)
+    void entriesAndTillsCompeteForTheSameCash() throws Exception {
+        List<String> cashiers = List.of("TELLER02", "HEADTLR01", "HEADTLR02");
+        List<CommandResult> requests = Stream.generate(() -> enter("001 2990 IDR D 1900000000", "001 1010 IDR C 1900000000")).limit(9).toList();
+        List<CommandResult> results = Together.run(12, number -> number < 9 ? bank.approve("FINANCE02", requests.get(number))
+                : bank.execute(cashiers.get(number - 9), Operation.TILL_OPEN, Map.of("amount", "20000000")));
+        assertThat(results.stream().filter(result -> result.error() != null))
                 .allSatisfy(result -> assertThat(result.error().code()).isEqualTo(ErrorCode.VAULT_INSUFFICIENT_CASH));
-        assertThat(balance("001", "1010", "IDR")).isNotNegative();
+        assertThat(balance("001", "1010", "IDR").toPlainString()).isIn("10000000.00", "1850000000.00");
         bank.assertReconciled();
     }
 
