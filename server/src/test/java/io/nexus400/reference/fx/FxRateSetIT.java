@@ -67,6 +67,16 @@ class FxRateSetIT {
         assertThat(rates.latest("EUR", LocalDate.of(2026, 1, 30)).orElseThrow().sell()).isEqualTo("19800.000000");
     }
 
+    /** The contract allows any number of leading zeros, but the summary of the request has a limited length. */
+    @Test
+    void leadingZerosDoNotReachTheApprovalRequest() {
+        String zeros = "0".repeat(130);
+        CommandResult request = set("USD", "2026-01-30", zeros + "16700.5", zeros + "16825", zeros + "16950.25");
+        assertCompleted(bank.approve("FINANCE02", request));
+        assertThat(jdbc.sql("select request_summary from v_approval where approval_id = ?").param(request.approvalId())
+                .query(String.class).single()).isEqualTo("Rates USD of 2026-01-30: buy 16700.5, mid 16825, sell 16950.25");
+    }
+
     /** Every row but the last ones breaks a later rule as well, so the field shows the order. */
     @ParameterizedTest
     @CsvSource({
