@@ -1,5 +1,5 @@
 import { NotInterpreted } from './memory.mjs';
-import { countKey, differences, Run } from './scenario.mjs';
+import { countKey, differences, isStub, NotImplemented, Run } from './scenario.mjs';
 
 /**
  * Lets one SQL statement of a command fail and looks at what the program makes of it. The contract documents
@@ -16,33 +16,38 @@ const FAULTS = {
 };
 const CHANGES = new Set(['insert', 'update', 'delete']);
 
+const ATTRIBUTES = new Set(['type', 'resolved', 'pos', 'exec']);
+
 /** Whether the statement reads or changes a table, so that another job can be in its way. */
 function usesTable(sql) {
-  if (CHANGES.has(sql.t) || sql.t === 'open' || sql.t === 'fetch') return true;
-  const visit = (x) => !!x && typeof x === 'object' && ((x.t === 'table' && x.name?.u !== undefined && x.name.u !== 'SYSDUMMY1') || Object.entries(x).some(([k, y]) => !['type', 'resolved', 'pos', 'exec'].includes(k) && visit(y)));
-  return visit(sql);
+  const visit = (x) => !!x && typeof x === 'object' && ((x.t === 'table' && x.name?.u !== undefined && x.name.u !== 'SYSDUMMY1') || Object.entries(x).some(([k, y]) => !ATTRIBUTES.has(k) && visit(y)));
+  return CHANGES.has(sql.t) || sql.t === 'open' || sql.t === 'fetch' || visit(sql);
 }
 
 const at = (s) => `${s.pos.file}:${s.pos.line}`;
+
+const IDENTIFIER = /\b(NX4|AP|PO|SU|EX|HD|RF|BR|TL|RC)(\d+)\b/g;
+const NUMBER = /^(journal_no|audit_no|reversal_of|first_audit_no|last_audit_no)$/;
+const VARIABLE = /(_at|execution_ms|correlation_id|digest|fingerprint)$/;
 
 /** Content of every table without clock values. Numbers from sequences may have gaps, so they are replaced by their order. */
 function content(session, tables) {
   const rows = session.query(tables.map((t) => `select '${t.name}' as t, to_jsonb(x)::text as r from "${t.name.toLowerCase()}" x`).join(' union all ')).map(({ t, r }) => ({ t, r: JSON.parse(r) }));
   const numbers = new Map();
   const collect = (kind, n) => { if (!numbers.has(kind)) numbers.set(kind, new Set()); numbers.get(kind).add(BigInt(n)); };
-  const IDENTIFIER = /\b(NX4|AP|PO|SU|EX|HD|RF|BR|TL|RC)(\d+)\b/g;
-  const isNumber = (k) => /^(journal_no|audit_no|reversal_of|first_audit_no|last_audit_no)$/.test(k);
   const kindOf = (k) => (k.includes('audit') ? 'audit' : 'journal');
   for (const { r } of rows) for (const [k, v] of Object.entries(r)) {
     if (v === null) continue;
-    if (isNumber(k)) collect(kindOf(k), v);
+    if (NUMBER.test(k)) collect(kindOf(k), v);
     if (typeof v === 'string') for (const m of v.matchAll(IDENTIFIER)) collect(m[1] === 'NX4' ? 'journal' : m[1], m[2]);
   }
   const rank = new Map([...numbers].map(([kind, set]) => [kind, new Map([...set].sort((a, b) => (a < b ? -1 : 1)).map((n, i) => [n, i + 1]))]));
   const plain = (k, v) => {
-    if (v === null || v === undefined) return v;
-    if (/(_at|execution_ms|correlation_id|digest|fingerprint)$/.test(k)) return '-';
-    if (isNumber(k)) return `#${rank.get(kindOf(k)).get(BigInt(v))}`;
+    // By design a command does not fail when only the digest of its audit record cannot be computed.
+    if (k === 'payload_digest') return '-';
+    if (v === null) return v;
+    if (VARIABLE.test(k)) return '-';
+    if (NUMBER.test(k)) return `#${rank.get(kindOf(k)).get(BigInt(v))}`;
     if (typeof v !== 'string') return v;
     return v.replace(IDENTIFIER, (_, p, n) => `${p}#${rank.get(p === 'NX4' ? 'journal' : p).get(BigInt(n))}`).replace(/"attempts":\d+/, '"attempts":-').replace(/"correlationId":"[^"]*"/, '"correlationId":"-"');
   };
@@ -75,12 +80,15 @@ export class FaultRun {
     this.index = this.scenario.steps.findIndex((s) => s.id === step);
     this.step = this.scenario.steps[this.index];
     const session = engine.session();
-    const run = new Run(contracts, session, { ...this.scenario, steps: this.scenario.steps.slice(0, this.index) });
-    run.document();
-    this.payload = run.resolve(this.step.payload);
-    this.before = content(session, this.tables);
-    session.close({ keep: true });
-    this.base = session.database;
+    let done = false;
+    try {
+      const run = new Run(contracts, session, { ...this.scenario, steps: this.scenario.steps.slice(0, this.index) });
+      run.document();
+      this.payload = run.resolve(this.step.payload);
+      this.before = content(session, this.tables);
+      this.base = session.database;
+      done = true;
+    } finally { session.close({ keep: done }); }
   }
 
   /** Executes the command with one failing statement. */
@@ -92,36 +100,44 @@ export class FaultRun {
       const { step } = this;
       const result = session.execute({ operation: step.operation, userId: step.actor, channel: step.channel, requestKey: step.requestKey, payload: this.payload, fault: step.fault });
       session.machine.sql.intercept = null;
-      return { result, answer: answer(result), content: content(session, this.tables), seen, log: session.system.log };
+      return { result, answer: answer(result), content: content(session, this.tables), seen };
     } finally {
       session.close();
     }
   }
 
-  /** @returns {{statements: number, runs: number, findings: any[]}} */
+  /** @returns {{statements: number, runs: number, findings: {at: string, statement: string, execution: number, fault: string, problem: string[]}[]}} */
   run() {
-    const clean = this.execute();
+    try {
+      const clean = this.execute();
+      if (isStub(clean.result.envelope)) throw new NotImplemented(`${this.step.id}: ${this.step.operation}`);
+      return this.disturb(clean);
+    } finally { this.engine.drop(this.base); }
+  }
+
+  disturb(clean) {
     const findings = [];
     let runs = 0;
     // The first and the last execution of every source statement, once per fault.
     const places = new Map();
-    clean.seen.forEach((s, i) => { const p = places.get(s) ?? []; places.set(s, p.length ? [p[0], i] : [i]); });
-    for (const [s, executions] of places) for (const i of executions) for (const [name, status] of Object.entries(FAULTS)) {
+    clean.seen.forEach((s, i) => { places.set(s, places.has(s) ? [places.get(s)[0], i] : [i]); });
+    for (const [s, executions] of places) {
       const sql = this.engine.parsed(s);
-      if (name === 'conflict' && !usesTable(sql)) continue;
-      if (name === 'conflict in a trigger' && !CHANGES.has(sql.t)) continue;
-      runs++;
-      let r;
-      try { r = this.execute((_, seen) => (seen.length === i + 1 ? status : null)); } catch (e) {
-        if (!(e instanceof NotInterpreted)) throw e;
-        findings.push({ at: at(s), execution: i + 1, fault: name, problem: `stopped: ${e.message}` });
-        continue;
+      const faults = Object.keys(FAULTS).filter((f) => (f === 'conflict' ? usesTable(sql) : f === 'error' || CHANGES.has(sql.t)));
+      for (const i of executions) for (const fault of faults) {
+        runs++;
+        const problem = this.outcome(fault, i, clean);
+        if (problem.length) findings.push({ at: at(s), statement: sql.t, execution: i + 1, fault, problem });
       }
-      const problem = this.judge(name, clean, r);
-      if (problem.length) findings.push({ at: at(s), statement: this.engine.parsed(s).t, execution: i + 1, fault: name, problem, log: r.log.map((l) => l.text) });
     }
-    this.engine.drop(this.base);
-    return { operation: this.step.operation, statements: places.size, runs, findings };
+    return { statements: places.size, runs, findings };
+  }
+
+  outcome(fault, i, clean) {
+    try { return this.judge(fault, clean, this.execute((_, seen) => (seen.length === i + 1 ? FAULTS[fault] : null))); } catch (e) {
+      if (e instanceof NotInterpreted) return [`stopped: ${e.message}`];
+      throw e;
+    }
   }
 
   judge(name, clean, r) {
@@ -135,17 +151,14 @@ export class FaultRun {
   }
 }
 
-/** One accepted step per operation, taken from the first scenario that has one. */
+/** One accepted step per operation, taken from the first scenario that has one. A step that posts is preferred to one that waits for approval. */
 export function representatives(contracts) {
   const found = new Map();
-  for (const id of contracts.ids) for (const s of contracts.scenario(id).steps) {
+  for (const scenario of contracts.ids) for (const s of contracts.scenario(scenario).steps) {
     if (s.repeat || s.expect.error || s.expect.replayed) continue;
-    const key = s.operation === 'APPROVE' ? 'APPROVE' : `${s.operation}`;
-    if (!found.has(key)) found.set(key, { scenario: id, step: s.id });
-    // A command that waits for approval says little about posting.
-    if (s.expect.status !== 'PENDING_APPROVAL' && found.get(key).pending) found.set(key, { scenario: id, step: s.id });
-    if (found.get(key).step === s.id && s.expect.status === 'PENDING_APPROVAL') found.get(key).pending = true;
+    const waits = s.expect.status === 'PENDING_APPROVAL';
+    const known = found.get(s.operation);
+    if (!known || (known.waits && !waits)) found.set(s.operation, { operation: s.operation, scenario, step: s.id, waits });
   }
-  return [...found].map(([operation, x]) => ({ operation, ...x }));
+  return [...found.values()];
 }
-

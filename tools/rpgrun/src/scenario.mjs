@@ -12,6 +12,9 @@ const load = (file) => JSON.parse(readFileSync(file, 'utf8'));
 /** STATUS:replayed for a replay, STATUS:SYMBOL for an error, STATUS otherwise. */
 export const countKey = (r) => (r.replayed ? `${r.status}:replayed` : r.error ? `${r.status}:${r.error.symbol}` : r.status);
 
+/** The answer of an operation that is not implemented yet. */
+export const isStub = (envelope) => envelope.error?.symbol === UNSUPPORTED;
+
 /** Places where two JSON values differ. */
 export function differences(expected, actual, at = '') {
   const plain = (v) => v === null || typeof v !== 'object';
@@ -26,7 +29,7 @@ function digest(payload) {
 }
 
 /** The operation is a stub in this source tree, so the scenario says nothing about the program. */
-class NotImplemented extends Error {}
+export class NotImplemented extends Error {}
 
 /** A step refers to a value that an earlier step did not return. */
 class MissingValue extends Error {}
@@ -83,7 +86,7 @@ export class Run {
     for (let n = 1; n <= (step.repeat ?? 1); n++) {
       const requestKey = step.repeat && step.distinctKeys ? `${step.requestKey}-${n}` : step.requestKey;
       const { httpStatus, envelope } = this.session.execute({ operation: step.operation, userId: step.actor, channel: step.channel, requestKey, payload, fault: step.fault });
-      if (envelope.error?.symbol === UNSUPPORTED) throw new NotImplemented(`${step.id}: ${step.operation}`);
+      if (isStub(envelope)) throw new NotImplemented(`${step.id}: ${step.operation}`);
       this.checkEnvelope(step, httpStatus, envelope);
       outcomes.push(envelope);
       this.commands.push({ step, envelope, payload });
