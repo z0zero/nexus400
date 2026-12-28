@@ -45,6 +45,7 @@ A host that needs further compose settings, for example a proxy for the image bu
 What the numbers do not say:
 
 - The clients take processor time from the server. The file shows how much, and how busy the machine was before the run.
+- Every level runs once, in this order. If the server still gets faster after the warm-up, the later levels profit from it.
 - With a closed loop a slow answer delays the next request, so the higher percentiles look better than they would for customers
   who arrive independently of each other.
 - One short run on one machine says nothing about other hardware, a network between the parts, a large history or a long time.

@@ -1,0 +1,173 @@
+{
+  "evidence": "benchmark-transfers",
+  "passed": true,
+  "startedAt": "2026-12-28T18:12:54+00:00",
+  "finishedAt": "2026-12-28T18:15:13+00:00",
+  "commit": "b4a99322580a4ace505d12d76158d95ec081fb64",
+  "executionMode": "REFERENCE",
+  "command": "python3 tools/evidence/benchmark.py --note A container with 4 cores on a shared host. Other builds and tests may run during the measurement; the load average and the busy share before the run show how much.",
+  "versions": {
+    "server": "1.0.0-SNAPSHOT",
+    "java": "openjdk 21.0.13.1 2026-11-17 LTS",
+    "springBoot": "4.2.1",
+    "database": "PostgreSQL 17.12",
+    "docker": "29.10.2",
+    "python": "3.13.18"
+  },
+  "hardware": {
+    "processors": 4,
+    "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "memoryMiB": 16087,
+    "kernel": "6.18.44-fc-v5796"
+  },
+  "loadAverage": {
+    "before": [
+      4.13,
+      6.84,
+      11.22
+    ],
+    "after": [
+      10.04,
+      8.44,
+      11.22
+    ]
+  },
+  "checks": [
+    {
+      "check": "transfers that were not posted",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "journals of the run",
+      "expected": 34428,
+      "actual": 34428,
+      "passed": true
+    },
+    {
+      "check": "reconciliation after the run",
+      "expected": "COMPLETED, all PASS",
+      "actual": "COMPLETED, all PASS",
+      "passed": true
+    },
+    {
+      "check": "journals whose debits and credits differ after the run",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "accounts whose balance differs from the sum of their lines after the run",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "request keys with two journals of one kind after the run",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "the server was built from the commit of this file",
+      "expected": "b4a99322580a4ace505d12d76158d95ec081fb64",
+      "actual": "b4a99322580a4ace505d12d76158d95ec081fb64",
+      "passed": true
+    }
+  ],
+  "observed": {
+    "note": "A container with 4 cores on a shared host. Other builds and tests may run during the measurement; the load average and the busy share before the run show how much.",
+    "processorsBusyBeforeTheRun": 0.408,
+    "fundedAccounts": 200,
+    "warmUpSeconds": 30,
+    "databaseSettings": {
+      "synchronous_commit": "on",
+      "fsync": "on",
+      "shared_buffers": "128MB",
+      "max_connections": "100"
+    },
+    "levels": [
+      {
+        "clients": 1,
+        "accounts": "spread",
+        "seconds": 20,
+        "posted": 1784,
+        "notPosted": {},
+        "postedPerSecond": 89.2,
+        "milliseconds": {
+          "p50": 9.8,
+          "p95": 20.1,
+          "p99": 31.8,
+          "max": 62.5
+        },
+        "processorsBusy": 0.647,
+        "processorsBusyWithTheClients": 0.01
+      },
+      {
+        "clients": 4,
+        "accounts": "spread",
+        "seconds": 20,
+        "posted": 4805,
+        "notPosted": {},
+        "postedPerSecond": 240.2,
+        "milliseconds": {
+          "p50": 14.2,
+          "p95": 34.8,
+          "p99": 49.0,
+          "max": 392.1
+        },
+        "processorsBusy": 0.882,
+        "processorsBusyWithTheClients": 0.026
+      },
+      {
+        "clients": 8,
+        "accounts": "spread",
+        "seconds": 20,
+        "posted": 6313,
+        "notPosted": {},
+        "postedPerSecond": 315.6,
+        "milliseconds": {
+          "p50": 21.7,
+          "p95": 55.8,
+          "p99": 76.7,
+          "max": 140.7
+        },
+        "processorsBusy": 0.935,
+        "processorsBusyWithTheClients": 0.037
+      },
+      {
+        "clients": 16,
+        "accounts": "spread",
+        "seconds": 20,
+        "posted": 8479,
+        "notPosted": {},
+        "postedPerSecond": 423.9,
+        "milliseconds": {
+          "p50": 32.2,
+          "p95": 81.6,
+          "p99": 124.0,
+          "max": 252.5
+        },
+        "processorsBusy": 0.969,
+        "processorsBusyWithTheClients": 0.051
+      },
+      {
+        "clients": 16,
+        "accounts": "one debited account",
+        "seconds": 20,
+        "posted": 1976,
+        "notPosted": {},
+        "postedPerSecond": 98.8,
+        "milliseconds": {
+          "p50": 153.8,
+          "p95": 304.4,
+          "p99": 393.4,
+          "max": 616.5
+        },
+        "processorsBusy": 0.59,
+        "processorsBusyWithTheClients": 0.013
+      }
+    ]
+  }
+}
