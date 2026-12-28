@@ -159,7 +159,7 @@ describe('customer pages', () => {
   it('tells a teller and a colleague of another branch who can change the file', async () => {
     client.demo!.actAs('TELLER01')
     const first = openApp(`/customers/${DINA}`, client)
-    expect(await screen.findByText('Teller cannot do this. Roles that can: Customer service.')).toBeInTheDocument()
+    expect(await screen.findByText('Teller cannot do this. It can be done by: customer service.')).toBeInTheDocument()
     first.unmount()
     client.demo!.actAs('CSR21')
     openApp(`/customers/${DINA}`, client)

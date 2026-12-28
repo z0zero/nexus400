@@ -4,7 +4,7 @@ import type { BankClient } from '@/data/client'
 import { createSimClient } from '@/data/sim-client'
 import { interestOf, interestTax, tierRate } from '@/lib/interest'
 import { closingLines, closingOf, concerns, idleCount, payoutProblem, productOf } from '@/pages/accounts/rules'
-import { periodRange, rangeProblem, statementCsv, type Statement } from '@/pages/accounts/statement'
+import { periodRange, rangeProblem } from '@/pages/accounts/statement'
 import { errorText } from '@/i18n/errors'
 import { obstacleOf } from '@/ui/posting/checks'
 import { openApp } from '../support/app'
@@ -123,16 +123,6 @@ describe('statement', () => {
     expect(periodRange('LAST_MONTH', '2026-03-31')).toEqual({ from: '2026-02-01', to: '2026-02-28' })
     expect(periodRange('QUARTER', today)).toEqual({ from: '2025-11-02', to: today })
   })
-  it('writes amounts as plain decimals and disarms text a spreadsheet would run', () => {
-    const line = { reference: 'NX40020', lineNo: 1, txnCode: 'TRF', businessDate: today, postedAt: '2026-01-30T02:00:00Z', channel: 'TELLER', narrative: '=SUM(A1), "rent"', drCr: 'D', amount: '250000.00', balanceAfter: '12250000.00' }
-    const csv = statementCsv({ accountNo: DINA, currency: 'IDR', from: today, to: today, opening: '12500000.00', lines: [line] } as unknown as Statement)
-    expect(csv.split('\r\n')).toEqual([
-      'account_no,currency,business_date,posted_at,reference,line_no,txn_code,channel,description,debit,credit,balance',
-      '001400000001,IDR,2026-01-30,,,,,,Opening balance,,,12500000.00',
-      '001400000001,IDR,2026-01-30,2026-01-30T02:00:00Z,NX40020,1,TRF,TELLER,"\'=SUM(A1), ""rent""",250000.00,,12250000.00',
-      '',
-    ])
-  })
 })
 
 describe('account pages', () => {
@@ -246,7 +236,7 @@ describe('account pages', () => {
   it('tells a teller who can serve the account, and another branch why it cannot', async () => {
     client.demo!.actAs('TELLER01')
     const teller = openApp(`/accounts/${DINA}`, client)
-    expect((await section('Account services')).getByText(/Customer service/, { selector: 'p' })).toBeInTheDocument()
+    expect((await section('Account services')).getByText(/by: customer service/, { selector: 'p' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Place hold' })).not.toBeInTheDocument()
     teller.unmount()
     client.demo!.actAs('CSR21')

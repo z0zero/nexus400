@@ -236,7 +236,7 @@ describe('deposit pages', () => {
   it('tells a role without the permission who can serve the deposit', async () => {
     client.demo!.actAs('BRMGR01')
     openApp(`/deposits/${DEPOSIT}`, client)
-    expect(await screen.findByText('Branch manager cannot do this. Roles that can: Customer service, Teller, Head teller.')).toBeInTheDocument()
+    expect(await screen.findByText('Branch manager cannot do this. It can be done by: customer service, teller or head teller.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Break before maturity' })).not.toBeInTheDocument()
   })
 })

@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest'
-import { addDays, dayKindOf, daysOfMonth, holidayOf, isBusinessDay, lastBusinessDayOfMonth, lastBusinessDayOfYear, nextBusinessDay, weekdayOf } from '@/data/calendar'
+import { dayKindOf, daysOfMonth, holidayOf, isBusinessDay, lastBusinessDayOfMonth, lastBusinessDayOfYear, nextBusinessDay, weekdayOf } from '@/data/calendar'
 import * as engine from '@/engine/calendar'
+import { addDays, addMonths, daysBetween, isIsoDate } from '@/lib/dates'
 
 it('agrees with the engine on every covered date', () => {
   for (let date = '2026-01-01'; date <= '2027-12-31'; date = addDays(date, 1)) {
+    expect([date, isIsoDate(date), daysBetween('2026-01-01', date), addMonths(date, 1), addMonths(date, -13)]).toEqual([date, true, engine.daysBetween('2026-01-01', date), engine.addMonths(date, 1), engine.addMonths(date, -13)])
     expect([date, isBusinessDay(date), nextBusinessDay(date)]).toEqual([date, engine.isBusinessDay(date), engine.nextBusinessDay(date)])
     expect([date, isBusinessDay(date) && lastBusinessDayOfMonth(date) === date]).toEqual([date, engine.isLastBusinessDayOfMonth(date)])
     expect([date, isBusinessDay(date) && lastBusinessDayOfYear(date) === date]).toEqual([date, engine.isLastBusinessDayOfYear(date)])
