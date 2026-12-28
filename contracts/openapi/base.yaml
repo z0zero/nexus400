@@ -648,7 +648,7 @@ paths:
       x-permission: report:branch
       x-errors: [VALIDATION_FAILED]
       parameters: [{ $ref: "#/components/parameters/branch" }]
-      responses: { "200": { description: Loan portfolio, content: { application/json: { schema: { $ref: "#/components/schemas/LoanPortfolioReport" } } } } }
+      responses: { "200": { description: Loan portfolio. `branches` lists only branches with active loans, content: { application/json: { schema: { $ref: "#/components/schemas/LoanPortfolioReport" } } } } }
 
   /api/v1/batch/runs:
     get:
