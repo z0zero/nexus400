@@ -6,7 +6,7 @@ import type { Bucket, Rung } from './rules'
 import styles from './Deposits.module.css'
 
 /** Principal by days to maturity. A rung is a filter for the list below, because its customers are the ones to call. */
-export function Ladder({ rungs, chosen, onChoose }: { rungs: readonly Rung[]; chosen: Bucket | undefined; onChoose: (bucket: Bucket | undefined) => void }) {
+export function Ladder({ rungs, total, chosen, onChoose }: { rungs: readonly Rung[]; total: string; chosen: Bucket | undefined; onChoose: (bucket: Bucket | undefined) => void }) {
   const t = useT(deposits)
   return (
     <table className={styles.ladder}>
@@ -42,9 +42,9 @@ export function Ladder({ rungs, chosen, onChoose }: { rungs: readonly Rung[]; ch
       </tbody>
       <tfoot>
         <tr>
-          <th scope="row">{t('ladder.total')}</th>
-          <td className={styles.end}>{rungs.reduce((total, { count }) => total + count, 0)}</td>
-          <td className={styles.end}>{formatMoney(rungs.reduce((total, { principal }) => add(total, principal), '0.00'), 'IDR')}</td>
+          <th scope="row">{total}</th>
+          <td className={styles.end}>{rungs.reduce((sum, { count }) => sum + count, 0)}</td>
+          <td className={styles.end}>{formatMoney(rungs.reduce((sum, { principal }) => add(sum, principal), '0.00'), 'IDR')}</td>
           <td className={styles.bar} />
         </tr>
       </tfoot>

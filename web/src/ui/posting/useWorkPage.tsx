@@ -8,13 +8,15 @@ import { useKeys, type KeyAction } from '@/lib/keys'
 import { goBack, navigate } from '@/lib/router'
 import { Button, ButtonRow } from '../Button'
 import { Dialog } from '../Dialog'
+import { useClosedDay } from './usePolicy'
 import type { Work } from './useWork'
 
 /** The docked message for every step of the work. The page only says what is asked for while nothing happened yet. */
-export function useWorkMessage<Draft>({ intent, problems }: Work<Draft>, resting?: string | Message): Message {
+export function useWorkMessage<Draft>({ operation, intent, problems }: Work<Draft>, resting?: string | Message): Message {
   const t = useT(posting)
   const word = useT(common)
   const text = useText()
+  const closed = useClosedDay(operation)
   const { phase } = intent
   const message = ((): Message => {
     if (problems.length === 1) return { text: problems[0]!.text, tone: 'fail' }
@@ -34,6 +36,7 @@ export function useWorkMessage<Draft>({ intent, problems }: Work<Draft>, resting
       case 'FAILED':
         return { text: text(errorText(phase.error.symbol)), tone: 'fail', code: errorEntry(phase.error.symbol).code }
       default:
+        if (closed) return { text: closed, tone: 'wait' }
         return typeof resting === 'object' ? resting : { text: resting ?? t('message.draft') }
     }
   })()

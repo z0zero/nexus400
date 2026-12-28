@@ -6,7 +6,6 @@ import { accounts } from '@/i18n/accounts.id'
 import { common } from '@/i18n/common.id'
 import { useLanguage, useT } from '@/i18n/core'
 import { useNames } from '@/i18n/useNames'
-import { useRemark } from '@/i18n/useRemark'
 import type { CsvRow } from '@/lib/csv'
 import { usePageMessage } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
@@ -22,8 +21,8 @@ import { PrintOrigin } from '@/ui/PrintOrigin'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { Segments } from '@/ui/Tabs'
-import { MAX_DAYS, periodRange, PERIODS, rangeProblem, type Period, type Range, type Statement } from './statement'
-import { StatementTable } from './StatementTable'
+import { MAX_DAYS, movementsOf, periodRange, PERIODS, rangeProblem, type Period, type Range, type Statement } from './statement'
+import { StatementTable, useEntryRemark } from './StatementTable'
 import styles from './Accounts.module.css'
 
 const CODE = 'NXACC03'
@@ -54,7 +53,6 @@ function StatementOf({ account, businessDate }: { account: AccountDetail; busine
   const t = useT(accounts)
   const word = useT(common)
   const name = useNames()
-  const remark = useRemark()
   const language = useLanguage()
   const [query, setQuery] = useQueryState()
   const initial: Range = { ...periodRange('MONTH', businessDate), ...(query.to ? { to: query.to } : {}), ...(query.from ? { from: query.from } : {}) }
@@ -74,10 +72,12 @@ function StatementOf({ account, businessDate }: { account: AccountDetail; busine
     return from === typed.from && to === typed.to
   })
   const { data } = statement
+  const remark = useEntryRemark(data)
   const file = (found: Statement): CsvRow[] => [
-    [t('entry.date'), t('entry.reference'), t('entry.type'), t('entry.description'), word('debit'), word('credit'), t('entry.balance')],
+    [t('entry.date'), t('entry.reference'), t('entry.type'), t('entry.description'), ...[word('debit'), word('credit'), t('entry.balance')].map((column) => `${column}, ${found.currency}`)],
     [found.from, '', t('opening'), '', '', '', found.opening],
     ...found.lines.map((line) => [line.businessDate, line.reference, name('txn', line.txnCode), remark(line), line.drCr === 'D' ? line.amount : '', line.drCr === 'C' ? line.amount : '', line.balanceAfter]),
+    [found.to, '', t('closing'), '', '', '', found.closing],
   ]
   usePageMessage(problem ? { text: t(`range.${problem}`, { days: MAX_DAYS }), tone: 'fail' } : data && { text: t('statement.message', { count: data.lines.length, from: formatDate(range.from, language), to: formatDate(range.to, language) }) })
   const invalid = (field: keyof Range) => problem !== undefined && (problem !== 'FUTURE' || field === 'to')
@@ -118,11 +118,7 @@ function StatementOf({ account, businessDate }: { account: AccountDetail; busine
               <Section title={t('statement.balance')} note={t('statement.range', { from: formatDate(found.from, language), to: formatDate(found.to, language) })}>
                 <Position
                   currency={found.currency}
-                  terms={[
-                    { label: t('opening'), value: found.opening },
-                    { label: t('credits'), value: found.totals.creditAmount, sign: '+' },
-                    { label: t('debits'), value: found.totals.debitAmount, sign: '\u2212' },
-                  ]}
+                  terms={movementsOf(found).map((movement) => ({ ...movement, label: t(movement.label) }))}
                   total={{ label: t('closing'), value: found.closing }}
                 />
               </Section>

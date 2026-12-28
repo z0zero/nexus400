@@ -5,7 +5,7 @@ import { createSimClient } from '@/data/sim-client'
 import { bucketOf, breakLines, checkPlacement, ladderOf, maturityLines, outcomeOf, placementLines, postsOn, termOf, yieldOf, type Deposit, type Instruction } from '@/pages/deposits/rules'
 import { errorText } from '@/i18n/errors'
 import { openApp } from '../support/app'
-import { closeDays, must } from '../support/history'
+import { closeDays, endDay, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
 
 const TAX = { ratePercent: '20.000000', exemptUpTo: '7500000.00' }
@@ -113,7 +113,7 @@ describe('what the bank posts', () => {
     const source = await accountOf(createSimClient(), DINA)
     const text = (amount: string, account = source) => checkPlacement({ from: DINA, product: 'TD-03M', amount, instruction: 'PAYOUT' }, account).map(({ field, text: { en } }) => `${field}: ${en}`)
     expect(text('8.000.000')).toEqual([])
-    expect(text('7.999.999')).toEqual(['amount: The smallest placement is Rp8.000.000.'])
+    expect(text('7.999.999')).toEqual(['amount: The minimum placement is Rp8.000.000.'])
     expect(text('12.500.001')).toEqual(['amount: Available balance is Rp12.500.000. Enter that amount or less.'])
     expect(text('8.000.000', { ...source, currency: 'USD' })).toHaveLength(1)
     expect(text('8.000.000', { ...source, restriction: 'DEBIT', status: 'DORMANT' })).toEqual([`from: ${errorText('ACCOUNT_RESTRICTED').en}`])
@@ -150,6 +150,20 @@ describe('deposit pages', () => {
     expect(window.location.hash).toBe('#/deposits/003500000001?reference=NX40019')
   })
 
+  it('counts on the ladder what the list below shows', async () => {
+    await must(client, 'TD_OPEN', { fromAccountNo: '003410000001', productCode: 'TD-01M', amount: '9000000.00', instruction: 'PAYOUT' })
+    const ladder = async () => within(await screen.findByRole('table', { name: 'Maturity ladder' })).getAllByRole('row').slice(1).map((row) => row.textContent)
+    const all = openApp('/deposits', client)
+    expect((await ladder()).at(-1)).toBe('All active219.000.000')
+    all.unmount()
+    openApp('/deposits?branch=003', client)
+    const rungs = await ladder()
+    expect(rungs.at(-1)).toBe('All that match19.000.000')
+    expect(rungs[0]).toBe('Up to 7 days00')
+    expect(screen.getByText('No deposit matures within 7 days.')).toBeInTheDocument()
+    expect(screen.getByText('1 deposit')).toBeInTheDocument()
+  })
+
   it('sends an amount above the limit for approval', async () => {
     const { user } = openApp('/deposits/new', client)
     await fill(user, '003410000001', '50000001')
@@ -165,7 +179,7 @@ describe('deposit pages', () => {
     // With Enter the focus is still in the field. Leaving it for the summary must not drop its error.
     await user.type(await screen.findByLabelText('Amount'), '7999999{Enter}')
     const summary = await screen.findByRole('alert', { name: /problem/i })
-    expect(within(summary).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Choose the account to debit.', 'The smallest placement is Rp8.000.000.'])
+    expect(within(summary).getAllByRole('link').map(({ textContent }) => textContent)).toEqual(['Choose the account to debit.', 'The minimum placement is Rp8.000.000.'])
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -217,6 +231,23 @@ describe('deposit pages', () => {
     expect((await depositOf(client, DEPOSIT)).status).toBe('ACTIVE')
     window.location.hash = `/deposits/${DEPOSIT}`
     expect(await within(await screen.findByRole('region', { name: 'Open requests' })).findByRole('link', { name: 'AP1' })).toBeInTheDocument()
+  })
+
+  it('says that a closed day takes no posting, before anything is typed or sent', async () => {
+    await endDay(client)
+    const closed = 'The business day is not open. The bank takes no posting until the next start of day.'
+    const { user } = openApp('/deposits/new', client)
+    expect(await screen.findAllByText(closed)).toHaveLength(2) // the message line and the note beside the form
+    window.location.hash = `/deposits/${DEPOSIT}`
+    // The end of day of Friday adds the interest of the weekend, so the whole term is earned.
+    expect((await screen.findByText('Earned up to 2 Feb 2026, IDR')).nextSibling).toHaveTextContent('27.603')
+    expect(screen.getByText('31 of 31 days')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Break before maturity' }))
+    expect(within(await screen.findByRole('dialog')).getByText(closed)).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    // An instruction posts nothing, so the bank takes it at any time.
+    await user.click(screen.getByRole('button', { name: 'Change instruction' }))
+    expect(within(await screen.findByRole('dialog')).queryByText(closed)).not.toBeInTheDocument()
   })
 
   it('believes a reference in the address only when the deposit carries it', async () => {

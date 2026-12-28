@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BankClient } from '@/data/client'
 import { createSimClient } from '@/data/sim-client'
 import { interestOf, interestTax, tierRate } from '@/lib/interest'
+import { add, subtract } from '@/lib/money'
 import { closingLines, closingOf, concerns, idleCount, payoutProblem, productOf } from '@/pages/accounts/rules'
-import { periodRange, rangeProblem } from '@/pages/accounts/statement'
+import { movementsOf, partOf, periodRange, rangeProblem, type Statement } from '@/pages/accounts/statement'
 import { errorText } from '@/i18n/errors'
 import { obstacleOf } from '@/ui/posting/checks'
-import { openApp } from '../support/app'
+import { openApp, setWidth } from '../support/app'
 import { closeDays, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
 
@@ -18,6 +19,7 @@ const SARI = '001400000005'
 const GALIH = '001400000006'
 const BIMA = '002400000001'
 const LARAS = '002400000002'
+const LOAN = '001700000001'
 
 const accountOf = (client: BankClient, accountNo: string) => client.read('accounts/{accountNo}', { accountNo })
 /** Approves the request of a result as another user. */
@@ -125,6 +127,75 @@ describe('statement', () => {
   })
 })
 
+describe('movements of a balance', () => {
+  it('adds up to the closing balance of every account, loans included', async () => {
+    const client = createSimClient()
+    await closeDays(client, 2)
+    const { items } = await client.read('accounts', { size: 200 })
+    expect(new Set(items.map(({ kind }) => kind))).toEqual(new Set(['SAVINGS', 'GIRO', 'TERM_DEPOSIT', 'LOAN']))
+    for (const { accountNo, ledgerBalance } of items) {
+      const statement = await client.read('accounts/{accountNo}/statement', { accountNo, from: '2026-01-01', to: '2026-02-03' })
+      const sum = movementsOf(statement).reduce((total, { value, sign }) => (sign === '\u2212' ? subtract(total, value) : add(total, value)), '0.00')
+      expect([accountNo, sum]).toEqual([accountNo, statement.closing])
+      expect(statement.closing).toBe(ledgerBalance)
+    }
+  })
+  it('puts what raises a balance first: credits of a deposit account, debits of a loan', () => {
+    const period = { opening: '0.00', totals: { debitAmount: '12000000.00', creditAmount: '946185.00', debitCount: 1, creditCount: 1 } }
+    expect(movementsOf({ ...period, productCode: 'SAV-REG' }).map(({ label, sign }) => `${sign ?? ''}${label}`)).toEqual(['opening', '+credits', '\u2212debits'])
+    expect(movementsOf({ ...period, productCode: 'LN-ANN' }).map(({ label, sign }) => `${sign ?? ''}${label}`)).toEqual(['opening', '+debits', '\u2212credits'])
+  })
+})
+
+describe('parts of an interest journal', () => {
+  const RANGE = { from: '2026-01-01', to: '2026-02-02' }
+  const taxOf = async (client: BankClient) => {
+    const { items } = await client.read('accounts', { size: 200 })
+    const named: string[] = []
+    const withheld: string[] = []
+    for (const { accountNo } of items) {
+      const statement = await client.read('accounts/{accountNo}/statement', { accountNo, ...RANGE })
+      for (const line of statement.lines) {
+        if (partOf(statement, line) !== 'tax') continue
+        named.push(`${line.reference} ${line.amount}`)
+        const { lines } = await client.read('journals/{reference}', { reference: line.reference })
+        withheld.push(...lines.filter(({ gl, drCr }) => gl === '2200' && drCr === 'C').map(({ amount }) => `${line.reference} ${amount}`))
+      }
+    }
+    return { named, withheld }
+  }
+  const parts = async (client: BankClient, accountNo: string, txnCode: string) => {
+    const statement = await client.read('accounts/{accountNo}/statement', { accountNo, ...RANGE })
+    return statement.lines.filter((line) => line.txnCode === txnCode).map((line) => `${line.drCr} ${line.amount} ${partOf(statement, line)}`)
+  }
+
+  it.each([
+    ['PAYOUT', ['C 27603.00 interest', 'D 5521.00 tax', 'C 10000000.00 principal'], ['D 10000000.00 principal']],
+    ['ROLLOVER_PRINCIPAL', ['C 27603.00 interest', 'D 5521.00 tax'], []],
+    ['ROLLOVER_ALL', [], ['C 27603.00 interest', 'D 5521.00 tax']],
+  ] as const)('names the tax the bank withheld when a deposit matures with %s', async (instruction, linked, deposit) => {
+    const client = createSimClient()
+    client.demo!.actAs('CSR01')
+    if (instruction !== 'ROLLOVER_PRINCIPAL') await must(client, 'TD_INSTRUCTION', { accountNo: '001500000001', instruction })
+    client.demo!.actAs('TELLER01')
+    await closeDays(client, 1)
+    expect(await parts(client, DINA, 'TDM')).toEqual(linked)
+    expect(await parts(client, '001500000001', 'TDM')).toEqual(deposit)
+    const { named, withheld } = await taxOf(client)
+    expect(named.length).toBeGreaterThan(1)
+    expect(named).toEqual(withheld)
+  })
+
+  it('tells tax from payout when an account closes', () => {
+    const line = (lineNo: number, drCr: 'D' | 'C') => ({ reference: 'NX1', lineNo, drCr, txnCode: 'CLS' }) as Statement['lines'][number]
+    const lines = [line(2, 'C'), line(3, 'D'), line(5, 'D')]
+    expect(lines.map((entry) => partOf({ lines }, entry))).toEqual(['interest', 'tax', undefined])
+    const untaxed = [line(2, 'C'), line(3, 'D')]
+    expect(untaxed.map((entry) => partOf({ lines: untaxed }, entry))).toEqual(['interest', undefined])
+    expect(partOf({ lines: [line(4, 'C')] }, line(4, 'C'))).toBeUndefined()
+  })
+})
+
 describe('account pages', () => {
   let client: BankClient
   beforeEach(() => {
@@ -142,6 +213,57 @@ describe('account pages', () => {
     const rules = await section('Postings')
     expect(rules.getByRole('row', { name: /Withdrawals.*Blocked.*Restriction: Debits blocked/ })).toBeInTheDocument()
     expect(rules.getByRole('row', { name: /Deposits.*Allowed/ })).toBeInTheDocument()
+  })
+
+  it('opens the only match on Enter, also before the list shows it', async () => {
+    const { user } = openApp('/accounts?query=dina', client)
+    const box = await screen.findByRole('searchbox', { name: /Account number/ })
+    await screen.findByText('3 accounts')
+    await user.clear(box)
+    await user.type(box, 'bima{Enter}')
+    // Bima has two accounts, so the list stays.
+    expect(await screen.findByText('2 accounts')).toBeInTheDocument()
+    await user.clear(box)
+    await user.type(box, 'sari wulan{Enter}')
+    await vi.waitFor(() => expect(window.location.hash).toBe(`#/accounts/${SARI}`))
+  })
+
+  it('empties the search box when the menu opens the list afresh', async () => {
+    const { user } = openApp('/accounts', client)
+    const box = await screen.findByRole('searchbox', { name: /Account number/ })
+    await user.type(box, 'dina ')
+    expect(box).toHaveValue('dina ')
+    expect(await screen.findByText('3 accounts')).toBeInTheDocument()
+    window.location.hash = '/accounts'
+    await vi.waitFor(() => expect(box).toHaveValue(''))
+    expect(await screen.findByText('17 accounts')).toBeInTheDocument()
+  })
+
+  it('does not date an inactivity that a credit has overtaken', async () => {
+    client.demo!.actAs('TELLER01')
+    await closeDays(client, 1)
+    client.demo!.actAs('CSR21')
+    const before = openApp(`/accounts/${LARAS}`, client)
+    // 3 Feb 2025 + 360 days = 29 Jan 2026
+    expect((await (await section('Inactivity')).findByText('Limit of 360 days passed')).nextSibling).toHaveTextContent('29 Jan 2026')
+    before.unmount()
+    client.demo!.actAs('TELLER21')
+    await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: BIMA, toAccountNo: LARAS, amount: '100000.00' })
+    client.demo!.actAs('CSR21')
+    openApp(`/accounts/${LARAS}`, client)
+    const idle = await section('Inactivity')
+    expect(idle.getByText('Day count today').nextSibling).toHaveTextContent('1')
+    expect(within(idle.getByRole('list', { name: 'Days until the status changes' })).getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual(['Last useDay 1', 'Dormant from7 Jan 2031'])
+    expect(await screen.findByText('Debits are blocked, so nothing can leave now')).toBeInTheDocument()
+  })
+
+  it('signs the entries of a loan by what they do to the debt', async () => {
+    setWidth(390)
+    client.demo!.actAs('TELLER01')
+    // The first instalment is due on Monday 2 February and collected at its end of day.
+    await closeDays(client, 2)
+    openApp(`/accounts/${LOAN}/statement`, client)
+    expect(await screen.findByText('\u2212946.185')).toBeInTheDocument()
   })
 
   it('places a hold and shows the lower available balance', async () => {
@@ -179,10 +301,22 @@ describe('account pages', () => {
     expect((await accountOf(client, DINA)).restriction).toBe('NONE')
   })
 
+  it('points to the request that already asks for the release of a hold', async () => {
+    const { result } = await must(client, 'HOLD_PLACE', { accountNo: DINA, amount: '500000.00', reason: 'Court order 12' })
+    await must(client, 'HOLD_RELEASE', { holdId: result!.holdId! })
+    await must(client, 'HOLD_PLACE', { accountNo: DINA, amount: '1000.00', reason: 'Another one' })
+    const { user } = openApp(`/accounts/${DINA}`, client)
+    const first = await openDialog(user, 'Holds', 'Release, HD1')
+    expect(await first.findByText(/^A request of this kind already waits for a decision/)).toContainElement(first.getByRole('link', { name: 'AP1' }))
+    await user.keyboard('{Escape}')
+    const second = await openDialog(user, 'Holds', 'Release, HD2')
+    expect(second.queryByText(/already waits/)).not.toBeInTheDocument()
+  })
+
   it('lists what must be settled before an account can close, and offers nothing to send', async () => {
     const { user } = openApp(`/accounts/${DINA}`, client)
     const dialog = await openDialog(user, 'Details', 'Close account')
-    expect(await dialog.findByText('Pay out or break term deposit 001-500-000001')).toBeInTheDocument()
+    expect(await dialog.findByRole('link', { name: 'Pay out or break term deposit 001-500-000001' })).toHaveAttribute('href', '#/deposits/001500000001')
     expect(dialog.queryByRole('button', { name: 'Send for approval' })).not.toBeInTheDocument()
   })
 

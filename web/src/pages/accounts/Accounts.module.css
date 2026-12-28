@@ -1,16 +1,13 @@
 @layer page {
-  .search {
-    padding: 12px 12px 0;
-  }
-
-  .search > div {
-    max-width: 496px;
-  }
-
   .cut {
     padding: 10px 12px;
     border-top: 1px solid var(--rule);
     color: var(--ink-2);
+  }
+
+  .asked {
+    color: var(--wait);
+    font-weight: 600;
   }
 
   .entry {
@@ -54,6 +51,21 @@
     border-bottom: 1px solid var(--rule);
   }
 
+  /* As high as the dates beside it. */
+  .period > [role='radiogroup'] {
+    min-height: var(--control);
+  }
+
+  .period > [role='radiogroup'] > label {
+    display: grid;
+    align-items: stretch;
+  }
+
+  .period > [role='radiogroup'] span {
+    align-content: center;
+    white-space: nowrap;
+  }
+
   .dates {
     display: flex;
     gap: 16px;
@@ -81,9 +93,12 @@
   }
 
   @media (max-width: 720px) {
-    .search,
     .period {
       padding: 12px var(--pad);
+    }
+
+    .period > [role='radiogroup'] span {
+      padding-inline: 10px;
     }
 
     .dates {

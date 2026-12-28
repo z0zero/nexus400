@@ -6,14 +6,14 @@ import { customers } from '@/i18n/customers.id'
 import { useNames } from '@/i18n/useNames'
 import { href } from '@/lib/router'
 import { errorId, FieldRow, Select, TextInput } from '@/ui/Field'
-import { RISKS, sameName, type Profile, type ProfileField, type Risk } from './rules'
+import { RISKS, sameName, tidyName, type Profile, type ProfileField, type Risk } from './rules'
 import styles from './Customers.module.css'
 
 const ENOUGH = 3
 
 /** Files whose name contains the typed one. A CIF number typed as a name finds nothing here. */
 export function useNamesakes(name: string, except?: string): { similar: readonly Customer[]; same: readonly Customer[] } {
-  const text = name.trim()
+  const text = tidyName(name)
   const { data } = useRead('customers', { query: text, size: 50 }, { when: text.length >= ENOUGH && !/^\d+$/.test(text), keepPrevious: true })
   const similar = text.length >= ENOUGH ? (data?.items.filter(({ cifNo, name: other }) => cifNo !== except && other.toLowerCase().includes(text.toLowerCase())) ?? []) : []
   return { similar, same: similar.filter((file) => sameName(file.name, text)) }

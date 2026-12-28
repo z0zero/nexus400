@@ -34,11 +34,13 @@ function Found({ found, total, businessDate }: { found: readonly Deposit[]; tota
   const when = useWhen(businessDate)
   const [filters, setFilters] = useQueryState()
   const change = (next: Readonly<Record<string, string | undefined>>) => setFilters({ page: undefined, ...next })
-  const rungs = ladderOf(found, businessDate)
+  // The ladder follows these two filters, so a rung always counts the rows it opens below.
+  const scoped = found.filter((row) => (!filters.branch || row.branch === filters.branch) && (!filters.instruction || row.instruction === filters.instruction))
+  const rungs = ladderOf(scoped, businessDate)
   const due = isBucket(filters.due) ? filters.due : undefined
   const status = filters.status ?? 'ACTIVE'
-  const rows = found
-    .filter((row) => (status === 'ANY' || row.status === status) && (!filters.branch || row.branch === filters.branch) && (!filters.instruction || row.instruction === filters.instruction) && (!due || (row.status === 'ACTIVE' && bucketOf(row.maturityDate, businessDate) === due)))
+  const rows = scoped
+    .filter((row) => (status === 'ANY' || row.status === status) && (!due || (row.status === 'ACTIVE' && bucketOf(row.maturityDate, businessDate) === due)))
     .sort((left, right) => left.maturityDate.localeCompare(right.maturityDate) || left.accountNo.localeCompare(right.accountNo))
   const page = Math.min(Number(filters.page) || 0, Math.max(Math.ceil(rows.length / SIZE) - 1, 0))
   const soon = rungs[0]!
@@ -78,7 +80,7 @@ function Found({ found, total, businessDate }: { found: readonly Deposit[]; tota
   return (
     <>
       <Section title={t('ladder')} note={t('ladder.note', { count: rungs.reduce((sum, { count }) => sum + count, 0) })} flush>
-        <Ladder rungs={rungs} chosen={due} onChoose={(bucket) => change({ due: bucket, status: undefined })} />
+        <Ladder rungs={rungs} total={t(filters.branch || filters.instruction ? 'ladder.total.found' : 'ladder.total')} chosen={due} onChoose={(bucket) => change({ due: bucket, status: undefined })} />
       </Section>
       <FilterBar active={[filters.status, due, filters.branch, filters.instruction].filter(Boolean).length} onClear={() => change({ status: undefined, due: undefined, branch: undefined, instruction: undefined })}>
         <SelectFilter id="deposit-status" label={t('filter.status')} all={t('filter.status.active')} value={filters.status} options={[...(['MATURED', 'BROKEN'] as const).map((value) => ({ value, label: t(`status.${value}`) })), { value: 'ANY', label: t('filter.status.any') }]} onChange={(next) => change({ status: next, ...(next && next !== 'ANY' ? { due: undefined } : {}) })} />

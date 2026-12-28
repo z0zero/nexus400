@@ -15,9 +15,11 @@ export interface Profile {
   phone: string
 }
 
+/** A name as it is searched and sent. A blank typed twice would hide the file from every later search. */
+export const tidyName = (name: string): string => name.trim().replace(/\s+/g, ' ')
+
 /** Two spellings of one name: capitals and repeated blanks do not make another person. */
-const plain = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
-export const sameName = (left: string, right: string): boolean => plain(left) === plain(right)
+export const sameName = (left: string, right: string): boolean => tidyName(left).toLowerCase() === tidyName(right).toLowerCase()
 
 /** The bank stores what it gets, so a slip of the keyboard has to be caught here. */
 export const emailFits = (email: string): boolean => /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email.trim())
@@ -56,7 +58,8 @@ export type Changes = Omit<PayloadOf<'CIF_UPDATE'>, 'cifNo'>
 /** Only what differs from the file is sent, so a colleague's change of another field is not undone. */
 export function changesOf(file: Pick<CustomerDetail, 'name' | 'riskRating' | 'email' | 'phone'>, profile: Profile): Changes {
   return {
-    ...(profile.name.trim() !== file.name && { name: profile.name.trim() }),
+    // A blank typed twice is no change either.
+    ...(tidyName(profile.name) !== tidyName(file.name) && { name: tidyName(profile.name) }),
     ...(profile.riskRating !== file.riskRating && { riskRating: profile.riskRating }),
     ...(profile.email.trim() !== file.email && { email: profile.email.trim() }),
     ...(profile.phone.trim() !== file.phone && { phone: profile.phone.trim() }),

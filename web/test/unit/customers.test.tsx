@@ -29,7 +29,8 @@ describe('rules of a customer file', () => {
   })
   it('sends only what differs', () => {
     const file = { name: 'Rani Kartika', riskRating: 'LOW' as const, email: 'rani@example.invalid', phone: 'SYN-1234' }
-    expect(changesOf(file, { ...file, name: ' Rani Kartika ' })).toEqual({})
+    expect(changesOf(file, { ...file, name: ' Rani  Kartika ' })).toEqual({})
+    expect(changesOf(file, { ...file, name: ' Rani   Kartika Dewi' })).toEqual({ name: 'Rani Kartika Dewi' })
     expect(changesOf(file, { ...file, riskRating: 'HIGH', phone: 'SYN-5678 ' })).toEqual({ riskRating: 'HIGH', phone: 'SYN-5678' })
   })
 })
@@ -61,7 +62,7 @@ describe('customer pages', () => {
 
   it('asks before a second file with the same name', async () => {
     const { user } = openApp('/customers/new', client)
-    await user.type(await screen.findByLabelText('Full name'), 'dina laras')
+    await user.type(await screen.findByLabelText('Full name'), 'dina  laras')
     await screen.findByRole('checkbox', { name: 'This is a different customer with the same name' })
     await review(user)
     const question = screen.getByRole('checkbox')
@@ -72,6 +73,8 @@ describe('customer pages', () => {
     await user.click(question)
     await register(user)
     await waitFor(() => expect(window.location.hash).toBe('#/customers/0010000008?registered=1'))
+    // Stored with one blank, so the next search finds both files.
+    expect((await client.read('customers', { query: 'dina laras' })).total).toBe(2)
   })
 
   it('lists format problems together and sends nothing', async () => {

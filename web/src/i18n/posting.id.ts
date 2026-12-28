@@ -25,6 +25,7 @@ export const posting = dictionary(en, {
   'approval.within': 'Masih dalam wewenang Anda, {limit}, jadi langsung dibukukan setelah Anda konfirmasi.',
   'approval.never': 'Langsung berlaku setelah Anda konfirmasi. Tidak perlu persetujuan.',
   'approval.noAuthority': 'Peran Anda tidak memiliki wewenang atas jumlah, jadi harus disetujui orang kedua: {roles}.',
+  'day.closed': 'Hari kerja tidak terbuka. Bank belum menerima pembukuan sampai awal hari berikutnya.',
 
   'reason': 'Alasan',
   'reason.hint': 'Disimpan bersama catatan dan dibaca oleh yang menyetujui.',

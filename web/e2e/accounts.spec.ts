@@ -100,9 +100,12 @@ test('a statement keeps its period, prints on white paper and exports the same l
   await bank.inspect('statement')
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: say(common, 'csv'), exact: true }).click()])
   const rows = (await readFile(await download.path(), 'utf8')).trim().split(/\r?\n/)
-  // One row of headings, one with the opening balance, then the entries of the page.
-  const count = rows.length - 2
+  // Headings, the opening balance, the entries of the page, the closing balance.
+  const count = rows.length - 3
   expect(count).toBeGreaterThan(0)
+  const amounts = rows.slice(1).map((row) => row.split(',').slice(-3).map((text) => Number(text.replace('.', ''))))
+  const moved = amounts.reduce((sum, [debit = 0, credit = 0]) => sum - debit + credit, 0)
+  expect(amounts[0]![2]! + moved).toBe(amounts.at(-1)![2])
   await expect(page.getByText(say(accounts, 'entries.count', { count }))).toBeVisible()
   if (bank.narrow) return
   await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
