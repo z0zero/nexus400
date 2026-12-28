@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProp
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-/** Fills an empty sandbox database before the server reports itself ready. */
+/** Makes the synthetic bank usable before the server reports itself ready. */
 @Component
 @ConditionalOnBooleanProperty("nexus.sandbox.enabled")
 @Order(0)
@@ -20,6 +20,6 @@ class SeedAtStartup implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments arguments) {
-        sandbox.seedIfEmpty();
+        sandbox.open();
     }
 }

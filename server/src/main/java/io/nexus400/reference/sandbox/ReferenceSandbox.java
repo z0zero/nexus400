@@ -59,11 +59,16 @@ class ReferenceSandbox implements SandboxControl {
         });
     }
 
-    /** Seeds a fresh database and leaves any other one alone. */
-    void seedIfEmpty() {
+    /** Seeds a fresh database. An existing bank stays as it is, except that its staff take over the configured password. */
+    void open() {
         retry.run(new Attempts(), () -> {
             takeSeedingLock();
-            return days.find().isPresent() ? position() : replaceData(SeedOverrides.NONE);
+            if (days.find().isEmpty()) {
+                return replaceData(SeedOverrides.NONE);
+            }
+            SeedPosition position = position();
+            jdbc.sql("update app_user set password_hash = ?").param(passwordHash).update();
+            return position;
         });
     }
 
