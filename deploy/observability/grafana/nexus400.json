@@ -67,11 +67,11 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#B0231B",
+                "color": "#C9483D",
                 "value": null
               },
               {
-                "color": "#0A6640",
+                "color": "#1F8F62",
                 "value": 1
               }
             ]
@@ -93,7 +93,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Commands per minute",
+      "title": "Commands a minute",
       "description": "All operations, answers of any kind, average of five minutes.",
       "datasource": {
         "type": "prometheus",
@@ -151,8 +151,8 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "Outcome unknown, 24 hours",
-      "description": "Commands whose connection broke before the answer. Each one needs a look.",
+      "title": "Outcome unknown",
+      "description": "Commands of the last 24 hours whose connection broke before the answer. Each one needs a look.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -191,7 +191,7 @@
                 "value": null
               },
               {
-                "color": "#8A3B00",
+                "color": "#C9622A",
                 "value": 0.5
               }
             ]
@@ -213,8 +213,8 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "Internal errors, 24 hours",
-      "description": "Commands that failed for a reason the contract does not know.",
+      "title": "Internal errors",
+      "description": "Commands of the last 24 hours that failed for a reason the contract does not know.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -253,7 +253,7 @@
                 "value": null
               },
               {
-                "color": "#B0231B",
+                "color": "#C9483D",
                 "value": 0.5
               }
             ]
@@ -275,8 +275,8 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "Failed control totals, 24 hours",
-      "description": "Reconciliations on request that found a difference. End of day has a step of its own.",
+      "title": "Control failures",
+      "description": "Reconciliations on request in the last 24 hours that found a difference. End of day has a step of its own.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -315,7 +315,7 @@
                 "value": null
               },
               {
-                "color": "#B0231B",
+                "color": "#C9483D",
                 "value": 0.5
               }
             ]
@@ -337,7 +337,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Commands per minute by status",
+      "title": "Commands a minute by status",
       "description": "REJECTED is a rule of the bank at work. FAILED is a technical problem.",
       "datasource": {
         "type": "prometheus",
@@ -347,7 +347,7 @@
         "x": 0,
         "y": 4,
         "w": 12,
-        "h": 9
+        "h": 11
       },
       "targets": [
         {
@@ -383,7 +383,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#0A6640"
+                  "fixedColor": "#1F8F62"
                 }
               }
             ]
@@ -398,7 +398,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#155CFF"
+                  "fixedColor": "#2F7BFF"
                 }
               }
             ]
@@ -413,7 +413,17 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#A67C00"
+                  "fixedColor": "#B08A00"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    6
+                  ]
                 }
               }
             ]
@@ -428,7 +438,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#66756D"
+                  "fixedColor": "#6F7F7A"
                 }
               }
             ]
@@ -443,7 +453,17 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#B0231B"
+                  "fixedColor": "#C9483D"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    6
+                  ]
                 }
               }
             ]
@@ -478,7 +498,7 @@
         "x": 12,
         "y": 4,
         "w": 12,
-        "h": 9
+        "h": 11
       },
       "targets": [
         {
@@ -523,7 +543,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#155CFF"
+                  "fixedColor": "#2F7BFF"
                 }
               }
             ]
@@ -538,7 +558,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#C2571A"
+                  "fixedColor": "#C9622A"
                 }
               }
             ]
@@ -571,7 +591,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 15,
         "w": 12,
         "h": 9
       },
@@ -593,7 +613,7 @@
         "defaults": {
           "unit": "short",
           "min": 0,
-          "noValue": "0",
+          "noValue": "Nothing was refused in 24 hours",
           "decimals": 0
         },
         "overrides": []
@@ -636,7 +656,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 15,
         "w": 12,
         "h": 9
       },
@@ -658,9 +678,46 @@
         "defaults": {
           "unit": "s",
           "min": 0,
-          "noValue": "0"
+          "noValue": "No batch in 24 hours"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Batch"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outcome"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Longest"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          }
+        ]
       },
       "transformations": [
         {
@@ -701,9 +758,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 24,
         "w": 8,
-        "h": 8
+        "h": 9
       },
       "targets": [
         {
@@ -757,7 +814,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#155CFF"
+                  "fixedColor": "#2F7BFF"
                 }
               }
             ]
@@ -772,7 +829,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#C2571A"
+                  "fixedColor": "#C9622A"
                 }
               }
             ]
@@ -787,7 +844,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#66756D"
+                  "fixedColor": "#6F7F7A"
                 }
               }
             ]
@@ -812,7 +869,7 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "Repeated work per minute",
+      "title": "Repeated work a minute",
       "description": "Retries after a conflict of locks, and answers from the stored result of an earlier request.",
       "datasource": {
         "type": "prometheus",
@@ -820,9 +877,9 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 22,
+        "y": 24,
         "w": 8,
-        "h": 8
+        "h": 9
       },
       "targets": [
         {
@@ -867,7 +924,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#C2571A"
+                  "fixedColor": "#C9622A"
                 }
               }
             ]
@@ -882,7 +939,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#155CFF"
+                  "fixedColor": "#2F7BFF"
                 }
               }
             ]
@@ -915,9 +972,9 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 22,
+        "y": 24,
         "w": 8,
-        "h": 8
+        "h": 9
       },
       "targets": [
         {
@@ -962,7 +1019,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#155CFF"
+                  "fixedColor": "#2F7BFF"
                 }
               }
             ]
@@ -977,7 +1034,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#66756D"
+                  "fixedColor": "#6F7F7A"
                 }
               }
             ]
