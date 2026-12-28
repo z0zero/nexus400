@@ -17,6 +17,7 @@
   {"id": "return", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
   {"id": "return-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J8"},
   {"id": "credit-again", "status": "REJECTED", "error": "SUSPENSE_NOT_OPEN", "replayed": false, "journal": null},
+  {"id": "item-before-account", "status": "REJECTED", "error": "SUSPENSE_NOT_OPEN", "replayed": false, "journal": null},
   {"id": "unknown-item", "status": "REJECTED", "error": "SUSPENSE_NOT_OPEN", "replayed": false, "journal": null},
   {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
  ],
