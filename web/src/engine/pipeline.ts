@@ -1,7 +1,7 @@
 /** The command pipeline of SPEC section 4: eight checks in order, then one atomic posting. */
 import { requireKnownStep, runBatch } from './batch/run'
 import { appendAudit } from './audit'
-import { type OperationDefinition, operations, roleAuthority, roles } from './catalog'
+import { channels, type OperationDefinition, operations, roleAuthority, roles } from './catalog'
 import type { CommandContext, Prepared } from './context'
 import { EngineError, errorCatalogue, reject } from './errors'
 import { prepareOperation } from './handlers'
@@ -205,7 +205,7 @@ export class CommandPipeline {
       userId: request.userId,
       role: user?.role ?? 'UNKNOWN',
       branch: user?.branch ?? '000',
-      channel: request.channel,
+      channel: channels.has(request.channel) ? request.channel : 'NONE',
       operation: request.operation,
       requestKey: request.requestKey ?? null,
       outcome: result.status,
