@@ -37,7 +37,8 @@ services:
       <<: *database-login
       NEXUS_DB_HOST: database
       NEXUS_ENGINE: reference
-      # Inside the container only. The published port below stays on the loopback interface.
+      # Inside the container only. The published ports below stay on the loopback interface.
+      NEXUS_SERVER_ADDRESS: 0.0.0.0
       NEXUS_MANAGEMENT_ADDRESS: 0.0.0.0
       NEXUS_DEMO_PASSWORD: ${NEXUS_DEMO_PASSWORD:-nexus400-sandbox}
       NEXUS_JWT_SECRET: ${NEXUS_JWT_SECRET:-}
