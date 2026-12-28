@@ -60,6 +60,13 @@ fails instead of being executed, at its first and at its last execution.
 
 Tables are compared row by row. Clock values are left out, and numbers from sequences are replaced by their order.
 
+### Paths without a scenario
+
+`test/paths.test.mjs` drives payment commands that no contract scenario reaches: answers of the rail that arrive after
+staff resolved the order, the correction of a wrong settlement, credits for odd account numbers, and a payroll of 500
+lines. A second session on the same database acts between two statements of the first one, or holds a row lock until
+the first one gives up.
+
 ## Parts
 
 | File | Task |
@@ -121,6 +128,7 @@ database copied from the seed.
 - Assumed, not verified on Db2 for i: JSON_QUERY keeps the text of the document as it was written, JSON_VALUE of a
   number returns its digits, JSON_OBJECT writes no blanks between members, an error in a trigger arrives as -723.
 - A cursor reads all rows when it is opened, as an INSENSITIVE cursor does on Db2 for i.
-- One job at a time. Locks, waiting and deadlocks between jobs are not shown.
+- Jobs do not run at the same time. A test can let one job hold a lock that another one needs, but the rules are those
+  of PostgreSQL. How Db2 for i waits, escalates or detects a deadlock is not shown.
 - Compiler findings, activation, authority and performance are not shown.
 - The interpreter and the sources have the same author team. A wrong reading of the RPG reference can be in both.

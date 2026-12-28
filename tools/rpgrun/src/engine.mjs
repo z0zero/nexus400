@@ -54,7 +54,8 @@ export class Engine {
 
   /**
    * A fresh database and a job that has not run a command yet.
-   * @param {{trace?: (entry: any) => void, from?: string}} [options] from is the database to copy, by default the seed
+   * @param {{trace?: (entry: any) => void, from?: string, database?: string}} [options] from is the database to copy,
+   *   by default the seed; database is the one of another job, which both then use
    */
   session(options) { return new Session(this, options); }
 
@@ -79,10 +80,11 @@ export class Engine {
 
 /** One job on one database: the activation group of NXCMD lives as long as the session. */
 export class Session {
-  constructor(engine, { trace, from = TEMPLATE } = {}) {
+  constructor(engine, { trace, from = TEMPLATE, database } = {}) {
     this.engine = engine;
-    this.database = `run_${++engine.sessions}`;
-    engine.copy(from, this.database);
+    this.database = database ?? `run_${++engine.sessions}`;
+    this.guest = database !== undefined;
+    if (!this.guest) engine.copy(from, this.database);
     this.client = engine.server.connect(this.database);
     this.system = new SystemStandIn({ library: LIBRARY, areas: engine.areas });
     this.machine = new Machine(engine.modules, { ...this.system.host(), sql: (m) => new SqlRuntime(m, { model: engine.project.model, client: this.client, trace }) });
@@ -135,6 +137,6 @@ export class Session {
   /** Ends the job. Its database stays for `session({from})` when it is kept. */
   close({ keep = false } = {}) {
     this.client.close();
-    if (!keep) this.engine.drop(this.database);
+    if (!keep && !this.guest) this.engine.drop(this.database);
   }
 }
