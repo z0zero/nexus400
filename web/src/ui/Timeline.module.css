@@ -34,6 +34,7 @@
     height: 9px;
     border: 2px solid var(--rule-strong);
     background: var(--sheet);
+    forced-color-adjust: none;
   }
 
   .done::after {

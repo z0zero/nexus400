@@ -42,6 +42,7 @@
     display: block;
     height: 14px;
     background: var(--series-1);
+    forced-color-adjust: none;
   }
 
   /* Stands in for the bar column where that has no room. */
@@ -49,10 +50,18 @@
     display: none;
     height: 3px;
     background: var(--series-1);
+    forced-color-adjust: none;
   }
 
   .chosen {
     background: var(--action-tint);
+  }
+
+  @media (forced-colors: active) {
+    .chosen {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
 
   .date {

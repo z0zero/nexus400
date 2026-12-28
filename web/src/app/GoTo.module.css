@@ -24,4 +24,11 @@
     background: var(--action-tint);
     box-shadow: inset 3px 0 0 var(--action);
   }
+
+  @media (forced-colors: active) {
+    .option[aria-selected='true'] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
 }

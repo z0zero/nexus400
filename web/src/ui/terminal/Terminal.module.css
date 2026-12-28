@@ -206,6 +206,7 @@
   .choice[aria-selected='true'] {
     background: var(--grn);
     color: var(--term-screen);
+    forced-color-adjust: none;
   }
 
   .choice span:nth-child(2) {

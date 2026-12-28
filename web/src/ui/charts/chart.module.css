@@ -4,6 +4,12 @@
     gap: 10px;
   }
 
+  /* The colours are the data. Every one is named beside it. */
+  .bar,
+  .swatch {
+    forced-color-adjust: none;
+  }
+
   .bar {
     display: flex;
     gap: 2px;
