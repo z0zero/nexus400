@@ -99,7 +99,7 @@ end-proc;
 dcl-proc vecPostingScale;
   dcl-pi *n;
     id       like(vectorId_t) const;
-    currency char(3) const;
+    currency varchar(64) const;
     expected int(10) const;
   end-pi;
 

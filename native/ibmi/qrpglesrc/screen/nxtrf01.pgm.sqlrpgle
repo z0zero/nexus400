@@ -119,8 +119,9 @@ end-proc;
 dcl-proc checkEntry;
   dcl-pi *n ind end-pi;
 
-  dcl-s amountText varchar(15);
   dcl-s creditCurrency char(3);
+  dcl-s value like(money_t);
+  dcl-s decimals int(10);
 
   if not readAccount(DEBITACCT: DEBITNAME: CURRENCY);
     keys.debitError = *on;
@@ -133,22 +134,13 @@ dcl-proc checkEntry;
     return *off;
   endif;
 
-  amountText = %trim(AMOUNT);
-  monitor;
-    if amountText = '' or %check('0123456789.': amountText) > 0;
-      keys.amountError = *on;
-    else;
-      AMOUNTOUT = %dec(amountText: 14: 2);
-      // The confirmation must not show a smaller amount than the one that is sent.
-      keys.amountError = (%dec(amountText: 30: 14) <> AMOUNTOUT);
-    endif;
-  on-error *program;
+  // The confirmation must not show a smaller amount than the one that is sent.
+  if not nxReadAmount(%trim(AMOUNT): *on: value: decimals) or decimals > %decpos(AMOUNTOUT);
     keys.amountError = *on;
-  endmon;
-  if keys.amountError;
     nxSay(PROGRAM: 'NXS0009');
     return *off;
   endif;
+  AMOUNTOUT = value;
 
   FEE = readFee(CURRENCY);
   DESCR1 = %subst(DESCR: 1: 50);
@@ -165,15 +157,20 @@ dcl-proc readAccount;
   end-pi;
 
   dcl-s wanted varchar(12);
+  dcl-s found varchar(144);
 
-  customerName = '';
   wanted = %trim(accountNo);
   exec sql
-    select varchar(substr(customer_name, 1, 36), 36), currency
-      into :customerName, :currencyCode
+    select varchar(left(customer_name, 36), 144), currency
+      into :found, :currencyCode
       from V_ACCOUNT
      where account_no = :wanted;
-  return (sqlcode = 0);
+  if not nxRowRead(sqlcode);
+    customerName = '';
+    return *off;
+  endif;
+  customerName = found;
+  return *on;
 end-proc;
 
 dcl-proc readFee;
@@ -189,7 +186,7 @@ dcl-proc readFee;
       from SERVICE_FEE
      where fee_code = 'TRANSFER_INTERNAL'
        and currency = :currencyCode;
-  if sqlcode <> 0;
+  if not nxRowRead(sqlcode);
     return 0;
   endif;
   return fee;
@@ -223,23 +220,13 @@ dcl-proc postTransfer;
   payload += '}';
   nxSendCommand(session: 'TRANSFER_INTERNAL': requestKey: payload: answer);
   outcomeUnknown = (answer.status = '');
-
-  select;
-    when outcomeUnknown;
-      nxSay(PROGRAM: 'NXS0011');
-      return;
-    when answer.status = NX_POSTED and answer.replayed;
-      nxSay(PROGRAM: 'NXS0010': answer.reference);
-    when answer.status = NX_POSTED;
-      nxSay(PROGRAM: 'NXS0002': answer.reference);
-    when answer.status = NX_PENDING;
-      nxSay(PROGRAM: 'NXS0003': answer.approvalId);
-    other;
-      nxSay(PROGRAM: answer.errorCode);
+  if not nxSayAnswer(PROGRAM: answer);
+    if not outcomeUnknown;
       markField(answer.errorField);
       screen = 'ENTRY';
-      return;
-  endsl;
+    endif;
+    return;
+  endif;
   STATUSTXT = answer.status;
   REFNO = answer.reference;
   APPROVALNO = answer.approvalId;
@@ -310,7 +297,7 @@ end-proc;
 dcl-proc loadAccounts;
   dcl-s pattern varchar(24);
   dcl-s number char(12);
-  dcl-s customerName char(30);
+  dcl-s customerName varchar(120);
   dcl-s currencyCode char(3);
   dcl-s available packed(14: 2);
 
@@ -324,7 +311,7 @@ dcl-proc loadAccounts;
 
   pattern = '%' + %trim(FILTER) + '%';
   exec sql declare accountCursor cursor for
-    select account_no, varchar(substr(customer_name, 1, 30), 30), currency,
+    select account_no, varchar(left(customer_name, 30), 120), currency,
            decimal(available_balance, 14, 2)
       from V_ACCOUNT
      where product_kind in ('SAVINGS', 'GIRO')
@@ -333,10 +320,10 @@ dcl-proc loadAccounts;
      order by account_no
      fetch first 200 rows only;
   exec sql open accountCursor;
-  dow sqlcode = 0 and rowNo < PROMPT_ROWS;
+  dow sqlcode >= 0 and rowNo < PROMPT_ROWS;
     exec sql
       fetch next from accountCursor into :number, :customerName, :currencyCode, :available;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     rowNo += 1;

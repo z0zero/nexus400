@@ -1,0 +1,120 @@
+     A* Approvals: list of waiting requests and one request in full.
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      INDARA
+     A                                      PRINT
+     A                                      CF03(03 'Exit')
+     A                                      CF12(12 'Cancel')
+     A* Each request takes two display lines: the terms, then the summary.
+     A* Indicator 36 makes the next READC return a corrected row again.
+     A          R REQSFL                    SFL
+     A  36                                  SFLNXTCHG
+     A            APPRID        20A  H
+     A            OPT            1A  B  9  3
+     A  62                                  DSPATR(RI)
+     A            APPRNO        12A  O  9  6
+     A            OPERATN       18A  O  9 20
+     A            ORIGIN         3A  O  9 40
+     A            MAKER         10A  O  9 45
+     A            AMOUNT        14Y 2O  9 57EDTCDE(K)
+     A            CURRENCY       3A  O  9 77
+     A            SUMMLINE      72A  O 10  6COLOR(BLU)
+     A          R REQCTL                    SFLCTL(REQSFL)
+     A                                      SFLPAG(6)
+     A                                      SFLSIZ(60)
+     A                                      OVERLAY
+     A                                      CF05(05 'Refresh')
+     A  31                                  SFLDSP
+     A  32                                  SFLDSPCTL
+     A  33                                  SFLCLR
+     A  34                                  SFLEND(*MORE)
+     A                                  1  2'NXAPR01'
+     A                                      COLOR(BLU)
+     A                                  1 35'Approvals'
+     A                                      DSPATR(HI)
+     A            BUSDATE       10A  O  1 70
+     A                                  2  2'User'
+     A            USERID        10A  O  2  9
+     A                                  2 22'Branch'
+     A            BRANCH         3A  O  2 30
+     A                                  4  2'Requests of branch  . . .'
+     A            BRSEL          3A  B  4 28
+     A                                  4 33'Blank for all branches'
+     A                                  5  2'Type options, press Enter.'
+     A                                  6  4'1=Approve   4=Reject   5=Display'
+     A N31                              7  2'No requests are waiting.'
+     A                                  8  2'Opt'
+     A                                      COLOR(WHT)
+     A                                  8  6'Request'
+     A                                      COLOR(WHT)
+     A                                  8 20'Operation'
+     A                                      COLOR(WHT)
+     A                                  8 40'Br'
+     A                                      COLOR(WHT)
+     A                                  8 45'Maker'
+     A                                      COLOR(WHT)
+     A                                  8 69'Amount'
+     A                                      COLOR(WHT)
+     A                                  8 77'Ccy'
+     A                                      COLOR(WHT)
+     A          R FOOT
+     A                                      OVERLAY
+     A                                 23  2'F3=Exit  F5=Refresh  F12=Cancel'
+     A                                      COLOR(BLU)
+     A*
+     A* Indicator 41: a decision is asked for. Indicator 42: it is a rejection.
+     A          R REQUEST
+     A                                      OVERLAY
+     A  41                                  CF10(10 'Confirm')
+     A                                  1  2'NXAPR01'
+     A                                      COLOR(BLU)
+     A            TITLE         20A  O  1 31DSPATR(HI)
+     A            BUSDATE       10A  O  1 70
+     A                                  2  2'User'
+     A            USERID        10A  O  2  9
+     A                                  2 22'Branch'
+     A            BRANCH         3A  O  2 30
+     A            INTRO         76A  O  4  2
+     A                                  6  2'Request . . . . . . . . .'
+     A            APPRID        20A  O  6 28DSPATR(HI)
+     A            REQUESTED     16A  O  6 51
+     A                                  7  2'Operation . . . . . . . .'
+     A            OPERATN       18A  O  7 28
+     A                                  8  2'Maker . . . . . . . . . .'
+     A            MAKER         10A  O  8 28
+     A            MAKERNAME     36A  O  8 43
+     A                                  9  2'Branch  . . . . . . . . .'
+     A            ORIGIN         3A  O  9 28
+     A                                 10  2'Amount  . . . . . . . . .'
+     A            AMOUNT        14Y 2O 10 28EDTCDE(K)
+     A            CURRENCY       3A  O 10 49
+     A                                 12  2'Summary'
+     A            SUMM1         70A  O 13  4
+     A            SUMM2         70A  O 14  4
+     A            SUMM3         60A  O 15  4
+     A                                 17  2'Needs approval because  .'
+     A            POLICY        50A  O 17 28
+     A* The gate accepts 140 characters.
+     A  42                             19  2'Reason for rejection  . .'
+     A  42        REASON       140A  B 19 28CHECK(LC)
+     A                                      CNTFLD(50)
+     A  61                                  DSPATR(RI)
+     A  61                                  DSPATR(PC)
+     A                                 23  2'F3=Exit  F12=Cancel'
+     A                                      COLOR(BLU)
+     A  41                             23 24'F10=Confirm'
+     A                                      COLOR(BLU)
+     A*
+     A* Messages of the program, one per line, on the last display line.
+     A          R MSGSFL                    SFL
+     A                                      SFLMSGRCD(24)
+     A            MSGKEY                    SFLMSGKEY
+     A            PGMQ                      SFLPGMQ(10)
+     A          R MSGCTL                    SFLCTL(MSGSFL)
+     A                                      OVERLAY
+     A                                      SFLDSP
+     A                                      SFLDSPCTL
+     A                                      SFLINZ
+     A                                      SFLPAG(1)
+     A                                      SFLSIZ(2)
+     A  90                                  SFLEND
+     A            PGMQ                      SFLPGMQ(10)

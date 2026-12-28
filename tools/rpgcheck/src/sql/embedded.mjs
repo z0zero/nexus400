@@ -141,7 +141,13 @@ export class EmbeddedSql {
     if (t.unresolved) bad(`:${h.name}: its length is ${t.unresolved === 'bif' ? 'a built-in function' : 'a named constant'}, which the precompiler does not resolve; write the number`);
   }
 
+  /** The SQL type of a host variable. CCSID 1208 is kept, because it decides about bytes and order. */
   sqlType(t) {
+    const type = this.plainSqlType(t);
+    return type && ['*UTF8', '1208', 1208].includes(t.ccsid) ? { ...type, ccsid: 1208 } : type;
+  }
+
+  plainSqlType(t) {
     if (!t) return null;
     if (t.lob) return { b: t.lob, len: t.lobLen };
     if (t.locator) return { b: t.locator };
@@ -354,10 +360,12 @@ export class EmbeddedSql {
   }
 
   testsNotFound([siblings, from]) {
+    const rowTests = new Set((this.config.rowProcedures ?? []).map((n) => n.toUpperCase()));
     for (let i = from; i < siblings.length; i++) {
       if (i > from && siblings[i].t === 'sql') return false;
       let hit = false;
       const look = (e) => walkExpr(e, (x) => {
+        if (x.t === 'name' && rowTests.has(x.u)) hit = true;
         if (x.t !== 'bin') return;
         const names = [x.l, x.r].map((y) => plain(y));
         const sql = names.some((n) => n?.t === 'name' && ['SQLCODE', 'SQLCOD', 'SQLSTATE', 'SQLSTT'].includes(n.u));

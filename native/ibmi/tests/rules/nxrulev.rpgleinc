@@ -1,7 +1,7 @@
 **free
 // GENERATED FILE. Do not edit: run python3 tools/rules/build_vectors.py
 
-plan(199);
+plan(200);
 
 addHoliday(d'2026-01-01');
 addHoliday(d'2026-01-16');
@@ -29,6 +29,7 @@ vecPostingScale('postingScale/usd': 'USD': 2);
 vecPostingScale('postingScale/sgd': 'SGD': 2);
 vecPostingScale('postingScale/eur': 'EUR': 2);
 vecPostingScale('postingScale/unknown': 'JPY': -1);
+vecPostingScale('postingScale/longer-than-a-code': 'USDX': -1);
 
 vecRound('round/idr-tie-up-from-zero': 0.5: 0: 1.00);
 vecRound('round/idr-tie-odd': 1.5: 0: 2.00);

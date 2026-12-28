@@ -186,7 +186,8 @@ LEAP_LOAN = ("3000000.00", "12", 3, "2027-11-30", 0)
 
 # One tuple per vector: identifier suffix, then the inputs in the order of RULES.
 CASES = {
-    "postingScale": [("idr", "IDR"), ("usd", "USD"), ("sgd", "SGD"), ("eur", "EUR"), ("unknown", "JPY")],
+    "postingScale": [("idr", "IDR"), ("usd", "USD"), ("sgd", "SGD"), ("eur", "EUR"), ("unknown", "JPY"),
+                     ("longer-than-a-code", "USDX")],
     "round": [
         ("idr-tie-up-from-zero", "0.5", 0), ("idr-tie-odd", "1.5", 0), ("idr-tie-even", "2.5", 0),
         ("idr-just-below-tie", "2.499999999999", 0), ("idr-no-double-rounding", "0.499999999999999999999999", 0),

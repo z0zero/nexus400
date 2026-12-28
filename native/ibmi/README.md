@@ -37,7 +37,15 @@ Files carry their type in the name, as sourceorbit expects: `x.pgm.sqlrpgle` is 
    `NATIVE_OPERATION_UNSUPPORTED`.
 
 Written so far: TRANSFER_INTERNAL, REVERSAL, APPROVE, REJECT, TILL_OPEN, TILL_CLOSE, CASH_DEPOSIT, CASH_WITHDRAWAL
-and RECONCILE. All other operations and the batch runs are stubs in `ops/nxstub.rpgle` and `batch/nxbatch.rpgle`.
+and RECONCILE; CIF_CREATE and CIF_UPDATE; ACCOUNT_OPEN, ACCOUNT_RESTRICT, ACCOUNT_REACTIVATE and ACCOUNT_CLOSE;
+HOLD_PLACE, HOLD_RELEASE, VA_OPEN and VA_CLOSE; TD_OPEN, TD_BREAK and TD_INSTRUCTION; LOAN_ORIGINATE, LOAN_REPAY and
+LOAN_PAYOFF; FX_DEAL and FX_RATE_SET; GL_JOURNAL; PARAMETER_UPDATE, EXCEPTION_RESOLVE and RISK_DISPOSITION;
+ATM_WITHDRAWAL, VA_PAYMENT, BILL_PAYMENT, QRIS_PAYMENT and PAYROLL_BATCH; EXTERNAL_TRANSFER, ORDER_RESOLVE,
+INCOMING_CREDIT and SUSPENSE_RESOLVE. The batch runs are a stub in `batch/nxbatch.rpgle`.
+
+Menu `NXMENU` starts the transfer (`NXTRF01`), the posting inquiry (`NXINQ01`), the approvals (`NXAPR01`: waiting requests
+with 1=Approve, 4=Reject, 5=Display) and the payment orders in doubt (`NXORD01`: 1=Settled, 4=Rejected, 5=Display). The
+screens only read the database and send every change through `NXCMD`.
 
 ## First run on a real system
 
@@ -122,6 +130,8 @@ Set it with `CHGDTAARA DTAARA(NEXUS400/NXFAULT *ALL) VALUE('AFTER_DEBIT')` and c
 - `python3 tools/seed/build_native_seed.py --check` compares the generated files with the contracts.
 - `node tools/rpgcheck/cli.mjs run-vectors` interprets the rule modules against `tools/rules/vectors.json`, and the tests in
   `tools/rpgcheck/test` interpret the JSON sort of `core/nxsort.rpgle`. The interpreter covers a subset of RPG and no SQL.
+- `node tools/rpgrun/cli.mjs run-scenarios` interprets NXCMD and its modules with PostgreSQL in place of Db2 for i and
+  compares the outcome of the contract scenarios. See `tools/rpgrun/README.md` for what this does not show.
 
 Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, recovery
 after an interruption, screens on a terminal, and performance.

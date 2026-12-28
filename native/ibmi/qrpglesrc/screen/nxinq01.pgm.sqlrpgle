@@ -8,7 +8,7 @@ ctl-opt datfmt(*iso)
 dcl-f nxinq01d workstn indds(keys) sfile(LINESFL: rowNo);
 
 /include 'qrpgleref/nxscreen.rpgleinc'
-/include 'qrpgleref/nxerr.rpgleinc'
+/include 'qrpgleref/nxcore.rpgleinc'
 
 dcl-pi nxinq01 extpgm('NXINQ01');
   initialSearch char(20) const options(*nopass);
@@ -119,7 +119,7 @@ dcl-proc showJournal;
 
   dcl-s businessDate date(*iso);
   dcl-s heading varchar(66);
-  dcl-s narrative varchar(78);
+  dcl-s narrative varchar(312);
   dcl-s accountText char(20);
   dcl-s branchCode char(3);
   dcl-s glCode char(4);
@@ -127,17 +127,17 @@ dcl-proc showJournal;
   dcl-s lineNo int(10);
   dcl-s amount packed(14: 2);
   dcl-s balanceAfter packed(14: 2);
-  dcl-s lineText char(44);
+  dcl-s lineText varchar(176);
 
   exec sql
     select business_date,
            varchar(coalesce(txn_code concat '  ' concat journal_status concat '  maker '
                    concat maker concat coalesce('  checker ' concat checker, ''), ''), 66),
-           varchar(substr(coalesce(narrative, ''), 1, 78), 78)
+           varchar(left(coalesce(narrative, ''), 78), 312)
       into :businessDate, :heading, :narrative
       from V_JOURNAL
      where reference = :reference;
-  if sqlcode <> 0;
+  if not nxRowRead(sqlcode);
     return *off;
   endif;
   INFO1 = %char(businessDate: *iso) + '  ' + heading;
@@ -150,19 +150,19 @@ dcl-proc showJournal;
   exec sql declare journalCursor cursor for
     select l.line_no, l.branch_code, l.gl_code, coalesce(l.account_no, ''), l.dr_cr,
            decimal(l.amount, 14, 2), decimal(coalesce(l.balance_after, 0), 14, 2),
-           varchar(substr(coalesce(a.customer_name, g.name), 1, 44), 44)
+           varchar(left(coalesce(a.customer_name, g.name), 44), 176)
       from V_JOURNAL_LINE l
       join GL_ACCOUNT g on g.code = l.gl_code
       left join V_ACCOUNT a on a.account_no = l.account_no
      where l.reference = :reference
      order by l.line_no;
   exec sql open journalCursor;
-  dow sqlcode = 0 and rowNo < MAX_ROWS;
+  dow sqlcode >= 0 and rowNo < MAX_ROWS;
     exec sql
       fetch next from journalCursor
        into :lineNo, :branchCode, :glCode, :accountText, :side, :amount, :balanceAfter,
             :lineText;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     COL1 = branchCode + '    ' + glCode;
@@ -179,7 +179,7 @@ dcl-proc showAccount;
     accountNo varchar(20) const;
   end-pi;
 
-  dcl-s heading varchar(78);
+  dcl-s heading varchar(200);
   dcl-s balances varchar(78);
   dcl-s businessDate date(*iso);
   dcl-s reference char(20);
@@ -187,17 +187,17 @@ dcl-proc showAccount;
   dcl-s side char(1);
   dcl-s amount packed(14: 2);
   dcl-s balanceAfter packed(14: 2);
-  dcl-s lineText char(44);
+  dcl-s lineText varchar(176);
 
   exec sql
-    select varchar(varchar(substr(customer_name, 1, 36), 36) concat '  ' concat product_code
-                   concat '  ' concat account_status, 78),
+    select varchar(varchar(left(customer_name, 36), 144) concat '  ' concat product_code
+                   concat '  ' concat account_status, 200),
            varchar('Ledger ' concat varchar(ledger_balance) concat '  Available '
                    concat varchar(available_balance) concat ' ' concat currency, 78)
       into :heading, :balances
       from V_ACCOUNT
      where account_no = :accountNo;
-  if sqlcode <> 0;
+  if not nxRowRead(sqlcode);
     return *off;
   endif;
   INFO1 = heading;
@@ -209,18 +209,18 @@ dcl-proc showAccount;
   exec sql declare postingCursor cursor for
     select l.business_date, l.reference, l.txn_code, l.dr_cr, decimal(l.amount, 14, 2),
            decimal(coalesce(l.balance_after, 0), 14, 2),
-           varchar(substr(coalesce(j.narrative, ''), 1, 44), 44)
+           varchar(left(coalesce(j.narrative, ''), 44), 176)
       from V_JOURNAL_LINE l
       join V_JOURNAL j on j.journal_no = l.journal_no
      where l.account_no = :accountNo
      order by l.journal_no desc, l.line_no desc
      fetch first 1100 rows only;
   exec sql open postingCursor;
-  dow sqlcode = 0 and rowNo < MAX_ROWS;
+  dow sqlcode >= 0 and rowNo < MAX_ROWS;
     exec sql
       fetch next from postingCursor
        into :businessDate, :reference, :txnCode, :side, :amount, :balanceAfter, :lineText;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     COL1 = %char(businessDate: *iso);
@@ -237,7 +237,7 @@ dcl-proc addRow;
     side         char(1) const;
     amount       packed(14: 2) const;
     balanceAfter packed(14: 2) const;
-    text         char(44) const;
+    text         varchar(176) const;
   end-pi;
 
   clear DEBIT;

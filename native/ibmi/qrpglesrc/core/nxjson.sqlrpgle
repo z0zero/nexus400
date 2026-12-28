@@ -17,6 +17,8 @@ dcl-c MAX_BLANK_VALUE 1000;
 dcl-c MAX_WHOLE     12;
 dcl-c MAX_CENTS     '99';
 dcl-c ALL_NINES     '999999999999';
+dcl-c MAX_RATE_WHOLE    9;
+dcl-c MAX_RATE_DECIMALS 6;
 
 // Raw text of one JSON value. 140 characters written as surrogate escapes need 1682 bytes.
 dcl-s raw_t varchar(2000) ccsid(*utf8) template;
@@ -47,11 +49,12 @@ dcl-s doc sqltype(clob: 131072) ccsid(*utf8);
 // Shape errors of the whole payload come before amount errors, so the first invalid amount waits
 // here.
 dcl-s invalidAmount varchar(40);
-// Blank, tab, line ends and separators in UTF-8. They are set as bytes, because a literal would be
-// converted from the job CCSID.
+// The whitespace of the contract: space, tab, line feed and carriage return in UTF-8. Every other
+// control character is refused, also at the edge of a text. They are set as bytes, because a
+// literal would be converted from the job CCSID.
 dcl-ds whitespace qualified;
-  code uns(3) dim(10) pos(1);
-  text char(10) ccsid(*utf8) pos(1);
+  code uns(3) dim(4) pos(1);
+  text char(4) ccsid(*utf8) pos(1);
 end-ds;
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
@@ -83,7 +86,11 @@ dcl-proc nxParsePayload export;
       into :isObject
       from SYSIBM.SYSDUMMY1
      where :doc is json object with unique keys;
-  if sqlcode < 0 or isObject = 0;
+  if not isDataException(sqlstate)
+     and not nxSqlOk(sqlstate: sqlcode: 'check payload document': res);
+    return *off;
+  endif;
+  if isObject = 0;
     nxFail(res: NXE_VALIDATION_FAILED: '': 'The payload must be a JSON object.');
     return *off;
   endif;
@@ -110,16 +117,21 @@ dcl-proc nxParsePayload export;
   return *on;
 end-proc;
 
-dcl-proc setWhitespace;
-  dcl-s index int(10);
+// The JSON functions report text that they cannot take as a data exception, SQLSTATE class 22. Any
+// other error says nothing about the payload.
+dcl-proc isDataException;
+  dcl-pi *n ind;
+    state char(5) const;
+  end-pi;
 
+  return (%subst(state: 1: 2) = '22');
+end-proc;
+
+dcl-proc setWhitespace;
   whitespace.code(1) = 32;
-  for index = 2 to 6;
-    whitespace.code(index) = index + 7;
-  endfor;
-  for index = 7 to 10;
-    whitespace.code(index) = index + 21;
-  endfor;
+  whitespace.code(2) = 9;
+  whitespace.code(3) = 10;
+  whitespace.code(4) = 13;
 end-proc;
 
 dcl-proc nxPayloadDigest export;
@@ -190,7 +202,7 @@ dcl-proc readSpecs;
   clear specs;
   dow *on;
     exec sql fetch next from specCursor into :name, :kind, :required, :zero, :allowed;
-    if sqlcode <> 0 or specs.count = NX_MAX_FIELDS;
+    if not nxRowRead(sqlcode) or specs.count = NX_MAX_FIELDS;
       leave;
     endif;
     specs.count += 1;
@@ -240,8 +252,11 @@ dcl-proc readFields;
                                  null on empty null on error), '')
         into :raw, :text
         from SYSIBM.SYSDUMMY1;
-    if sqlcode < 0;
+    if isDataException(sqlstate);
       nxFail(res: NXE_VALIDATION_FAILED: specs.item(index).name: 'The value is too long.');
+      return *off;
+    endif;
+    if not nxSqlOk(sqlstate: sqlcode: 'read payload field': res);
       return *off;
     endif;
     if not addField(specs.item(index): raw: text: payload: res);
@@ -501,7 +516,7 @@ dcl-proc takeAmount;
 
   if isString(raw) and isPrintable(text: MAX_TEXT);
     sent = text;
-    if parseAmount(sent: spec.zero: amount: decimals);
+    if nxReadAmount(sent: spec.zero: amount: decimals);
       return plainAmount(sent);
     endif;
   endif;
@@ -513,9 +528,7 @@ dcl-proc takeAmount;
   return '';
 end-proc;
 
-// Accepts digits with an optional fraction, up to 999999999999.99. decimals counts the digits of
-// the fraction without trailing zeros, because 10.005 is a scale error and 10.500 is not.
-dcl-proc parseAmount;
+dcl-proc nxReadAmount export;
   dcl-pi *n ind;
     text        varchar(560) const;
     zeroAllowed ind const;
@@ -523,10 +536,54 @@ dcl-proc parseAmount;
     decimals    int(10);
   end-pi;
 
-  dcl-s point int(10);
   dcl-s whole varchar(560);
   dcl-s fraction varchar(560);
 
+  if not splitDecimal(text: whole: fraction);
+    return *off;
+  endif;
+  fraction = %trimr(fraction: '0');
+  if %len(whole) > MAX_WHOLE or (whole = ALL_NINES and fraction > MAX_CENTS);
+    return *off;
+  endif;
+  if whole = '' and fraction = '' and not zeroAllowed;
+    return *off;
+  endif;
+  decimals = %len(fraction);
+  amount = %dec('0' + whole + '.' + %subst(fraction + '00': 1: 2): 19: 2);
+  return *on;
+end-proc;
+
+dcl-proc nxReadRate export;
+  dcl-pi *n ind;
+    text varchar(560) const;
+    rate like(fxRate_t);
+  end-pi;
+
+  dcl-s whole varchar(560);
+  dcl-s fraction varchar(560);
+
+  if not splitDecimal(text: whole: fraction)
+     or %len(whole) > MAX_RATE_WHOLE or %len(fraction) > MAX_RATE_DECIMALS;
+    return *off;
+  endif;
+  rate = %dec('0' + whole + '.' + fraction + '0': 15: 6);
+  return *on;
+end-proc;
+
+// *off when text is not digits with an optional fraction. whole loses its leading zeros, fraction
+// stays as written.
+dcl-proc splitDecimal;
+  dcl-pi *n ind;
+    text     varchar(560) const;
+    whole    varchar(560);
+    fraction varchar(560);
+  end-pi;
+
+  dcl-s point int(10);
+
+  whole = '';
+  fraction = '';
   if text = '' or %check(DIGITS + '.': text) > 0;
     return *off;
   endif;
@@ -542,21 +599,11 @@ dcl-proc parseAmount;
       return *off;
     endif;
   endif;
-
   whole = %triml(whole: '0');
-  fraction = %trimr(fraction: '0');
-  if %len(whole) > MAX_WHOLE or (whole = ALL_NINES and fraction > MAX_CENTS);
-    return *off;
-  endif;
-  if whole = '' and fraction = '' and not zeroAllowed;
-    return *off;
-  endif;
-  decimals = %len(fraction);
-  amount = %dec('0' + whole + '.' + %subst(fraction + '00': 1: 2): 19: 2);
   return *on;
 end-proc;
 
-// Counts characters, not bytes: in UTF-8 only the bytes 80 to BF continue a character. Control
+// Counts code points, not bytes: in UTF-8 only the bytes 80 to BF continue a character. Control
 // characters are refused, also those from U+0080 to U+009F (bytes C2 80 to C2 9F), because they
 // would act on a 5250 screen.
 dcl-proc isPrintable;
@@ -682,7 +729,11 @@ dcl-proc readRows;
       into :isArray
       from SYSIBM.SYSDUMMY1
      where json_query(:doc, 'lax $.lines' returning clob(131072) ccsid 1208) is json array;
-  if sqlcode < 0 or isArray = 0;
+  if not isDataException(sqlstate)
+     and not nxSqlOk(sqlstate: sqlcode: 'check payload list': res);
+    return *off;
+  endif;
+  if isArray = 0;
     nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'Expected a list.');
     return *off;
   endif;
@@ -725,7 +776,7 @@ dcl-proc readRows;
       fetch next from rowCursor
        into :item, :rawAccount, :rawBranch, :rawGl, :rawCurrency, :rawSide, :rawAmount,
             :textAccount, :textBranch, :textGl, :textCurrency, :textSide, :textAmount;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     if payload.rowCount = NX_MAX_ROWS or %len(item) < 2;

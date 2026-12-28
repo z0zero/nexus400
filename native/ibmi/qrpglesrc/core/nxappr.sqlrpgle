@@ -80,6 +80,21 @@ dcl-proc nxAuthorise export;
   return *off;
 end-proc;
 
+dcl-proc nxAuthoriseService export;
+  dcl-pi *n ind;
+    ctx     likeds(ctx_t) const;
+    payload likeds(payload_t) const;
+    summary varchar(200) const;
+    res     likeds(result_t);
+  end-pi;
+
+  dcl-ds terms likeds(terms_t) inz(*likeds);
+
+  terms.originBranch = nxOriginBranch(ctx: '');
+  terms.summary = summary;
+  return nxAuthorise(ctx: payload: terms: res);
+end-proc;
+
 // A role without an entry has no authority. A command without an amount needs none.
 dcl-proc coversAmount;
   dcl-pi *n ind;
@@ -139,7 +154,7 @@ dcl-proc nxLoadApproval export;
     if not nxSqlOk(sqlstate: sqlcode: 'read approval': res);
       return *off;
     endif;
-    if sqlcode = 0 and financial = 'Y';
+    if nxRowRead(sqlcode) and financial = 'Y';
       exec sql
         select day_state
           into :dayState

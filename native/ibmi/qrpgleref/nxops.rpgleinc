@@ -5,6 +5,7 @@
 /define NXOPS_INC
 
 /include 'qrpgleref/nxcore.rpgleinc'
+/include 'qrpgleref/nxrules.rpgleinc'
 
 // Service program NXOPS: one exported procedure per operation of contracts/catalog/operations.json,
 // all with the same parameters.
@@ -12,9 +13,6 @@
 // The gate has already checked permission, request key, channel, payload shape, idempotency and the
 // business day. An operation runs its own checks in the order of SPEC section 5, calls nxAuthorise
 // and then posts. It reports the outcome in res and never commits, except where noted.
-// NXSTUB exports the operations that are not implemented. They return NATIVE_OPERATION_UNSUPPORTED.
-// To implement one, move the procedure from NXSTUB to its own module.
-// The binder source stays as it is.
 
 // Calls the procedure of ctx.operation and turns an unexpected exception into INTERNAL_ERROR.
 // BATCH_RUN is not known here, because NXBATCH is bound to this service program.
@@ -44,6 +42,47 @@ dcl-pr nxRunRecon ind;
   reconId like(id_t);
   passed  ind;
   res     likeds(result_t);
+end-pr;
+
+// A due instalment with the penalty it carries today.
+dcl-ds instalment_t qualified template inz;
+  accountNo varchar(12);
+  number    int(10);
+  principal packed(19: 2);
+  interest  packed(19: 2);
+  penalty   packed(19: 2);
+  total     packed(19: 2);
+end-ds;
+
+// An active loan. due holds the due instalments, oldest first. recognisedUpTo is the due date of
+// the last instalment whose interest is booked, or the start date.
+dcl-ds loan_t qualified template inz;
+  rate               packed(9: 6);
+  recognisedUpTo     date(*iso);
+  scheduledPrincipal packed(19: 2);
+  dueCount           int(10);
+  due                likeds(instalment_t) dim(NXR_MAX_INSTALMENTS);
+end-ds;
+
+// Reads an active loan. Lock its account first, for example with nxLoadAccount. LOAN_NOT_ACTIVE
+// names field when the account has no loan or the loan is paid off.
+dcl-pr nxLoadLoan ind;
+  ctx       likeds(ctx_t) const;
+  accountNo varchar(12) const;
+  field     varchar(40) const;
+  loan      likeds(loan_t);
+  res       likeds(result_t);
+end-pr;
+
+// Collects one instalment of nxLoadLoan from source and closes the loan with the last one. account
+// is the loan account. The caller has judged the source. LOAN_REPAY uses it, and the end of day.
+dcl-pr nxCollectInstalment ind;
+  ctx          likeds(ctx_t) const;
+  account      likeds(account_t) const;
+  source       likeds(account_t) const;
+  due          likeds(instalment_t) const;
+  originBranch varchar(3) const;
+  res          likeds(result_t);
 end-pr;
 
 // CIF_CREATE

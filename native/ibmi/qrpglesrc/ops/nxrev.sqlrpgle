@@ -45,7 +45,7 @@ dcl-proc nxReverse export;
   if (usesTill and not checkTill(original: till: res))
      or not nxDraftReversal(original.journalNo: draft: res)
      or (original.txnCode = 'GLJ' and not nxCheckVault(draft: 'reference': res))
-     or not nxLockJournalAccounts(original.journalNo: *on: res);
+     or not nxLockJournalAccounts(original.journalNo: 'reference': *on: res);
     return;
   endif;
   if usesTill;
@@ -190,7 +190,7 @@ dcl-proc nxDraftReversal export;
       fetch next from lineCursor
        into :line.branchCode, :line.glCode, :line.accountNo, :line.currency, :line.side,
             :line.amount;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     draft.lineCount += 1;
@@ -206,6 +206,7 @@ end-proc;
 dcl-proc nxLockJournalAccounts export;
   dcl-pi *n ind;
     journalNo int(20) const;
+    field     varchar(40) const;
     needFunds ind const;
     res       likeds(result_t);
   end-pi;
@@ -230,10 +231,10 @@ dcl-proc nxLockJournalAccounts export;
   endif;
   dow *on;
     exec sql fetch next from accountCursor into :accountNo, :toDebit;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
-    if not nxLoadAccount(accountNo: 'reference': account: res);
+    if not nxLoadAccount(accountNo: field: account: res);
       return *off;
     endif;
     closed = closed or account.status = 'CLOSED';
@@ -245,11 +246,11 @@ dcl-proc nxLockJournalAccounts export;
   exec sql close accountCursor;
 
   if closed;
-    nxFail(res: NXE_ACCOUNT_CLOSED: 'reference');
+    nxFail(res: NXE_ACCOUNT_CLOSED: field);
     return *off;
   endif;
   if short and needFunds;
-    nxFail(res: NXE_INSUFFICIENT_FUNDS: 'reference');
+    nxFail(res: NXE_INSUFFICIENT_FUNDS: field);
     return *off;
   endif;
   return *on;

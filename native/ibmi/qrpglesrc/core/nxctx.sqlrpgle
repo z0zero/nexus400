@@ -242,6 +242,19 @@ dcl-proc nxFail export;
   endif;
 end-proc;
 
+dcl-proc nxAddDetail export;
+  dcl-pi *n;
+    res    likeds(result_t);
+    member varchar(40) const;
+    value  varchar(200) const;
+  end-pi;
+
+  if res.detail <> '';
+    res.detail += ',';
+  endif;
+  res.detail += '"' + member + '":"' + value + '"';
+end-proc;
+
 dcl-proc nxSqlOk export;
   dcl-pi *n ind;
     state char(5) const;
@@ -286,6 +299,14 @@ dcl-proc nxSqlOk export;
   return *off;
 end-proc;
 
+dcl-proc nxRowRead export;
+  dcl-pi *n ind;
+    code int(10) const;
+  end-pi;
+
+  return (code >= 0 and code <> 100);
+end-proc;
+
 dcl-proc nxErrorText export;
   dcl-pi *n;
     symbol     like(symbol_t) const;
@@ -300,7 +321,7 @@ dcl-proc nxErrorText export;
       into :code, :httpStatus, :text
       from ERROR_MESSAGE
      where symbol = :symbol;
-  if sqlcode <> 0;
+  if not nxRowRead(sqlcode);
     code = 'NXB9999';
     httpStatus = 500;
     text = symbol;

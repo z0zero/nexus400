@@ -7,6 +7,7 @@ ctl-opt nomain
         text('Nexus400 5250 helpers');
 
 /include 'qrpgleref/nxscreen.rpgleinc'
+/include 'qrpgleref/nxcore.rpgleinc'
 /include 'qrpgleref/nxcmd.rpgleinc'
 
 dcl-ds jobStatus psds qualified;
@@ -60,7 +61,7 @@ dcl-proc nxOpenSession export;
       join BUSINESS_DAY d on d.id = 1
      where p.profile_name = :jobStatus.currentUser
        and u.status = 'ACTIVE';
-  if sqlcode <> 0;
+  if not nxRowRead(sqlcode);
     return *off;
   endif;
   session = found;
@@ -132,11 +133,36 @@ dcl-proc readAnswer;
       into :found.status, :found.reference, :found.approvalId, :replayed, :found.errorCode,
            :found.errorField
       from SYSIBM.SYSDUMMY1;
-  if sqlcode <> 0;
+  if not nxRowRead(sqlcode);
     return;
   endif;
   found.replayed = (replayed = 'true');
   answer = found;
+end-proc;
+
+dcl-proc nxSayAnswer export;
+  dcl-pi *n ind;
+    program char(10) const;
+    answer  likeds(answer_t) const;
+  end-pi;
+
+  select;
+    when answer.status = '';
+      nxSay(program: 'NXS0011');
+      return *off;
+    when answer.status = NX_POSTED and answer.replayed;
+      nxSay(program: 'NXS0010': answer.reference);
+    when answer.status = NX_POSTED;
+      nxSay(program: 'NXS0002': answer.reference);
+    when answer.status = NX_PENDING;
+      nxSay(program: 'NXS0003': answer.approvalId);
+    when answer.status = NX_COMPLETED;
+      return *on;
+    other;
+      nxSay(program: answer.errorCode);
+      return *off;
+  endsl;
+  return *on;
 end-proc;
 
 dcl-proc nxSay export;
@@ -170,7 +196,7 @@ dcl-proc nxSayError export;
       into :code
       from ERROR_MESSAGE
      where symbol = :symbol;
-  if sqlcode <> 0;
+  if not nxRowRead(sqlcode);
     code = 'NXB9999';
   endif;
   nxSay(program: code);

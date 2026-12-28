@@ -160,3 +160,19 @@ test('findings show the exact position inside a multi-line statement', () => {
   assert.equal(found.length, 1, show(found));
   assert.deepEqual([found[0].line, found[0].col], [21, 33]);
 });
+
+test('a shared procedure may test for the missing row', () => {
+  const procedure = `
+dcl-proc rowRead;
+  dcl-pi *n ind;
+    code int(10) const;
+  end-pi;
+
+  return (code >= 0 and code <> 100);
+end-proc;
+`;
+  const shared = { ...files, 'src/balance.pgm.sqlrpgle': PROGRAM.replace('  if sqlcode <> 0;\n    return;', '  if not rowRead(sqlcode);\n    return;') + procedure };
+  const withRows = (rowProcedures) => check(shared, { config: { ...config, statusProcedures: ['rowRead'], rowProcedures } });
+  assert.equal(show(withRows(['rowRead'])), '');
+  assert.deepEqual(withRows([]).map((d) => d.rule), ['SQL-NOTFOUND']);
+});

@@ -277,8 +277,15 @@ export class Resolver {
    * @returns {{type: any, nullable: boolean, src?: any, aggregate?: boolean}}
    */
   expr(e, scopes, ctes = new Map(), want = null) {
+    if (!e) return { type: null, nullable: true };
+    const r = this.typed(e, scopes, ctes, want);
+    // The stand-in runner translates date arithmetic and decimals by these types.
+    e.type ??= r.type;
+    return r;
+  }
+
+  typed(e, scopes, ctes, want) {
     const none = { type: null, nullable: true };
-    if (!e) return none;
     switch (e.t) {
       case 'lit': return { type: e.type, nullable: false, lit: e.v };
       case 'null': case 'default': case 'param': return none;
@@ -366,7 +373,7 @@ export class Resolver {
 
   call(e, scopes, ctes) {
     // CHAR(date, ISO) names a format, not a column.
-    if (e.name === 'CHAR' && e.args.length === 2 && e.args[1].t === 'col' && ['ISO', 'USA', 'EUR', 'JIS', 'LOCAL'].includes(e.args[1].parts[0].u)) e.args = [e.args[0]];
+    if (e.name === 'CHAR' && e.args.length === 2 && e.args[1].t === 'col' && ['ISO', 'USA', 'EUR', 'JIS', 'LOCAL'].includes(e.args[1].parts[0].u)) { e.format = e.args[1].parts[0].u; e.args = [e.args[0]]; }
     const ts = e.args.map((a) => this.expr(a, scopes, ctes));
     const agg = AGGREGATES.has(e.name) && !e.over;
     if (e.schema && e.schema !== 'QSYS2' && e.schema !== 'SYSIBM' && e.schema !== 'SYSTOOLS') { this.diags.error('SQL-FUNCTION', e.pos, `Function ${e.schema}.${e.name} is not known`); return { type: null, nullable: true, aggregate: agg }; }

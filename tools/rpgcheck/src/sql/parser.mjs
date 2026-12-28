@@ -48,8 +48,10 @@ export class SqlParser {
     while (this.tok.k !== 'eof') {
       if (this.acceptOp(';')) continue;
       const start = this.tok;
+      const from = this.i ? this.t[this.i - 1].end : 0;
       try {
         const s = this.statement();
+        s.span = [from, this.t[this.i - 1].end];
         out.push(s);
         if (this.tok.k !== 'eof') this.expectOp(';', 'after the statement');
         else if (!['procedure-body'].includes(s.t)) this.diags.error('SQL-SYNTAX', start, 'Statement does not end with ";"');
@@ -226,20 +228,25 @@ export class SqlParser {
     return q;
   }
 
+  /** Sort direction of the expression just read. */
+  direction() {
+    const desc = !(this.acceptW('ASC') || !this.acceptW('DESC'));
+    const nulls = this.acceptW('NULLS') ? (this.acceptW('FIRST') ?? this.expectW('LAST')).u : null;
+    return { desc, nulls };
+  }
+
   queryTail(q) {
     for (;;) {
       if (this.acceptW('ORDER', 'BY')) {
         q.orderBy = [];
         do {
-          const e = this.expr();
-          this.acceptW('ASC') ?? this.acceptW('DESC');
-          if (this.acceptW('NULLS')) this.acceptW('FIRST') ?? this.expectW('LAST');
-          q.orderBy.push(e);
+          q.orderBy.push(this.expr());
+          (q.order ??= []).push(this.direction());
         } while (this.acceptOp(','));
       } else if (this.acceptW('OFFSET')) {
         q.offset = this.primary();
         this.acceptW('ROWS') ?? this.acceptW('ROW');
-      } else if (this.acceptW('LIMIT')) q.fetch = this.primary();
+      } else if (this.acceptW('LIMIT')) { q.fetch = this.primary(); q.limit = true; }
       else if (this.isW('FETCH') && (this.peek().u === 'FIRST' || this.peek().u === 'NEXT')) {
         this.next();
         this.next();
@@ -250,10 +257,10 @@ export class SqlParser {
         q.forUpdate = true;
         if (this.acceptW('OF')) { q.updateCols = []; do q.updateCols.push(this.ident('a column name')); while (this.acceptOp(',')); }
       } else if (this.acceptW('FOR', 'READ', 'ONLY') || this.acceptW('FOR', 'FETCH', 'ONLY')) q.readOnly = true;
-      else if (this.acceptW('OPTIMIZE', 'FOR')) { this.primary(); this.acceptW('ROWS') ?? this.acceptW('ROW'); } else if (this.isW('WITH') && ['NC', 'UR', 'CS', 'RS', 'RR'].includes(this.peek().u)) {
+      else if (this.acceptW('OPTIMIZE', 'FOR')) { q.optimize = this.primary(); this.acceptW('ROWS') ?? this.acceptW('ROW'); } else if (this.isW('WITH') && ['NC', 'UR', 'CS', 'RS', 'RR'].includes(this.peek().u)) {
         const w = this.next();
         q.isolation = this.next().u;
-        if (this.acceptW('KEEP', 'LOCKS') && q.isolation !== 'CS') this.fail('KEEP LOCKS is valid only with CS', w);
+        if (this.acceptW('KEEP', 'LOCKS')) { q.keepLocks = true; if (q.isolation !== 'CS') this.fail('KEEP LOCKS is valid only with CS', w); }
         if (this.acceptW('USE', 'AND', 'KEEP')) {
           this.expectW('EXCLUSIVE');
           this.expectW('LOCKS');
@@ -274,13 +281,14 @@ export class SqlParser {
       const t = this.tok;
       if (t.k !== 'id' || !['UNION', 'EXCEPT', 'INTERSECT'].includes(t.u)) return l;
       this.next();
-      this.acceptW('ALL') ?? this.acceptW('DISTINCT');
-      l = { t: 'union', op: t.u, l, r: this.selectTerm(), pos: t, into: l.into };
+      const all = !!this.acceptW('ALL');
+      if (!all) this.acceptW('DISTINCT');
+      l = { t: 'union', op: t.u, all, l, r: this.selectTerm(), pos: t, into: l.into };
     }
   }
 
   selectTerm() {
-    if (this.acceptOp('(')) { const q = this.query(); this.expectOp(')'); return q; }
+    if (this.acceptOp('(')) { const q = this.query(); this.expectOp(')'); q.parens = (q.parens ?? 0) + 1; return q; }
     if (this.isW('VALUES')) { const pos = this.next(); return { t: 'values', rows: this.valuesList(), pos }; }
     return this.select();
   }
@@ -302,8 +310,9 @@ export class SqlParser {
 
   select() {
     const pos = this.expectW('SELECT');
-    this.acceptW('DISTINCT') ?? this.acceptW('ALL');
-    const s = { t: 'select', items: [], into: null, from: null, where: null, groupBy: null, having: null, pos };
+    const distinct = !!this.acceptW('DISTINCT');
+    if (!distinct) this.acceptW('ALL');
+    const s = { t: 'select', distinct, items: [], into: null, from: null, where: null, groupBy: null, having: null, pos };
     do {
       const p = this.tok;
       if (this.isOp('*')) { this.next(); s.items.push({ star: true, pos: p }); continue; }
@@ -400,20 +409,23 @@ export class SqlParser {
     this.jsonPath(root);
     const cols = [];
     this.jsonColumns(cols);
-    this.jsonOnClause();
+    const on = this.jsonOnClause();
     this.expectOp(')', 'to close JSON_TABLE');
-    return { t: 'jsontable', doc, cols, pos };
+    return { t: 'jsontable', doc, path: root.v, cols, on, pos };
   }
 
   jsonPath(t) {
     if (!/^(lax |strict )?\$/.test(t.v)) this.fail(`JSON path '${t.v}' must start with "$", optionally after lax or strict`, t);
   }
 
+  /** What a JSON function returns for a missing value (EMPTY) and for an error. */
   jsonOnClause() {
+    const on = {};
     for (;;) {
-      if (this.acceptW('ERROR', 'ON', 'ERROR') || this.acceptW('NULL', 'ON', 'ERROR') || this.acceptW('EMPTY', 'ON', 'ERROR') || this.acceptW('NULL', 'ON', 'EMPTY') || this.acceptW('ERROR', 'ON', 'EMPTY')) continue;
-      if (this.isW('DEFAULT')) { this.next(); this.primary(); this.expectW('ON'); this.acceptW('EMPTY') ?? this.expectW('ERROR'); continue; }
-      return;
+      const when = [['ERROR', 'ERROR'], ['NULL', 'ERROR'], ['EMPTY', 'ERROR'], ['NULL', 'EMPTY'], ['ERROR', 'EMPTY']].find(([what, event]) => this.acceptW(what, 'ON', event));
+      if (when) { on[when[1]] = when[0]; continue; }
+      if (this.isW('DEFAULT')) { this.next(); const e = this.primary(); this.expectW('ON'); on[(this.acceptW('EMPTY') ?? this.expectW('ERROR')).u] = e; continue; }
+      return on;
     }
   }
 
@@ -426,16 +438,17 @@ export class SqlParser {
         const p = this.next();
         if (p.k !== 'str') this.fail('NESTED needs a path', p);
         this.jsonPath(p);
+        cols.nested = true;
         this.jsonColumns(cols);
         continue;
       }
       const n = this.ident('a column name');
-      if (this.acceptW('FOR', 'ORDINALITY')) { cols.push({ name: n.v, u: n.u, type: { b: 'BIGINT' }, nullable: false, pos: n }); continue; }
+      if (this.acceptW('FOR', 'ORDINALITY')) { cols.push({ name: n.v, u: n.u, type: { b: 'BIGINT' }, nullable: false, ordinality: true, pos: n }); continue; }
       const type = this.type();
-      this.acceptW('FORMAT', 'JSON');
-      if (this.acceptW('PATH')) { const p = this.next(); if (p.k !== 'str') this.fail('PATH needs a string', p); this.jsonPath(p); }
-      this.jsonOnClause();
-      cols.push({ name: n.v, u: n.u, type, nullable: true, pos: n });
+      const json = !!this.acceptW('FORMAT', 'JSON');
+      let at = null;
+      if (this.acceptW('PATH')) { const p = this.next(); if (p.k !== 'str') this.fail('PATH needs a string', p); this.jsonPath(p); at = p.v; }
+      cols.push({ name: n.v, u: n.u, type, nullable: true, json, path: at, on: this.jsonOnClause(), pos: n });
     } while (this.acceptOp(','));
     if (paren) this.expectOp(')', 'to close COLUMNS');
   }
@@ -447,17 +460,17 @@ export class SqlParser {
     this.expectW('INTO');
     const table = this.name('a table name');
     const cols = this.isOp('(') && !this.isSubquery() ? this.columnNames() : null;
-    if (this.acceptW('OVERRIDING')) { this.acceptW('SYSTEM') ?? this.expectW('USER'); this.expectW('VALUE'); }
     const s = { t: 'insert', table, cols, rows: null, q: null, pos };
+    if (this.acceptW('OVERRIDING')) { s.overriding = (this.acceptW('SYSTEM') ?? this.expectW('USER')).u; this.expectW('VALUE'); }
     if (this.acceptW('VALUES')) s.rows = this.valuesList();
     else if (this.tok.k === 'num' || this.tok.k === 'host') { s.blocked = this.primary(); this.expectW('ROWS'); this.expectW('VALUES'); s.rows = this.valuesList(); } else s.q = this.query();
-    this.dmlTail();
+    this.dmlTail(s);
     return s;
   }
 
-  dmlTail() {
-    if (this.isW('WITH') && ['NC', 'UR', 'CS', 'RS', 'RR'].includes(this.peek().u)) { this.next(); this.next(); }
-    this.acceptW('SKIP', 'LOCKED', 'DATA') ?? this.acceptW('WAIT', 'FOR', 'OUTCOME');
+  dmlTail(s) {
+    if (this.isW('WITH') && ['NC', 'UR', 'CS', 'RS', 'RR'].includes(this.peek().u)) { this.next(); s.isolation = this.next().u; }
+    if (this.acceptW('SKIP', 'LOCKED', 'DATA')) s.concurrent = 'SKIP'; else if (this.acceptW('WAIT', 'FOR', 'OUTCOME')) s.concurrent = 'WAIT';
   }
 
   setClause() {
@@ -502,7 +515,7 @@ export class SqlParser {
     this.expectW('SET');
     const s = { t: 'update', table, alias, sets: this.setClause(), where: null, cursor: null, pos };
     if (this.acceptW('WHERE')) { if (this.acceptW('CURRENT', 'OF')) s.cursor = this.ident('a cursor name'); else s.where = this.expr(); }
-    this.dmlTail();
+    this.dmlTail(s);
     return s;
   }
 
@@ -513,7 +526,7 @@ export class SqlParser {
     const alias = this.correlation();
     const s = { t: 'delete', table, alias, where: null, cursor: null, pos };
     if (this.acceptW('WHERE')) { if (this.acceptW('CURRENT', 'OF')) s.cursor = this.ident('a cursor name'); else s.where = this.expr(); }
-    this.dmlTail();
+    this.dmlTail(s);
     return s;
   }
 
@@ -543,10 +556,12 @@ export class SqlParser {
       else this.fail(`Expected UPDATE, INSERT, DELETE or SIGNAL, found ${this.show()}`);
     }
     if (!whens.length) this.fail('MERGE has no WHEN clause');
-    this.acceptW('ELSE', 'IGNORE');
-    this.acceptW('NOT', 'ATOMIC', 'CONTINUE', 'ON', 'SQLEXCEPTION') ?? this.acceptW('ATOMIC');
-    this.dmlTail();
-    return { t: 'merge', table, alias, source, on, whens, pos };
+    const s = { t: 'merge', table, alias, source, on, whens, pos };
+    s.ignore = !!this.acceptW('ELSE', 'IGNORE');
+    s.continue = !!this.acceptW('NOT', 'ATOMIC', 'CONTINUE', 'ON', 'SQLEXCEPTION');
+    if (!s.continue) this.acceptW('ATOMIC');
+    this.dmlTail(s);
+    return s;
   }
 
   // ---------------------------------------------------------------- embedded forms
@@ -558,7 +573,8 @@ export class SqlParser {
     if (this.acceptOp(',') || this.isW('STATEMENT')) { while (!this.isW('STATEMENT')) this.next(); this.next(); return { t: 'declareStatement', name: name.v, pos }; }
     const opts = {};
     for (;;) {
-      if (this.acceptW('ASENSITIVE') || this.acceptW('INSENSITIVE') || this.acceptW('SENSITIVE', 'DYNAMIC') || this.acceptW('SENSITIVE')) continue;
+      const sees = this.acceptW('ASENSITIVE') ?? this.acceptW('INSENSITIVE') ?? this.acceptW('SENSITIVE');
+      if (sees) { opts.sensitivity = sees.u; if (this.acceptW('DYNAMIC')) opts.dynamic = true; continue; }
       if (this.acceptW('NO', 'SCROLL')) continue;
       if (this.acceptW('DYNAMIC', 'SCROLL') || this.acceptW('SCROLL')) { opts.scroll = true; continue; }
       break;
@@ -578,13 +594,13 @@ export class SqlParser {
 
   fetch() {
     const pos = this.next();
-    this.acceptW('NEXT') ?? this.acceptW('PRIOR') ?? this.acceptW('FIRST') ?? this.acceptW('LAST');
+    const direction = (this.acceptW('NEXT') ?? this.acceptW('PRIOR') ?? this.acceptW('FIRST') ?? this.acceptW('LAST'))?.u ?? 'NEXT';
     this.acceptW('FROM');
     const cursor = this.ident('a cursor name');
     let rows = null;
     if (this.acceptW('FOR')) { rows = this.primary(); this.acceptW('ROWS') ?? this.expectW('ROW'); }
     this.expectW('INTO');
-    return { t: 'fetch', cursor: cursor.v, cursorPos: cursor, rows, into: this.hostList(), pos };
+    return { t: 'fetch', cursor: cursor.v, cursorPos: cursor, direction, rows, into: this.hostList(), pos };
   }
 
   set() {
@@ -660,9 +676,10 @@ export class SqlParser {
     this.acceptW('SQLSTATE');
     this.acceptW('VALUE');
     const st = this.tok;
+    let text = null;
     if (st.k === 'str') { this.next(); if (!/^[0-9A-Z]{5}$/.test(st.v) || st.v.startsWith('00')) this.fail(`SQLSTATE '${st.v}' must have 5 characters 0-9 or A-Z and not be of class 00`, st); } else this.expr();
-    if (this.acceptW('SET')) { this.expectW('MESSAGE_TEXT'); this.expectOp('='); this.expr(); } else if (this.acceptOp('(')) { this.expr(); this.expectOp(')'); }
-    return { t: 'signal', state: st.v, pos };
+    if (this.acceptW('SET')) { this.expectW('MESSAGE_TEXT'); this.expectOp('='); text = this.expr(); } else if (this.acceptOp('(')) { text = this.expr(); this.expectOp(')'); }
+    return { t: 'signal', state: st.v, text, pos };
   }
 
   // ---------------------------------------------------------------- definitions
@@ -767,7 +784,7 @@ export class SqlParser {
         const always = !!this.acceptW('ALWAYS');
         if (!always) this.expectW('BY', 'DEFAULT');
         c.generated = always ? 'ALWAYS' : 'DEFAULT';
-        if (this.acceptW('AS', 'IDENTITY')) { c.identity = true; if (this.acceptOp('(')) { this.sequenceOptions(); this.expectOp(')'); } continue; }
+        if (this.acceptW('AS', 'IDENTITY')) { c.identity = true; if (this.acceptOp('(')) { c.sequence = this.sequenceOptions(); this.expectOp(')'); } continue; }
         if (this.acceptW('FOR', 'EACH', 'ROW', 'ON', 'UPDATE', 'AS', 'ROW', 'CHANGE', 'TIMESTAMP')) continue;
         if (this.acceptW('AS')) { this.expectOp('('); this.expr(); this.expectOp(')'); continue; }
         this.fail('GENERATED needs AS IDENTITY or FOR EACH ROW ON UPDATE AS ROW CHANGE TIMESTAMP');
@@ -788,8 +805,9 @@ export class SqlParser {
     c.table = this.name('a referenced table');
     c.refCols = this.isOp('(') ? this.columnNames() : null;
     while (this.acceptW('ON')) {
-      this.acceptW('DELETE') ?? this.expectW('UPDATE');
-      this.acceptW('CASCADE') ?? this.acceptW('RESTRICT') ?? this.acceptW('NO', 'ACTION') ?? this.acceptW('SET', 'NULL') ?? this.acceptW('SET', 'DEFAULT') ?? this.fail(`Expected a referential action, found ${this.show()}`);
+      const event = (this.acceptW('DELETE') ?? this.expectW('UPDATE')).u;
+      const action = [['CASCADE'], ['RESTRICT'], ['NO', 'ACTION'], ['SET', 'NULL'], ['SET', 'DEFAULT']].find((w) => this.acceptW(...w)) ?? this.fail(`Expected a referential action, found ${this.show()}`);
+      (c.on ??= []).push(`${event} ${action.join(' ')}`);
     }
     return c;
   }
@@ -830,10 +848,9 @@ export class SqlParser {
     this.expectOp('(');
     const keys = [];
     do {
-      const e = this.expr();
-      if (this.acceptW('AS')) this.ident('a key column name');
-      this.acceptW('ASC') ?? this.acceptW('DESC');
-      keys.push(e);
+      keys.push(this.expr());
+      const as = this.acceptW('AS') ? this.ident('a key column name') : null;
+      (keys.options ??= []).push({ as, ...this.direction() });
     } while (this.acceptOp(','));
     this.expectOp(')', 'to close the key list');
     const where = this.acceptW('WHERE') ? this.expr() : null;
@@ -841,21 +858,24 @@ export class SqlParser {
     return { t: 'index', name, system, table, keys, where, unique, pos };
   }
 
+  /** @returns {{type?: any, words: string, value?: string}[]} options in the order of the source */
   sequenceOptions() {
+    const out = [];
     for (;;) {
       this.acceptOp(',');
-      if (this.acceptW('AS')) { this.type(); continue; }
-      if (this.acceptW('START', 'WITH') || this.acceptW('INCREMENT', 'BY') || this.acceptW('MINVALUE') || this.acceptW('MAXVALUE') || this.acceptW('CACHE')) { this.acceptOp('-'); const v = this.next(); if (v.k !== 'num') this.fail(`Expected a number, found ${this.show(v)}`, v); continue; }
-      if (this.acceptW('NO', 'MINVALUE') || this.acceptW('NO', 'MAXVALUE') || this.acceptW('NO', 'CYCLE') || this.acceptW('NO', 'CACHE') || this.acceptW('NO', 'ORDER') || this.acceptW('CYCLE') || this.acceptW('ORDER')) continue;
-      return;
+      if (this.acceptW('AS')) { out.push({ words: 'AS', type: this.type() }); continue; }
+      const valued = [['START', 'WITH'], ['INCREMENT', 'BY'], ['MINVALUE'], ['MAXVALUE'], ['CACHE']].find((w) => this.acceptW(...w));
+      if (valued) { const sign = this.acceptOp('-') ? '-' : ''; const v = this.next(); if (v.k !== 'num') this.fail(`Expected a number, found ${this.show(v)}`, v); out.push({ words: valued.join(' '), value: sign + v.v }); continue; }
+      const plain = [['NO', 'MINVALUE'], ['NO', 'MAXVALUE'], ['NO', 'CYCLE'], ['NO', 'CACHE'], ['NO', 'ORDER'], ['CYCLE'], ['ORDER']].find((w) => this.acceptW(...w));
+      if (!plain) return out;
+      out.push({ words: plain.join(' ') });
     }
   }
 
   createSequence(pos, replace) {
     const name = this.name('a sequence name');
     const system = this.systemName();
-    this.sequenceOptions();
-    return { t: 'sequence', name, system, replace, pos };
+    return { t: 'sequence', name, system, options: this.sequenceOptions(), replace, pos };
   }
 
   createTrigger(pos, replace) {
@@ -939,7 +959,7 @@ export class SqlParser {
 
   alter() {
     const pos = this.next();
-    if (this.acceptW('SEQUENCE')) { const name = this.name(); this.acceptW('RESTART', 'WITH') ? this.next() : this.sequenceOptions(); return { t: 'alterSequence', name, pos }; }
+    if (this.acceptW('SEQUENCE')) { const name = this.name(); return this.acceptW('RESTART', 'WITH') ? { t: 'alterSequence', name, restart: this.next().v, pos } : { t: 'alterSequence', name, options: this.sequenceOptions(), pos }; }
     this.expectW('TABLE');
     const table = this.name('a table name');
     const actions = [];
@@ -952,9 +972,10 @@ export class SqlParser {
       if (this.acceptW('DROP', 'CONSTRAINT')) { actions.push({ kind: 'dropConstraint', name: this.name() }); continue; }
       if (this.acceptW('ALTER', 'COLUMN')) {
         const c = this.ident('a column name');
-        if (this.acceptW('RESTART', 'WITH')) this.next();
-        else if (this.acceptW('RESTART')) { /* restart at the original start value */ } else this.fail('Only RESTART WITH is supported in ALTER COLUMN');
-        actions.push({ kind: 'restart', col: c });
+        let value = null;
+        if (this.acceptW('RESTART', 'WITH')) value = this.next().v;
+        else if (!this.acceptW('RESTART')) this.fail('Only RESTART WITH is supported in ALTER COLUMN');
+        actions.push({ kind: 'restart', col: c, value });
         continue;
       }
       break;
@@ -1125,24 +1146,32 @@ export class SqlParser {
       const p = this.tok;
       if (p.k === 'op' && ['=', '<>', '<', '>', '<=', '>=', '!='].includes(p.v)) {
         this.next();
-        if (this.acceptW('ANY') || this.acceptW('ALL') || this.acceptW('SOME')) { this.expectOp('('); const q = this.query(); this.expectOp(')'); l = { t: 'bin', op: p.v, l, r: { t: 'subq', q, pos: p }, pos: p }; } else l = { t: 'bin', op: p.v, l, r: this.add(), pos: p };
+        const quantifier = this.acceptW('ANY') ?? this.acceptW('ALL') ?? this.acceptW('SOME');
+        if (quantifier) { this.expectOp('('); const q = this.query(); this.expectOp(')'); l = { t: 'bin', op: p.v, l, r: { t: 'subq', q, pos: p }, quantifier: quantifier.u, pos: p }; } else l = { t: 'bin', op: p.v, l, r: this.add(), pos: p };
         continue;
       }
       if (this.isW('FORMAT') && (this.peek().u === 'JSON' || this.peek().u === 'BSON') && this.peek(2).u === 'IS') { this.next(); this.next(); }
       if (this.acceptW('IS')) {
         const not = !!this.acceptW('NOT');
         if (this.acceptW('NULL')) { l = { t: 'isnull', e: l, not, pos: p, value: 'NULL' }; continue; }
-        if (this.acceptW('TRUE') || this.acceptW('FALSE') || this.acceptW('UNKNOWN')) { l = { t: 'isnull', e: l, not, pos: p }; continue; }
-        if (this.acceptW('DISTINCT', 'FROM')) { l = { t: 'bin', op: 'DISTINCT', l, r: this.add(), pos: p }; continue; }
-        if (this.acceptW('JSON')) { this.acceptW('OBJECT') ?? this.acceptW('ARRAY') ?? this.acceptW('VALUE') ?? this.acceptW('SCALAR'); this.acceptW('WITH', 'UNIQUE', 'KEYS') ?? this.acceptW('WITHOUT', 'UNIQUE', 'KEYS'); l = { t: 'isnull', e: l, not, pos: p }; continue; }
+        const truth = this.acceptW('TRUE') ?? this.acceptW('FALSE') ?? this.acceptW('UNKNOWN');
+        if (truth) { l = { t: 'isnull', e: l, not, pos: p, value: truth.u }; continue; }
+        if (this.acceptW('DISTINCT', 'FROM')) { l = { t: 'bin', op: 'DISTINCT', l, r: this.add(), not, pos: p }; continue; }
+        if (this.acceptW('JSON')) {
+          const what = (this.acceptW('OBJECT') ?? this.acceptW('ARRAY') ?? this.acceptW('VALUE') ?? this.acceptW('SCALAR'))?.u ?? null;
+          const unique = !!this.acceptW('WITH', 'UNIQUE', 'KEYS');
+          if (!unique) this.acceptW('WITHOUT', 'UNIQUE', 'KEYS');
+          l = { t: 'isnull', e: l, not, pos: p, value: 'JSON', json: { what, unique } };
+          continue;
+        }
         this.fail(`Expected NULL after IS, found ${this.show()}`);
       }
       const save = this.i;
       const not = !!this.acceptW('NOT');
-      if (this.acceptW('BETWEEN')) { const lo = this.add(); this.expectW('AND'); const hi = this.add(); l = { t: 'between', e: l, lo, hi, pos: p }; continue; }
-      if (this.acceptW('LIKE')) { const r = this.add(); if (this.acceptW('ESCAPE')) this.primary(); l = { t: 'bin', op: 'LIKE', l, r, pos: p }; continue; }
+      if (this.acceptW('BETWEEN')) { const lo = this.add(); this.expectW('AND'); const hi = this.add(); l = { t: 'between', e: l, lo, hi, not, pos: p }; continue; }
+      if (this.acceptW('LIKE')) { const r = this.add(); const escape = this.acceptW('ESCAPE') ? this.primary() : null; l = { t: 'bin', op: 'LIKE', l, r, not, escape, pos: p }; continue; }
       if (this.acceptW('IN')) {
-        if (this.isSubquery()) { this.next(); const q = this.query(); this.expectOp(')'); l = { t: 'inq', e: l, q, pos: p }; } else if (this.acceptOp('(')) { const list = this.exprList(); this.expectOp(')'); l = { t: 'in', e: l, list, pos: p }; } else l = { t: 'in', e: l, list: [this.primary()], pos: p };
+        if (this.isSubquery()) { this.next(); const q = this.query(); this.expectOp(')'); l = { t: 'inq', e: l, q, not, pos: p }; } else if (this.acceptOp('(')) { const list = this.exprList(); this.expectOp(')'); l = { t: 'in', e: l, list, not, pos: p }; } else l = { t: 'in', e: l, list: [this.primary()], not, bare: true, pos: p };
         continue;
       }
       if (not) this.i = save;
@@ -1166,7 +1195,7 @@ export class SqlParser {
   }
 
   unary() {
-    if (this.isOp('-') || this.isOp('+')) { const p = this.next(); return { t: 'neg', e: this.unary(), pos: p }; }
+    if (this.isOp('-') || this.isOp('+')) { const p = this.next(); return { t: 'neg', op: p.v, e: this.unary(), pos: p }; }
     let e = this.primary();
     if (this.tok.k === 'id' && UNITS.has(this.tok.u) && !(this.peek().v === '(')) { const p = this.next(); e = { t: 'duration', e, unit: p.u, pos: p }; }
     return e;
@@ -1214,39 +1243,43 @@ export class SqlParser {
     if (n.u === 'COUNT' && this.isOp('*')) { this.next(); f.star = true; this.expectOp(')'); } else if (['JSON_OBJECT', 'JSON_OBJECTAGG'].includes(n.u)) this.jsonObject(f);
     else if (['JSON_ARRAY', 'JSON_ARRAYAGG', 'JSON_VALUE', 'JSON_QUERY', 'JSON_EXISTS'].includes(n.u)) this.jsonFunction(f);
     else if (n.u === 'TRIM' || n.u === 'STRIP') {
-      if (this.acceptW('BOTH') || this.acceptW('LEADING') || this.acceptW('TRAILING') || this.acceptW('B') || this.acceptW('L') || this.acceptW('T')) { if (!this.isW('FROM')) f.args.push(this.expr()); this.expectW('FROM'); }
+      f.trim = (this.acceptW('BOTH') ?? this.acceptW('LEADING') ?? this.acceptW('TRAILING') ?? this.acceptW('B') ?? this.acceptW('L') ?? this.acceptW('T'))?.u ?? null;
+      if (f.trim) { if (!this.isW('FROM')) f.args.push(this.expr()); this.expectW('FROM'); }
       f.args.push(this.expr());
-      if (this.acceptW('FROM')) f.args.push(this.expr());
-      while (this.acceptOp(',')) { if (['B', 'L', 'T', 'BOTH', 'LEADING', 'TRAILING'].includes(this.tok.u)) this.next(); else f.args.push(this.expr()); }
+      if (this.acceptW('FROM')) { f.from = true; f.args.push(this.expr()); }
+      while (this.acceptOp(',')) { if (['B', 'L', 'T', 'BOTH', 'LEADING', 'TRAILING'].includes(this.tok.u)) f.strip = this.next().u; else f.args.push(this.expr()); }
       this.expectOp(')');
-    } else if (n.u === 'EXTRACT') { this.next(); this.expectW('FROM'); f.args.push(this.expr()); this.expectOp(')'); } else if (n.u === 'POSITION' || n.u === 'SUBSTRING') {
+    } else if (n.u === 'EXTRACT') { f.field = this.next().u; this.expectW('FROM'); f.args.push(this.expr()); this.expectOp(')'); } else if (n.u === 'POSITION' || n.u === 'SUBSTRING') {
       f.args.push(this.add());
-      while (this.acceptOp(',') || this.acceptW('IN') || this.acceptW('FROM') || this.acceptW('FOR')) f.args.push(this.add());
-      this.acceptW('USING') ? this.next() : null;
+      for (;;) { const by = this.acceptOp(',') ?? this.acceptW('IN') ?? this.acceptW('FROM') ?? this.acceptW('FOR'); if (!by) break; (f.by ??= []).push(by.u); f.args.push(this.add()); }
+      if (this.acceptW('USING')) f.using = this.next().u;
       this.expectOp(')');
     } else {
-      this.acceptW('DISTINCT') ?? this.acceptW('ALL');
-      f.args = this.fnArgs();
+      f.distinct = !!this.acceptW('DISTINCT');
+      if (!f.distinct) this.acceptW('ALL');
+      f.args = this.fnArgs(f);
+      f.count = f.args.length;
     }
-    if (this.acceptW('WITHIN', 'GROUP')) { this.expectOp('('); this.expectW('ORDER', 'BY'); do { f.args.push(this.expr()); this.acceptW('ASC') ?? this.acceptW('DESC'); } while (this.acceptOp(',')); this.expectOp(')'); }
+    if (this.acceptW('WITHIN', 'GROUP')) { this.expectOp('('); this.expectW('ORDER', 'BY'); f.within = []; do { const e = this.expr(); f.args.push(e); f.within.push({ e, ...this.direction() }); } while (this.acceptOp(',')); this.expectOp(')'); }
     if (this.acceptW('OVER')) {
       f.over = true;
+      f.window = { partition: [], order: [], frame: '' };
       this.expectOp('(');
-      if (this.acceptW('PARTITION', 'BY')) f.args.push(...this.exprList());
-      if (this.acceptW('ORDER', 'BY')) do { f.args.push(this.expr()); this.acceptW('ASC') ?? this.acceptW('DESC'); if (this.acceptW('NULLS')) this.next(); } while (this.acceptOp(','));
+      if (this.acceptW('PARTITION', 'BY')) { f.window.partition = this.exprList(); f.args.push(...f.window.partition); }
+      if (this.acceptW('ORDER', 'BY')) do { const e = this.expr(); f.args.push(e); f.window.order.push({ e, ...this.direction() }); } while (this.acceptOp(','));
       if (this.isW('ROWS') || this.isW('RANGE')) {
-        while (!this.isOp(')')) { if (this.tok.k === 'eof') this.fail('OVER is not closed'); this.next(); }
+        while (!this.isOp(')')) { if (this.tok.k === 'eof') this.fail('OVER is not closed'); f.window.frame += ` ${this.next().v}`; }
       }
       this.expectOp(')', 'to close OVER');
     }
     return f;
   }
 
-  fnArgs() {
+  fnArgs(f = null) {
     const out = [];
     if (this.acceptOp(')')) return out;
     do {
-      if (this.tok.k === 'id' && this.peek().k === 'op' && this.peek().v === '=>') { this.next(); this.next(); }
+      if (this.tok.k === 'id' && this.peek().k === 'op' && this.peek().v === '=>') { if (f) (f.named ??= []).push(this.tok.u); this.next(); this.next(); }
       if (this.isW('SELECT') || this.isW('WITH')) out.push({ t: 'subq', q: this.query(), pos: this.tok }); else out.push(this.expr());
     } while (this.acceptOp(','));
     this.expectOp(')', 'after the function arguments');
@@ -1259,9 +1292,12 @@ export class SqlParser {
         const keyed = this.acceptW('KEY');
         const key = this.add();
         f.args.push(key);
-        if (keyed || this.isW('VALUE')) this.expectW('VALUE'); else this.expectOp(':', 'between a JSON key and its value');
-        f.args.push(this.expr());
-        this.acceptW('FORMAT', 'JSON') ?? this.acceptW('FORMAT', 'BSON');
+        const colon = !(keyed || this.isW('VALUE'));
+        if (colon) this.expectOp(':', 'between a JSON key and its value'); else this.expectW('VALUE');
+        const value = this.expr();
+        f.args.push(value);
+        const format = this.acceptW('FORMAT', 'JSON') ? 'JSON' : this.acceptW('FORMAT', 'BSON') ? 'BSON' : null;
+        (f.members ??= []).push({ key, value, colon, format });
       } while (this.acceptOp(','));
     }
     this.jsonTail(f);
@@ -1271,19 +1307,23 @@ export class SqlParser {
     if (!this.isOp(')')) {
       do {
         if (this.isW('SELECT') || this.isW('WITH')) f.args.push({ t: 'subq', q: this.query(), pos: this.tok }); else f.args.push(this.expr());
-        this.acceptW('FORMAT', 'JSON');
-        if (this.acceptW('ORDER', 'BY')) do { f.args.push(this.expr()); this.acceptW('ASC') ?? this.acceptW('DESC'); } while (this.acceptOp(','));
+        (f.elements ??= []).push({ e: f.args[f.args.length - 1], json: !!this.acceptW('FORMAT', 'JSON') });
+        if (this.acceptW('ORDER', 'BY')) do { const e = this.expr(); f.args.push(e); (f.within ??= []).push({ e, ...this.direction() }); } while (this.acceptOp(','));
       } while (this.acceptOp(','));
     }
     this.jsonTail(f);
   }
 
   jsonTail(f) {
+    f.on = {};
+    f.options = [];
+    const words = [['NULL', 'ON', 'NULL'], ['ABSENT', 'ON', 'NULL'], ['WITH', 'UNIQUE', 'KEYS'], ['WITHOUT', 'UNIQUE', 'KEYS'], ['WITH', 'WRAPPER'], ['WITHOUT', 'WRAPPER'], ['OMIT', 'QUOTES']];
     for (;;) {
-      if (this.acceptW('NULL', 'ON', 'NULL') || this.acceptW('ABSENT', 'ON', 'NULL') || this.acceptW('WITH', 'UNIQUE', 'KEYS') || this.acceptW('WITHOUT', 'UNIQUE', 'KEYS') || this.acceptW('WITH', 'WRAPPER') || this.acceptW('WITHOUT', 'WRAPPER') || this.acceptW('OMIT', 'QUOTES')) continue;
-      if (this.acceptW('RETURNING')) { const type = this.type(); if (f) f.returning = type; this.acceptW('FORMAT', 'JSON'); continue; }
+      const option = words.find((w) => this.acceptW(...w));
+      if (option) { f.options.push(option.join(' ')); continue; }
+      if (this.acceptW('RETURNING')) { f.returning = this.type(); f.returningJson = !!this.acceptW('FORMAT', 'JSON'); continue; }
       const before = this.i;
-      this.jsonOnClause();
+      Object.assign(f.on, this.jsonOnClause());
       if (this.i === before) break;
     }
     this.expectOp(')', 'to close the JSON function');

@@ -146,7 +146,7 @@ dcl-proc assessDebits;
     exec sql
       fetch next from debitCursor
        into :accountNo, :cifNo, :currency, :amount, :reactivated, :highRisk;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     count += 1;

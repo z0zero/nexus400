@@ -40,6 +40,7 @@
   {"id": "postingScale/sgd", "rule": "postingScale", "input": {"currency": "SGD"}, "expected": {"scale": 2}},
   {"id": "postingScale/eur", "rule": "postingScale", "input": {"currency": "EUR"}, "expected": {"scale": 2}},
   {"id": "postingScale/unknown", "rule": "postingScale", "input": {"currency": "JPY"}, "expected": {"scale": -1}},
+  {"id": "postingScale/longer-than-a-code", "rule": "postingScale", "input": {"currency": "USDX"}, "expected": {"scale": -1}},
   {"id": "round/idr-tie-up-from-zero", "rule": "round", "input": {"amount": "0.5", "scale": 0}, "expected": {"rounded": "1.00"}},
   {"id": "round/idr-tie-odd", "rule": "round", "input": {"amount": "1.5", "scale": 0}, "expected": {"rounded": "2.00"}},
   {"id": "round/idr-tie-even", "rule": "round", "input": {"amount": "2.5", "scale": 0}, "expected": {"rounded": "3.00"}},
