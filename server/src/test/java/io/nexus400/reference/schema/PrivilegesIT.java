@@ -84,9 +84,9 @@ class PrivilegesIT {
             account_hold_seq approval_seq batch_run_seq exception_item_seq journal_no_seq payment_order_seq recon_run_seq risk_flag_seq
             suspense_item_seq till_seq""";
 
-    /** What the engine needs beyond its tables, and the two functions that replace the bank of a sandbox. */
-    private static final List<String> FUNCTIONS = List.of("bank_time", "block_audit_log", "discard_batch_run", "sandbox_next_journal",
-            "sandbox_truncate");
+    /** What the engine needs beyond its tables, and what replaces the bank of a sandbox. */
+    private static final List<String> FUNCTIONS = List.of("bank_time", "block_audit_log", "discard_batch_run", "is_sandbox",
+            "sandbox_next_journal", "sandbox_truncate");
 
     @BeforeEach
     void reset() {

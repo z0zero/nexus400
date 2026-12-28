@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,8 @@ class SandboxStartIT {
     private PasswordEncoder passwords;
     @Autowired
     private ReferenceSandbox sandbox;
+    @Autowired
+    private Database database;
 
     @BeforeEach
     void reset() {
@@ -51,5 +54,12 @@ class SandboxStartIT {
     void aServerWithoutTheSandboxDoesNotOpenTheSyntheticBank() {
         SyntheticBankGuard guard = new SyntheticBankGuard(jdbc);
         assertThatIllegalStateException().isThrownBy(guard::afterPropertiesSet).withMessageContaining("synthetic bank");
+    }
+
+    /** A restore does not bring the mark along. Without it every reset would fail later. */
+    @Test
+    void aSandboxWithoutTheMarkIsRefusedAtOnce() {
+        database.withoutMark(() ->
+                assertThatIllegalStateException().isThrownBy(sandbox::open).withMessageContaining("not marked as a sandbox"));
     }
 }

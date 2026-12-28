@@ -78,6 +78,8 @@ $$;
 
 revoke execute on function is_sandbox(), require_sandbox(), sandbox_truncate(), sandbox_next_journal(bigint) from public;
 
+-- The server looks for the mark when it starts.
+grant execute on function is_sandbox() to nexus_engine;
 -- Seeding fills the tables that a real bank gets from its owner, and brings journals with the time of their posting.
 grant execute on function sandbox_truncate(), sandbox_next_journal(bigint) to nexus_engine;
 grant select, insert on sandbox_seed to nexus_engine;
