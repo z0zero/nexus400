@@ -32,7 +32,7 @@ export const approvals = dictionary(en, {
   'checker': 'Pemeriksa',
   'requestedAt': 'Waktu permintaan',
   'decidedAt': 'Waktu keputusan',
-  'reason': 'Alasan pembalikan',
+  'reason': 'Alasan dari pembuat',
   'policy': 'Mengapa perlu persetujuan',
   'policy.ALWAYS': 'Operasi ini selalu memerlukan orang kedua.',
   'policy.TILL_DIFFERENCE': 'Selisih kas memerlukan orang kedua.',

@@ -36,7 +36,7 @@ export const nav = dictionary(en, {
   'activity': 'Monitor aktivitas',
   'risk': 'Tanda risiko',
   'audit': 'Jejak audit',
-  'admin': 'Parameter',
+  'admin': 'Parameter dan hak',
   'terminal': 'Terminal 5250',
   'parity': 'Paritas',
   'rules': 'Aturan',

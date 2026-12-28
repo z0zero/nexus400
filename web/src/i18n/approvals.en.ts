@@ -29,7 +29,7 @@ export default {
   'checker': 'Checker',
   'requestedAt': 'Requested at',
   'decidedAt': 'Decided at',
-  'reason': 'Reason for the reversal',
+  'reason': 'Reason given by the maker',
   'policy': 'Why approval is needed',
   'policy.ALWAYS': 'This operation always needs a second person.',
   'policy.TILL_DIFFERENCE': 'The cash difference needs a second person.',

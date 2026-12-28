@@ -5,6 +5,7 @@ import { approvals } from '@/i18n/approvals.id'
 import { useNames } from '@/i18n/useNames'
 import { formatAccountNo } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
+import { ParameterEffect } from '@/pages/admin/ParameterEffect'
 import { contra, JournalEntries } from '@/pages/journal/lines'
 import { previewLines } from '@/pages/transfer/rules'
 import { Entries } from '@/ui/Entries'
@@ -49,6 +50,7 @@ export function Effect({ approval }: { approval: ApprovalDetail }) {
   const { operation, payload } = approval
   if (operation === 'REVERSAL') return <ReversalEffect reference={textOf(payload, 'reference')} />
   if (operation === 'TRANSFER_INTERNAL') return <TransferEffect payload={payload} />
+  if (operation === 'PARAMETER_UPDATE') return <ParameterEffect approval={approval} />
   return (
     <Section title={t('details')}>
       <Facts

@@ -33,7 +33,7 @@ export default {
   'activity': 'Activity monitor',
   'risk': 'Risk flags',
   'audit': 'Audit trail',
-  'admin': 'Parameters',
+  'admin': 'Parameters and rights',
   'terminal': '5250 terminal',
   'parity': 'Parity',
   'rules': 'Rules',
