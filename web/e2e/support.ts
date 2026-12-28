@@ -3,6 +3,7 @@ import { expect, test as base, type Page } from '@playwright/test'
 import { translate, type Dictionary, type Language, type Values } from '../src/i18n/core'
 import { common } from '../src/i18n/common.id'
 import { nav } from '../src/i18n/nav.id'
+import { settle } from './quality/looks'
 import { Matrix, type Observation } from './quality/matrix'
 
 export interface Look {
@@ -42,6 +43,8 @@ export class Bank {
   }
 
   async settled(): Promise<void> {
+    // The address changes first. For a moment the title of the page before it is still there.
+    await settle(this.page)
     await expect(this.page.locator('[data-page-title]')).toBeVisible()
     await expect(this.page.getByText(this.say(common, 'loading.title'), { exact: true })).toHaveCount(0)
   }
