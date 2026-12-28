@@ -33,6 +33,7 @@ export type BusinessDay = Schemas['BusinessDay']
 
 export type ExecutionMode = 'SIMULATION' | 'REFERENCE' | 'NATIVE'
 export type StaffChannel = 'TELLER' | '5250'
+export type CommandChannel = Schemas['CommandChannel']
 
 export interface Page<T> {
   items: T[]

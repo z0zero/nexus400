@@ -1,5 +1,5 @@
 import type { Store } from '@/lib/store'
-import type { CommandResult, CurrentUser, DataOf, ExecutionMode, Operation, ParamsOf, PayloadOf, Resource, StaffChannel } from './contract'
+import type { CommandChannel, CommandResult, CurrentUser, DataOf, ExecutionMode, Operation, ParamsOf, PayloadOf, Resource, StaffChannel } from './contract'
 
 export type FailureKind =
   | 'OFFLINE' // nothing left this browser
@@ -53,6 +53,8 @@ export interface DemoControls {
   storage: Store<StorageState>
   users(): readonly ActingUser[]
   actAs(userId: string): void
+  /** Sends one command as another user, service channels included, while the person at the screen stays who they are. */
+  commandAs<O extends Operation>(userId: string, operation: O, payload: PayloadOf<O>, options: { requestKey: string; channel: CommandChannel }): Promise<CommandOutcome>
   reset(): Promise<void>
   network(): NetworkCondition
   setNetwork(condition: NetworkCondition): void
