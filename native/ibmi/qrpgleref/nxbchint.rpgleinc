@@ -79,7 +79,7 @@ end-pr;
 // Refuses with TILLS_STILL_OPEN, or moves the day to CLOSING and turns unanswered orders into
 // doubtful ones.
 dcl-pr nxEodPrecheck ind;
-  run   likeds(run_t) const;
+  ctx   likeds(ctx_t) const;
   tally likeds(tally_t);
   res   likeds(result_t);
 end-pr;

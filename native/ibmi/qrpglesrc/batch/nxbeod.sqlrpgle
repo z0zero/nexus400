@@ -8,18 +8,13 @@ ctl-opt nomain
 
 /include 'qrpgleref/nxbchint.rpgleinc'
 
-dcl-ds order_t qualified template inz;
-  orderId varchar(20);
-  amount  packed(19: 2);
-end-ds;
-
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
 // The day moves first. That waits for the last commands of the open day, so no till can be opened
 // and no order can be sent after the checks below.
 dcl-proc nxEodPrecheck export;
   dcl-pi *n ind;
-    run   likeds(run_t) const;
+    ctx   likeds(ctx_t) const;
     tally likeds(tally_t);
     res   likeds(result_t);
   end-pi;
@@ -42,28 +37,24 @@ dcl-proc nxEodPrecheck export;
     return *off;
   endif;
   tally.items = 1;
-  return sweepOrders(run: tally: res);
+  return sweepOrders(ctx: tally: res);
 end-proc;
 
 // An order that is still without an answer of the rail becomes doubtful, and a person resolves it.
+// The cursor only names candidates. What happens to a row is decided after it is locked, here and
+// in the steps below.
 dcl-proc sweepOrders;
   dcl-pi *n ind;
-    run   likeds(run_t) const;
+    ctx   likeds(ctx_t) const;
     tally likeds(tally_t);
     res   likeds(result_t);
   end-pi;
 
-  dcl-ds order likeds(order_t) inz(*likeds);
-  dcl-ds doubt likeds(exception_t) inz(*likeds);
-
-  doubt.exceptionType = 'RAIL_TIMEOUT';
-  doubt.businessDate = run.businessDate;
-  doubt.branchCode = NX_CENTRAL;
-  doubt.currency = NX_IDR;
-  doubt.detail = 'No answer from the rail.';
+  dcl-s orderId like(id_t);
+  dcl-s doubted ind;
 
   exec sql declare sentCursor insensitive cursor for
-    select order_id, amount
+    select order_id
       from PAYMENT_ORDER
      where status = 'SENT'
      order by order_id
@@ -73,29 +64,16 @@ dcl-proc sweepOrders;
     return *off;
   endif;
   dow *on;
-    exec sql fetch next from sentCursor into :order.orderId, :order.amount;
-    if sqlcode < 0 or sqlcode = 100;
+    exec sql fetch next from sentCursor into :orderId;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
-    exec sql
-      update PAYMENT_ORDER
-         set status = 'IN_DOUBT'
-       where order_id = :order.orderId
-         and status = 'SENT';
-    if not nxSqlOk(sqlstate: sqlcode: 'doubt order': res);
+    if not nxDoubtOrder(ctx: orderId: doubted: res);
       return *off;
     endif;
-    // The answer arrived after the cursor was opened.
-    if sqlcode = 100;
-      iter;
+    if doubted;
+      tally.items += 1;
     endif;
-    doubt.amount = order.amount;
-    doubt.sourceRef = order.orderId;
-    doubt.uniqueMarker = 'RAIL_TIMEOUT:' + order.orderId;
-    if nxOpenException(doubt: res) = '';
-      return *off;
-    endif;
-    tally.items += 1;
   enddo;
   if not nxSqlOk(sqlstate: sqlcode: 'fetch sent orders': res);
     return *off;
@@ -104,25 +82,43 @@ dcl-proc sweepOrders;
   return nxSqlOk(sqlstate: sqlcode: 'close sent orders': res);
 end-proc;
 
+// A request for a service operation can still be decided while the day closes.
 dcl-proc nxExpireApprovals export;
   dcl-pi *n ind;
     tally likeds(tally_t);
     res   likeds(result_t);
   end-pi;
 
-  dcl-s decidedAt timestamp;
+  dcl-s approvalId like(id_t);
+  dcl-s expired ind;
 
-  decidedAt = nxNow();
-  exec sql
-    update APPROVAL
-       set status = 'EXPIRED',
-           decided_at = :decidedAt
-     where status = 'PENDING';
-  if not nxSqlOk(sqlstate: sqlcode: 'expire approvals': res);
+  exec sql declare pendingCursor insensitive cursor for
+    select approval_id
+      from APPROVAL
+     where status = 'PENDING'
+     order by approval_id
+     for read only;
+  exec sql open pendingCursor;
+  if not nxSqlOk(sqlstate: sqlcode: 'open approvals': res);
     return *off;
   endif;
-  tally.items = sqlerrd(3);
-  return *on;
+  dow *on;
+    exec sql fetch next from pendingCursor into :approvalId;
+    if not nxRowRead(sqlcode);
+      leave;
+    endif;
+    if not nxExpireApproval(approvalId: expired: res);
+      return *off;
+    endif;
+    if expired;
+      tally.items += 1;
+    endif;
+  enddo;
+  if not nxSqlOk(sqlstate: sqlcode: 'fetch approvals': res);
+    return *off;
+  endif;
+  exec sql close pendingCursor;
+  return nxSqlOk(sqlstate: sqlcode: 'close approvals': res);
 end-proc;
 
 dcl-proc nxLoanAutodebit export;
@@ -151,7 +147,7 @@ dcl-proc nxLoanAutodebit export;
   endif;
   dow *on;
     exec sql fetch next from arrearsCursor into :loanNo, :settlementNo;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     if not collectLoan(ctx: loanNo: settlementNo: tally: res);
@@ -204,7 +200,6 @@ dcl-proc collectLoan;
   return *on;
 end-proc;
 
-// The longer absence first, so that one pass never moves an account twice.
 dcl-proc nxDormancy export;
   dcl-pi *n ind;
     run   likeds(run_t) const;
@@ -212,36 +207,78 @@ dcl-proc nxDormancy export;
     res   likeds(result_t);
   end-pi;
 
-  return ageAccounts(run: 'DORMANT': tally: res)
-         and ageAccounts(run: 'INACTIVE': tally: res);
+  dcl-s accountNo varchar(12);
+
+  exec sql declare idleCursor insensitive cursor for
+    select a.account_no
+      from ACCOUNT a
+      join PRODUCT p on p.code = a.product_code
+     where p.kind in ('SAVINGS', 'GIRO')
+       and a.status in ('ACTIVE', 'INACTIVE')
+       and days(date(:run.businessDate)) - days(a.last_customer_txn_on) + 1
+           > case a.status when 'ACTIVE' then p.inactive_after_days
+                           else p.dormant_after_days end
+     order by a.account_no
+     for read only;
+  exec sql open idleCursor;
+  if not nxSqlOk(sqlstate: sqlcode: 'open idle accounts': res);
+    return *off;
+  endif;
+  dow *on;
+    exec sql fetch next from idleCursor into :accountNo;
+    if not nxRowRead(sqlcode);
+      leave;
+    endif;
+    if not ageAccount(run: accountNo: tally: res);
+      return *off;
+    endif;
+  enddo;
+  if not nxSqlOk(sqlstate: sqlcode: 'fetch idle accounts': res);
+    return *off;
+  endif;
+  exec sql close idleCursor;
+  return nxSqlOk(sqlstate: sqlcode: 'close idle accounts': res);
 end-proc;
 
 // The date of the last customer transaction is day 1.
-dcl-proc ageAccounts;
+dcl-proc ageAccount;
   dcl-pi *n ind;
     run       likeds(run_t) const;
-    newStatus varchar(8) const;
+    accountNo varchar(12) const;
     tally     likeds(tally_t);
     res       likeds(result_t);
   end-pi;
 
-  exec sql
-    update ACCOUNT a
-       set status = :newStatus
-     where a.status in ('ACTIVE', 'INACTIVE')
-       and a.status <> :newStatus
-       and exists (select 1
-                     from PRODUCT p
-                    where p.code = a.product_code
-                      and p.kind in ('SAVINGS', 'GIRO')
-                      and days(date(:run.businessDate)) - days(a.last_customer_txn_on) + 1
-                          > case cast(:newStatus as varchar(8))
-                              when 'DORMANT' then p.dormant_after_days
-                              else p.inactive_after_days
-                            end);
-  if not nxSqlOk(sqlstate: sqlcode: 'age accounts': res);
+  dcl-s status varchar(8);
+  dcl-s newStatus varchar(8);
+
+  if not nxLockAccounts(accountNo: '': res);
     return *off;
   endif;
-  tally.items += sqlerrd(3);
+  exec sql
+    select a.status,
+           case when days(date(:run.businessDate)) - days(a.last_customer_txn_on) + 1
+                     > p.dormant_after_days then 'DORMANT'
+                when days(date(:run.businessDate)) - days(a.last_customer_txn_on) + 1
+                     > p.inactive_after_days then 'INACTIVE'
+                else a.status end
+      into :status, :newStatus
+      from ACCOUNT a
+      join PRODUCT p on p.code = a.product_code
+     where a.account_no = :accountNo;
+  if not nxSqlOk(sqlstate: sqlcode: 'read idle account': res);
+    return *off;
+  endif;
+  if sqlcode = 100 or newStatus = status or (status <> 'ACTIVE' and status <> 'INACTIVE');
+    return *on;
+  endif;
+  exec sql
+    update ACCOUNT
+       set status = :newStatus
+     where account_no = :accountNo;
+  if not nxSqlOk(sqlstate: sqlcode: 'age account': res);
+    return *off;
+  endif;
+  tally.items += 1;
   return *on;
 end-proc;

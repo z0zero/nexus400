@@ -494,6 +494,13 @@ dcl-pr nxStoreDecision ind;
   res        likeds(result_t);
 end-pr;
 
+// Ends a pending request without a decision. expired stays off when somebody decided first.
+dcl-pr nxExpireApproval ind;
+  approvalId like(id_t) const;
+  expired    ind;
+  res        likeds(result_t);
+end-pr;
+
 // ---------------------------------------------------------------- NXAUDIT
 
 // Adds the audit record of a command outcome. It takes the shared audit lock first, so no other

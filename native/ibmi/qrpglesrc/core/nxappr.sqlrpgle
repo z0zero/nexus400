@@ -314,3 +314,37 @@ dcl-proc nxStoreDecision export;
      where approval_id = :approvalId;
   return nxSqlOk(sqlstate: sqlcode: 'store decision': res);
 end-proc;
+
+dcl-proc nxExpireApproval export;
+  dcl-pi *n ind;
+    approvalId like(id_t) const;
+    expired    ind;
+    res        likeds(result_t);
+  end-pi;
+
+  dcl-s status varchar(8);
+  dcl-s decidedAt timestamp;
+
+  expired = *off;
+  exec sql
+    select status
+      into :status
+      from APPROVAL
+     where approval_id = :approvalId
+      with rs use and keep exclusive locks;
+  if not nxSqlOk(sqlstate: sqlcode: 'lock approval to expire': res);
+    return *off;
+  endif;
+  if sqlcode = 100 or status <> 'PENDING';
+    return *on;
+  endif;
+
+  decidedAt = nxNow();
+  exec sql
+    update APPROVAL
+       set status = 'EXPIRED',
+           decided_at = :decidedAt
+     where approval_id = :approvalId;
+  expired = nxSqlOk(sqlstate: sqlcode: 'expire approval': res);
+  return expired;
+end-proc;

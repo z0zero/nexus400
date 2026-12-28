@@ -16,6 +16,7 @@ dcl-c ORDER_REJECTED 'REJECTED';
 
 dcl-c RAIL_TIMEOUT   'RAIL_TIMEOUT';
 dcl-c RAIL_MISMATCH  'RAIL_MISMATCH';
+dcl-c NO_ANSWER      'No answer from the rail.';
 
 dcl-c CREDIT_ACCOUNT 'CREDIT_ACCOUNT';
 
@@ -242,7 +243,7 @@ dcl-proc keepAnswer;
     when answer = ORDER_REJECTED;
       message = 'Rejected by the receiving bank.';
     other;
-      message = 'No answer from the rail.';
+      message = NO_ANSWER;
   endsl;
   exec sql
     update PAYMENT_ORDER
@@ -286,18 +287,50 @@ dcl-proc leaveInDoubt;
 
   dcl-s exceptionId like(id_t);
 
+  exceptionId = markInDoubt(author: order: res);
+  if exceptionId <> '';
+    reportOrder(res: order.orderId: ORDER_IN_DOUBT);
+    nxAddDetail(res: 'exceptionId': exceptionId);
+  endif;
+end-proc;
+
+dcl-proc nxDoubtOrder export;
+  dcl-pi *n ind;
+    ctx     likeds(ctx_t) const;
+    orderId like(id_t) const;
+    doubted ind;
+    res     likeds(result_t);
+  end-pi;
+
+  dcl-ds order likeds(order_t);
+
+  doubted = *off;
+  if not lockOrder(orderId: order: res);
+    return *off;
+  endif;
+  if order.status <> ORDER_SENT;
+    return *on;
+  endif;
+  doubted = (markInDoubt(ctx: order: res) <> '');
+  return doubted;
+end-proc;
+
+// Lock the order first. Returns the exception that asks the staff to resolve it.
+dcl-proc markInDoubt;
+  dcl-pi *n like(id_t);
+    author likeds(ctx_t) const;
+    order  likeds(order_t) const;
+    res    likeds(result_t);
+  end-pi;
+
   exec sql
     update PAYMENT_ORDER
        set status = 'IN_DOUBT'
      where order_id = :order.orderId;
   if not nxSqlOk(sqlstate: sqlcode: 'mark order in doubt': res);
-    return;
+    return '';
   endif;
-  exceptionId = openOrderException(author: order: RAIL_TIMEOUT: 'No answer from the rail.': res);
-  if exceptionId <> '';
-    reportOrder(res: order.orderId: ORDER_IN_DOUBT);
-    nxAddDetail(res: 'exceptionId': exceptionId);
-  endif;
+  return openOrderException(author: order: RAIL_TIMEOUT: NO_ANSWER: res);
 end-proc;
 
 // The order was resolved, or taken into doubt by the end of day, before the answer came. The first
@@ -341,7 +374,7 @@ dcl-proc openOrderException;
   return nxOpenException(item: res);
 end-proc;
 
-// An order has at most one exception of each type. The end of day marks its findings the same way.
+// An order has at most one exception of each type.
 dcl-proc orderMarker;
   dcl-pi *n varchar(60);
     exceptionType varchar(24) const;

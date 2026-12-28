@@ -112,7 +112,7 @@ dcl-proc nxNextBatch export;
   if not nxSqlOk(sqlstate: sqlcode: 'read unfinished run': res);
     return *off;
   endif;
-  if sqlcode = 0;
+  if nxRowRead(sqlcode);
     due = found;
     return *on;
   endif;
@@ -329,7 +329,7 @@ dcl-proc loadCalendar;
   endif;
   dow *on;
     exec sql fetch next from holidayCursor into :holiday;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     // A calendar that has outgrown the array ends the command here instead of losing a holiday.
@@ -469,7 +469,7 @@ dcl-proc listSteps;
   res.detail += ',"steps":[';
   dow *on;
     exec sql fetch next from stepCursor into :step.name, :step.status, :items, :journals;
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     res.detail += separator + '{"step":"' + step.name + '","status":"' + step.status
@@ -563,25 +563,41 @@ dcl-proc runStep;
   dcl-ds tally likeds(tally_t);
   dcl-s attempt int(10);
 
-  if not startStep(run: step: failure);
-    return *off;
-  endif;
+  dow not startStep(run: step: failure);
+    if not mayRepeat(attempt: failure);
+      return *off;
+    endif;
+  enddo;
   dou not tally.more;
     attempt = 0;
     dow not runPart(batch: run: step: mustFail: tally: failure);
-      attempt += 1;
-      if not failure.retry;
+      if not mayRepeat(attempt: failure);
         return *off;
       endif;
-      nxRollback();
-      if attempt >= nxMaxAttempts();
-        nxFail(failure: NXE_CONCURRENCY_EXHAUSTED);
-        return *off;
-      endif;
-      nxPause(attempt);
     enddo;
   enddo;
   nxLog(run.runId + ' ' + run.kind + ' ' + %char(run.businessDate) + ' completed ' + step.name);
+  return *on;
+end-proc;
+
+// Takes back a transaction that met a lock conflict and waits before the next attempt. Off when
+// the failure is another one, or when the attempts are used up.
+dcl-proc mayRepeat;
+  dcl-pi *n ind;
+    attempt int(10);
+    failure likeds(result_t);
+  end-pi;
+
+  if not failure.retry;
+    return *off;
+  endif;
+  nxRollback();
+  attempt += 1;
+  if attempt >= nxMaxAttempts();
+    nxFail(failure: NXE_CONCURRENCY_EXHAUSTED);
+    return *off;
+  endif;
+  nxPause(attempt);
   return *on;
 end-proc;
 
@@ -594,6 +610,7 @@ dcl-proc startStep;
 
   dcl-s startedAt timestamp;
 
+  clear failure;
   startedAt = nxNow();
   exec sql
     update BATCH_STEP
@@ -651,7 +668,7 @@ dcl-proc perform;
 
   select;
     when name = 'PRECHECK' and run.kind = 'EOD';
-      return nxEodPrecheck(run: tally: failure);
+      return nxEodPrecheck(batch: tally: failure);
     when name = 'PRECHECK';
       return nxPeriodPrecheck(tally: failure);
     when name = 'EXPIRE_APPROVALS';
@@ -733,9 +750,9 @@ dcl-proc reportFailure;
     res     likeds(result_t);
   end-pi;
 
-  dcl-ds stored likeds(result_t) inz(*likeds);
+  dcl-ds stored likeds(result_t);
   dcl-s refused ind;
-  dcl-s recorded ind;
+  dcl-s attempt int(10);
   dcl-s cause varchar(200);
 
   refused = (failure.errorSymbol = NXE_TILLS_STILL_OPEN);
@@ -743,15 +760,13 @@ dcl-proc reportFailure;
   if failure.errorDetail <> '';
     cause += ': ' + failure.errorDetail;
   endif;
-  if refused and run.attempt = 1;
-    recorded = withdrawRun(run: stored);
-  else;
-    recorded = markFailed(run: step: cause: stored);
-  endif;
-  if not recorded or not nxCommit(stored);
-    nxRollback();
-    nxLog('The failure of ' + run.runId + ' could not be recorded');
-  endif;
+  dow not recordFailure(run: step: cause: refused and run.attempt = 1: stored);
+    if not mayRepeat(attempt: stored);
+      nxRollback();
+      nxLog('The failure of ' + run.runId + ' could not be recorded');
+      leave;
+    endif;
+  enddo;
   nxLog(run.runId + ' stopped at ' + step.name + ', ' + cause);
 
   if refused;
@@ -759,6 +774,26 @@ dcl-proc reportFailure;
   else;
     nxFail(res: NXE_BATCH_STEP_FAILED: '': run.runId + ' stopped at ' + step.name + '.');
   endif;
+end-proc;
+
+dcl-proc recordFailure;
+  dcl-pi *n ind;
+    run      likeds(run_t) const;
+    step     likeds(step_t) const;
+    cause    varchar(200) const;
+    withdraw ind const;
+    stored   likeds(result_t);
+  end-pi;
+
+  dcl-s recorded ind;
+
+  clear stored;
+  if withdraw;
+    recorded = withdrawRun(run: stored);
+  else;
+    recorded = markFailed(run: step: cause: stored);
+  endif;
+  return recorded and nxCommit(stored);
 end-proc;
 
 dcl-proc withdrawRun;

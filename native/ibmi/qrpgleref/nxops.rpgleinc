@@ -44,6 +44,15 @@ dcl-pr nxRunRecon ind;
   res     likeds(result_t);
 end-pr;
 
+// The end of day no longer waits for the rail. Locks the order, and when it is still SENT makes it
+// IN_DOUBT and opens its RAIL_TIMEOUT exception. doubted stays off when the answer came first.
+dcl-pr nxDoubtOrder ind;
+  ctx     likeds(ctx_t) const;
+  orderId like(id_t) const;
+  doubted ind;
+  res     likeds(result_t);
+end-pr;
+
 // A due instalment with the penalty it carries today.
 dcl-ds instalment_t qualified template inz;
   accountNo varchar(12);
