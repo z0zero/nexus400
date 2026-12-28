@@ -86,7 +86,7 @@
     "TL": "till_seq"
   },
   "triggers": {
-    "journal_line_admission": "a line is accepted only in the transaction that wrote its journal",
+    "journal_line_admission": "a line is accepted only in the transaction that wrote its journal, and none beyond the number in the journal",
     "journal_balanced": "every journal has its number of lines and balances per branch and currency",
     "journal_append_only": "refuses update and delete",
     "journal_no_truncate": "refuses truncate",
@@ -95,6 +95,8 @@
     "audit_log_append_only": "refuses update and delete",
     "audit_log_no_truncate": "refuses truncate",
     "audit_seal_append_only": "refuses update and delete",
-    "audit_seal_no_truncate": "refuses truncate"
+    "audit_seal_no_truncate": "refuses truncate",
+    "batch_run_history": "refuses to change a completed run or to hide an attempt",
+    "batch_step_history": "refuses to change a completed step"
   }
 }
