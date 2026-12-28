@@ -26,10 +26,10 @@ export function Pagination({ page, size, total, onPage }: PaginationProps) {
   return (
     <nav className={styles.pagination} aria-label={t('pageOf', { page: count(page + 1), pages: count(last + 1) })}>
       <span className="help">{t('rowsShown', { from: count(page * size + 1), to: count(Math.min(total, (page + 1) * size)), total: count(total) })}</span>
-      <Button iconOnly aria-label={t('previousPage')} disabled={page === 0} onClick={() => onPage(page - 1)}>
+      <Button iconOnly data-print="hide" aria-label={t('previousPage')} disabled={page === 0} onClick={() => onPage(page - 1)}>
         <Icon name="left" />
       </Button>
-      <Button iconOnly aria-label={t('nextPage')} disabled={page >= last} onClick={() => onPage(page + 1)}>
+      <Button iconOnly data-print="hide" aria-label={t('nextPage')} disabled={page >= last} onClick={() => onPage(page + 1)}>
         <Icon name="right" />
       </Button>
     </nav>
