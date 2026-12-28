@@ -1,6 +1,7 @@
 package io.nexus400.query;
 
 import io.nexus400.core.catalog.Catalog;
+import io.nexus400.core.command.Channel;
 import io.nexus400.core.error.NxException;
 import java.util.Optional;
 import java.util.function.Function;
@@ -26,6 +27,14 @@ public class KnownCodes {
 
     public void requireGl(String code) {
         require(code, "gl", catalog::findGlAccount);
+    }
+
+    public void requireChannel(String code) {
+        require(code, "channel", Channel::find);
+    }
+
+    public void requireTxnCode(String code) {
+        require(code, "txnCode", catalog::findTxnCode);
     }
 
     private static void require(String code, String field, Function<String, Optional<?>> lookup) {

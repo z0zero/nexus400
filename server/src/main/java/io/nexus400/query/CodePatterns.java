@@ -8,8 +8,6 @@ public final class CodePatterns {
     public static final String PRODUCT = "[A-Z0-9-]{1,10}";
     public static final String USER = "[A-Z0-9]{1,10}";
     public static final String JOURNAL = "NX[1-9][0-9]*";
-    public static final String TXN_CODE = "[A-Z]{3}";
-    public static final String CHANNEL = "[A-Z0-9]{1,10}";
 
     /** Free search text without control characters, some of which no database column can hold. */
     public static final String TEXT = "\\P{Cntrl}*";

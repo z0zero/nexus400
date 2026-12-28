@@ -8,8 +8,8 @@ import java.time.LocalDate;
 public record JournalFilter(
         LocalDate businessDate,
         @Pattern(regexp = CodePatterns.BRANCH) String branch,
-        @Pattern(regexp = CodePatterns.TXN_CODE) String txnCode,
-        @Pattern(regexp = CodePatterns.CHANNEL) String channel,
+        String txnCode,
+        String channel,
         JournalStatus status,
         @Pattern(regexp = CodePatterns.JOURNAL) String reference,
         @Pattern(regexp = CodePatterns.ACCOUNT) String accountNo,
