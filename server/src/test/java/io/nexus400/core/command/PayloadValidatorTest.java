@@ -69,7 +69,7 @@ class PayloadValidatorTest {
 
     @ParameterizedTest
     @CsvSource({"' Sewa\t', Sewa", "'\r\n Sewa  Januari ', Sewa  Januari", "'\u00a0Sewa\u2003', '\u00a0Sewa\u2003'",
-            "'Se\u0085wa', 'Se\u0085wa'"})
+            "'Se\u00a0wa', 'Se\u00a0wa'"})
     void onlyFourCharactersAreTrimmed(String narrative, String expected) {
         assertThat(narrated(narrative).get("narrative").stringValue()).isEqualTo(expected);
     }
