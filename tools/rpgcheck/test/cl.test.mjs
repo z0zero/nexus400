@@ -79,6 +79,7 @@ brokenSnippets('CL', { files, target: 'cl/start.pgm.clle' }, [
   ['called with too many parameters', 'PGM(CLOSE) PARM(&DATE)', 'PGM(CLOSE) PARM(&DATE &LIB)', 'LINK-PARM'],
   ['called with a shorter variable', 'VAR(&DATE) TYPE(*CHAR) LEN(10)', 'VAR(&DATE) TYPE(*CHAR) LEN(8)', 'LINK-PARM', { line: 22 }],
   ['variable name without the ampersand', '             ADDLIBLE   LIB(&LIB)', '             ADDLIBLE   LIB(LIB)', 'CL-NAME'],
+  ['arithmetic operator between texts', "VALUE('No date for' *BCAT &LIB)", "VALUE('No date for' * &LIB)", 'CL-TYPE'],
   ['label that nothing uses', '             RETURN\n', ' DONE:       RETURN\n', 'CL-UNUSED'],
 ]);
 
@@ -190,5 +191,10 @@ test('service programs that bind in a circle', () => {
 test('an SQL procedure must match the program it runs', () => {
   const tree = (type) => ({ 'src/probe.pgm.rpgle': "**free\nctl-opt main(probe);\ndcl-proc probe;\n  dcl-pi *n extpgm('PROBE');\n    state varchar(7);\n    level int(10);\n  end-pi;\n  state = 'OPEN';\n  level = 1;\nend-proc;\n", 'sql/probe.sqlprc': `create or replace procedure PROBE (\n  out p_state varchar(7),\n  out p_level ${type}\n)\n  language rpgle\n  specific PROBE\n  no sql\n  program type main\n  external name 'LIB/PROBE'\n  parameter style general;\n` });
   assert.equal(show(check(tree('integer')).filter((d) => d.severity === 'error')), '');
+  const inMode = { ...tree('integer') };
+  inMode['sql/probe.sqlprc'] = inMode['sql/probe.sqlprc'].replace('out p_state', 'in p_state');
+  assert.deepEqual(check(inMode).filter((d) => d.rule === 'LINK-PARM').map((d) => `${d.severity} ${d.line}`), ['warning 2']);
+  inMode['sql/probe.sqlprc'] = tree('integer')['sql/probe.sqlprc'].replace('language rpgle', 'language rpgel');
+  assert.deepEqual(check(inMode).filter((d) => d.rule === 'SQL-SYNTAX').map((d) => d.line), [5]);
   assert.deepEqual(check(tree('bigint')).filter((d) => d.severity === 'error').map((d) => `${d.rule} ${d.line}`), ['LINK-PARM 3']);
 });

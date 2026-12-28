@@ -1,5 +1,7 @@
 import { lexSql } from './lexer.mjs';
 
+const LANGUAGES = new Set(['C', 'C++', 'CL', 'COBOL', 'COBOLLE', 'FORTRAN', 'JAVA', 'PLI', 'PYTHON', 'REXX', 'RPG', 'RPGLE', 'SQL']);
+
 export class SqlProblem extends Error {
   constructor(tok, message, rule = 'SQL-SYNTAX') { super(message); this.tok = tok; this.rule = rule; }
 }
@@ -904,7 +906,12 @@ export class SqlParser {
     }
     this.expectOp(')', 'to close the parameter list');
     for (;;) {
-      if (this.acceptW('LANGUAGE')) { s.options.language = this.next().u; continue; }
+      if (this.acceptW('LANGUAGE')) {
+        const l = this.next();
+        if (!LANGUAGES.has(l.u)) this.fail(`${l.v} is not a LANGUAGE of a procedure`, l);
+        s.options.language = l.u;
+        continue;
+      }
       if (this.acceptW('SPECIFIC')) { s.specific = this.name('a specific name'); continue; }
       if (this.acceptW('NOT', 'DETERMINISTIC') || this.acceptW('DETERMINISTIC') || this.acceptW('CALLED', 'ON', 'NULL', 'INPUT') || this.acceptW('FENCED') || this.acceptW('NOT', 'FENCED') || this.acceptW('NEW', 'SAVEPOINT', 'LEVEL') || this.acceptW('OLD', 'SAVEPOINT', 'LEVEL') || this.acceptW('DBINFO') || this.acceptW('NO', 'DBINFO') || this.acceptW('AUTONOMOUS')) continue;
       if (this.acceptW('MODIFIES', 'SQL', 'DATA') || this.acceptW('READS', 'SQL', 'DATA') || this.acceptW('CONTAINS', 'SQL') || this.acceptW('NO', 'SQL')) continue;

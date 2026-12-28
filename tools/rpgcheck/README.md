@@ -63,6 +63,7 @@ A command that is not in the table is an error.
 | `servicePrograms` | Service program to the directory of its modules |
 | `systemProcedures` | Procedures of IBM service programs, with the documentation page |
 | `errorConstantPrefix`, `messageCatalog` | Constants and message files that copy `catalog/errors.json` |
+| `messageSymbolInSecondLevel` | The second-level text of every such message is the symbol of the error |
 | `allowPtfFeatures` | Language features that need a PTF after 7.5 GA and are accepted anyway |
 | `includeDirs` | More directories for `/include` |
 

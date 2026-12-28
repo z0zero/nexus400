@@ -261,6 +261,10 @@ class ClChecker {
       if (v.k === 'bif') this.bif(v);
       expect = 'operator';
     }
+    values.forEach((v, k) => {
+      if (!['+', '-', '*', '/'].includes(v.v) || !['op', 'word'].includes(v.k)) return;
+      for (const x of [values[k - 1], values[k + 1]]) if (x?.k === 'str' || (x?.k === 'var' && this.vars.get(x.v)?.type === '*CHAR')) this.err('CL-TYPE', v.pos, `Operator ${v.v} in ${what} needs numbers, ${x.k === 'str' ? `'${x.v}'` : x.v} is text; use *CAT to join text`);
+    });
     if (i && expect === 'operand') this.err('CL-EXPR', values[values.length - 1].pos, `Expression in ${what} ends with an operator`);
   }
 
@@ -335,7 +339,7 @@ class ClChecker {
         const used = [...`${text?.v ?? ''} ${second?.v ?? ''}`.matchAll(/&(\d+)/g)].map((m) => Number(m[1]));
         const fields = (this.arg(c, 'FMT')?.values ?? []).filter((v) => v.k === 'group').length || (this.arg(c, 'FMT') ? 1 : 0);
         if (used.some((n) => n > fields)) this.err('CL-MESSAGE', c.pos, `Message ${id.v} uses &${Math.max(...used)} but FMT describes ${fields} field${fields === 1 ? '' : 's'}`);
-        this.cx.messages.set(key, { id: id.v, file: f, pos: id.pos, text: text?.v });
+        this.cx.messages.set(key, { id: id.v, file: f, pos: id.pos, text: text?.v, second: second?.v });
         break;
       }
       case 'RUNSQL': this.runSql(val('SQL'), c); break;

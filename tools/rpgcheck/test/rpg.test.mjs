@@ -151,6 +151,7 @@ brokenSnippets('RPG', base, [
   ['calculation in a NOMAIN module', 'dcl-proc postLine export;', 'runningTotal = 1;\n\ndcl-proc postLine export;', 'RPG-MAIN'],
   ['empty statement', '      fee = 0;', '      ;', 'RPG-EMPTY'],
   ['control option value that does not exist', '*srcstmt: *nodebugio', '*srcstmnt: *nodebugio', 'RPG-KEYWORD'],
+  ['date format without the asterisk', 'datfmt(*iso)', 'datfmt(iso)', 'RPG-KEYWORD'],
   ['contradicting control options', '*srcstmt: *nodebugio', '*srcstmt: *nosrcstmt', 'RPG-KEYWORD'],
   ['constant parameter passed by reference', '  return(h) amount * percent / 100;', '  changeIt(amount);\n  return(h) amount * percent / 100;\nend-proc;\n\ndcl-proc changeIt;\n  dcl-pi *n;\n    value like(amount_t);\n  end-pi;\n\n  value = 0;', 'RPG-ARG', { also: ['RPG-TARGET'] }],
   ['exported procedure without a prototype', 'dcl-proc clearLine;', 'dcl-proc clearLine export;', 'RPG-NOPROTO'],

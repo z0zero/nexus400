@@ -196,9 +196,12 @@ export class Linker {
       const have = target.m.mainSignature.parms;
       const nulls = p.options.style === 'GENERAL WITH NULLS';
       if (have.length !== p.parms.length + (nulls ? 1 : 0)) { this.diags.error('LINK-PARM', p.pos, `${p.name.name} passes ${p.parms.length} parameters${nulls ? ' and the null indicators' : ''}, program ${p.program} takes ${have.length}`); continue; }
+      const { analyzer } = target.m;
+      const scope = analyzer.mod.procs.find((x) => analyzer.isMain(x))?.scope;
       p.parms.forEach((q, i) => {
         const problem = sqlShape(q.type, have[i].type);
         if (problem) this.diags.error('LINK-PARM', q.pos, `Parameter ${q.name} of ${p.name.name}: ${problem}, ${have[i].name} of program ${p.program} is ${showType(have[i].type)}`);
+        if (q.mode === 'IN' && scope?.map.get(have[i].name.toUpperCase())?.written) this.diags.warning('LINK-PARM', q.pos, `${q.name} of ${p.name.name} is IN, but program ${p.program} changes ${have[i].name}; the caller does not get the value`);
       });
       if (nulls) { const t = have[have.length - 1].type; if (t && !(t.b === 'int' && t.d === 5 && (t.dim ?? 1) === p.parms.length)) this.diags.error('LINK-PARM', p.pos, `The null indicators of ${p.name.name} are int(5) dim(${p.parms.length}), program ${p.program} declares ${showType(t)}`); }
     }
@@ -254,6 +257,7 @@ export class Linker {
         const x = of.get(e.code);
         if (!x) this.diags.error('LINK-CONTRACT', any, `Message file ${name} has no message ${e.code}`);
         else if (x.text !== e[language]) this.diags.error('LINK-CONTRACT', x.pos, `Text of ${e.code} in ${name} differs from the catalogue: '${e[language]}'`);
+        else if (this.config.messageSymbolInSecondLevel && x.second !== e.symbol) this.diags.error('LINK-CONTRACT', x.pos, `Second-level text of ${e.code} in ${name} must be ${e.symbol}`);
       }
     }
   }

@@ -42,6 +42,7 @@ class Analyzer {
     for (const k of mod.ctl) {
       const values = CTL_VALUES[k.name];
       if (values && !k.args) diags.error('RPG-KEYWORD', k.pos, `${k.name} needs a value, one of ${values.join(', ')}`);
+      if (k.name === 'NOMAIN' && k.args) diags.error('RPG-KEYWORD', k.pos, 'NOMAIN has no value');
       const seen = new Set();
       for (const a of values ? k.args ?? [] : []) {
         const v = String(a.name ?? a.v).toUpperCase();

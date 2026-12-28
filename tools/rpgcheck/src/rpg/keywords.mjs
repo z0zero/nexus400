@@ -25,6 +25,7 @@ export const CTL_KEYWORDS = new Set(['ACTGRP', 'ALLOC', 'ALTSEQ', 'ALWNULL', 'AL
 const pair = (...names) => names.flatMap((n) => [`*${n}`, `*NO${n}`]);
 /** Special values of CTL-OPT keywords with a closed list. Keywords that also accept names or literals are absent. */
 export const CTL_VALUES = {
+  DATFMT: ['*ISO', '*USA', '*EUR', '*JIS', '*MDY', '*DMY', '*YMD', '*JUL'], TIMFMT: ['*ISO', '*USA', '*EUR', '*JIS', '*HMS'],
   ALWNULL: ['*NO', '*INPUTONLY', '*USRCTL'], CVTOPT: pair('DATETIME', 'GRAPHIC', 'VARCHAR', 'VARGRAPHIC'), DCLOPT: ['*NOCHGDSLEN'],
   DECEDIT: ['*JOBRUN', '.', ',', '0.', '0,'], DEBUG: ['*DUMP', '*INPUT', '*RETVAL', '*XMLSAX', '*NO', '*YES'], DFTACTGRP: ['*YES', '*NO'], EXPROPTS: ['*MAXDIGITS', '*RESDECPOS', '*ALWBLANKNUM', '*USEDECEDIT', '*STRICTKEYS'],
   FIXNBR: pair('ZONED', 'INPUTPACKED'), OPTIMIZE: ['*NONE', '*BASIC', '*FULL'], OPTION: pair('XREF', 'GEN', 'SECLVL', 'SHOWCPY', 'EXPDDS', 'EXT', 'SHOWSKP', 'SRCSTMT', 'DEBUGIO', 'UNREF'),
