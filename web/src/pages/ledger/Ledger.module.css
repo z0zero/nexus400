@@ -73,4 +73,15 @@
       min-width: 132px;
     }
   }
+
+  /* The side stands behind the amount, so the closing balance has to fit whole. */
+  @media (max-width: 360px) {
+    .gl {
+      min-width: 108px;
+    }
+
+    .trial :is(th, td) {
+      padding-inline: 8px;
+    }
+  }
 }
