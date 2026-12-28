@@ -41,6 +41,9 @@ export interface Page<T> {
   total: number
 }
 
+/** Drops the open end of a contract type, so that reading a field the contract does not list is a type error. */
+type Listed<T> = { [K in keyof T as string extends K ? never : K]: T[K] }
+
 export interface CommandError {
   code: string
   symbol: string
@@ -61,7 +64,8 @@ export interface CommandResult {
   correlationId: string
   attempts?: number
   error?: CommandError | null
-  result?: Readonly<Record<string, unknown>> | null
+  /** Only the fields the contract lists. Anything else the simulation adds is not there on the server. */
+  result?: Listed<Schemas['CommandDetail']> | null
 }
 
 export type Payload = Readonly<Record<string, unknown>>
