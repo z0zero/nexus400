@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.jdbc.datasource.AbstractDataSource;
@@ -148,5 +150,21 @@ class NativeConnectionsTest {
                     .isEqualTo("The IBM i refused the sign-on: user profile or password is wrong."));
         }
         assertThat(driver.attempts).hasValue(1);
+    }
+
+    /** The driver itself, without an IBM i: the exceptions it really throws are understood. */
+    @ParameterizedTest
+    @CsvSource(textBlock = """
+            ibmi.invalid | The host name of the IBM i cannot be resolved.
+            127.0.0.1    | The IBM i refused or dropped the connection.
+            """, delimiter = '|')
+    void theDriverNamesTheReasonWhenNobodyAnswers(String host, String reason) {
+        AS400JDBCDataSource driver = NativeConnections.driver(bind(Map.of("nexus.native.host", host, "nexus.native.user", "NXRUN",
+                "nexus.native.password", "not-a-real-password")));
+        assertThatThrownBy(driver::getConnection).satisfies(failure -> {
+            NativeFailure described = NativeFailure.of(failure);
+            assertThat(described.reason()).isEqualTo(reason);
+            assertThat(described.reached()).isFalse();
+        });
     }
 }
