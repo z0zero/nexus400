@@ -41,6 +41,7 @@ class Bank:
     def _load_catalog(self):
         self.calendar = BusinessCalendar()
         self.branches = {b["code"] for b in catalog("branches")["branches"]}
+        self.channels = {c["code"] for c in catalog("channels")["channels"]}
         self.gl_accounts = {g["code"]: g for g in catalog("gl-accounts")["accounts"]}
         self.products = {p["code"]: p for p in catalog("products")["products"]}
         self.txn_codes = {t["code"]: t for t in catalog("txn-codes")["txnCodes"]}
