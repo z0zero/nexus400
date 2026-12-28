@@ -3,10 +3,12 @@ import { useT } from '@/i18n/core'
 import { till as words } from '@/i18n/till.id'
 import { formatTime } from '@/lib/format'
 import { isZero } from '@/lib/money'
+import { COMPACT, useMedia } from '@/lib/useMedia'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Section } from '@/ui/Sheet'
 import type { Till } from './rules'
+import styles from './Till.module.css'
 import { TillStatus } from './TillStatus'
 
 interface SessionTableProps {
@@ -21,16 +23,29 @@ interface SessionTableProps {
 /** Till sessions of the day with their count and what was missing or left over. */
 export function SessionTable({ title, note, sessions, named, action }: SessionTableProps) {
   const say = useT(words)
+  // Between a phone and a full window the status and the action must not hide behind the edge. Cash in and out are part of the expected cash.
+  const tight = useMedia(COMPACT) && named === true
+  const anyClosed = sessions.some(({ status }) => status === 'CLOSED')
   const hours = ({ openedAt, closedAt }: Till) => `${formatTime(openedAt)}${closedAt ? ` ${say('to')} ${formatTime(closedAt)}` : ''}`
   const columns: readonly (Column<Till> | false)[] = [
-    named === true && { id: 'owner', header: say('till.owner'), slot: 'primary', cell: ({ userName, userId }) => <strong>{userName || userId}</strong> },
-    { id: 'hours', header: say('hours'), slot: named ? 'meta' : 'primary', cell: hours },
+    named === true && {
+      id: 'owner',
+      header: say('till.owner'),
+      slot: 'primary',
+      cell: (till) => (
+        <>
+          <strong>{till.userName || till.userId}</strong>
+          {tight && <span className={styles.hours}>{hours(till)}</span>}
+        </>
+      ),
+    },
+    !tight && { id: 'hours', header: say('hours'), slot: named ? 'meta' : 'primary', cell: hours },
     { id: 'opening', header: say('opening'), align: 'end', cell: ({ openingAmount }) => <Money value={openingAmount} currency="IDR" /> },
-    { id: 'in', header: say('cashIn'), align: 'end', cell: ({ cashIn }) => <Money value={cashIn} currency="IDR" /> },
-    { id: 'out', header: say('cashOut'), align: 'end', cell: ({ cashOut }) => <Money value={cashOut} currency="IDR" /> },
+    !tight && { id: 'in', header: say('cashIn'), align: 'end', cell: ({ cashIn }) => <Money value={cashIn} currency="IDR" /> },
+    !tight && { id: 'out', header: say('cashOut'), align: 'end', cell: ({ cashOut }) => <Money value={cashOut} currency="IDR" /> },
     { id: 'expected', header: say('expected.short'), align: 'end', slot: 'amount', cell: ({ expectedAmount }) => <Money value={expectedAmount} currency="IDR" /> },
-    { id: 'counted', header: say('counted'), align: 'end', cell: ({ countedAmount }) => (countedAmount === null ? '' : <Money value={countedAmount} currency="IDR" />) },
-    {
+    anyClosed && { id: 'counted', header: say('counted'), align: 'end', cell: ({ countedAmount }) => (countedAmount === null ? '' : <Money value={countedAmount} currency="IDR" />) },
+    anyClosed && {
       id: 'difference',
       header: say('difference'),
       align: 'end',
