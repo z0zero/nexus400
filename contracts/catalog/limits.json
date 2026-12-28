@@ -1,0 +1,25 @@
+{
+  "roleAuthority": {
+    "IDR": { "TELLER": "50000000.00", "HEAD_TELLER": "250000000.00", "BRANCH_MANAGER": "5000000000.00", "BACK_OFFICE": "250000000.00", "FINANCE": "5000000000.00", "LOAN_OFFICER": "0.00", "CHANNEL": "999999999999.99" },
+    "USD": { "TELLER": "3000.00", "HEAD_TELLER": "15000.00", "BRANCH_MANAGER": "300000.00", "BACK_OFFICE": "15000.00", "FINANCE": "300000.00", "LOAN_OFFICER": "0.00", "CHANNEL": "999999999999.99" },
+    "SGD": { "TELLER": "4000.00", "HEAD_TELLER": "20000.00", "BRANCH_MANAGER": "400000.00", "BACK_OFFICE": "20000.00", "FINANCE": "400000.00", "LOAN_OFFICER": "0.00", "CHANNEL": "999999999999.99" },
+    "EUR": { "TELLER": "3000.00", "HEAD_TELLER": "15000.00", "BRANCH_MANAGER": "300000.00", "BACK_OFFICE": "15000.00", "FINANCE": "300000.00", "LOAN_OFFICER": "0.00", "CHANNEL": "999999999999.99" }
+  },
+  "channelLimits": [
+    { "channel": "ATM", "operation": "ATM_WITHDRAWAL", "currency": "IDR", "perTransaction": "2500000.00", "daily": "10000000.00" },
+    { "channel": "MOBILE", "operation": "*", "currency": "IDR", "perTransaction": "100000000.00", "daily": "200000000.00" },
+    { "channel": "WEB", "operation": "*", "currency": "IDR", "perTransaction": "250000000.00", "daily": "500000000.00" }
+  ],
+  "rails": [
+    { "rail": "BIFAST", "name": "BI-FAST", "settlementGl": "1110", "minAmount": "1.00", "maxAmount": "250000000.00", "fee": "2500.00" },
+    { "rail": "SKNBI", "name": "SKNBI", "settlementGl": "1120", "minAmount": "1.00", "maxAmount": "1000000000.00", "fee": "2900.00" },
+    { "rail": "RTGS", "name": "BI-RTGS", "settlementGl": "1130", "minAmount": "100000001.00", "maxAmount": "999999999999.00", "fee": "30000.00" },
+    { "rail": "QRIS", "name": "QRIS", "settlementGl": "1140", "minAmount": "1.00", "maxAmount": "10000000.00", "fee": "0.00" }
+  ],
+  "fees": [
+    { "code": "TRANSFER_INTERNAL", "currency": "IDR", "amount": "0.00" },
+    { "code": "ATM_WITHDRAWAL", "currency": "IDR", "amount": "0.00" },
+    { "code": "BILL_PAYMENT", "currency": "IDR", "amount": "2500.00" },
+    { "code": "PAYROLL_LINE", "currency": "IDR", "amount": "1000.00" }
+  ]
+}

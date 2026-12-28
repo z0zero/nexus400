@@ -1,0 +1,9 @@
+{
+  "timeZone": "Asia/Jakarta",
+  "branches": [
+    { "code": "000", "name": "Head Office", "city": "Bandung", "kind": "HEAD_OFFICE" },
+    { "code": "001", "name": "Bandung", "city": "Bandung", "kind": "BRANCH" },
+    { "code": "002", "name": "Jakarta", "city": "Jakarta", "kind": "BRANCH" },
+    { "code": "003", "name": "Surabaya", "city": "Surabaya", "kind": "BRANCH" }
+  ]
+}

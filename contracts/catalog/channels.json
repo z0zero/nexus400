@@ -1,0 +1,9 @@
+{ "channels": [
+  { "code": "TELLER", "name": "Branch teller", "branchCounter": true },
+  { "code": "5250", "name": "IBM i 5250 terminal", "branchCounter": true },
+  { "code": "WEB", "name": "Internet banking (synthetic adapter)", "branchCounter": false },
+  { "code": "MOBILE", "name": "Mobile banking (synthetic adapter)", "branchCounter": false },
+  { "code": "ATM", "name": "ATM network (synthetic adapter)", "branchCounter": false },
+  { "code": "RAIL", "name": "Payment rail (synthetic adapter)", "branchCounter": false },
+  { "code": "BATCH", "name": "Batch", "branchCounter": false }
+] }

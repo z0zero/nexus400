@@ -1,0 +1,16 @@
+{
+  "scopes": { "BRANCH": "May act only for the user's own branch as origin, till owner and approver", "BANK": "May act across branches" },
+  "roles": [
+    { "code": "CUSTOMER_SERVICE", "name": "Customer service", "scope": "BRANCH", "permissions": ["cif:read", "cif:write", "account:read", "account:write", "account:status", "deposit:write", "journal:read", "params:read"] },
+    { "code": "TELLER", "name": "Teller", "scope": "BRANCH", "permissions": ["cif:read", "account:read", "till:operate", "cash:post", "transfer:post", "payment:post", "fx:deal", "deposit:write", "loan:repay", "journal:read", "reversal:request", "params:read"] },
+    { "code": "HEAD_TELLER", "name": "Head teller", "scope": "BRANCH", "permissions": ["cif:read", "account:read", "till:operate", "till:read", "cash:post", "transfer:post", "payment:post", "fx:deal", "deposit:write", "loan:repay", "journal:read", "reversal:request", "approval:read", "approval:decide", "report:branch", "params:read"] },
+    { "code": "BRANCH_MANAGER", "name": "Branch manager", "scope": "BRANCH", "permissions": ["cif:read", "account:read", "till:read", "loan:read", "journal:read", "approval:read", "approval:decide", "risk:read", "report:branch", "report:finance", "params:read"] },
+    { "code": "LOAN_OFFICER", "name": "Loan officer", "scope": "BRANCH", "permissions": ["cif:read", "account:read", "loan:read", "loan:originate", "loan:repay", "journal:read", "params:read"] },
+    { "code": "BACK_OFFICE", "name": "Back office", "scope": "BANK", "permissions": ["cif:read", "account:read", "journal:read", "payment:post", "payment:resolve", "payroll:post", "suspense:resolve", "recon:read", "recon:run", "recon:resolve", "reversal:request", "approval:read", "approval:decide", "risk:read", "risk:dispose", "params:read"] },
+    { "code": "FINANCE", "name": "Finance", "scope": "BANK", "permissions": ["account:read", "journal:read", "gl:read", "gl:post", "approval:read", "approval:decide", "report:branch", "report:finance", "recon:read", "till:read", "params:read"] },
+    { "code": "AUDITOR", "name": "Auditor", "scope": "BANK", "permissions": ["cif:read", "account:read", "till:read", "loan:read", "journal:read", "gl:read", "approval:read", "report:branch", "report:finance", "recon:read", "risk:read", "batch:read", "audit:read", "params:read"] },
+    { "code": "OPERATOR", "name": "Operator", "scope": "BANK", "permissions": ["batch:read", "batch:run", "recon:read", "recon:run", "params:read"] },
+    { "code": "ADMIN", "name": "Administrator", "scope": "BANK", "permissions": ["params:read", "params:write", "approval:read", "approval:decide", "sandbox:control"] },
+    { "code": "CHANNEL", "name": "Synthetic channel adapter (service identity)", "scope": "BANK", "service": true, "permissions": ["atm:post", "transfer:post", "payment:post", "rail:receive"] }
+  ]
+}
