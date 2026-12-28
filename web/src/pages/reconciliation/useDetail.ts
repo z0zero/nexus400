@@ -5,6 +5,13 @@ import { useNames } from '@/i18n/useNames'
 import { formatMoney } from '@/lib/money'
 import { readDetail } from './rules'
 
+/** Who started a run. The daily batch is no person. */
+export function useStarter(): (userId: string) => string {
+  const name = useNames()
+  const { users } = useSession()
+  return (userId) => (userId === 'BATCH' ? name('channel', 'BATCH') : (users.find((user) => user.userId === userId)?.name ?? userId))
+}
+
 /** The detail of an exception or a failed check in the language of the reader. An unknown sentence stays as the bank wrote it. */
 export function useDetail(): (text: string) => string {
   const t = useT(reconciliation)

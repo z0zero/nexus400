@@ -6,7 +6,7 @@ import { SimulationEngine } from '@/engine'
 import { add } from '@/lib/money'
 import { noteProblem, readDetail, readSides, type CheckCode, type SideRow } from '@/pages/reconciliation/rules'
 import { openApp } from '../support/app'
-import { closeDays, must } from '../support/history'
+import { alterBalance, closeDays, must } from '../support/history'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -28,14 +28,7 @@ async function busyBank(engine = SimulationEngine.fromCoreSeed()): Promise<BankC
   return client
 }
 
-/** The balance of one account changed behind the back of the books. */
-function altered(accountNo: string, ledgerBalance: string): SimulationEngine {
-  const engine = SimulationEngine.fromCoreSeed()
-  const snapshot = JSON.parse(engine.snapshot()) as { state: { accounts: Record<string, { ledgerBalance: string }> } }
-  snapshot.state.accounts[accountNo]!.ledgerBalance = ledgerBalance
-  engine.restore(JSON.stringify(snapshot))
-  return engine
-}
+const altered = (accountNo: string, ledgerBalance: string) => alterBalance(SimulationEngine.fromCoreSeed(), accountNo, ledgerBalance)
 
 describe('both sides of a check', () => {
   it('agree in a bank where every check has work', async () => {

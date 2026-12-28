@@ -6,6 +6,7 @@ import { reconciliation } from '@/i18n/reconciliation.id'
 import { useNames } from '@/i18n/useNames'
 import { formatDateTime } from '@/lib/format'
 import { add, formatMoney, isZero, subtract } from '@/lib/money'
+import { NARROW, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Facts } from '@/ui/Facts'
@@ -27,6 +28,9 @@ const LEDGERS: Record<CheckCode, readonly string[]> = {
   SUSPENSE: ['2300'],
 }
 
+/** Groups that differ come first. */
+const differs = ({ difference }: SideRow) => difference !== undefined && !isZero(difference)
+
 /** The two amounts per branch and currency, as the books stand now. */
 function Sides({ check }: { check: CheckCode }) {
   const t = useT(reconciliation)
@@ -39,13 +43,25 @@ function Sides({ check }: { check: CheckCode }) {
   const tooMany = query.data?.tooMany ?? false
   const left = mayRead && !tooMany
   const where = ({ branch, gl }: SideRow) => (branch ? name('branch', branch) : t('check.bank')) + (gl ? `, GL ${gl}` : '')
-  const columns: readonly Column<SideRow>[] = [
-    { id: 'where', header: t('check.group'), slot: 'primary', cell: where },
-    { id: 'currency', header: t('check.currency'), slot: 'meta', cell: ({ currency }) => currency },
-    ...(left ? ([{ id: 'left', header: t(`left.${check}`), align: 'end', slot: right ? 'metaEnd' : 'amount', cell: (row) => row.left && formatMoney(row.left, row.currency) }] satisfies Column<SideRow>[]) : []),
-    ...(right ? ([{ id: 'right', header: t(`right.${check}`), align: 'end', slot: 'amount', cell: (row) => row.right && formatMoney(row.right, row.currency) }] satisfies Column<SideRow>[]) : []),
-    ...(left && right ? ([{ id: 'difference', header: t('col.difference'), align: 'end', cell: (row) => row.difference && <strong>{formatMoney(row.difference, row.currency)}</strong> }] satisfies Column<SideRow>[]) : []),
-  ]
+  const both = left && right
+  const narrow = useMedia(NARROW)
+  const amount = (row: SideRow, side: 'left' | 'right') => formatMoney(row[side] ?? '0.00', row.currency)
+  const difference: Column<SideRow> = { id: 'difference', header: t('col.difference'), align: 'end', slot: 'amount', cell: (row) => row.difference && <strong>{formatMoney(row.difference, row.currency)}</strong> }
+  // Two amounts and their difference do not fit on a phone next to each other, so there they stand below one another.
+  const columns: readonly Column<SideRow>[] =
+    narrow && both
+      ? [
+          { id: 'where', header: t('check.group'), slot: 'primary', cell: (row) => `${where(row)}, ${row.currency}` },
+          { id: 'left', header: t(`left.${check}`), slot: 'meta', cell: (row) => `${t(`left.${check}`)} ${amount(row, 'left')}` },
+          { ...difference, cell: (row) => row.difference && `${t('col.difference')} ${formatMoney(row.difference, row.currency)}` },
+          { id: 'right', header: t(`right.${check}`), slot: 'status', cell: (row) => <span className={styles.other}>{`${t(`right.${check}`)} ${amount(row, 'right')}`}</span> },
+        ]
+      : [
+          { id: 'where', header: t('check.group'), cell: where },
+          { id: 'currency', header: t('check.currency'), cell: ({ currency }) => currency },
+          ...(['left', 'right'] as const).filter((side) => (side === 'left' ? left : right)).map((side): Column<SideRow> => ({ id: side, header: t(`${side}.${check}`), align: 'end', cell: (row) => amount(row, side) })),
+          ...(both ? [difference] : []),
+        ]
   const hidden = [
     tooMany && t('check.hidden.many', { limit: MOST_ACCOUNTS }),
     !mayRead && (needs.left === '' ? t('check.hidden.noRead') : t('check.hidden.left', { side: t(`left.${check}`), permission: needs.left })),
@@ -57,14 +73,19 @@ function Sides({ check }: { check: CheckCode }) {
         <h3 id="sides-title">{t('note.sides')}</h3>
         <p>{t('note.sides.at')}</p>
       </div>
+      {hidden.map((text) => (
+        <p key={text} className={styles.help}>
+          {text}
+        </p>
+      ))}
       {(mayRead || right) && (
         <Ready query={query}>
           {({ rows }) => {
             const off = add('0.00', ...rows.map(({ difference = '0.00' }) => (difference.startsWith('-') ? subtract('0.00', difference) : difference)))
             return (
               <>
-                {rows.length > 0 && <LedgerTable caption={t('check.title', { check: t(`check.${check}`) })} columns={columns} rows={rows} rowKey={(row) => `${row.branch}-${row.gl}-${row.currency}`} rowName={(row) => `${where(row)}, ${row.currency}`} tabular />}
-                {(rows.length === 0 || (left && right)) && (
+                {rows.length > 0 && <LedgerTable caption={t('check.title', { check: t(`check.${check}`) })} columns={columns} rows={rows.toSorted((one, other) => Number(differs(other)) - Number(differs(one)))} rowKey={(row) => `${row.branch}-${row.gl}-${row.currency}`} rowName={(row) => `${where(row)}, ${row.currency}`} tabular={!(narrow && both)} />}
+                {(rows.length === 0 || both) && (
                   <p className={styles.text}>
                     <StatusWord code={isZero(off) ? 'PASS' : 'FAIL'} word={rows.length === 0 ? t('check.now.empty') : isZero(off) ? t('check.now.ok') : t('check.now.off', { amount: formatMoney(off, 'IDR') })} />
                   </p>
@@ -74,11 +95,6 @@ function Sides({ check }: { check: CheckCode }) {
           }}
         </Ready>
       )}
-      {hidden.map((text) => (
-        <p key={text} className={styles.help}>
-          {text}
-        </p>
-      ))}
     </section>
   )
 }

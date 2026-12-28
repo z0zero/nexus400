@@ -19,7 +19,7 @@ import { Segments } from '@/ui/Tabs'
 import { CheckDialog } from './CheckDialog'
 import { ExceptionDialog } from './ExceptionDialog'
 import { countOf, failed, type Check, type ExceptionRow, type ExceptionStatus, type Run } from './rules'
-import { useDetail } from './useDetail'
+import { useDetail, useStarter } from './useDetail'
 import styles from './Reconciliation.module.css'
 
 const SIZE = 10
@@ -79,12 +79,12 @@ function Exceptions({ status, onStatus, onOpen }: { status: ExceptionStatus; onS
 function Runs({ runs, total, page, current, onOpen, onPage }: { runs: readonly Run[]; total: number; page: number; current: string; onOpen: (run: Run) => void; onPage: (page: number) => void }) {
   const t = useT(reconciliation)
   const language = useLanguage()
-  const { users } = useSession()
+  const starter = useStarter()
   const columns: readonly Column<Run>[] = [
     { id: 'at', header: t('run.at'), slot: 'primary', cell: (row) => <span className="nowrap">{formatDateTime(row.runAt, language)}</span> },
     { id: 'id', header: t('run.id'), slot: 'metaEnd', cell: (row) => <span className="mono">{row.reconId}</span> },
     { id: 'date', header: t('run.date'), cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> },
-    { id: 'by', header: t('run.by'), slot: 'meta', cell: (row) => users.find(({ userId }) => userId === row.triggeredBy)?.name ?? row.triggeredBy },
+    { id: 'by', header: t('run.by'), slot: 'meta', cell: (row) => starter(row.triggeredBy) },
     { id: 'result', header: t('result'), slot: 'status', cell: (row) => <StatusWord code={row.result} word={t(`result.${row.result}`, { count: countOf(row) })} /> },
   ]
   return (
@@ -98,7 +98,8 @@ function Runs({ runs, total, page, current, onOpen, onPage }: { runs: readonly R
 export default function ReconciliationPage() {
   const t = useT(reconciliation)
   const language = useLanguage()
-  const { can, users } = useSession()
+  const { can } = useSession()
+  const starter = useStarter()
   const intent = useIntent()
   const [filters, setFilters] = useQueryState()
   const page = Number(filters.page) || 0
@@ -145,7 +146,7 @@ export default function ReconciliationPage() {
                     items={[
                       { label: t('result'), value: <StatusWord code={shown.result} word={t(`result.${shown.result}`, { count: countOf(shown) })} /> },
                       { label: t('run.at'), value: formatDateTime(shown.runAt, language) },
-                      { label: t('run.by'), value: users.find(({ userId }) => userId === shown.triggeredBy)?.name ?? shown.triggeredBy },
+                      { label: t('run.by'), value: starter(shown.triggeredBy) },
                       { label: t('run.date'), value: formatDate(shown.businessDate, language) },
                     ]}
                   />

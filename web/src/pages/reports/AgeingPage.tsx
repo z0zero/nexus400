@@ -85,8 +85,8 @@ export default function AgeingPage() {
   const columns: readonly Column<AgeRow>[] = [
     { id: 'bucket', header: t('ageing.age'), slot: 'primary', cell: ({ bucket }) => <span className="nowrap">{t(`ageing.bucket.${bucket}`)}</span> },
     { id: 'suspense', header: t('ageing.suspense'), align: 'end', cell: (row) => row.suspense },
-    { id: 'amount', header: t('ageing.suspense.amount'), align: 'end', slot: 'amount', cell: ({ amount }) => formatMoney(amount, 'IDR') },
     { id: 'exceptions', header: t('ageing.exceptions'), align: 'end', cell: (row) => row.exceptions },
+    { id: 'amount', header: t('ageing.suspense.amount'), align: 'end', slot: 'amount', cell: ({ amount }) => formatMoney(amount, 'IDR') },
   ]
   const file = (): CsvRow[] => [
     [t('ageing.type'), t('ageing.item'), t('ageing.opened'), t('ageing.age'), t('currency'), t('amount'), t('ageing.detail')],
@@ -112,8 +112,8 @@ export default function AgeingPage() {
                       <tr>
                         <th scope="row">{t('total')}</th>
                         <td>{suspense.length}</td>
-                        <td>{formatMoney(add('0.00', ...rows.map(({ amount }) => amount)), 'IDR')}</td>
                         <td>{exceptions.length}</td>
+                        <td>{formatMoney(add('0.00', ...rows.map(({ amount }) => amount)), 'IDR')}</td>
                       </tr>
                     }
                   />

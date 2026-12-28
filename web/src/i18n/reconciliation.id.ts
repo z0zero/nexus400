@@ -142,5 +142,5 @@ export const reconciliation = dictionary(en, {
   'runs.note': 'Pilih satu untuk melihat hasilnya',
   'runs.latest': 'Tampilkan yang terbaru',
   'run.old': 'Pemeriksaan lama',
-  'message.old': 'Pemeriksaan {id} pukul {time} WIB, bukan yang terbaru.',
+  'message.old': 'Pemeriksaan {id} dari {time}, bukan yang terbaru.',
 })

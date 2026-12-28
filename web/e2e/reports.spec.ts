@@ -1,3 +1,4 @@
+import { common } from '../src/i18n/common.id'
 import { reports } from '../src/i18n/reports.id'
 import { closeDays, must } from '../test/support/history'
 import { openAfter } from './books'
@@ -88,6 +89,7 @@ test('a report prints on paper without filters and buttons', async ({ page, bank
   await bank.open('/reports/balance-sheet')
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('#balance-date')).toBeHidden()
+  await expect(page.getByText(say(common, 'mode.SIMULATION.long'))).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: say(reports, 'balance') })).toBeVisible()
   await page.setViewportSize({ width: 794, height: 1123 })
   await page.screenshot({ path: 'test-results/screens/desktop/01-report-print.png', fullPage: true })
