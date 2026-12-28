@@ -239,7 +239,7 @@
              ADDMSGD    MSGID(NXS0006) MSGF(&PGMLIB/NXMSGF) +
                           MSG('No postings found.')
              ADDMSGD    MSGID(NXS0007) MSGF(&PGMLIB/NXMSGF) +
-                          MSG('Select 1, 2 or 90.')
+                          MSG('Select 1, 2, 3 or 90.')
              ADDMSGD    MSGID(NXS0008) MSGF(&PGMLIB/NXMSGF) +
                           MSG('Your profile has no active application user. +
                           Ask the administrator.')
@@ -253,6 +253,21 @@
              ADDMSGD    MSGID(NXS0011) MSGF(&PGMLIB/NXMSGF) +
                           MSG('The result is unknown. Press F10 again. The +
                           same request posts at most once.')
+             ADDMSGD    MSGID(NXS0012) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('Request &1 approved.') +
+                          FMT((*CHAR 20))
+             ADDMSGD    MSGID(NXS0013) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('Request &1 rejected.') +
+                          FMT((*CHAR 20))
+             ADDMSGD    MSGID(NXS0014) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('Request &1: type 1, 4 or 5.') +
+                          FMT((*CHAR 20))
+             ADDMSGD    MSGID(NXS0015) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('Check the request, then press F10 to +
+                          confirm.')
+             ADDMSGD    MSGID(NXS0016) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('The list may be incomplete. Select a branch +
+                          or press F5.')
 
              DLTMSGF    MSGF(&PGMLIB/NXMSGFID)
              MONMSG     MSGID(CPF2105)
@@ -491,7 +506,7 @@
              ADDMSGD    MSGID(NXS0006) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Tidak ada posting.')
              ADDMSGD    MSGID(NXS0007) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Pilih 1, 2 atau 90.')
+                          MSG('Pilih 1, 2, 3 atau 90.')
              ADDMSGD    MSGID(NXS0008) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Profil Anda tidak memiliki pengguna aplikasi +
                           aktif. Hubungi administrator.')
@@ -506,6 +521,21 @@
                           MSG('Hasil tidak diketahui. Tekan F10 lagi. +
                           Permintaan yang sama diposting paling banyak +
                           sekali.')
+             ADDMSGD    MSGID(NXS0012) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Permintaan &1 disetujui.') +
+                          FMT((*CHAR 20))
+             ADDMSGD    MSGID(NXS0013) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Permintaan &1 ditolak.') +
+                          FMT((*CHAR 20))
+             ADDMSGD    MSGID(NXS0014) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Permintaan &1: ketik 1, 4 atau 5.') +
+                          FMT((*CHAR 20))
+             ADDMSGD    MSGID(NXS0015) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Periksa permintaan, lalu tekan F10 untuk +
+                          konfirmasi.')
+             ADDMSGD    MSGID(NXS0016) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Daftar mungkin tidak lengkap. Pilih cabang +
+                          atau tekan F5.')
 
              RETURN
 

@@ -21,7 +21,8 @@
      A                                  6  2'Select one of the following:'
      A                                  8  7' 1. Internal transfer'
      A                                  9  7' 2. Posting inquiry'
-     A                                 11  7'90. Sign off'
+     A                                 10  7' 3. Approvals'
+     A                                 12  7'90. Sign off'
      A                                 21  2'Selection'
      A            OPTION         2A  B 21 13
      A  61                                  DSPATR(RI)

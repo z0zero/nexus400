@@ -185,6 +185,33 @@
              CHGVAR     VAR(&SRC) VALUE('ops/nxrecon.sqlrpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXRECON')
              CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxopen.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXOPEN')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxcif.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXCIF')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxactl.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXACTL')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxhold.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXHOLD')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxdep.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXDEP')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxloan.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXLOAN')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxfx.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXFX')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxglj.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXGLJ')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('ops/nxparm.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXPARM')
+             CALLSUBR   SUBR(SQLMOD)
              CHGVAR     VAR(&SRC) VALUE('ops/nxdecide.rpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXDECIDE')
              CALLSUBR   SUBR(RPGMOD)
@@ -199,6 +226,11 @@
                           MODULE(&PGMLIB/NXDISP &PGMLIB/NXTRF +
                             &PGMLIB/NXCASH &PGMLIB/NXREV +
                             &PGMLIB/NXRECON &PGMLIB/NXDECIDE +
+                            &PGMLIB/NXOPEN &PGMLIB/NXCIF +
+                            &PGMLIB/NXACTL &PGMLIB/NXHOLD +
+                            &PGMLIB/NXDEP &PGMLIB/NXLOAN +
+                            &PGMLIB/NXFX &PGMLIB/NXGLJ +
+                            &PGMLIB/NXPARM +
                             &PGMLIB/NXSTUB) +
                           EXPORT(*SRCFILE) +
                           SRCSTMF('qsrvsrc/nxops.bnd') +
@@ -254,6 +286,9 @@
              CHGVAR     VAR(&OBJ) VALUE('NXINQ01D')
              CHGVAR     VAR(&SRC) VALUE('nxinq01d.dspf')
              CALLSUBR   SUBR(DISPLAY)
+             CHGVAR     VAR(&OBJ) VALUE('NXAPR01D')
+             CHGVAR     VAR(&SRC) VALUE('nxapr01d.dspf')
+             CALLSUBR   SUBR(DISPLAY)
              CHGVAR     VAR(&OBJ) VALUE('NXMENUD')
              CHGVAR     VAR(&SRC) VALUE('nxmenud.dspf')
              CALLSUBR   SUBR(DISPLAY)
@@ -266,6 +301,9 @@
              CALLSUBR   SUBR(SCREEN)
              CHGVAR     VAR(&SRC) VALUE('screen/nxtrf01.pgm.sqlrpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXTRF01')
+             CALLSUBR   SUBR(SCREEN)
+             CHGVAR     VAR(&SRC) VALUE('screen/nxapr01.pgm.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXAPR01')
              CALLSUBR   SUBR(SCREEN)
              CHGVAR     VAR(&SRC) VALUE('screen/nxmenu.pgm.sqlrpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXMENU')

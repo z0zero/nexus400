@@ -37,7 +37,13 @@ Files carry their type in the name, as sourceorbit expects: `x.pgm.sqlrpgle` is 
    `NATIVE_OPERATION_UNSUPPORTED`.
 
 Written so far: TRANSFER_INTERNAL, REVERSAL, APPROVE, REJECT, TILL_OPEN, TILL_CLOSE, CASH_DEPOSIT, CASH_WITHDRAWAL
-and RECONCILE. All other operations and the batch runs are stubs in `ops/nxstub.rpgle` and `batch/nxbatch.rpgle`.
+and RECONCILE; CIF_CREATE and CIF_UPDATE; ACCOUNT_OPEN, ACCOUNT_RESTRICT, ACCOUNT_REACTIVATE and ACCOUNT_CLOSE;
+HOLD_PLACE, HOLD_RELEASE, VA_OPEN and VA_CLOSE; TD_OPEN, TD_BREAK and TD_INSTRUCTION; LOAN_ORIGINATE, LOAN_REPAY and
+LOAN_PAYOFF; FX_DEAL and FX_RATE_SET; GL_JOURNAL; PARAMETER_UPDATE, EXCEPTION_RESOLVE and RISK_DISPOSITION. All other
+operations and the batch runs are stubs in `ops/nxstub.rpgle` and `batch/nxbatch.rpgle`.
+
+Menu `NXMENU` starts the transfer (`NXTRF01`), the posting inquiry (`NXINQ01`) and the approvals (`NXAPR01`: waiting requests
+with 1=Approve, 4=Reject, 5=Display). The screens only read the database and send every change through `NXCMD`.
 
 ## First run on a real system
 

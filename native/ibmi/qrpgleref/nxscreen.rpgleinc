@@ -67,3 +67,5 @@ dcl-pr nxInquiryProgram extpgm('NXINQ01');
 end-pr;
 
 dcl-pr nxTransferProgram extpgm('NXTRF01') end-pr;
+
+dcl-pr nxApprovalProgram extpgm('NXAPR01') end-pr;

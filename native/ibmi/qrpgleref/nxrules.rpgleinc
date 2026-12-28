@@ -43,9 +43,10 @@ end-ds;
 
 // ---------------------------------------------------------------- NXMONEY
 
-// Posting scale of a currency, NXR_SCALE_UNKNOWN when it is not in the catalogue.
+// Posting scale of a currency, NXR_SCALE_UNKNOWN when it is not in the catalogue. The parameter
+// is as long as an identifier of a client, because USDX cut to three characters would be known.
 dcl-pr nxPostingScale int(10);
-  currency char(3) const;
+  currency varchar(64) const;
 end-pr;
 
 // Half away from zero. Any scale other than 0 or 2 sends escape message CPF9898.

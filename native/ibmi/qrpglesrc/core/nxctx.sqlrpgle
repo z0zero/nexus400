@@ -242,6 +242,19 @@ dcl-proc nxFail export;
   endif;
 end-proc;
 
+dcl-proc nxAddDetail export;
+  dcl-pi *n;
+    res    likeds(result_t);
+    member varchar(40) const;
+    value  varchar(200) const;
+  end-pi;
+
+  if res.detail <> '';
+    res.detail += ',';
+  endif;
+  res.detail += '"' + member + '":"' + value + '"';
+end-proc;
+
 dcl-proc nxSqlOk export;
   dcl-pi *n ind;
     state char(5) const;
