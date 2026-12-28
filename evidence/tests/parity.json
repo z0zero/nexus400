@@ -1,0 +1,33 @@
+{
+ "evidence": "tests",
+ "suite": "parity",
+ "evidenceClass": "TESTS",
+ "passed": true,
+ "startedAt": "2026-12-28T21:17:37+00:00",
+ "commit": "bd20ba4e393c62b3eaa4c5a9373054f5fc70cf9d",
+ "digests": {
+  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
+  "sources": "20043f665abfddbe593af540805079147ac7c4d226e3299041e1d22dd99cd902"
+ },
+ "sources": [
+  "tools/parity",
+  "tools/evidence",
+  "web/src/pages/parity",
+  "contracts"
+ ],
+ "environment": {
+  "processors": 4,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryMiB": 16087,
+  "system": "Linux 6.18.44-fc-v5796"
+ },
+ "finishedAt": "2026-12-28T21:17:38+00:00",
+ "command": "node tools/evidence/tests.mjs parity",
+ "suiteCommand": "cd tools/parity && node --test --test-reporter=tap test/*.test.mjs ../evidence/test/*.test.mjs",
+ "counts": {
+  "tests": 24,
+  "passed": 24,
+  "failed": 0,
+  "skipped": 0
+ }
+}

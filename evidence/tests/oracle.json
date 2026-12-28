@@ -1,0 +1,31 @@
+{
+ "evidence": "tests",
+ "suite": "oracle",
+ "evidenceClass": "TESTS",
+ "passed": true,
+ "startedAt": "2026-12-28T21:17:25+00:00",
+ "commit": "bd20ba4e393c62b3eaa4c5a9373054f5fc70cf9d",
+ "digests": {
+  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
+  "sources": "d3a0832f7f3009089bb1fc864bb8aa4ec355e4ae7c18450d6b0bf650ed02f187"
+ },
+ "sources": [
+  "tools/oracle",
+  "contracts"
+ ],
+ "environment": {
+  "processors": 4,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryMiB": 16087,
+  "system": "Linux 6.18.44-fc-v5796"
+ },
+ "finishedAt": "2026-12-28T21:17:26+00:00",
+ "command": "node tools/evidence/tests.mjs oracle",
+ "suiteCommand": "cd tools/oracle && python3 -B -m unittest",
+ "counts": {
+  "tests": 54,
+  "passed": 54,
+  "failed": 0,
+  "skipped": 0
+ }
+}
