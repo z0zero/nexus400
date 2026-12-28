@@ -47,7 +47,7 @@ class CashDepositHandler implements CommandHandler<CashPayload> {
 
     @Override
     public Prepared prepare(CommandContext context, CashPayload payload) {
-        Till till = tills.requireOpen(context.maker());
+        Till till = tills.requireOpen(context);
         Account account = AccountRules.existing(accounts.lock(payload.accountNo()), payload.accountNo(), "accountNo");
         AccountRules.requireCreditable(account, "accountNo");
         AccountRules.requireCurrency(account, cash, "accountNo");
@@ -55,7 +55,7 @@ class CashDepositHandler implements CommandHandler<CashPayload> {
         limits.check(context.channel(), operation(), context.businessDate(), account, payload.amount());
 
         String summary = "Cash deposit " + Money.text(payload.amount()) + " " + cash.code() + " to " + payload.accountNo();
-        return new Prepared(new ApprovalTerms(till.branch(), payload.amount(), cash.code(), summary), () -> {
+        return new Prepared(new ApprovalTerms(till.branch(), payload.amount(), cash.code(), summary).inTill(till.tillId()), () -> {
             tills.move(till.tillId(), payload.amount(), Money.ZERO);
             JournalDraft draft = ledger.draft("DEP").narrative(payload.narrative()).till(till.tillId())
                     .debitGl(Gl.TELLER_CASH, till.branch(), cash.code(), payload.amount())

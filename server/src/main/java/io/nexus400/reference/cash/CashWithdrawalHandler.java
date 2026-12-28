@@ -47,7 +47,7 @@ class CashWithdrawalHandler implements CommandHandler<CashPayload> {
 
     @Override
     public Prepared prepare(CommandContext context, CashPayload payload) {
-        Till till = tills.requireOpen(context.maker());
+        Till till = tills.requireOpen(context);
         Account account = AccountRules.existing(accounts.lock(payload.accountNo()), payload.accountNo(), "accountNo");
         AccountRules.requireDebitable(account, "accountNo");
         AccountRules.requireCurrency(account, cash, "accountNo");
@@ -57,7 +57,7 @@ class CashWithdrawalHandler implements CommandHandler<CashPayload> {
         TillStore.requireCash(till, payload.amount(), "amount");
 
         String summary = "Cash withdrawal " + Money.text(payload.amount()) + " " + cash.code() + " from " + payload.accountNo();
-        return new Prepared(new ApprovalTerms(till.branch(), payload.amount(), cash.code(), summary), () -> {
+        return new Prepared(new ApprovalTerms(till.branch(), payload.amount(), cash.code(), summary).inTill(till.tillId()), () -> {
             tills.move(till.tillId(), Money.ZERO, payload.amount());
             JournalDraft draft = ledger.draft("WDL").narrative(payload.narrative()).till(till.tillId())
                     .debit(account, payload.amount())

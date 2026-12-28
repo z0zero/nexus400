@@ -30,7 +30,7 @@ public class TillClosing {
                 .debitGl(Gl.CASH_SHORTAGE, till.branch(), till.currency(), difference.negate().max(Money.ZERO))
                 .creditGl(Gl.TELLER_CASH, till.branch(), till.currency(), till.expected())
                 .creditGl(Gl.CASH_OVERAGE, till.branch(), till.currency(), difference.max(Money.ZERO));
-        tills.close(till.tillId(), counted);
+        tills.close(till.tillId(), counted, header.maker());
         return ledger.post(header, draft);
     }
 }

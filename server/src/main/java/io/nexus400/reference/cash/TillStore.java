@@ -4,6 +4,7 @@ import io.nexus400.core.command.UserContext;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import io.nexus400.core.money.Money;
+import io.nexus400.reference.engine.CommandContext;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -26,21 +27,35 @@ public class TillStore {
         this.jdbc = jdbc;
     }
 
-    /** Serialises till opening per user, because there is no till row to lock yet. */
-    void lockOwner(String userId) {
-        jdbc.sql("select user_id from app_user where user_id = ? for no key update").param(userId).query(String.class).single();
-    }
-
     public Optional<Till> lockOpen(String userId) {
         return jdbc.sql(SELECT + "where user_id = ? and status = 'OPEN' for no key update").param(userId).query(Till.class).optional();
     }
 
-    public Till requireOpen(UserContext user) {
-        return lockOpen(user.userId()).orElseThrow(() -> new NxException(ErrorCode.TILL_NOT_OPEN));
+    /** The open till of the maker. */
+    Till requireOpen(CommandContext context) {
+        return requireOpen(context, context.maker().userId());
+    }
+
+    /** The open till of the owner. An approved request stays with the session it was made in, even if a later one is open now. */
+    Till requireOpen(CommandContext context, String ownerId) {
+        return (context.tillId() == null ? lockOpen(ownerId) : Optional.of(lock(context.tillId())).filter(Till::open))
+                .orElseThrow(() -> new NxException(ErrorCode.TILL_NOT_OPEN));
     }
 
     public Till lock(String tillId) {
         return jdbc.sql(SELECT + "where till_id = ? for no key update").param(tillId).query(Till.class).single();
+    }
+
+    /** Sum of the absolute differences of the sessions the user has closed on the business date. */
+    BigDecimal differences(String userId, LocalDate businessDate) {
+        return jdbc.sql("""
+                        select coalesce(sum(abs(counted_amount - (opening_amount + cash_in - cash_out))), 0)
+                        from till
+                        where user_id = ? and business_date = ? and status = 'CLOSED'
+                        """)
+                .params(userId, businessDate)
+                .query(BigDecimal.class)
+                .single();
     }
 
     String open(UserContext user, LocalDate businessDate, String currency, BigDecimal amount) {
@@ -54,9 +69,12 @@ public class TillStore {
                 .single();
     }
 
-    void close(String tillId, BigDecimal counted) {
-        jdbc.sql("update till set status = 'CLOSED', counted_amount = ?, closed_at = clock_timestamp() where till_id = ?")
-                .params(counted, tillId)
+    void close(String tillId, BigDecimal counted, String closedBy) {
+        jdbc.sql("""
+                        update till set status = 'CLOSED', counted_amount = ?, closed_at = clock_timestamp(), closed_by = ?
+                        where till_id = ?
+                        """)
+                .params(counted, closedBy, tillId)
                 .update();
     }
 
