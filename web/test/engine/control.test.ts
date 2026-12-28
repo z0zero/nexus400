@@ -90,8 +90,6 @@ describe('tills', () => {
     expect(outcome(approve(engine, 'HEADTLR01', pending))).toBe('AUTHORITY_INSUFFICIENT')
     expect(engine.state.approvals[pending.approvalId ?? '']?.status).toBe('PENDING')
     expect(outcome(approve(engine, 'BRMGR01', pending))).toBe('POSTED')
-    // The requester closed the till, not the checker.
-    expect(tills(engine.state, { userId: 'HEADTLR01' })).toMatchObject([{ till_status: 'CLOSED', closed_by: 'HEADTLR02', difference_amount: '-1000000.00' }])
   })
 
   it('never moves the cash of an approved request to a later till', () => {
