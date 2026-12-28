@@ -140,6 +140,8 @@ export default {
   'limit.now': 'This difference',
 
   'effect.till': 'Till of',
+  'effect.moved': 'Changed since',
+  'effect.movedText': 'Cash moved after the request. The difference was {amount} then.',
   'effect.counted': 'Counted by',
 
   'branch.title': 'Branch cash',

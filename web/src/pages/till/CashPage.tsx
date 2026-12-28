@@ -54,7 +54,7 @@ function CashForm({ kind }: { kind: CashKind }) {
       eras={eras}
       first="account"
       tidy={desk.tidy}
-      resting={say(closing ? 'closing.message' : `${kind}.message`)}
+      resting={closing ? { text: say('closing.message'), tone: 'wait' } : say(`${kind}.message`)}
       reviewLabel={say(`${kind}.review`)}
       review={review}
       keys={[{ key: 'F8', label: help.label, run: help.run }]}

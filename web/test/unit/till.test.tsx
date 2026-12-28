@@ -209,6 +209,34 @@ describe('the till pages', () => {
     expect(await screen.findByText('The closing waits for approval. Cash that moves now changes its difference.')).toBeInTheDocument()
   })
 
+  it('tells the approver of a closing that cash moved after the request', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('TELLER01')
+    const { approvalId } = await must(client, 'TILL_CLOSE', { countedAmount: '99500000.00' })
+    client.demo!.actAs('HEADTLR01')
+    const { unmount } = openApp(`/approvals/${approvalId}`, client)
+    expect(await screen.findByText('\u2212Rp500.000')).toBeInTheDocument()
+    expect(screen.queryByText(/Cash moved after the request/)).toBeNull()
+    unmount()
+    client.demo!.actAs('TELLER01')
+    await must(client, 'CASH_DEPOSIT', { accountNo: DINA, amount: '1000000.00' })
+    client.demo!.actAs('HEADTLR01')
+    openApp(`/approvals/${approvalId}`, client)
+    expect(await screen.findByText('\u2212Rp1.500.000')).toBeInTheDocument()
+    expect(screen.getByText('Cash moved after the request. The difference was Rp500.000 then.')).toBeInTheDocument()
+  })
+
+  it('says that a till cannot be opened on a closed day', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('TELLER01')
+    await must(client, 'TILL_CLOSE', { countedAmount: '100000000.00' })
+    client.demo!.actAs('OPER01')
+    await must(client, 'BATCH_RUN', (await client.read('system/business-day', {})).requiredBatch)
+    client.demo!.actAs('TELLER01')
+    openApp('/till', client)
+    expect(await screen.findByText(/^The business day is not open for posting\./)).toBeInTheDocument()
+  })
+
   it('keeps cash from anyone without a till and says where to open one', async () => {
     const client = createSimClient()
     client.demo!.actAs('TELLER02')

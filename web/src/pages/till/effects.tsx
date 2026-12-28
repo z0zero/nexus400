@@ -6,7 +6,7 @@ import { common } from '@/i18n/common.id'
 import { posting } from '@/i18n/posting.id'
 import { till as words } from '@/i18n/till.id'
 import { formatAccountNo } from '@/lib/format'
-import { formatMoneyWithSymbol, subtract, type Decimal } from '@/lib/money'
+import { compare, formatMoneyWithSymbol, subtract, type Decimal } from '@/lib/money'
 import { EffectSection } from '@/ui/posting/EffectSection'
 import { textOf } from '@/ui/posting/payload'
 import { useAccount } from '@/ui/useAccountOptions'
@@ -33,6 +33,8 @@ function ClosingEffect({ approval }: { approval: ApprovalDetail }) {
   const counted = textOf(approval.payload, 'countedAmount')
   const till = useRead('tills', { user: owner, size: 100 }).data?.items.find(({ status }) => status === 'OPEN')
   const nameOf = (id: string) => users.find(({ userId }) => userId === id)?.name ?? id
+  const difference = till && subtract(counted, till.expectedAmount)
+  const moved = difference !== undefined && approval.amount !== null && compare(difference.replace('-', ''), approval.amount) !== 0
   return (
     <EffectSection
       facts={[
@@ -40,7 +42,8 @@ function ClosingEffect({ approval }: { approval: ApprovalDetail }) {
         { label: say('effect.counted'), value: nameOf(approval.maker) },
         till && { label: say('expected.short'), value: rp(till.expectedAmount) },
         { label: say('counted'), value: rp(counted) },
-        till && { label: word('difference'), value: <strong>{rp(subtract(counted, till.expectedAmount))}</strong> },
+        difference !== undefined && { label: word('difference'), value: <strong>{rp(difference)}</strong> },
+        moved && { label: say('effect.moved'), value: say('effect.movedText', { amount: rp(approval.amount ?? '0.00') }) },
       ]}
       lines={till ? closingLines(till.branch, counted, till.expectedAmount) : []}
     />

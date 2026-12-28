@@ -143,6 +143,8 @@ export const till = dictionary(en, {
   'limit.now': 'Selisih ini',
 
   'effect.till': 'Laci milik',
+  'effect.moved': 'Berubah sejak itu',
+  'effect.movedText': 'Kas bergerak setelah permintaan dikirim. Saat itu selisihnya {amount}.',
   'effect.counted': 'Dihitung oleh',
 
   'branch.title': 'Kas cabang',
