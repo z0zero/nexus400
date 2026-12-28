@@ -6,11 +6,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.nexus400.core.catalog.CatalogLoader;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
+import java.util.Collections;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 class PayloadValidatorTest {
 
@@ -61,6 +65,47 @@ class PayloadValidatorTest {
                 .isEqualTo("10.005");
         assertThat(validator.canonical(Operation.TRANSFER_INTERNAL, json(payload.formatted("0".repeat(30) + "10.0")))
                 .get("amount").stringValue()).isEqualTo("10.00");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"' Sewa\t', Sewa", "'\r\n Sewa  Januari ', Sewa  Januari", "'\u00a0Sewa\u2003', '\u00a0Sewa\u2003'",
+            "'Se\u0085wa', 'Se\u0085wa'"})
+    void onlyFourCharactersAreTrimmed(String narrative, String expected) {
+        assertThat(narrated(narrative).get("narrative").stringValue()).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Se\twa", "Se\nwa", "\u0000Sewa", "Sewa\u001f", "Se\u007fwa", "\u000bSewa"})
+    void controlCharactersInsideTextAreRefused(String narrative) {
+        assertThatThrownBy(() -> narrated(narrative)).isInstanceOfSatisfying(NxException.class, refusal -> {
+            assertThat(refusal.code()).isEqualTo(ErrorCode.VALIDATION_FAILED);
+            assertThat(refusal.field()).isEqualTo("narrative");
+        });
+    }
+
+    @Test
+    void textIsMeasuredInCharactersAfterTrimming() {
+        String longest = "\ud83c\udfe6".repeat(PayloadValidator.MAX_TEXT);
+        assertThat(narrated(" " + longest + " ").get("narrative").stringValue()).isEqualTo(longest);
+        assertThatThrownBy(() -> narrated(longest + "x")).isInstanceOf(NxException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1, false", "2, true", "500, true", "501, false"})
+    void aManualJournalHasTwoToFiveHundredLines(int lines, boolean accepted) {
+        String line = "{'branch':'000','gl':'4010','currency':'IDR','drCr':'D','amount':'1'}";
+        JsonNode payload = json("{'narrative':'x','lines':[" + String.join(",", Collections.nCopies(lines, line)) + "]}");
+        if (accepted) {
+            assertThat(validator.canonical(Operation.GL_JOURNAL, payload).get("lines")).hasSize(lines);
+        } else {
+            assertThatThrownBy(() -> validator.canonical(Operation.GL_JOURNAL, payload))
+                    .isInstanceOfSatisfying(NxException.class, refusal -> assertThat(refusal.field()).isEqualTo("lines"));
+        }
+    }
+
+    private ObjectNode narrated(String narrative) {
+        return validator.canonical(Operation.TRANSFER_INTERNAL, mapper.valueToTree(
+                Map.of("fromAccountNo", "1", "toAccountNo", "2", "amount", "1", "narrative", narrative)));
     }
 
     @Test

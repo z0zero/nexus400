@@ -32,7 +32,12 @@ public final class PayloadValidator {
 
     private static final String LINES = "lines";
     private static final int MIN_JOURNAL_LINES = 2;
-    private static final int MAX_PAYROLL_LINES = 500;
+    private static final int MAX_LINES = 500;
+
+    /** Narrower than what Java calls whitespace, so that every engine trims the same characters. */
+    private static final String WHITESPACE = " \t\n\r";
+    private static final char LAST_CONTROL = 0x1F;
+    private static final char DELETE = 0x7F;
 
     private final Map<Operation, Map<String, FieldSpec>> specs = new EnumMap<>(Operation.class);
     private final BigDecimal maxAmount;
@@ -59,12 +64,14 @@ public final class PayloadValidator {
     }
 
     private static void requireLineCount(Operation operation, ObjectNode payload) {
+        int minimum = switch (operation) {
+            case PAYROLL_BATCH -> 1;
+            case GL_JOURNAL -> MIN_JOURNAL_LINES;
+            default -> 0;
+        };
         int lines = payload.path(LINES).size();
-        if (operation == Operation.PAYROLL_BATCH && (lines < 1 || lines > MAX_PAYROLL_LINES)) {
-            throw NxException.invalid(LINES, "Expected 1 to " + MAX_PAYROLL_LINES + " lines.");
-        }
-        if (operation == Operation.GL_JOURNAL && lines < MIN_JOURNAL_LINES) {
-            throw NxException.invalid(LINES, "Expected at least " + MIN_JOURNAL_LINES + " lines.");
+        if (lines < minimum || lines > MAX_LINES) {
+            throw NxException.invalid(LINES, "Expected " + minimum + " to " + MAX_LINES + " lines.");
         }
     }
 
@@ -90,7 +97,7 @@ public final class PayloadValidator {
     }
 
     private static boolean absent(JsonNode value) {
-        return value == null || value.isNull() || value.isString() && value.stringValue().isBlank();
+        return value == null || value.isNull() || value.isString() && trimmed(value.stringValue()).isEmpty();
     }
 
     private JsonNode value(String path, FieldType type, JsonNode value, Map<String, JsonNode> amounts) {
@@ -136,11 +143,27 @@ public final class PayloadValidator {
         if (!value.isString()) {
             throw NxException.invalid(path, "Expected text.");
         }
-        String text = value.stringValue().strip();
-        if (text.length() > maxLength || text.chars().anyMatch(Character::isISOControl)) {
+        String text = trimmed(value.stringValue());
+        if (text.codePointCount(0, text.length()) > maxLength || text.chars().anyMatch(PayloadValidator::isControl)) {
             throw NxException.invalid(path, "Expected at most " + maxLength + " printable characters.");
         }
         return JsonNodeFactory.instance.stringNode(text);
+    }
+
+    private static String trimmed(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && WHITESPACE.indexOf(text.charAt(start)) >= 0) {
+            start++;
+        }
+        while (end > start && WHITESPACE.indexOf(text.charAt(end - 1)) >= 0) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    private static boolean isControl(int character) {
+        return character <= LAST_CONTROL || character == DELETE;
     }
 
     private static JsonNode integer(String path, JsonNode value) {
