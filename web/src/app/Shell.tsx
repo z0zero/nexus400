@@ -4,7 +4,8 @@ import { common } from '@/i18n/common.id'
 import { nav } from '@/i18n/nav.id'
 import { useBank } from '@/data/context'
 import { useSession } from '@/data/session'
-import { say } from '@/lib/dock'
+import { expectHeading } from '@/lib/arrival'
+import { say, usePageMessage } from '@/lib/dock'
 import { formatTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { goBack, navigate, parseLocation, useHash } from '@/lib/router'
@@ -22,6 +23,7 @@ import { Brand, GoToButton, NumberedMenu } from './Menu'
 import { findRoute, optionOf } from './routes'
 import { SettingsDialog } from './Settings'
 import { StatusLine } from './StatusLine'
+import { StorageNotice } from './StorageNotice'
 import { UserSwitch } from './UserSwitch'
 import styles from './Shell.module.css'
 
@@ -62,10 +64,20 @@ function useArrival(path: string, title: string): void {
   useEffect(() => {
     window.scrollTo(0, 0)
     if (path === first && document.activeElement === document.body) return
-    const focusHeading = () => document.querySelector<HTMLElement>('[data-page-title]')?.focus({ preventScroll: true })
-    const frame = requestAnimationFrame(focusHeading)
-    return () => cancelAnimationFrame(frame)
+    expectHeading()
   }, [path, first])
+}
+
+function DeniedPage({ route, title }: { route: PageRoute; title: string }) {
+  const t = useT(common)
+  usePageMessage({ text: t('denied.title'), tone: 'wait' })
+  return (
+    <Page title={title} code={route.code}>
+      <Sheet>
+        <DeniedState permission={route.permissions[0]!} />
+      </Sheet>
+    </Page>
+  )
 }
 
 function CurrentPage({ path }: { path: string }) {
@@ -87,15 +99,7 @@ function CurrentPage({ path }: { path: string }) {
     )
   }
   const { route, params } = found
-  if (route.permissions.length > 0 && !route.permissions.some(can)) {
-    return (
-      <Page title={title} code={route.code}>
-        <Sheet>
-          <DeniedState permission={route.permissions[0]!} />
-        </Sheet>
-      </Page>
-    )
-  }
+  if (route.permissions.length > 0 && !route.permissions.some(can)) return <DeniedPage route={route} title={title} />
   const Current = pageOf(route)
   return (
     <ErrorBoundary key={`${path}|${user?.userId}`}>
@@ -143,23 +147,24 @@ export function Shell() {
       </a>
       <StatusLine onUser={() => actAs && setLayer('user')} onSettings={() => setLayer('settings')} />
       {drawer && (
-        <div className={styles.topbar} data-print="hide">
+        <header className={styles.topbar} data-print="hide">
           <Brand />
           <Button onClick={() => setLayer('menu')} aria-haspopup="dialog">
             <Icon name="menu" />
             {t('menu.open')}
           </Button>
-        </div>
+        </header>
       )}
       <div className={styles.frame}>
         {!drawer && (
-          <div className={styles.side} data-print="hide">
+          <header className={styles.side} data-print="hide">
             <Brand />
             <GoToButton onOpen={() => setLayer('goto')} />
             <NumberedMenu current={option} />
-          </div>
+          </header>
         )}
         <main className={styles.main} id="main">
+          <StorageNotice onSettings={() => setLayer('settings')} />
           <CurrentPage path={path} />
         </main>
       </div>

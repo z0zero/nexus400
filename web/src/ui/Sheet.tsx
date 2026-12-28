@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from 'react'
+import { useEffect, useId, type ReactNode } from 'react'
+import { focusHeading } from '@/lib/arrival'
 import { cx } from './cx'
 import styles from './Sheet.module.css'
 
@@ -13,6 +14,7 @@ interface PageProps {
 
 /** The heading takes focus after navigation, so a screen reader starts at the new page. */
 export function Page({ title, code, sub, tools, children }: PageProps) {
+  useEffect(focusHeading, [])
   return (
     <div className={styles.page}>
       <header className={styles.header}>

@@ -1,3 +1,4 @@
+import type { Store } from '@/lib/store'
 import type { CommandResult, CurrentUser, DataOf, ExecutionMode, Operation, ParamsOf, PayloadOf, Resource, StaffChannel } from './contract'
 
 export type FailureKind =
@@ -45,7 +46,11 @@ export type NetworkCondition = 'NORMAL' | 'OFFLINE' | 'LOSE_REQUEST' | 'LOSE_REP
 export type FaultPoint = 'AFTER_DEBIT' | 'BEFORE_COMMIT' | 'AFTER_OUTGOING_COMMIT'
 
 /** The demo has no login. These controls exist only in the simulation. */
+/** SAVED: a reload continues here. NEARLY_FULL: it still does, but not for long. FAILED: a reload loses the latest work. */
+export type StorageState = 'SAVED' | 'NEARLY_FULL' | 'FAILED'
+
 export interface DemoControls {
+  storage: Store<StorageState>
   users(): readonly ActingUser[]
   actAs(userId: string): void
   reset(): Promise<void>

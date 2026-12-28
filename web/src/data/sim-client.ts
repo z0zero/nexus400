@@ -1,7 +1,7 @@
-import { SimulationEngine } from '@/engine'
-import { persistentStore, clearPersisted, readPersisted, writePersisted, type Persistence } from '@/lib/store'
+import { SimulationEngine, snapshotUsage } from '@/engine'
+import { createStore, persistentStore, clearPersisted, readPersisted, writePersisted, type Persistence } from '@/lib/store'
 import { permissionsOf } from './catalog'
-import { ClientFailure, type ActingUser, type BankClient, type CommandOutcome, type NetworkCondition } from './client'
+import { ClientFailure, type ActingUser, type BankClient, type CommandOutcome, type NetworkCondition, type StorageState } from './client'
 import type { CommandResult, DataOf, ParamsOf, Resource } from './contract'
 import { controlReads } from './sim/control'
 import { customerReads } from './sim/customers'
@@ -41,8 +41,15 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
     session('network', (value): value is NetworkCondition => NETWORK.includes(value as NetworkCondition)),
     'NORMAL',
   )
+  const storage = createStore<StorageState>('SAVED')
   const listeners = new Set<() => void>()
   const announce = () => listeners.forEach((listener) => listener())
+
+  const save = () => {
+    const snapshot = engine.snapshot()
+    const saved = writePersisted(snapshotSlot, snapshot)
+    storage.set(saved ? (snapshotUsage(snapshot).nearlyFull ? 'NEARLY_FULL' : 'SAVED') : 'FAILED')
+  }
 
   const currentUser = (): ActingUser => {
     const user = engine.state.users[acting.get()] ?? engine.state.users[DEFAULT_USER]
@@ -69,7 +76,7 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
       if (condition !== 'NORMAL') network.set('NORMAL')
       if (condition === 'LOSE_REQUEST') return { kind: 'UNKNOWN' }
       const result = engine.execute({ operation, channel, userId: currentUser().userId, requestKey, payload: payload as Readonly<Record<string, unknown>> })
-      writePersisted(snapshotSlot, engine.snapshot())
+      save()
       return condition === 'LOSE_REPLY' ? { kind: 'UNKNOWN' } : { kind: 'RESULT', result }
     },
 
@@ -88,6 +95,7 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
     },
 
     demo: {
+      storage,
       users: () => Object.values(engine.state.users).filter(({ role, status }) => role !== 'CHANNEL' && status === 'ACTIVE'),
       actAs(userId) {
         acting.set(userId)
@@ -96,6 +104,7 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
       async reset() {
         engine.reset()
         clearPersisted(snapshotSlot)
+        storage.set('SAVED')
         network.set('NORMAL')
         acting.set(DEFAULT_USER)
         announce()

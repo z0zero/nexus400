@@ -49,7 +49,7 @@ export function StatusLine({ onUser, onSettings }: { onUser: () => void; onSetti
         )}
         <span className={styles.wideOnly} role="group" aria-label={t('strip.language')}>
           {LANGUAGES.map((code) => (
-            <button key={code} type="button" className={styles.tool} aria-pressed={code === language} onClick={() => languageStore.set(code)} lang={code} aria-label={code === 'en' ? 'English' : 'Bahasa Indonesia'}>
+            <button key={code} type="button" className={styles.tool} aria-pressed={code === language} onClick={() => languageStore.set(code)} lang={code} aria-label={code === 'en' ? 'EN, English' : 'ID, Bahasa Indonesia'}>
               <span className={cx(code === language && styles.on)}>{code.toUpperCase()}</span>
             </button>
           ))}

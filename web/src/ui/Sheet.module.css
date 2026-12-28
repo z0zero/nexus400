@@ -13,15 +13,13 @@
   }
 
   .sub {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 12px;
     margin-top: 2px;
     color: var(--ink-3);
-    max-width: 78ch;
+    max-width: 96ch;
   }
 
   .code {
+    margin-right: 12px;
     font-family: var(--mono);
     font-size: 13px;
   }
@@ -63,7 +61,7 @@
   }
 
   /* The sheet can be narrow in a wide window, beside a 5250 panel or in a side dialog. */
-  @container sheet (max-width: 660px) {
+  @container sheet (max-width: 760px) {
     .section {
       display: block;
     }
