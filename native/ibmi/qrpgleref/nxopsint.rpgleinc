@@ -1,0 +1,48 @@
+**free
+/if defined(NXOPSINT_INC)
+/eof
+/endif
+/define NXOPSINT_INC
+
+/include 'qrpgleref/nxops.rpgleinc'
+
+// Procedures shared by the modules of NXOPS and not exported by the service program. Tills live
+// in module NXCASH, reversal parts in module NXREV.
+
+// Locks the open till of a user. TILL_NOT_OPEN.
+dcl-pr nxLockUserTill ind;
+  userId varchar(10) const;
+  till   likeds(till_t);
+  res    likeds(result_t);
+end-pr;
+
+// Locks a till session in any state. till.tillId stays empty when it does not exist.
+dcl-pr nxLockTill ind;
+  tillId varchar(20) const;
+  till   likeds(till_t);
+  res    likeds(result_t);
+end-pr;
+
+// Adds cash to the till, or takes it out for a negative amount. TILL_INSUFFICIENT_CASH is the
+// caller's check.
+dcl-pr nxMoveTill ind;
+  tillId varchar(20) const;
+  amount like(money_t) const;
+  res    likeds(result_t);
+end-pr;
+
+// Fills a draft with the lines of a journal, debit and credit swapped, inter-branch lines
+// included. The caller sets origin branch, narrative and till.
+dcl-pr nxDraftReversal ind;
+  journalNo int(20) const;
+  draft     likeds(draft_t);
+  res       likeds(result_t);
+end-pr;
+
+// Locks all accounts of a journal ascending. ACCOUNT_CLOSED when one is closed and, when
+// needFunds is on, INSUFFICIENT_FUNDS when one cannot cover its part of the reversal.
+dcl-pr nxLockJournalAccounts ind;
+  journalNo int(20) const;
+  needFunds ind const;
+  res       likeds(result_t);
+end-pr;

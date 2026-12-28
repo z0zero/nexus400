@@ -31,6 +31,13 @@ dcl-pr nxFollowUp;
   res likeds(result_t);
 end-pr;
 
+// Called by nxFollowUp, also after the approval of an external transfer. Finds the order through
+// its EXO journal res.reference, applies the adapter's answer and replaces res.detail.
+dcl-pr nxRailAnswer;
+  ctx likeds(ctx_t);
+  res likeds(result_t);
+end-pr;
+
 // Runs and stores the checks of SPEC section 9. Also a step of the end of day.
 dcl-pr nxRunRecon ind;
   ctx     likeds(ctx_t) const;
