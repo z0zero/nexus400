@@ -1,7 +1,9 @@
 package io.nexus400.reference.parameter;
 
+import io.nexus400.core.catalog.ParameterDefinition;
 import io.nexus400.rules.InterestTax;
 import java.math.BigDecimal;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -31,5 +33,23 @@ public class ParameterStore {
 
     private String value(String key) {
         return jdbc.sql("select parameter_value from parameter where parameter_key = ?").param(key).query(String.class).single();
+    }
+
+    /** The parameter with its present value, type and range. */
+    public Optional<ParameterDefinition> find(String key) {
+        return jdbc.sql("""
+                        select parameter_key as key, parameter_value as value, parameter_type as type, min_value as min, max_value as max,
+                               description
+                        from parameter where parameter_key = ?
+                        """)
+                .param(key)
+                .query(ParameterDefinition.class)
+                .optional();
+    }
+
+    public void change(String key, String value, String userId) {
+        jdbc.sql("update parameter set parameter_value = ?, updated_by = ?, updated_at = clock_timestamp() where parameter_key = ?")
+                .params(value, userId, key)
+                .update();
     }
 }
