@@ -188,4 +188,14 @@ describe('exchange pages', () => {
     const { items } = await client.read('fx/rates', { date: '2026-02-03' })
     expect(items.every(({ usable }) => !usable)).toBe(true)
   })
+
+  it('says that no deal is possible before an amount is typed', async () => {
+    const client = createSimClient()
+    await closeDays(client, 3)
+    client.demo!.actAs('TELLER01')
+    const { user } = openApp('/fx/deal', client)
+    await user.type(await screen.findByRole('combobox', { name: 'Debit account' }), DINA_USD)
+    await user.keyboard('{Escape}')
+    expect(await screen.findByText('The newest USD rate is dated 30 Jan 2026 and can no longer be used. A deal has to wait until finance sets a new rate.')).toBeVisible()
+  })
 })

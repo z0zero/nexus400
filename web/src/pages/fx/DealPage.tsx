@@ -71,6 +71,8 @@ export default function DealPage() {
   const to: Account | undefined = choices.find(({ accountNo }) => accountNo === draft.to) ?? (choices.length === 1 ? choices[0] : undefined)
   const currency: string | undefined = from && isForeign(from.currency) ? from.currency : to?.currency
   const rate = rates?.items.find((one) => one.currency === currency)
+  // Said as soon as the currency is known, not after the amount was typed for nothing.
+  const expired = rate && !rate.usable ? rate : undefined
   const amount = amountOf(draft.amount, currency)
   const deal = from && to && rate?.usable && amount ? dealOf(rate, isForeign(from.currency), amount) : undefined
   const lines = from && to && deal ? dealLines(from, to, deal) : []
@@ -124,7 +126,7 @@ export default function DealPage() {
             </EffectBlock>
           )}
           {deal && <Calculation deal={deal} />}
-          <PreviewEntries title={p('entries')} lines={lines} waiting={t('deal.waiting')} />
+          <PreviewEntries title={p('entries')} lines={lines} waiting={expired ? t('deal.expired', { currency: expired.currency, date: formatDate(expired.rateDate, language) }) : t('deal.waiting')} />
           {deal && <PolicyNote policy={policy} />}
         </>
       }

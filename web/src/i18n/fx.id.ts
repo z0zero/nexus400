@@ -85,6 +85,7 @@ export const fx = dictionary(en, {
   'deal.pays': 'Dibayar nasabah',
   'deal.margin.help': 'Marjin tetap berada dalam posisi valas dan tidak dibukukan sebagai pendapatan.',
   'deal.waiting': 'Pilih kedua rekening dan masukkan jumlah. Setelah itu entrinya tampil di sini.',
+  'deal.expired': 'Kurs {currency} terbaru bertanggal {date} dan tidak dapat dipakai lagi. Transaksi menunggu sampai bagian keuangan menetapkan kurs baru.',
   'deal.review': 'Periksa transaksi',
   'deal.reviewTitle': 'Bukukan transaksi ini',
   'deal.send': 'Bukukan transaksi',

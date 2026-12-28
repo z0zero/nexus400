@@ -82,6 +82,7 @@ export default {
   'deal.pays': 'Customer pays',
   'deal.margin.help': 'The margin stays in the exchange position. It is not booked as income.',
   'deal.waiting': 'Choose both accounts and enter an amount. Then the entries appear here.',
+  'deal.expired': 'The newest {currency} rate is dated {date} and can no longer be used. A deal has to wait until finance sets a new rate.',
   'deal.review': 'Review deal',
   'deal.reviewTitle': 'Post this deal',
   'deal.send': 'Post deal',
