@@ -64,6 +64,7 @@
   "not_loaded": {
     "audit_log": "written by the engine only, a generated trail would claim commands that never ran",
     "audit_seal": "seals the audit log",
+    "recon_ledger": "work table of a running reconciliation, empty otherwise",
     "idempotency_record": "written by the engine only",
     "ibmi_profile": "belongs to the installation",
     "bank_parameter": "seed-catalog.sql",
