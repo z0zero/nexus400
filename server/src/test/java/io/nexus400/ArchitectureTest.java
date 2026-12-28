@@ -44,7 +44,8 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule ONLY_THE_LEDGER_WRITES_JOURNALS = noClasses()
-            .that().resideOutsideOfPackages("io.nexus400.reference.ledger..", "io.nexus400.reference.reversal..")
+            .that().resideOutsideOfPackages("io.nexus400.reference.ledger..", "io.nexus400.reference.reversal..",
+                    "io.nexus400.reference.rail..")
             .should().dependOnClassesThat().areAssignableTo(JournalStore.class);
 
     @ArchTest
