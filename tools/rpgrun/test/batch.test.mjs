@@ -48,10 +48,27 @@ test('an accrual that shrinks because the day lies before the seeded ones change
 /** An end of day in which another job acts between the search of a step and its first lock. */
 const overtakenEod = (procedure, act, use) => overtaken(engine, { file: 'nxbeod.sqlrpgle', procedure, kind: 'open' }, act, use);
 
+const PAYMENT = { rail: 'BIFAST', fromAccountNo: '001400000001', toBank: 'Synthetic Bank', beneficiaryName: 'Synthetic Beneficiary', amount: '1000000.00' };
+
+test('no answer at once and none until the end of day open the same exception at head office', () => {
+  const job = engine.session();
+  try {
+    command(job, 'TELLER01', 'EXTERNAL_TRANSFER', { ...PAYMENT, toAccountNo: '7700000888' });
+    command(job, 'TELLER01', 'EXTERNAL_TRANSFER', { ...PAYMENT, toAccountNo: '7700000001' }, { fault: 'AFTER_OUTGOING_COMMIT' });
+    closeTill(job);
+    // The step counts the day and each order.
+    const run = batch(job, 'EOD', TODAY);
+    assert.deepEqual([run.status, items(run, 'PRECHECK')], ['COMPLETED', 2]);
+    const found = job.query('select exception_type, exception_status, branch_code, amount::text as amount, currency, detail from v_exception order by exception_id');
+    const expected = { exception_type: 'RAIL_TIMEOUT', exception_status: 'OPEN', branch_code: '000', amount: '1000000.00', currency: 'IDR', detail: 'No answer from the rail.' };
+    assert.deepEqual(found.map((r) => ({ ...r })), [expected, expected]);
+  } finally { job.close(); }
+});
+
 test('an order that was answered after the search of the end of day keeps its status', () => {
   const settle = (other) => other.client.script("update payment_order set status = 'SETTLED', resolved_at = created_at, settlement_journal_no = (select max(journal_no) from journal where txn_code = 'ACT')");
   overtakenEod('sweepOrders', settle, (job, settled) => {
-    const sent = command(job, 'TELLER01', 'EXTERNAL_TRANSFER', { rail: 'BIFAST', fromAccountNo: '001400000001', toBank: 'Synthetic Bank', toAccountNo: '7700000001', beneficiaryName: 'Synthetic Beneficiary', amount: '1000000.00' }, { fault: 'AFTER_OUTGOING_COMMIT' });
+    const sent = command(job, 'TELLER01', 'EXTERNAL_TRANSFER', { ...PAYMENT, toAccountNo: '7700000001' }, { fault: 'AFTER_OUTGOING_COMMIT' });
     assert.equal(sent.result.orderStatus, 'SENT');
     closeTill(job);
     const run = batch(job, 'EOD', TODAY);
