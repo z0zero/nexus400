@@ -85,7 +85,8 @@ export function createHttpClient(options: HttpOptions = {}): BankClient {
       try {
         const { body } = await call(`commands/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': requestKey, 'X-Nexus-Channel': channel }, body: JSON.stringify(payload) }, commandTimeoutMs)
         // Only the contract's envelope is an answer. A proxy page, an empty body or a cut connection is not.
-        return isEnvelope(body) ? { kind: 'RESULT', result: body } : { kind: 'UNKNOWN' }
+        // OUTCOME_UNKNOWN is the server saying that its own database may have committed. That is no failure either.
+        return isEnvelope(body) && body.error?.symbol !== 'OUTCOME_UNKNOWN' ? { kind: 'RESULT', result: body } : { kind: 'UNKNOWN' }
       } catch {
         return { kind: 'UNKNOWN' }
       }

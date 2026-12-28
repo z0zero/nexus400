@@ -115,9 +115,16 @@ describe('HTTP client', () => {
     ['a timeout', async () => Promise.reject(new DOMException('late', 'TimeoutError'))],
     ['a proxy page', async () => reply(502, '<html>bad gateway</html>')],
     ['an empty body', async () => reply(200, '')],
+    ['a server that does not know it itself', async () => reply(504, { status: 'FAILED', replayed: false, executionMode: 'NATIVE', error: { code: 'NXB9004', symbol: 'OUTCOME_UNKNOWN', message: '' } })],
   ])('treats %s as an unknown outcome', async (_name, send) => {
     const client = createHttpClient({ fetch: send as typeof fetch, isOnline: () => true })
     expect(await client.command('TRANSFER_INTERNAL', TRANSFER, options('key-00000006'))).toEqual({ kind: 'UNKNOWN' })
+  })
+
+  it('treats a fault that was rolled back as a definite failure', async () => {
+    const failed = { status: 'FAILED', replayed: false, executionMode: 'REFERENCE', error: { code: 'NXB9003', symbol: 'FAULT_INJECTED', message: '' } }
+    const client = createHttpClient({ fetch: async () => reply(500, failed), isOnline: () => true })
+    expect(await client.command('TRANSFER_INTERNAL', TRANSFER, options('key-00000008'))).toEqual({ kind: 'RESULT', result: failed })
   })
 
   it('stops waiting after the time limit', async () => {
