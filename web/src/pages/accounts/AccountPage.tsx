@@ -213,6 +213,7 @@ function VirtualAccounts({ account, access, serve, held }: PartProps & { held: O
   return (
     <Section title={t('va')} note={t('va.count', { count: active.length })} actions={canOpen && <Button aria-label={`${t('va.new')}, ${t('va.open')}`} onClick={() => serve({ kind: 'OPEN_VA' })}>{t('va.new')}</Button>} flush={held.virtualAccounts.length > 0}>
       {held.virtualAccounts.length > 0 ? <LedgerTable caption={t('va')} columns={columns} rows={held.virtualAccounts} rowKey={(row) => row.vaNo} rowName={(row) => row.vaNo} /> : <p>{t('va.none')}</p>}
+      {!held.complete && <p className={held.virtualAccounts.length > 0 ? styles.cut : 'help'}>{t('va.cut')}</p>}
     </Section>
   )
 }

@@ -10,7 +10,7 @@ export type VirtualAccount = DataOf<'payments/virtual-accounts'>['items'][number
 export type Hold = DataOf<'accounts/{accountNo}/holds'>['items'][number]
 export type Order = DataOf<'payments/orders'>['items'][number]
 
-/** Largest page of the contract. Virtual accounts and orders have no account filter, so they are read whole and matched here. */
+/** Largest page of the contract. Virtual accounts have no account filter, so they are read whole and matched here. */
 const ALL = 200
 
 export interface Obligations {
@@ -23,7 +23,7 @@ export interface Obligations {
   orders: readonly Order[]
   /** False for roles without access to loans. The bank still checks them. */
   seesLoans: boolean
-  /** False when a list was longer than one page, so that something may be missing here. */
+  /** False when the bank has more virtual accounts than one page, so that one may be missing here. */
   complete: boolean
 }
 
@@ -47,6 +47,12 @@ async function readProducts(client: BankClient, { accountNo, cifNo, seesLoans }:
   return { deposits: deposits.filter(({ linkedAccountNo }) => linkedAccountNo === accountNo), loans: loans.filter(({ settlementAccountNo }) => settlementAccountNo === accountNo) }
 }
 
+/** Few orders are unanswered at a time, so they are read by status, whatever the number of payments the bank has sent. */
+async function readUnanswered(client: BankClient, _: null, signal: AbortSignal): Promise<Order[]> {
+  const [sent, inDoubt] = await Promise.all((['SENT', 'IN_DOUBT'] as const).map((status) => readAll(client, 'payments/orders', { status }, signal)))
+  return [...sent!, ...inDoubt!]
+}
+
 /** Everything that hangs on an account. As long as something is active, the account cannot be closed. */
 export function useObligations({ accountNo, cifNo }: Pick<Account, 'accountNo' | 'cifNo'>): Obligations {
   const { can } = useSession()
@@ -55,16 +61,15 @@ export function useObligations({ accountNo, cifNo }: Pick<Account, 'accountNo' |
   const holds = useRead('accounts/{accountNo}/holds', { accountNo, size: ALL })
   const products = useCollected('products of account', { accountNo, cifNo, seesLoans }, readProducts)
   const virtualAccounts = useRead('payments/virtual-accounts', { size: ALL })
-  const orders = useRead('payments/orders', { size: ALL }, { when: seesOrders })
-  const lists = [holds, virtualAccounts, ...(seesOrders ? [orders] : [])]
+  const orders = useCollected('unanswered orders', null, readUnanswered, seesOrders)
   return {
-    ready: products.data !== undefined && lists.every(({ data }) => data !== undefined),
-    complete: lists.every(({ data }) => data === undefined || data.total <= ALL),
+    ready: [holds, products, virtualAccounts, ...(seesOrders ? [orders] : [])].every(({ data }) => data !== undefined),
+    complete: virtualAccounts.data === undefined || virtualAccounts.data.total <= ALL,
     seesLoans,
     holds: holds.data?.items ?? [],
     deposits: products.data?.deposits ?? [],
     loans: products.data?.loans ?? [],
     virtualAccounts: virtualAccounts.data?.items.filter((item) => item.accountNo === accountNo) ?? [],
-    orders: orders.data?.items.filter((order) => order.fromAccountNo === accountNo && (order.status === 'SENT' || order.status === 'IN_DOUBT')) ?? [],
+    orders: orders.data?.filter((order) => order.fromAccountNo === accountNo) ?? [],
   }
 }

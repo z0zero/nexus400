@@ -169,6 +169,7 @@ export const accounts = dictionary(en, {
 
   'va': 'Virtual account',
   'va.count': '{count} aktif',
+  'va.cut': 'Jumlah virtual account di bank melebihi satu daftar. Mungkin ada milik rekening ini yang belum tampil.',
   'va.none': 'Belum ada virtual account. Dengan virtual account, pembayar atau kelompok tagihan memiliki nomor sendiri.',
   'va.number': 'Nomor',
   'va.name': 'Nama',
@@ -208,7 +209,7 @@ export const accounts = dictionary(en, {
   'close.body': 'Penutupan membayarkan saldo dan bunga ke rekening lain. Rekening yang sudah ditutup tidak dapat dibuka lagi.',
   'close.bodyEmpty': 'Rekening ini kosong, jadi tidak ada yang dibayarkan. Rekening yang sudah ditutup tidak dapat dibuka lagi.',
   'close.loansHidden': 'Peran Anda tidak dapat melihat pinjaman. Jika ada pinjaman yang ditagih dari rekening ini, bank menolak penutupannya.',
-  'close.incomplete': 'Jumlah deposito atau virtual account melebihi yang dapat diperiksa halaman ini. Bank memeriksa semuanya.',
+  'close.incomplete': 'Jumlah virtual account melebihi yang dapat diperiksa halaman ini. Bank memeriksa semuanya.',
   'close.first': 'Rekening ini belum dapat ditutup. Selesaikan hal berikut dahulu.',
   'close.first.restriction': 'Cabut pembatasan yang memblokir debit',
   'close.first.hold': 'Lepaskan blokir {hold}',

@@ -166,6 +166,7 @@ export default {
 
   'va': 'Virtual accounts',
   'va.count': '{count} active',
+  'va.cut': 'The bank has more virtual accounts than one list holds. One of this account may be missing here.',
   'va.none': 'No virtual account. One gives a payer or an invoice group its own number.',
   'va.number': 'Number',
   'va.name': 'Name',
@@ -205,7 +206,7 @@ export default {
   'close.body': 'Closing pays the balance and the interest to another account. A closed account cannot be opened again.',
   'close.bodyEmpty': 'The account is empty, so nothing is paid out. A closed account cannot be opened again.',
   'close.loansHidden': 'Your role cannot see loans. If a loan is collected from this account, the bank refuses the closing.',
-  'close.incomplete': 'More deposits or virtual accounts exist than this page can check. The bank checks all of them.',
+  'close.incomplete': 'The bank has more virtual accounts than this page can check. It checks all of them itself.',
   'close.first': 'This account cannot be closed yet. Settle these first.',
   'close.first.restriction': 'Lift the restriction that blocks debits',
   'close.first.hold': 'Release hold {hold}',
