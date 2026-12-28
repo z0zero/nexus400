@@ -3,11 +3,11 @@
  "engine": "simulation",
  "evidenceClass": "SIMULATION",
  "verdict": "MATCH",
- "startedAt": "2026-12-28T21:15:36+00:00",
- "commit": "bd20ba4e393c62b3eaa4c5a9373054f5fc70cf9d",
+ "startedAt": "2026-12-28T21:33:42+00:00",
+ "commit": "6fa7a1e3f43d1a2c3c7f1e4b68cd6e1686a110d3",
  "digests": {
   "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "d2cee5d3b60ec07e1976d2b24c5cd48532372af12e6416882c27b24435b0f344"
+  "sources": "a6cf3f61a8b3291d43de7fef145a4397116c73b46dd389d4b949f03a349c0b3c"
  },
  "sources": [
   "web/src/engine",
@@ -26,7 +26,7 @@
   "node": "22.24.0",
   "v8": "12.4.254.21-node.57"
  },
- "finishedAt": "2026-12-28T21:15:39+00:00",
+ "finishedAt": "2026-12-28T21:33:46+00:00",
  "command": "node tools/parity/run.mjs simulation",
  "engineCommand": "npm --prefix web run parity",
  "product": {

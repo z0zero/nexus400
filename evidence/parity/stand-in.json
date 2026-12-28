@@ -3,11 +3,11 @@
  "engine": "stand-in",
  "evidenceClass": "INTERPRETED_STAND_IN",
  "verdict": "MATCH",
- "startedAt": "2026-12-28T21:15:39+00:00",
- "commit": "bd20ba4e393c62b3eaa4c5a9373054f5fc70cf9d",
+ "startedAt": "2026-12-28T21:33:46+00:00",
+ "commit": "6fa7a1e3f43d1a2c3c7f1e4b68cd6e1686a110d3",
  "digests": {
   "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "699d520df2e2439d2a5b467711aa25286afa795c66fa0757a40d1184cfcc306b"
+  "sources": "5b7376de746a0e5c38a0917fd162854fa172439185b86ee19dcf1cc8e1fae25f"
  },
  "sources": [
   "native/ibmi",
@@ -27,7 +27,7 @@
   "database": "postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
   "notice": "Interpreted by the project's own interpreter on a PostgreSQL stand-in. Not IBM i, not an IBM compiler result, not native evidence."
  },
- "finishedAt": "2026-12-28T21:17:25+00:00",
+ "finishedAt": "2026-12-28T21:35:18+00:00",
  "command": "node tools/parity/run.mjs stand-in",
  "engineCommand": "node tools/rpgrun/cli.mjs run-scenarios",
  "product": {
