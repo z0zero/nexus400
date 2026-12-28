@@ -36,6 +36,7 @@ export default {
   'message.review': 'Check the request. Nothing is posted yet.',
   'message.sending': 'Sending. Do not enter it again.',
   'message.unknown': 'No reply. The request may have posted.',
+  'message.unknownChecked': 'No posting found for this request yet. Retry with the same key.',
   'message.offline': 'Not sent. There is no connection.',
   'message.posted': 'Posted. Reference {reference}.',
   'message.replayed': 'Already posted. This is the original receipt {reference}.',

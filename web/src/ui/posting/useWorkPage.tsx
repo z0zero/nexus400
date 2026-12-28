@@ -25,7 +25,7 @@ export function useWorkMessage<Draft>({ intent, problems }: Work<Draft>, resting
       case 'SENDING':
         return { text: t('message.sending'), tone: 'wait' }
       case 'UNKNOWN':
-        return { text: t('message.unknown'), tone: 'unknown' }
+        return { text: t(phase.checked ? 'message.unknownChecked' : 'message.unknown'), tone: 'unknown' }
       case 'OFFLINE':
         return { text: t('message.offline'), tone: 'wait' }
       case 'CONFLICT':

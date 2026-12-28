@@ -38,6 +38,7 @@ export const posting = dictionary(en, {
   'message.review': 'Periksa permintaannya. Belum ada yang dibukukan.',
   'message.sending': 'Sedang dikirim. Jangan memasukkannya lagi.',
   'message.unknown': 'Tidak ada balasan. Permintaan mungkin sudah dibukukan.',
+  'message.unknownChecked': 'Belum ada pembukuan untuk permintaan ini. Coba lagi dengan kunci yang sama.',
   'message.offline': 'Tidak terkirim. Tidak ada koneksi.',
   'message.posted': 'Dibukukan. Referensi {reference}.',
   'message.replayed': 'Sudah dibukukan sebelumnya. Ini bukti aslinya, {reference}.',

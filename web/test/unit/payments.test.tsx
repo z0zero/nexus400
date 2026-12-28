@@ -419,6 +419,23 @@ describe('pages', () => {
     expect(await screen.findByText(/^Already posted\. This is the original receipt NX/)).toBeInTheDocument()
   })
 
+  it('says in the message line too that a status check found no posting', async () => {
+    const { user, container, client } = openApp('/payments/qris')
+    const field = (name: string) => container.querySelector<HTMLInputElement>(`#pay-qris-payment-${name}`)!
+    await waitFor(() => expect(field('from')).toBeInTheDocument())
+    await user.selectOptions(field('merchant'), await screen.findByRole('option', { name: /Kopi Braga/ }))
+    await user.type(field('from'), DINA)
+    await user.keyboard('{Escape}')
+    await user.type(field('amount'), '75000')
+    client.demo!.setNetwork('LOSE_REQUEST')
+    await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'Post payment' }))
+    expect(await screen.findByText('No reply. The request may have posted.')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Check status' }))
+    expect(await screen.findByText('No posting found for this request yet. Retry with the same key.')).toBeInTheDocument()
+    expect(screen.queryByText('No reply. The request may have posted.')).toBeNull()
+  })
+
   it('shows the maker of an order in doubt who else resolves it', async () => {
     const client = createSimClient()
     actAs(client, 'BACKOFC01')
