@@ -83,7 +83,7 @@ function plainText(kind: 'ref' | 'text', value: unknown, path: string): string {
   if (typeof value !== 'string') return invalid(path, 'must be text')
   const text = trimmed(value)
   if (hasControlCharacter(text)) return invalid(path, 'must not hold control characters')
-  return text.length <= MAX_LENGTH[kind] ? text : invalid(path, `must not exceed ${MAX_LENGTH[kind]} characters`)
+  return [...text].length <= MAX_LENGTH[kind] ? text : invalid(path, `must not exceed ${MAX_LENGTH[kind]} characters`)
 }
 
 function scalar(type: Scalar, value: unknown, path: string): unknown {
