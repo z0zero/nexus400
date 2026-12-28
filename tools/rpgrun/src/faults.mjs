@@ -112,8 +112,10 @@ export class FaultRun {
       const clean = this.execute();
       if (isStub(clean.result.envelope)) throw new NotImplemented(`${this.step.id}: ${this.step.operation}`);
       return this.disturb(clean);
-    } finally { this.engine.drop(this.base); }
+    } finally { this.close(); }
   }
+
+  close() { this.engine.drop(this.base); }
 
   disturb(clean) {
     const findings = [];

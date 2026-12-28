@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { Engine } from '../src/engine.mjs';
+import { FaultRun } from '../src/faults.mjs';
 import { EVIDENCE_CLASS, NOTICE } from '../src/notice.mjs';
 import { PgServer } from '../src/pg/server.mjs';
 import { Contracts, differences, runScenario } from '../src/scenario.mjs';
@@ -61,6 +62,19 @@ test('a wrong program is found', () => {
       assert.ok(r.detail.includes('accounts.0.ledger: expected "12000000.00", got "12500000.00"'), r.detail.join('\n'));
     } finally { other.stop(); }
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a failing statement ends in a new attempt, in INTERNAL_ERROR without a trace, or changes nothing', () => {
+  const run = new FaultRun(engine, contracts, { scenario: 'SC-001-bandung-transfer', step: 'transfer' });
+  const clean = run.execute();
+  assert.equal(clean.answer.key, 'POSTED');
+  const last = (kind, file) => clean.seen.findLastIndex((s) => s.pos.file.endsWith(file) && engine.parsed(s).t === kind);
+  // NXCTX reads the conditions of a statement that failed in NXJRN.
+  assert.deepEqual(run.outcome('conflict in a trigger', last('insert', 'nxjrn.sqlrpgle'), clean), []);
+  assert.deepEqual(run.outcome('error', last('commit', 'nxctx.sqlrpgle'), clean), []);
+  assert.deepEqual(run.outcome('error', last('selectInto', 'nxjson.sqlrpgle'), clean), []);
+  assert.deepEqual(run.judge('conflict', clean, { ...clean, content: { ...clean.content, JOURNAL: [] } }).map((x) => x.slice(0, 9)), ['JOURNAL: ']);
+  run.close();
 });
 
 test('the comparison names each place that differs', () => {

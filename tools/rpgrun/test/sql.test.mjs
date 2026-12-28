@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { Machine } from '../src/machine.mjs';
+import { NotInterpreted } from '../src/memory.mjs';
 import { PgServer } from '../src/pg/server.mjs';
 import { SqlRuntime } from '../src/sql/runtime.mjs';
 import { install } from '../src/sql/schema.mjs';
@@ -68,6 +69,19 @@ test('rows found, missing and too many', () => {
   assert.equal(outcome(n, "select name into :name from ITEM where code = 'zz'"), '100 02000');
   assert.equal(outcome(n, 'select name into :name from ITEM'), '-811 21000');
   assert.equal(outcome('', "update ITEM set amount = 1 where code = 'zz'"), '100 02000');
+});
+
+test('SQLERRD(3) counts changed rows and stops the run where it means something else', () => {
+  assert.equal(run('int(10)', '', "  exec sql update ITEM set amount = 1 where code <> 'a';\n  return sqlerrd(3);"), '3');
+  assert.equal(run('int(10)', '', "  exec sql update ITEM set amount = 1 where code = 'zz';\n  return sqlerrd(3);"), '0');
+  assert.throws(() => run('int(10)', '  dcl-s n int(10);', '  exec sql select count(*) into :n from ITEM;\n  return sqlerrd(3);'), NotInterpreted);
+});
+
+test('days and formatted dates', () => {
+  assert.equal(run('int(10)', '  dcl-s n int(10);', "  exec sql select days(day) into :n from ITEM where code = 'a';\n  return n;"), '739647');
+  const at = "  dcl-s t varchar(40);\n  dcl-s at timestamp inz(z'2026-01-30-08.05.00.000120');";
+  const formatted = "replace(varchar_format(:at, 'YYYY-MM-DD HH24:MI:SS.NNNNNN'), ' ', 'T')";
+  assert.equal(run('varchar(40)', at, `  exec sql\n    select char(day, iso) concat ' ' concat\n           ${formatted}\n      into :t from ITEM where code = 'a';\n  return t;`), '2026-01-31 2026-01-30T08:05:00.000120');
 });
 
 test('a null value needs an indicator', () => {

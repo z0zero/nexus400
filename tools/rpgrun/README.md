@@ -18,6 +18,8 @@ node tools/rpgrun/cli.mjs run-scenarios               all contract scenarios
 node tools/rpgrun/cli.mjs run-scenarios SC-001 SC-007 some of them
 node tools/rpgrun/cli.mjs run-scenarios --log         also show the job log of scenarios that differ
 node tools/rpgrun/cli.mjs run-scenarios --root DIR --contracts DIR   another source tree
+node tools/rpgrun/cli.mjs run-faults                  one command per operation, with one failing SQL statement at a time
+node tools/rpgrun/cli.mjs run-faults TRANSFER_INTERNAL
 cd tools/rpgrun && node --test                        tests
 ```
 
@@ -28,21 +30,35 @@ take about half a minute on one core.
 
 | Outcome | Meaning |
 |---|---|
-| `MATCH` | The state after the last step equals `contracts/fixtures/expected`, and every envelope has the members, HTTP status and message text of the contract |
+| `MATCH` | The state after the last step equals `contracts/fixtures/expected`. Every envelope has the members, HTTP status and message text of the contract. Every command has one audit record that says the same and holds the digest of its payload. Every audit seal can be computed again from `V_AUDIT`. |
 | `DIFFERS` | Something is different. Every place is listed. |
 | `NOT IMPLEMENTED` | A step reached an operation that is still a stub. The steps before it were compared. Never counted as a match. |
 | `STOPPED` | The source uses something the interpreter does not know. The message has file, line and column. |
 
 | Exit code | Meaning |
 |---|---|
-| 0 | No scenario differs or was stopped |
-| 1 | A scenario differs |
+| 0 | No scenario differs or was stopped, no fault has a finding |
+| 1 | A scenario differs, or a fault has a finding |
 | 2 | Wrong usage or a missing requirement |
 | 3 | A scenario was stopped |
 | 4 | With `--require-all`: an operation is not implemented |
 
 The result file is `tools/rpgrun/results/scenarios.json`, or the one named with `--out`. It holds the normalised
 state, the counts and the job log of every scenario.
+
+### Failing SQL statements
+
+The scenarios never show what a program does when SQL fails. `run-faults` takes the first accepted command of each
+operation from the scenarios and runs it again and again on a copy of the same database. In each run one statement
+fails instead of being executed, at its first and at its last execution.
+
+| Fault | SQLCODE, SQLSTATE | At | Expected |
+|---|---|---|---|
+| `conflict` | -913, 57033 | statements that use a table | A new attempt ends like the undisturbed command |
+| `conflict in a trigger` | -723, 09000 with 57033 in condition 2 | INSERT, UPDATE, DELETE | The same |
+| `error` | -901, 58004 | every statement | `INTERNAL_ERROR` with HTTP 500 and nothing left but one audit record, or the undisturbed result |
+
+Tables are compared row by row. Clock values are left out, and numbers from sequences are replaced by their order.
 
 ## Parts
 
@@ -55,9 +71,10 @@ state, the counts and the job log of every scenario.
 | `src/sql/schema.mjs` | Tables, views, sequences, triggers and seeds of `qsqlsrc` |
 | `src/sql/runtime.mjs`, `src/sql/status.mjs` | Host variables, cursors, SQLCODE, SQLSTATE and the conditions of GET DIAGNOSTICS |
 | `src/pg/` | The private server and a client whose calls wait for the answer |
-| `src/system.mjs` | QMHSNDPM, QCMDEXC, `usleep` and data areas |
+| `src/system.mjs` | QMHSNDPM, QCMDEXC with DLYJOB, ALCOBJ and DLCOBJ, the hash APIs QC3CRTAX, QC3CALHA and QC3DESAX, `usleep`, data areas of the CL sources |
 | `src/engine.mjs` | NXCMD called with the parameters of procedure NX_COMMAND |
-| `src/scenario.mjs`, `src/state.mjs` | Steps, normalised state from the read views, comparison |
+| `src/scenario.mjs`, `src/state.mjs` | Steps, normalised state from the read views, audit records and seals, comparison |
+| `src/faults.mjs` | Commands with one failing SQL statement |
 
 ## Rules
 
@@ -94,6 +111,7 @@ database copied from the seed.
 | ORDER BY, `<` and `>` in the order of CCSID 37 | `db2.ebcdic` as the sort key |
 | Decimal assignment cuts | `trunc` |
 | `WITH RS USE AND KEEP EXCLUSIVE LOCKS` | `FOR UPDATE` |
+| `WITH RS` | `FOR SHARE` |
 | JSON_TABLE, JSON_VALUE, JSON_QUERY, JSON_OBJECT | Functions in schema `db2` that keep the text of the document |
 | SIGNAL in a trigger | `RAISE` with the same state |
 | `NEXT VALUE FOR`, `FETCH FIRST`, `SYSIBM.SYSDUMMY1`, date arithmetic | The PostgreSQL form |
@@ -102,7 +120,7 @@ database copied from the seed.
 
 - Assumed, not verified on Db2 for i: JSON_QUERY keeps the text of the document as it was written, JSON_VALUE of a
   number returns its digits, JSON_OBJECT writes no blanks between members, an error in a trigger arrives as -723.
-- A cursor reads all rows when it is opened.
+- A cursor reads all rows when it is opened, as an INSENSITIVE cursor does on Db2 for i.
 - One job at a time. Locks, waiting and deadlocks between jobs are not shown.
 - Compiler findings, activation, authority and performance are not shown.
 - The interpreter and the sources have the same author team. A wrong reading of the RPG reference can be in both.
