@@ -42,7 +42,8 @@ const collectDueInstalments: StepWork = (context) => {
     for (const instalment of loan.instalments.filter((item) => item.status === 'DUE')) {
       const settlement = accountByNo(state, loan.settlementAccountNo)
       const blocked = settlement.status !== 'ACTIVE' || settlement.restriction === 'DEBIT' || settlement.restriction === 'ALL'
-      if (blocked || availableBalance(state, settlement) < collectionAmount(loan, instalment, state.day.businessDate).total) continue
+      // A later instalment is never paid before an earlier one.
+      if (blocked || availableBalance(state, settlement) < collectionAmount(loan, instalment, state.day.businessDate).total) break
       collectInstalment(context, loan, instalment, settlement, HEAD_OFFICE)
       collected += 1
     }
@@ -100,8 +101,9 @@ const markIdleAccounts: StepWork = (context) => {
   for (const account of accountsAscending(state)) {
     if (!isTransactional(account) || (account.status !== 'ACTIVE' && account.status !== 'INACTIVE')) continue
     const { dormantAfterDays = Infinity, inactiveAfterDays = Infinity } = productOf(account)
-    const idle = daysBetween(account.lastCustomerTxnOn ?? account.openedOn, state.day.businessDate)
-    const status = idle > dormantAfterDays ? 'DORMANT' : idle > inactiveAfterDays ? 'INACTIVE' : account.status
+    // The date of the last customer transaction is day 1.
+    const dayNumber = daysBetween(account.lastCustomerTxnOn ?? account.openedOn, state.day.businessDate) + 1
+    const status = dayNumber > dormantAfterDays ? 'DORMANT' : dayNumber > inactiveAfterDays ? 'INACTIVE' : account.status
     if (status === account.status) continue
     work.patch(account, { status })
     changed += 1
@@ -109,10 +111,10 @@ const markIdleAccounts: StepWork = (context) => {
   return changed
 }
 
-const snapshotGl: StepWork = (context) => {
+const snapshotGl = (kind: BatchKind): StepWork => (context) => {
   const { state, work } = context
   const balances = [...glBalances(state)].filter(([, balance]) => balance !== 0n).sort(([a], [b]) => (a < b ? -1 : 1))
-  work.put(state.glSnapshots, state.day.businessDate, Object.fromEntries(balances.map(([key, balance]) => [key, formatMoney(balance)])))
+  work.put(state.glSnapshots, `${state.day.businessDate}/${kind}`, Object.fromEntries(balances.map(([key, balance]) => [key, formatMoney(balance)])))
   return balances.length
 }
 
@@ -211,6 +213,9 @@ const recogniseInstalments: StepWork = (context) => {
   return count
 }
 
+/** A failed check opens an exception. It does not fail the step. */
+const reconcile: StepWork = (context) => runReconciliation(context, 'BATCH').checks.length
+
 /** Steps per batch kind in execution order. */
 export const batchSteps: Readonly<Record<BatchKind, readonly (readonly [string, StepWork])[]>> = {
   EOD: [
@@ -220,12 +225,12 @@ export const batchSteps: Readonly<Record<BatchKind, readonly (readonly [string, 
     ['SAVINGS_ACCRUAL', accrueSavings],
     ['TD_ACCRUAL', accrueDeposits],
     ['DORMANCY', markIdleAccounts],
-    ['RECONCILE', (context) => runReconciliation(context, 'BATCH').checks.length],
-    ['GL_SNAPSHOT', snapshotGl],
+    ['RECONCILE', reconcile],
+    ['GL_SNAPSHOT', snapshotGl('EOD')],
     ['AUDIT_SEAL', (context) => sealAudit(context.state, context.work, context.now())],
     ['CLOSE_DAY', (context) => setDay(context, 'CLOSED')],
   ],
-  EOM: [['PRECHECK', nothing], ['INTEREST_CAPITALISATION', capitaliseInterest], ['MONTHLY_FEE', chargeMonthlyFee], ['GL_SNAPSHOT', snapshotGl]],
-  EOY: [['PRECHECK', nothing], ['PL_CLOSE', closeProfitAndLoss], ['GL_SNAPSHOT', snapshotGl]],
+  EOM: [['PRECHECK', nothing], ['INTEREST_CAPITALISATION', capitaliseInterest], ['MONTHLY_FEE', chargeMonthlyFee], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOM')]],
+  EOY: [['PRECHECK', nothing], ['PL_CLOSE', closeProfitAndLoss], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOY')]],
   SOD: [['PRECHECK', nothing], ['ROLL_DATE', rollDate], ['TD_MATURITY', matureDeposits], ['LOAN_DUE', recogniseInstalments], ['OPEN_DAY', (context) => setDay(context, 'OPEN')]],
 }

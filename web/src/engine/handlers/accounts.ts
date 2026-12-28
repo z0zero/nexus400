@@ -1,7 +1,7 @@
 import {
-  availableBalance, checkCredit, checkDebit, displayAccount, isTransactional, ledger, openAccount, requireAccount, requireCurrency,
+  accountByNo, availableBalance, checkCredit, checkDebit, displayAccount, isTransactional, ledger, nextNumber, openAccount, requireAccount, requireCurrency,
 } from '../accounts'
-import { products } from '../catalog'
+import { BASE_CURRENCY, products } from '../catalog'
 import type { CommandContext, HandlerTable } from '../context'
 import { reject } from '../errors'
 import { onAccount, onGl, postJournal } from '../journal'
@@ -10,10 +10,17 @@ import { isUnresolved } from '../orders'
 import { interestTax } from '../rules/interest'
 import type { Account, EngineState } from '../types'
 import { postingAmount } from '../validation'
-import { completed, originFor } from './shared'
+import { completed, originFor, requireBranch } from './shared'
 
-function requireOpenDeposit(state: EngineState, accountNo: string): Account {
-  const account = requireAccount(state, accountNo)
+/** Existence, then the branch rule for account services. */
+function requireServedAccount(context: CommandContext, accountNo: string): Account {
+  const account = requireAccount(context.state, accountNo)
+  requireBranch(context, account.branch, 'accountNo')
+  return account
+}
+
+function requireOpenDeposit(context: CommandContext, accountNo: string): Account {
+  const account = requireServedAccount(context, accountNo)
   if (!isTransactional(account)) reject('PRODUCT_NOT_ELIGIBLE', { field: 'accountNo', detail: accountNo })
   if (account.status === 'CLOSED') reject('ACCOUNT_CLOSED', { field: 'accountNo', detail: accountNo })
   return account
@@ -72,7 +79,7 @@ export const accountHandlers: HandlerTable = {
   },
 
   ACCOUNT_RESTRICT: (context, payload) => {
-    const account = requireOpenDeposit(context.state, payload.accountNo)
+    const account = requireOpenDeposit(context, payload.accountNo)
     return completed(originFor(context), `Set restriction ${payload.restriction} on ${displayAccount(account.accountNo)}`, () => {
       context.work.patch(account, { restriction: payload.restriction })
       return { accountNo: account.accountNo, restriction: payload.restriction }
@@ -80,7 +87,7 @@ export const accountHandlers: HandlerTable = {
   },
 
   ACCOUNT_REACTIVATE: (context, payload) => {
-    const account = requireOpenDeposit(context.state, payload.accountNo)
+    const account = requireOpenDeposit(context, payload.accountNo)
     if (account.status === 'ACTIVE') reject('VALIDATION_FAILED', { field: 'accountNo', detail: 'the account is already active' })
     return completed(originFor(context), `Reactivate ${displayAccount(account.accountNo)}`, () => {
       const today = context.state.day.businessDate
@@ -91,7 +98,7 @@ export const accountHandlers: HandlerTable = {
 
   ACCOUNT_CLOSE: (context, payload) => {
     const { state } = context
-    const account = requireOpenDeposit(state, payload.accountNo)
+    const account = requireOpenDeposit(context, payload.accountNo)
     checkDebit(account, 'accountNo', true)
     const open = obligation(state, account.accountNo)
     if (open) reject('BALANCE_NOT_ZERO', { field: 'accountNo', detail: open })
@@ -109,7 +116,7 @@ export const accountHandlers: HandlerTable = {
 
   HOLD_PLACE: (context, payload) => {
     const { state, work } = context
-    const account = requireAccount(state, payload.accountNo)
+    const account = requireServedAccount(context, payload.accountNo)
     checkDebit(account, 'accountNo', true)
     const amount = postingAmount(payload.amount, account.currency)
     if (availableBalance(state, account) < amount) reject('INSUFFICIENT_FUNDS', { field: 'amount', detail: account.accountNo })
@@ -128,9 +135,32 @@ export const accountHandlers: HandlerTable = {
   HOLD_RELEASE: (context, payload) => {
     const hold = context.state.holds[payload.holdId]
     if (!hold || hold.status !== 'ACTIVE') return reject('HOLD_NOT_FOUND', { field: 'holdId', detail: payload.holdId })
+    requireBranch(context, accountByNo(context.state, hold.accountNo).branch, 'holdId')
     return completed(originFor(context), `Release hold ${hold.holdId}`, () => {
       context.work.patch(hold, { status: 'RELEASED', releasedBy: context.user.userId, releasedAt: context.now() })
       return { holdId: hold.holdId }
+    })
+  },
+
+  VA_OPEN: (context, payload) => {
+    const { state, work } = context
+    const account = requireServedAccount(context, payload.accountNo)
+    checkCredit(account, 'accountNo')
+    requireCurrency(account, BASE_CURRENCY, 'accountNo')
+    return completed(originFor(context), `Virtual account ${payload.name} for ${displayAccount(account.accountNo)}`, () => {
+      const vaNo = nextNumber(context, `88${account.branch}`, 9)
+      work.put(state.virtualAccounts, vaNo, { vaNo, name: payload.name, accountNo: account.accountNo, status: 'ACTIVE' })
+      return { vaNo }
+    })
+  },
+
+  VA_CLOSE: (context, payload) => {
+    const item = context.state.virtualAccounts[payload.vaNo]
+    if (!item || item.status !== 'ACTIVE') return reject('VA_NOT_FOUND', { field: 'vaNo', detail: payload.vaNo })
+    requireBranch(context, accountByNo(context.state, item.accountNo).branch, 'vaNo')
+    return completed(originFor(context), `Close virtual account ${item.vaNo}`, () => {
+      context.work.patch(item, { status: 'CLOSED' })
+      return { vaNo: item.vaNo }
     })
   },
 }

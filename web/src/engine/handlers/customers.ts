@@ -32,13 +32,16 @@ export const customerHandlers: HandlerTable = {
   CIF_UPDATE: (context, payload) => {
     const customer = context.state.customers[payload.cifNo] ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })
     requireOwnBranch(context, customer.branch)
+    const open = Object.values(context.state.accounts).find((account) => account.cifNo === customer.cifNo && account.status !== 'CLOSED')
+    if (payload.status === 'INACTIVE' && open) reject('CUSTOMER_HAS_ACCOUNTS', { field: 'status', detail: open.accountNo })
     return completed(context.user.branch, `Update of customer file ${payload.cifNo}`, () => {
-      const { name, riskRating, email, phone } = payload
+      const { name, riskRating, email, phone, status } = payload
       context.work.patch(customer, {
         ...(name === undefined ? {} : { name }),
         ...(riskRating === undefined ? {} : { riskRating }),
         ...(email === undefined ? {} : { email }),
         ...(phone === undefined ? {} : { phone }),
+        ...(status === undefined ? {} : { status }),
       })
       return { cifNo: payload.cifNo }
     })

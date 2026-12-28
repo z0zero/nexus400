@@ -1,12 +1,12 @@
 /** Finance, reconciliation, risk and parameter operations. */
-import { branches, currencies, glAccounts } from '../catalog'
+import { BASE_CURRENCY, branches, currencies, glAccounts } from '../catalog'
 import type { CommandContext, HandlerTable } from '../context'
 import { reject } from '../errors'
 import { type DraftLine, onGl } from '../journal'
 import { formatScaled, parseDecimal, parseScaled } from '../money'
-import type { GlJournalLine } from '../payloads'
+import type { GlJournalLine, Payloads } from '../payloads'
 import { runReconciliation } from '../reconcile'
-import type { Parameter } from '../types'
+import type { FxRate, Parameter } from '../types'
 import { postingAmount } from '../validation'
 import { completed, originFor, postRequired, posted } from './shared'
 
@@ -32,11 +32,16 @@ function manualLines(lines: readonly GlJournalLine[]): DraftLine[] {
 }
 
 /** Checks the value against the parameter type and returns it in canonical form. */
-export function parameterValue(parameter: Pick<Parameter, 'type'>, text: string): string {
+export function parameterValue(parameter: Pick<Parameter, 'type' | 'min' | 'max'>, text: string): string {
   const invalid = (detail: string): never => reject('VALIDATION_FAILED', { field: 'value', detail })
   const decimal = parseDecimal(text)
   if (!decimal || text.startsWith('-')) return invalid('must be a number that is not negative')
-  if (parameter.type === 'INTEGER') return /^\d{1,9}$/.test(text) ? String(Number(text)) : invalid('must be a whole number of at most 9 digits')
+  if (parameter.type === 'INTEGER') {
+    const { min, max } = parameter
+    if (!/^\d{1,9}$/.test(text)) return invalid('must be a whole number of at most 9 digits')
+    if ((min !== null && Number(text) < min) || (max !== null && Number(text) > max)) return invalid(`must be from ${min ?? 0} to ${max ?? 'any'}`)
+    return String(Number(text))
+  }
   if (parameter.type === 'MONEY_IDR') {
     if (decimal.scale > 18 || parseScaled(text, 18) % 10n ** 18n !== 0n) return invalid('must be whole rupiah')
     const value = parseScaled(text, 18) / 10n ** 16n
@@ -45,6 +50,25 @@ export function parameterValue(parameter: Pick<Parameter, 'type'>, text: string)
   if (decimal.scale > 6) return invalid('must not have more than 6 decimals')
   const rate = parseScaled(text, 6)
   return rate <= 100_000_000n ? formatScaled(rate, 6) : invalid('must not exceed 100')
+}
+
+const RATE_SCALE = 6
+/** Largest value of DECIMAL(15,6). */
+const MAX_FX_RATE = 10n ** 15n - 1n
+
+function fxRateOf(text: string, field: string): bigint {
+  const decimal = text.startsWith('-') ? null : parseDecimal(text)
+  const rate = decimal && decimal.scale <= RATE_SCALE ? parseScaled(text, RATE_SCALE) : 0n
+  return rate > 0n && rate <= MAX_FX_RATE ? rate : reject('VALIDATION_FAILED', { field, detail: 'must be above zero with at most 6 decimals' })
+}
+
+function quotedRate({ state }: CommandContext, payload: Payloads['FX_RATE_SET']): FxRate {
+  const { currency, rateDate } = payload
+  if (currency === BASE_CURRENCY || !currencies.has(currency)) reject('VALIDATION_FAILED', { field: 'currency', detail: 'must be a known foreign currency' })
+  if (rateDate > state.day.businessDate) reject('VALIDATION_FAILED', { field: 'rateDate', detail: `must not be after ${state.day.businessDate}` })
+  const [buy, mid, sell] = [fxRateOf(payload.buy, 'buy'), fxRateOf(payload.mid, 'mid'), fxRateOf(payload.sell, 'sell')]
+  if (buy > mid || mid > sell) reject('VALIDATION_FAILED', { field: 'mid', detail: 'must lie between buy and sell' })
+  return { currency, rateDate, buy: formatScaled(buy, RATE_SCALE), mid: formatScaled(mid, RATE_SCALE), sell: formatScaled(sell, RATE_SCALE) }
 }
 
 function decide(context: CommandContext, note: string): { by: string; at: string; note: string } {
@@ -61,6 +85,16 @@ export const controlHandlers: HandlerTable = {
       authority: null,
       post: () => posted(postRequired(context, { txnCode: 'GLJ', originBranch, narrative: payload.narrative, lines })),
     }
+  },
+
+  FX_RATE_SET: (context, payload) => {
+    const rate = quotedRate(context, payload)
+    return completed(originFor(context), `${rate.currency} rate for ${rate.rateDate}: ${rate.buy} / ${rate.mid} / ${rate.sell}`, () => {
+      const known = context.state.fxRates.find((item) => item.currency === rate.currency && item.rateDate === rate.rateDate)
+      if (known) context.work.patch(known, rate)
+      else context.work.append(context.state.fxRates, rate)
+      return { ...rate }
+    })
   },
 
   RECONCILE: (context) =>
