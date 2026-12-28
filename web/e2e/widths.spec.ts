@@ -10,7 +10,7 @@ const PAGES: Readonly<Record<string, readonly string[]>> = {
   BACKOFC01: ['/approvals', '/payments/orders', '/payments/incoming', '/payments/payroll', '/reconciliation', '/risk'],
   FINANCE01: ['/ledger', '/ledger/2010', '/ledger/entry', '/ledger/snapshots', '/reports', '/reports/balance-sheet', '/reports/income-statement', '/reports/cash', '/reports/branch', '/reports/ageing', '/reports/day', '/fx/rate'],
   OPER01: ['/batch', '/activity'],
-  AUDITOR01: ['/audit', '/audit/seals', '/lab'],
+  AUDITOR01: ['/audit', '/audit/seals', '/lab', '/parity', '/parity?view=measured', '/parity?view=native', '/parity?view=files', '/parity/SC-012-month-end', '/parity/SC-008-manual-gl-journal?part=journals'],
   ADMIN01: ['/admin'],
 }
 
