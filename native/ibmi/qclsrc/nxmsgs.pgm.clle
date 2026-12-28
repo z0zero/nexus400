@@ -522,9 +522,9 @@
                           SECLVL('INTERNAL_ERROR')
              ADDMSGD    MSGID(NXS0001) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Periksa rincian, lalu tekan F10 untuk +
-                          posting.')
+                          membukukan.')
              ADDMSGD    MSGID(NXS0002) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Berhasil diposting. Referensi &1.') +
+                          MSG('Berhasil dibukukan. Referensi &1.') +
                           FMT((*CHAR 20))
              ADDMSGD    MSGID(NXS0003) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Dikirim untuk persetujuan. Permintaan &1.') +
@@ -535,7 +535,7 @@
                           MSG('Masukkan nomor rekening atau referensi +
                           transaksi.')
              ADDMSGD    MSGID(NXS0006) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Tidak ada posting.')
+                          MSG('Tidak ada pembukuan.')
              ADDMSGD    MSGID(NXS0007) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Pilih 1, 2, 3, 4, 5 atau 90.')
              ADDMSGD    MSGID(NXS0008) MSGF(&PGMLIB/NXMSGFID) +
@@ -545,12 +545,12 @@
                           MSG('Masukkan jumlah biasa seperti 250000 atau +
                           250000.00.')
              ADDMSGD    MSGID(NXS0010) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Sudah diposting sebelumnya. Referensi &1. +
-                          Tidak ada posting ulang.') +
+                          MSG('Sudah dibukukan sebelumnya. Referensi &1. +
+                          Tidak ada pembukuan ulang.') +
                           FMT((*CHAR 20))
              ADDMSGD    MSGID(NXS0011) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Hasil tidak diketahui. Tekan F10 lagi. +
-                          Permintaan yang sama diposting paling banyak +
+                          Permintaan yang sama dibukukan paling banyak +
                           sekali.')
              ADDMSGD    MSGID(NXS0012) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Permintaan &1 disetujui.') +
