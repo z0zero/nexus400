@@ -72,21 +72,13 @@ class SuspenseIT {
         return jdbc.sql(sql).params(parameters).query(String.class).single();
     }
 
-    private List<String> lines(String reference) {
-        return jdbc.sql("""
-                        select l.dr_cr || ' ' || l.branch_code || ' ' || coalesce(l.account_no, l.gl_code) || ' ' || l.amount
-                        from journal_line l join journal j on j.journal_no = l.journal_no
-                        where j.reference = ? order by l.line_no
-                        """).param(reference).query(String.class).list();
-    }
-
     @Test
     void aMatchedCreditIsCustomerActivityAndNamesTheSender() {
         CommandResult received = receive("002400000001", "1250000");
         assertPosted(received);
         assertThat(received.result().has("suspenseId")).isFalse();
-        assertThat(lines(received.reference())).containsExactly("D 000 1120 1250000.00", "C 002 002400000001 1250000.00",
-                "C 000 1900 1250000.00", "D 002 1900 1250000.00");
+        assertThat(bank.lines(received.reference())).containsExactly("000 1120 D 1250000.00", "002 2010 002400000001 C 1250000.00",
+                "000 1900 C 1250000.00", "002 1900 D 1250000.00");
         assertThat(text("select txn_code || ' ' || origin_branch || ' ' || channel || ': ' || narrative from journal where reference = ?",
                 received.reference())).isEqualTo("EXI 000 RAIL: Synthetic Sender, SYNBANK");
         assertThat(text("select last_customer_txn_on from account where account_no = '002400000001'")).isEqualTo("2026-01-30");
@@ -107,7 +99,7 @@ class SuspenseIT {
         jdbc.sql("update account set restriction = ?, status = ? where account_no = ?").params(restriction, status, accountNo).update();
         CommandResult received = receive(accountNo, "300000");
         assertPosted(received);
-        assertThat(lines(received.reference())).containsExactly("D 000 1120 300000.00", "C 000 2300 300000.00");
+        assertThat(bank.lines(received.reference())).containsExactly("000 1120 D 300000.00", "000 2300 C 300000.00");
         assertThat(text("""
                 select rail || ' ' || to_account_no || ' ' || amount || ' ' || reason || ' ' || suspense_status || ' ' || reference
                 from v_suspense where suspense_id = ?
@@ -157,8 +149,8 @@ class SuspenseIT {
         String suspenseId = park("300000");
         CommandResult resolved = bank.approve(CHECKER, request(suspenseId, "CREDIT_ACCOUNT", RECEIVER));
         assertPosted(resolved);
-        assertThat(lines(resolved.reference())).containsExactly("D 000 2300 300000.00", "C 001 001400000003 300000.00",
-                "C 000 1900 300000.00", "D 001 1900 300000.00");
+        assertThat(bank.lines(resolved.reference())).containsExactly("000 2300 D 300000.00", "001 2010 001400000003 C 300000.00",
+                "000 1900 C 300000.00", "001 1900 D 300000.00");
         assertThat(text("select origin_branch || ' ' || maker || ' ' || checker || ': ' || narrative from journal where reference = ?",
                 resolved.reference())).isEqualTo("000 BACKOFC01 BACKOFC02: Credit of " + suspenseId);
         assertThat(text("select suspense_status || ' ' || resolution_reference from v_suspense"))
@@ -171,7 +163,7 @@ class SuspenseIT {
     void aReturnGoesBackToTheRailItCameFrom() {
         CommandResult resolved = bank.approve(CHECKER, request(park("400000"), "RETURN", null));
         assertPosted(resolved);
-        assertThat(lines(resolved.reference())).containsExactly("D 000 2300 400000.00", "C 000 1120 400000.00");
+        assertThat(bank.lines(resolved.reference())).containsExactly("000 2300 D 400000.00", "000 1120 C 400000.00");
         bank.assertReconciled();
     }
 

@@ -127,7 +127,7 @@ class NativeAdapterOnPostgresStandInIT {
         connections.destroy();
         connect("PUBLIC");
         assertThat(engine.execute(Envelopes.transfer()).error().detail()).startsWith(NativeEngine.NOT_SENT);
-        assertThat(engine.info().available()).isFalse();
+        assertThat(engine.availability().available()).isFalse();
     }
 
     @Test

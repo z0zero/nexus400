@@ -74,6 +74,31 @@ public class Bank {
         return execute(checker, Operation.APPROVE, Map.of("approvalId", request.approvalId()));
     }
 
+    /** Closes the till of the seed at the cash it should hold, because no day ends with an open till. */
+    public void closeSeededTill() {
+        assertPosted(execute(TELLER, Operation.TILL_CLOSE, Map.of("countedAmount", "100000000.00")));
+    }
+
+    public CommandResult batch(String kind, String businessDate) {
+        return execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", kind, "businessDate", businessDate));
+    }
+
+    /** Runs a batch that fails at the step before its work commits. */
+    public CommandResult batchFailingAt(String step, String kind, String businessDate) {
+        CommandResult stopped = execute(OPERATOR, Operation.BATCH_RUN,
+                Map.of("kind", kind, "businessDate", businessDate, "failAtStep", step));
+        assertRefused(stopped, ErrorCode.BATCH_STEP_FAILED);
+        return stopped;
+    }
+
+    /** As if the process had died after the work of the step was committed, but before the step was completed. */
+    public void forgetCompletionOf(String step) {
+        assertThat(jdbc.sql("""
+                        update batch_step set status = 'RUNNING', completed_at = null
+                        where step_name = ? and run_id = (select run_id from batch_run where status = 'FAILED')
+                        """).param(step).update()).isEqualTo(1);
+    }
+
     public CommandResult transfer(String from, String to, String amount) {
         return execute(TELLER, Operation.TRANSFER_INTERNAL, transferPayload(from, to, amount));
     }
@@ -84,6 +109,14 @@ public class Bank {
 
     public BigDecimal ledger(String accountNo) {
         return jdbc.sql("select ledger_balance from account where account_no = ?").param(accountNo).query(BigDecimal.class).single();
+    }
+
+    /** The lines of a journal in the form "001 2010 001400000001 D 250000.00". Lines without an account leave it out. */
+    public List<String> lines(String reference) {
+        return jdbc.sql("""
+                        select concat_ws(' ', branch_code, gl_code, account_no, dr_cr, amount)
+                        from v_journal_line where reference = ? order by line_no
+                        """).param(reference).query(String.class).list();
     }
 
     public long count(String table) {

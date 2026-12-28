@@ -2,14 +2,12 @@ package io.nexus400.api.cash;
 
 import io.nexus400.api.web.Paging;
 import io.nexus400.core.command.UserContext;
-import io.nexus400.query.CodePatterns;
 import io.nexus400.query.PageResult;
 import io.nexus400.query.cash.BranchCash;
 import io.nexus400.query.cash.CashQueries;
 import io.nexus400.query.cash.Till;
 import io.nexus400.query.cash.TillFilter;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Pattern;
 import java.time.LocalDate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,7 +34,7 @@ class CashController {
     @GetMapping("/api/v1/reports/branch-cash")
     @PreAuthorize("hasAuthority('report:branch')")
     BranchCash branchCash(@RequestParam(required = false) LocalDate businessDate,
-            @RequestParam(required = false) @Pattern(regexp = CodePatterns.BRANCH) String branch) {
+            @RequestParam(required = false) String branch) {
         return cash.branchCash(businessDate, branch);
     }
 }

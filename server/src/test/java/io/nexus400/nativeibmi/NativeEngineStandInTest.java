@@ -6,7 +6,7 @@ import com.ibm.as400.access.AS400SecurityException;
 import io.nexus400.core.catalog.CatalogLoader;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
-import io.nexus400.core.command.EngineInfo;
+import io.nexus400.core.command.EngineAvailability;
 import io.nexus400.core.command.ExecutionMode;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
@@ -91,13 +91,13 @@ class NativeEngineStandInTest {
     @Test
     void anOperationTheProgramLacksIsRememberedUntilAnotherBuildAnswers() {
         Mockito.when(probe.run()).thenReturn(WORKING);
-        assertThat(engine.info().operations()).containsExactlyInAnyOrder(Operation.values());
+        assertThat(engine.availability().operations()).containsExactlyInAnyOrder(Operation.values());
 
         jdbc.outputs.putAll(Map.of(8, Envelopes.refused(Operation.BATCH_RUN, "FAILED", "NXB9002", "NATIVE_OPERATION_UNSUPPORTED"), 9, 501));
         CommandResult result = engine.execute(Envelopes.request(Operation.BATCH_RUN));
 
         assertThat(result.error().code()).isEqualTo(ErrorCode.NATIVE_OPERATION_UNSUPPORTED);
-        assertThat(engine.info().operations()).hasSize(Operation.values().length - 1).doesNotContain(Operation.BATCH_RUN);
+        assertThat(engine.availability().operations()).hasSize(Operation.values().length - 1).doesNotContain(Operation.BATCH_RUN);
         NativeStatus status = new NativePlatform(service).nativeStatus();
         assertThat(status.state()).isEqualTo(State.INCOMPLETE);
         assertThat(status.missingOperations()).isEqualTo(List.of(Operation.BATCH_RUN));
@@ -106,10 +106,10 @@ class NativeEngineStandInTest {
     @Test
     void anEngineThatCannotBeUsedOffersNothing() {
         Mockito.when(probe.run()).thenReturn(ServiceState.unusable(State.UNREACHABLE, "away", null));
-        EngineInfo info = engine.info();
-        assertThat(info.available()).isFalse();
-        assertThat(info.detail()).isEqualTo("away");
-        assertThat(info.version()).isEqualTo("unknown");
-        assertThat(info.operations()).isEmpty();
+        EngineAvailability now = engine.availability();
+        assertThat(now.available()).isFalse();
+        assertThat(now.detail()).isEqualTo("away");
+        assertThat(now.operations()).isEmpty();
+        assertThat(engine.info().version()).isEqualTo("unknown");
     }
 }

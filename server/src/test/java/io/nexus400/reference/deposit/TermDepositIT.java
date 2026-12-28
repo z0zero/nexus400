@@ -63,18 +63,12 @@ class TermDepositIT {
         return jdbc.sql(sql).params(parameters).query(String.class).single();
     }
 
-    private List<String> lines(String reference) {
-        return jdbc.sql("""
-                        select l.branch_code || ' ' || l.gl_code || ' ' || l.dr_cr || ' ' || l.amount
-                        from journal_line l join journal j on j.journal_no = l.journal_no where j.reference = ? order by l.line_no
-                        """).param(reference).query(String.class).list();
-    }
-
     @Test
     void aPlacementOpensAnAccountWithTheTermsOfTheDay() {
         CommandResult placed = place(TELLER, SAVINGS, "TD-03M", "8000000.00");
         assertPosted(placed);
-        assertThat(lines(placed.reference())).containsExactly("001 2010 D 8000000.00", "001 2030 C 8000000.00");
+        assertThat(bank.lines(placed.reference())).containsExactly("001 2010 001400000001 D 8000000.00",
+                "001 2030 001500000002 C 8000000.00");
 
         String accountNo = placed.result().required("accountNo").stringValue();
         assertThat(accountNo).isEqualTo("001500000002");
@@ -126,8 +120,8 @@ class TermDepositIT {
     void breakingADepositReturnsThePrincipalAndForfeitsTheInterest() {
         CommandResult broken = bank.approve(HEAD_TELLER, requestBreak(TELLER, DEPOSIT));
         assertPosted(broken);
-        assertThat(lines(broken.reference())).containsExactly("001 2100 D 24932.00", "001 5020 C 24932.00", "001 2030 D 10000000.00",
-                "001 2010 C 10000000.00");
+        assertThat(bank.lines(broken.reference())).containsExactly("001 2100 D 24932.00", "001 5020 C 24932.00",
+                "001 2030 001500000001 D 10000000.00", "001 2010 001400000001 C 10000000.00");
         assertThat(bank.ledger(SAVINGS)).isEqualTo("22500000.00");
         assertThat(text("select status || ' ' || ledger_balance || ' ' || accrued_interest || ' ' || accrued_posted || ' ' || closed_on"
                 + " from account where account_no = ?", DEPOSIT)).isEqualTo("CLOSED 0.00 0.000000 0.00 2026-01-30");

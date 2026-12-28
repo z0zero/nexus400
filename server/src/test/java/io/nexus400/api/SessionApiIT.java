@@ -6,12 +6,16 @@ import io.nexus400.support.Api;
 import io.nexus400.support.SandboxTest;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SandboxTest
+@ExtendWith(OutputCaptureExtension.class)
 class SessionApiIT {
 
     @Autowired
@@ -45,6 +49,16 @@ class SessionApiIT {
         Api.Answer wrong = api.login("TELLER01", "guess").expectError(401, "UNAUTHENTICATED");
         Api.Answer unknown = api.login("NOBODY", Api.PASSWORD).expectError(401, "UNAUTHENTICATED");
         assertThat(unknown.body().required("error")).isEqualTo(wrong.body().required("error"));
+    }
+
+    /** People type a password into the field of the user name, so an unknown name is not repeated. */
+    @Test
+    void theLogShowsWhoTriedToSignIn(CapturedOutput output) {
+        api.login("TELLER02", "guess-4711").expectError(401, "UNAUTHENTICATED");
+        api.login("SECRET99", "guess-4711").expectError(401, "UNAUTHENTICATED");
+        api.login("TELLER02", Api.PASSWORD).expect(200);
+        assertThat(output).contains("Sign-in of TELLER02 from 127.0.0.1 refused", "Sign-in of an unknown user from 127.0.0.1 refused",
+                "TELLER02 signed in from 127.0.0.1").doesNotContain("SECRET99", "guess-4711", Api.PASSWORD);
     }
 
     @Test

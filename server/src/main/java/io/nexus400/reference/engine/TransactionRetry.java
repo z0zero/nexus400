@@ -22,12 +22,14 @@ public class TransactionRetry {
 
     private final TransactionTemplate transactions;
     private final TransactionTemplate separateTransactions;
+    private final ConnectionPool pool;
     private final ParameterStore parameters;
 
-    TransactionRetry(PlatformTransactionManager transactionManager, ParameterStore parameters) {
+    TransactionRetry(PlatformTransactionManager transactionManager, ConnectionPool pool, ParameterStore parameters) {
         this.transactions = new TransactionTemplate(transactionManager);
         this.separateTransactions = new TransactionTemplate(transactionManager);
         this.separateTransactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.pool = pool;
         this.parameters = parameters;
     }
 
@@ -55,6 +57,9 @@ public class TransactionRetry {
             try {
                 return transactions.execute(status -> work.get());
             } catch (RuntimeException failure) {
+                if (pool.wasCrowded(failure)) {
+                    throw new NxException(ErrorCode.CONCURRENCY_EXHAUSTED, null, "No database connection became free in time.", failure);
+                }
                 if (!SqlConflicts.isConflict(failure)) {
                     throw failure;
                 }

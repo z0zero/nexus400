@@ -1,6 +1,7 @@
 package io.nexus400.reference.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
@@ -9,6 +10,7 @@ import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Map;
 import java.util.Optional;
@@ -92,6 +94,17 @@ class LostConnectionIT {
             Thread.sleep(25);
         }
         throw new AssertionError("The command never waited for the account.");
+    }
+
+    /** Without a limit a frozen database would hold the command, its connection and its worker for ever. */
+    @Test
+    void aDatabaseThatFallsSilentHasALimitAndAnUnknownOutcome() throws Exception {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            assertThat(connection.getNetworkTimeout()).isEqualTo(120_000);
+            connection.setNetworkTimeout(Runnable::run, 200);
+            assertThatExceptionOfType(SQLException.class).isThrownBy(() -> statement.execute("select pg_sleep(5)"))
+                    .matches(LostConnection::leavesOutcomeOpen, "leaves the outcome open");
+        }
     }
 
     private static void assertUnknown(CommandResult result) {

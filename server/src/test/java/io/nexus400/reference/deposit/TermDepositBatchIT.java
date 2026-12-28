@@ -1,18 +1,15 @@
 package io.nexus400.reference.deposit;
 
-import static io.nexus400.support.Bank.OPERATOR;
 import static io.nexus400.support.Bank.TELLER;
 import static io.nexus400.support.Bank.assertCompleted;
-import static io.nexus400.support.Bank.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
-import io.nexus400.core.error.ErrorCode;
-import io.nexus400.reference.batch.EmptySteps;
 import io.nexus400.sandbox.SandboxControl;
 import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Rival;
 import io.nexus400.support.SandboxTest;
 import java.time.LocalDate;
 import java.util.List;
@@ -23,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
@@ -31,7 +27,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * and has 24932 posted. Its 31 days earn 27602.74, so 27603 before and 22082 after 20 % tax.
  */
 @SandboxTest
-@Import(EmptySteps.class)
 class TermDepositBatchIT {
 
     private static final String SAVINGS = "001400000001";
@@ -60,23 +55,6 @@ class TermDepositBatchIT {
         lastSeededJournal = sandbox.reset(new SeedOverrides(LocalDate.parse(businessDate), true)).lastJournalNo();
     }
 
-    private CommandResult batch(String kind, String businessDate) {
-        return bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", kind, "businessDate", businessDate));
-    }
-
-    private void failAt(String kind, String businessDate, String step) {
-        assertRefused(bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", kind, "businessDate", businessDate, "failAtStep", step)),
-                ErrorCode.BATCH_STEP_FAILED);
-    }
-
-    /** As if the process had died after the work of the step was committed, but before the step was completed. */
-    private void forgetCompletionOf(String step) {
-        assertThat(jdbc.sql("""
-                        update batch_step set status = 'RUNNING'
-                        where step_name = ? and run_id = (select run_id from batch_run where status = 'FAILED')
-                        """).param(step).update()).isEqualTo(1);
-    }
-
     private void instruct(String instruction) {
         assertCompleted(bank.execute(TELLER, Operation.TD_INSTRUCTION, Map.of("accountNo", DEPOSIT, "instruction", instruction)));
     }
@@ -100,12 +78,12 @@ class TermDepositBatchIT {
     /** No month end lies between this day and the next one, so interest and fees of other accounts cannot disturb the balances. */
     private void closeTheMaturityDate() {
         startOn(MATURITY);
-        assertCompleted(batch("EOD", MATURITY));
+        assertCompleted(bank.batch("EOD", MATURITY));
     }
 
     @Test
     void theEndOfDayAccruesUpToTheNextBusinessDateButNotBeyondMaturity() {
-        assertCompleted(batch("EOD", SEED_DAY));
+        assertCompleted(bank.batch("EOD", SEED_DAY));
         assertThat(lines("ACT")).containsExactly("001 5020 D 2671.00", "001 2100 C 2671.00");
         assertThat(jdbc.sql("select concat_ws(' ', days, balance, rate, accrued, posted_delta) from interest_accrual where account_no = ?")
                 .param(DEPOSIT).query(String.class).single()).isEqualTo("31 10000000.00 3.250000 27602.739726 2671.00");
@@ -123,7 +101,7 @@ class TermDepositBatchIT {
     void maturityFollowsTheInstructionGivenLast(String instruction, String savings, String balance, String state) {
         closeTheMaturityDate();
         instruct(instruction);
-        assertCompleted(batch("SOD", DAY_AFTER));
+        assertCompleted(bank.batch("SOD", DAY_AFTER));
 
         assertThat(deposit()).isEqualTo(state);
         assertThat(bank.ledger(SAVINGS)).isEqualTo(savings);
@@ -140,7 +118,7 @@ class TermDepositBatchIT {
         closeTheMaturityDate();
         instruct("PAYOUT");
         jdbc.sql("update account set status = 'DORMANT', restriction = 'ALL' where account_no = ?").param(SAVINGS).update();
-        assertCompleted(batch("SOD", DAY_AFTER));
+        assertCompleted(bank.batch("SOD", DAY_AFTER));
         assertThat(lines("TDM")).containsExactly("001 2100 D 27603.00", "001 2010 001400000001 C 27603.00",
                 "001 2010 001400000001 D 5521.00", "001 2200 C 5521.00",
                 "001 2030 001500000001 D 10000000.00", "001 2010 001400000001 C 10000000.00");
@@ -150,15 +128,15 @@ class TermDepositBatchIT {
     void aRolloverTakesTheRateOfTheProductAndNotTheOldOne() {
         closeTheMaturityDate();
         jdbc.sql("update term_deposit set rate = 4.5 where account_no = ?").param(DEPOSIT).update();
-        assertCompleted(batch("SOD", DAY_AFTER));
+        assertCompleted(bank.batch("SOD", DAY_AFTER));
         assertThat(deposit()).startsWith("ACTIVE 10000000.00 3.250000 1 2026-02-02");
     }
 
     @Test
     void aRepeatedAccrualFindsNothingLeftToDo() {
-        failAt("EOD", SEED_DAY, "DORMANCY");
-        forgetCompletionOf("TD_ACCRUAL");
-        assertCompleted(batch("EOD", SEED_DAY));
+        bank.batchFailingAt("DORMANCY", "EOD", SEED_DAY);
+        bank.forgetCompletionOf("TD_ACCRUAL");
+        assertCompleted(bank.batch("EOD", SEED_DAY));
         assertThat(lines("ACT")).hasSize(2);
         assertThat(bank.count("interest_accrual where account_no = '" + DEPOSIT + "'")).isEqualTo(1);
         bank.assertReconciled();
@@ -171,16 +149,16 @@ class TermDepositBatchIT {
     @Test
     void anOverdueDepositMaturesOncePerStartOfDay() {
         startOn("2026-04-01");
-        assertCompleted(batch("EOD", "2026-04-01"));
-        failAt("SOD", "2026-04-02", "LOAN_DUE");
-        forgetCompletionOf("TD_MATURITY");
-        assertCompleted(batch("SOD", "2026-04-02"));
+        assertCompleted(bank.batch("EOD", "2026-04-01"));
+        bank.batchFailingAt("LOAN_DUE", "SOD", "2026-04-02");
+        bank.forgetCompletionOf("TD_MATURITY");
+        assertCompleted(bank.batch("SOD", "2026-04-02"));
         assertThat(deposit()).isEqualTo("ACTIVE 10000000.00 3.250000 1 2026-02-02 2026-03-02 0.00 1");
         assertThat(bank.count("journal where txn_code = 'TDM'")).isEqualTo(1);
 
-        assertCompleted(batch("EOD", "2026-04-02"));
+        assertCompleted(bank.batch("EOD", "2026-04-02"));
         assertThat(deposit()).endsWith("24932.00 1");
-        assertCompleted(batch("SOD", "2026-04-06"));
+        assertCompleted(bank.batch("SOD", "2026-04-06"));
         assertThat(deposit()).isEqualTo("ACTIVE 10000000.00 3.250000 1 2026-03-02 2026-04-02 0.00 2");
         assertThat(bank.count("term_deposit_cycle")).isEqualTo(2);
         bank.assertReconciled();
@@ -190,7 +168,7 @@ class TermDepositBatchIT {
     @Test
     void aBusinessDayMovedBackReturnsTheSurplusOfTheSeed() {
         startOn("2026-01-15");
-        assertCompleted(batch("EOD", "2026-01-15"));
+        assertCompleted(bank.batch("EOD", "2026-01-15"));
         assertThat(lines("ACT")).containsExactly("001 2100 D 9795.00", "001 5020 C 9795.00");
         bank.assertReconciled();
     }
@@ -198,7 +176,7 @@ class TermDepositBatchIT {
     @Test
     void anInstructionThatGetsThereFirstDecidesTheMaturity() throws Exception {
         closeTheMaturityDate();
-        CommandResult opened = Rival.overtakes(dataSource, () -> batch("SOD", DAY_AFTER),
+        CommandResult opened = Rival.overtakes(dataSource, () -> bank.batch("SOD", DAY_AFTER),
                 "select 1 from account where account_no = '" + DEPOSIT + "' for no key update",
                 "update term_deposit set instruction = 'PAYOUT' where account_no = '" + DEPOSIT + "'");
         assertCompleted(opened);

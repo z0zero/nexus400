@@ -2,6 +2,7 @@ package io.nexus400.query.journal;
 
 import io.nexus400.core.catalog.Catalog;
 import io.nexus400.query.Filter;
+import io.nexus400.query.KnownCodes;
 import io.nexus400.query.PageRequest;
 import io.nexus400.query.PageResult;
 import io.nexus400.query.PagedQuery;
@@ -30,13 +31,17 @@ public class JournalQueries {
 
     private final ReadDatabase database;
     private final Catalog catalog;
+    private final KnownCodes codes;
 
-    JournalQueries(ReadDatabase database, Catalog catalog) {
+    JournalQueries(ReadDatabase database, Catalog catalog, KnownCodes codes) {
         this.database = database;
         this.catalog = catalog;
+        this.codes = codes;
     }
 
     public PageResult<JournalSummary> search(JournalFilter criteria, PageRequest page) {
+        codes.requireTxnCode(criteria.txnCode());
+        codes.requireChannel(criteria.channel());
         Filter filter = new Filter()
                 .equal("business_date", criteria.businessDate())
                 .equal("origin_branch", criteria.branch())

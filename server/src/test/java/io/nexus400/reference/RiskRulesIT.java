@@ -7,10 +7,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Rival;
 import io.nexus400.support.SandboxTest;
 import io.nexus400.support.Together;
 import java.util.List;
 import java.util.Map;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,6 +30,8 @@ class RiskRulesIT {
     private Bank bank;
     @Autowired
     private JdbcClient jdbc;
+    @Autowired
+    private DataSource dataSource;
 
     @BeforeEach
     void reset() {
@@ -65,6 +69,17 @@ class RiskRulesIT {
         assertThat(flagged(deposit(SAVINGS, "600000.00"))).isEmpty();
         assertThat(flagged(bank.execute(TELLER, Operation.CASH_WITHDRAWAL, Map.of("accountNo", SAVINGS, "amount", "400000.00")))).isEmpty();
         assertThat(flagged(deposit(SAVINGS, "400000.00"))).containsExactly("R02_STRUCTURING");
+    }
+
+    /** R01 needs a journal at or above the threshold, R02 one below it. The flag of R01 waits until the threshold has moved. */
+    @Test
+    void allRulesJudgeAPostingByTheSameThreshold() throws Exception {
+        lowerThreshold("risk.largeCash.idr", "3000000.00");
+        assertThat(flagged(deposit(SAVINGS, "4000000.00"))).containsExactly("R01_LARGE_CASH");
+        CommandResult second = Rival.overtakes(dataSource, () -> deposit(SAVINGS, "4000000.00"),
+                "lock table risk_flag in share row exclusive mode",
+                "update parameter set parameter_value = '5000000.00' where parameter_key = 'risk.largeCash.idr'");
+        assertThat(flagged(second)).containsExactly("R01_LARGE_CASH");
     }
 
     @Test

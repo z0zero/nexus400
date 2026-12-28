@@ -6,6 +6,7 @@ import io.nexus400.reference.engine.Effect;
 import io.nexus400.reference.engine.TransactionRetry;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +21,6 @@ import tools.jackson.databind.json.JsonMapper;
 class BatchRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(BatchRunner.class);
-    private static final int MAX_DETAIL = 200;
 
     private final BatchRunStore runs;
     private final TransactionRetry transactions;
@@ -36,36 +36,50 @@ class BatchRunner {
     Effect run(BatchOrder order, List<BatchStep> steps, StepName failAt) {
         BatchRun run = transactions.runSeparately(() -> runs.start(order.kind(), order.businessDate(), order.userId()));
         BatchContext context = new BatchContext(run.runId(), order.kind(), order.businessDate(), order.correlationId());
-        Set<StepName> completed = runs.steps(run.runId()).stream().filter(step -> "COMPLETED".equals(step.status()))
+        Set<StepName> completed = runs.steps(run.runId()).stream().filter(BatchRunStore.StepRecord::completed)
                 .map(BatchRunStore.StepRecord::step).collect(Collectors.toSet());
         for (BatchStep step : steps) {
             if (completed.contains(step.name())) {
                 continue;
             }
             try {
-                execute(step, context, step.name() == failAt);
+                execute(step, run, context, step.name() == failAt);
             } catch (RuntimeException failure) {
-                return stopped(run, step.name(), failure);
+                String detail = step.name() + " failed" + (failure instanceof NxException known ? " with " + known.code() : "") + ".";
+                if (stop(run, step.name(), failure, detail)) {
+                    LOG.error("Batch run {} stopped at {}", run.runId(), step.name(), failure);
+                    return describe(Effect.failed(new NxException(ErrorCode.BATCH_STEP_FAILED, null, detail)), run,
+                            BatchRun.Status.FAILED);
+                }
+                LOG.warn("Batch run {} goes on. {} was committed, only the answer got lost.", run.runId(), step.name(), failure);
             }
         }
         runs.complete(run.runId());
         return describe(Effect.completed(), run, BatchRun.Status.COMPLETED);
     }
 
-    private void execute(BatchStep step, BatchContext context, boolean mustFail) {
-        transactions.runSeparately(() -> {
-            runs.startStep(context.runId(), step.name());
+    private void execute(BatchStep step, BatchRun run, BatchContext context, boolean mustFail) {
+        commit(run, () -> {
+            runs.startStep(run.runId(), step.name());
             return step;
         });
         List<BatchStep.Part> parts = step.parts(context);
         if (parts.isEmpty()) {
-            transactions.runSeparately(() -> finishPart(step, context, new BatchStep.Tally(0, 0), true, mustFail));
+            commit(run, () -> finishPart(step, context, new BatchStep.Tally(0, 0), true, mustFail));
         }
         for (int index = 0; index < parts.size(); index++) {
             BatchStep.Part part = parts.get(index);
             boolean last = index == parts.size() - 1;
-            transactions.runSeparately(() -> finishPart(step, context, step.run(context, part), last, mustFail));
+            commit(run, () -> finishPart(step, context, step.run(context, part), last, mustFail));
         }
+    }
+
+    /** A piece of the run that commits on its own, unless another server has taken the run over. */
+    private <T> T commit(BatchRun run, Supplier<T> work) {
+        return transactions.runSeparately(() -> {
+            runs.hold(run);
+            return work.get();
+        });
     }
 
     private BatchStep finishPart(BatchStep step, BatchContext context, BatchStep.Tally tally, boolean last, boolean mustFail) {
@@ -76,24 +90,30 @@ class BatchRunner {
         return step;
     }
 
-    /** A precheck that finds an unmet condition refuses the command. Everything else is a failed run that can be resumed. */
-    private Effect stopped(BatchRun run, StepName step, RuntimeException failure) {
+    /**
+     * Records that the run stops here. A precheck that finds an unmet condition refuses the command instead.
+     *
+     * @return false when the step has committed after all. Whoever loses the connection during a commit cannot know that, but the
+     *     database does.
+     */
+    private boolean stop(BatchRun run, StepName step, RuntimeException failure, String detail) {
         boolean refused = step == StepName.PRECHECK && failure instanceof NxException refusal
                 && refusal.code() == ErrorCode.TILLS_STILL_OPEN;
-        String detail = step + " failed" + (failure instanceof NxException known ? " with " + known.code() : "") + ".";
-        transactions.runSeparately(() -> {
+        boolean stopped = commit(run, () -> {
+            if (runs.completed(run.runId(), step)) {
+                return false;
+            }
             if (refused && run.attemptCount() == 1) {
                 runs.withdraw(run.runId());
             } else {
-                runs.fail(run.runId(), step, detail.substring(0, Math.min(detail.length(), MAX_DETAIL)));
+                runs.fail(run.runId(), step, detail);
             }
-            return run;
+            return true;
         });
         if (refused) {
             throw failure;
         }
-        LOG.error("Batch run {} stopped at {}", run.runId(), step, failure);
-        return describe(Effect.failed(new NxException(ErrorCode.BATCH_STEP_FAILED, null, detail)), run, BatchRun.Status.FAILED);
+        return stopped;
     }
 
     private Effect describe(Effect effect, BatchRun run, BatchRun.Status status) {

@@ -140,6 +140,10 @@ public final class Catalog {
         return required(roles, code);
     }
 
+    public Optional<TxnCode> findTxnCode(String code) {
+        return Optional.ofNullable(txnCodes.get(code));
+    }
+
     public TxnCode txnCode(String code) {
         return required(txnCodes, code);
     }

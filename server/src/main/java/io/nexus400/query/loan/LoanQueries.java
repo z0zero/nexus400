@@ -8,6 +8,7 @@ import io.nexus400.query.PageResult;
 import io.nexus400.query.PagedQuery;
 import io.nexus400.query.ReadDatabase;
 import io.nexus400.query.loan.LoanDetail.PayoffQuote;
+import io.nexus400.query.system.CurrentBusinessDate;
 import io.nexus400.rules.LoanCharges;
 import io.nexus400.rules.LoanCharges.Payoff;
 import java.time.LocalDate;
@@ -52,7 +53,7 @@ public class LoanQueries {
     }
 
     private PayoffQuote quote(JdbcClient jdbc, LoanSummary loan, List<LoanInstalment> instalments) {
-        LocalDate businessDate = jdbc.sql("select business_date from v_business_day").query(LocalDate.class).single();
+        LocalDate businessDate = CurrentBusinessDate.read(jdbc);
         Payoff payoff = new LoanCharges(loan.rate(), loan.penaltyRate(), rupiah).payoff(loan.outstanding(), loan.startDate(),
                 instalments.stream().map(LoanInstalment::position).toList(), businessDate);
         return PayoffQuote.of(businessDate, payoff);

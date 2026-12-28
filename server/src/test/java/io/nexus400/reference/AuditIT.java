@@ -1,6 +1,5 @@
 package io.nexus400.reference;
 
-import static io.nexus400.support.Bank.OPERATOR;
 import static io.nexus400.support.Bank.TELLER;
 import static io.nexus400.support.Bank.assertCompleted;
 import static io.nexus400.support.Bank.assertPosted;
@@ -10,7 +9,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
-import io.nexus400.reference.batch.EmptySteps;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
 import io.nexus400.support.Together;
@@ -24,12 +22,10 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Every outcome leaves a record, and the end of day seals the records so that a later change would show. */
 @SandboxTest
-@Import(EmptySteps.class)
 class AuditIT {
 
     /** Builds the sealed text with SQL only, independent of the code under test. */
@@ -72,7 +68,7 @@ class AuditIT {
     }
 
     private CommandResult batch(String kind, String businessDate) {
-        CommandResult result = bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", kind, "businessDate", businessDate));
+        CommandResult result = bank.batch(kind, businessDate);
         assertCompleted(result);
         return result;
     }
@@ -117,7 +113,7 @@ class AuditIT {
     void eachSealCoversEverythingSinceTheOneBefore() {
         bank.transfer("001400000001", "001400000002", "1.00");
         assertRefused(bank.transfer("001400000001", "001400000001", "1.00"), ErrorCode.SAME_ACCOUNT);
-        assertPosted(bank.execute(TELLER, Operation.TILL_CLOSE, Map.of("countedAmount", "100000000.00")));
+        bank.closeSeededTill();
         batch("EOD", "2026-01-30");
         batch("EOM", "2026-01-30");
         batch("SOD", "2026-02-02");
@@ -136,7 +132,7 @@ class AuditIT {
 
     @Test
     void noRecordSlipsBehindASealWhileCommandsKeepComing() throws Exception {
-        assertPosted(bank.execute(TELLER, Operation.TILL_CLOSE, Map.of("countedAmount", "100000000.00")));
+        bank.closeSeededTill();
         Together.run(9, number -> number == 0 ? List.of(batch("EOD", "2026-01-30"))
                 : Stream.generate(() -> bank.transfer("001400000001", "001400000001", "1.00")).limit(60).toList());
         Seal seal = seals().getFirst();

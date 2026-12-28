@@ -37,18 +37,20 @@ services:
       <<: *database-login
       NEXUS_DB_HOST: database
       NEXUS_ENGINE: reference
-      # Inside the container only. The published port below stays on the loopback interface.
+      # Inside the container only. The published ports below stay on the loopback interface.
+      NEXUS_SERVER_ADDRESS: 0.0.0.0
       NEXUS_MANAGEMENT_ADDRESS: 0.0.0.0
       NEXUS_DEMO_PASSWORD: ${NEXUS_DEMO_PASSWORD:-nexus400-sandbox}
       NEXUS_JWT_SECRET: ${NEXUS_JWT_SECRET:-}
       SPRING_PROFILES_ACTIVE: sandbox
-      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     ports:
       - "127.0.0.1:${NEXUS_SERVER_HOST_PORT:-8080}:8080"
       - "127.0.0.1:${NEXUS_MANAGEMENT_HOST_PORT:-8081}:8081"
     depends_on:
       database:
         condition: service_healthy
+    # The server lets running commands finish for up to 20 seconds. Docker would kill it after 10.
+    stop_grace_period: 30s
     read_only: true
     tmpfs:
       - /tmp

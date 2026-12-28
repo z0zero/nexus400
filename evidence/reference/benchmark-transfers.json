@@ -1,0 +1,173 @@
+{
+  "evidence": "benchmark-transfers",
+  "passed": true,
+  "startedAt": "2026-12-28T19:58:24+00:00",
+  "finishedAt": "2026-12-28T20:00:44+00:00",
+  "commit": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+  "executionMode": "REFERENCE",
+  "command": "python3 tools/evidence/benchmark.py",
+  "versions": {
+    "server": "1.0.0-SNAPSHOT",
+    "java": "openjdk 21.0.13.1 2026-11-17 LTS",
+    "springBoot": "4.2.1",
+    "database": "PostgreSQL 17.12",
+    "docker": "29.10.2",
+    "python": "3.13.18"
+  },
+  "hardware": {
+    "processors": 4,
+    "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "memoryMiB": 16087,
+    "kernel": "6.18.44-fc-v5796"
+  },
+  "loadAverage": {
+    "before": [
+      11.29,
+      11.07,
+      10.37
+    ],
+    "after": [
+      10.9,
+      11.44,
+      10.63
+    ]
+  },
+  "checks": [
+    {
+      "check": "transfers that were not posted",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "journals of the run",
+      "expected": 27912,
+      "actual": 27912,
+      "passed": true
+    },
+    {
+      "check": "reconciliation after the run",
+      "expected": "COMPLETED, all PASS",
+      "actual": "COMPLETED, all PASS",
+      "passed": true
+    },
+    {
+      "check": "journals whose debits and credits differ after the run",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "accounts whose balance differs from the sum of their lines after the run",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "request keys with two journals of one kind after the run",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "the server was built from the commit of this file",
+      "expected": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+      "actual": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+      "passed": true
+    }
+  ],
+  "observed": {
+    "note": "",
+    "processorsBusyBeforeTheRun": 0.742,
+    "fundedAccounts": 200,
+    "warmUpSeconds": 30,
+    "databaseSettings": {
+      "synchronous_commit": "on",
+      "fsync": "on",
+      "shared_buffers": "128MB",
+      "max_connections": "100"
+    },
+    "levels": [
+      {
+        "clients": 1,
+        "accounts": "spread",
+        "seconds": 20,
+        "posted": 2033,
+        "notPosted": {},
+        "postedPerSecond": 101.7,
+        "milliseconds": {
+          "p50": 8.2,
+          "p95": 20.2,
+          "p99": 27.9,
+          "max": 59.8
+        },
+        "processorsBusy": 0.853,
+        "processorsBusyWithTheClients": 0.01
+      },
+      {
+        "clients": 4,
+        "accounts": "spread",
+        "seconds": 20,
+        "posted": 4203,
+        "notPosted": {},
+        "postedPerSecond": 210.2,
+        "milliseconds": {
+          "p50": 17.1,
+          "p95": 39.0,
+          "p99": 53.2,
+          "max": 92.4
+        },
+        "processorsBusy": 0.961,
+        "processorsBusyWithTheClients": 0.023
+      },
+      {
+        "clients": 8,
+        "accounts": "spread",
+        "seconds": 20,
+        "posted": 5076,
+        "notPosted": {},
+        "postedPerSecond": 253.8,
+        "milliseconds": {
+          "p50": 28.2,
+          "p95": 64.1,
+          "p99": 93.3,
+          "max": 202.9
+        },
+        "processorsBusy": 0.98,
+        "processorsBusyWithTheClients": 0.029
+      },
+      {
+        "clients": 16,
+        "accounts": "spread",
+        "seconds": 20,
+        "posted": 7974,
+        "notPosted": {},
+        "postedPerSecond": 398.7,
+        "milliseconds": {
+          "p50": 34.7,
+          "p95": 86.5,
+          "p99": 120.2,
+          "max": 253.8
+        },
+        "processorsBusy": 0.976,
+        "processorsBusyWithTheClients": 0.042
+      },
+      {
+        "clients": 16,
+        "accounts": "one debited account",
+        "seconds": 20,
+        "posted": 2600,
+        "notPosted": {},
+        "postedPerSecond": 130.0,
+        "milliseconds": {
+          "p50": 119.5,
+          "p95": 200.0,
+          "p99": 279.2,
+          "max": 456.4
+        },
+        "processorsBusy": 0.522,
+        "processorsBusyWithTheClients": 0.014
+      }
+    ]
+  }
+}

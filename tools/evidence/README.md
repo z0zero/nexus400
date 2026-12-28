@@ -1,0 +1,52 @@
+# Evidence for the reference mode
+
+Each script builds the checked-out commit, starts a compose project of its own with an empty database, works against it from
+outside, writes one file to `evidence/reference/` and removes its containers and its volume. It needs Docker, Python 3.11 or
+later and Git, and it refuses to run while the tested files have uncommitted changes, because the result names the commit.
+
+| Command | Shows | File |
+|---|---|---|
+| `python3 tools/evidence/recovery.py` | The database stops and the server is killed while 8 clients transfer money, then the server is killed inside four batches | `recovery.json` |
+| `python3 tools/evidence/contention.py` | 100 withdrawals of IDR 100,000 compete for IDR 1,000,000. One request arrives 50 times at once | `contention.json` |
+| `python3 tools/evidence/parity.py` | Every scenario of the contract gives the expected document | `parity.json` |
+| `python3 tools/evidence/benchmark.py` | Time and rate of internal transfers | `benchmark-transfers.json` |
+
+A file holds the commit, command, versions, hardware, load of the machine, every check with the expected and the actual value,
+and what else the run observed. A script ends with 1 when a check failed, and the file then says `"passed": false`.
+
+A host that needs further compose settings, for example a proxy for the image build, names them in `COMPOSE_FILE`:
+`COMPOSE_FILE=compose.yaml:/path/to/override.yaml`.
+
+## How the interruptions work
+
+- A client that gets no answer, or an answer other than `POSTED`, sends the same request with the same key again until it is
+  posted. Afterwards every key is sent once more and must return the stored result with the same reference.
+- A batch of the core seed takes well under a second. To hit it inside a step, a database session holds the lock of one account
+  that the step needs. The server is killed when it waits for this lock. In the first two batches the branches before that account
+  are then already committed.
+- A planned stop of the server must let a command finish that has to wait for 12 seconds. The client gets its answer.
+- The state after the killed batches is compared with the state after the same batches without an interruption: all journals,
+  balances, accrued interest, loans, deposits and open items.
+- The books are checked twice, with the reconciliation of the bank and with sums over the stored journal lines.
+
+## Method of the benchmark
+
+- Clients, server and database run on the same machine. Every client is a process with one open connection and sends its next
+  transfer when it has the answer to the last one. There is no pause between them.
+- 200 funded accounts are opened first. In the workload `spread` each transfer picks two of them at random. In `one debited
+  account` all clients debit the same account, so their transfers run one after the other.
+- 30 seconds with 8 clients warm up the server and are not counted. Then each level runs for 20 seconds: 1, 4, 8 and 16 clients
+  on `spread`, 16 clients on `one debited account`.
+- The time is taken in the client from before the request to after the answer. Percentiles are measured values, nearest rank.
+- A transfer is the complete command: session, permission, request key, checks, locks, journal, balances, limits and audit in one
+  transaction. The database confirms a commit after it is written to disk; its settings are in the file.
+- After the run the number of journals must equal the number of answers, and the books must balance.
+
+What the numbers do not say:
+
+- The clients take processor time from the server. The file shows how much, and how busy the machine was before the run.
+- Every level runs once, in this order. If the server still gets faster after the warm-up, the later levels profit from it.
+- With a closed loop a slow answer delays the next request, so the higher percentiles look better than they would for customers
+  who arrive independently of each other.
+- One short run on one machine says nothing about other hardware, a network between the parts, a large history or a long time.
+- They describe the Java and PostgreSQL reference mode. They are no statement about IBM i.

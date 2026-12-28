@@ -10,6 +10,7 @@ import io.nexus400.query.PageResult;
 import io.nexus400.query.PagedQuery;
 import io.nexus400.query.ReadDatabase;
 import io.nexus400.query.SearchText;
+import io.nexus400.query.system.CurrentBusinessDate;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -70,7 +71,7 @@ public class AccountQueries {
      */
     public Optional<AccountStatement> statement(String accountNo, LocalDate from, LocalDate to) {
         return database.read(jdbc -> summary(jdbc, accountNo).map(account -> {
-            LocalDate today = jdbc.sql("select business_date from v_business_day").query(LocalDate.class).single();
+            LocalDate today = CurrentBusinessDate.read(jdbc);
             StatementPeriod period = StatementPeriod.of(from, to, today);
             return AccountStatement.of(account, period, balanceBefore(jdbc, accountNo, period.from()), lines(jdbc, accountNo, period));
         }));

@@ -60,14 +60,9 @@ class PayrollIT {
         CommandResult paid = bank.approve(CHECKER, request(EMPLOYER,
                 List.of(line("001400000001", "2000000"), line("002400000001", "500000"), line("001400000001", "300000"))));
         assertPosted(paid);
-        assertThat(jdbc.sql("""
-                        select l.dr_cr || ' ' || l.branch_code || ' ' || coalesce(l.account_no, l.gl_code) || ' ' || l.amount
-                        from journal_line l join journal j on j.journal_no = l.journal_no
-                        where j.reference = ? order by l.line_no
-                        """).param(paid.reference()).query(String.class).list())
-                .containsExactly("D 001 001410000001 2800000.00", "C 001 001400000001 2000000.00", "C 002 002400000001 500000.00",
-                        "C 001 001400000001 300000.00", "D 001 001410000001 3000.00", "C 001 4010 3000.00", "C 001 1900 500000.00",
-                        "D 002 1900 500000.00");
+        assertThat(bank.lines(paid.reference())).containsExactly("001 2020 001410000001 D 2800000.00",
+                "001 2010 001400000001 C 2000000.00", "002 2010 002400000001 C 500000.00", "001 2010 001400000001 C 300000.00",
+                "001 2020 001410000001 D 3000.00", "001 4010 C 3000.00", "001 1900 C 500000.00", "002 1900 D 500000.00");
         assertThat(jdbc.sql("select narrative || ' ' || maker || ' ' || checker || ' ' || origin_branch from journal where reference = ?")
                 .param(paid.reference()).query(String.class).single()).isEqualTo("January BACKOFC01 BACKOFC02 001");
         assertThat(bank.ledger("001400000001")).isEqualTo("14800000.00");

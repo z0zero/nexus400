@@ -10,7 +10,6 @@ import io.nexus400.query.loan.LoanPortfolioReport;
 import io.nexus400.query.loan.LoanQueries;
 import io.nexus400.query.loan.LoanSummary;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Pattern;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,7 +43,7 @@ class LoanController {
 
     @GetMapping("/reports/loan-portfolio")
     @PreAuthorize("hasAuthority('report:branch')")
-    LoanPortfolioReport portfolio(@RequestParam(required = false) @Pattern(regexp = "[0-9]{3}") String branch) {
+    LoanPortfolioReport portfolio(@RequestParam(required = false) String branch) {
         return portfolio.report(branch);
     }
 }

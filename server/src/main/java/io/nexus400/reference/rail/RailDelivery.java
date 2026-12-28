@@ -23,8 +23,10 @@ public class RailDelivery {
 
     static final String ORDER_STATUS = "orderStatus";
 
-    private static final String TIMEOUT = "RAIL_TIMEOUT";
-    private static final String MISMATCH = "RAIL_MISMATCH";
+    /** Exception for an order without an answer. */
+    public static final String TIMEOUT = "RAIL_TIMEOUT";
+    /** Exception for an answer that contradicts what the bank has already decided. */
+    public static final String MISMATCH = "RAIL_MISMATCH";
 
     private final RailAdapter adapter;
     private final PaymentOrderStore orders;

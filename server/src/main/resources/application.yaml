@@ -38,21 +38,43 @@ spring:
       connection-init-sql: set lock_timeout = '10s'
       # A caller learns within seconds that the database is away.
       connection-timeout: 5000
+      data-source-properties:
+        # Seconds without a sign of life from the database, for example after its machine froze. The outcome of a command is then
+        # unknown and answered as such. The longest statement measured took 5 seconds, over twelve million journal lines.
+        socketTimeout: 120
+        tcpKeepAlive: true
   flyway:
     schemas: nexus
     default-schema: nexus
-    # A database that was once a sandbox keeps the record of the sandbox script.
+    # A server without the sandbox does not know the script of a sandbox database. It then refuses the database for its data.
     ignore-migration-patterns: 'repeatable:missing'
   jackson:
     default-property-inclusion: always
+  # Bodies are JSON and are read by a controller. These two would read any other body before that, without a useful limit.
+  mvc:
+    formcontent:
+      filter:
+        enabled: false
+  servlet:
+    multipart:
+      enabled: false
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
 server:
+  # Whoever reaches the port can sign in with a guessed password and occupy the workers with slow requests. See server/docs/operation.md.
+  address: ${NEXUS_SERVER_ADDRESS:127.0.0.1}
   shutdown: graceful
-  error:
-    whitelabel:
-      enabled: false
+  tomcat:
+    # Longest silence of a client inside a request.
+    connection-timeout: 10s
+    keep-alive-timeout: 60s
+
+logging:
+  structured:
+    format:
+      # One JSON object per line, with the correlation id and the fields of a command. An empty value gives plain text.
+      console: ecs
 
 management:
   # Health, build details and metrics are for the operator and never appear on the port of the REST interface.

@@ -55,11 +55,6 @@ class BatchRunHandler implements CommandHandler<BatchRunHandler.Payload> {
     }
 
     @Override
-    public boolean complete() {
-        return steps.missing().isEmpty();
-    }
-
-    @Override
     public void validate(Payload payload) {
         faultStep(payload);
     }

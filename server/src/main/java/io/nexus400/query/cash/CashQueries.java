@@ -3,11 +3,13 @@ package io.nexus400.query.cash;
 import io.nexus400.core.catalog.Catalog;
 import io.nexus400.query.CurrencyAmount;
 import io.nexus400.query.Filter;
+import io.nexus400.query.KnownCodes;
 import io.nexus400.query.PageRequest;
 import io.nexus400.query.PageResult;
 import io.nexus400.query.PagedQuery;
 import io.nexus400.query.ReadDatabase;
 import io.nexus400.query.cash.BranchCash.Row;
+import io.nexus400.query.system.CurrentBusinessDate;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -28,10 +30,12 @@ public class CashQueries {
     }
 
     private final ReadDatabase database;
+    private final KnownCodes codes;
     private final Catalog catalog;
 
-    CashQueries(ReadDatabase database, Catalog catalog) {
+    CashQueries(ReadDatabase database, KnownCodes codes, Catalog catalog) {
         this.database = database;
+        this.codes = codes;
         this.catalog = catalog;
     }
 
@@ -46,6 +50,7 @@ public class CashQueries {
      * @param branch null for all branches
      */
     public BranchCash branchCash(LocalDate businessDate, String branch) {
+        codes.requireBranch(branch);
         return database.read(jdbc -> {
             LocalDate date = dateOrToday(jdbc, businessDate);
             List<Row> rows = positions(jdbc, date, branch).stream()
@@ -57,7 +62,7 @@ public class CashQueries {
     }
 
     private static LocalDate dateOrToday(JdbcClient jdbc, LocalDate date) {
-        return date != null ? date : jdbc.sql("select business_date from v_business_day").query(LocalDate.class).single();
+        return date != null ? date : CurrentBusinessDate.read(jdbc);
     }
 
     /** GL 1010 is the vault of a branch and GL 1020 the cash in its tills. */

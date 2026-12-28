@@ -10,11 +10,11 @@ import io.nexus400.reference.batch.StepName;
 import io.nexus400.support.Api;
 import io.nexus400.support.Api.Answer;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Items;
 import io.nexus400.support.SandboxTest;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -54,8 +54,7 @@ class FinanceReportApiIT {
     }
 
     private static List<String> rows(Answer answer, String pointer, String... fields) {
-        return StreamSupport.stream(answer.expect(200).body().at(pointer).spliterator(), false)
-                .map(item -> String.join(" ", List.of(fields).stream().map(field -> item.required(field).asString()).toList())).toList();
+        return Items.rows(answer.expect(200).body().at(pointer), fields);
     }
 
     /** 001 earns 700 in fees and spends 300, on top of the 24932 of the seed. */

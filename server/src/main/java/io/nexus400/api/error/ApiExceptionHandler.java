@@ -3,12 +3,14 @@ package io.nexus400.api.error;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import java.util.Locale;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.web.firewall.RequestRejectedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -67,6 +69,12 @@ class ApiExceptionHandler {
     @ExceptionHandler
     ResponseEntity<ErrorResponse> unreadableBody(HttpMessageNotReadableException refusal, Locale locale) {
         return invalid(null, "The body does not match the documented schema.", locale);
+    }
+
+    /** Tomcat and the firewall look at parameters and header names only when somebody asks for them. */
+    @ExceptionHandler({InvalidParameterException.class, RequestRejectedException.class})
+    ResponseEntity<ErrorResponse> malformedRequest(Locale locale) {
+        return invalid(null, null, locale);
     }
 
     private ResponseEntity<ErrorResponse> invalid(String field, String detail, Locale locale) {

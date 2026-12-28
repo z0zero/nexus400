@@ -1,5 +1,6 @@
 package io.nexus400.api.sandbox;
 
+import io.nexus400.core.command.UserContext;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import io.nexus400.parity.NormalisedState;
@@ -17,9 +18,13 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,7 +36,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/sandbox")
 class SandboxController {
 
-    record ResetRequest(@NotNull @Pattern(regexp = "core") String seed, SeedOverrides seedOverrides) {
+    record ResetRequest(@NotNull @Pattern(regexp = "core") String seed, Overrides seedOverrides) {
+
+        SeedOverrides overrides() {
+            return seedOverrides == null ? SeedOverrides.NONE : seedOverrides.values();
+        }
+    }
+
+    /** Both parts are optional. */
+    record Overrides(LocalDate businessDate, Boolean closeSeedTill) {
+
+        SeedOverrides values() {
+            return new SeedOverrides(businessDate, Boolean.TRUE.equals(closeSeedTill));
+        }
     }
 
     record Reset(String seed, LocalDate businessDate, String dayState, String lastReference) {
@@ -50,6 +67,8 @@ class SandboxController {
         }
     }
 
+    private static final Logger LOG = LoggerFactory.getLogger(SandboxController.class);
+
     private final ObjectProvider<SandboxControl> sandbox;
     private final StateReader states;
 
@@ -58,10 +77,17 @@ class SandboxController {
         this.states = states;
     }
 
+    /** Runs before a body is read, so the answer does not depend on it. */
+    @ModelAttribute
+    void requireSandbox() {
+        available();
+    }
+
     @PostMapping("/reset")
     @PreAuthorize("hasAuthority('sandbox:control')")
-    Reset reset(@Valid @RequestBody ResetRequest request) {
-        return Reset.of(available().reset(request.seedOverrides() == null ? SeedOverrides.NONE : request.seedOverrides()));
+    Reset reset(@Valid @RequestBody ResetRequest request, @AuthenticationPrincipal UserContext user) {
+        LOG.info("{} reset the sandbox", user.userId());
+        return Reset.of(available().reset(request.overrides()));
     }
 
     @GetMapping("/state")
@@ -72,7 +98,8 @@ class SandboxController {
 
     @PostMapping("/faults")
     @PreAuthorize("hasAuthority('sandbox:control')")
-    Faults arm(@Valid @RequestBody Fault fault) {
+    Faults arm(@Valid @RequestBody Fault fault, @AuthenticationPrincipal UserContext user) {
+        LOG.info("{} set the fault point {} to {}", user.userId(), fault.point(), fault.remaining());
         SandboxControl control = available();
         control.arm(fault.point(), fault.remaining());
         return Faults.of(control.faults());

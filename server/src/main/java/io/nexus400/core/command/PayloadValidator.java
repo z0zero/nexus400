@@ -4,8 +4,8 @@ import io.nexus400.core.catalog.Catalog;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import io.nexus400.core.money.Money;
+import io.nexus400.core.time.IsoDate;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -169,7 +169,7 @@ public final class PayloadValidator {
 
     private static JsonNode date(String path, JsonNode value) {
         try {
-            return JsonNodeFactory.instance.stringNode(LocalDate.parse(value.isString() ? value.stringValue() : "").toString());
+            return JsonNodeFactory.instance.stringNode(IsoDate.parse(value.isString() ? value.stringValue() : "").toString());
         } catch (DateTimeParseException failure) {
             throw new NxException(ErrorCode.VALIDATION_FAILED, path, "Expected a date as yyyy-MM-dd.", failure);
         }

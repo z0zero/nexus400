@@ -1,6 +1,8 @@
 package io.nexus400.reference.batch;
 
 import io.nexus400.core.catalog.BatchKind;
+import io.nexus400.core.error.ErrorCode;
+import io.nexus400.core.error.NxException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +19,9 @@ class BatchRunStore {
 
     /** @param step name of the step */
     record StepRecord(StepName step, String status, int itemCount, int journalCount) {
+        boolean completed() {
+            return "COMPLETED".equals(status);
+        }
     }
 
     private final JdbcClient jdbc;
@@ -62,6 +67,24 @@ class BatchRunStore {
             }
         }
         return run;
+    }
+
+    /**
+     * Keeps the run from being started again until the transaction ends.
+     *
+     * <p>The run lock belongs to another connection. When that one breaks, this server does not notice it and the next one may start
+     * the run. From then on nothing of the earlier attempt may commit, or two servers would work on the same step.
+     */
+    void hold(BatchRun run) {
+        int attempt = jdbc.sql("select attempt_count from batch_run where run_id = ? for update").param(run.runId())
+                .query(Integer.class).single();
+        if (attempt != run.attemptCount()) {
+            throw new NxException(ErrorCode.BATCH_SEQUENCE, null, "Run " + run.runId() + " was started again elsewhere.");
+        }
+    }
+
+    boolean completed(String runId, StepName step) {
+        return steps(runId).stream().anyMatch(record -> record.step() == step && record.completed());
     }
 
     List<StepRecord> steps(String runId) {

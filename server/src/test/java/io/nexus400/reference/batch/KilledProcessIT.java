@@ -1,15 +1,10 @@
 package io.nexus400.reference.batch;
 
-import static io.nexus400.support.Bank.OPERATOR;
-import static io.nexus400.support.Bank.TELLER;
 import static io.nexus400.support.Bank.assertCompleted;
-import static io.nexus400.support.Bank.assertPosted;
 import static io.nexus400.support.Bank.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import io.nexus400.core.command.CommandResult;
-import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
@@ -25,13 +20,11 @@ import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Two real processes on one database. One of them is killed inside a batch step, the other one takes over. */
 @SandboxTest
-@Import(EmptySteps.class)
 class KilledProcessIT {
 
     private static final Duration START_UP = Duration.ofSeconds(90);
@@ -44,10 +37,6 @@ class KilledProcessIT {
     private DataSource dataSource;
     @Autowired
     private PostgreSQLContainer database;
-
-    private CommandResult endOfDay() {
-        return bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", "EOD", "businessDate", "2026-01-30"));
-    }
 
     private Process startOther() throws IOException {
         ProcessBuilder builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
@@ -72,7 +61,7 @@ class KilledProcessIT {
     @Test
     void theOtherProcessFinishesWhatAKilledOneBegan() throws IOException, InterruptedException, SQLException {
         bank.reset();
-        assertPosted(bank.execute(TELLER, Operation.TILL_CLOSE, Map.of("countedAmount", "100000000.00")));
+        bank.closeSeededTill();
         Process other;
         try (Connection obstacle = dataSource.getConnection(); Statement statement = obstacle.createStatement()) {
             obstacle.setAutoCommit(false);
@@ -80,7 +69,7 @@ class KilledProcessIT {
             other = startOther();
             try {
                 await().atMost(START_UP).until(() -> count("relation = 'nexus.gl_snapshot'::regclass and not granted") == 1);
-                assertRefused(endOfDay(), ErrorCode.BATCH_SEQUENCE);
+                assertRefused(bank.batch("EOD", "2026-01-30"), ErrorCode.BATCH_SEQUENCE);
             } finally {
                 other.destroyForcibly();
             }
@@ -92,7 +81,7 @@ class KilledProcessIT {
         assertThat(step(StepName.GL_SNAPSHOT)).isEqualTo("RUNNING 1");
         assertThat(bank.count("gl_snapshot")).isZero();
 
-        assertCompleted(endOfDay());
+        assertCompleted(bank.batch("EOD", "2026-01-30"));
         assertThat(step(StepName.RECONCILE)).isEqualTo("COMPLETED 1");
         assertThat(step(StepName.GL_SNAPSHOT)).isEqualTo("COMPLETED 2");
         assertThat(bank.count("gl_snapshot")).isPositive();

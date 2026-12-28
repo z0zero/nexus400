@@ -6,8 +6,10 @@ import io.nexus400.core.command.CommandError;
 import io.nexus400.core.command.CommandRequest;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
+import io.nexus400.core.command.EngineAvailability;
 import io.nexus400.core.command.EngineInfo;
 import io.nexus400.core.command.ExecutionMode;
+import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import io.nexus400.core.platform.Release;
@@ -18,6 +20,7 @@ import io.nexus400.reference.fault.FaultPoints;
 import io.nexus400.sandbox.FaultPoint;
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,18 +38,16 @@ class ReferenceEngine implements BankingEngine {
     private final CommandIntake intake;
     private final CommandTransaction transaction;
     private final TransactionRetry retry;
-    private final HandlerRegistry handlers;
     private final BusinessDayStore days;
     private final FaultPoints faults;
     private final Catalog catalog;
     private final Release release;
 
-    ReferenceEngine(CommandIntake intake, CommandTransaction transaction, TransactionRetry retry, HandlerRegistry handlers,
-            BusinessDayStore days, FaultPoints faults, Catalog catalog, Release release) {
+    ReferenceEngine(CommandIntake intake, CommandTransaction transaction, TransactionRetry retry, BusinessDayStore days,
+            FaultPoints faults, Catalog catalog, Release release) {
         this.intake = intake;
         this.transaction = transaction;
         this.retry = retry;
-        this.handlers = handlers;
         this.days = days;
         this.faults = faults;
         this.catalog = catalog;
@@ -104,9 +105,13 @@ class ReferenceEngine implements BankingEngine {
 
     @Override
     public EngineInfo info() {
+        return new EngineInfo(ExecutionMode.REFERENCE, NAME, release.version());
+    }
+
+    @Override
+    public EngineAvailability availability() {
         String problem = problem();
-        return new EngineInfo(ExecutionMode.REFERENCE, NAME, release.version(), problem == null, problem,
-                handlers.operations());
+        return new EngineAvailability(problem == null, problem, Set.of(Operation.values()));
     }
 
     private String problem() {

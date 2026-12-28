@@ -26,6 +26,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -59,6 +60,8 @@ class SandboxOffIT {
     private Catalog catalog;
     @Autowired
     private JsonMapper mapper;
+    @Autowired
+    private PasswordEncoder passwords;
 
     @Test
     void aBatchCannotBeToldToFail() {
@@ -67,6 +70,17 @@ class SandboxOffIT {
                 mapper.valueToTree(Map.of("kind", "EOD", "businessDate", "2026-01-30", "failAtStep", "CLOSE_DAY")), "test"));
         Bank.assertRefused(refused, ErrorCode.VALIDATION_FAILED);
         assertThat(refused.error().field()).isEqualTo("failAtStep");
+    }
+
+    /** Even with the permission, and even with a body that would be refused. */
+    @Test
+    void theSandboxPathsAreUnknown() {
+        jdbc.sql("insert into branch (code, name, city, kind) values ('000', 'Head office', 'Jakarta', 'HEAD_OFFICE')").update();
+        jdbc.sql("insert into app_user (user_id, name, role_code, branch_code, password_hash) values ('ROOT01', 'Root', 'ADMIN', '000', ?)")
+                .param(passwords.encode(Api.PASSWORD)).update();
+        api.post("ROOT01", "/api/v1/sandbox/reset", request -> request.content("{")).expectError(404, "NOT_FOUND");
+        api.post("ROOT01", "/api/v1/sandbox/faults", request -> request.content("{}")).expectError(404, "NOT_FOUND");
+        api.get("ROOT01", "/api/v1/sandbox/state").expectError(404, "NOT_FOUND");
     }
 
     @Test

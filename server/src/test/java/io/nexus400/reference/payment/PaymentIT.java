@@ -69,14 +69,6 @@ class PaymentIT {
         return Map.of("merchantId", merchantId, "fromAccountNo", from, "amount", amount);
     }
 
-    private List<String> lines(String reference) {
-        return jdbc.sql("""
-                        select l.dr_cr || ' ' || l.branch_code || ' ' || coalesce(l.account_no, l.gl_code) || ' ' || l.amount
-                        from journal_line l join journal j on j.journal_no = l.journal_no
-                        where j.reference = ? order by l.line_no
-                        """).param(reference).query(String.class).list();
-    }
-
     private String header(String reference) {
         return jdbc.sql("""
                         select txn_code || ' ' || origin_branch || ' ' || channel || ' ' || maker || ': ' || narrative from journal
@@ -93,18 +85,18 @@ class PaymentIT {
         return Stream.of(
                 arguments(Channel.ATM, Operation.ATM_WITHDRAWAL, atm("002400000001", "500000"),
                         "ATM 002 ATM SVCCHNL: SYN-ATM-01",
-                        List.of("D 002 002400000001 500000.00", "C 000 1030 500000.00", "D 000 1900 500000.00", "C 002 1900 500000.00")),
+                        List.of("002 2010 002400000001 D 500000.00", "000 1030 C 500000.00", "000 1900 D 500000.00", "002 1900 C 500000.00")),
                 arguments(Channel.WEB, Operation.VA_PAYMENT, virtualAccount("88003000000001", "002400000001", "500000"),
                         "VAP 002 WEB SVCCHNL: Payment to 88003000000001",
-                        List.of("D 002 002400000001 500000.00", "C 003 003410000001 500000.00", "C 002 1900 500000.00",
-                                "D 003 1900 500000.00")),
+                        List.of("002 2010 002400000001 D 500000.00", "003 2020 003410000001 C 500000.00", "002 1900 C 500000.00",
+                                "003 1900 D 500000.00")),
                 arguments(Channel.MOBILE, Operation.BILL_PAYMENT, bill("PWR01", PAYER, "350000"),
                         "BIL 001 MOBILE SVCCHNL: PWR01, INV-7",
-                        List.of("D 001 001400000001 350000.00", "C 000 2400 350000.00", "D 001 001400000001 2500.00", "C 001 4010 2500.00",
-                                "D 000 1900 350000.00", "C 001 1900 350000.00")),
+                        List.of("001 2010 001400000001 D 350000.00", "000 2400 C 350000.00", "001 2010 001400000001 D 2500.00", "001 4010 C 2500.00",
+                                "000 1900 D 350000.00", "001 1900 C 350000.00")),
                 arguments(Channel.MOBILE, Operation.QRIS_PAYMENT, qris("QR0001", PAYER, "75000"),
                         "QRP 001 MOBILE SVCCHNL: QR0001, Kopi Braga (synthetic)",
-                        List.of("D 001 001400000001 75000.00", "C 000 1140 75000.00", "D 000 1900 75000.00", "C 001 1900 75000.00")));
+                        List.of("001 2010 001400000001 D 75000.00", "000 1140 C 75000.00", "000 1900 D 75000.00", "001 1900 C 75000.00")));
     }
 
     @ParameterizedTest
@@ -114,7 +106,7 @@ class PaymentIT {
         CommandResult result = bank.executeOn(channel, operation, Bank.newKey(), payload);
         assertPosted(result);
         assertThat(header(result.reference())).isEqualTo(header);
-        assertThat(lines(result.reference())).containsExactlyElementsOf(lines);
+        assertThat(bank.lines(result.reference())).containsExactlyElementsOf(lines);
         bank.assertReconciled();
     }
 

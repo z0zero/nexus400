@@ -1,7 +1,7 @@
 package io.nexus400.reference.rail;
 
-import static io.nexus400.support.Bank.OPERATOR;
 import static io.nexus400.support.Bank.TELLER;
+import static io.nexus400.support.Bank.assertCompleted;
 import static io.nexus400.support.Bank.assertPosted;
 import static io.nexus400.support.Bank.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -10,7 +10,6 @@ import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
-import io.nexus400.reference.batch.EmptySteps;
 import io.nexus400.sandbox.FaultPoint;
 import io.nexus400.sandbox.SandboxControl;
 import io.nexus400.support.Api;
@@ -33,7 +32,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 /** Outgoing payments and the answers of the rail, which may come late or contradict what the bank decided meanwhile. */
 @SandboxTest
-@Import({RailIT.StandIn.class, EmptySteps.class})
+@Import(RailIT.StandIn.class)
 class RailIT {
 
     /** Behaves like the synthetic rail, but a test can let something happen while the call is under way. */
@@ -175,8 +174,8 @@ class RailIT {
         assertThat(orderStatus(send(GOOD))).isEqualTo("SENT");
         assertThat(rail.calls).isZero();
 
-        assertPosted(bank.execute(TELLER, Operation.TILL_CLOSE, Map.of("countedAmount", "100000000.00")));
-        bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", "EOD", "businessDate", "2026-01-30"));
+        bank.closeSeededTill();
+        assertCompleted(bank.batch("EOD", "2026-01-30"));
         assertThat(order()).isEqualTo("IN_DOUBT: none");
         assertThat(openExceptions()).containsExactly("RAIL_TIMEOUT");
         assertThat(api.get(TELLER, "/api/v1/requests/{requestKey}", key).expect(200).text("/result/orderStatus")).isEqualTo("SENT");

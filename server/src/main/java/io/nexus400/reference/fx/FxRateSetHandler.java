@@ -51,8 +51,8 @@ class FxRateSetHandler implements CommandHandler<FxRateSetHandler.Payload> {
         requireOrder(rate.buy(), rate.mid(), "buy", "mid");
         requireOrder(rate.mid(), rate.sell(), "mid", "sell");
 
-        String summary = "Rates " + rate.currency() + " of " + rate.rateDate() + ": buy " + payload.buy() + ", mid " + payload.mid()
-                + ", sell " + payload.sell();
+        String summary = "Rates " + rate.currency() + " of " + rate.rateDate() + ": buy " + rate.buy().toPlainString() + ", mid "
+                + rate.mid().toPlainString() + ", sell " + rate.sell().toPlainString();
         return new Prepared(ApprovalTerms.withoutAmount(context.originBranch(null), summary), () -> {
             rates.save(rate);
             return Effect.completed();

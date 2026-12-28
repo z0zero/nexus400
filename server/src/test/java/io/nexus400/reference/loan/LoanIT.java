@@ -1,6 +1,5 @@
 package io.nexus400.reference.loan;
 
-import static io.nexus400.support.Bank.OPERATOR;
 import static io.nexus400.support.Bank.TELLER;
 import static io.nexus400.support.Bank.assertCompleted;
 import static io.nexus400.support.Bank.assertPosted;
@@ -11,7 +10,6 @@ import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
-import io.nexus400.reference.batch.EmptySteps;
 import io.nexus400.sandbox.SandboxControl;
 import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Bank;
@@ -25,7 +23,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
@@ -33,7 +30,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * 946185 + 120000 on 2 February 2026 and is settled from 001400000002.
  */
 @SandboxTest
-@Import(EmptySteps.class)
 class LoanIT {
 
     private static final String LOAN = "001700000001";
@@ -63,10 +59,6 @@ class LoanIT {
         return bank.execute(user, operation, Map.of("loanAccountNo", loan, "fromAccountNo", from));
     }
 
-    private void batch(String kind, String businessDate) {
-        assertCompleted(bank.execute(OPERATOR, Operation.BATCH_RUN, Map.of("kind", kind, "businessDate", businessDate)));
-    }
-
     /**
      * The first instalment was due on 2 February and recognised on the 3rd. It could not be collected, so on the 4th it is one day
      * late. No month end lies in between, so interest and fees of other accounts cannot disturb the balances.
@@ -74,21 +66,14 @@ class LoanIT {
     private void openTheDayAfterAMissedInstalment() {
         sandbox.reset(new SeedOverrides(LocalDate.of(2026, 2, 2), true));
         jdbc.sql("update account set restriction = 'DEBIT' where account_no = ?").param(SETTLEMENT).update();
-        batch("EOD", "2026-02-02");
-        batch("SOD", "2026-02-03");
-        batch("EOD", "2026-02-03");
-        batch("SOD", "2026-02-04");
+        assertCompleted(bank.batch("EOD", "2026-02-02"));
+        assertCompleted(bank.batch("SOD", "2026-02-03"));
+        assertCompleted(bank.batch("EOD", "2026-02-03"));
+        assertCompleted(bank.batch("SOD", "2026-02-04"));
     }
 
     private String text(String sql, Object... parameters) {
         return jdbc.sql(sql).params(parameters).query(String.class).single();
-    }
-
-    private List<String> lines(String reference) {
-        return jdbc.sql("""
-                        select l.branch_code || ' ' || l.gl_code || ' ' || l.dr_cr || ' ' || l.amount
-                        from journal_line l join journal j on j.journal_no = l.journal_no where j.reference = ? order by l.line_no
-                        """).param(reference).query(String.class).list();
     }
 
     private List<String> instalments(String loan, int count) {
@@ -104,8 +89,8 @@ class LoanIT {
         assertThat(bank.count("loan")).isEqualTo(1);
         CommandResult granted = bank.approve(MANAGER, request);
         assertPosted(granted);
-        assertThat(lines(granted.reference())).containsExactly("001 1200 D 6000000.00", "001 2010 C 6000000.00", "001 2010 D 60000.00",
-                "001 4010 C 60000.00");
+        assertThat(bank.lines(granted.reference())).containsExactly("001 1200 001700000002 D 6000000.00",
+                "001 2010 001400000003 C 6000000.00", "001 2010 001400000003 D 60000.00", "001 4010 C 60000.00");
 
         String accountNo = granted.result().required("accountNo").stringValue();
         assertThat(accountNo).isEqualTo("001700000002");
@@ -170,8 +155,8 @@ class LoanIT {
 
         CommandResult repaid = settle(Operation.LOAN_REPAY, TELLER, LOAN, GIRO);
         assertPosted(repaid);
-        assertThat(lines(repaid.reference())).containsExactly("001 2020 D 1066331.00", "001 1210 C 120000.00", "001 1200 C 946185.00",
-                "001 4030 C 146.00");
+        assertThat(bank.lines(repaid.reference())).containsExactly("001 2020 001410000001 D 1066331.00", "001 1210 C 120000.00",
+                "001 1200 001700000001 C 946185.00", "001 4030 C 146.00");
         assertThat(instalments(LOAN, 2)).containsExactly("1 2026-02-02 946185.00 120000.00 146.00 PAID 2026-02-04",
                 "2 2026-03-02 955647.00 110538.00 SCHEDULED");
         assertThat(text("select paid_reference from v_loan_instalment where account_no = ? and instalment_no = 1", LOAN))
@@ -187,8 +172,8 @@ class LoanIT {
         openTheDayAfterAMissedInstalment();
         CommandResult paid = settle(Operation.LOAN_PAYOFF, TELLER, LOAN, GIRO);
         assertPosted(paid);
-        assertThat(lines(paid.reference())).containsExactly("001 2020 D 12127414.00", "001 1200 C 12000000.00", "001 1210 C 120000.00",
-                "001 4020 C 7268.00", "001 4030 C 146.00");
+        assertThat(bank.lines(paid.reference())).containsExactly("001 2020 001410000001 D 12127414.00",
+                "001 1200 001700000001 C 12000000.00", "001 1210 C 120000.00", "001 4020 C 7268.00", "001 4030 C 146.00");
         assertThat(instalments(LOAN, 2)).containsExactly("1 2026-02-02 946185.00 120000.00 146.00 PAID 2026-02-04",
                 "2 2026-03-02 955647.00 110538.00 CANCELLED");
         assertThat(bank.count("loan_instalment where status = 'CANCELLED'")).isEqualTo(11);
@@ -205,7 +190,8 @@ class LoanIT {
         String loan = granted.result().required("accountNo").stringValue();
         CommandResult payoff = bank.approve("HEADTLR31", settle(Operation.LOAN_PAYOFF, "TELLER31", loan, "003410000001"));
         assertPosted(payoff);
-        assertThat(lines(payoff.reference())).containsExactly("003 2020 D 50000001.00", "003 1200 C 50000001.00");
+        assertThat(bank.lines(payoff.reference())).containsExactly("003 2020 003410000001 D 50000001.00",
+                "003 1200 003700000001 C 50000001.00");
     }
 
     @Test

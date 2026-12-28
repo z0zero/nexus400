@@ -1,7 +1,6 @@
 package io.nexus400.reference.risk;
 
 import io.nexus400.reference.ledger.Posting;
-import io.nexus400.reference.parameter.ParameterStore;
 import java.math.BigDecimal;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -10,11 +9,9 @@ import org.springframework.stereotype.Component;
 @Component
 class StructuringRule implements RiskRule {
 
-    private final ParameterStore parameters;
     private final RiskFacts facts;
 
-    StructuringRule(ParameterStore parameters, RiskFacts facts) {
-        this.parameters = parameters;
+    StructuringRule(RiskFacts facts) {
         this.facts = facts;
     }
 
@@ -24,9 +21,9 @@ class StructuringRule implements RiskRule {
     }
 
     @Override
-    public Optional<Finding> evaluate(Posting posting) {
+    public Optional<Finding> evaluate(Posting posting, Thresholds thresholds) {
         return Movement.cash(posting).flatMap(cash -> {
-            BigDecimal threshold = parameters.decimal(LargeCashRule.THRESHOLD);
+            BigDecimal threshold = thresholds.largeCash();
             RiskFacts.CashDay day = facts.cashDay(cash.account().cifNo(), posting.txnCode().code(), posting.header().businessDate());
             boolean structured = day.total().compareTo(threshold) >= 0 && day.largest().compareTo(threshold) < 0;
             return structured

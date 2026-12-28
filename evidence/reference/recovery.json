@@ -1,0 +1,403 @@
+{
+  "evidence": "recovery",
+  "passed": true,
+  "startedAt": "2026-12-28T19:52:19+00:00",
+  "finishedAt": "2026-12-28T19:55:56+00:00",
+  "commit": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+  "executionMode": "REFERENCE",
+  "command": "python3 tools/evidence/recovery.py",
+  "versions": {
+    "server": "1.0.0-SNAPSHOT",
+    "java": "openjdk 21.0.13.1 2026-11-17 LTS",
+    "springBoot": "4.2.1",
+    "database": "PostgreSQL 17.12",
+    "docker": "29.10.2",
+    "python": "3.13.18"
+  },
+  "hardware": {
+    "processors": 4,
+    "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "memoryMiB": 16087,
+    "kernel": "6.18.44-fc-v5796"
+  },
+  "loadAverage": {
+    "before": [
+      8.32,
+      8.63,
+      9.5
+    ],
+    "after": [
+      11.25,
+      10.24,
+      9.98
+    ]
+  },
+  "checks": [
+    {
+      "check": "readiness while the database is away",
+      "expected": 503,
+      "actual": 503,
+      "passed": true
+    },
+    {
+      "check": "readiness after its return",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "check": "the server went on without a restart",
+      "expected": "2026-12-28T19:52:03.641631452Z",
+      "actual": "2026-12-28T19:52:03.641631452Z",
+      "passed": true
+    },
+    {
+      "check": "database-stop: journals of the requests",
+      "expected": 570,
+      "actual": 570,
+      "passed": true
+    },
+    {
+      "check": "database-stop: distinct request keys of these journals",
+      "expected": 570,
+      "actual": 570,
+      "passed": true
+    },
+    {
+      "check": "database-stop: repeated keys that returned the stored result with the same reference",
+      "expected": 570,
+      "actual": 570,
+      "passed": true
+    },
+    {
+      "check": "database-stop: accounts with another balance than the transfers give",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "reconciliation after database-stop",
+      "expected": "COMPLETED, all PASS",
+      "actual": "COMPLETED, all PASS",
+      "passed": true
+    },
+    {
+      "check": "journals whose debits and credits differ after database-stop",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "accounts whose balance differs from the sum of their lines after database-stop",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "request keys with two journals of one kind after database-stop",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "server-kill: journals of the requests",
+      "expected": 249,
+      "actual": 249,
+      "passed": true
+    },
+    {
+      "check": "server-kill: distinct request keys of these journals",
+      "expected": 249,
+      "actual": 249,
+      "passed": true
+    },
+    {
+      "check": "server-kill: repeated keys that returned the stored result with the same reference",
+      "expected": 249,
+      "actual": 249,
+      "passed": true
+    },
+    {
+      "check": "server-kill: accounts with another balance than the transfers give",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "reconciliation after server-kill",
+      "expected": "COMPLETED, all PASS",
+      "actual": "COMPLETED, all PASS",
+      "passed": true
+    },
+    {
+      "check": "journals whose debits and credits differ after server-kill",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "accounts whose balance differs from the sum of their lines after server-kill",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "request keys with two journals of one kind after server-kill",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "a command that runs while the server is told to stop",
+      "expected": [
+        "POSTED"
+      ],
+      "actual": [
+        "POSTED"
+      ],
+      "passed": true
+    },
+    {
+      "check": "reconciliation after four batches",
+      "expected": "COMPLETED, all PASS",
+      "actual": "COMPLETED, all PASS",
+      "passed": true
+    },
+    {
+      "check": "journals whose debits and credits differ after four batches",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "accounts whose balance differs from the sum of their lines after four batches",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "request keys with two journals of one kind after four batches",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "EOD 2026-01-30 stops at SAVINGS_ACCRUAL",
+      "expected": "BATCH_STEP_FAILED",
+      "actual": "BATCH_STEP_FAILED",
+      "passed": true
+    },
+    {
+      "check": "EOM 2026-01-30 stops at INTEREST_CAPITALISATION",
+      "expected": "BATCH_STEP_FAILED",
+      "actual": "BATCH_STEP_FAILED",
+      "passed": true
+    },
+    {
+      "check": "SOD 2026-02-02 stops at LOAN_DUE",
+      "expected": "BATCH_STEP_FAILED",
+      "actual": "BATCH_STEP_FAILED",
+      "passed": true
+    },
+    {
+      "check": "EOD 2026-02-02 stops at LOAN_AUTODEBIT",
+      "expected": "BATCH_STEP_FAILED",
+      "actual": "BATCH_STEP_FAILED",
+      "passed": true
+    },
+    {
+      "check": "batches stopped by a failing step and resumed leave the same journals, balances and loans as undisturbed ones",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "reconciliation after the batches stopped by a failing step and resumed",
+      "expected": "COMPLETED, all PASS",
+      "actual": "COMPLETED, all PASS",
+      "passed": true
+    },
+    {
+      "check": "journals whose debits and credits differ after the batches stopped by a failing step and resumed",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "accounts whose balance differs from the sum of their lines after the batches stopped by a failing step and resumed",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "request keys with two journals of one kind after the batches stopped by a failing step and resumed",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "EOD 2026-01-30 after the kill",
+      "expected": "RUNNING at SAVINGS_ACCRUAL RUNNING",
+      "actual": "RUNNING at SAVINGS_ACCRUAL RUNNING",
+      "passed": true
+    },
+    {
+      "check": "EOD 2026-01-30: answers the client got",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "EOD 2026-01-30: the repeated key returns the stored result",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "EOM 2026-01-30 after the kill",
+      "expected": "RUNNING at INTEREST_CAPITALISATION RUNNING",
+      "actual": "RUNNING at INTEREST_CAPITALISATION RUNNING",
+      "passed": true
+    },
+    {
+      "check": "EOM 2026-01-30: answers the client got",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "EOM 2026-01-30: the repeated key returns the stored result",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "SOD 2026-02-02 after the kill",
+      "expected": "RUNNING at LOAN_DUE RUNNING",
+      "actual": "RUNNING at LOAN_DUE RUNNING",
+      "passed": true
+    },
+    {
+      "check": "SOD 2026-02-02: answers the client got",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "SOD 2026-02-02: the repeated key returns the stored result",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "EOD 2026-02-02 after the kill",
+      "expected": "RUNNING at LOAN_AUTODEBIT RUNNING",
+      "actual": "RUNNING at LOAN_AUTODEBIT RUNNING",
+      "passed": true
+    },
+    {
+      "check": "EOD 2026-02-02: answers the client got",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "EOD 2026-02-02: the repeated key returns the stored result",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "batches killed inside a step and resumed leave the same journals, balances and loans as undisturbed ones",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "reconciliation after the batches killed inside a step and resumed",
+      "expected": "COMPLETED, all PASS",
+      "actual": "COMPLETED, all PASS",
+      "passed": true
+    },
+    {
+      "check": "journals whose debits and credits differ after the batches killed inside a step and resumed",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "accounts whose balance differs from the sum of their lines after the batches killed inside a step and resumed",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "request keys with two journals of one kind after the batches killed inside a step and resumed",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "a reset returns to the last seeded journal",
+      "expected": [
+        200,
+        "NX40018"
+      ],
+      "actual": [
+        200,
+        "NX40018"
+      ],
+      "passed": true
+    },
+    {
+      "check": "and to the first state",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "the server was built from the commit of this file",
+      "expected": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+      "actual": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+      "passed": true
+    }
+  ],
+  "observed": {
+    "database-stop": {
+      "clients": 8,
+      "transfers": 570,
+      "answeredAtTheFirstAttempt": 562,
+      "repeatedByTheClient": 8,
+      "ofThesePostedBeforeTheRepetition": 0,
+      "whatTheClientsSaw": {
+        "OUTCOME_UNKNOWN": 8
+      }
+    },
+    "server-kill": {
+      "clients": 8,
+      "transfers": 249,
+      "answeredAtTheFirstAttempt": 241,
+      "repeatedByTheClient": 8,
+      "ofThesePostedBeforeTheRepetition": 0,
+      "whatTheClientsSaw": {
+        "RemoteDisconnected": 8,
+        "ConnectionRefusedError": 432
+      }
+    },
+    "batches": {
+      "batches": [
+        "EOD 2026-01-30",
+        "EOM 2026-01-30",
+        "SOD 2026-02-02",
+        "EOD 2026-02-02"
+      ],
+      "journals": 42
+    },
+    "itemsCommittedBeforeTheKill": {
+      "EOD 2026-01-30 SAVINGS_ACCRUAL": 10,
+      "EOM 2026-01-30 INTEREST_CAPITALISATION": 10,
+      "SOD 2026-02-02 LOAN_DUE": 0,
+      "EOD 2026-02-02 LOAN_AUTODEBIT": 0
+    }
+  }
+}
