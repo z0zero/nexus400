@@ -70,6 +70,7 @@ class LoanChargesTest {
 
     @Test
     void aBusinessDateBeforeTheStartAccruesNothing() {
-        assertThat(CHARGES.payoff(amount("12000000.00"), START, List.of(FIRST, SECOND, REST), START.minusDays(5)).accruedInterest()).isZero();
+        Payoff payoff = CHARGES.payoff(amount("12000000.00"), START, List.of(FIRST, SECOND, REST), START.minusDays(5));
+        assertThat(payoff.accruedInterest()).isZero();
     }
 }
