@@ -48,9 +48,9 @@ export function checkCash(kind: CashKind, draft: CashDraft, account: Account | u
     ['account', accountProblem(draft.account, account, kind === 'deposit' ? 'CREDIT' : 'DEBIT')],
     ['amount', amountProblem(draft.amount)],
     ['amount', amount && !inHundreds(amount) ? words.ref('error.hundreds') : undefined],
-    ['amount', kind === 'withdrawal' ? fundsProblem(account, amount) : undefined],
+    ['amount', kind === 'withdrawal' ? fundsProblem(account, amount) : undefined, ['account']],
     ['amount', kind === 'withdrawal' && till && amount && compare(till.expectedAmount, amount) < 0 ? messageOf(words, 'error.tillShort', { amount: rp(till.expectedAmount) }) : undefined],
-    [COUNT_FIELD, !isCounted(draft.pieces) ? words.ref('error.count.empty') : amount && compare(counted, amount) !== 0 ? messageOf(words, 'error.count.differs', { counted: rp(counted), amount: rp(amount) }) : undefined],
+    [COUNT_FIELD, !isCounted(draft.pieces) ? words.ref('error.count.empty') : amount && compare(counted, amount) !== 0 ? messageOf(words, 'error.count.differs', { counted: rp(counted), amount: rp(amount) }) : undefined, ['amount']],
   ])
 }
 
@@ -69,7 +69,7 @@ const sizeOf = (amount: Decimal): Decimal => (compare(amount, '0.00') < 0 ? subt
 
 export const differencesOf = (sessions: readonly Till[]): Decimal => sessions.reduce((sum, { differenceAmount }) => add(sum, sizeOf(differenceAmount ?? '0.00')), '0.00')
 
-/** SPEC section 6: a difference needs a second person when it is on a colleague's till or passes the daily limit of the role. */
+/** SPEC section 5: a difference needs a second person when it is on a colleague's till or passes the daily limit of the role. */
 export function closingVerdict({ counted, till, sessions, role, own }: { counted: Decimal; till: Till; sessions: readonly Till[]; role: string; own: boolean }): ClosingVerdict {
   const difference = subtract(counted, till.expectedAmount)
   const size = sizeOf(difference)

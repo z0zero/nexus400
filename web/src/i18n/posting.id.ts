@@ -24,8 +24,9 @@ export const posting = dictionary(en, {
   'approval.always': 'Selalu harus disetujui orang kedua: {roles}.',
   'approval.within': 'Masih dalam wewenang Anda, {limit}, jadi langsung dibukukan setelah Anda konfirmasi.',
   'approval.never': 'Langsung berlaku setelah Anda konfirmasi. Tidak perlu persetujuan.',
+  'approval.closed': 'Permintaan dapat disiapkan, tetapi bank menolaknya sampai hari kerja berikutnya dibuka.',
+  'approval.nobody': 'Jumlahnya melebihi wewenang semua peran yang menyetujui, jadi tidak ada yang dapat menyetujuinya.',
   'approval.noAuthority': 'Peran Anda tidak memiliki wewenang atas jumlah, jadi harus disetujui orang kedua: {roles}.',
-  'day.closed': 'Hari kerja tidak terbuka. Bank belum menerima pembukuan sampai awal hari berikutnya.',
 
   'reason': 'Alasan',
   'reason.hint': 'Disimpan bersama catatan dan dibaca oleh yang menyetujui.',
@@ -37,6 +38,7 @@ export const posting = dictionary(en, {
   'message.review': 'Periksa permintaannya. Belum ada yang dibukukan.',
   'message.sending': 'Sedang dikirim. Jangan memasukkannya lagi.',
   'message.unknown': 'Tidak ada balasan. Permintaan mungkin sudah dibukukan.',
+  'message.unknownChecked': 'Belum ada pembukuan untuk permintaan ini. Coba lagi dengan kunci yang sama.',
   'message.offline': 'Tidak terkirim. Tidak ada koneksi.',
   'message.posted': 'Dibukukan. Referensi {reference}.',
   'message.replayed': 'Sudah dibukukan sebelumnya. Ini bukti aslinya, {reference}.',

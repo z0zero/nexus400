@@ -22,8 +22,9 @@ export default {
   'approval.always': 'A second person always has to approve: {roles}.',
   'approval.within': 'Within your authority of {limit}, so it posts as soon as you confirm.',
   'approval.never': 'Takes effect as soon as you confirm. No approval is needed.',
+  'approval.closed': 'You can prepare the request, but the bank refuses it until the next business day starts.',
+  'approval.nobody': 'The amount is above the authority of every role that approves this, so nobody can approve it.',
   'approval.noAuthority': 'Your role has no authority of its own over amounts, so a second person has to approve: {roles}.',
-  'day.closed': 'The business day is not open. The bank takes no posting until the next start of day.',
 
   'reason': 'Reason',
   'reason.hint': 'Kept with the record and read by whoever approves it.',
@@ -35,6 +36,7 @@ export default {
   'message.review': 'Check the request. Nothing is posted yet.',
   'message.sending': 'Sending. Do not enter it again.',
   'message.unknown': 'No reply. The request may have posted.',
+  'message.unknownChecked': 'No posting found for this request yet. Retry with the same key.',
   'message.offline': 'Not sent. There is no connection.',
   'message.posted': 'Posted. Reference {reference}.',
   'message.replayed': 'Already posted. This is the original receipt {reference}.',

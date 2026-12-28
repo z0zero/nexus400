@@ -32,6 +32,8 @@ export interface PayrollLine {
   name: string
   amountText: string
   amount: Decimal | undefined
+  /** A number stands where a name belongs, so the last cell may be only the decimals of the amount. */
+  unclear: boolean
 }
 
 /** Splits one line at the separator it uses. A quoted cell may contain that separator. */
@@ -58,7 +60,8 @@ export function parsePayroll(text: string): readonly PayrollLine[] {
     if (title) continue
     const cells = cellsOf(line)
     const amountText = cells.length > 1 ? cells.at(-1)! : ''
-    lines.push({ no: index + 1, accountNo: digitsOnly(cells[0] ?? ''), name: cells.length > 2 ? cells[1]! : '', amountText, amount: amountOf(amountText) })
+    const unclear = cells.slice(1, -1).some((cell) => cell !== '' && !/\p{L}/u.test(cell))
+    lines.push({ no: index + 1, accountNo: digitsOnly(cells[0] ?? ''), name: cells.length > 2 ? cells[1]! : '', amountText, amount: unclear ? undefined : amountOf(amountText), unclear })
   }
   return lines
 }
@@ -75,8 +78,10 @@ export interface CheckedLine extends PayrollLine {
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 /** One line against the account it names. The order of the checks is the order in which a clerk would correct them. */
-function problemOf({ accountNo, amountText }: PayrollLine, account: Account | undefined, from: string): TextRef | undefined {
+function problemOf({ accountNo, amountText, unclear }: PayrollLine, account: Account | undefined, from: string): TextRef | undefined {
   if (!accountNo) return words.ref('line.noAccount')
+  if (!amountText && accountNo.length > 12) return words.ref('line.format') // both numbers ran together
+  if (unclear) return words.ref('line.columns')
   if (accountNo === digitsOnly(from)) return errorText('SAME_ACCOUNT')
   if (!account || !isTransactional(account)) return words.ref('line.unknown')
   return accountProblem(formatAccountNo(accountNo), account, 'CREDIT') ?? (amountText ? amountProblem(amountText) : words.ref('line.noAmount'))

@@ -1,6 +1,6 @@
 import type { PageProps } from '@/app/area'
-import { approverRolesOf } from '@/data/catalog'
-import type { PayloadOf } from '@/data/contract'
+import { approversFor } from '@/data/catalog'
+import type { ApprovalDetail, PayloadOf } from '@/data/contract'
 import { readFresh } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
@@ -9,6 +9,7 @@ import { posting } from '@/i18n/posting.id'
 import { till as words } from '@/i18n/till.id'
 import { useNames } from '@/i18n/useNames'
 import { useRoleList } from '@/i18n/useRoleList'
+import { usePageMessage } from '@/lib/dock'
 import { formatTime } from '@/lib/format'
 import { compare, formatMoneyWithSymbol, isZero, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
@@ -21,11 +22,12 @@ import { EffectBlock, PolicyNote } from '@/ui/posting/EffectBlock'
 import { PreviewEntries } from '@/ui/posting/PreviewEntries'
 import type { Policy } from '@/ui/posting/usePolicy'
 import { useWork } from '@/ui/posting/useWork'
+import { isIdle } from '@/ui/posting/waiting'
 import { WorkPage } from '@/ui/posting/WorkPage'
 import { Page, Sheet } from '@/ui/Sheet'
-import { EmptyState, Ready } from '@/ui/States'
+import { EmptyState, Notice, Ready } from '@/ui/States'
 import { CountField } from './CountField'
-import { closingDesk, keepNotes, useSessions } from './desk'
+import { closingDesk, keepNotes, useSessions, useWaitingClosing } from './desk'
 import { closingLines } from './postings'
 import { closingVerdict, COUNT_FIELD, isCounted, type ClosingVerdict, type Till } from './rules'
 
@@ -39,7 +41,7 @@ function useVerdictText(own: boolean, owner: string): (verdict: ClosingVerdict) 
   const list = useRoleList()
   return ({ difference, size, earlier, limit, needsApproval }) => {
     if (isZero(size)) return { meaning: say('verdict.match'), policy: { needsApproval, text: say('verdict.match.policy') } }
-    const roles = list(approverRolesOf('TILL_CLOSE'))
+    const roles = list(approversFor('TILL_CLOSE', size))
     const meaning = say(compare(difference, '0.00') < 0 ? 'verdict.short' : 'verdict.over', { amount: rp(size) })
     if (!own) return { meaning, policy: { needsApproval, text: say('verdict.colleague', { name: owner, roles }) } }
     if (needsApproval) return { meaning, policy: { needsApproval, text: isZero(earlier) ? say('verdict.beyond', { limit: rp(limit), roles }) : say('verdict.beyondDay', { limit: rp(limit), earlier: rp(earlier), roles }) } }
@@ -126,6 +128,20 @@ function CloseTill({ till, sessions, own }: { till: Till; sessions: readonly Til
   )
 }
 
+/** A second count would only make a second request, and the first decision closes the till for both. */
+function ClosingWaits({ till, own, approval }: { till: Till; own: boolean; approval: ApprovalDetail }) {
+  const say = useT(words)
+  const { users } = useSession()
+  usePageMessage({ text: say('closing.message'), tone: 'wait' })
+  return (
+    <Page title={own ? say('close.title') : say('close.colleague.title', { name: till.userName })} code={own ? CODE.own : CODE.colleague}>
+      <Notice tone="wait" title={say('closing.title')} actions={<LinkButton to={`/approvals/${approval.approvalId}`}>{say('closing.open', { id: approval.approvalId })}</LinkButton>}>
+        <p>{say('closing.body', { name: users.find(({ userId }) => userId === approval.maker)?.name ?? approval.maker })}</p>
+      </Notice>
+    </Page>
+  )
+}
+
 /** Closes the own till, or with the permission to supervise the till of a colleague who is not there. */
 export default function CloseTillPage({ params }: PageProps) {
   const say = useT(words)
@@ -137,8 +153,10 @@ export default function CloseTillPage({ params }: PageProps) {
   const open = sessions.find(({ status }) => status === 'OPEN')
   // While a closing is unresolved the till may already be closed. The page has to stay, or the outcome is lost.
   const [last] = sessions.toReversed()
-  const { at } = useStore(closingDesk(`${user?.userId}.${last?.tillId ?? ''}`).intent).phase
-  const till = open ?? (at === 'SENDING' || at === 'UNKNOWN' ? last : undefined)
+  const { phase } = useStore(closingDesk(`${user?.userId}.${last?.tillId ?? ''}`).intent)
+  const waiting = useWaitingClosing(owner)
+  const till = open ?? (phase.at === 'SENDING' || phase.at === 'UNKNOWN' ? last : undefined)
+  if (open && waiting && isIdle(phase)) return <ClosingWaits till={open} own={own} approval={waiting} />
   if (till) return <CloseTill key={till.tillId} till={till} sessions={sessions} own={own} />
   return (
     <Page title={say('close.title')} code={own ? CODE.own : CODE.colleague}>

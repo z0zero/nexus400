@@ -235,7 +235,7 @@ describe('deposit pages', () => {
 
   it('says that a closed day takes no posting, before anything is typed or sent', async () => {
     await endDay(client)
-    const closed = 'The business day is not open. The bank takes no posting until the next start of day.'
+    const closed = /^The business day is not open for posting\./
     const { user } = openApp('/deposits/new', client)
     expect(await screen.findAllByText(closed)).toHaveLength(2) // the message line and the note beside the form
     window.location.hash = `/deposits/${DEPOSIT}`

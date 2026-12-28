@@ -1,6 +1,6 @@
 import type { PageProps } from '@/app/area'
 import { approverRolesOf, railOf } from '@/data/catalog'
-import type { PayloadOf } from '@/data/contract'
+import type { ApprovalDetail, PayloadOf } from '@/data/contract'
 import { readFresh, useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useLanguage, useT, useText } from '@/i18n/core'
@@ -12,6 +12,7 @@ import { usePageMessage } from '@/lib/dock'
 import { digitsOnly, formatAccountNo, formatDate, formatDateTime } from '@/lib/format'
 import { formatMoneyWithSymbol, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
+import { useStore } from '@/lib/store'
 import { JournalEntries } from '@/pages/journal/lines'
 import { AccountCombobox, AccountEcho } from '@/ui/AccountCombobox'
 import { ActAs } from '@/ui/ActAs'
@@ -22,15 +23,17 @@ import { Identifier } from '@/ui/Identifier'
 import { accountProblem, problemsOf } from '@/ui/posting/checks'
 import { PolicyNote } from '@/ui/posting/EffectBlock'
 import { PreviewEntries } from '@/ui/posting/PreviewEntries'
+import { textOf } from '@/ui/posting/payload'
 import { usePolicy } from '@/ui/posting/usePolicy'
 import { useWork } from '@/ui/posting/useWork'
+import { isIdle, useWaiting } from '@/ui/posting/waiting'
 import { WorkPage } from '@/ui/posting/WorkPage'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { useAccount } from '@/ui/useAccountOptions'
 import { suspenseDesk } from './desks'
-import { WaitingRequests } from './people'
+import { WaitingRequest } from './people'
 import { suspenseLines } from './postings'
 import { canReceive, type SuspenseItem } from './rules'
 import { useSuspenseItem } from './useListed'
@@ -84,7 +87,7 @@ function ItemSheet({ item, children }: { item: SuspenseItem; children?: React.Re
   )
 }
 
-function ShowItem({ item }: { item: SuspenseItem }) {
+function ShowItem({ item, waiting }: { item: SuspenseItem; waiting: ApprovalDetail | undefined }) {
   const t = useT(words)
   const { candidatesFor } = useSession()
   const list = useRoleList()
@@ -92,9 +95,9 @@ function ShowItem({ item }: { item: SuspenseItem }) {
   usePageMessage(open ? { text: t('suspense.message.OPEN', { amount: rp(item.amount) }), tone: 'wait' } : { text: t('suspense.message.RESOLVED', { reference: item.resolutionReference ?? '' }), tone: 'ok' })
   return (
     <Page title={t('suspense.title', { id: item.suspenseId })} code={CODE} sub={t('suspense.sub')}>
-      <WaitingRequests operation="SUSPENSE_RESOLVE" field="suspenseId" value={item.suspenseId} />
+      {waiting && <WaitingRequest approval={waiting} />}
       <ItemSheet item={item}>
-        {open && (
+        {open && !waiting && (
           <Section title={t('resolve')} note={t('resolve.note')}>
             <p>{t('suspense.others', { roles: list(approverRolesOf('SUSPENSE_RESOLVE')) })}</p>
             <ActAs users={candidatesFor('suspense:resolve')} />
@@ -119,14 +122,14 @@ function ResolveItem({ item }: { item: SuspenseItem }) {
       const found = action === 'CREDIT_ACCOUNT' && accountNo.length === 12 ? await readFresh(client, 'accounts/{accountNo}', { accountNo }) : undefined
       return problemsOf([
         ['action', action ? undefined : words.ref('error.action')],
-        ['account', action === 'CREDIT_ACCOUNT' ? accountProblem(account, found, 'CREDIT') : undefined],
+        ['account', action === 'CREDIT_ACCOUNT' ? accountProblem(account, found, 'CREDIT') : undefined, ['action']],
       ])
     },
     onPosted: () => navigate('/payments/incoming'), // the policy always asks for approval, so this is only a safeguard
   })
   const { action, account } = work.draft
   const { data: target } = useAccount(action === 'CREDIT_ACCOUNT' ? account : '')
-  const policy = usePolicy('SUSPENSE_RESOLVE', item.amount)
+  const policy = usePolicy('SUSPENSE_RESOLVE', action === 'CREDIT_ACCOUNT' ? item.amount : undefined) // a return has no request amount
   const { amount, rail } = item
   const lines = action === 'RETURN' ? suspenseLines(rail, undefined, amount) : target && canReceive(target) ? suspenseLines(rail, target, amount) : []
   const entries = <PreviewEntries title={p('entries')} lines={lines} waiting={t('resolve.waiting')} />
@@ -141,7 +144,6 @@ function ResolveItem({ item }: { item: SuspenseItem }) {
       back="/payments/incoming"
       resting={{ text: t('suspense.message.OPEN', { amount: rp(amount) }), tone: 'wait' }}
       reviewLabel={t('resolve.review')}
-      before={<WaitingRequests operation="SUSPENSE_RESOLVE" field="suspenseId" value={item.suspenseId} />}
       review={{
         title: t('resolve.review.title'),
         post: p('submit'),
@@ -186,9 +188,14 @@ function ResolveItem({ item }: { item: SuspenseItem }) {
 export default function SuspensePage({ params }: PageProps) {
   const id = params.suspenseId ?? ''
   const t = useT(words)
-  const { can } = useSession()
+  const { user, can } = useSession()
   const { query, item } = useSuspenseItem(id)
-  if (item) return item.status === 'OPEN' && can('suspense:resolve') ? <ResolveItem item={item} /> : <ShowItem item={item} />
+  const pending = useWaiting('SUSPENSE_RESOLVE', ({ payload }) => textOf(payload, 'suspenseId') === id)
+  const idle = isIdle(useStore(suspenseDesk(`${user?.userId}.${id}`).intent).phase)
+  if (item) {
+    const waiting = item.status === 'OPEN' ? pending : undefined
+    return item.status === 'OPEN' && can('suspense:resolve') && !(waiting && idle) ? <ResolveItem item={item} /> : <ShowItem item={item} waiting={waiting} />
+  }
   return (
     <Page title={t('suspense.title', { id })} code={CODE}>
       <Sheet>

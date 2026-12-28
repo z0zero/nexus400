@@ -1,7 +1,7 @@
 import limits from '@contracts/catalog/limits.json'
 import operations from '@contracts/catalog/operations.json'
 import roles from '@contracts/catalog/roles.json'
-import type { Decimal } from '@/lib/money'
+import { compare, type Decimal } from '@/lib/money'
 
 /** Read-only lookups in the shared catalogue. Screens never repeat a limit or a permission by hand. */
 export const permissionsOf = (role: string): readonly string[] => roles.roles.find(({ code }) => code === role)?.permissions ?? []
@@ -16,6 +16,9 @@ export function authorityOf(role: string, currency: string): Decimal {
 }
 
 export const approverRolesOf = (operation: string): readonly string[] => (operations.approverRoles as Record<string, readonly string[]>)[operation] ?? []
+/** Roles that may approve a request of this amount. SPEC section 4: the authority of the checker has to cover it when the request has one. */
+export const approversFor = (operation: string, amount?: Decimal | null, currency = 'IDR'): readonly string[] =>
+  approverRolesOf(operation).filter((role) => !amount || compare(authorityOf(role, currency), amount) >= 0)
 export const operationOf = (code: string) => operations.operations.find((operation) => operation.code === code)
 export const feeOf = (code: string, currency: string): Decimal => limits.fees.find((fee) => fee.code === code && fee.currency === currency)?.amount ?? '0.00'
 

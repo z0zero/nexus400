@@ -23,11 +23,11 @@ export function useWorkMessage<Draft>({ operation, intent, problems }: Work<Draf
     if (problems.length > 1) return { text: word('problem.count', { count: problems.length }), tone: 'fail' }
     switch (phase.at) {
       case 'REVIEW':
-        return { text: t('message.review') }
+        return closed ? { text: closed, tone: 'wait' } : { text: t('message.review') }
       case 'SENDING':
         return { text: t('message.sending'), tone: 'wait' }
       case 'UNKNOWN':
-        return { text: t('message.unknown'), tone: 'unknown' }
+        return { text: t(phase.checked ? 'message.unknownChecked' : 'message.unknown'), tone: 'unknown' }
       case 'OFFLINE':
         return { text: t('message.offline'), tone: 'wait' }
       case 'CONFLICT':

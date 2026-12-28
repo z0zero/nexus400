@@ -17,6 +17,6 @@ export function EffectBlock({ title, flush, children }: { title?: string; flush?
 export const PolicyNote = ({ policy, note }: { policy: Policy; note?: ReactNode }) => (
   <div className={styles.note}>
     {note && <p>{note}</p>}
-    <p className={cx((policy.needsApproval || policy.closed) && styles.waits)}>{policy.text}</p>
+    <p className={cx((policy.needsApproval || policy.blocked) && styles.waits)}>{policy.text}</p>
   </div>
 )

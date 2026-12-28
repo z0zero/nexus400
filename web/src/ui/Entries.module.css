@@ -33,6 +33,11 @@
     white-space: normal;
   }
 
+  /* The amounts below are wider than these words, so only the title has a reason to wrap. */
+  .entries thead .side {
+    white-space: nowrap;
+  }
+
   .detail {
     display: block;
     white-space: nowrap;

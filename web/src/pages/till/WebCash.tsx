@@ -42,7 +42,7 @@ export function WebCash({ desk, twinned }: { desk: CashControls; twinned: boolea
               </div>
             </dl>
           )}
-          {lines.length > 0 && <PolicyNote policy={policy} />}
+          {(lines.length > 0 || policy.blocked) && <PolicyNote policy={policy} />}
           <p className="visually-hidden" role="status">
             {amount && counted === amount ? say('count.matches') : ''}
           </p>

@@ -6,10 +6,11 @@ import { payments as words } from '@/i18n/payments.id'
 import { useRoleList } from '@/i18n/useRoleList'
 import { usePageMessage } from '@/lib/dock'
 import { useKeys } from '@/lib/keys'
-import { formatMoneyWithSymbol, type Decimal } from '@/lib/money'
+import { formatMoneyWithSymbol, isZero, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
+import { OwnRequests } from '@/ui/posting/OwnRequests'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { Ready } from '@/ui/States'
 import { useOpenOrders } from './OrdersPage'
@@ -27,6 +28,7 @@ const KINDS = [
   { operation: 'PAYROLL_BATCH', path: '/payments/payroll', permission: 'payroll:post' },
 ] as const
 type Kind = (typeof KINDS)[number]
+const REQUESTS: readonly string[] = [...KINDS.map(({ operation }) => operation), 'ORDER_RESOLVE', 'SUSPENSE_RESOLVE']
 
 /** Every way to pay with its price and its limits, as on the notice at a counter. */
 function Kinds() {
@@ -38,7 +40,7 @@ function Kinds() {
     EXTERNAL_TRANSFER: t('kind.fee.from', { fee: rp(BANK_RAILS[0]!.fee) }),
     VA_PAYMENT: t('kind.fee.none'),
     BILL_PAYMENT: rp(feeOf('BILL_PAYMENT', 'IDR')),
-    QRIS_PAYMENT: t('kind.fee.none'),
+    QRIS_PAYMENT: !qris || isZero(qris.fee) ? t('kind.fee.none') : rp(qris.fee),
     PAYROLL_BATCH: t('kind.fee.line', { fee: rp(feeOf('PAYROLL_LINE', 'IDR')) }),
   }
   const columns: readonly Column<Kind>[] = [
@@ -62,7 +64,7 @@ function Attention() {
   return (
     <>
       {orders.count > 0 && (
-        <Section title={t('attention.orders')} note={t('attention.orders.note', { count: orders.count })} actions={<LinkButton to="/payments/orders?status=IN_DOUBT">{t('orders.show')}</LinkButton>} flush>
+        <Section title={t('attention.orders')} note={t('attention.orders.note', { count: orders.count })} actions={<LinkButton to={`/payments/orders?status=${orders.status}`}>{t('orders.show')}</LinkButton>} flush>
           <OrderTable caption={t('attention.orders')} orders={orders.orders.slice(0, LATEST)} />
         </Section>
       )}
@@ -98,6 +100,9 @@ export default function PaymentsPage() {
         </ButtonRow>
       }
     >
+      <OwnRequests operations={REQUESTS} title={(count) => t('requests.title', { count })}>
+        <p>{t('requests.body')}</p>
+      </OwnRequests>
       <Sheet>
         <Attention />
         <Section title={t('kinds')} note={t('kinds.note')} flush>

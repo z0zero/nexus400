@@ -28,7 +28,7 @@ interface EraPageProps<Draft> {
   first: keyof Draft & string
   /** Groups the amount before F9, because the field leaves the page without losing the focus first. */
   tidy: () => void
-  resting?: string
+  resting?: string | Message
   reviewLabel: string
   review: Review | undefined
   keys?: readonly KeyAction[]

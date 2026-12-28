@@ -39,6 +39,11 @@ export default {
 
   'waiting.title': '{count} {count|request waits|requests wait} for approval',
   'waiting.body': 'No cash moves before a head teller or branch manager decides.',
+  'waiting.closing': 'Your till stays open until a head teller or branch manager decides. Serve no more customers from it, because every movement changes the difference.',
+  'closing.title': 'A closing of this till already waits for approval',
+  'closing.body': 'Counted and sent by {name}. The till stays open until a second person decides. Move no more cash, because every movement changes the difference.',
+  'closing.open': 'Open request {id}',
+  'closing.message': 'The closing waits for approval. Cash that moves now changes its difference.',
 
   'open.sub': 'Take the float from the vault of {branch}, count it here, then open your till.',
   'open.count': 'Opening cash, counted',
@@ -93,7 +98,7 @@ export default {
   'panel.confirmApproval': 'Press Enter to send for approval. Press F12 to change.',
 
   'error.hundreds': 'The smallest coin here is Rp100. Enter an amount in hundreds.',
-  'error.tillShort': 'Your till holds {amount}. Pay out that amount or less, or ask the head teller for cash.',
+  'error.tillShort': 'Your till holds {amount}. Pay out that amount or less, or close the till and open it again with more cash.',
   'error.count.empty': 'Count the notes before you post.',
   'error.count.differs': 'The notes add up to {counted}, the amount is {amount}. Count again or correct the amount.',
   'error.float.empty': 'Count the opening cash first.',
@@ -135,6 +140,8 @@ export default {
   'limit.now': 'This difference',
 
   'effect.till': 'Till of',
+  'effect.moved': 'Changed since',
+  'effect.movedText': 'Cash moved after the request. The difference was {amount} then.',
   'effect.counted': 'Counted by',
 
   'branch.title': 'Branch cash',

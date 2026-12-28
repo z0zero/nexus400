@@ -42,6 +42,11 @@ export const till = dictionary(en, {
 
   'waiting.title': '{count} permintaan menunggu persetujuan',
   'waiting.body': 'Tidak ada uang yang bergerak sebelum kepala teller atau kepala cabang memutuskan.',
+  'waiting.closing': 'Laci Anda tetap terbuka sampai kepala teller atau kepala cabang memutuskan. Jangan layani nasabah lagi dari laci ini, karena setiap mutasi mengubah selisihnya.',
+  'closing.title': 'Penutupan laci ini sudah menunggu persetujuan',
+  'closing.body': 'Dihitung dan dikirim oleh {name}. Laci tetap terbuka sampai orang kedua memutuskan. Jangan lakukan transaksi kas lagi, karena setiap mutasi mengubah selisihnya.',
+  'closing.open': 'Buka permintaan {id}',
+  'closing.message': 'Penutupan menunggu persetujuan. Kas yang bergerak sekarang mengubah selisihnya.',
 
   'open.sub': 'Ambil kas awal dari khazanah {branch}, hitung di sini, lalu buka laci Anda.',
   'open.count': 'Kas awal yang dihitung',
@@ -96,7 +101,7 @@ export const till = dictionary(en, {
   'panel.confirmApproval': 'Tekan Enter untuk meminta persetujuan. Tekan F12 untuk mengubah.',
 
   'error.hundreds': 'Pecahan terkecil di sini Rp100. Masukkan jumlah kelipatan seratus.',
-  'error.tillShort': 'Laci Anda berisi {amount}. Bayarkan jumlah itu atau kurang, atau minta uang ke kepala teller.',
+  'error.tillShort': 'Laci Anda berisi {amount}. Bayarkan jumlah itu atau kurang, atau tutup laci lalu buka lagi dengan kas awal lebih besar.',
   'error.count.empty': 'Hitung uangnya sebelum membukukan.',
   'error.count.differs': 'Uangnya berjumlah {counted}, sedangkan jumlah yang diisi {amount}. Hitung ulang atau perbaiki jumlahnya.',
   'error.float.empty': 'Hitung kas awal lebih dulu.',
@@ -138,6 +143,8 @@ export const till = dictionary(en, {
   'limit.now': 'Selisih ini',
 
   'effect.till': 'Laci milik',
+  'effect.moved': 'Berubah sejak itu',
+  'effect.movedText': 'Kas bergerak setelah permintaan dikirim. Saat itu selisihnya {amount}.',
   'effect.counted': 'Dihitung oleh',
 
   'branch.title': 'Kas cabang',

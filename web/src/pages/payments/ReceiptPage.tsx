@@ -6,10 +6,11 @@ import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { payments as words } from '@/i18n/payments.id'
 import { posting } from '@/i18n/posting.id'
-import { usePageMessage, usePrimaryAction } from '@/lib/dock'
+import { usePageMessage, usePrimaryAction, type Message } from '@/lib/dock'
 import { useKeys } from '@/lib/keys'
 import { formatMoneyWithSymbol, isZero, subtract, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
+import { useStore } from '@/lib/store'
 import { JournalEntries } from '@/pages/journal/lines'
 import { AccountName } from '@/ui/AccountName'
 import { Button, ButtonRow, LinkButton } from '@/ui/Button'
@@ -18,6 +19,7 @@ import { Identifier } from '@/ui/Identifier'
 import { ReceiptSheet } from '@/ui/posting/ReceiptSheet'
 import { Page, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
+import { paymentDesk } from './desks'
 
 const AGAIN: Readonly<Record<string, { path: string; operation: 'VA_PAYMENT' | 'BILL_PAYMENT' | 'QRIS_PAYMENT' | 'PAYROLL_BATCH'; permission: string }>> = {
   VAP: { path: '/payments/virtual-account', operation: 'VA_PAYMENT', permission: 'payment:post' },
@@ -65,12 +67,16 @@ export default function ReceiptPage({ params }: PageProps) {
   const t = useT(words)
   const p = useT(posting)
   const word = useT(common)
-  const { can } = useSession()
+  const { can, user } = useSession()
   const about = useAbout()
   const query = useRead('journals/{reference}', { reference })
   const journal = query.data
   const again = journal && AGAIN[journal.txnCode]
-  usePageMessage(again ? { text: journal.reversedBy ? p('receipt.reversed', { reference: journal.reversedBy }) : p('message.posted', { reference }), ...(!journal.reversedBy && { tone: 'ok' as const }) } : undefined)
+  const sent = again && again.operation !== 'PAYROLL_BATCH' ? again.operation : 'VA_PAYMENT' // a payroll never posts at once
+  const { phase } = useStore(paymentDesk(sent, user?.userId ?? '').intent)
+  const replayed = phase.at === 'DONE' && phase.result.replayed && phase.result.reference === reference
+  const message: Message = journal?.reversedBy ? { text: p('receipt.reversed', { reference: journal.reversedBy }) } : { text: p(replayed ? 'message.replayed' : 'message.posted', { reference }), tone: 'ok' }
+  usePageMessage(again ? message : undefined)
   const overview = { label: t('title'), run: () => navigate('/payments') }
   const pays = again && can(again.permission) ? { label: t(`${again.operation}.again`), run: () => navigate(again.path) } : undefined
   usePrimaryAction(pays ?? overview)

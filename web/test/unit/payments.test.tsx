@@ -241,6 +241,17 @@ describe('payroll lines', () => {
     expect(seen[7]).toBe('The account number is missing.')
   })
 
+  it('explains a line whose two numbers ran together', () => {
+    const [line] = checkLines(parsePayroll(`${DINA} 1250000`), TIRTA, () => ({ data: undefined, failure: undefined, fetching: false }))
+    expect(line!.problem!.en).toBe('Put a semicolon, a tab or a comma between account and amount.')
+  })
+
+  it.each([`${DINA},1.250.000,50`, `${DINA},Dina Laras,1250000,50`, `${DINA};1250000;Dina Laras`, `${DINA},Dina Laras,1,250,000`])('never takes a part of the amount for the amount: %s', (text) => {
+    const [line] = checkLines(parsePayroll(text), TIRTA, () => ({ data: undefined, failure: undefined, fetching: false }))
+    expect(line!.problem!.en).toBe('Use only account, name and amount, with the amount last. Separate them with a semicolon.')
+    expect(line!.amount).toBeUndefined()
+  })
+
   it('charges 1.000 for each line', () => expect([payrollFee(0), payrollFee(3), payrollFee(500)]).toEqual(['0.00', '3000.00', '500000.00']))
 })
 
@@ -382,6 +393,68 @@ describe('pages', () => {
     field('control').focus()
     await user.keyboard('{Enter}')
     expect((await screen.findAllByText('The letter says Rp7.400.000, the lines add up to Rp7.500.000.')).length).toBeGreaterThan(0)
+    // Correcting the lines settles the comparison as well as correcting the total.
+    await user.clear(field('lines'))
+    await user.click(field('lines'))
+    await user.paste(`${DINA};2.000.000\n${RAKA};2.400.000\n${BIMA};3.000.000`)
+    expect(field('control')).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByText(/The letter says Rp7\.400\.000/)).toBeNull()
+  })
+
+  it('shows the maker what still waits for a second person', async () => {
+    const client = createSimClient()
+    const { approvalId } = await must(client, 'EXTERNAL_TRANSFER', { rail: 'SKNBI', fromAccountNo: BAHARI, toBank: 'Synthetic Bank', toAccountNo: '1234567890', beneficiaryName: 'Synthetic Beneficiary', amount: '60000000.00' })
+    openApp('/payments', client)
+    expect(await screen.findByRole('heading', { name: '1 request waits for approval' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Rp60\.000\.000/ })).toHaveAttribute('href', `#/approvals/${approvalId}`)
+  })
+
+  it('says on the receipt that a retry found the first posting', async () => {
+    const { user, container, client } = openApp('/payments/qris')
+    const field = (name: string) => container.querySelector<HTMLInputElement>(`#pay-qris-payment-${name}`)!
+    await waitFor(() => expect(field('from')).toBeInTheDocument())
+    await user.selectOptions(field('merchant'), await screen.findByRole('option', { name: /Kopi Braga/ }))
+    await user.type(field('from'), DINA)
+    await user.keyboard('{Escape}')
+    await user.type(field('amount'), '75000')
+    client.demo!.setNetwork('LOSE_REPLY')
+    await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'Post payment' }))
+    client.demo!.setNetwork('NORMAL')
+    await user.click(await screen.findByRole('button', { name: 'Retry with same key' }))
+    expect(await screen.findByText(/^Already posted\. This is the original receipt NX/)).toBeInTheDocument()
+  })
+
+  it('says in the message line too that a status check found no posting', async () => {
+    const { user, container, client } = openApp('/payments/qris')
+    const field = (name: string) => container.querySelector<HTMLInputElement>(`#pay-qris-payment-${name}`)!
+    await waitFor(() => expect(field('from')).toBeInTheDocument())
+    await user.selectOptions(field('merchant'), await screen.findByRole('option', { name: /Kopi Braga/ }))
+    await user.type(field('from'), DINA)
+    await user.keyboard('{Escape}')
+    await user.type(field('amount'), '75000')
+    client.demo!.setNetwork('LOSE_REQUEST')
+    await user.keyboard('{Enter}')
+    await user.click(await screen.findByRole('button', { name: 'Post payment' }))
+    expect(await screen.findByText('No reply. The request may have posted.')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Check status' }))
+    expect(await screen.findByText('No posting found for this request yet. Retry with the same key.')).toBeInTheDocument()
+    expect(screen.queryByText('No reply. The request may have posted.')).toBeNull()
+  })
+
+  it('asks nobody for a second resolution while one waits', async () => {
+    const client = createSimClient()
+    actAs(client, 'TELLER01')
+    const { result } = await compare(client, 'EXTERNAL_TRANSFER', draftOf({ ...abroad, to: '1234567888' }))
+    const orderId = result.result!.orderId!
+    actAs(client, 'BACKOFC01')
+    const { container, unmount } = openApp(`/payments/orders/${orderId}`, client)
+    await waitFor(() => expect(container.querySelector('#order-resolve-outcome')).toBeInTheDocument())
+    unmount()
+    await must(client, 'ORDER_RESOLVE', { orderId, outcome: 'SETTLED' })
+    openApp(`/payments/orders/${orderId}`, client)
+    expect(await screen.findByRole('group', { name: 'A resolution already waits for approval' })).toHaveTextContent('Requested by Fajar Nugroho.')
+    expect(screen.queryByRole('radio')).toBeNull()
   })
 
   it('shows the maker of an order in doubt who else resolves it', async () => {

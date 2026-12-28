@@ -9,6 +9,8 @@ import { add, compare, formatMoneyWithSymbol, isZero, parseAmount, type Decimal 
 export interface Problem<Field extends string = string> {
   field: Field
   text: TextRef
+  /** Other fields the text compares this one with. Changing one of them makes the text old, so it goes as well. */
+  against?: readonly string[] | undefined
 }
 
 /** One message in both languages with its values filled in. */
@@ -17,11 +19,14 @@ export function messageOf<Key extends string>(source: Dictionary<Key>, key: Key,
   return { en: fill(en, values), id: fill(id, values) }
 }
 
+/** A field, what is wrong with it if anything, and the other fields that text depends on. */
+export type Finding<Field extends string = string> = readonly [field: Field, text: TextRef | undefined, against?: readonly string[]]
+
 /** Keeps the first problem per field, because one correction at a time is enough. */
-export function problemsOf<Field extends string>(found: readonly (readonly [Field, TextRef | undefined])[]): readonly Problem<Field>[] {
-  const problems = new Map<Field, TextRef>()
-  for (const [field, text] of found) if (text && !problems.has(field)) problems.set(field, text)
-  return [...problems].map(([field, text]) => ({ field, text }))
+export function problemsOf<Field extends string>(found: readonly Finding<Field>[]): readonly Problem<Field>[] {
+  const problems = new Map<Field, Problem<Field>>()
+  for (const [field, text, against] of found) if (text && !problems.has(field)) problems.set(field, { field, text, ...(against && { against }) })
+  return [...problems.values()]
 }
 
 export type Side = 'DEBIT' | 'CREDIT'

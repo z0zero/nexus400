@@ -122,9 +122,9 @@ export default function PayrollPage() {
         ['from', accountProblem(draft.from, from, 'DEBIT')],
         ['batch', draft.batch.trim() ? undefined : words.ref('error.batch')],
         ['control', amountProblem(draft.control)],
-        ['lines', listProblem(checkLines(lines, draft.from, found))],
-        ['control', control && lines.length > 0 && compare(control, total) !== 0 ? messageOf(words, 'error.control', { total: rp(total), control: rp(control) }) : undefined],
-        ['from', fundsProblem(from, total, payrollFee(lines.length))],
+        ['lines', listProblem(checkLines(lines, draft.from, found)), ['from']],
+        ['control', control && lines.length > 0 && compare(control, total) !== 0 ? messageOf(words, 'error.control', { total: rp(total), control: rp(control) }) : undefined, ['lines']],
+        ['from', fundsProblem(from, total, payrollFee(lines.length)), ['lines']],
       ])
     },
     onPosted: ({ reference }) => navigate(`/payments/receipt/${reference ?? ''}`), // the policy always asks for approval, so this is only a safeguard

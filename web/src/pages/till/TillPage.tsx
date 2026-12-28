@@ -1,4 +1,6 @@
-import { useRead } from '@/data/query'
+import { useState } from 'react'
+import type { BankClient } from '@/data/client'
+import { readAll, useCollected } from '@/data/collect'
 import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
 import { posting } from '@/i18n/posting.id'
@@ -8,24 +10,27 @@ import { useRemark } from '@/i18n/useRemark'
 import { usePageMessage } from '@/lib/dock'
 import { formatTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
-import { formatMoney, formatMoneyWithSymbol } from '@/lib/money'
+import { formatMoney } from '@/lib/money'
 import { navigate } from '@/lib/router'
 import { NARROW, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
+import { Pagination } from '@/ui/Pagination'
 import { Position } from '@/ui/Position'
+import { OwnRequests } from '@/ui/posting/OwnRequests'
 import { Page, Section, Sheet } from '@/ui/Sheet'
-import { Notice, Ready } from '@/ui/States'
-import { StatusWord } from '@/ui/StatusWord'
+import { Ready } from '@/ui/States'
 import BranchCashPage from './BranchCashPage'
-import { useSessions } from './desk'
+import { useSessions, useWaitingClosing } from './desk'
 import { OpenTill } from './OpenTill'
 import { CASH_REQUESTS, cashBook, type CashMovement, type Till } from './rules'
 import { SessionTable } from './SessionTable'
+import { TillStatus } from './TillStatus'
 import styles from './Till.module.css'
 
+const ROWS = 20
 const CASH_CODES = ['TIL', 'DEP', 'WDL', 'TIC', 'REV']
 
 function BranchLink() {
@@ -35,27 +40,17 @@ function BranchLink() {
 }
 
 /** Requests of this person that move cash and still wait for someone else. */
-function WaitingRequests() {
+function WaitingRequests({ closing = false }: { closing?: boolean }) {
   const say = useT(words)
-  const name = useNames()
-  const { user } = useSession()
-  const waiting = (useRead('approvals', { status: 'PENDING', size: 50 }).data?.items ?? []).filter(({ maker, operation }) => maker === user?.userId && CASH_REQUESTS.includes(operation))
-  if (waiting.length === 0) return null
   return (
-    <Notice
-      tone="wait"
-      title={say('waiting.title', { count: waiting.length })}
-      actions={waiting.map(({ approvalId, operation, amount }) => (
-        <LinkButton key={approvalId} to={`/approvals/${approvalId}`}>
-          {name('op', operation)}
-          {amount !== null && ` ${formatMoneyWithSymbol(amount, 'IDR')}`}
-        </LinkButton>
-      ))}
-    >
-      <p>{say('waiting.body')}</p>
-    </Notice>
+    <OwnRequests operations={CASH_REQUESTS} title={(count) => say('waiting.title', { count })}>
+      <p>{say(closing ? 'waiting.closing' : 'waiting.body')}</p>
+    </OwnRequests>
   )
 }
+
+/** All postings of one day, because the opening of the till can lie far behind the first page. */
+const readDay = (client: BankClient, params: { maker: string; businessDate: string }, signal: AbortSignal) => readAll(client, 'journals', params, signal)
 
 /** Every movement of the open session with the cash that was left after it. */
 function CashBook({ till }: { till: Till }) {
@@ -64,8 +59,9 @@ function CashBook({ till }: { till: Till }) {
   const name = useNames()
   const remarkOf = useRemark()
   const narrow = useMedia(NARROW)
-  const query = useRead('journals', { maker: till.userId, businessDate: till.businessDate, size: 100 })
-  const mine = (query.data?.items ?? []).filter(({ txnCode }) => CASH_CODES.includes(txnCode))
+  const query = useCollected('cash book', { maker: till.userId, businessDate: till.businessDate }, readDay)
+  const [page, setPage] = useState(0)
+  const mine = (query.data ?? []).filter(({ txnCode }) => CASH_CODES.includes(txnCode))
   const book = cashBook(mine, till.expectedAmount)
   const amount = (row: CashMovement, direction: 'in' | 'out') => row.direction === direction && <Money value={row.journal.amount} currency="IDR" />
   const columns: readonly Column<CashMovement>[] = [
@@ -91,7 +87,10 @@ function CashBook({ till }: { till: Till }) {
       <Ready query={query} permission="journal:read">
         {() =>
           book ? (
-            <LedgerTable caption={say('book')} columns={columns} rows={book} rowKey={({ journal }) => journal.reference} rowName={({ journal }) => journal.reference} onOpen={({ journal }) => navigate(`/journal/${journal.reference}`)} />
+            <>
+              <LedgerTable caption={say('book')} columns={columns} rows={book.slice(page * ROWS, (page + 1) * ROWS)} rowKey={({ journal }) => journal.reference} rowName={({ journal }) => journal.reference} onOpen={({ journal }) => navigate(`/journal/${journal.reference}`)} />
+              <Pagination page={page} size={ROWS} total={book.length} onPage={setPage} />
+            </>
           ) : (
             <p>
               {say('book.incomplete')} <a href={`#/journal?period=today`}>{say('book.journal')}</a>
@@ -107,7 +106,8 @@ function OpenSession({ till, earlier }: { till: Till; earlier: readonly Till[] }
   const say = useT(words)
   const { can } = useSession()
   const cash = can('cash:post')
-  usePageMessage({ text: say(cash ? 'message.open' : 'message.openNoCash') })
+  const closing = useWaitingClosing(till.userId) !== undefined
+  usePageMessage(closing ? { text: say('closing.message'), tone: 'wait' } : { text: say(cash ? 'message.open' : 'message.openNoCash') })
   useKeys(
     cash
       ? [
@@ -119,8 +119,8 @@ function OpenSession({ till, earlier }: { till: Till; earlier: readonly Till[] }
   return (
     <Page title={say('title')} code="NXTIL01" sub={say('sub')} tools={<BranchLink />}>
       <Sheet>
-        <WaitingRequests />
-        <Section title={say('cash')} note={<><StatusWord code={till.status} /> {say('since', { time: formatTime(till.openedAt), id: till.tillId })}</>}>
+        <WaitingRequests closing={closing} />
+        <Section title={say('cash')} note={<><TillStatus status={till.status} /> {say('since', { time: formatTime(till.openedAt), id: till.tillId })}</>}>
           <Position
             currency="IDR"
             terms={[
@@ -134,18 +134,20 @@ function OpenSession({ till, earlier }: { till: Till; earlier: readonly Till[] }
         {cash && (
           <Section title={say('serve')} note={say('serve.note')}>
             <ButtonRow>
-              <LinkButton to="/till/deposit" look="primary">{say('deposit.title')}</LinkButton>
+              <LinkButton to="/till/deposit" look={closing ? 'plain' : 'primary'}>{say('deposit.title')}</LinkButton>
               <LinkButton to="/till/withdrawal">{say('withdrawal.title')}</LinkButton>
             </ButtonRow>
           </Section>
         )}
         <CashBook till={till} />
-        <Section title={say('finish')}>
-          <div className={styles.stack}>
-            <p>{say('finish.body')}</p>
-            <LinkButton to="/till/close">{say('close.title')}</LinkButton>
-          </div>
-        </Section>
+        {!closing && (
+          <Section title={say('finish')}>
+            <div className={styles.stack}>
+              <p>{say('finish.body')}</p>
+              <LinkButton to="/till/close">{say('close.title')}</LinkButton>
+            </div>
+          </Section>
+        )}
         {earlier.length > 0 && <SessionTable title={say('earlier')} sessions={earlier} />}
       </Sheet>
     </Page>

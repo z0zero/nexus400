@@ -146,7 +146,7 @@ function PaymentPage({ operation }: { operation: StaffPayment }) {
         <>
           {entries}
           {amount && lines.length > 0 && <Totals amount={amount} fee={fee} available={parties.from?.availableBalance} />}
-          {amount && lines.length > 0 && <PolicyNote policy={policy} />}
+          {((amount && lines.length > 0) || policy.blocked) && <PolicyNote policy={policy} />}
           {operation === 'EXTERNAL_TRANSFER' && <Outcomes />}
         </>
       }

@@ -77,7 +77,7 @@ export function OpenTill({ again, tools, before, after }: { again: boolean; tool
       aside={
         <>
           <PreviewEntries title={t('entries')} lines={lines} waiting={say('open.waiting')} />
-          {(amount || vault !== undefined) && <PolicyNote policy={policy} note={vault !== undefined && say('open.vault', { amount: formatMoneyWithSymbol(vault, 'IDR') })} />}
+          {(amount || vault !== undefined || policy.blocked) && <PolicyNote policy={policy} note={vault !== undefined && say('open.vault', { amount: formatMoneyWithSymbol(vault, 'IDR') })} />}
         </>
       }
     >

@@ -218,7 +218,9 @@ test('a visitor speaks for the adapters, and suspense finds its owner', async ({
 
   await test.step('a teller cannot see suspense, the back office resolves it', async () => {
     await bank.open('/payments/incoming')
-    await expect(page.getByRole('heading', { name: say(common, 'denied.title') })).toBeVisible()
+    // The page itself is open to a teller, who reads the credits below, so only the section says who sees more.
+    await expect(page.getByText(new RegExp(say(payments, 'suspense.closed', { roles: '.+' }))).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: say(common, 'denied.title') })).toHaveCount(0)
     await bank.inspect('incoming-denied')
     await bank.actAs('BACKOFC01')
     await bank.settled()

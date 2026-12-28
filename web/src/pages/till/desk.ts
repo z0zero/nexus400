@@ -4,7 +4,9 @@ import { persistentStore, type Store } from '@/lib/store'
 import { onWorkspaceReset, workspaceSlot } from '@/lib/workspace'
 import type { Pieces } from '@/ui/DenominationCount'
 import { eraStores } from '@/ui/posting/eras'
+import { textOf } from '@/ui/posting/payload'
 import { workDesks } from '@/ui/posting/useWork'
+import { useWaiting } from '@/ui/posting/waiting'
 import { EMPTY_CASH, type CashDraft, type CashKind } from './rules'
 
 interface CountDraft {
@@ -44,3 +46,6 @@ export function useSessions(owner?: string) {
   const { user } = useSession()
   return useRead('tills', { user: owner ?? user?.userId, size: 100 })
 }
+
+/** The closing of this person's till that waits for a second person. A closing without a teller in it is the maker's own. */
+export const useWaitingClosing = (owner: string) => useWaiting('TILL_CLOSE', ({ payload, maker }) => (textOf(payload, 'tellerId') || maker) === owner)

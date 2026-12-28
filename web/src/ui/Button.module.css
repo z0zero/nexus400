@@ -52,6 +52,14 @@
     padding: 4px;
   }
 
+  /* A button that would do nothing now keeps its place and its focus, but does not look ready. A busy one keeps its look. */
+  .button[aria-disabled='true']:not([aria-busy='true']) {
+    border-color: var(--rule);
+    background: none;
+    color: var(--ink-3);
+    cursor: default;
+  }
+
   .button[aria-busy='true'] {
     cursor: progress;
   }

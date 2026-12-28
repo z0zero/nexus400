@@ -137,7 +137,7 @@ export function TerminalCash({ desk, message, twinned }: { desk: CashControls; m
       <Field {...control('amount')} row={7} label={say(`${kind}.amount`)} width={18} numeric inputMode="decimal" value={draft.amount} onChange={(event) => change({ amount: event.target.value })} onBlur={desk.tidy} />
       <Field {...control('narrative')} row={9} label={t('receipt.description')} width={48} maxLength={140} value={draft.narrative} onChange={(event) => change({ narrative: event.target.value })} />
       <NoteRows desk={desk} control={control} />
-      <Output row={21} label={word('denomination.counted')} colour="wht" width={27} end>
+      <Output row={21} label={word('denomination.counted')} colour="wht" width={18} end>
         {formatMoney(counted, 'IDR')}
       </Output>
       <Text row={21} col={61} span={20} end colour={amount && counted !== amount ? 'ylw' : 'trq'}>

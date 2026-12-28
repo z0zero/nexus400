@@ -43,10 +43,10 @@ export function Entries({ title, currency, lines, waiting }: EntriesProps) {
       <thead>
         <tr>
           <th scope="col">{title}</th>
-          <th scope="col" className={styles.end}>
+          <th scope="col" className={cx(styles.end, styles.side)}>
             {t('debit')}, {currency}
           </th>
-          <th scope="col" className={styles.end}>
+          <th scope="col" className={cx(styles.end, styles.side)}>
             {t('credit')}, {currency}
           </th>
         </tr>

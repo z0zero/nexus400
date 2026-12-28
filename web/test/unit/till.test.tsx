@@ -186,6 +186,57 @@ describe('the till pages', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('Send for approval')
   })
 
+  it('keeps the cash book of a teller with more postings than one page of the list', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('TELLER01')
+    for (let count = 0; count < 205; count += 1) await must(client, 'CASH_DEPOSIT', { accountNo: DINA, amount: '1000.00' })
+    openApp('/till', client)
+    expect(await screen.findByText('206 movements, newest first')).toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Cash book' })).getAllByRole('row')[1]).toHaveTextContent('100.205.000')
+  })
+
+  it('takes no second count while a closing waits, and warns before cash moves', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('TELLER01')
+    const { status, approvalId } = await must(client, 'TILL_CLOSE', { countedAmount: '99500000.00' })
+    expect(status).toBe('PENDING_APPROVAL')
+    const { container, unmount } = openApp('/till/close', client)
+    expect(await screen.findByRole('group', { name: 'A closing of this till already waits for approval' })).toHaveTextContent('Counted and sent by Arif Setiadi.')
+    expect(screen.getByRole('link', { name: `Open request ${approvalId}` })).toBeInTheDocument()
+    expect(container.querySelector('#till-close-pieces-100000')).toBeNull()
+    unmount()
+    openApp('/till/deposit', client)
+    expect(await screen.findByText('The closing waits for approval. Cash that moves now changes its difference.')).toBeInTheDocument()
+  })
+
+  it('tells the approver of a closing that cash moved after the request', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('TELLER01')
+    const { approvalId } = await must(client, 'TILL_CLOSE', { countedAmount: '99500000.00' })
+    client.demo!.actAs('HEADTLR01')
+    const { unmount } = openApp(`/approvals/${approvalId}`, client)
+    expect(await screen.findByText('\u2212Rp500.000')).toBeInTheDocument()
+    expect(screen.queryByText(/Cash moved after the request/)).toBeNull()
+    unmount()
+    client.demo!.actAs('TELLER01')
+    await must(client, 'CASH_DEPOSIT', { accountNo: DINA, amount: '1000000.00' })
+    client.demo!.actAs('HEADTLR01')
+    openApp(`/approvals/${approvalId}`, client)
+    expect(await screen.findByText('\u2212Rp1.500.000')).toBeInTheDocument()
+    expect(screen.getByText('Cash moved after the request. The difference was Rp500.000 then.')).toBeInTheDocument()
+  })
+
+  it('says that a till cannot be opened on a closed day', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('TELLER01')
+    await must(client, 'TILL_CLOSE', { countedAmount: '100000000.00' })
+    client.demo!.actAs('OPER01')
+    await must(client, 'BATCH_RUN', (await client.read('system/business-day', {})).requiredBatch)
+    client.demo!.actAs('TELLER01')
+    openApp('/till', client)
+    expect(await screen.findAllByText(/^The business day is not open for posting\./)).toHaveLength(2) // the message line and the note
+  })
+
   it('keeps cash from anyone without a till and says where to open one', async () => {
     const client = createSimClient()
     client.demo!.actAs('TELLER02')
