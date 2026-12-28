@@ -206,6 +206,8 @@ test('a visitor speaks for the adapters, and suspense finds its owner', async ({
 
   await test.step('money for an unknown account', async () => {
     await bank.open('/payments/channels?channel=RAIL')
+    await example('plain').click()
+    await send()
     await example('suspense').click()
     await expect(page.getByText(new RegExp(say(payments, 'to.suspense')))).toBeVisible()
     await send()
@@ -220,6 +222,9 @@ test('a visitor speaks for the adapters, and suspense finds its owner', async ({
     await bank.inspect('incoming-denied')
     await bank.actAs('BACKOFC01')
     await bank.settled()
+    // The journal says it in English. The list shows the sender and the rail, so nothing is left to translate.
+    await expect(page.getByText('Synthetic Bank Synthetic Sender', { exact: true })).toBeVisible()
+    await expect(page.getByText(/ from /)).toHaveCount(0)
     await bank.inspect('incoming')
     await rowOf(page, bank, /Synthetic Sender/).click()
     await page.getByRole('radio', { name: new RegExp(say(payments, 'suspense.CREDIT_ACCOUNT')) }).check()
@@ -248,6 +253,15 @@ test('large amounts and long Indonesian words fit a width of 320 pixels', async 
   await expect(page.getByRole('rowheader', { name: /GL 2310/ })).toBeVisible()
   await fits()
   await bank.inspect('transfer-320')
+  for (const amount of ['1.000.000.000', '999.999.999.999'])
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      await field(page, TRANSFER, 'amount').fill(amount)
+      await expect(page.getByRole('cell', { name: amount, exact: true }).first()).toBeVisible()
+      await fits()
+    }
+  await bank.inspect('transfer-largest')
+  await page.setViewportSize({ width: 320, height: 800 })
   await bank.open('/till/close')
   await page.locator('#till-close-pieces-100000').fill('999')
   await fits()
