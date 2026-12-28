@@ -12,10 +12,10 @@ compiled or run on one. What was checked, and how, is in [What was checked](#wha
 | --- | --- |
 | `qsqlsrc` | One Db2 for i object per file. `install-order.txt` is the order of creation. |
 | `qrpgleref` | Copy members: templates, prototypes, generated error constants. |
-| `qrpglesrc` | `core` (NXCORE), `ops` (NXOPS), `rules` (NXRULES), `batch` (NXBATCH), `screen` (5250), `spike`, and the programs NXCMD and NXPING. |
+| `qrpglesrc` | `core` (NXCORE), `ops` (NXOPS), `rules` (NXRULES), `batch` (NXBATCH), `screen` (5250), `spike`, and the programs NXCMD, NXPING, NXBDUE and NXBSEND. |
 | `qsrvsrc` | Binder source. Exports are only appended. |
 | `qddssrc` | Display files and `screen-messages.json`, the source of the screen messages. |
-| `qclsrc` | Build: NXBUILD, NXAUTH, NXRESET, NXDIAG, NXCLEAN, and the generated NXDDL and NXMSGS. Batch: NXDAY, NXSOD, NXEOD, NXEOM, NXEOY. Tests: NXTEST, NXTCLN. |
+| `qclsrc` | Build: NXBUILD, NXAUTH, NXRESET, NXDIAG, NXCLEAN, and the generated NXDDL and NXMSGS. Batch: NXDAY, NXSOD, NXEOD, NXEOM, NXEOY, NXBRUN, NXBSBM. Tests: NXTEST, NXTFAN, NXTINT, NXTCLN. |
 | `build` | `build.sh` for PASE, `order.txt`, and its check against sourceorbit. |
 | `tests` | Native tests: `rules` against the vectors, `scenario` against the contract fixtures. |
 | `evidence` | How to capture results on a real system. |
@@ -36,13 +36,12 @@ Files carry their type in the name, as sourceorbit expects: `x.pgm.sqlrpgle` is 
 5. Every error is returned as a result, never as an exception. An operation without native code answers
    `NATIVE_OPERATION_UNSUPPORTED`.
 
-Written so far: TRANSFER_INTERNAL, REVERSAL, APPROVE, REJECT, TILL_OPEN, TILL_CLOSE, CASH_DEPOSIT, CASH_WITHDRAWAL
+Every operation of the contract has native code: TRANSFER_INTERNAL, REVERSAL, APPROVE, REJECT, TILL_OPEN, TILL_CLOSE, CASH_DEPOSIT, CASH_WITHDRAWAL
 and RECONCILE; CIF_CREATE and CIF_UPDATE; ACCOUNT_OPEN, ACCOUNT_RESTRICT, ACCOUNT_REACTIVATE and ACCOUNT_CLOSE;
 HOLD_PLACE, HOLD_RELEASE, VA_OPEN and VA_CLOSE; TD_OPEN, TD_BREAK and TD_INSTRUCTION; LOAN_ORIGINATE, LOAN_REPAY and
 LOAN_PAYOFF; FX_DEAL and FX_RATE_SET; GL_JOURNAL; PARAMETER_UPDATE, EXCEPTION_RESOLVE and RISK_DISPOSITION;
 ATM_WITHDRAWAL, VA_PAYMENT, BILL_PAYMENT, QRIS_PAYMENT and PAYROLL_BATCH; EXTERNAL_TRANSFER, ORDER_RESOLVE,
-INCOMING_CREDIT and SUSPENSE_RESOLVE; BATCH_RUN with every step of SOD, EOD, EOM and EOY. These are all operations of the
-contract.
+INCOMING_CREDIT and SUSPENSE_RESOLVE; BATCH_RUN with every step of SOD, EOD, EOM and EOY.
 
 Menu `NXMENU` starts the transfer (`NXTRF01`), the posting inquiry (`NXINQ01`), the approvals (`NXAPR01`: waiting requests
 with 1=Approve, 4=Reject, 5=Display), the payment orders in doubt (`NXORD01`: 1=Settled, 4=Rejected, 5=Display) and the
@@ -50,21 +49,35 @@ batch monitor (`NXBCH01`). The screens only read the database and send every cha
 
 ## First run on a real system
 
-Copy the repository to the IFS with stream files in UTF-8, then run from a PASE shell. The builder needs *ALLOBJ and
-*SECADM for step 3 only. `build.sh -n <step>` prints the CL commands without running them, on any system.
+Copy the repository to the IFS and work in a PASE shell in directory `native/ibmi`. All sources are plain ASCII, so CCSID 819
+and 1208 are both right as the tag of the stream files. `build.sh -n <step>` prints the CL commands without running them, on
+any system.
+
+The profile that builds needs the right to create libraries. Starting and ending a subsystem takes *JOBCTL. Step 3 needs
+*ALLOBJ and *SECADM and gives every object to `NXOWNER`. From then on `build`, `reset`, `test`, `testclean`, `diag` and `clean`
+need a profile with *ALLOBJ, or one of the group `NXOWNER`.
 
 1. **Prove the toolchain:** `build/build.sh spike`. It compiles the smallest program that uses the SQL precompiler, commits
    one row and rolls one back. Expected: `NXSPIKE passed: one row committed, one row rolled back`. Stop here if it fails.
-   Remove it with `system "RUNSQL SQL('drop schema NXSPIKELIB') COMMIT(*NONE) NAMING(*SQL)"`.
+   Remove it with `system "RUNSQL SQL('drop schema NXSPIKELIB') COMMIT(*NONE) NAMING(*SQL)"`. The step does not run again
+   before that. If the command waits, answer `I` to message CPA7025 (receiver never saved) in message queue QSYSOPR.
 2. **Build:** `build/build.sh build`. Libraries `NEXUS400` and `NXDATA` come from `PGMLIB` and `DTALIB`. `DATA=*NO` leaves out
-   the synthetic data and the fault data area.
-3. **Close the objects:** `build/build.sh auth`.
+   the synthetic data, the scenario tests and the fault data area. The step can be repeated: programs, views and triggers are
+   replaced, rows and the numbers of sequences stay, and the synthetic data is loaded only while there is no business day.
+3. **Close the objects:** `build/build.sh auth`, again after every later build, because new objects belong to their builder.
 4. **Test:** `system "CALL PGM(NEXUS400/NXRULET)"` for the rules, then the [scenario tests](#scenario-tests).
-5. **Prove the round trip:** call `NXDATA.NX_PING(?, ?, ?, ?)` over JDBC.
+5. **Prove the round trip:** `call NXDATA.NX_PING(?, ?, ?, ?)` over JDBC, for example in Run SQL Scripts. It returns the build
+   identifier, the release, the business date and the state of the day.
 
-Other steps: `reset` loads the synthetic data again, `diag` collects job log, commitment definitions, batch state and journal
-entries, `CONFIRM=DELETE build/build.sh clean` removes everything. End the subsystem before that:
-`system "ENDSBS SBS(NXBATCHS) OPTION(*IMMED)"`. The profiles and authorization lists stay.
+Other steps:
+
+| Step | Effect |
+| --- | --- |
+| `reset` | Empties a sandbox and loads the synthetic data. `BUSDATE=2026-02-13 build/build.sh reset` opens that business day. Accounts, terms, rates and journals keep their dates, as the contract asks of `seedOverrides.businessDate`. |
+| `diag` | Prints jobs, commitment definitions, batch state and the job log, and writes the journal entries to file `NXDIAGJ` in `OUTLIB` (QGPL). |
+| `clean` | `CONFIRM=DELETE build/build.sh clean` deletes both libraries with all records. First `system "ENDSBS SBS(NXBATCHS) OPTION(*IMMED)"`. The profiles, the authorization lists, program `NXBUILD` in QGPL, file `NXDIAGJ` and the spooled files stay. |
+
+Contract and native build differ in one point: `NXRESET` does not know `seedOverrides.closeSeedTill`. No scenario uses it.
 
 The same without the script, for the build step:
 
@@ -114,17 +127,18 @@ Only one batch can run. A second one is refused with BATCH_SEQUENCE, because the
 They need a sandbox build (`DATA=*YES`) that nobody else uses, the active subsystem `NXBATCHS`, and a profile that may do what
 `build.sh reset` does. **They empty the schema before every scenario.**
 
-1. `system "STRSBS SBSD(NEXUS400/NXBATCHS)"`
+1. `system "STRSBS SBSD(NEXUS400/NXBATCHS)"`, unless it is active.
 2. `build/build.sh test`, or `SCENARIO=SC-012 build/build.sh test` for one scenario.
 3. `build/build.sh testclean` empties the test tables and loads the synthetic data again.
 
-Test program `NXTST01` sends every request of a scenario through `NXCMD` and reads the state through the views: outcomes,
-journals, balances, contracts, open items and the business day. `NXTTAP` prints the comparison as TAP, with the differences
+`NXTEST` asks `NXTNEXT` for the next scenario and its business day, and calls `NXRESET` with that day. Then test program
+`NXTST01` sends every request of the scenario through `NXCMD` and reads the state through the views: outcomes, journals,
+balances, contracts, open items and the business day. `NXTTAP` prints the comparison as TAP, with the differences
 below each failed test, and `NXTEST` ends with an escape message unless all passed. With `*ALL`, three more tests follow:
 
 - **SC-004 and SC-005 in ten jobs.** Hundred withdrawals of 100000 against 1000000 give ten successes. Fifty identical
-  requests post once. `NXTFAN` submits the jobs while it holds a lock that they need, and releases it after ten seconds, so
-  that they send at the same time.
+  requests post once. `NXTFAN` submits the jobs while it holds a lock that they need. Each one sends a message when it has
+  started, and with the last message the lock is released, so that they send at the same time.
 - **Interruption between debit and credit.** `NXTINT` submits the first transfer of SC-001 with fault point
   `HOLD_AFTER_DEBIT`, waits until an uncommitted read sees the debit, prints the commitment definition and ends that job, its
   own, with `ENDJOB OPTION(*IMMED)`. Then the state must equal the one before, and the same request must post once.
@@ -133,7 +147,7 @@ The tests change the fault point `NXFAULT` for every job of the installation. `N
 cancelled, look for jobs `NXTSTW` with `WRKSBSJOB SBS(NXBATCHS)` before you clean up. Each job leaves its log in the output
 queue of the user.
 
-Operations that are still stubs make their scenarios fail. That is intended: a scenario passes or it does not.
+A scenario passes or it does not. There is no way to skip one, and `NXTTAP` marks a report that ended early as incomplete.
 
 ## Authority
 
@@ -186,8 +200,8 @@ Set it with `CHGDTAARA DTAARA(NEXUS400/NXFAULT *ALL) VALUE('AFTER_DEBIT')` and c
 
 `tools/native-check.sh` runs all of these. They read or interpret the sources. None of them is an IBM compiler result.
 
-- `node tools/rpgcheck/cli.mjs check` parses RPG, embedded SQL, DDS, CL and binder source, and compares names, types, lengths
-  and SQL columns.
+- `node tools/rpgcheck/cli.mjs check` parses RPG, embedded SQL, DDS, CL and binder source, and compares names, types, lengths,
+  SQL columns, and the modules and service programs that `NXBUILD` binds.
 - `node native/ibmi/build/check-order.mjs --check` compares the build with the dependency graph of sourceorbit.
 - `python3 tools/seed/build_native_seed.py --check` and `build_native_tests.py --check` compare the generated files with the
   contracts.
@@ -195,7 +209,11 @@ Set it with `CHGDTAARA DTAARA(NEXUS400/NXFAULT *ALL) VALUE('AFTER_DEBIT')` and c
 - `node tools/rpgcheck/cli.mjs run-vectors` interprets the rule modules against `tools/rules/vectors.json`, and the tests in
   `tools/rpgcheck/test` interpret the JSON sort of `core/nxsort.rpgle`. The interpreter covers a subset of RPG and no SQL.
 - `node tools/rpgrun/cli.mjs run-scenarios` interprets NXCMD and its modules with PostgreSQL in place of Db2 for i and
-  compares the outcome of the contract scenarios. See `tools/rpgrun/README.md` for what this does not show.
+  compares the outcome of the contract scenarios. `run-tests` does the same with the test programs NXTNEXT, NXTST01 and NXTSTW,
+  one worker after the other. See `tools/rpgrun/README.md` for what this does not show.
+
+`node tools/rpgrun/cli.mjs run-faults` is not part of the script, because it takes long. It lets each SQL statement of one command
+per operation fail and compares the answer and the rows with the contract.
 
 Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, submitted jobs
 and their messages, recovery after an interruption, screens on a terminal, and performance.

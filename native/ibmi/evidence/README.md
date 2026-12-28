@@ -5,8 +5,9 @@ There is none yet: **NATIVE VERIFICATION PENDING.** This directory only says how
 
 ## Capture
 
-Run this from a PASE shell in `native/ibmi`, in a sandbox that nobody else uses. `system` writes the messages and the spooled
-files of a command to standard output, so the reports land in the files.
+Run this from a PASE shell in `native/ibmi`, on a system without Nexus400 and without schema `NXSPIKELIB`, with a profile as in
+`../README.md`, section "First run on a real system". `system` writes the messages and the spooled files of a command to
+standard output, so the reports land in the files. Set `OUT` once and stay in the same shell.
 
 ```sh
 OUT=../../evidence/native/$(date -u +%Y%m%dT%H%M%SZ)
@@ -31,8 +32,8 @@ build/build.sh testclean
 | `test.txt` | Scenarios, ten jobs at once and the interruption pass | the same, and every scenario of the contracts is in it |
 | `diag.txt` | none, it helps to judge the others | |
 
-If you want the authority as in production, run `build/build.sh auth` after the build and start the tests with the profile
-that built the objects.
+If you want the authority as in production, run `build/build.sh auth > "$OUT/auth.txt" 2>&1` after the build. The programs then
+run with the authority of `NXOWNER`, and the profile that starts the tests needs *ALLOBJ.
 
 ## Manifest
 
@@ -79,16 +80,25 @@ addresses. If something must go, leave the file out and say so. Do not edit it.
 
 SC-014 covers failure and restart in the tests. To see the messages and the job log of the CL programs:
 
-1. `build/build.sh reset`. One till of the synthetic data is still open, so `CALL PGM(NEXUS400/NXDAY) PARM('*YES')` ends with
+1. On a 5250 command line: `ADDLIBLE NEXUS400`. Give your profile the application user of an operator:
+   `insert into NXDATA.IBMI_PROFILE (profile_name, user_id) values ('YOURPROF', 'OPER01')`.
+2. `build/build.sh reset`. One till of the synthetic data is still open, so `CALL PGM(NEXUS400/NXDAY) PARM('*YES')` ends with
    the message that EOD is refused, and nothing is posted.
-2. Close the till with command TILL_CLOSE, call `NXDAY` with `'*NO'`, and end the job that the message names with
+3. Close the till. There is no screen for it, so use Run SQL Scripts:
+
+   ```sql
+   call NXDATA.NX_COMMAND('TILL_CLOSE', 'TELLER', 'TELLER01', 'evidence-till-close', '', 'en',
+                          '{"countedAmount":"100000000.00"}', ?, ?);
+   ```
+
+   The first result has status POSTED. Then call `NXDAY` with `'*NO'`, and end the job that the message names with
    `ENDJOB OPTION(*IMMED)` while it works.
-3. `build/build.sh diag > "$OUT/diag-batch.txt" 2>&1` shows the run as RUNNING with the steps that are done.
-4. `CALL PGM(NEXUS400/NXDAY) PARM('*YES')` finishes the day. The run is COMPLETED, and its steps before the interruption keep
+4. `build/build.sh diag > "$OUT/diag-batch.txt" 2>&1` shows the run as RUNNING with the steps that are done.
+5. `CALL PGM(NEXUS400/NXDAY) PARM('*YES')` finishes the day. The run is COMPLETED, and its steps before the interruption keep
    the times of the first attempt.
 
 ## Remove everything
 
 `build/build.sh testclean` keeps the installation. `system "ENDSBS SBS(NXBATCHS) OPTION(*IMMED)"` and then
 `CONFIRM=DELETE build/build.sh clean` delete both libraries. What stays: the profiles and authorization lists, spooled files,
-and the output file `NXDIAGJ` in library `QGPL`.
+program `NXBUILD` and output file `NXDIAGJ` in library `QGPL`, and schema `NXSPIKELIB` until you drop it.
