@@ -1,0 +1,270 @@
+{
+ "id": "SC-044-fx-rate-maintenance",
+ "title": "FX rates set by finance and used by later deals",
+ "description": "The seeded rates are four days old on 2026-02-03. Sales of 100 USD at 16600, 16700.5 and 16500 and of 50 USD at 16500 give 1660000 + 1670050 + 1650000 + 825000 = 5805050, so 12500000 becomes 18305050. A purchase of 14800 USD is requested at 16800 = 248640000, within a head teller, and approved at 16950.25 = 250863700, above it. A second one is requested at 250863700 and approved at 16500 = 244200000; the request already needs the manager. 850000000 - 250863700 - 244200000 = 354936300. IDR position 5805050 - 495063700 = -489258650, USD position 29600 - 350 = 29250.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2026-02-03"},
+ "tags": ["fx", "maker-checker", "authority", "validation"],
+ "steps": [
+  {
+   "id": "stale",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc044-stale",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "100.00"},
+   "expect": {"status": "REJECTED", "error": "FX_RATE_UNAVAILABLE"}
+  },
+  {
+   "id": "by-teller",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-by-teller",
+   "payload": {"currency": "USD", "rateDate": "2026-02-03", "buy": "16600", "mid": "16700", "sell": "16800"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "rupiah",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-rupiah",
+   "payload": {"currency": "IDR", "rateDate": "2026-02-03", "buy": "1", "mid": "1", "sell": "1"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "unknown-currency",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-unknown-currency",
+   "payload": {"currency": "JPY", "rateDate": "2026-02-03", "buy": "100", "mid": "101", "sell": "102"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "future-date",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-future-date",
+   "payload": {"currency": "USD", "rateDate": "2026-02-04", "buy": "16600", "mid": "16700", "sell": "16800"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "short-date",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-short-date",
+   "payload": {"currency": "USD", "rateDate": "20260203", "buy": "16600", "mid": "16700", "sell": "16800"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "buy-above-mid",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-buy-above-mid",
+   "payload": {"currency": "USD", "rateDate": "2026-02-03", "buy": "16701", "mid": "16700", "sell": "16800"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "mid-above-sell",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-mid-above-sell",
+   "payload": {"currency": "USD", "rateDate": "2026-02-03", "buy": "16600", "mid": "16801", "sell": "16800"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "zero-buy",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-zero-buy",
+   "payload": {"currency": "USD", "rateDate": "2026-02-03", "buy": "0", "mid": "16700", "sell": "16800"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "seven-decimals",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-seven-decimals",
+   "payload": {"currency": "USD", "rateDate": "2026-02-03", "buy": "16600.1234567", "mid": "16700", "sell": "16800"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "grouped",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-grouped",
+   "payload": {"currency": "USD", "rateDate": "2026-02-03", "buy": "16,600", "mid": "16700", "sell": "16800"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "missing-mid",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-missing-mid",
+   "payload": {"currency": "USD", "rateDate": "2026-02-03", "buy": "16600", "sell": "16800"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "first",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-first",
+   "payload": {"currency": "USD", "rateDate": "2026-02-02", "buy": "16600.000000", "mid": "16700.000000", "sell": "16800.000000"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "first-self",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc044-first-self",
+   "payload": {"approvalId": "${first.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "first-manager",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc044-first-manager",
+   "payload": {"approvalId": "${first.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "before-approval",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc044-before-approval",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "100.00"},
+   "expect": {"status": "REJECTED", "error": "FX_RATE_UNAVAILABLE"}
+  },
+  {"id": "first-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc044-first-approve", "payload": {"approvalId": "${first.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "deal-one",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc044-deal-one",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "100.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "large",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc044-large",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "002420000001", "foreignAmount": "14800.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "second",
+   "actor": "FINANCE02",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-second",
+   "payload": {"currency": "USD", "rateDate": "2026-02-03", "buy": "16700.5", "mid": "16825", "sell": "16950.25"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "second-approve", "actor": "FINANCE01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc044-second-approve", "payload": {"approvalId": "${second.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "deal-two",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc044-deal-two",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "100.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "large-head-teller",
+   "actor": "HEADTLR31",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc044-large-head-teller",
+   "payload": {"approvalId": "${large.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "large-approve", "actor": "BRMGR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc044-large-approve", "payload": {"approvalId": "${large.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "falling",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc044-falling",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "002420000001", "foreignAmount": "14800.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "replacement",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-replacement",
+   "payload": {"currency": "USD", "rateDate": "2026-02-03", "buy": "16500", "mid": "16500", "sell": "16500"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "replacement-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc044-replacement-approve", "payload": {"approvalId": "${replacement.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "deal-three",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc044-deal-three",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "100.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "falling-head-teller",
+   "actor": "HEADTLR31",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc044-falling-head-teller",
+   "payload": {"approvalId": "${falling.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "falling-approve", "actor": "BRMGR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc044-falling-approve", "payload": {"approvalId": "${falling.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "older",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-older",
+   "payload": {"currency": "USD", "rateDate": "2026-02-01", "buy": "10000", "mid": "10000", "sell": "10000"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "older-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc044-older-approve", "payload": {"approvalId": "${older.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "deal-four",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc044-deal-four",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "50.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "other-currency",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc044-other-currency",
+   "payload": {"fromAccountNo": "001420000002", "toAccountNo": "001400000001", "foreignAmount": "10.00"},
+   "expect": {"status": "REJECTED", "error": "FX_RATE_UNAVAILABLE"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc044-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "18305050.00", "001420000001": "650.00", "003410000001": "354936300.00", "002420000001": "34600.00"}, "gl": {"000/1310/IDR": "-489258650.00", "000/1300/USD": "29250.00"}, "journalCount": 6}
+}

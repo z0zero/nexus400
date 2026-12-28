@@ -216,6 +216,7 @@
       {"name": "reference", "type": "text", "nullable": false},
       {"name": "settlement_reference", "type": "text", "nullable": true},
       {"name": "business_date", "type": "date", "nullable": false},
+      {"name": "maker", "type": "text", "nullable": false},
       {"name": "created_at", "type": "timestamp", "nullable": false},
       {"name": "resolved_at", "type": "timestamp", "nullable": true},
       {"name": "adapter_message", "type": "text", "nullable": true}
@@ -358,6 +359,8 @@
       {"name": "parameter_key", "type": "text", "nullable": false},
       {"name": "parameter_value", "type": "text", "nullable": false},
       {"name": "parameter_type", "type": "text", "nullable": false},
+      {"name": "min_value", "type": "int", "nullable": true},
+      {"name": "max_value", "type": "int", "nullable": true},
       {"name": "description", "type": "text", "nullable": false},
       {"name": "updated_by", "type": "text", "nullable": true},
       {"name": "updated_at", "type": "timestamp", "nullable": true}

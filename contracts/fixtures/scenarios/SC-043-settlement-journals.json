@@ -1,0 +1,110 @@
+{
+ "id": "SC-043-settlement-journals",
+ "title": "Tax remittance, biller settlement and funding by manual journal",
+ "description": "Tax at the start of 2026-02-02: 001 308 + 64 + 241 + 5521 = 6134, 002 370, 003 6986, together 13490. The biller line is entered at 001 and posts at 000, because 2400 is centralised. 1130: 50000000000 - 13490 - 350000 - 250000000 = 49749636510. 1110 receives 250000000. 1900 at 001: 350000 for the bill and 6134 for the tax.",
+ "seed": "core",
+ "tags": ["gl", "tax", "payments", "batch", "interbranch"],
+ "steps": [
+  {
+   "id": "bill",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "BILL_PAYMENT",
+   "requestKey": "sc043-bill",
+   "payload": {"billerCode": "PWR01", "billReference": "SYN-2026-01", "fromAccountNo": "001400000003", "amount": "350000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc043-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc043-eod", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc043-eom", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc043-sod", "payload": {"kind": "SOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "tax",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc043-tax",
+   "payload": {
+    "narrative": "Manual entry",
+    "lines": [
+     {"branch": "001", "gl": "2200", "currency": "IDR", "drCr": "D", "amount": "6134.00"},
+     {"branch": "002", "gl": "2200", "currency": "IDR", "drCr": "D", "amount": "370.00"},
+     {"branch": "003", "gl": "2200", "currency": "IDR", "drCr": "D", "amount": "6986.00"},
+     {"branch": "000", "gl": "1130", "currency": "IDR", "drCr": "C", "amount": "13490.00"}
+    ]
+   },
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "tax-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc043-tax-approve", "payload": {"approvalId": "${tax.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "biller",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc043-biller",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "2400", "currency": "IDR", "drCr": "D", "amount": "350000.00"}, {"branch": "000", "gl": "1130", "currency": "IDR", "drCr": "C", "amount": "350000.00"}]},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "biller-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc043-biller-approve", "payload": {"approvalId": "${biller.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "funding",
+   "actor": "FINANCE02",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc043-funding",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "000", "gl": "1110", "currency": "IDR", "drCr": "D", "amount": "250000000.00"}, {"branch": "000", "gl": "1130", "currency": "IDR", "drCr": "C", "amount": "250000000.00"}]},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "funding-approve", "actor": "FINANCE01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc043-funding-approve", "payload": {"approvalId": "${funding.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "suspense",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc043-suspense",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "000", "gl": "2300", "currency": "IDR", "drCr": "D", "amount": "1000.00"}, {"branch": "000", "gl": "1130", "currency": "IDR", "drCr": "C", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "GL_ACCOUNT_INVALID"}
+  },
+  {
+   "id": "clearing",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc043-clearing",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "000", "gl": "2310", "currency": "IDR", "drCr": "D", "amount": "1000.00"}, {"branch": "000", "gl": "1130", "currency": "IDR", "drCr": "C", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "GL_ACCOUNT_INVALID"}
+  },
+  {
+   "id": "fx-position",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc043-fx-position",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "000", "gl": "1310", "currency": "IDR", "drCr": "D", "amount": "1000.00"}, {"branch": "000", "gl": "1130", "currency": "IDR", "drCr": "C", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "GL_ACCOUNT_INVALID"}
+  },
+  {
+   "id": "interest-payable",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc043-interest-payable",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "000", "gl": "2100", "currency": "IDR", "drCr": "D", "amount": "1000.00"}, {"branch": "000", "gl": "1130", "currency": "IDR", "drCr": "C", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "GL_ACCOUNT_INVALID"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc043-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "gl": {
+   "001/2200/IDR": "0.00",
+   "002/2200/IDR": "0.00",
+   "003/2200/IDR": "0.00",
+   "000/2400/IDR": "0.00",
+   "000/1130/IDR": "49749636510.00",
+   "000/1110/IDR": "20250000000.00",
+   "001/1900/IDR": "-356134.00",
+   "002/1900/IDR": "-370.00",
+   "003/1900/IDR": "-6986.00"
+  }
+ }
+}

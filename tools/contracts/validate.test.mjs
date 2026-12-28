@@ -4,13 +4,15 @@ import { test } from "node:test";
 import { parse } from "yaml";
 import { buildDocument, loadSources, parseFieldType, render } from "./build-openapi.mjs";
 import {
-  checkCatalogueReferences, checkCatalogueShapes, checkExpected, checkOpenApiConsistency, checkOpenApiDocument, checkOpenApiSchemas, checkReadViews, checkScenarios, checkSeed, checkSpecification, loadContext,
+  checkCatalogueReferences, checkCatalogueShapes, checkCommandExamples, checkExpected, checkOpenApiConsistency, checkOpenApiDocument, checkOpenApiSchemas, checkReadViews, checkScenarios, checkSeed, checkSpecification, loadContext,
 } from "./validate.mjs";
 
 const context = loadContext();
 const step = { id: "s1", actor: "TELLER01", channel: "TELLER", operation: "TRANSFER_INTERNAL", requestKey: "test-key-1", payload: { fromAccountNo: "001400000001", toAccountNo: "001400000002", amount: "250000.00" }, expect: { status: "POSTED" } };
 const scenario = (changes = {}, extra = {}) => ({ file: "SC-900-test.json", content: { id: "SC-900-test", title: "Test", seed: "core", tags: [], steps: [{ ...step, ...changes }], ...extra } });
 const command = (document, path) => document.paths[`/api/v1/commands/${path}`].post;
+const operation = (c, code) => c.catalogue.operations.operations.find((entry) => entry.code === code);
+const parameter = (c, key) => c.catalogue.parameters.parameters.find((entry) => entry.key === key);
 
 const cases = [
   ["an invalid document", checkOpenApiDocument, (c) => { const document = parse(c.text); delete document.info.title; c.text = render(document); }, /info/],
@@ -27,10 +29,21 @@ const cases = [
   ["an unknown transaction code", checkCatalogueReferences, (c) => { c.catalogue.operations.operations[7].txnCodes = ["XXX"]; }, /unknown transaction code XXX/],
   ["an approver without permission", checkCatalogueReferences, (c) => { c.catalogue.operations.approverRoles.TD_OPEN = ["TELLER"]; }, /TD_OPEN: approver TELLER/],
   ["a missing approver list", checkCatalogueReferences, (c) => { delete c.catalogue.operations.approverRoles.REVERSAL; }, /REVERSAL: approverRoles/],
+  ["an empty approver list", checkCatalogueReferences, (c) => { c.catalogue.operations.approverRoles.TILL_OPEN = []; }, /TILL_OPEN: approverRoles/],
+  ["a service channel the service role cannot use", checkCatalogueReferences, (c) => { operation(c, "CASH_DEPOSIT").serviceChannels = ["WEB"]; }, /CASH_DEPOSIT: serviceChannels, but the service role lacks cash:post/],
+  ["a staff channel as service channel", checkCatalogueReferences, (c) => { operation(c, "VA_PAYMENT").serviceChannels.push("TELLER"); }, /VA_PAYMENT: TELLER is no channel of the service identity/],
+  ["an operation nobody can use", checkCatalogueReferences, (c) => { delete operation(c, "INCOMING_CREDIT").serviceChannels; }, /INCOMING_CREDIT: no staff role and no service channel/],
+  ["a parameter below its minimum", checkCatalogueReferences, (c) => { parameter(c, "retry.maxAttempts").value = "0"; }, /retry\.maxAttempts: value 0 does not fit INTEGER from 1 to 10/],
+  ["a parameter above its maximum", checkCatalogueReferences, (c) => { parameter(c, "fx.rate.maxAgeDays").max = 2; }, /fx\.rate\.maxAgeDays: value 3/],
+  ["an integer parameter without bounds", checkCatalogueReferences, (c) => { delete parameter(c, "risk.velocity.count").min; }, /risk\.velocity\.count: min and max/],
+  ["a permission no endpoint asks for", checkCatalogueReferences, (c) => { delete command(c.document, "till-close")["x-permission-fields"]; }, /till:supervise protects no endpoint/],
   ["a duplicate error symbol", checkCatalogueReferences, (c) => { c.catalogue.errors.errors[1].symbol = "VALIDATION_FAILED"; }, /Duplicate error symbol VALIDATION_FAILED/],
   ["an unknown settlement GL", checkCatalogueReferences, (c) => { c.catalogue.limits.rails[0].settlementGl = "1199"; }, /BIFAST.*1199/],
   ["an unknown GL in the specification", checkSpecification, (c) => { c.specification = c.specification.replace("| ACS | D 5010", "| ACS | D 5011"); }, /ACS uses the unknown GL 5011/],
   ["a renamed batch step", checkSpecification, (c) => { c.specification = c.specification.replace("LOAN_DUE, OPEN_DAY", "LOANS_DUE, OPEN_DAY"); }, /LOANS_DUE is unknown/],
+  ["an exception type the contract lacks", checkSpecification, (c) => { c.specification = c.specification.replaceAll("RAIL_MISMATCH", "RAIL_CONFLICT"); }, /RAIL_CONFLICT is unknown/],
+  ["an example with an unknown account", checkCommandExamples, (c) => { command(c.document, "va-open").requestBody.content["application/json"].example.accountNo = "001410000009"; }, /VA_OPEN: \/accountNo 001410000009/],
+  ["an example outside the parameter range", checkCommandExamples, (c) => { parameter(c, "risk.velocity.count").max = 11; }, /12 does not fit risk\.velocity\.count/],
   ["an unbalanced seed journal", checkSeed, (c) => { c.seed.journals.at(-1).lines[0].amount = "250001.00"; }, /NX40018 is out of balance/],
   ["a wrong seed balance", checkSeed, (c) => { c.seed.accounts[0].ledgerBalance = "12500001.00"; }, /001400000001: ledger balance/],
   ["a seed journal on a holiday", checkSeed, (c) => { c.catalogue.calendar.holidays.push({ date: "2026-01-30", name: "Test", kind: "NATIONAL" }); }, /2026-01-30 is not a business day/],
@@ -66,14 +79,6 @@ test("the build refuses a payload field without wording", () => {
   const sources = loadSources();
   sources.catalogue.operations.operations[0].payload.nickname = "text?";
   assert.throws(() => buildDocument(sources), /CIF_CREATE\.nickname/);
-});
-
-test("a catalogue entry replaces the HTTP layer error with the same symbol", () => {
-  const sources = loadSources();
-  sources.catalogue.errors.errors.push({ code: "NXB1390", symbol: "UNAUTHENTICATED", http: 401, en: "x", id: "x" });
-  const response = buildDocument(sources).components.responses.CommandUnauthenticated;
-  assert.match(response.description, /NXB1390/);
-  assert.doesNotMatch(response.description, /NXB1300/);
 });
 
 test("payload types reject malformed text", () => {

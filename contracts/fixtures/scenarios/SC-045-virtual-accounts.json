@@ -1,0 +1,145 @@
+{
+ "id": "SC-045-virtual-accounts",
+ "title": "Virtual accounts opened, paid, closed and blocking an account closing",
+ "description": "Numbers continue after the highest one of the branch, closed ones included: 88001000000002, 003, 004, and 88002000000001 for a branch without any. 001400000005: 1000000 + 250000 = 1250000 moves to 001400000003 at closing, 5600000 + 1250000 = 6850000. 3000000 + 100000 = 3100000. 12500000 - 250000 - 100000 - 75000 = 12075000.",
+ "seed": "core",
+ "tags": ["payments", "accounts", "maker-checker"],
+ "steps": [
+  {
+   "id": "by-teller",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "VA_OPEN",
+   "requestKey": "sc045-by-teller",
+   "payload": {"accountNo": "001400000005", "name": "Synthetic invoices"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "unknown-account",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "VA_OPEN",
+   "requestKey": "sc045-unknown-account",
+   "payload": {"accountNo": "001400009999", "name": "Synthetic invoices"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_NOT_FOUND"}
+  },
+  {
+   "id": "deposit-account",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "VA_OPEN",
+   "requestKey": "sc045-deposit-account",
+   "payload": {"accountNo": "001500000001", "name": "Synthetic invoices"},
+   "expect": {"status": "REJECTED", "error": "PRODUCT_NOT_ELIGIBLE"}
+  },
+  {
+   "id": "dormant-account",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "VA_OPEN",
+   "requestKey": "sc045-dormant-account",
+   "payload": {"accountNo": "001400000006", "name": "Synthetic invoices"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_DORMANT"}
+  },
+  {
+   "id": "usd-account",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "VA_OPEN",
+   "requestKey": "sc045-usd-account",
+   "payload": {"accountNo": "001420000001", "name": "Synthetic invoices"},
+   "expect": {"status": "REJECTED", "error": "CURRENCY_MISMATCH"}
+  },
+  {"id": "open", "actor": "CSR01", "channel": "TELLER", "operation": "VA_OPEN", "requestKey": "sc045-open", "payload": {"accountNo": "001400000005", "name": "Synthetic invoices"}, "expect": {"status": "COMPLETED"}},
+  {"id": "pay", "actor": "TELLER01", "channel": "TELLER", "operation": "VA_PAYMENT", "requestKey": "sc045-pay", "payload": {"vaNo": "88001000000002", "fromAccountNo": "001400000001", "amount": "250000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "close-blocked",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc045-close-blocked",
+   "payload": {"accountNo": "001400000005", "payoutAccountNo": "001400000003", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
+  },
+  {"id": "close-virtual", "actor": "CSR01", "channel": "TELLER", "operation": "VA_CLOSE", "requestKey": "sc045-close-virtual", "payload": {"vaNo": "${open.result.vaNo}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "close-virtual-again",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "VA_CLOSE",
+   "requestKey": "sc045-close-virtual-again",
+   "payload": {"vaNo": "${open.result.vaNo}"},
+   "expect": {"status": "REJECTED", "error": "VA_NOT_FOUND"}
+  },
+  {"id": "close-virtual-unknown", "actor": "CSR01", "channel": "TELLER", "operation": "VA_CLOSE", "requestKey": "sc045-close-virtual-unknown", "payload": {"vaNo": "88009999999999"}, "expect": {"status": "REJECTED", "error": "VA_NOT_FOUND"}},
+  {
+   "id": "pay-closed",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "VA_PAYMENT",
+   "requestKey": "sc045-pay-closed",
+   "payload": {"vaNo": "${open.result.vaNo}", "fromAccountNo": "001400000001", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "VA_NOT_FOUND"}
+  },
+  {
+   "id": "close",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc045-close",
+   "payload": {"accountNo": "001400000005", "payoutAccountNo": "001400000003", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "open-meanwhile", "actor": "CSR01", "channel": "TELLER", "operation": "VA_OPEN", "requestKey": "sc045-open-meanwhile", "payload": {"accountNo": "001400000005", "name": "Synthetic invoices"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "close-approve-blocked",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc045-close-approve-blocked",
+   "payload": {"approvalId": "${close.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
+  },
+  {"id": "close-meanwhile", "actor": "CSR01", "channel": "TELLER", "operation": "VA_CLOSE", "requestKey": "sc045-close-meanwhile", "payload": {"vaNo": "88001000000003"}, "expect": {"status": "COMPLETED"}},
+  {"id": "close-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc045-close-approve", "payload": {"approvalId": "${close.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "open-on-closed",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "VA_OPEN",
+   "requestKey": "sc045-open-on-closed",
+   "payload": {"accountNo": "001400000005", "name": "Synthetic invoices"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_CLOSED"}
+  },
+  {
+   "id": "open-debit-restricted",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "VA_OPEN",
+   "requestKey": "sc045-open-debit-restricted",
+   "payload": {"accountNo": "001400000007", "name": "Synthetic invoices"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "pay-debit-restricted",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "VA_PAYMENT",
+   "requestKey": "sc045-pay-debit-restricted",
+   "payload": {"vaNo": "88001000000004", "fromAccountNo": "001400000001", "amount": "100000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "open-jakarta", "actor": "CSR21", "channel": "TELLER", "operation": "VA_OPEN", "requestKey": "sc045-open-jakarta", "payload": {"accountNo": "002400000001", "name": "Synthetic invoices"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "pay-jakarta",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "VA_PAYMENT",
+   "requestKey": "sc045-pay-jakarta",
+   "payload": {"vaNo": "88002000000001", "fromAccountNo": "001400000001", "amount": "75000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc045-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "12075000.00", "001400000005": "0.00", "001400000003": "6850000.00", "001400000007": "3100000.00", "002400000001": "15075000.00"}, "journalCount": 4}
+}

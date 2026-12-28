@@ -47,8 +47,8 @@ class Bank:
         self.channel_limits = limits["channelLimits"]
         self.rails = {r["rail"]: r for r in limits["rails"]}
         self.fees = {(f["code"], f["currency"]): D(f["amount"]) for f in limits["fees"]}
-        self.parameter_types = {p["key"]: p["type"] for p in catalog("parameters")["parameters"]}
-        self.parameters = {p["key"]: p["value"] for p in catalog("parameters")["parameters"]}
+        self.parameter_rules = {p["key"]: p for p in catalog("parameters")["parameters"]}
+        self.parameters = {key: rule["value"] for key, rule in self.parameter_rules.items()}
 
     def _load_seed(self, seed):
         day = date.fromisoformat
@@ -76,10 +76,10 @@ class Bank:
                 status=item["status"], instalments=rows)
         self.tills = [Record(user=t["userId"], branch=t["branch"], opening=D(t["opening"]), cash_in=D(t["cashIn"]),
                              cash_out=D(t["cashOut"]), status=t["status"]) for t in seed["tills"]]
-        self.virtual_accounts = {v["vaNo"]: v["accountNo"] for v in seed["virtualAccounts"] if v["status"] == "ACTIVE"}
+        self.virtual_accounts = {v["vaNo"]: Record(no=v["vaNo"], account=v["accountNo"], status=v["status"]) for v in seed["virtualAccounts"]}
         self.billers = {b["billerCode"] for b in seed["billers"]}
         self.merchants = {m["merchantId"] for m in seed["merchants"]}
-        self.fx_rates = [(r["currency"], day(r["rateDate"]), D(r["buy"]), D(r["sell"])) for r in seed["fxRates"]]
+        self.fx_rates = {(r["currency"], day(r["rateDate"])): (D(r["buy"]), D(r["sell"])) for r in seed["fxRates"]}
         self.gl = defaultdict(lambda: ZERO)
         self.journals, self.by_reference = [], {}
         for j in seed["journals"]:
@@ -93,6 +93,7 @@ class Bank:
         self.sequences = defaultdict(int)
         self.holds, self.approvals, self.orders, self.suspense, self.exceptions, self.risk_flags = {}, {}, {}, {}, {}, {}
         self.batch_runs, self.gl_snapshots, self.audit, self.audit_seals = {}, {}, [], []
+        self.sealed_records = 0
         self.idempotency, self.usage = {}, defaultdict(lambda: ZERO)
 
     def _apply_overrides(self, overrides):
@@ -116,12 +117,20 @@ class Bank:
         self.sequences[prefix] += 1
         return f"{prefix}{self.sequences[prefix]}"
 
+    @staticmethod
+    def _next_number(existing, prefix, digits):
+        """Highest number with the prefix plus one. Closed items count, so no number is used twice."""
+        used = max((int(number[len(prefix):]) for number in existing if number.startswith(prefix)), default=0)
+        return f"{prefix}{used + 1:0{digits}d}"
+
     def next_cif(self, branch):
-        return f"{branch}{max((int(c[3:]) for c in self.customers if c[:3] == branch), default=0) + 1:07d}"
+        return self._next_number(self.customers, branch, 7)
 
     def next_account(self, branch, product):
-        prefix = branch + self.products[product]["class"]
-        return f"{prefix}{max((int(a[6:]) for a in self.accounts if a[:6] == prefix), default=0) + 1:06d}"
+        return self._next_number(self.accounts, branch + self.products[product]["class"], 6)
+
+    def next_virtual_account(self, branch):
+        return self._next_number(self.virtual_accounts, "88" + branch, 9)
 
     def new_account(self, number, cif, product, currency, opened):
         info = self.products[product]

@@ -1,0 +1,156 @@
+{
+ "id": "SC-038-loan-approval",
+ "title": "Loan repayment and payoff above the authority of the maker",
+ "description": "Payoff on the day of disbursement costs the principal only. 50000000 is the authority of a teller and posts, 50000001 waits, 300000000 is above a head teller. Giro: 29300000 less fees of 500000 + 500000 + 3000000 = 25300000; interest 1040 - 208, fee 25000 gives 25275832; instalment 1066185 and payoff 11053815 leave 13155832. A loan officer has no authority, so both wait. Fees 4000000 + 50000 + 25000 = 4075000.",
+ "seed": "core",
+ "tags": ["loan", "maker-checker", "authority", "batch"],
+ "steps": [
+  {
+   "id": "restricted-settlement",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc038-restricted-settlement",
+   "payload": {"cifNo": "0010000007", "productCode": "LN-ANN", "principal": "5000000.00", "termMonths": 12, "settlementAccountNo": "001400000007"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_RESTRICTED"}
+  },
+  {
+   "id": "loan-one",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc038-loan-one",
+   "payload": {"cifNo": "0010000004", "productCode": "LN-ANN", "principal": "50000000.00", "termMonths": 12, "settlementAccountNo": "001410000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "loan-one-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc038-loan-one-approve", "payload": {"approvalId": "${loan-one.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "loan-two",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc038-loan-two",
+   "payload": {"cifNo": "0010000004", "productCode": "LN-ANN", "principal": "50000001.00", "termMonths": 12, "settlementAccountNo": "001410000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "loan-two-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc038-loan-two-approve", "payload": {"approvalId": "${loan-two.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "loan-three",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc038-loan-three",
+   "payload": {"cifNo": "0010000004", "productCode": "LN-ANN", "principal": "300000000.00", "termMonths": 12, "settlementAccountNo": "001410000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "loan-three-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc038-loan-three-approve", "payload": {"approvalId": "${loan-three.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "payoff-at-authority",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_PAYOFF",
+   "requestKey": "sc038-payoff-at-authority",
+   "payload": {"loanAccountNo": "${loan-one-approve.result.accountNo}", "fromAccountNo": "001410000001"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "payoff-above",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_PAYOFF",
+   "requestKey": "sc038-payoff-above",
+   "payload": {"loanAccountNo": "${loan-two-approve.result.accountNo}", "fromAccountNo": "001410000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "payoff-above-back-office",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc038-payoff-above-back-office",
+   "payload": {"approvalId": "${payoff-above.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "payoff-above-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc038-payoff-above-approve", "payload": {"approvalId": "${payoff-above.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "payoff-large",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "LOAN_PAYOFF",
+   "requestKey": "sc038-payoff-large",
+   "payload": {"loanAccountNo": "${loan-three-approve.result.accountNo}", "fromAccountNo": "001410000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "payoff-large-head-teller",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc038-payoff-large-head-teller",
+   "payload": {"approvalId": "${payoff-large.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "payoff-large-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc038-payoff-large-approve", "payload": {"approvalId": "${payoff-large.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc038-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc038-eod", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc038-eom", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc038-sod", "payload": {"kind": "SOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "repay-one",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_REPAY",
+   "requestKey": "sc038-repay-one",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "repay-two",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_REPAY",
+   "requestKey": "sc038-repay-two",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "repay-one-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc038-repay-one-approve", "payload": {"approvalId": "${repay-one.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "repay-two-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc038-repay-two-approve",
+   "payload": {"approvalId": "${repay-two.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "NO_INSTALMENT_DUE"}
+  },
+  {
+   "id": "repay-two-reject",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc038-repay-two-reject",
+   "payload": {"approvalId": "${repay-two.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "payoff-by-officer",
+   "actor": "LOANOFC01",
+   "channel": "TELLER",
+   "operation": "LOAN_PAYOFF",
+   "requestKey": "sc038-payoff-by-officer",
+   "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "payoff-by-officer-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc038-payoff-by-officer-approve",
+   "payload": {"approvalId": "${payoff-by-officer.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc038-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001410000001": "13155832.00", "001700000001": "0.00", "001700000002": "0.00", "001700000003": "0.00", "001700000004": "0.00"}, "gl": {"001/1200/IDR": "0.00", "001/4010/IDR": "-4075000.00", "001/4020/IDR": "-120000.00"}}
+}

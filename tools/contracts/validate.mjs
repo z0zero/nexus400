@@ -15,7 +15,7 @@ import addFormats from "ajv-formats";
 import { buildDocument, isCurrent, loadSources, parseFieldType, render, ROOT } from "./build-openapi.mjs";
 
 const CONTRACTS = join(ROOT, "contracts");
-const SHAPE_ERRORS = new Set(["VALIDATION_FAILED", "AMOUNT_INVALID", "AMOUNT_SCALE", "FORBIDDEN", "IDEMPOTENCY_KEY_REQUIRED"]);
+const SHAPE_ERRORS = new Set(["VALIDATION_FAILED", "AMOUNT_INVALID", "AMOUNT_SCALE", "FORBIDDEN", "IDEMPOTENCY_KEY_REQUIRED", "IDEMPOTENCY_KEY_REUSED"]);
 /** View columns that stay inside the server. */
 const INTERNAL_COLUMNS = new Set(["V_USER.user_status", "V_JOURNAL.journal_no", "V_JOURNAL_LINE.journal_no", "V_GL_MOVEMENT.*", "V_REQUEST.*", "V_LOAN_INSTALMENT.account_no", "V_BATCH_STEP.run_id", "V_RECON_CHECK.recon_id"]);
 const VIEW_TYPES = {
@@ -36,6 +36,13 @@ const missing = (values, known) => values.filter((value) => !known.has(value));
 const difference = (left, right) => [...left].filter((value) => !right.has(value));
 const camel = (text) => text.replace(/_([a-z0-9])/g, (_, letter) => letter.toUpperCase());
 const snake = (text) => text.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+/** Value rules of PARAMETER_UPDATE in SPEC.md section 5. */
+const PARAMETER_VALUES = {
+  RATE: (value) => /^\d+(\.\d{1,6})?$/.test(value) && Number(value) <= 100,
+  INTEGER: (value, { min, max }) => /^\d{1,9}$/.test(value) && min <= Number(value) && Number(value) <= max,
+  MONEY_IDR: (value) => /^\d{1,12}(\.0+)?$/.test(value),
+};
+const fitsParameter = (parameter, value) => PARAMETER_VALUES[parameter.type]?.(value, parameter) ?? false;
 const explain = (errors) => errors.map((error) => `${error.instancePath || "/"} ${error.message}${error.params?.additionalProperty ? ` (${error.params.additionalProperty})` : ""}`);
 
 function* walk(node, path = "") {
@@ -102,7 +109,7 @@ export function checkOpenApiConsistency({ document, catalogue }) {
     const open = permission === "public";
     if (!open && permission !== "authenticated" && !permissions.has(permission)) problems.push(`${where} needs the unknown permission ${permission}`);
     if (open !== (operation.security?.length === 0)) problems.push(`${where} mixes public access and bearer security`);
-    const others = [...(operation["x-permission-alternatives"] ?? []), operation["x-permission-own"]].filter(Boolean);
+    const others = [...(operation["x-permission-alternatives"] ?? []), operation["x-permission-own"], ...Object.values(operation["x-permission-fields"] ?? {})].filter(Boolean);
     for (const other of missing(others, permissions)) problems.push(`${where} names the unknown permission ${other}`);
     for (const tag of missing(operation.tags, tags)) problems.push(`${where} uses the undeclared tag ${tag}`);
     const declared = [...(item.parameters ?? []), ...(operation.parameters ?? [])].map((entry) => (entry.$ref ? pointer(document, entry.$ref) : entry)).filter((entry) => entry?.in === "path").map((entry) => entry.name);
@@ -193,6 +200,9 @@ export function checkCatalogueReferences({ document, catalogue }) {
   const txnCodes = setOf(catalogue["txn-codes"].txnCodes);
   const currencies = setOf(catalogue.currencies.currencies);
   const channels = setOf(catalogue.channels.channels);
+  const adapterChannels = setOf(catalogue.channels.channels.filter((channel) => !channel.branchCounter && channel.code !== "BATCH"));
+  const permissionsOf = (service) => new Set(catalogue.roles.roles.filter((role) => Boolean(role.service) === service).flatMap((role) => role.permissions));
+  const [staffPermissions, servicePermissions] = [permissionsOf(false), permissionsOf(true)];
   const codes = setOf(operations);
   const gl = new Map(catalogue["gl-accounts"].accounts.map((account) => [account.code, account]));
   const granted = new Set([...roles.values()].flatMap((role) => role.permissions));
@@ -216,15 +226,26 @@ export function checkCatalogueReferences({ document, catalogue }) {
         problems.push(`${operation.code}.${name}: ${error.message}`);
       }
     }
+    if (operation.serviceChannels) {
+      if (!servicePermissions.has(operation.permission)) problems.push(`${operation.code}: serviceChannels, but the service role lacks ${operation.permission}`);
+      for (const channel of missing(operation.serviceChannels, adapterChannels)) problems.push(`${operation.code}: ${channel} is no channel of the service identity`);
+    }
+    if (!operation.serviceChannels?.length && !staffPermissions.has(operation.permission)) problems.push(`${operation.code}: no staff role and no service channel can use it`);
     const approvers = approverRoles[operation.code];
-    if ((operation.approval === "NEVER") === Boolean(approvers)) problems.push(`${operation.code}: approverRoles do not fit the policy ${operation.approval}`);
+    if ((operation.approval === "NEVER") === Boolean(approvers?.length)) problems.push(`${operation.code}: approverRoles do not fit the policy ${operation.approval}`);
     for (const role of approvers ?? []) if (!roles.get(role)?.permissions.includes("approval:decide")) problems.push(`${operation.code}: approver ${role} is unknown or lacks approval:decide`);
   }
   for (const code of missing(Object.keys(approverRoles), codes)) problems.push(`approverRoles names the unknown operation ${code}`);
+  for (const parameter of catalogue.parameters.parameters) {
+    const { key, type, value, min, max } = parameter;
+    const bounds = [min, max].filter((bound) => bound !== undefined).length;
+    if (bounds !== (type === "INTEGER" ? 2 : 0)) problems.push(`Parameter ${key}: min and max belong to every INTEGER and to no other type`);
+    else if (!fitsParameter(parameter, value)) problems.push(`Parameter ${key}: value ${value} does not fit ${type}${bounds ? ` from ${min} to ${max}` : ""}`);
+  }
   const produced = new Set(operations.flatMap((operation) => operation.txnCodes));
   for (const code of difference(txnCodes, produced)) if (code !== "OPN") problems.push(`No operation produces transaction code ${code}`);
 
-  const wanted = new Set([...operationsOf(document)].flatMap(({ operation }) => [operation["x-permission"], ...(operation["x-permission-alternatives"] ?? []), operation["x-permission-own"]]));
+  const wanted = new Set([...operationsOf(document)].flatMap(({ operation }) => [operation["x-permission"], ...(operation["x-permission-alternatives"] ?? []), operation["x-permission-own"], ...Object.values(operation["x-permission-fields"] ?? {})]));
   for (const permission of difference(granted, wanted)) problems.push(`Permission ${permission} protects no endpoint`);
 
   for (const [currency, table] of Object.entries(catalogue.limits.roleAuthority)) {
@@ -270,7 +291,7 @@ export function checkSpecification({ document, catalogue, specification }) {
   compare("batch step", batch.flatMap(([, steps]) => steps.split(", ")), lists.BatchStepName.enum);
   compare("reconciliation check", table(section("9\\. ")).map(([check]) => check), lists.CheckCode.enum);
   compare("risk rule", table(section("10\\. ")).map(([rule]) => rule), lists.RiskRule.enum);
-  compare("exception type", [...lists.CheckCode.enum, "CASH_DIFFERENCE", "RAIL_TIMEOUT"].filter((type) => specification.includes(type)), lists.ExceptionType.enum);
+  compare("exception type", [...lists.CheckCode.enum, ...[...specification.matchAll(/`([A-Z_]+)` exception/g)].map((match) => match[1])], lists.ExceptionType.enum);
 
   const symbols = new Set([...specification.matchAll(/`([A-Z][A-Z_]+)`/g)].map((match) => match[1]));
   const engineOnly = new Set(["FAULT_INJECTED", "INTERNAL_ERROR"]);
@@ -391,6 +412,35 @@ export function checkSeed({ document, catalogue, seed }) {
   return problems;
 }
 
+/** Command examples name seeded records, so they can be sent to a fresh sandbox. Identifiers that only an earlier command creates, such as AP1, are not checked. */
+export function checkCommandExamples({ document, catalogue, seed }) {
+  const problems = [];
+  const setOf = (list, key = "code") => new Set(list.map((entry) => entry[key]));
+  const accounts = setOf(seed.accounts, "accountNo");
+  const today = new Set([seed.businessDate]);
+  const known = {
+    accountNo: accounts, fromAccountNo: accounts, toAccountNo: accounts, payoutAccountNo: accounts, settlementAccountNo: accounts, loanAccountNo: accounts,
+    cifNo: setOf(seed.customers, "cifNo"), vaNo: setOf(seed.virtualAccounts, "vaNo"), billerCode: setOf(seed.billers, "billerCode"), merchantId: setOf(seed.merchants, "merchantId"),
+    tellerId: setOf(seed.users, "userId"), reference: setOf(seed.journals, "reference"), businessDate: today, rateDate: today,
+    branch: setOf(catalogue.branches.branches), currency: setOf(catalogue.currencies.currencies), productCode: setOf(catalogue.products.products),
+    gl: setOf(catalogue["gl-accounts"].accounts.filter((account) => account.manual)), key: setOf(catalogue.parameters.parameters, "key"),
+  };
+  for (const { operation } of operationsOf(document)) {
+    const code = operation["x-operation"];
+    if (!code) continue;
+    const { example } = operation.requestBody.content["application/json"];
+    for (const [path, node] of walk(example)) {
+      for (const [name, value] of Object.entries(node)) {
+        if (code === "EXTERNAL_TRANSFER" && name === "toAccountNo") continue;
+        if (known[name] && !known[name].has(value)) problems.push(`Example of ${code}: ${path}/${name} ${value} is not in the core seed or catalogue`);
+      }
+    }
+    const parameter = code === "PARAMETER_UPDATE" && catalogue.parameters.parameters.find((entry) => entry.key === example.key);
+    if (parameter && !fitsParameter(parameter, example.value)) problems.push(`Example of ${code}: ${example.value} does not fit ${example.key}`);
+  }
+  return problems;
+}
+
 // Scenarios
 
 export function checkScenarios({ document, catalogue, seed, scenarioSchema, scenarios }) {
@@ -499,6 +549,7 @@ export const CHECKS = [
   ["Catalogue cross references", checkCatalogueReferences],
   ["SPEC.md tables and symbols", checkSpecification],
   ["Core seed", checkSeed],
+  ["Command examples against the core seed", checkCommandExamples],
   ["Scenarios", checkScenarios, ({ scenarios }) => scenarios.length],
   ["Expected outcomes", checkExpected, ({ expected }) => expected.length],
 ];

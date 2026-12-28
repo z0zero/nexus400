@@ -3,7 +3,6 @@
 #
 # Shorthand resolved by the build:
 #   x-commands       wording and examples for the command requests derived from catalog/operations.json
-#   x-http-errors    errors raised by the HTTP layer; an entry in catalog/errors.json with the same symbol wins
 #   x-errors         error symbols of a query, expanded into one response per HTTP status
 #   x-engine         false for a query that answers without the engine and so has no engine errors
 #   x-optional       properties left out of `required`; every other property of an object schema is required
@@ -29,7 +28,9 @@ info:
 
     **Extensions.** `x-permission` is the permission from `catalog/roles.json` a caller needs, `public` for no
     token or `authenticated` for any valid token. `x-permission-alternatives` lists permissions that also grant
-    access. `x-permission-own` grants access to the caller's own records only. `x-view` names the read view in
+    access. `x-permission-own` grants access to the caller's own records only. `x-permission-fields` lists payload
+    fields that need a further permission. `x-service-channels` lists the channels on which the service identity
+    may use a command; without it the command is for staff only. `x-view` names the read view in
     `contracts/read-views.json` behind a schema, `x-columns` the columns that are not the snake-case form of the
     property, and `x-derived` the properties computed from other data.
 servers:
@@ -42,7 +43,7 @@ tags:
   - { name: Customers, description: Customer files }
   - { name: Accounts, description: "Accounts, statements and holds" }
   - { name: Cash, description: Tills and cash postings }
-  - { name: Payments, description: "Transfers, bills, payroll, QRIS and synthetic rails" }
+  - { name: Payments, description: "Transfers, virtual accounts, bills, payroll, QRIS and synthetic rails" }
   - { name: Term deposits, description: "Placement, maturity and early break" }
   - { name: Loans, description: "Origination, repayment and payoff" }
   - { name: Foreign exchange, description: Rates and deals }
@@ -54,10 +55,6 @@ tags:
   - { name: Control, description: "Reconciliation, exceptions, risk flags and audit" }
   - { name: Reference data, description: Catalogue sets and parameters }
   - { name: Sandbox, description: Available only while the sandbox profile is on }
-
-x-http-errors:
-  - { code: NXB1006, symbol: NOT_FOUND, http: 404, en: The requested record was not found., id: Data yang diminta tidak ditemukan. }
-  - { code: NXB1300, symbol: UNAUTHENTICATED, http: 401, en: Sign in to continue., id: Masuk terlebih dahulu untuk melanjutkan. }
 
 x-commands:
   # Field wording by name. A key OPERATION.field overrides the general entry.
@@ -71,6 +68,7 @@ x-commands:
     billReference: { description: Customer or invoice number at the biller, example: INV-2026-0001 }
     billerCode: { description: Biller code, example: PWR01 }
     branch: { description: Branch code, example: "001" }
+    buy: { description: IDR the customer receives per foreign unit, schema: RateInput, example: "16700.000000" }
     businessDate: { description: Business date the batch belongs to, example: "2026-01-30" }
     cifNo: { description: Customer file number, example: "0010000001" }
     countedAmount: { description: Cash counted in the till. Zero is allowed., example: "100000000.00" }
@@ -90,6 +88,7 @@ x-commands:
     kind: { description: Batch kind, example: EOD }
     loanAccountNo: { description: Loan account number, example: "001700000001" }
     merchantId: { description: QRIS merchant identifier, example: QR0001 }
+    mid: { description: Middle rate, schema: RateInput, example: "16800.000000" }
     name: { description: Customer name, example: Rani Kartika }
     narrative: { description: Text shown on the journal, example: Counter request }
     note: { description: Explanation kept with the record, example: Checked against the source document }
@@ -100,27 +99,32 @@ x-commands:
     principal: { description: Loan principal in IDR, example: "24000000.00" }
     productCode: { description: Product code, example: SAV-REG }
     rail: { description: Payment rail, example: BIFAST }
+    rateDate: { description: Date of the rate. It is not after the business date., example: "2026-01-30" }
     reason: { description: Reason kept with the request, example: Customer request at the counter }
     reference: { description: Reference of the journal to reverse, example: NX40013 }
     restriction: { description: Restriction to set. `NONE` lifts it., example: DEBIT }
     riskRating: { description: Customer risk rating, example: LOW }
+    sell: { description: IDR the customer pays per foreign unit, schema: RateInput, example: "16900.000000" }
     senderBank: { description: Sending bank, example: SYNTHBANK }
     senderName: { description: Sender name, example: Rani Kartika }
     settlementAccountNo: { description: Customer account for disbursement and collection, example: "001400000002" }
+    status: { description: Customer status. `INACTIVE` needs a customer without open accounts., example: ACTIVE }
     suspenseId: { description: Suspense item identifier, example: SU1 }
+    tellerId: { description: User whose till is closed. The user's own till when absent., permission: "till:supervise", example: null }
     termMonths: { description: Term in months, example: 12 }
     terminalId: { description: ATM terminal identifier, example: ATM-0001 }
     toAccountNo: { description: Account to credit, example: "001400000002" }
     toBank: { description: Destination bank, example: SYNTHBANK }
     type: { description: Customer type, example: INDIVIDUAL }
     vaNo: { description: Virtual account number, example: "88001000000001" }
-    value: { description: New value in the format of the parameter type, example: "12" }
+    value: { description: New value in the format of the parameter type and within its `min` and `max`, example: "12" }
     ACCOUNT_REACTIVATE.accountNo: { description: Inactive or dormant account, example: "001400000006" }
     ACCOUNT_CLOSE.accountNo: { description: Account to close, example: "001400000005" }
     BILL_PAYMENT.amount: { description: Bill amount in IDR. The fee is added., example: "350000.00" }
     EXTERNAL_TRANSFER.amount: { description: Amount in IDR. The rail fee is added., example: "1000000.00" }
     EXTERNAL_TRANSFER.toAccountNo: { description: Destination account. The synthetic adapter rejects the suffix 999 and times out on 888., example: "9001002003" }
     FX_DEAL.toAccountNo: { description: Account to credit in the other currency, example: "001420000001" }
+    FX_RATE_SET.currency: { description: Foreign currency, example: USD }
     GL_JOURNAL.lines: { description: At least two lines that balance for every currency, minItems: 2 }
     GL_JOURNAL.amount: { description: Line amount, example: "250000.00" }
     HOLD_PLACE.amount: { description: Amount to hold, example: "250000.00" }
@@ -130,13 +134,17 @@ x-commands:
     PAYROLL_BATCH.amount: { description: Net pay, example: "4500000.00" }
     SUSPENSE_RESOLVE.accountNo: { description: Account to credit. Required for `CREDIT_ACCOUNT`., example: null }
     TD_BREAK.accountNo: { description: Term deposit account, example: "001500000001" }
+    TD_INSTRUCTION.accountNo: { description: Active term deposit account, example: "001500000001" }
+    TD_INSTRUCTION.instruction: { description: What happens at the next maturity, example: ROLLOVER_ALL }
     TD_OPEN.amount: { description: Placement amount in IDR, example: "10000000.00" }
     TD_OPEN.productCode: { description: Term deposit product, example: TD-03M }
     LOAN_ORIGINATE.cifNo: { description: Borrower, example: "0010000002" }
     LOAN_ORIGINATE.productCode: { description: Loan product, example: LN-ANN }
     LOAN_REPAY.fromAccountNo: { description: Account to debit, example: "001400000002" }
-    LOAN_PAYOFF.fromAccountNo: { description: Account to debit, example: "001400000002" }
-    TILL_OPEN.amount: { description: Opening cash in IDR taken from the vault, example: "100000000.00" }
+    LOAN_PAYOFF.fromAccountNo: { description: Account to debit, example: "001410000001" }
+    TILL_OPEN.amount: { description: Opening cash in IDR taken from the vault, example: "50000000.00" }
+    VA_OPEN.accountNo: { description: IDR savings or giro account that receives the payments, example: "001410000001" }
+    VA_OPEN.name: { description: Name shown to the payer, example: Tirta Niaga orders }
   # Tag, wording and result fields. A trailing ? marks a field that is present only in some outcomes.
   operations:
     CIF_CREATE: { tag: Customers, summary: Create a customer file, result: [cifNo] }
@@ -147,8 +155,10 @@ x-commands:
     ACCOUNT_CLOSE: { tag: Accounts, summary: Close an account and pay out its balance, result: [] }
     HOLD_PLACE: { tag: Accounts, summary: Place a hold on available funds, result: [holdId] }
     HOLD_RELEASE: { tag: Accounts, summary: Release a hold, result: [holdId] }
+    VA_OPEN: { tag: Payments, summary: Open a virtual account for a customer account, result: [vaNo] }
+    VA_CLOSE: { tag: Payments, summary: Close a virtual account, result: [vaNo] }
     TILL_OPEN: { tag: Cash, summary: Open the user's till, result: [] }
-    TILL_CLOSE: { tag: Cash, summary: Close the user's till, description: A difference posts a shortage or overage and opens an exception., result: [tillDifference, "exceptionId?"] }
+    TILL_CLOSE: { tag: Cash, summary: Close a till, description: A difference posts a shortage or overage and opens an exception. Its absolute value is the amount for authority., result: [tillDifference, "exceptionId?"] }
     CASH_DEPOSIT: { tag: Cash, summary: Deposit cash, result: [] }
     CASH_WITHDRAWAL: { tag: Cash, summary: Withdraw cash, result: [] }
     ATM_WITHDRAWAL: { tag: Cash, summary: Withdraw cash at an ATM, result: [] }
@@ -158,16 +168,18 @@ x-commands:
     BILL_PAYMENT: { tag: Payments, summary: Pay a bill, result: [] }
     PAYROLL_BATCH: { tag: Payments, summary: Pay salaries in one journal, description: All lines post or none., result: [] }
     QRIS_PAYMENT: { tag: Payments, summary: Pay a QRIS merchant, result: [] }
-    EXTERNAL_TRANSFER: { tag: Payments, summary: Send a transfer through a synthetic rail, description: "`POSTED` means the debit is committed. `orderStatus` tells whether the rail settled, rejected or did not answer.", result: [orderId, orderStatus, "exceptionId?"] }
-    ORDER_RESOLVE: { tag: Payments, summary: Settle or reject an order in doubt, result: [orderId, orderStatus] }
+    EXTERNAL_TRANSFER: { tag: Payments, summary: Send a transfer through a synthetic rail, description: "`POSTED` means the debit is committed. `orderStatus` tells whether the rail settled, rejected or did not answer. `SENT` means that the answer is still open.", result: [orderId, orderStatus, "exceptionId?"] }
+    ORDER_RESOLVE: { tag: Payments, summary: Settle or reject an order without a final answer, description: The user who made the order cannot resolve it., result: [orderId, orderStatus] }
     INCOMING_CREDIT: { tag: Payments, summary: Receive a credit from a synthetic rail, description: "A credit that cannot reach its account goes to suspense and is still `POSTED`.", result: ["suspenseId?"] }
     SUSPENSE_RESOLVE: { tag: Control, summary: Clear a suspense item, result: [] }
     TD_OPEN: { tag: Term deposits, summary: Place a term deposit, result: [accountNo] }
     TD_BREAK: { tag: Term deposits, summary: Break a term deposit early, description: Accrued interest is forfeited., result: [] }
+    TD_INSTRUCTION: { tag: Term deposits, summary: Change the maturity instruction, result: [accountNo] }
     LOAN_ORIGINATE: { tag: Loans, summary: Originate and disburse a loan, result: [accountNo] }
-    LOAN_REPAY: { tag: Loans, summary: Pay the oldest due instalment, result: [] }
-    LOAN_PAYOFF: { tag: Loans, summary: Pay off a loan, result: [] }
+    LOAN_REPAY: { tag: Loans, summary: Pay the oldest due instalment, description: The total debited is the amount for authority., result: [] }
+    LOAN_PAYOFF: { tag: Loans, summary: Pay off a loan, description: The total debited is the amount for authority., result: [] }
     FX_DEAL: { tag: Foreign exchange, summary: Buy or sell foreign currency against IDR, result: [rate, idrAmount] }
+    FX_RATE_SET: { tag: Foreign exchange, summary: Set the rate of a currency and date, description: Replaces an existing rate of that currency and date for later deals., result: [] }
     GL_JOURNAL: { tag: General ledger, summary: Request a manual GL journal, result: [] }
     BATCH_RUN: { tag: Batch, summary: Run or restart a batch, description: "A failed run answers 500 with `BATCH_STEP_FAILED` and the step outcomes. Running the same kind and date again resumes it.", result: [runId, runStatus, steps] }
     RECONCILE: { tag: Control, summary: Run the reconciliation checks, result: [checks] }
@@ -380,11 +392,13 @@ paths:
       operationId: listTills
       tags: [Cash]
       summary: Till sessions of a business date, by branch and user
+      description: A caller without `till:read` sees only their own tills, whatever `user` names.
       x-permission: till:read
       x-permission-own: till:operate
       x-errors: [VALIDATION_FAILED]
       parameters:
         - { name: businessDate, in: query, description: Defaults to the current business date, schema: { $ref: "#/components/schemas/BusinessDate" } }
+        - { name: user, in: query, description: User identifier of the till owner, schema: { $ref: "#/components/schemas/UserId" } }
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/size"
       responses: { "200": { description: Till sessions, content: { application/json: { schema: { $ref: "#/components/schemas/TillPage" } } } } }
@@ -453,6 +467,7 @@ paths:
       x-permission: account:read
       x-errors: [VALIDATION_FAILED]
       parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/VirtualAccountStatus" } }
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/size"
       responses: { "200": { description: Virtual accounts, content: { application/json: { schema: { $ref: "#/components/schemas/VirtualAccountPage" } } } } }
@@ -733,7 +748,7 @@ components:
     bearerAuth: { type: http, scheme: bearer, description: Token from `POST /api/v1/auth/login` }
   parameters:
     idempotencyKey: { name: Idempotency-Key, in: header, required: true, description: "Request key. A repeated key with the same content returns the stored result.", schema: { $ref: "#/components/schemas/RequestKey" }, example: 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10 }
-    channel: { name: X-Nexus-Channel, in: header, description: "Staff use `TELLER` or `5250`. The service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`.", schema: { $ref: "#/components/schemas/CommandChannel", default: TELLER } }
+    channel: { name: X-Nexus-Channel, in: header, description: "Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command.", schema: { $ref: "#/components/schemas/CommandChannel", default: TELLER } }
     page: { name: page, in: query, description: Zero-based page number, schema: { type: integer, minimum: 0, default: 0 } }
     size: { name: size, in: query, description: Items per page, schema: { type: integer, minimum: 1, maximum: 200, default: 20 } }
     branch: { name: branch, in: query, description: Branch code, schema: { $ref: "#/components/schemas/BranchCode" } }
@@ -749,6 +764,7 @@ components:
       description: "Decimal amount greater than zero unless stated otherwise. `AMOUNT_INVALID` answers text that is no plain decimal or lies outside the range, `AMOUNT_SCALE` a non-zero digit beyond the posting scale of the currency."
       examples: ["250000.00"]
     Money: { type: string, pattern: '^-?[0-9]{1,17}\.[0-9]{2}$', description: Decimal amount with two decimals, examples: ["250000.00"] }
+    RateInput: { type: string, pattern: '^[0-9]{1,9}(\.[0-9]{1,6})?$', description: IDR per foreign unit above zero with at most six decimals, examples: ["16800.000000"] }
     Accrual: { type: string, pattern: '^-?[0-9]{1,13}\.[0-9]{6}$', description: Accrued amount with six decimals, examples: ["24931.506849"] }
     Rate: { type: string, pattern: '^[0-9]{1,9}\.[0-9]{6}$', description: "Annual percentage, or IDR per foreign unit, with six decimals", examples: ["3.250000"] }
     BusinessDate: { type: string, format: date, examples: ["2026-01-30"] }
@@ -756,6 +772,7 @@ components:
     CifNo: { type: string, pattern: '^[0-9]{10}$', examples: ["0010000001"] }
     AccountNo: { type: string, pattern: '^[0-9]{12}$', examples: ["001400000001"] }
     BranchCode: { type: string, pattern: '^[0-9]{3}$', examples: ["001"] }
+    VirtualAccountNo: { type: string, pattern: '^88[0-9]{12}$', examples: ["88001000000001"] }
     GlCode: { type: string, pattern: '^[0-9]{4}$', examples: ["2010"] }
     ProductCode: { type: string, pattern: '^[A-Z0-9-]{1,10}$', examples: [SAV-REG] }
     UserId: { type: string, pattern: '^[A-Z0-9]{1,10}$', examples: [TELLER01] }
@@ -802,7 +819,7 @@ components:
     ExceptionType:
       type: string
       description: A failed reconciliation check uses the check code
-      enum: [CASH_DIFFERENCE, RAIL_TIMEOUT, TRIAL_BALANCE, INTERBRANCH, SUBLEDGER, TILL, INTEREST_PAYABLE, LOAN_INTEREST, CLEARING, SUSPENSE]
+      enum: [CASH_DIFFERENCE, RAIL_TIMEOUT, RAIL_MISMATCH, TRIAL_BALANCE, INTERBRANCH, SUBLEDGER, TILL, INTEREST_PAYABLE, LOAN_INTEREST, CLEARING, SUSPENSE]
     ExceptionStatus: { type: string, enum: [OPEN, RESOLVED] }
     RiskRule: { type: string, enum: [R01_LARGE_CASH, R02_STRUCTURING, R03_VELOCITY, R04_REACTIVATED, R05_HIGH_RISK_CIF] }
     RiskFlagStatus: { type: string, enum: [OPEN, CLEARED, ESCALATED] }
@@ -823,6 +840,7 @@ components:
         cifNo: { $ref: "#/components/schemas/CifNo" }
         accountNo: { $ref: "#/components/schemas/AccountNo" }
         holdId: { $ref: "#/components/schemas/HoldId" }
+        vaNo: { $ref: "#/components/schemas/VirtualAccountNo" }
         tillDifference: { $ref: "#/components/schemas/Money", description: Counted minus expected cash }
         orderId: { $ref: "#/components/schemas/OrderId" }
         orderStatus: { $ref: "#/components/schemas/OrderStatus" }
@@ -1294,16 +1312,17 @@ components:
         reference: { $ref: "#/components/schemas/JournalReference", description: Outgoing journal (`EXO`) }
         settlementReference: { oneOf: [{ $ref: "#/components/schemas/JournalReference" }, { type: "null" }], description: "`EXS` when settled, `REV` when rejected" }
         businessDate: { $ref: "#/components/schemas/BusinessDate" }
+        maker: { $ref: "#/components/schemas/UserId", description: User who made the order and so cannot resolve it }
         createdAt: { $ref: "#/components/schemas/Timestamp" }
         resolvedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
-        adapterMessage: { type: [string, "null"] }
+        adapterMessage: { type: [string, "null"], description: "Answer of the adapter, also one that came too late to be applied" }
     PaymentOrderPage: { allOf: [{ $ref: "#/components/schemas/Page" }, { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/PaymentOrder" } } } }] }
     VirtualAccount:
       type: object
       x-view: V_VIRTUAL_ACCOUNT
       x-columns: { name: va_name, status: va_status }
       properties:
-        vaNo: { type: string }
+        vaNo: { $ref: "#/components/schemas/VirtualAccountNo" }
         name: { type: string }
         accountNo: { $ref: "#/components/schemas/AccountNo" }
         customerName: { type: string }
@@ -1772,12 +1791,14 @@ components:
           items:
             type: object
             x-view: V_PARAMETER
-            x-columns: { key: parameter_key, value: parameter_value, type: parameter_type }
-            x-optional: [updatedBy, updatedAt]
+            x-columns: { key: parameter_key, value: parameter_value, type: parameter_type, min: min_value, max: max_value }
+            x-optional: [min, max, updatedBy, updatedAt]
             properties:
               key: { type: string }
               value: { type: string }
               type: { type: string, enum: [RATE, MONEY_IDR, INTEGER] }
+              min: { type: [integer, "null"], description: Smallest value of an `INTEGER` }
+              max: { type: [integer, "null"], description: Largest value of an `INTEGER` }
               description: { type: string }
               updatedBy: { oneOf: [{ $ref: "#/components/schemas/UserId" }, { type: "null" }] }
               updatedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
@@ -1796,12 +1817,14 @@ components:
           type: array
           items:
             type: object
+            x-optional: [serviceChannels]
             properties:
               code: { $ref: "#/components/schemas/OperationCode" }
               path: { type: string }
               permission: { $ref: "#/components/schemas/PermissionCode" }
               financial: { type: boolean }
               approval: { type: string, enum: [NEVER, OVER_AUTHORITY, ALWAYS] }
+              serviceChannels: { type: array, description: Channels on which the service identity may use the operation. Absent for staff only., items: { $ref: "#/components/schemas/ChannelCode" } }
               txnCodes: { type: array, items: { $ref: "#/components/schemas/TxnCode" } }
               rpg: { type: string }
               payload: { type: object, additionalProperties: { type: string } }
