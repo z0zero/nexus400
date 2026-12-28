@@ -14,6 +14,8 @@ export interface CommandContext {
   readonly channel: string
   readonly requestKey: string | null
   readonly approvalId: string | null
+  /** Till of an approved request. Null while the maker acts, who uses the till that is open now. */
+  readonly tillId: string | null
   readonly correlationId: string
   readonly now: () => string
   /** Stops the command when a sandbox fault is armed for this point. */
@@ -30,6 +32,8 @@ export interface Effect {
 export interface Prepared {
   readonly originBranch: string
   readonly summary: string
+  /** Till the effect moves cash in, kept with a request that needs approval. */
+  readonly tillId?: string
   /** Amount compared with role authority. Null when the operation has none. */
   readonly authority: { readonly amount: Minor; readonly currency: string } | null
   readonly post: () => Effect

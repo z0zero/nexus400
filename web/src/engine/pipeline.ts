@@ -1,12 +1,11 @@
 /** The command pipeline of SPEC section 4: eight checks in order, then one atomic posting. */
-import { runBatch } from './batch/run'
+import { requireKnownStep, runBatch } from './batch/run'
 import { appendAudit } from './audit'
 import { type OperationDefinition, operations, roleAuthority, roles } from './catalog'
 import type { CommandContext, Prepared } from './context'
 import { EngineError, errorCatalogue, reject } from './errors'
 import { prepareOperation } from './handlers'
 import { formatMoney } from './money'
-import { leaveUnansweredOrdersInDoubt } from './orders'
 import type { Payloads } from './payloads'
 import { sha256 } from './sha256'
 import type { CommandRequest, CommandResult, CommandStatus, EngineState, FaultPoint, User } from './types'
@@ -30,7 +29,6 @@ interface Outcome {
 
 const REQUEST_KEY = /^[A-Za-z0-9._:-]{8,64}$/
 const STAFF_CHANNELS: ReadonlySet<string> = new Set(['TELLER', '5250'])
-const SERVICE_CHANNELS: ReadonlySet<string> = new Set(['WEB', 'MOBILE', 'ATM', 'RAIL'])
 
 /** The simulation has no login: an active seeded user stands for a valid session. */
 function requireUser(state: EngineState, userId: string): User {
@@ -48,9 +46,9 @@ function requireKey(requestKey: string | null | undefined): string {
   return requestKey
 }
 
-function requireChannel(user: User, channel: string): void {
-  const allowed = roles.get(user.role)?.service ? SERVICE_CHANNELS : STAFF_CHANNELS
-  if (!allowed.has(channel)) reject('VALIDATION_FAILED', { field: 'channel', detail: `not available to ${user.role}` })
+function requireChannel(user: User, definition: OperationDefinition, channel: string): void {
+  const allowed = roles.get(user.role)?.service ? definition.serviceChannels?.includes(channel) : STAFF_CHANNELS.has(channel)
+  if (!allowed) reject('VALIDATION_FAILED', { field: 'channel', detail: `${definition.code} is not available to ${user.role} on ${channel}` })
 }
 
 export class CommandPipeline {
@@ -73,19 +71,14 @@ export class CommandPipeline {
     }
   }
 
-  /** Orders whose rail answer was lost when the engine stopped. Runs once when an engine starts. */
-  recover(): void {
-    leaveUnansweredOrdersInDoubt({ state: this.state, work: this.work, now: () => new Date(this.services.clock()).toISOString() })
-    this.work.commit()
-  }
-
   private process(request: CommandRequest, correlationId: string, startedAt: number): CommandResult {
     const { state, work, services } = this
     const user = requireUser(state, request.userId)
     const definition = requirePermission(user, request)
     const requestKey = requireKey(request.requestKey)
-    requireChannel(user, request.channel)
+    requireChannel(user, definition, request.channel)
     const payload = validatePayload(definition.code, definition.payload, request.payload)
+    if (definition.code === 'BATCH_RUN') requireKnownStep(payload as unknown as Payloads['BATCH_RUN'])
 
     const fingerprint = sha256([definition.code, user.userId, request.channel, canonicalJson(payload)].join('\n'))
     const stored = Object.hasOwn(state.requests, requestKey) ? state.requests[requestKey] : undefined
@@ -99,7 +92,7 @@ export class CommandPipeline {
     if (definition.financial && state.day.state !== 'OPEN') reject('BUSINESS_DAY_CLOSED', { detail: state.day.state })
 
     const context: CommandContext = {
-      state, work, user, requestKey, correlationId, operation: definition.code, channel: request.channel, checker: null, approvalId: null,
+      state, work, user, requestKey, correlationId, operation: definition.code, channel: request.channel, checker: null, approvalId: null, tillId: null,
       now: () => new Date(services.clock()).toISOString(), fault: services.fault,
     }
     const finish = (outcome: Outcome): CommandResult => {
@@ -145,14 +138,22 @@ export class CommandPipeline {
     return effect.afterCommit ? this.deliver(context, envelope, effect.afterCommit) : envelope
   }
 
-  /** Rail delivery after the outgoing commit. The stored result then carries the final order status. */
+  /**
+   * The rail answer is applied in a second transaction. When that cannot commit, the outgoing journal
+   * stands, the order stays SENT and the end of day turns it into a visible doubt.
+   */
   private deliver(context: CommandContext, committed: CommandResult, run: () => Readonly<Record<string, unknown>>): CommandResult {
     const { state, work } = this
-    const result: CommandResult = { ...committed, result: { ...committed.result, ...run() } }
-    const stored = context.requestKey === null ? undefined : state.requests[context.requestKey]
-    if (stored) work.patch(stored, { result })
-    work.commit()
-    return result
+    try {
+      const result: CommandResult = { ...committed, result: { ...committed.result, ...run() } }
+      const stored = context.requestKey === null ? undefined : state.requests[context.requestKey]
+      if (stored) work.patch(stored, { result })
+      work.commit()
+      return result
+    } catch {
+      work.rollback()
+      return committed
+    }
   }
 
   private needsApproval(user: User, definition: OperationDefinition, { authority }: Prepared): boolean {
@@ -168,7 +169,7 @@ export class CommandPipeline {
     work.put(state.approvals, approvalId, {
       approvalId, operation: definition.code, channel: context.channel, originBranch: prepared.originBranch, maker: context.user.userId, checker: null, status: 'PENDING',
       policyReason: definition.approval === 'ALWAYS' ? 'ALWAYS' : 'OVER_AUTHORITY', amount: prepared.authority ? formatMoney(prepared.authority.amount) : null,
-      currency: prepared.authority?.currency ?? null, payload, requestKey: context.requestKey, summary: prepared.summary, businessDate: state.day.businessDate,
+      currency: prepared.authority?.currency ?? null, payload, requestKey: context.requestKey, tillId: prepared.tillId ?? null, summary: prepared.summary, businessDate: state.day.businessDate,
       requestedAt: context.now(), decidedAt: null, decisionReason: null, reference: null,
     })
     return approvalId

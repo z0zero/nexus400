@@ -13,7 +13,7 @@ export function leaveInDoubt(context: ExceptionContext, order: PaymentOrder, mes
   })
 }
 
-/** An order still SENT lost its answer. It becomes a visible doubt at engine start and at end of day. */
+/** An order still SENT lost its answer. The end of day turns it into a visible doubt. */
 export function leaveUnansweredOrdersInDoubt(context: ExceptionContext): void {
   for (const order of Object.values(context.state.orders)) {
     if (order.status === 'SENT') leaveInDoubt(context, order, 'The answer was lost after the outgoing journal was committed')

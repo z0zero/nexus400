@@ -1,11 +1,20 @@
 import { HEAD_OFFICE, roles } from '../catalog'
 import type { CommandContext, Effect, Prepared } from '../context'
+import { reject } from '../errors'
 import { type Minor, formatMoney } from '../money'
 import { type JournalDraft, postJournal } from '../journal'
 import type { Account, Journal, User } from '../types'
 
 export function isBranchScoped(user: User): boolean {
   return roles.get(user.role)?.scope === 'BRANCH'
+}
+
+export const isFinance = (user: User): boolean => user.role === 'FINANCE'
+export const isManualJournal = (journal: Journal | undefined): boolean => journal?.txnCode === 'GLJ'
+
+/** Account services belong to the branch of the account. Payments and inquiries do not. */
+export function requireBranch(context: CommandContext, branch: string, field: string): void {
+  if (isBranchScoped(context.user) && branch !== context.user.branch) reject('BRANCH_SCOPE', { field, detail: branch })
 }
 
 /**

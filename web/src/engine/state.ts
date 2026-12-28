@@ -3,7 +3,7 @@ import seed from '@contracts/fixtures/seed-core.json'
 import { parameterDefaults } from './catalog'
 import { previousBusinessDay } from './calendar'
 import { type Minor, formatMoney, parseMoney } from './money'
-import type { Account, Customer, DayState, Dictionary, EngineState, Instalment, Instruction, Journal, JournalLine, Till } from './types'
+import type { Account, Customer, DayState, Dictionary, EngineState, Instalment, Instruction, Journal, JournalLine, Till, VirtualAccount } from './types'
 
 export interface SeedOverrides {
   /** Opens the sandbox on another business date. */
@@ -64,7 +64,7 @@ function seedAccounts(): Account[] {
   }))
 }
 
-/** Highest used sequence per branch (customers) and per branch and class (accounts). */
+/** Highest used sequence per prefix: branch, branch and class, or 88 and branch for virtual accounts. */
 function seedNumbering(): Dictionary<number> {
   const highest: Record<string, number> = {}
   const note = (key: string, value: number): void => {
@@ -72,6 +72,7 @@ function seedNumbering(): Dictionary<number> {
   }
   for (const customer of seed.customers) note(customer.cifNo.slice(0, 3), Number(customer.cifNo.slice(3)))
   for (const account of seed.accounts) note(account.accountNo.slice(0, 6), Number(account.accountNo.slice(6)))
+  for (const item of seed.virtualAccounts) note(item.vaNo.slice(0, 5), Number(item.vaNo.slice(5)))
   return highest
 }
 
@@ -136,7 +137,7 @@ export function createCoreState(overrides: SeedOverrides = {}): EngineState {
     sequences: { journal: lastNo, approval: 0, order: 0, suspense: 0, exception: 0, hold: 0, riskFlag: 0, batchRun: 0, recon: 0, till: tills.length, audit: 0 },
     numbering: seedNumbering(),
     seedJournalNo: lastNo,
-    parameters: index(parameterDefaults.map((item) => ({ ...item, updatedBy: null, updatedAt: null })), (item) => item.key),
+    parameters: index(parameterDefaults.map((item) => ({ ...item, min: item.min ?? null, max: item.max ?? null, updatedBy: null, updatedAt: null })), (item) => item.key),
     users: index(seed.users.map((user) => ({ ...user, status: 'ACTIVE' as const })), (user) => user.userId),
     customers: index<Customer>(seed.customers.map((customer) => ({ ...customer })), (customer) => customer.cifNo),
     accounts: index(seedAccounts(), (account) => account.accountNo),
@@ -156,7 +157,7 @@ export function createCoreState(overrides: SeedOverrides = {}): EngineState {
       })),
       (loan) => loan.accountNo,
     ),
-    virtualAccounts: index(seed.virtualAccounts.map((item) => ({ ...item })), (item) => item.vaNo),
+    virtualAccounts: index(seed.virtualAccounts.map((item) => ({ ...item, status: item.status as VirtualAccount['status'] })), (item) => item.vaNo),
     billers: index(seed.billers.map((item) => ({ ...item })), (item) => item.billerCode),
     merchants: index(seed.merchants.map((item) => ({ ...item })), (item) => item.merchantId),
     fxRates: seed.fxRates.map((rate) => ({ ...rate })),

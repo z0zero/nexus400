@@ -6,7 +6,7 @@ import { type DraftLine, findJournal } from '../journal'
 import { type Minor, formatMoney, parseMoney, sum } from '../money'
 import { expectedCash, moveCash } from '../tills'
 import type { EngineState, Journal, Till } from '../types'
-import { amountText, isBranchScoped, originFor, postRequired, posted } from './shared'
+import { amountText, isFinance, isManualJournal, originFor, postRequired, posted, requireBranch } from './shared'
 
 export function reversedLines(journal: Journal): DraftLine[] {
   return journal.lines.map((line) => ({
@@ -68,7 +68,8 @@ export const reversalHandlers: HandlerTable = {
     const original = findJournal(state, payload.reference) ?? reject('JOURNAL_NOT_FOUND', { field: 'reference', detail: payload.reference })
     if (!txnCodes.get(original.txnCode)?.reversible) reject('NOT_REVERSIBLE', { field: 'reference', detail: original.txnCode })
     if (state.reversals[original.reference] !== undefined) reject('ALREADY_REVERSED', { field: 'reference', detail: state.reversals[original.reference] })
-    if (isBranchScoped(context.user) && original.originBranch !== context.user.branch) reject('BRANCH_SCOPE', { field: 'reference', detail: original.originBranch })
+    if (isFinance(context.user) !== isManualJournal(original)) reject('FORBIDDEN', { field: 'reference', detail: `${context.user.role} may not reverse ${original.txnCode}` })
+    requireBranch(context, original.originBranch, 'reference')
     const till = requireOriginalTill(context, original)
     requireOpenAccounts(state, original, 'reference')
     checkFunds(context, original)
@@ -79,7 +80,7 @@ export const reversalHandlers: HandlerTable = {
     return {
       originBranch,
       summary: `Reversal of ${original.reference} ${original.txnCode} ${amountText(amount, currency)}`,
-      authority: { amount, currency },
+      authority: isManualJournal(original) ? null : { amount, currency },
       post: () => {
         const journal = postReversal(context, original, originBranch, `Reversal of ${original.reference}: ${payload.reason}`)
         if (till) moveCash(context, till, original.txnCode === 'DEP' ? 'OUT' : 'IN', amount)

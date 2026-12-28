@@ -82,10 +82,7 @@ export class SimulationEngine {
     return JSON.stringify({ format: SNAPSHOT_FORMAT, state: this.current })
   }
 
-  /**
-   * Replaces the state with a snapshot, like an engine start: an order that still waits for its rail
-   * becomes IN_DOUBT. Throws when the text is not a snapshot of this engine.
-   */
+  /** Replaces the state with a snapshot, unchanged. Throws when the text is not a snapshot of this engine. */
   restore(snapshot: string): void {
     const parsed = JSON.parse(snapshot) as { format?: unknown; state?: EngineState }
     if (parsed.format !== SNAPSHOT_FORMAT || !parsed.state) throw new TypeError('Not a Nexus400 simulation snapshot')
@@ -124,7 +121,6 @@ export class SimulationEngine {
   private replace(state: EngineState, type: 'reset' | 'restore'): void {
     this.current = freezeHistory(state)
     this.pipeline = this.createPipeline()
-    this.pipeline.recover()
     this.armed = null
     this.emit({ type, version: this.nextVersion() })
   }

@@ -165,6 +165,8 @@ export interface Approval {
   readonly currency: string | null
   readonly payload: Readonly<Record<string, unknown>>
   readonly requestKey: string | null
+  /** Till the request was made with. The approved effect uses this session and no later one. */
+  readonly tillId: string | null
   readonly summary: string
   readonly businessDate: string
   readonly requestedAt: string
@@ -175,6 +177,7 @@ export interface Approval {
 
 export interface PaymentOrder {
   readonly orderId: string
+  readonly maker: string
   readonly rail: Rail
   readonly accountNo: string
   readonly toBank: string
@@ -315,6 +318,8 @@ export interface Parameter {
   readonly value: string
   readonly type: string
   readonly description: string
+  readonly min: number | null
+  readonly max: number | null
   readonly updatedBy: string | null
   readonly updatedAt: string | null
 }
@@ -331,7 +336,7 @@ export interface VirtualAccount {
   readonly vaNo: string
   readonly name: string
   readonly accountNo: string
-  readonly status: string
+  readonly status: 'ACTIVE' | 'CLOSED'
 }
 
 export interface StoredResult {
@@ -361,7 +366,7 @@ export interface Sequences {
 export interface EngineState {
   readonly day: { readonly businessDate: string; readonly state: DayState; readonly previousDate: string }
   readonly sequences: Sequences
-  /** Highest customer sequence per branch and account sequence per branch and product class. */
+  /** Highest sequence per number prefix: customers, accounts and virtual accounts. */
   readonly numbering: Dictionary<number>
   /** Number of the last seeded journal; later journals were posted in this session. */
   readonly seedJournalNo: number
@@ -390,7 +395,7 @@ export interface EngineState {
   readonly requests: Dictionary<StoredResult>
   readonly batchRuns: Dictionary<BatchRun>
   readonly reconRuns: Dictionary<ReconRun>
-  /** Closing balances by business date, then branch/gl/currency (debit minus credit). */
+  /** Closing balances by business date and batch kind, then branch/gl/currency (debit minus credit). */
   readonly glSnapshots: Dictionary<Dictionary<string>>
   readonly audit: readonly AuditRecord[]
   readonly seals: readonly AuditSeal[]

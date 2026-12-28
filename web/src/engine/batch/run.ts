@@ -37,16 +37,20 @@ function isInSequence(state: EngineState, kind: BatchKind): boolean {
 /** The batch the calendar and day state call for next, for operators and the guided flows. */
 export function nextBatch(state: EngineState): { kind: BatchKind; businessDate: string } {
   const today = state.day.businessDate
-  const resuming = Object.values(state.batchRuns).find((run) => run.status === 'FAILED')
+  const resuming = Object.values(state.batchRuns).find((run) => run.status !== 'COMPLETED')
   if (resuming) return { kind: resuming.kind, businessDate: resuming.businessDate }
   const missing = requiredBeforeStart(today).find((kind) => !isCompleted(state, kind, today))
   return missing ? { kind: missing, businessDate: today } : { kind: 'SOD', businessDate: nextBusinessDay(today) }
 }
 
-/** Completed already, resume, valid date, sequence, then the open tills that keep the day open. */
-function admit(context: CommandContext, { kind, businessDate, failAtStep }: BatchPayload): BatchRun | null {
-  const { state } = context
+/** Part of the shape check, so it comes before idempotency and every state check. */
+export function requireKnownStep({ kind, failAtStep }: BatchPayload): void {
   if (failAtStep !== undefined && !batchStepNames(kind).includes(failAtStep)) reject('VALIDATION_FAILED', { field: 'failAtStep', detail: `${failAtStep} is not a step of ${kind}` })
+}
+
+/** Completed already, resume, valid date, sequence, then the open tills that keep the day open. */
+function admit(context: CommandContext, { kind, businessDate }: BatchPayload): BatchRun | null {
+  const { state } = context
   const earlier = findRun(state, kind, businessDate)
   if (earlier?.status === 'COMPLETED') reject('BATCH_ALREADY_COMPLETED', { field: 'businessDate', detail: `${kind} ${businessDate}` })
   // An unfinished run resumes: a start of day may already have rolled the date.
@@ -113,7 +117,7 @@ export function runBatch(context: CommandContext, payload: BatchPayload): BatchO
   work.patch(run, { status: 'RUNNING', attemptCount: run.attemptCount + 1, errorDetail: null })
   work.commit()
 
-  const batchContext: CommandContext = { ...context, user: { ...user, userId: 'BATCH', role: 'OPERATOR' }, channel: 'BATCH', requestKey: null, checker: null, approvalId: null }
+  const batchContext: CommandContext = { ...context, user: { ...user, userId: 'BATCH', role: 'OPERATOR' }, channel: 'BATCH', requestKey: null, checker: null, approvalId: null, tillId: null }
   let failed: string | null = null
   for (const [position, [name, stepWork]] of batchSteps[payload.kind].entries()) {
     const step = run.steps[position] as BatchStep

@@ -54,7 +54,19 @@ export interface OperationDefinition {
   readonly permission: string
   readonly financial: boolean
   readonly approval: ApprovalPolicy
+  /** Channels on which the service identity may use the operation. Absent means staff only. */
+  readonly serviceChannels?: readonly string[]
   readonly payload: Readonly<Record<string, string>>
+}
+
+export interface ParameterDefinition {
+  readonly key: string
+  readonly value: string
+  readonly type: string
+  readonly description: string
+  /** Bounds of an INTEGER parameter. */
+  readonly min?: number
+  readonly max?: number
 }
 
 export interface Role {
@@ -76,7 +88,7 @@ export const operations = byCode(operationFile.operations as unknown as readonly
 export const products = byCode(productFile.products as readonly Product[])
 export const roles = byCode(roleFile.roles as readonly Role[])
 export const txnCodes = byCode(txnFile.txnCodes)
-export const parameterDefaults = parameterFile.parameters
+export const parameterDefaults: readonly ParameterDefinition[] = parameterFile.parameters
 export const maxCommandAmount: Minor = parseMoney(currencyFile.maxCommandAmount)
 
 export const HEAD_OFFICE = '000'

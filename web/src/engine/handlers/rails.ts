@@ -41,16 +41,14 @@ function finishOrder(context: CommandContext, orderId: string, outcome: Outcome,
   return journal
 }
 
-/** Synthetic adapter: 999 is rejected, 888 times out, any other destination is accepted. */
+/**
+ * Synthetic adapter: 999 is rejected, 888 times out, any other destination is accepted. The answer
+ * arrives inside the same call, so the day is still OPEN and nobody can have resolved the order:
+ * the late and contradicting answers of the contract (RAIL_MISMATCH) cannot occur here.
+ */
 function deliver(context: CommandContext, orderId: string, originBranch: string): Record<string, unknown> {
+  context.fault('AFTER_OUTGOING_COMMIT')
   const order = orderById(context.state, orderId)
-  try {
-    context.fault('AFTER_OUTGOING_COMMIT')
-  } catch (error) {
-    // The outgoing journal is committed and the adapter was never called, so the order stays SENT.
-    if (error instanceof EngineError && error.symbol === 'FAULT_INJECTED') return { orderStatus: order.status }
-    throw error
-  }
   if (order.toAccountNo.endsWith('888')) return { exceptionId: leaveInDoubt(context, order, 'No answer before the timeout'), orderStatus: order.status }
   const outcome = order.toAccountNo.endsWith('999') ? 'REJECTED' : 'SETTLED'
   finishOrder(context, orderId, outcome, originBranch, outcome === 'REJECTED' ? 'Rejected by the destination bank' : 'Accepted')
@@ -62,7 +60,7 @@ function createOrder(context: CommandContext, order: Pick<PaymentOrder, 'rail' |
   const orderId = `PO${number}`
   context.work.patch(context.state.sequences, { order: number })
   context.work.put(context.state.orders, orderId, {
-    ...order, orderId, status: 'SENT', settlementReference: null, businessDate: context.state.day.businessDate,
+    ...order, orderId, maker: context.user.userId, status: 'SENT', settlementReference: null, businessDate: context.state.day.businessDate,
     createdAt: context.now(), resolvedAt: null, adapterMessage: null,
   })
   return orderId
@@ -125,6 +123,7 @@ export const railHandlers: HandlerTable = {
 
   ORDER_RESOLVE: (context, payload) => {
     const order = orderById(context.state, payload.orderId)
+    if (order.maker === context.user.userId) reject('SELF_APPROVAL_FORBIDDEN', { field: 'orderId', detail: 'the maker of an order cannot resolve it' })
     if (!isUnresolved(order)) reject('ORDER_NOT_IN_DOUBT', { field: 'orderId', detail: order.status })
     if (payload.outcome === 'REJECTED') requireOpenAccounts(context.state, originalOf(context.state, order), 'orderId')
     const originBranch = originFor(context)
