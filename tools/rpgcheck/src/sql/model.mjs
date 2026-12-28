@@ -4,6 +4,12 @@ import { Resolver, showSql, sqlClass, sqlCompatible } from './resolve.mjs';
 
 const KIND_BY_EXT = { '.table': 'table', '.view': 'view', '.index': 'index', '.sqlseq': 'sequence', '.sqltrg': 'trigger', '.sqlprc': 'procedure' };
 const EXTERNAL_SCHEMAS = new Set(['QSYS2', 'SYSIBM', 'SYSTOOLS', 'QSYS', 'SYSPROC']);
+/** IBM i services used by the project. Columns: https://www.ibm.com/docs/en/i/7.5.0?topic=services-env-sys-info-view */
+const text = (name, len) => ({ name, u: name, type: { b: 'VARCHAR', len }, nullable: true });
+const whole = (name, b = 'INTEGER') => ({ name, u: name, type: { b }, nullable: true });
+const SERVICES = new Map([
+  ['SYSIBMADM.ENV_SYS_INFO', [text('OS_NAME', 256), text('OS_VERSION', 256), text('OS_RELEASE', 256), text('HOST_NAME', 256), whole('TOTAL_CPUS'), whole('CONFIGURED_CPUS'), whole('CONFIGURED_MEMORY', 'BIGINT'), whole('TOTAL_MEMORY')]],
+]);
 const SYSTEM_NAME = /^[A-Z$#@][A-Z0-9_$#@]{0,9}$/;
 
 /** Schema model built from the DDL sources, used to check views, triggers and embedded SQL. */
@@ -21,6 +27,8 @@ export class SqlModel {
 
   table(name) {
     if (name.schema) {
+      const service = SERVICES.get(`${name.schema.toUpperCase()}.${name.u}`);
+      if (service) return { name: name.u, cols: service, service: true };
       if (EXTERNAL_SCHEMAS.has(name.schema.toUpperCase())) return 'external';
     }
     return this.tables.get(name.u) ?? null;

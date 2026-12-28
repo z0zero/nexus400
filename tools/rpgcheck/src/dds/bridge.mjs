@@ -85,7 +85,8 @@ export function displayEnv({ displays, diags, usedDisplays }) {
       indicators(f, analysis, diags);
       const used = new Set();
       for (const sym of global.map.values()) if (sym.kind === 'format' && sym.file === f && sym.ops?.size) used.add(sym.name);
-      for (const r of f.dds.records) if (!used.has(r.name)) diags.warning('RPG-FILE', r.pos, `Record format ${r.name} is not used by ${analysis.file}`);
+      // The system fills a message subfile from the program message queue.
+      for (const r of f.dds.records) if (!used.has(r.name) && !r.keywords.some((k) => k.name === 'SFLMSGRCD')) diags.warning('RPG-FILE', r.pos, `Record format ${r.name} is not used by ${analysis.file}`);
       for (const sym of global.map.values()) {
         if (sym.kind !== 'field' || sym.file !== f || !used.has(sym.format)) continue;
         const u = sym.field.usage;

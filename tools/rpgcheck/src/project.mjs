@@ -7,6 +7,9 @@ import { SqlModel } from './sql/model.mjs';
 import { parseDds } from './dds/parser.mjs';
 import { checkDds } from './dds/check.mjs';
 import { displayEnv } from './dds/bridge.mjs';
+import { parseCl } from './cl/parser.mjs';
+import { checkCl } from './cl/check.mjs';
+import { Linker, parseBinder } from './link.mjs';
 import { EmbeddedSql, checkForeignCodes, checkLineLength } from './sql/embedded.mjs';
 
 const SQL_EXT = new Set(['.table', '.view', '.index', '.sqlseq', '.sqltrg', '.sqlprc', '.sql']);
@@ -47,9 +50,9 @@ export class Project {
     this.loadSql();
     this.loadDisplayFiles();
     this.loadRpg();
-    this.loadCl?.();
-    this.loadBinders?.();
-    this.link?.();
+    this.loadCl();
+    this.binders = this.of('.bnd').map((f) => { const name = path.basename(f, '.bnd').toUpperCase(); this.objectName(name, this.rel(f)); return parseBinder(this.text(f), this.rel(f), name, this.diags); });
+    this.linker = new Linker({ modules: this.modules, cls: this.cls, binders: this.binders, model: this.model, diags: this.diags, config: this.config, contracts: this.contracts, messages: this.messages, messageUses: this.clContext.messageUses, displays: this.displays }).run();
     return this;
   }
 
@@ -142,6 +145,26 @@ export class Project {
       const { mod } = this.parseRpg(abs, `**free\nctl-opt nomain;\n/include '${file}'\n`);
       analyzeModule(mod, { file: this.rel(abs), diags: this.diags, env: this.env(file, true), config: this.config });
       this.diags.info('RPG-COPY', { file, line: 1, col: 1 }, 'No module includes this copy member');
+    }
+  }
+
+  // ------------------------------------------------------------------ CL
+
+  loadCl() {
+    this.messages = new Map();
+    this.clContext = { diags: this.diags, model: this.model, messages: this.messages };
+    this.cls = [];
+    for (const f of this.of('.clle', '.clp')) {
+      const file = this.rel(f);
+      const name = path.basename(f).replace(/(\.pgm)?\.cl(le|p)$/, '').toUpperCase();
+      this.objectName(name, file);
+      const c = checkCl(parseCl(this.text(f), file, this.diags), this.clContext);
+      this.cls.push(Object.assign(c, { name, file }));
+      for (const p of c.paths) {
+        if (p.value.k !== 'str' || /[&*]/.test(p.value.v)) continue;
+        const rel = p.value.v.replace(/^\.?\//, '');
+        if (/\.(rpgle|sqlrpgle|clle|dspf|bnd|table|view|sql)$/.test(rel) && !existsSync(path.join(this.root, rel)) && !this.files.some((x) => x.endsWith(`/${rel}`))) this.diags.error('CL-PATH', p.pos, `${p.kw} of ${p.command} names ${p.value.v}, which does not exist`);
+      }
     }
   }
 

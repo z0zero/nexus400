@@ -3,6 +3,7 @@ import { Resolver, showSql, sqlClass, sqlCompatible } from './resolve.mjs';
 import { classOf, precisionOf, showType } from '../rpg/types.mjs';
 import { childLists, walkStatements } from '../rpg/analyze.mjs';
 import { walkExpr } from '../rpg/parser.mjs';
+import { nameText } from '../rpg/symbols.mjs';
 
 const MAX_LINE = 100;
 /** Statements after which the program needs no look at SQLCODE, because nothing depends on the outcome. */
@@ -91,7 +92,7 @@ export class EmbeddedSql {
       const allowed = OPTIONS[o.name];
       if (allowed && !allowed.includes(o.value)) this.diags.error('SQL-OPTION', o.pos, `${o.name} = ${o.value} is not valid; use one of ${allowed.join(', ')}`);
       const required = this.config.setOption?.[o.name];
-      if (required && required !== o.value) this.diags.error('SQL-OPTION', o.pos, `${o.name} must be ${required} in this project, not ${o.value}`);
+      if (required && ![required].flat().includes(o.value)) this.diags.error('SQL-OPTION', o.pos, `${o.name} must be ${[required].flat().join(' or ')} in this project, not ${o.value}`);
     }
     for (const [name, value] of Object.entries(this.config.setOption ?? {})) if (!s.options.some((o) => o.name === name)) this.diags.error('SQL-OPTION', s.pos, `SET OPTION must contain ${name} = ${value}`);
   }
@@ -240,7 +241,8 @@ export class EmbeddedSql {
     if (target.unknown) return;
     const pos = target.h.pos;
     const label = c.name ? `column ${c.name}` : 'the result column';
-    if (c.nullable && !target.ind) this.diags.error('SQL-NULLIND', pos, `${what}: ${label} can be null and ${target.name} has no null indicator (SQLCODE -305); add one or use COALESCE`);
+    // A stored NULL is ordinary data. A function that returns NULL for bad input ends in the SQLCODE test.
+    if (c.nullable && !target.ind) this.diags.add(c.src ? 'error' : 'warning', 'SQL-NULLIND', pos, `${what}: ${label} can be null and ${target.name} has no null indicator (SQLCODE -305); add one or use COALESCE`);
     if (!c.type || !target.type) return;
     if (!sqlCompatible(c.type, target.type)) { this.diags.error('SQL-TYPE', pos, `${what}: ${label} is ${showSql(c.type)}, ${target.name} is ${showSql(target.type)}`); return; }
     const from = sqlClass(c.type);
@@ -322,7 +324,19 @@ export class EmbeddedSql {
     const verb = { selectInto: 'SELECT INTO', valuesInto: 'VALUES INTO' }[s.t] ?? s.t.toUpperCase();
     if (!checked) { this.diags.error('SQL-STATUS', s.exec, `${verb} is not followed by a test of SQLCODE or SQLSTATE`); return; }
     const mayMiss = (s.t === 'selectInto' && !this.alwaysOneRow(s.q)) || s.t === 'fetch';
-    if (mayMiss && !this.testsNotFound(checked)) this.diags.warning('SQL-NOTFOUND', s.exec, `${verb} can find no row (SQLCODE 100), and the statements after it do not test for that`);
+    if (mayMiss && !this.testsNotFound(checked) && !this.hasDefaults(info, s)) this.diags.warning('SQL-NOTFOUND', s.exec, `${verb} can find no row (SQLCODE 100), and the statements after it do not test for that`);
+  }
+
+  /** A missing row is handled when every receiving variable was set just before the statement. */
+  hasDefaults(info, s) {
+    const set = new Set();
+    for (const p of info.siblings.slice(0, info.index)) {
+      if (p.t === 'sql') set.clear();
+      if (p.t === 'assign' && p.op === '=') set.add(nameText(p.target).toUpperCase());
+      if (p.t === 'op' && ['CLEAR', 'RESET'].includes(p.op) && p.args[0]) set.add(nameText(p.args[0]).toUpperCase());
+    }
+    const into = s.into ?? s.q?.into ?? [];
+    return into.length > 0 && into.every((h) => set.has(h.u) || set.has(h.u.split('.')[0]));
   }
 
   alwaysOneRow(q) {

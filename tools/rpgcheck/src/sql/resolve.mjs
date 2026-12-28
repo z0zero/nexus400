@@ -42,7 +42,7 @@ const FUNCTIONS = {
   UPPER: (a) => a[0], UCASE: (a) => a[0], LOWER: (a) => a[0], LCASE: (a) => a[0], TRIM: (a) => vc(a[a.length - 1]), STRIP: (a) => vc(a[0]), LTRIM: (a) => vc(a[0]), RTRIM: (a) => vc(a[0]),
   SUBSTR: (a) => vc(a[0]), SUBSTRING: (a) => vc(a[0]), LEFT: (a) => vc(a[0]), RIGHT: (a) => vc(a[0]), CONCAT: (a) => T('VARCHAR', (a[0]?.len ?? 0) + (a[1]?.len ?? 0)), REPLACE: (a) => vc(a[0]), TRANSLATE: (a) => a[0], LPAD: () => T('VARCHAR', 200), RPAD: () => T('VARCHAR', 200), REPEAT: () => T('VARCHAR', 4000), SPACE: () => T('VARCHAR', 4000),
   LENGTH: () => INTEGER, CHAR_LENGTH: () => INTEGER, CHARACTER_LENGTH: () => INTEGER, OCTET_LENGTH: () => INTEGER, LOCATE: () => INTEGER, POSITION: () => INTEGER, POSSTR: () => INTEGER, ASCII: () => INTEGER,
-  CHAR: (a) => T('CHAR', a[0]?.len ?? 26), VARCHAR: (a, args) => T('VARCHAR', litNum(args[1]) ?? a[0]?.len ?? 254), CLOB: () => T('CLOB', 2147483647), VARCHAR_FORMAT: () => T('VARCHAR', 255), TO_CHAR: () => T('VARCHAR', 255),
+  CHAR: (a) => T('CHAR', { DATE: 10, TIME: 8 }[a[0]?.b] ?? a[0]?.len ?? 26), VARCHAR: (a, args) => T('VARCHAR', litNum(args[1]) ?? a[0]?.len ?? 254), CLOB: () => T('CLOB', 2147483647), VARCHAR_FORMAT: () => T('VARCHAR', 255), TO_CHAR: () => T('VARCHAR', 255),
   DECIMAL: (a, args) => T('DECIMAL', litNum(args[1]) ?? 15, litNum(args[2]) ?? 0), DEC: (a, args) => T('DECIMAL', litNum(args[1]) ?? 15, litNum(args[2]) ?? 0), INTEGER: () => INTEGER, INT: () => INTEGER, BIGINT: () => T('BIGINT'), SMALLINT: () => T('SMALLINT'), DOUBLE: () => T('DOUBLE'), DIGITS: (a) => T('CHAR', a[0]?.b === 'BIGINT' ? 19 : a[0]?.b === 'INTEGER' ? 10 : a[0]?.len ?? 10),
   DATE: () => T('DATE'), TIME: () => T('TIME'), TIMESTAMP: () => T('TIMESTAMP'), TIMESTAMP_FORMAT: () => T('TIMESTAMP'), TO_TIMESTAMP: () => T('TIMESTAMP'), TO_DATE: () => T('TIMESTAMP'), LAST_DAY: () => T('DATE'), ADD_MONTHS: () => T('DATE'), ADD_DAYS: () => T('DATE'),
   YEAR: () => INTEGER, MONTH: () => INTEGER, DAY: () => INTEGER, HOUR: () => INTEGER, MINUTE: () => INTEGER, SECOND: () => INTEGER, MICROSECOND: () => INTEGER, DAYS: () => INTEGER, DAYOFWEEK: () => INTEGER, DAYOFWEEK_ISO: () => INTEGER, DAYOFYEAR: () => INTEGER, EXTRACT: () => INTEGER, MONTHS_BETWEEN: () => T('DECIMAL', 31, 15), DAYS_BETWEEN: () => T('BIGINT'), TIMESTAMPDIFF: () => INTEGER, MICROSECONDS_BETWEEN: () => T('BIGINT'), MILLISECONDS_BETWEEN: () => T('BIGINT'), SECONDS_BETWEEN: () => T('BIGINT'),
@@ -122,6 +122,7 @@ export class Resolver {
   select(q, outer, ctes) {
     const rels = [];
     for (const f of q.from ?? []) this.relation(f, rels, outer, ctes, false);
+    this.excludeNulls(q.where, rels);
     const scopes = [rels, ...outer];
     const cols = [];
     let external = false;
@@ -147,6 +148,24 @@ export class Resolver {
     const result = { cols, external };
     this.tail(q, rels, outer, ctes, result);
     return result;
+  }
+
+  /** A row that passes WHERE has a value in every column that a conjunct tests. */
+  excludeNulls(where, rels) {
+    const conjuncts = (e) => (!e ? [] : e.t === 'paren' ? conjuncts(e.e) : e.t === 'bin' && e.op === 'AND' ? [...conjuncts(e.l), ...conjuncts(e.r)] : [e]);
+    const mark = (e) => {
+      if (e?.t !== 'col') return;
+      const last = e.parts[e.parts.length - 1].u;
+      const qual = e.parts.length > 1 ? e.parts[e.parts.length - 2].u : null;
+      const hits = rels.filter((r) => !qual || r.u === qual || r.nameU === qual).filter((r) => this.findCol(r, last));
+      if (hits.length !== 1) return;
+      const old = this.findCol(hits[0], last);
+      if (old.nullable) hits[0].cols = hits[0].cols.map((c) => (c === old ? { ...c, nullable: false, origin: c.origin ?? c } : c));
+    };
+    for (const e of conjuncts(where)) {
+      if (e.t === 'isnull' && e.not && e.value === 'NULL') mark(e.e);
+      else if (e.t === 'bin' && ['=', '<>', '!=', '<', '>', '<=', '>=', 'LIKE'].includes(e.op)) { mark(e.l); mark(e.r); } else if (e.t === 'between' || e.t === 'in' || e.t === 'inq') mark(e.e);
+    }
   }
 
   tail(q, rels, outer, ctes, result) {
@@ -229,7 +248,7 @@ export class Resolver {
         const r = rels.find((x) => x.u === qual || x.nameU === qual);
         if (!r) continue;
         const c = this.findCol(r, last.u);
-        if (c) { e.resolved = c; c.used = true; return { type: c.type, nullable: c.nullable, src: c }; }
+        if (c) { e.resolved = c; (c.origin ?? c).used = true; return { type: c.type, nullable: c.nullable, src: c }; }
         if (!r.external) this.diags.error('SQL-UNDEF', last, `Column ${last.v} does not exist in ${e.parts[e.parts.length - 2].v}`);
         return { type: null, nullable: true };
       }
@@ -346,12 +365,14 @@ export class Resolver {
   }
 
   call(e, scopes, ctes) {
+    // CHAR(date, ISO) names a format, not a column.
+    if (e.name === 'CHAR' && e.args.length === 2 && e.args[1].t === 'col' && ['ISO', 'USA', 'EUR', 'JIS', 'LOCAL'].includes(e.args[1].parts[0].u)) e.args = [e.args[0]];
     const ts = e.args.map((a) => this.expr(a, scopes, ctes));
     const agg = AGGREGATES.has(e.name) && !e.over;
     if (e.schema && e.schema !== 'QSYS2' && e.schema !== 'SYSIBM' && e.schema !== 'SYSTOOLS') { this.diags.error('SQL-FUNCTION', e.pos, `Function ${e.schema}.${e.name} is not known`); return { type: null, nullable: true, aggregate: agg }; }
     const f = Object.hasOwn(FUNCTIONS, e.name) ? FUNCTIONS[e.name] : null;
     if (!f) { this.diags.error('SQL-FUNCTION', e.pos, `Function ${e.name} is not in the checked set of Db2 for i functions`); return { type: null, nullable: true }; }
-    if (e.returning) return { type: e.returning, nullable: true, aggregate: agg };
+    if (e.returning) return { type: e.returning, nullable: e.name !== 'JSON_OBJECT', aggregate: agg };
     if (agg && ts.some((t) => t.aggregate)) this.diags.error('SQL-GROUP', e.pos, `Aggregate ${e.name} contains another aggregate`);
     let nullable = ts.some((t) => t.nullable);
     if (['COALESCE', 'IFNULL', 'VALUE'].includes(e.name)) {
@@ -359,7 +380,7 @@ export class Resolver {
       const known = ts.map((t) => t.type).filter(Boolean);
       if (known.length > 1 && known.some((t) => !sqlCompatible(known[0], t))) this.diags.error('SQL-TYPE', e.pos, `${e.name} mixes ${known.map(showSql).join(' and ')}`);
     }
-    if (e.name === 'COUNT' || e.name === 'COUNT_BIG' || e.name === 'ROW_NUMBER') nullable = false;
+    if (e.name === 'JSON_OBJECT' || e.name === 'COUNT' || e.name === 'COUNT_BIG' || e.name === 'ROW_NUMBER') nullable = false;
     else if (agg) nullable = this.grouped ? nullable : true;
     else if (e.name === 'NULLIF' || e.name === 'JSON_VALUE' || e.name === 'LAG' || e.name === 'LEAD') nullable = true;
     return { type: f(ts.map((t) => t.type), e.args), nullable, aggregate: agg || ts.some((t) => t.aggregate) };

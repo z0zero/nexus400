@@ -96,6 +96,8 @@ export function preprocess(file, opts) {
       } else if (name === 'undefine') {
         defined.delete(arg.toUpperCase());
       } else if (name === 'eof') {
+        // /EOF also ends the /IF groups that this member opened.
+        conds.length = 0;
         break;
       } else if (name === 'copy' || name === 'include') {
         const r = resolve(arg, p);

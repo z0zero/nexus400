@@ -1124,7 +1124,8 @@ export class SqlParser {
       if (this.isW('FORMAT') && (this.peek().u === 'JSON' || this.peek().u === 'BSON') && this.peek(2).u === 'IS') { this.next(); this.next(); }
       if (this.acceptW('IS')) {
         const not = !!this.acceptW('NOT');
-        if (this.acceptW('NULL') || this.acceptW('TRUE') || this.acceptW('FALSE') || this.acceptW('UNKNOWN')) { l = { t: 'isnull', e: l, not, pos: p }; continue; }
+        if (this.acceptW('NULL')) { l = { t: 'isnull', e: l, not, pos: p, value: 'NULL' }; continue; }
+        if (this.acceptW('TRUE') || this.acceptW('FALSE') || this.acceptW('UNKNOWN')) { l = { t: 'isnull', e: l, not, pos: p }; continue; }
         if (this.acceptW('DISTINCT', 'FROM')) { l = { t: 'bin', op: 'DISTINCT', l, r: this.add(), pos: p }; continue; }
         if (this.acceptW('JSON')) { this.acceptW('OBJECT') ?? this.acceptW('ARRAY') ?? this.acceptW('VALUE') ?? this.acceptW('SCALAR'); this.acceptW('WITH', 'UNIQUE', 'KEYS') ?? this.acceptW('WITHOUT', 'UNIQUE', 'KEYS'); l = { t: 'isnull', e: l, not, pos: p }; continue; }
         this.fail(`Expected NULL after IS, found ${this.show()}`);
@@ -1256,7 +1257,7 @@ export class SqlParser {
         this.acceptW('FORMAT', 'JSON') ?? this.acceptW('FORMAT', 'BSON');
       } while (this.acceptOp(','));
     }
-    this.jsonTail();
+    this.jsonTail(f);
   }
 
   jsonFunction(f) {

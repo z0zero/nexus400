@@ -61,10 +61,18 @@ class Analyzer {
       if (!(this.config.allowPtfFeatures ?? []).includes(u.name)) diags.warning('RPG-PTF', u.pos, `${u.name} is not in the 7.5 GA compiler; it needs a later PTF`);
     }
     return {
-      file: this.file, mod, global, nomain: this.nomain, calls: this.calls, sql: this.sql, indicators: this.indicators, formatsUsed: this.formatsUsed,
+      file: this.file, mod, global, nomain: this.nomain, calls: this.calls, sql: this.sql, indicators: this.indicators, formatsUsed: this.formatsUsed, mainSignature: this.mainSignature(),
       exports: mod.procs.filter((p) => p.export).map((p) => ({ name: p.name, external: this.externalName(p), proc: p, sig: p.sig, pos: p.pos })),
       prototypes: [...global.map.values()].filter((s) => s.kind === 'pr' || (s.kind === 'proc' && s.pr)).map((s) => (s.kind === 'pr' ? s : s.pr)),
     };
+  }
+
+  /** Parameters of the program this module can be the entry of. */
+  mainSignature() {
+    if (this.nomain) return null;
+    if (this.mainSig) return this.mainSig;
+    const main = this.mod.procs.find((p) => this.isMain(p));
+    return main?.sig ?? { ret: null, parms: [] };
   }
 
   externalName(p) {

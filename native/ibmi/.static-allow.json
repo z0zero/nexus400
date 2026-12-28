@@ -1,0 +1,52 @@
+{
+  "config": {
+    "commitModules": [
+      "qrpglesrc/core/nxctx.sqlrpgle"
+    ],
+    "commitProcedures": [
+      "nxCommit",
+      "nxRollback"
+    ],
+    "statusProcedures": [
+      "nxSqlOk"
+    ],
+    "noReturn": [
+      "rejectScale"
+    ],
+    "setOption": {
+      "COMMIT": "*CS",
+      "NAMING": "*SQL",
+      "DATFMT": "*ISO",
+      "CLOSQLCSR": [
+        "*ENDACTGRP",
+        "*ENDMOD"
+      ]
+    },
+    "servicePrograms": {
+      "NXRULES": "qrpglesrc/rules",
+      "NXCORE": "qrpglesrc/core",
+      "NXOPS": "qrpglesrc/ops",
+      "NXBATCH": "qrpglesrc/batch"
+    },
+    "systemProcedures": {
+      "usleep": "Service program QP0SSRV1, https://www.ibm.com/docs/en/ssw_ibm_i_75/apis/usleep.htm"
+    }
+  },
+  "allow": [
+    {
+      "rule": "SQL-APPENDONLY",
+      "file": "qsqlsrc/reset.sql",
+      "reason": "NXRESET disables the append-only triggers around this script and enables them again."
+    },
+    {
+      "rule": "SQL-NOWHERE",
+      "file": "qsqlsrc/reset.sql",
+      "reason": "A reset empties whole tables by design."
+    },
+    {
+      "rule": "TXN-OWNER",
+      "file": "qrpglesrc/spike/nxspike.pgm.sqlrpgle",
+      "reason": "The toolchain proof tests commit and rollback on its own table and is not part of the application."
+    }
+  ]
+}

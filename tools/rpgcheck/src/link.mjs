@@ -1,0 +1,271 @@
+import path from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseCl } from './cl/parser.mjs';
+import { compareSignatures } from './rpg/analyze.mjs';
+import { byteSize, showType } from './rpg/types.mjs';
+
+const SYMBOL = /^[A-Za-z_$#@][A-Za-z0-9_$#@]*$/;
+
+/**
+ * Binder source uses CL syntax. Rules: ILE Concepts, "Binder language",
+ * https://www.ibm.com/docs/en/ssw_ibm_i_75/ilec/sc415606.pdf
+ */
+export function parseBinder(text, file, name, diags) {
+  const { commands } = parseCl(text, file, diags);
+  const b = { file, name, blocks: [], pos: { file, line: 1, col: 1 } };
+  let block = null;
+  const err = (pos, m) => diags.error('BND-SYNTAX', pos, m);
+  for (const c of commands) {
+    if (c.broken || !c.name) continue;
+    if (c.name === 'STRPGMEXP') {
+      if (block) err(c.pos, 'STRPGMEXP inside an open export block');
+      const v = (kw) => c.parms.find((p) => p.kw === kw)?.values[0];
+      for (const p of c.parms) if (!['PGMLVL', 'LVLCHK', 'SIGNATURE'].includes(p.kw)) err(p.pos, `STRPGMEXP has no parameter ${p.kw ?? p.values[0]?.v}`);
+      const level = v('PGMLVL')?.v ?? '*CURRENT';
+      if (!['*CURRENT', '*PRV'].includes(level)) err(c.pos, `PGMLVL(${level}) must be *CURRENT or *PRV`);
+      const sig = v('SIGNATURE');
+      if (sig && sig.v !== '*GEN') {
+        if (sig.hex ? !/^[0-9A-F]{1,32}$/i.test(sig.v) : sig.v.length > 16) err(sig.pos, `Signature '${sig.v}' is longer than 16 bytes`);
+        if (b.blocks.some((x) => x.signature === sig.v)) err(sig.pos, `Signature '${sig.v}' is used twice`);
+      } else diags.warning('BND-SIGNATURE', c.pos, 'No explicit SIGNATURE; a new export would change the generated signature and break bound programs');
+      block = { level, signature: sig?.v ?? null, symbols: [], pos: c.pos };
+      b.blocks.push(block);
+    } else if (c.name === 'EXPORT') {
+      if (!block) { err(c.pos, 'EXPORT outside STRPGMEXP'); continue; }
+      const s = c.parms.find((p) => p.kw === 'SYMBOL')?.values[0] ?? c.parms[0]?.values[0];
+      if (!s) { err(c.pos, 'EXPORT needs SYMBOL'); continue; }
+      const symbol = s.k === 'str' ? s.v : s.v.toUpperCase();
+      if (!SYMBOL.test(symbol)) err(s.pos, `Symbol '${symbol}' is not a valid export name`);
+      if (block.symbols.some((x) => x.name === symbol)) diags.error('BND-DUP', s.pos, `Symbol ${symbol} is exported twice`);
+      block.symbols.push({ name: symbol, pos: s.pos });
+    } else if (c.name === 'ENDPGMEXP') { if (!block) err(c.pos, 'ENDPGMEXP without STRPGMEXP'); else if (!block.symbols.length) err(block.pos, 'Export block has no symbols'); block = null; } else err(c.pos, `${c.name} is not a binder language command`);
+  }
+  if (block) err(block.pos, 'STRPGMEXP has no ENDPGMEXP');
+  const current = b.blocks.filter((x) => x.level === '*CURRENT');
+  if (current.length !== 1) err(b.pos, `Binder source needs exactly one PGMLVL(*CURRENT) block, it has ${current.length}`);
+  b.current = current[0] ?? null;
+  // Bound programs find exports by position, so an older level must be a prefix of the current one.
+  for (const old of b.blocks.filter((x) => x.level === '*PRV')) if (b.current) old.symbols.forEach((s, i) => { if (b.current.symbols[i]?.name !== s.name) diags.error('BND-ORDER', s.pos, `${s.name} is export ${i + 1} of signature ${old.signature}, the current level has ${b.current.symbols[i]?.name ?? 'nothing'} there`); });
+  return b;
+}
+
+/** Checks between objects: bound calls, dynamic calls, exports, external procedures and layers. */
+export class Linker {
+  constructor({ modules, cls, binders, model, diags, config, contracts, messages, messageUses, displays }) {
+    Object.assign(this, { modules, cls, binders, model, diags, config: config ?? {}, contracts, messages, messageUses: messageUses ?? [], displays });
+    this.exports = new Map();
+    this.edges = [];
+  }
+
+  run() {
+    this.names();
+    this.collect();
+    this.bind();
+    this.bound();
+    this.dynamic();
+    this.external();
+    this.layers();
+    this.operations();
+    this.messageIds();
+    return this;
+  }
+
+  names() {
+    const seen = new Map();
+    for (const m of this.modules) {
+      const key = `${m.name}`;
+      if (seen.has(key)) this.diags.error('OBJ-DUP', { file: m.file, line: 1, col: 1 }, `Module ${m.name} is also built from ${seen.get(key)}`);
+      seen.set(key, m.file);
+    }
+    this.programs = new Map();
+    for (const m of this.modules) if (m.program) this.programs.set(m.name, { kind: 'rpg', m, file: m.file });
+    for (const c of this.cls) {
+      const old = this.programs.get(c.name);
+      if (old) this.diags.error('OBJ-DUP', { file: c.file, line: 1, col: 1 }, `Program ${c.name} is also built from ${old.file}`);
+      this.programs.set(c.name, { kind: 'cl', c, file: c.file });
+    }
+  }
+
+  collect() {
+    for (const m of this.modules) {
+      for (const e of m.exports) {
+        const old = this.exports.get(e.external);
+        if (old && !m.program && !old.m.program) this.diags.error('LINK-DUP', e.pos, `${e.name} is also exported by ${old.m.name}`);
+        this.exports.set(e.external, { ...e, m });
+      }
+      m.service = null;
+    }
+  }
+
+  serviceModules(name) {
+    const dir = this.config.servicePrograms?.[name] ?? `qrpglesrc/${name.replace(/^NX/, '').toLowerCase()}`;
+    return this.modules.filter((m) => !m.program && m.file.startsWith(`${dir}/`));
+  }
+
+  bind() {
+    for (const b of this.binders) {
+      const mods = this.serviceModules(b.name);
+      b.modules = mods;
+      if (!mods.length) this.diags.error('BND-MODULES', b.pos, `No module source belongs to service program ${b.name}; set servicePrograms in the configuration`);
+      const have = new Map(mods.flatMap((m) => m.exports.map((e) => [e.external, { ...e, m }])));
+      for (const m of mods) { m.service = b.name; if (!m.nomain) this.diags.error('BND-MODULES', { file: m.file, line: 1, col: 1 }, `Module ${m.name} of service program ${b.name} needs CTL-OPT NOMAIN`); }
+      for (const s of b.current?.symbols ?? []) {
+        const e = have.get(s.name);
+        if (e) { e.bound = true; continue; }
+        const near = [...have.keys()].find((k) => k.toUpperCase() === s.name.toUpperCase());
+        this.diags.error('BND-SYMBOL', s.pos, near ? `Symbol ${s.name} differs in case from the exported name ${near}` : `No module of ${b.name} exports ${s.name}`);
+      }
+      const listed = new Set((b.current?.symbols ?? []).map((s) => s.name));
+      // An export that only modules of the same service program use stays private to it.
+      const inside = new Set(mods.flatMap((m) => m.prototypes.filter((pr) => pr.used).map((pr) => `${m.name}/${pr.sig?.external}`)));
+      const usedByOther = (n, e) => mods.some((m) => m !== e.m && inside.has(`${m.name}/${n}`));
+      for (const [n, e] of have) if (!listed.has(n) && !usedByOther(n, e)) this.diags.warning('BND-SYMBOL', e.pos, `${e.name} is exported by module ${e.m.name}, but ${path.basename(b.file)} does not list it and no other module of ${b.name} uses it`);
+    }
+    this.boundSymbols = new Map(this.binders.flatMap((b) => (b.current?.symbols ?? []).map((s) => [s.name, b.name])));
+  }
+
+  bound() {
+    const system = new Set(Object.keys(this.config.systemProcedures ?? {}));
+    for (const m of this.modules) {
+      const called = new Map();
+      for (const c of m.calls) if (c.sym.kind === 'pr' || c.sym.pr) called.set((c.sym.kind === 'pr' ? c.sym : c.sym.pr).u, c);
+      for (const pr of m.prototypes) {
+        const sig = pr.sig;
+        if (!sig || sig.isPgm || sig.overload) continue;
+        const target = this.exports.get(sig.external);
+        const call = called.get(pr.u);
+        if (target && target.m !== m) {
+          if (target.sig) compareSignatures(this.diags, pr.pos, `Prototype ${pr.name}`, sig, target.sig, `procedure in ${target.m.file}:${target.pos.line}`);
+          if (call) {
+            this.edges.push({ from: m, to: target.m, proc: target.name, pos: call.pos });
+            const owner = target.m.service;
+            if (owner && owner !== m.service && !this.boundSymbols.has(sig.external)) this.diags.error('LINK-EXPORT', call.pos, `${target.name} is called from outside ${owner}, whose binder source does not export it`);
+          }
+        } else if (!target && call && !m.exports.some((e) => e.external === sig.external)) {
+          if (!system.has(sig.external) && !system.has(pr.name)) this.diags.error('LINK-UNDEF', call.pos, `Procedure ${pr.name} (${sig.external}) is called, but no module exports it`);
+        }
+      }
+    }
+  }
+
+  dynamic() {
+    const isSystem = (n) => /^Q/.test(n);
+    for (const m of this.modules) {
+      for (const pr of m.prototypes) {
+        if (!pr.sig?.isPgm) continue;
+        const name = (pr.sig.external ?? pr.name).toUpperCase().split('/').pop();
+        if (isSystem(name)) continue;
+        const p = this.programs.get(name);
+        if (!p) { if (pr.used) this.diags.error('LINK-PGM', pr.pos, `Prototype ${pr.name} calls program ${name}, which has no source`); continue; }
+        this.edges.push({ from: m, program: name, pos: pr.pos });
+        if (p.kind === 'rpg') { const sig = p.m.mainSignature; if (sig && p.m !== m) compareSignatures(this.diags, pr.pos, `Prototype ${pr.name}`, { ...pr.sig, ret: null }, { ...sig, ret: null }, `interface of program ${name}`); }
+      }
+    }
+    for (const c of this.cls) {
+      for (const call of c.calls) {
+        if (call.name.startsWith('&') || isSystem(call.name)) continue;
+        const p = this.programs.get(call.name);
+        if (!p) { this.diags.error('LINK-PGM', call.pos, `Program ${call.name} has no source`); continue; }
+        this.edges.push({ from: c, program: call.name, pos: call.pos });
+        const want = p.kind === 'cl' ? p.c.parms.map((v) => { const d = p.c.vars.get(v.v); return d && { type: d.type, len: d.len, dec: d.dec, name: d.name }; }) : (p.m.mainSignature?.parms ?? []).map((x) => ({ ...clShape(x.type), name: x.name, optional: x.options.has('*NOPASS') }));
+        const min = want.filter((w) => !w?.optional).length;
+        if (call.args.length < min || call.args.length > want.length) { this.diags.error('LINK-PARM', call.pos, `Program ${call.name} takes ${want.length} parameter${want.length === 1 ? '' : 's'}, found ${call.args.length}`); continue; }
+        call.args.forEach((a, i) => this.clArgument(a, want[i], call.name));
+      }
+    }
+  }
+
+  clArgument(a, w, program) {
+    if (!w?.type || a.kind === 'unknown') return;
+    const bad = (m) => this.diags.error('LINK-PARM', a.pos, `${w.name} of ${program} is ${w.type} LEN(${w.len}${w.dec ? ` ${w.dec}` : ''}), ${m}`);
+    if (a.kind === 'str') { if (w.type !== '*CHAR' && w.type !== '*LGL') bad('the call passes a character constant'); else if (w.len > a.len) bad(`the constant is passed with ${a.len} bytes only`); return; }
+    if (a.kind === 'num') { if (!(w.type === '*DEC' && w.len === 15 && w.dec === 5)) bad('a numeric constant is passed as *DEC LEN(15 5)'); return; }
+    if (a.type !== w.type && !(a.type === '*LGL' && w.type === '*CHAR' && w.len === 1)) bad(`${a.name} is ${a.type}`);
+    else if (a.type === '*CHAR' ? a.len < w.len : a.len !== w.len || (a.dec ?? 0) !== (w.dec ?? 0)) bad(`${a.name} has LEN(${a.len}${a.dec ? ` ${a.dec}` : ''})`);
+  }
+
+  /** SQL procedures that are external to programs of this project. */
+  external() {
+    for (const p of this.model.procedures) {
+      if (!p.program) continue;
+      const target = this.programs.get(p.program);
+      if (!target) { this.diags.error('LINK-PGM', p.externalPos, `External program ${p.program} of ${p.name.name} has no source`); continue; }
+      if (target.kind !== 'rpg' || !target.m.mainSignature) continue;
+      const have = target.m.mainSignature.parms;
+      const nulls = p.options.style === 'GENERAL WITH NULLS';
+      if (have.length !== p.parms.length + (nulls ? 1 : 0)) { this.diags.error('LINK-PARM', p.pos, `${p.name.name} passes ${p.parms.length} parameters${nulls ? ' and the null indicators' : ''}, program ${p.program} takes ${have.length}`); continue; }
+      p.parms.forEach((q, i) => {
+        const problem = sqlShape(q.type, have[i].type);
+        if (problem) this.diags.error('LINK-PARM', q.pos, `Parameter ${q.name} of ${p.name.name}: ${problem}, ${have[i].name} of program ${p.program} is ${showType(have[i].type)}`);
+      });
+      if (nulls) { const t = have[have.length - 1].type; if (t && !(t.b === 'int' && t.d === 5 && (t.dim ?? 1) === p.parms.length)) this.diags.error('LINK-PARM', p.pos, `The null indicators of ${p.name.name} are int(5) dim(${p.parms.length}), program ${p.program} declares ${showType(t)}`); }
+    }
+  }
+
+  layers() {
+    const deps = new Map();
+    for (const e of this.edges) if (e.to?.service && e.from.service && e.from.service !== e.to.service) { if (!deps.has(e.from.service)) deps.set(e.from.service, new Map()); if (!deps.get(e.from.service).has(e.to.service)) deps.get(e.from.service).set(e.to.service, e); }
+    this.serviceDeps = deps;
+    const done = new Set();
+    const visit = (n, trail) => {
+      if (trail.includes(n)) { const cycle = [...trail.slice(trail.indexOf(n)), n]; const e = deps.get(trail[trail.length - 1]).get(n); this.diags.error('LINK-CYCLE', e.pos, `Service programs bind in a circle: ${cycle.join(' -> ')}`); return; }
+      if (done.has(n)) return;
+      for (const t of deps.get(n)?.keys() ?? []) visit(t, [...trail, n]);
+      done.add(n);
+    };
+    for (const n of deps.keys()) visit(n, []);
+  }
+
+  operations() {
+    if (!this.contracts || !this.binders.some((b) => b.name === 'NXOPS')) return;
+    const file = path.join(this.contracts, 'catalog/operations.json');
+    if (!existsSync(file)) return;
+    const binder = this.binders.find((b) => b.name === 'NXOPS');
+    for (const o of JSON.parse(readFileSync(file, 'utf8')).operations) {
+      if (o.rpg && !this.boundSymbols.has(o.rpg.toUpperCase()) && !this.boundSymbols.has(o.rpg)) this.diags.error('LINK-CONTRACT', binder.pos, `Operation ${o.code} needs procedure ${o.rpg}, which no binder source exports`);
+    }
+  }
+
+  messageIds() {
+    const known = new Set([...this.messages.values()].map((m) => m.id));
+    if (!known.size) return;
+    const own = new Set([...known].map((id) => id.slice(0, 3)));
+    const check = (id, pos) => { if (own.has(id.slice(0, 3)) && !known.has(id)) this.diags.error('LINK-MESSAGE', pos, `Message ${id} is not added to a message file`); };
+    for (const u of this.messageUses) check(u.id, u.pos);
+    for (const d of this.displays.values()) for (const k of d.records.flatMap((r) => [...r.keywords, ...r.fields.flatMap((f) => f.keywords)])) if (['ERRMSGID', 'SFLMSGID', 'CHKMSGID', 'MSGID', 'MSGCON'].includes(k.name)) for (const a of k.args ?? []) if (/^[A-Z][A-Z0-9]{2}[0-9A-F]{4}$/.test(a.v ?? '')) check(a.v, k.pos);
+  }
+}
+
+/** The CL type that matches an RPG parameter byte for byte. */
+function clShape(t) {
+  if (!t || t.dim) return {};
+  switch (t.b) {
+    case 'char': return { type: '*CHAR', len: t.len };
+    case 'ind': return { type: '*LGL', len: 1 };
+    case 'packed': return { type: '*DEC', len: t.d, dec: t.s ?? 0 };
+    case 'int': return { type: '*INT', len: { 5: 2, 10: 4, 20: 8 }[t.d] };
+    case 'uns': return { type: '*UINT', len: { 5: 2, 10: 4, 20: 8 }[t.d] };
+    case 'ds': return { type: '*CHAR', len: byteSize(t) };
+    case 'varchar': return { type: 'varchar', len: t.len };
+    default: return {};
+  }
+}
+
+/** Null when an SQL parameter has the layout of the RPG parameter, otherwise what SQL passes. */
+function sqlShape(s, t) {
+  if (!t) return null;
+  const is = (ok, text) => (ok ? null : `SQL passes ${text}`);
+  switch (s.b) {
+    case 'VARCHAR': return is(t.b === 'varchar' && t.len === s.len && t.prefix !== 4, `varchar(${s.len})`);
+    case 'CHAR': return is(t.b === 'char' && t.len === s.len, `char(${s.len})`);
+    case 'INTEGER': return is(t.b === 'int' && t.d === 10, 'int(10)');
+    case 'BIGINT': return is(t.b === 'int' && t.d === 20, 'int(20)');
+    case 'SMALLINT': return is(t.b === 'int' && t.d === 5, 'int(5)');
+    case 'DECIMAL': return is(t.b === 'packed' && t.d === s.len && (t.s ?? 0) === s.scale, `packed(${s.len}: ${s.scale})`);
+    // A date in *ISO format occupies the same 10 characters as its text.
+    case 'DATE': return is(t.b === 'date' || (t.b === 'char' && t.len === 10), 'date');
+    case 'TIMESTAMP': return is(t.b === 'timestamp', 'timestamp');
+    case 'CLOB': case 'BLOB': return is(t.b === 'ds' && byteSize(t) === s.len + 4, `a 4-byte length and ${s.len} bytes`);
+    default: return null;
+  }
+}
