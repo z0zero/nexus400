@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { NotInterpreted } from './memory.mjs';
-import { State } from './state.mjs';
+import { sortedJson, State } from './state.mjs';
 
 const UNSUPPORTED = 'NATIVE_OPERATION_UNSUPPORTED';
 const PLACEHOLDER = /\$\{([^.}]+)\.([^}]+)\}/g;
@@ -16,6 +17,12 @@ export function differences(expected, actual, at = '') {
   const plain = (v) => v === null || typeof v !== 'object';
   if (plain(expected) || plain(actual) || Array.isArray(expected) !== Array.isArray(actual)) return expected === actual ? [] : [`${at}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`];
   return [...new Set([...Object.keys(expected), ...Object.keys(actual)])].flatMap((k) => differences(expected[k], actual[k], at ? `${at}.${k}` : k));
+}
+
+/** SPEC section 4, Audit: SHA-256 over compact JSON with sorted keys and without null values. */
+function digest(payload) {
+  const present = (v) => (Array.isArray(v) ? v.map(present) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => [k, present(x)])) : v);
+  return createHash('sha256').update(sortedJson(present(payload), ',', ':'), 'utf8').digest('hex');
 }
 
 /** The operation is a stub in this source tree, so the scenario says nothing about the program. */
@@ -53,6 +60,7 @@ export class Run {
     this.scenario = scenario;
     this.results = new Map();
     this.problems = [];
+    this.commands = [];
   }
 
   seedOverrides({ businessDate, closeSeedTill } = {}) {
@@ -65,6 +73,7 @@ export class Run {
     this.seedOverrides(this.scenario.seedOverrides);
     this.state = new State(this.session);
     const steps = this.scenario.steps.map((s) => this.step(s));
+    this.checkAudit();
     return { scenario: this.scenario.id, steps, ...this.state.document() };
   }
 
@@ -77,6 +86,7 @@ export class Run {
       if (envelope.error?.symbol === UNSUPPORTED) throw new NotImplemented(`${step.id}: ${step.operation}`);
       this.checkEnvelope(step, httpStatus, envelope);
       outcomes.push(envelope);
+      this.commands.push({ step, envelope, payload });
     }
     this.results.set(step.id, outcomes.at(-1));
     this.state.label(!!step.repeat);
@@ -109,6 +119,22 @@ export class Run {
     else if (entry && (entry.code !== e.error.code || entry.en !== e.error.message)) bad(`error ${e.error.symbol} has code ${e.error.code} and text "${e.error.message}"`);
     const wanted = entry ? entry.http : e.status === 'PENDING_APPROVAL' ? 202 : 200;
     if (httpStatus !== wanted) bad(`HTTP status ${httpStatus} for ${countKey(e)}, expected ${wanted}`);
+  }
+
+  /** SPEC section 4: every command outcome adds one audit record. */
+  checkAudit() {
+    const records = this.session.query('select user_id, channel, operation, request_key, outcome, replayed, error_code, reference, approval_id, correlation_id, payload_digest from v_audit order by audit_no');
+    if (records.length !== this.commands.length) this.problems.push(`${records.length} audit records for ${this.commands.length} commands`);
+    this.commands.slice(0, records.length).forEach(({ step, envelope: e, payload }, i) => {
+      const expected = {
+        user_id: step.actor, channel: step.channel, operation: step.operation, request_key: e.requestKey, outcome: e.status, replayed: e.replayed ? 'Y' : 'N',
+        error_code: e.error?.code ?? null, reference: e.reference, approval_id: e.approvalId, payload_digest: digest(payload),
+        // A replay answers with the stored identifier and is recorded under its own.
+        correlation_id: e.replayed ? records[i].correlation_id : e.correlationId,
+      };
+      this.problems.push(...differences(expected, records[i], `audit record ${i + 1} of ${step.id}`));
+    });
+    if (new Set(records.map((r) => r.correlation_id)).size !== records.length) this.problems.push('two audit records have the same correlation identifier');
   }
 
   resolve(v) {

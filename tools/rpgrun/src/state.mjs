@@ -6,11 +6,14 @@
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const accrual = (v) => { const [whole, part = ''] = v.split('.'); return `${whole}.${part.padEnd(6, '0')}`; };
 
-/** JSON as Python writes it with sorted keys, which decides the order of labels inside a repeated step. */
-function sortedJson(v) {
-  if (Array.isArray(v)) return `[${v.map(sortedJson).join(', ')}]`;
-  if (v && typeof v === 'object') return `{${Object.keys(v).sort(byText).map((k) => `${JSON.stringify(k)}: ${sortedJson(v[k])}`).join(', ')}}`;
-  return JSON.stringify(v);
+/** JSON with sorted keys and the separators that Python writes by default. */
+export function sortedJson(v, comma = ', ', colon = ': ') {
+  const write = (x) => {
+    if (Array.isArray(x)) return `[${x.map(write).join(comma)}]`;
+    if (x && typeof x === 'object') return `{${Object.keys(x).sort(byText).map((k) => `${JSON.stringify(k)}${colon}${write(x[k])}`).join(comma)}}`;
+    return JSON.stringify(x);
+  };
+  return write(v);
 }
 
 export class State {

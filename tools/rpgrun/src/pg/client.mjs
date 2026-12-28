@@ -20,7 +20,11 @@ export class PgClient {
   }
 
   wait(sql) {
-    if (Atomics.wait(this.signal, 0, 0, this.patience) === 'timed-out') throw new Error(`The stand-in database did not answer within ${this.patience} ms: ${sql}`);
+    // The wake-up call of the previous answer can arrive late, so only the value of the signal counts.
+    const end = performance.now() + this.patience;
+    while (Atomics.load(this.signal, 0) === 0) {
+      if (Atomics.wait(this.signal, 0, 0, Math.max(end - performance.now(), 0)) === 'timed-out') throw new Error(`The stand-in database did not answer within ${this.patience} ms: ${sql}`);
+    }
     Atomics.store(this.signal, 0, 0);
     const answer = receiveMessageOnPort(this.port).message;
     if (answer.error) throw new PgError(answer.error, sql);
