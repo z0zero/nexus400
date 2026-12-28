@@ -3,6 +3,7 @@
 import subprocess
 import threading
 import time
+from contextlib import contextmanager
 
 import streams
 from evidence import Evidence
@@ -77,35 +78,57 @@ class Recovery:
         self.operator.command('batch-run', {'kind': kind, 'businessDate': date}, key)
         return self.operator.command('batch-run', {'kind': kind, 'businessDate': date}, key)
 
-    def killed(self, kind, date, step, account):
-        key, request = f'killed-{kind}-{date}', {'kind': kind, 'businessDate': date}
-        obstacle = subprocess.Popen(self.bank.psql(f"""set application_name = 'obstacle'; begin;
-                select 1 from account where account_no = '{account}' for update; select pg_sleep(120)"""),
-                                    env=self.bank.environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        lost = []
-
-        def submit():
-            try:
-                self.operator.command('batch-run', request, key)
-            except Lost as failure:
-                lost.append(failure)
-
-        client = threading.Thread(target=submit)
+    @contextmanager
+    def lock_held(self, account, seconds):
+        """A database session that keeps one account locked, so that whoever needs it stands still."""
+        session = subprocess.Popen(self.bank.psql(f"""set application_name = 'obstacle'; begin;
+                select 1 from account where account_no = '{account}' for update; select pg_sleep({seconds})"""),
+                                   env=self.bank.environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             self.bank.wait_for("select count(*) from pg_stat_activity where application_name = 'obstacle' and wait_event = 'PgSleep'", '1')
-            client.start()
-            self.bank.wait_for("select count(*) from pg_stat_activity where wait_event_type = 'Lock'", '1')
-            self.bank.kill_server()
+            yield
         finally:
             self.bank.sql("select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'obstacle'")
-            obstacle.wait()
-        client.join()
+            session.wait()
+
+    def send_into_the_lock(self, client, path, request, key):
+        """Returns the waiting client and a list for its answer, which stays empty when the connection breaks."""
+        answers = []
+
+        def send():
+            try:
+                answers.append(client.command(path, request, key))
+            except Lost:
+                pass
+
+        thread = threading.Thread(target=send)
+        thread.start()
+        self.bank.wait_for("select count(*) from pg_stat_activity where wait_event_type = 'Lock'", '1')
+        return thread, answers
+
+    def planned_stop(self):
+        """Longer than the 10 seconds after which Docker kills a container that has no other setting."""
+        with self.lock_held('001400000002', 12):
+            thread, answers = self.send_into_the_lock(
+                Client(self.bank, 'TELLER01'), 'transfer-internal',
+                {'fromAccountNo': '001400000001', 'toAccountNo': '001400000002', 'amount': '1000'}, 'planned-stop')
+            self.bank.compose('stop', 'server')
+            thread.join()
+        self.bank.start()
+        self.evidence.check('a command that runs while the server is told to stop', ['POSTED'], [answer['status'] for answer in answers])
+
+    def killed(self, kind, date, step, account):
+        key, request = f'killed-{kind}-{date}', {'kind': kind, 'businessDate': date}
+        with self.lock_held(account, 120):
+            thread, answers = self.send_into_the_lock(self.operator, 'batch-run', request, key)
+            self.bank.kill_server()
+            thread.join()
         left, items = self.bank.sql(f"""select r.status || ' at ' || s.step_name || ' ' || s.status, s.item_count
                 from batch_run r join batch_step s using (run_id)
                 where r.kind = '{kind}' and r.business_date = '{date}' and s.status <> 'COMPLETED' order by s.step_no limit 1""").split('|')
         self.evidence.check(f'{kind} {date} after the kill', f'RUNNING at {step} RUNNING', left)
         self.evidence.observed['itemsCommittedBeforeTheKill'] |= {f'{kind} {date} {step}': int(items)}
-        self.evidence.check(f'{kind} {date}: the client lost its answer', 1, len(lost))
+        self.evidence.check(f'{kind} {date}: answers the client got', 0, len(answers))
         self.bank.start()
         resumed = self.operator.command('batch-run', request, key)
         repeated = self.operator.command('batch-run', request, key)
@@ -117,6 +140,7 @@ class Recovery:
         first = self.state()
         self.stream('database-stop', self.stop_database)
         self.stream('server-kill', self.kill_server)
+        self.planned_stop()
         undisturbed = self.batches(self.undisturbed)
         self.evidence.check_books(self.operator, 'after four batches')
         self.evidence.observed['batches'] = {

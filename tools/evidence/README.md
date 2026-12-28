@@ -2,7 +2,7 @@
 
 Each script builds the checked-out commit, starts a compose project of its own with an empty database, works against it from
 outside, writes one file to `evidence/reference/` and removes its containers and its volume. It needs Docker, Python 3.11 or
-later and Git, and it refuses to run with uncommitted changes, because the file names the commit that was tested.
+later and Git, and it refuses to run while the tested files have uncommitted changes, because the result names the commit.
 
 | Command | Shows | File |
 |---|---|---|
@@ -24,6 +24,7 @@ A host that needs further compose settings, for example a proxy for the image bu
 - A batch of the core seed takes well under a second. To hit it inside a step, a database session holds the lock of one account
   that the step needs. The server is killed when it waits for this lock. In the first two batches the branches before that account
   are then already committed.
+- A planned stop of the server must let a command finish that has to wait for 12 seconds. The client gets its answer.
 - The state after the killed batches is compared with the state after the same batches without an interruption: all journals,
   balances, accrued interest, loans, deposits and open items.
 - The books are checked twice, with the reconciliation of the bank and with sums over the stored journal lines.

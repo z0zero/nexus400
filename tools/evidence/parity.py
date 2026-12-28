@@ -34,7 +34,7 @@ def main():
                        sorted(name for name, verdict in verdicts.items() if verdict != 'MATCH'))
         evidence.check('documents that differ from the expected ones when this script compares them', [],
                        [name for name, path in expected.items() if content(Path(directory, path.name)) != content(path)])
-        evidence.observed = {'provenance': summary['provenance'], 'engine': summary['engine'], 'matching': len(verdicts),
+        evidence.observed = {'provenance': summary['provenance'], 'engine': summary['engine'], 'matching': list(verdicts.values()).count('MATCH'),
                              'scenarios': verdicts}
         evidence.save(Client(bank, 'AUDITOR01'))
 

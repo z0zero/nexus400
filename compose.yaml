@@ -49,6 +49,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
+    # The server lets running commands finish for up to 20 seconds. Docker would kill it after 10.
+    stop_grace_period: 30s
     read_only: true
     tmpfs:
       - /tmp
