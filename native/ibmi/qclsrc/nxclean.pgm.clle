@@ -1,0 +1,53 @@
+/* Removes the schema with its journal, and the program library. Compile it   */
+/* into another library: it deletes the one that holds Nexus400.              */
+/*                                                                            */
+/* &CONFIRM  must be DELETE. All records are lost.                            */
+             PGM        PARM(&PGMLIB &DTALIB &CONFIRM)
+             DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&DTALIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&CONFIRM) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&REPLY) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&SQL) TYPE(*CHAR) LEN(80)
+             MONMSG     MSGID(CPF0000 SQL0000) EXEC(GOTO +
+                          CMDLBL(FAILED))
+
+             IF         COND(&CONFIRM *NE 'DELETE') THEN(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('Nothing was deleted. The third +
+                          parameter must be DELETE') MSGTYPE(*COMP)
+             RETURN
+             ENDDO
+/* The names come from a caller. Both libraries must look like Nexus400.      */
+             CHKOBJ     OBJ(&PGMLIB/NXBUILDID) OBJTYPE(*DTAARA)
+             CHKOBJ     OBJ(&DTALIB/IDEMREC) OBJTYPE(*FILE)
+
+/* An unsaved receiver raises an inquiry, which would stop a batch job.       */
+             RTVJOBA    INQMSGRPY(&REPLY)
+             CHGJOB     INQMSGRPY(*DFT)
+             ENDJRNPF   FILE(*ALL) JRN(&DTALIB/QSQJRN)
+             MONMSG     MSGID(CPF0000)
+             DLTJRN     JRN(&DTALIB/QSQJRN)
+             MONMSG     MSGID(CPF0000)
+             DLTJRNRCV  JRNRCV(&DTALIB/QSQJRN*) DLTOPT(*IGNINQMSG)
+             MONMSG     MSGID(CPF0000)
+             CHGVAR     VAR(&SQL) VALUE('drop schema' *BCAT &DTALIB +
+                          *BCAT 'cascade')
+             RUNSQL     SQL(&SQL) COMMIT(*NONE) NAMING(*SQL)
+             RMVLIBLE   LIB(&PGMLIB)
+             MONMSG     MSGID(CPF2104)
+             DLTLIB     LIB(&PGMLIB)
+             CHGJOB     INQMSGRPY(&REPLY)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('Nexus400 was removed') +
+                          MSGTYPE(*COMP)
+             RETURN
+
+ FAILED:     IF         COND(&REPLY *NE ' ') THEN(CHGJOB +
+                          INQMSGRPY(&REPLY))
+             MONMSG     MSGID(CPF0000)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('Nexus400 was not removed +
+                          completely, see the job log') +
+                          MSGTYPE(*ESCAPE)
+             MONMSG     MSGID(CPF0000)
+             ENDPGM

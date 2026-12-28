@@ -1,0 +1,98 @@
+/* Sets owner and authorities after a build. Run it as a security             */
+/* administrator with *ALLOBJ and *SECADM.                                    */
+/*                                                                            */
+/* NXOWNER  owns every object and cannot sign on. Programs and service        */
+/*          programs run with USRPRF(*OWNER), so only they reach the tables.  */
+/* NXRUN    profile of the application server. It reads the views and calls   */
+/*          NX_COMMAND and NX_PING. Set its password outside this source.     */
+/* NXSCR    group of the 5250 users. It can start NXMENU and nothing else.    */
+             PGM        PARM(&ROOT &PGMLIB &DTALIB)
+             DCL        VAR(&ROOT) TYPE(*CHAR) LEN(200)
+             DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&DTALIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&PATH) TYPE(*CHAR) LEN(40)
+             DCL        VAR(&STMF) TYPE(*CHAR) LEN(240)
+             DCL        VAR(&STEP) TYPE(*CHAR) LEN(60)
+             MONMSG     MSGID(CPF0000 SQL0000) EXEC(GOTO +
+                          CMDLBL(FAILED))
+
+             CHGVAR     VAR(&STEP) VALUE('creating the profiles')
+             CHKOBJ     OBJ(QSYS/NXOWNER) OBJTYPE(*USRPRF)
+             MONMSG     MSGID(CPF9801) EXEC(CRTUSRPRF +
+                          USRPRF(NXOWNER) PASSWORD(*NONE) +
+                          TEXT('Nexus400 object owner'))
+             CHKOBJ     OBJ(QSYS/NXRUN) OBJTYPE(*USRPRF)
+             MONMSG     MSGID(CPF9801) EXEC(CRTUSRPRF USRPRF(NXRUN) +
+                          PASSWORD(*NONE) INLMNU(*SIGNOFF) +
+                          LMTCPB(*YES) +
+                          TEXT('Nexus400 application server'))
+             CHKOBJ     OBJ(QSYS/NXSCR) OBJTYPE(*USRPRF)
+             MONMSG     MSGID(CPF9801) EXEC(CRTUSRPRF USRPRF(NXSCR) +
+                          PASSWORD(*NONE) +
+                          TEXT('Nexus400 5250 users'))
+
+             CHGVAR     VAR(&STEP) VALUE('changing the owner')
+             CHGVAR     VAR(&PATH) VALUE('/QSYS.LIB/' *CAT &PGMLIB +
+                          *TCAT '.LIB')
+             CHGOWN     OBJ(&PATH) NEWOWN(NXOWNER) RVKOLDAUT(*YES) +
+                          SUBTREE(*ALL)
+             CHGVAR     VAR(&PATH) VALUE('/QSYS.LIB/' *CAT &DTALIB +
+                          *TCAT '.LIB')
+             CHGOWN     OBJ(&PATH) NEWOWN(NXOWNER) RVKOLDAUT(*YES) +
+                          SUBTREE(*ALL)
+
+/* A profile that can call a service program directly would act as its owner. */
+             CHGVAR     VAR(&STEP) VALUE('closing the objects')
+             GRTOBJAUT  OBJ(&PGMLIB/*ALL) OBJTYPE(*ALL) +
+                          USER(*PUBLIC) AUT(*EXCLUDE) REPLACE(*YES)
+             GRTOBJAUT  OBJ(&DTALIB/*ALL) OBJTYPE(*ALL) +
+                          USER(*PUBLIC) AUT(*EXCLUDE) REPLACE(*YES)
+             GRTOBJAUT  OBJ(QSYS/&PGMLIB) OBJTYPE(*LIB) +
+                          USER(*PUBLIC) AUT(*EXCLUDE) REPLACE(*YES)
+             GRTOBJAUT  OBJ(QSYS/&DTALIB) OBJTYPE(*LIB) +
+                          USER(*PUBLIC) AUT(*EXCLUDE) REPLACE(*YES)
+
+             CHGVAR     VAR(&STEP) VALUE('granting the command gate')
+             CHKOBJ     OBJ(QSYS/NXWEBL) OBJTYPE(*AUTL)
+             MONMSG     MSGID(CPF9801) EXEC(CRTAUTL AUTL(NXWEBL) +
+                          TEXT('Nexus400 gate callers') +
+                          AUT(*EXCLUDE))
+             ADDAUTLE   AUTL(NXWEBL) USER(NXRUN) AUT(*USE)
+             MONMSG     MSGID(CPF2281 CPF2282)
+             GRTOBJAUT  OBJ(&PGMLIB/NXCMD) OBJTYPE(*PGM) AUTL(NXWEBL)
+             GRTOBJAUT  OBJ(&PGMLIB/NXPING) OBJTYPE(*PGM) +
+                          AUTL(NXWEBL)
+             GRTOBJAUT  OBJ(QSYS/&PGMLIB) OBJTYPE(*LIB) USER(NXRUN) +
+                          AUT(*USE)
+             GRTOBJAUT  OBJ(QSYS/&DTALIB) OBJTYPE(*LIB) USER(NXRUN) +
+                          AUT(*USE)
+
+             CHGVAR     VAR(&STEP) VALUE('granting the 5250 menu')
+             CHKOBJ     OBJ(QSYS/NXSCRL) OBJTYPE(*AUTL)
+             MONMSG     MSGID(CPF9801) EXEC(CRTAUTL AUTL(NXSCRL) +
+                          TEXT('Nexus400 5250 users') AUT(*EXCLUDE))
+             ADDAUTLE   AUTL(NXSCRL) USER(NXSCR) AUT(*USE)
+             MONMSG     MSGID(CPF2281 CPF2282)
+             GRTOBJAUT  OBJ(&PGMLIB/NXMENU) OBJTYPE(*PGM) +
+                          AUTL(NXSCRL)
+             GRTOBJAUT  OBJ(QSYS/&PGMLIB) OBJTYPE(*LIB) USER(NXSCR) +
+                          AUT(*USE)
+
+             CHGVAR     VAR(&STEP) VALUE('granting views and +
+                          procedures')
+             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT +
+                          '/qsqlsrc/grants.sql')
+             RUNSQLSTM  SRCSTMF(&STMF) COMMIT(*NONE) NAMING(*SQL) +
+                          DFTRDBCOL(&DTALIB)
+
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('Authorities were set for' *BCAT +
+                          &PGMLIB *BCAT 'and' *BCAT &DTALIB) +
+                          MSGTYPE(*COMP)
+             RETURN
+
+ FAILED:     SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('Authorities are incomplete, stopped +
+                          while' *BCAT &STEP) MSGTYPE(*ESCAPE)
+             MONMSG     MSGID(CPF0000)
+             ENDPGM

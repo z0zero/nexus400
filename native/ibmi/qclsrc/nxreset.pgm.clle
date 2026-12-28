@@ -1,0 +1,80 @@
+/* Empties a sandbox schema and loads the synthetic data again. It refuses a  */
+/* build without data area NXFAULT, which NXBUILD creates only for a sandbox. */
+             PGM        PARM(&ROOT &PGMLIB &DTALIB)
+             DCL        VAR(&ROOT) TYPE(*CHAR) LEN(200)
+             DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&DTALIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&FAILED) TYPE(*LGL) VALUE('0')
+             DCL        VAR(&STATE) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&STMF) TYPE(*CHAR) LEN(240)
+
+             CHKOBJ     OBJ(&PGMLIB/NXFAULT) OBJTYPE(*DTAARA)
+             MONMSG     MSGID(CPF0000) EXEC(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('This is not a sandbox, nothing was +
+                          changed') MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
+             CHGDTAARA  DTAARA(&PGMLIB/NXFAULT *ALL) VALUE(' ')
+             MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
+                          VALUE('1'))
+
+/* The append-only triggers would refuse the deletes. A program that has the  */
+/* tables open makes this step fail, and then nothing is deleted.             */
+             CHGVAR     VAR(&STATE) VALUE('*DISABLED')
+             CALLSUBR   SUBR(TRIGGERS)
+
+             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT +
+                          '/qsqlsrc/reset.sql')
+             CALLSUBR   SUBR(SCRIPT)
+
+/* Always, also after a failure: the ledger must not stay unprotected.        */
+             CHGVAR     VAR(&STATE) VALUE('*ENABLED')
+             CALLSUBR   SUBR(TRIGGERS)
+
+             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT +
+                          '/qsqlsrc/seed-catalog.sql')
+             CALLSUBR   SUBR(SCRIPT)
+             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT +
+                          '/qsqlsrc/seed-core.sql')
+             CALLSUBR   SUBR(SCRIPT)
+
+             IF         COND(&FAILED) THEN(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('The reset failed, see the job log and +
+                          check the triggers of' *BCAT &DTALIB) +
+                          MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('Synthetic data was loaded into' +
+                          *BCAT &DTALIB) MSGTYPE(*COMP)
+             RETURN
+
+             SUBR       SUBR(TRIGGERS)
+             CHGPFTRG   FILE(&DTALIB/JOURNAL) TRG(*ALL) STATE(&STATE)
+             MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
+                          VALUE('1'))
+             CHGPFTRG   FILE(&DTALIB/JRNLINE) TRG(*ALL) STATE(&STATE)
+             MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
+                          VALUE('1'))
+             CHGPFTRG   FILE(&DTALIB/AUDIT_LOG) TRG(*ALL) STATE(&STATE)
+             MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
+                          VALUE('1'))
+             CHGPFTRG   FILE(&DTALIB/AUDIT_SEAL) TRG(*ALL) +
+                          STATE(&STATE)
+             MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
+                          VALUE('1'))
+             ENDSUBR
+
+/* COMMIT(*CHG) makes each script one unit of work. ERRLVL(20) lets warnings  */
+/* pass, such as a DELETE that finds no row.                                  */
+             SUBR       SUBR(SCRIPT)
+             IF         COND(&FAILED) THEN(RTNSUBR)
+             RUNSQLSTM  SRCSTMF(&STMF) COMMIT(*CHG) NAMING(*SQL) +
+                          DATFMT(*ISO) DFTRDBCOL(&DTALIB) +
+                          DECMPT(*PERIOD) ERRLVL(20)
+             MONMSG     MSGID(CPF0000 SQL0000) EXEC(CHGVAR +
+                          VAR(&FAILED) VALUE('1'))
+             ENDSUBR
+             ENDPGM

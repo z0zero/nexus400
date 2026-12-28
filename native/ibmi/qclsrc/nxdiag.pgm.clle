@@ -1,0 +1,57 @@
+/* Collects what is needed to judge an interrupted unit of work. It changes   */
+/* nothing in the schema. Printed output goes to the job's output queue, the  */
+/* journal entries go to file NXDIAGJ in &OUTLIB.                             */
+/*                                                                            */
+/* &DTALIB  schema whose journal is read                                      */
+/* &OUTLIB  library for the output file, not the schema itself, because an    */
+/*          output file must not be journaled to the journal that it shows    */
+             PGM        PARM(&DTALIB &OUTLIB)
+             DCL        VAR(&DTALIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&OUTLIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&MISSING) TYPE(*DEC) LEN(3 0) VALUE(0)
+             DCL        VAR(&COUNT) TYPE(*CHAR) LEN(3)
+
+/* Every part is tried, because one missing authority must not hide the rest. */
+             WRKACTJOB  OUTPUT(*PRINT) JOB(QZDASO*)
+             MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
+             WRKACTJOB  OUTPUT(*PRINT) SBS(QINTER)
+             MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
+             WRKCMTDFN  JOB(*ALL) STATUS(*ALL) OUTPUT(*PRINT)
+             MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
+             WRKCMTDFN  JOB(*ALL) STATUS(*PENDING) OUTPUT(*PRINT)
+             MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
+
+/* *CURCHAIN: the entries can be in a receiver that is already detached.      */
+/* Code C holds commit (CM) and rollback (RB), code R the row changes.        */
+             DSPJRN     JRN(&DTALIB/QSQJRN) RCVRNG(*CURCHAIN) +
+                          JRNCDE((C) (R)) OUTPUT(*OUTFILE) +
+                          OUTFILFMT(*TYPE5) OUTFILE(&OUTLIB/NXDIAGJ)
+             MONMSG     MSGID(CPF7062) EXEC(SNDPGMMSG +
+                          MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('The journal has no entries') +
+                          MSGTYPE(*DIAG))
+             MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
+
+             DSPJOB     OUTPUT(*PRINT) OPTION(*CMTCTL)
+             MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
+
+/* Last, so that the log holds the messages of the steps above.               */
+             DSPJOBLOG  OUTPUT(*PRINT)
+             MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
+
+             IF         COND(&MISSING *NE 0) THEN(DO)
+             CHGVAR     VAR(&COUNT) VALUE(&MISSING)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('Diagnosis is incomplete, failed +
+                          steps:' *BCAT &COUNT) MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('Diagnosis is complete') +
+                          MSGTYPE(*COMP)
+             RETURN
+
+             SUBR       SUBR(MISS)
+             CHGVAR     VAR(&MISSING) VALUE(&MISSING + 1)
+             ENDSUBR
+             ENDPGM
