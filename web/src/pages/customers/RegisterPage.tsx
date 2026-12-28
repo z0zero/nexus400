@@ -17,7 +17,7 @@ import { WorkPage } from '@/ui/posting/WorkPage'
 import { StatusWord } from '@/ui/StatusWord'
 import { registrationDesk } from './desk'
 import { ProfileFields, useNamesakes } from './ProfileFields'
-import { profileProblems, RISKS, sameName, TYPES } from './rules'
+import { profileProblems, RISKS, sameName, tidyName, TYPES } from './rules'
 import styles from './Customers.module.css'
 
 const FORM = 'customer'
@@ -33,7 +33,7 @@ export default function RegisterPage() {
   const work = useWork({
     desk: registrationDesk(user?.userId ?? ''),
     operation: 'CIF_CREATE',
-    tidy: (draft) => ({ ...draft, name: draft.name.trim(), email: draft.email.trim(), phone: draft.phone.trim() }),
+    tidy: (draft) => ({ ...draft, name: tidyName(draft.name), email: draft.email.trim(), phone: draft.phone.trim() }),
     payload: ({ name: wanted, type, riskRating, email, phone }) => ({ name: wanted, type: TYPES.find((one) => one === type) ?? 'INDIVIDUAL', branch, riskRating: RISKS.find((risk) => risk === riskRating) ?? 'LOW', ...(email && { email }), ...(phone && { phone }) }),
     /** Reads the names again, because a colleague may have opened the same file a minute ago. */
     async check(draft, client) {
