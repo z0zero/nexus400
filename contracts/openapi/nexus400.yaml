@@ -3855,6 +3855,7 @@ paths:
       x-rpg: nxTillClose
       x-result:
         - tillDifference
+        - exceptionId?
       parameters:
         - $ref: "#/components/parameters/idempotencyKey"
         - $ref: "#/components/parameters/channel"
@@ -4457,6 +4458,7 @@ paths:
       x-result:
         - orderId
         - orderStatus
+        - exceptionId?
       parameters:
         - $ref: "#/components/parameters/idempotencyKey"
         - $ref: "#/components/parameters/channel"
@@ -5597,7 +5599,7 @@ components:
     MoneyInput:
       type: string
       pattern: ^[0-9]{1,12}(\.[0-9]{1,2})?$
-      description: Decimal amount greater than zero unless stated otherwise. Another form or range gives `AMOUNT_INVALID`, a non-zero digit beyond the posting scale of the currency `AMOUNT_SCALE`.
+      description: Decimal amount greater than zero unless stated otherwise. `AMOUNT_INVALID` answers text that is no plain decimal or lies outside the range, `AMOUNT_SCALE` a non-zero digit beyond the posting scale of the currency.
       examples:
         - "250000.00"
     Money:
@@ -5991,18 +5993,14 @@ components:
                 $ref: "#/components/schemas/Money"
         approvalStatus:
           $ref: "#/components/schemas/ApprovalStatus"
+        exceptionId:
+          $ref: "#/components/schemas/ExceptionId"
+          description: Exception opened by the command
         riskFlags:
           type: array
+          description: Identifiers of the risk flags raised by the posting
           items:
-            type: object
-            required:
-              - flagId
-              - rule
-            properties:
-              flagId:
-                $ref: "#/components/schemas/RiskFlagId"
-              rule:
-                $ref: "#/components/schemas/RiskRule"
+            $ref: "#/components/schemas/RiskFlagId"
     Page:
       type: object
       required:
@@ -9835,8 +9833,8 @@ components:
         name:
           type: string
           description: Customer name
-          minLength: 1
-          maxLength: 80
+          pattern: \S
+          maxLength: 140
         type:
           type: string
           description: Customer type
@@ -9846,8 +9844,8 @@ components:
         branch:
           type: string
           description: Branch code
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         riskRating:
           type: string
           description: Customer risk rating
@@ -9860,15 +9858,15 @@ components:
             - string
             - "null"
           description: Synthetic e-mail address
-          minLength: 1
-          maxLength: 120
+          pattern: \S
+          maxLength: 140
         phone:
           type:
             - string
             - "null"
           description: Synthetic phone number
-          minLength: 1
-          maxLength: 30
+          pattern: \S
+          maxLength: 140
     CifUpdateRequest:
       description: Payload of CIF_UPDATE
       type: object
@@ -9879,15 +9877,15 @@ components:
         cifNo:
           type: string
           description: Customer file number
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         name:
           type:
             - string
             - "null"
           description: Customer name
-          minLength: 1
-          maxLength: 80
+          pattern: \S
+          maxLength: 140
         riskRating:
           type:
             - string
@@ -9903,15 +9901,15 @@ components:
             - string
             - "null"
           description: Synthetic e-mail address
-          minLength: 1
-          maxLength: 120
+          pattern: \S
+          maxLength: 140
         phone:
           type:
             - string
             - "null"
           description: Synthetic phone number
-          minLength: 1
-          maxLength: 30
+          pattern: \S
+          maxLength: 140
     AccountOpenRequest:
       description: Payload of ACCOUNT_OPEN
       type: object
@@ -9925,23 +9923,23 @@ components:
         cifNo:
           type: string
           description: Customer file number
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         productCode:
           type: string
           description: Product code
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         branch:
           type: string
           description: Branch code
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         currency:
           type: string
           description: Currency code
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
     AccountRestrictRequest:
       description: Payload of ACCOUNT_RESTRICT
       type: object
@@ -9954,8 +9952,8 @@ components:
         accountNo:
           type: string
           description: Account number
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         restriction:
           type: string
           description: Restriction to set. `NONE` lifts it.
@@ -9967,7 +9965,7 @@ components:
         reason:
           type: string
           description: Reason kept with the request
-          minLength: 1
+          pattern: \S
           maxLength: 140
     AccountReactivateRequest:
       description: Payload of ACCOUNT_REACTIVATE
@@ -9980,12 +9978,12 @@ components:
         accountNo:
           type: string
           description: Inactive or dormant account
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         reason:
           type: string
           description: Reason kept with the request
-          minLength: 1
+          pattern: \S
           maxLength: 140
     AccountCloseRequest:
       description: Payload of ACCOUNT_CLOSE
@@ -9998,19 +9996,19 @@ components:
         accountNo:
           type: string
           description: Account to close
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         payoutAccountNo:
           type:
             - string
             - "null"
           description: Account that receives the remaining balance. Required when a balance or interest remains.
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         reason:
           type: string
           description: Reason kept with the request
-          minLength: 1
+          pattern: \S
           maxLength: 140
     HoldPlaceRequest:
       description: Payload of HOLD_PLACE
@@ -10024,15 +10022,15 @@ components:
         accountNo:
           type: string
           description: Account number
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount to hold
         reason:
           type: string
           description: Reason kept with the request
-          minLength: 1
+          pattern: \S
           maxLength: 140
     HoldReleaseRequest:
       description: Payload of HOLD_RELEASE
@@ -10044,8 +10042,8 @@ components:
         holdId:
           type: string
           description: Hold identifier
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
     TillOpenRequest:
       description: Payload of TILL_OPEN
       type: object
@@ -10077,8 +10075,8 @@ components:
         accountNo:
           type: string
           description: Account number
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount in the account currency
@@ -10087,7 +10085,7 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          minLength: 1
+          pattern: \S
           maxLength: 140
     CashWithdrawalRequest:
       description: Payload of CASH_WITHDRAWAL
@@ -10100,8 +10098,8 @@ components:
         accountNo:
           type: string
           description: Account number
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount in the account currency
@@ -10110,7 +10108,7 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          minLength: 1
+          pattern: \S
           maxLength: 140
     AtmWithdrawalRequest:
       description: Payload of ATM_WITHDRAWAL
@@ -10124,16 +10122,16 @@ components:
         accountNo:
           type: string
           description: Account number
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount in the account currency
         terminalId:
           type: string
           description: ATM terminal identifier
-          minLength: 1
-          maxLength: 16
+          pattern: \S
+          maxLength: 140
     TransferInternalRequest:
       description: Payload of TRANSFER_INTERNAL
       type: object
@@ -10146,13 +10144,13 @@ components:
         fromAccountNo:
           type: string
           description: Account to debit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         toAccountNo:
           type: string
           description: Account to credit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount in the account currency
@@ -10161,7 +10159,7 @@ components:
             - string
             - "null"
           description: Text shown on the journal
-          minLength: 1
+          pattern: \S
           maxLength: 140
     ReversalRequest:
       description: Payload of REVERSAL
@@ -10174,12 +10172,12 @@ components:
         reference:
           type: string
           description: Reference of the journal to reverse
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         reason:
           type: string
           description: Reason kept with the request
-          minLength: 1
+          pattern: \S
           maxLength: 140
     VaPaymentRequest:
       description: Payload of VA_PAYMENT
@@ -10193,13 +10191,13 @@ components:
         vaNo:
           type: string
           description: Virtual account number
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         fromAccountNo:
           type: string
           description: Account to debit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount in the account currency
@@ -10216,18 +10214,18 @@ components:
         billerCode:
           type: string
           description: Biller code
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         billReference:
           type: string
           description: Customer or invoice number at the biller
-          minLength: 1
-          maxLength: 35
+          pattern: \S
+          maxLength: 140
         fromAccountNo:
           type: string
           description: Account to debit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Bill amount in IDR. The fee is added.
@@ -10243,13 +10241,13 @@ components:
         fromAccountNo:
           type: string
           description: Account to debit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         batchName:
           type: string
           description: Name shown on the payroll journal
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 140
         lines:
           type: array
           description: Employees to credit
@@ -10265,8 +10263,8 @@ components:
               accountNo:
                 type: string
                 description: Account number
-                minLength: 1
-                maxLength: 40
+                pattern: \S
+                maxLength: 64
               amount:
                 $ref: "#/components/schemas/MoneyInput"
                 description: Net pay
@@ -10282,13 +10280,13 @@ components:
         merchantId:
           type: string
           description: QRIS merchant identifier
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         fromAccountNo:
           type: string
           description: Account to debit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount in the account currency
@@ -10314,23 +10312,23 @@ components:
         fromAccountNo:
           type: string
           description: Account to debit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         toBank:
           type: string
           description: Destination bank
-          minLength: 1
-          maxLength: 35
+          pattern: \S
+          maxLength: 140
         toAccountNo:
           type: string
           description: Destination account. The synthetic adapter rejects the suffix 999 and times out on 888.
-          minLength: 1
-          maxLength: 34
+          pattern: \S
+          maxLength: 140
         beneficiaryName:
           type: string
           description: Beneficiary name
-          minLength: 1
-          maxLength: 80
+          pattern: \S
+          maxLength: 140
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount in IDR. The rail fee is added.
@@ -10345,8 +10343,8 @@ components:
         orderId:
           type: string
           description: Payment order identifier
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         outcome:
           type: string
           description: Outcome confirmed with the rail
@@ -10374,21 +10372,21 @@ components:
         toAccountNo:
           type: string
           description: Destination as sent by the rail. An unusable account leads to suspense.
-          minLength: 1
-          maxLength: 34
+          pattern: \S
+          maxLength: 140
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount in the account currency
         senderBank:
           type: string
           description: Sending bank
-          minLength: 1
-          maxLength: 35
+          pattern: \S
+          maxLength: 140
         senderName:
           type: string
           description: Sender name
-          minLength: 1
-          maxLength: 80
+          pattern: \S
+          maxLength: 140
     SuspenseResolveRequest:
       description: Payload of SUSPENSE_RESOLVE
       type: object
@@ -10400,8 +10398,8 @@ components:
         suspenseId:
           type: string
           description: Suspense item identifier
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         action:
           type: string
           description: Credit a customer account or return the amount to the rail
@@ -10413,8 +10411,8 @@ components:
             - string
             - "null"
           description: Account to credit. Required for `CREDIT_ACCOUNT`.
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
     TdOpenRequest:
       description: Payload of TD_OPEN
       type: object
@@ -10428,13 +10426,13 @@ components:
         fromAccountNo:
           type: string
           description: Account to debit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         productCode:
           type: string
           description: Term deposit product
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         amount:
           $ref: "#/components/schemas/MoneyInput"
           description: Placement amount in IDR
@@ -10456,12 +10454,12 @@ components:
         accountNo:
           type: string
           description: Term deposit account
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         reason:
           type: string
           description: Reason kept with the request
-          minLength: 1
+          pattern: \S
           maxLength: 140
     LoanOriginateRequest:
       description: Payload of LOAN_ORIGINATE
@@ -10477,13 +10475,13 @@ components:
         cifNo:
           type: string
           description: Borrower
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         productCode:
           type: string
           description: Loan product
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         principal:
           $ref: "#/components/schemas/MoneyInput"
           description: Loan principal in IDR
@@ -10494,8 +10492,8 @@ components:
         settlementAccountNo:
           type: string
           description: Customer account for disbursement and collection
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
     LoanRepayRequest:
       description: Payload of LOAN_REPAY
       type: object
@@ -10507,13 +10505,13 @@ components:
         loanAccountNo:
           type: string
           description: Loan account number
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         fromAccountNo:
           type: string
           description: Account to debit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
     LoanPayoffRequest:
       description: Payload of LOAN_PAYOFF
       type: object
@@ -10525,13 +10523,13 @@ components:
         loanAccountNo:
           type: string
           description: Loan account number
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         fromAccountNo:
           type: string
           description: Account to debit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
     FxDealRequest:
       description: Payload of FX_DEAL
       type: object
@@ -10544,13 +10542,13 @@ components:
         fromAccountNo:
           type: string
           description: Account to debit
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         toAccountNo:
           type: string
           description: Account to credit in the other currency
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         foreignAmount:
           $ref: "#/components/schemas/MoneyInput"
           description: Amount in the foreign currency
@@ -10565,7 +10563,7 @@ components:
         narrative:
           type: string
           description: Text shown on the journal
-          minLength: 1
+          pattern: \S
           maxLength: 140
         lines:
           type: array
@@ -10584,18 +10582,18 @@ components:
               branch:
                 type: string
                 description: Branch code
-                minLength: 1
-                maxLength: 40
+                pattern: \S
+                maxLength: 64
               gl:
                 type: string
                 description: GL code that accepts manual entries
-                minLength: 1
-                maxLength: 40
+                pattern: \S
+                maxLength: 64
               currency:
                 type: string
                 description: Currency code
-                minLength: 1
-                maxLength: 40
+                pattern: \S
+                maxLength: 64
               drCr:
                 type: string
                 description: Debit or credit
@@ -10646,13 +10644,13 @@ components:
         exceptionId:
           type: string
           description: Exception identifier
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         note:
           type: string
           description: Explanation kept with the record
-          minLength: 1
-          maxLength: 200
+          pattern: \S
+          maxLength: 140
     RiskDispositionRequest:
       description: Payload of RISK_DISPOSITION
       type: object
@@ -10665,8 +10663,8 @@ components:
         flagId:
           type: string
           description: Risk flag identifier
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         disposition:
           type: string
           description: Outcome of the review
@@ -10676,8 +10674,8 @@ components:
         note:
           type: string
           description: Explanation kept with the record
-          minLength: 1
-          maxLength: 200
+          pattern: \S
+          maxLength: 140
     ParameterUpdateRequest:
       description: Payload of PARAMETER_UPDATE
       type: object
@@ -10690,17 +10688,17 @@ components:
         key:
           type: string
           description: Parameter key
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         value:
           type: string
           description: New value in the format of the parameter type
-          minLength: 1
-          maxLength: 64
+          pattern: \S
+          maxLength: 140
         reason:
           type: string
           description: Reason kept with the request
-          minLength: 1
+          pattern: \S
           maxLength: 140
     ApproveRequest:
       description: Payload of APPROVE
@@ -10712,8 +10710,8 @@ components:
         approvalId:
           type: string
           description: Approval request identifier
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
     RejectRequest:
       description: Payload of REJECT
       type: object
@@ -10725,12 +10723,12 @@ components:
         approvalId:
           type: string
           description: Approval request identifier
-          minLength: 1
-          maxLength: 40
+          pattern: \S
+          maxLength: 64
         reason:
           type: string
           description: Reason kept with the request
-          minLength: 1
+          pattern: \S
           maxLength: 140
   responses:
     CommandBadRequest:

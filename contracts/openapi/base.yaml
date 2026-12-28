@@ -2,7 +2,7 @@
 # tools/contracts/build-openapi.mjs combines it with contracts/catalog and contracts/schema into nexus400.yaml.
 #
 # Shorthand resolved by the build:
-#   x-commands       wording, limits and examples for the command requests derived from catalog/operations.json
+#   x-commands       wording and examples for the command requests derived from catalog/operations.json
 #   x-http-errors    errors raised by the HTTP layer; an entry in catalog/errors.json with the same symbol wins
 #   x-errors         error symbols of a query, expanded into one response per HTTP status
 #   x-engine         false for a query that answers without the engine and so has no engine errors
@@ -66,9 +66,9 @@ x-commands:
     action: { description: Credit a customer account or return the amount to the rail, example: RETURN }
     amount: { description: Amount in the account currency, example: "500000.00" }
     approvalId: { description: Approval request identifier, example: AP1 }
-    batchName: { description: Name shown on the payroll journal, maxLength: 40, example: January payroll }
-    beneficiaryName: { description: Beneficiary name, maxLength: 80, example: Rani Kartika }
-    billReference: { description: Customer or invoice number at the biller, maxLength: 35, example: INV-2026-0001 }
+    batchName: { description: Name shown on the payroll journal, example: January payroll }
+    beneficiaryName: { description: Beneficiary name, example: Rani Kartika }
+    billReference: { description: Customer or invoice number at the biller, example: INV-2026-0001 }
     billerCode: { description: Biller code, example: PWR01 }
     branch: { description: Branch code, example: "001" }
     businessDate: { description: Business date the batch belongs to, example: "2026-01-30" }
@@ -77,7 +77,7 @@ x-commands:
     currency: { description: Currency code, example: IDR }
     disposition: { description: Outcome of the review, example: CLEARED }
     drCr: { description: Debit or credit, example: D }
-    email: { description: Synthetic e-mail address, maxLength: 120, example: rani.kartika@example.invalid }
+    email: { description: Synthetic e-mail address, example: rani.kartika@example.invalid }
     exceptionId: { description: Exception identifier, example: EX1 }
     failAtStep: { description: Sandbox fault. The named step fails before its own work commits., schema: BatchStepName, example: null }
     flagId: { description: Risk flag identifier, example: RF1 }
@@ -90,41 +90,41 @@ x-commands:
     kind: { description: Batch kind, example: EOD }
     loanAccountNo: { description: Loan account number, example: "001700000001" }
     merchantId: { description: QRIS merchant identifier, example: QR0001 }
-    name: { description: Customer name, maxLength: 80, example: Rani Kartika }
-    narrative: { description: Text shown on the journal, maxLength: 140, example: Counter request }
-    note: { description: Explanation kept with the record, maxLength: 200, example: Checked against the source document }
+    name: { description: Customer name, example: Rani Kartika }
+    narrative: { description: Text shown on the journal, example: Counter request }
+    note: { description: Explanation kept with the record, example: Checked against the source document }
     orderId: { description: Payment order identifier, example: PO1 }
     outcome: { description: Outcome confirmed with the rail, example: SETTLED }
     payoutAccountNo: { description: "Account that receives the remaining balance. Required when a balance or interest remains.", example: "001400000002" }
-    phone: { description: Synthetic phone number, maxLength: 30, example: SYN-0010000008 }
+    phone: { description: Synthetic phone number, example: SYN-0010000008 }
     principal: { description: Loan principal in IDR, example: "24000000.00" }
     productCode: { description: Product code, example: SAV-REG }
     rail: { description: Payment rail, example: BIFAST }
-    reason: { description: Reason kept with the request, maxLength: 140, example: Customer request at the counter }
+    reason: { description: Reason kept with the request, example: Customer request at the counter }
     reference: { description: Reference of the journal to reverse, example: NX40013 }
     restriction: { description: Restriction to set. `NONE` lifts it., example: DEBIT }
     riskRating: { description: Customer risk rating, example: LOW }
-    senderBank: { description: Sending bank, maxLength: 35, example: SYNTHBANK }
-    senderName: { description: Sender name, maxLength: 80, example: Rani Kartika }
+    senderBank: { description: Sending bank, example: SYNTHBANK }
+    senderName: { description: Sender name, example: Rani Kartika }
     settlementAccountNo: { description: Customer account for disbursement and collection, example: "001400000002" }
     suspenseId: { description: Suspense item identifier, example: SU1 }
     termMonths: { description: Term in months, example: 12 }
-    terminalId: { description: ATM terminal identifier, maxLength: 16, example: ATM-0001 }
+    terminalId: { description: ATM terminal identifier, example: ATM-0001 }
     toAccountNo: { description: Account to credit, example: "001400000002" }
-    toBank: { description: Destination bank, maxLength: 35, example: SYNTHBANK }
+    toBank: { description: Destination bank, example: SYNTHBANK }
     type: { description: Customer type, example: INDIVIDUAL }
     vaNo: { description: Virtual account number, example: "88001000000001" }
-    value: { description: New value in the format of the parameter type, maxLength: 64, example: "12" }
+    value: { description: New value in the format of the parameter type, example: "12" }
     ACCOUNT_REACTIVATE.accountNo: { description: Inactive or dormant account, example: "001400000006" }
     ACCOUNT_CLOSE.accountNo: { description: Account to close, example: "001400000005" }
     BILL_PAYMENT.amount: { description: Bill amount in IDR. The fee is added., example: "350000.00" }
     EXTERNAL_TRANSFER.amount: { description: Amount in IDR. The rail fee is added., example: "1000000.00" }
-    EXTERNAL_TRANSFER.toAccountNo: { description: Destination account. The synthetic adapter rejects the suffix 999 and times out on 888., maxLength: 34, example: "9001002003" }
+    EXTERNAL_TRANSFER.toAccountNo: { description: Destination account. The synthetic adapter rejects the suffix 999 and times out on 888., example: "9001002003" }
     FX_DEAL.toAccountNo: { description: Account to credit in the other currency, example: "001420000001" }
     GL_JOURNAL.lines: { description: At least two lines that balance for every currency, minItems: 2 }
     GL_JOURNAL.amount: { description: Line amount, example: "250000.00" }
     HOLD_PLACE.amount: { description: Amount to hold, example: "250000.00" }
-    INCOMING_CREDIT.toAccountNo: { description: Destination as sent by the rail. An unusable account leads to suspense., maxLength: 34, example: "001400000001" }
+    INCOMING_CREDIT.toAccountNo: { description: Destination as sent by the rail. An unusable account leads to suspense., example: "001400000001" }
     PAYROLL_BATCH.fromAccountNo: { description: Account to debit, example: "001410000001" }
     PAYROLL_BATCH.lines: { description: Employees to credit, minItems: 1, maxItems: 500 }
     PAYROLL_BATCH.amount: { description: Net pay, example: "4500000.00" }
@@ -148,7 +148,7 @@ x-commands:
     HOLD_PLACE: { tag: Accounts, summary: Place a hold on available funds, result: [holdId] }
     HOLD_RELEASE: { tag: Accounts, summary: Release a hold, result: [holdId] }
     TILL_OPEN: { tag: Cash, summary: Open the user's till, result: [] }
-    TILL_CLOSE: { tag: Cash, summary: Close the user's till, description: A difference posts a shortage or overage and opens an exception., result: [tillDifference] }
+    TILL_CLOSE: { tag: Cash, summary: Close the user's till, description: A difference posts a shortage or overage and opens an exception., result: [tillDifference, "exceptionId?"] }
     CASH_DEPOSIT: { tag: Cash, summary: Deposit cash, result: [] }
     CASH_WITHDRAWAL: { tag: Cash, summary: Withdraw cash, result: [] }
     ATM_WITHDRAWAL: { tag: Cash, summary: Withdraw cash at an ATM, result: [] }
@@ -158,7 +158,7 @@ x-commands:
     BILL_PAYMENT: { tag: Payments, summary: Pay a bill, result: [] }
     PAYROLL_BATCH: { tag: Payments, summary: Pay salaries in one journal, description: All lines post or none., result: [] }
     QRIS_PAYMENT: { tag: Payments, summary: Pay a QRIS merchant, result: [] }
-    EXTERNAL_TRANSFER: { tag: Payments, summary: Send a transfer through a synthetic rail, description: "`POSTED` means the debit is committed. `orderStatus` tells whether the rail settled, rejected or did not answer.", result: [orderId, orderStatus] }
+    EXTERNAL_TRANSFER: { tag: Payments, summary: Send a transfer through a synthetic rail, description: "`POSTED` means the debit is committed. `orderStatus` tells whether the rail settled, rejected or did not answer.", result: [orderId, orderStatus, "exceptionId?"] }
     ORDER_RESOLVE: { tag: Payments, summary: Settle or reject an order in doubt, result: [orderId, orderStatus] }
     INCOMING_CREDIT: { tag: Payments, summary: Receive a credit from a synthetic rail, description: "A credit that cannot reach its account goes to suspense and is still `POSTED`.", result: ["suspenseId?"] }
     SUSPENSE_RESOLVE: { tag: Control, summary: Clear a suspense item, result: [] }
@@ -746,7 +746,7 @@ components:
     MoneyInput:
       type: string
       pattern: '^[0-9]{1,12}(\.[0-9]{1,2})?$'
-      description: "Decimal amount greater than zero unless stated otherwise. Another form or range gives `AMOUNT_INVALID`, a non-zero digit beyond the posting scale of the currency `AMOUNT_SCALE`."
+      description: "Decimal amount greater than zero unless stated otherwise. `AMOUNT_INVALID` answers text that is no plain decimal or lies outside the range, `AMOUNT_SCALE` a non-zero digit beyond the posting scale of the currency."
       examples: ["250000.00"]
     Money: { type: string, pattern: '^-?[0-9]{1,17}\.[0-9]{2}$', description: Decimal amount with two decimals, examples: ["250000.00"] }
     Accrual: { type: string, pattern: '^-?[0-9]{1,13}\.[0-9]{6}$', description: Accrued amount with six decimals, examples: ["24931.506849"] }
@@ -849,13 +849,8 @@ components:
               result: { $ref: "#/components/schemas/CheckResult" }
               difference: { $ref: "#/components/schemas/Money" }
         approvalStatus: { $ref: "#/components/schemas/ApprovalStatus" }
-        riskFlags:
-          type: array
-          items:
-            type: object
-            properties:
-              flagId: { $ref: "#/components/schemas/RiskFlagId" }
-              rule: { $ref: "#/components/schemas/RiskRule" }
+        exceptionId: { $ref: "#/components/schemas/ExceptionId", description: Exception opened by the command }
+        riskFlags: { type: array, description: Identifiers of the risk flags raised by the posting, items: { $ref: "#/components/schemas/RiskFlagId" } }
     Page:
       type: object
       properties:
