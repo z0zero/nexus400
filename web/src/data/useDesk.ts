@@ -13,12 +13,17 @@ export interface DeskControls<D extends Draft> {
   clear: () => void
 }
 
-/** The form of the current user. A finished request is cleared on the next visit, because its result was shown. */
+/**
+ * The form of the current user. A finished request is cleared on the next visit, because its result was shown.
+ * A review that was left open goes back to the form, because balances may have changed since.
+ */
 export function useDesk<D extends Draft>(deskOf: (userId: string) => Desk<D>): DeskControls<D> {
   const { user } = useSession()
   const [desk] = useState(() => {
     const own = deskOf(user?.userId ?? '')
-    if (own.intent.get().phase.at === 'DONE') own.clear()
+    const { at } = own.intent.get().phase
+    if (at === 'DONE') own.clear()
+    if (at === 'REVIEW') own.intent.set((current) => ({ ...current, phase: { at: 'DRAFT' } }))
     return own
   })
   const draft = useStore(desk.draft)

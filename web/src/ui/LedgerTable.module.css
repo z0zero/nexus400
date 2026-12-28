@@ -131,6 +131,12 @@
     font-size: 13px;
   }
 
+  .statuses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
   .metaEnd {
     justify-content: flex-end;
     text-align: end;

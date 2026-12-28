@@ -51,8 +51,9 @@
     letter-spacing: -0.3px;
   }
 
-  @media (max-width: 720px) {
-    .equation {
+  /* One line per term: on a small screen, and where the equation stands beside a form. */
+  .stacked {
+    &.equation {
       display: grid;
       gap: 0;
     }

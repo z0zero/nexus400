@@ -66,6 +66,14 @@
     color: var(--ink-2);
   }
 
+  .error {
+    margin-top: 4px;
+    color: var(--fail);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+  }
+
   .choice:disabled .option {
     cursor: default;
   }

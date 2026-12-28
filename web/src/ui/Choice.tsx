@@ -9,12 +9,13 @@ interface ChoiceProps<Value extends string> {
   value: Value
   onChange: (value: Value) => void
   readOnly?: boolean
+  error?: string
 }
 
 /** One of a few answers whose consequences differ, so every consequence is printed under its answer. */
-export function Choice<Value extends string>({ id, label, options, value, onChange, readOnly }: ChoiceProps<Value>) {
+export function Choice<Value extends string>({ id, label, options, value, onChange, readOnly, error }: ChoiceProps<Value>) {
   return (
-    <fieldset className={styles.choice} disabled={readOnly}>
+    <fieldset className={styles.choice} disabled={readOnly} aria-describedby={error ? `${id}-error` : undefined}>
       <legend className={styles.legend}>{label}</legend>
       {options.map((option) => (
         <label key={option.value} className={styles.option}>
@@ -37,6 +38,11 @@ export function Choice<Value extends string>({ id, label, options, value, onChan
           </span>
         </label>
       ))}
+      {error && (
+        <p id={`${id}-error`} className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
     </fieldset>
   )
 }
