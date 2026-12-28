@@ -24,6 +24,7 @@ DATABASE, USER, STAFF_PASSWORD = "nexus400_sandbox", "nexus400", "nexus400-sandb
 QUERIES = {"overview": "/overview", "customers": "/customers?size=50", "statement": "/accounts/{account}/statement?size=50",
            "journals": "/journals?size=50", "trial balance": "/gl/trial-balance", "balance sheet": "/reports/balance-sheet",
            "income statement": "/reports/income-statement", "payment orders": "/payments/orders?size=50", "approvals": "/approvals?size=50"}
+NEXT_BATCHES = (("EOD", "2026-01-30"), ("EOM", "2026-01-30"), ("SOD", "2026-02-02"))
 
 
 def step(title, command, **options):
@@ -111,10 +112,13 @@ class Server:
         request = urllib.request.Request(f"http://127.0.0.1:{self.port}/api/v1{path}", data, headers)
         started = time.monotonic()
         try:
-            with self.opener.open(request, timeout=600) as answer:
+            with self.opener.open(request, timeout=7200) as answer:
                 return json.load(answer), round(time.monotonic() - started, 3)
         except urllib.error.HTTPError as problem:
             raise SystemExit(f"{path} answered {problem.code}: {problem.read().decode()}") from problem
+
+    def submit(self, name, payload):
+        return self.call(f"/commands/{name}", payload, {"Idempotency-Key": f"trial-{secrets.token_hex(8)}"})
 
     def sign_in(self, user):
         self.token = None
@@ -132,20 +136,20 @@ def busiest_account(folder):
     return max(counts, key=counts.get)
 
 
-def reconcile(server, results, folder):
+def reconcile(server):
+    """Returns the seconds of a reconciliation that passed."""
+    answer, elapsed = server.submit("reconcile", {})
+    checks = answer["result"]["checks"]
+    if len(checks) != 8 or any(check["result"] != "PASS" for check in checks):
+        raise SystemExit(f"RECONCILE failed: {json.dumps(answer)}")
+    print("RECONCILE:", ", ".join(f"{check['check']} {check['result']}" for check in checks), f"in {elapsed} s")
+    return elapsed
+
+
+def use(server, results, folder):
     server.sign_in("OPER01")
-    state = server.call("/system/business-day")[0]
-    print("Business day:", json.dumps(state))
-    seconds = []
-    for number in range(3):
-        answer, elapsed = server.call("/commands/reconcile", {}, {"Idempotency-Key": f"trial-{secrets.token_hex(8)}"})
-        checks = answer["result"]["checks"]
-        failed = [check for check in checks if check["result"] != "PASS"]
-        if len(checks) != 8 or failed:
-            raise SystemExit(f"RECONCILE failed: {json.dumps(answer)}")
-        seconds.append(elapsed)
-    print("RECONCILE:", ", ".join(f"{check['check']} {check['result']}" for check in checks), f"in {seconds} s")
-    results["reconcileSeconds"] = seconds
+    print("Business day:", json.dumps(server.call("/system/business-day")[0]))
+    results["reconcileSeconds"] = [reconcile(server) for _ in range(3)]
     server.sign_in("AUDITOR01")
     account, results["querySeconds"] = busiest_account(folder), {}
     for name, path in QUERIES.items():
@@ -153,11 +157,26 @@ def reconcile(server, results, folder):
     print("Queries in seconds:", json.dumps(results["querySeconds"]))
 
 
+def run_batches(server, results):
+    """Closes the open date with its month and opens the next one."""
+    server.sign_in("OPER01")
+    results["batches"] = {}
+    for kind, day in NEXT_BATCHES:
+        answer, elapsed = server.submit("batch-run", {"kind": kind, "businessDate": day})
+        if answer["status"] != "COMPLETED":
+            raise SystemExit(f"{kind} failed: {json.dumps(answer)}")
+        journals = sum(step["journalCount"] for step in answer["result"]["steps"])
+        results["batches"][kind] = {"seconds": elapsed, "journals": journals}
+        print(f"{kind} for {day} completed with {journals:,} journals in {elapsed} s")
+    reconcile(server)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("profile", choices=("demo", "small", "medium", "large"))
     parser.add_argument("--jar", type=Path, default=ROOT / "server/target/nexus400-server.jar", help="the packaged reference server")
     parser.add_argument("--memory", default="2g", help="memory limit of the database container")
+    parser.add_argument("--batches", action="store_true", help="also run EOD and EOM for the open date and SOD for the next one")
     parser.add_argument("--work", type=Path, default=HERE / "out", help="where the data set is written")
     parser.add_argument("--report", type=Path, help="write all measurements to this JSON file")
     options = parser.parse_args()
@@ -191,7 +210,9 @@ def main():
             results["databasePeakMiB"] = database.peak_memory()
             print("\n== Reconcile and read with the server")
             with Server(options.jar, database, work / "server.log") as server:
-                reconcile(server, results, folder)
+                use(server, results, folder)
+                if options.batches:
+                    run_batches(server, results)
     finally:
         shutil.rmtree(work)
     print("\n" + json.dumps(results, indent=2))
