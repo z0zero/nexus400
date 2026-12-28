@@ -337,6 +337,7 @@ dcl-proc nxErrorText export;
      where symbol = :symbol
       with ur;
   if not nxRowRead(sqlcode);
+    nxLog('No text for error ' + symbol + ', SQL ' + %char(sqlcode));
     code = 'NXB9999';
     httpStatus = 500;
     text = symbol;

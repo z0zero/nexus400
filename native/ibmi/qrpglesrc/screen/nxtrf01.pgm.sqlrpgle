@@ -43,13 +43,7 @@ dcl-s outcomeUnknown ind;
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
 PGMQ = PROGRAM;
-if not nxOpenSession(session);
-  nxSay(PROGRAM: 'NXS0008');
-else;
-  USERID = session.userId;
-  BRANCH = session.branchCode;
-  BUSDATE = %char(session.businessDate: *iso);
-endif;
+startSession();
 
 dow screen <> '';
   select;
@@ -84,7 +78,7 @@ dcl-proc enterTransfer;
     when keys.prompt;
       promptAccount();
     when session.userId = '';
-      nxSay(PROGRAM: 'NXS0008');
+      startSession();
     other;
       if checkEntry();
         // With the key of the unanswered request, the same transfer returns the first result and a
@@ -95,6 +89,14 @@ dcl-proc enterTransfer;
         screen = 'CONFIRM';
       endif;
   endsl;
+end-proc;
+
+dcl-proc startSession;
+  if nxOpenSession(PROGRAM: session);
+    USERID = session.userId;
+    BRANCH = session.branchCode;
+    BUSDATE = %char(session.businessDate: *iso);
+  endif;
 end-proc;
 
 dcl-proc clearErrors;
@@ -125,12 +127,10 @@ dcl-proc checkEntry;
 
   if not readAccount(DEBITACCT: DEBITNAME: CURRENCY);
     keys.debitError = *on;
-    nxSayError(PROGRAM: NXE_ACCOUNT_NOT_FOUND);
     return *off;
   endif;
   if not readAccount(CREDITACCT: CREDITNAME: creditCurrency);
     keys.creditError = *on;
-    nxSayError(PROGRAM: NXE_ACCOUNT_NOT_FOUND);
     return *off;
   endif;
 
@@ -142,7 +142,9 @@ dcl-proc checkEntry;
   endif;
   AMOUNTOUT = value;
 
-  FEE = readFee(CURRENCY);
+  if not readFee(CURRENCY);
+    return *off;
+  endif;
   DESCR1 = %subst(DESCR: 1: 50);
   DESCR2 = %subst(DESCR: 51: 50);
   DESCR3 = %subst(DESCR: 101: 40);
@@ -167,29 +169,33 @@ dcl-proc readAccount;
      where account_no = :wanted;
   if not nxRowRead(sqlcode);
     customerName = '';
+    nxSayNoRow(PROGRAM: sqlcode: NXE_ACCOUNT_NOT_FOUND);
     return *off;
   endif;
   customerName = found;
   return *on;
 end-proc;
 
+// A currency without a row has no fee.
 dcl-proc readFee;
-  dcl-pi *n packed(14: 2);
+  dcl-pi *n ind;
     currencyCode char(3) const;
   end-pi;
 
-  dcl-s fee packed(14: 2);
+  dcl-s charge packed(14: 2);
 
   exec sql
-    select decimal(amount, 14, 2)
-      into :fee
+    select coalesce(sum(decimal(amount, 14, 2)), 0)
+      into :charge
       from SERVICE_FEE
      where fee_code = 'TRANSFER_INTERNAL'
        and currency = :currencyCode;
   if not nxRowRead(sqlcode);
-    return 0;
+    nxSayNoRow(PROGRAM: sqlcode: NXE_NOT_FOUND);
+    return *off;
   endif;
-  return fee;
+  FEE = charge;
+  return *on;
 end-proc;
 
 dcl-proc confirmTransfer;
@@ -334,6 +340,9 @@ dcl-proc loadAccounts;
     PKAVAIL = available;
     write ACCSFL;
   enddo;
+  if sqlcode < 0;
+    nxSay(PROGRAM: 'NXS0025');
+  endif;
   exec sql close accountCursor;
   // Showing an empty subfile is an error of the display file.
   keys.listShown = (rowNo > 0);

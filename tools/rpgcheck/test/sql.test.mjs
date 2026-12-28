@@ -169,6 +169,53 @@ end-proc;
   assert.deepEqual(rule('branch = :branch'), []);
 });
 
+test('an SQL error must not look like a missing row', () => {
+  const lookup = (after, loop = 'leave;\n    endif;\n  enddo;') => `**free
+ctl-opt nomain datfmt(*iso);
+exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
+dcl-pr rowRead ind;
+  code int(10) const;
+end-pr;
+dcl-pr say;
+  code int(10) const;
+end-pr;
+dcl-proc rowRead export;
+  dcl-pi *n ind;
+    code int(10) const;
+  end-pi;
+  return (code >= 0 and code <> 100);
+end-proc;
+dcl-proc say export;
+  dcl-pi *n;
+    code int(10) const;
+  end-pi;
+  dsply (%char(code));
+end-proc;
+dcl-proc lookUp export;
+  dcl-pi *n ind;
+    accountNo varchar(12) const;
+  end-pi;
+  dcl-s name varchar(40);
+  exec sql declare names cursor for select name from BRANCH;
+  exec sql open names;
+  dow sqlcode >= 0;
+    exec sql fetch next from names into :name;
+    if not rowRead(sqlcode);
+      ${loop}
+  exec sql close names;
+  exec sql select b.name into :name from ACCOUNT a join BRANCH b on b.code = a.branch where a.account_no = :accountNo;
+  if not rowRead(sqlcode);
+    ${after}return *off;
+  endif;
+  return (name <> '');
+end-proc;
+`;
+  const found = (...parts) => check({ ...files, 'src/look.sqlrpgle': lookup(...parts) }, { config: { ...config, statusProcedures: ['rowRead'], rowProcedures: ['rowRead'] } }).filter((d) => d.rule === 'SQL-ERRORLOST').map((d) => d.line);
+  const told = 'leave;\n    endif;\n  enddo;\n  if sqlcode < 0;\n    return *off;\n  endif;';
+  assert.deepEqual(found(''), [30, 36]);
+  assert.deepEqual(found('say(sqlcode);\n    ', told), []);
+});
+
 test('a qualified host variable must not be the end of a longer name', () => {
   const nested = PROGRAM.replace('  dcl-s closedOn date(*iso);', '  dcl-ds report qualified;\n    total packed(19: 2);\n    row   likeds(row) dim(9);\n  end-ds;\n  dcl-s closedOn date(*iso);').replace('total = 0;', 'total = report.total;');
   const found = check({ ...files, 'src/balance.pgm.sqlrpgle': nested }, { config }).map((d) => `${d.line} ${d.rule} ${d.message}`);
@@ -219,7 +266,7 @@ dcl-proc rowRead;
   return (code >= 0 and code <> 100);
 end-proc;
 `;
-  const shared = { ...files, 'src/balance.pgm.sqlrpgle': PROGRAM.replace('  if sqlcode <> 0;\n    return;', '  if not rowRead(sqlcode);\n    return;') + procedure };
+  const shared = { ...files, 'src/balance.pgm.sqlrpgle': PROGRAM.replace('  if sqlcode <> 0;\n    return;', '  if not rowRead(sqlcode);\n    total = sqlcode;\n    return;') + procedure };
   const withRows = (rowProcedures) => check(shared, { config: { ...config, statusProcedures: ['rowRead'], rowProcedures } });
   assert.equal(show(withRows(['rowRead'])), '');
   assert.deepEqual(withRows([]).map((d) => d.rule), ['SQL-NOTFOUND']);

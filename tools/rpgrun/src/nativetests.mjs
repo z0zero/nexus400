@@ -50,10 +50,9 @@ export class NativeTests {
     } finally { session.close(); }
   }
 
-  /** NXCMD in the same job, and NXTFAN. */
+  /** Gives the test programs NXTFAN. */
   connect(session) {
     const { programs } = session.machine.host;
-    programs.NXCMD = (args, machine) => machine.invoke(session.gate.module, session.gate.proc, args, null);
     programs.NXTFAN = ([scenario, step, jobs, ended]) => {
       const values = [scenario, step, jobs].map((r) => decode(load(r)).trimEnd());
       for (let n = 1; n <= Number(values[2]); n++) this.work(session, [values[0], values[1], String(n).padStart(3, '0'), values[2], 'NXT123456']);

@@ -33,10 +33,11 @@ function dataAreas(project) {
 /** The sources of native/ibmi and a database that holds their schema and seeds. */
 export class Engine {
   /**
-   * @param {{root: string, server: import('./pg/server.mjs').PgServer, tests?: boolean}} options root is native/ibmi
-   *   of a source tree; tests adds the programs and the data of its scenario tests
+   * @param {{root: string, server: import('./pg/server.mjs').PgServer, tests?: boolean, callers?: string[]}} options
+   *   root is native/ibmi of a source tree; tests adds the programs and the data of its scenario tests; callers names
+   *   source files of programs that call the gate, and of modules bound to them
    */
-  constructor({ root, server, tests = false }) {
+  constructor({ root, server, tests = false, callers = [] }) {
     if (!existsSync(path.join(root, 'qrpglesrc', GATE))) throw new Error(`${root} does not hold the native sources`);
     this.server = server;
     const diags = new Diagnostics();
@@ -48,7 +49,7 @@ export class Engine {
     diags.applyAllowList(allow, '.static-allow.json');
     const errors = diags.items.filter((d) => d.severity === 'error' && !d.suppressed);
     if (errors.length) throw new Error(`The sources have static errors, so they are not interpreted:\n${errors.slice(0, 20).map((d) => `${d.file}:${d.line}:${d.col} ${d.rule} ${d.message}`).join('\n')}`);
-    this.modules = this.project.modules.filter((m) => (tests && SCENARIO_TESTS.test(m.file)) || (!OUTSIDE_GATE.test(m.file) && (!m.program || m.file.endsWith(GATE))));
+    this.modules = this.project.modules.filter((m) => (tests && SCENARIO_TESTS.test(m.file)) || callers.some((f) => m.file.endsWith(`/${f}`)) || (!OUTSIDE_GATE.test(m.file) && (!m.program || m.file.endsWith(GATE))));
     this.areas = dataAreas(this.project);
     this.admin = server.connect();
     this.admin.script(`create database ${TEMPLATE} template template0`);
@@ -95,6 +96,7 @@ export class Session {
     this.system = new SystemStandIn({ library: LIBRARY, areas: engine.areas });
     this.machine = new Machine(engine.modules, { ...this.system.host(), sql: (m) => new SqlRuntime(m, { model: engine.project.model, client: this.client, trace }) });
     this.gate = this.machine.main(GATE);
+    this.machine.host.programs.NXCMD = (args, machine) => machine.invoke(this.gate.module, this.gate.proc, args, null);
   }
 
   /**

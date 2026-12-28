@@ -38,11 +38,7 @@ dcl-s chosenOption char(1);
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
 PGMQ = PROGRAM;
-if nxOpenSession(session);
-  USERID = session.userId;
-  BRANCH = session.branchCode;
-  BUSDATE = %char(session.businessDate: *iso);
-endif;
+startSession();
 loadOrders();
 
 dow not keys.exit and not keys.cancel;
@@ -53,7 +49,9 @@ dow not keys.exit and not keys.cancel;
   if keys.exit or keys.cancel;
     leave;
   endif;
-  if not keys.refresh and takeChoice(chosenOrder: chosenOption);
+  if session.userId = '';
+    startSession();
+  elseif not keys.refresh and takeChoice(chosenOrder: chosenOption);
     workWithOrder(chosenOrder: chosenOption);
     // F12 on the form leads back to the list.
     keys.cancel = *off;
@@ -62,6 +60,14 @@ dow not keys.exit and not keys.cancel;
 enddo;
 *inlr = *on;
 return;
+
+dcl-proc startSession;
+  if nxOpenSession(PROGRAM: session);
+    USERID = session.userId;
+    BRANCH = session.branchCode;
+    BUSDATE = %char(session.businessDate: *iso);
+  endif;
+end-proc;
 
 // Orders without a final answer, and settled ones that the rail rejected afterwards. A character of
 // the texts has up to four bytes, so they are cut to the width of the screen by characters.
@@ -169,7 +175,6 @@ dcl-proc workWithOrder;
   dcl-s requestKey varchar(64);
 
   if not showOrder(orderId);
-    nxSayError(PROGRAM: NXE_NOT_FOUND);
     return;
   endif;
   prepareForm(option);
@@ -222,6 +227,7 @@ dcl-proc showOrder;
       from V_PAYMENT_ORDER
      where order_id = :orderId;
   if not nxRowRead(sqlcode);
+    nxSayNoRow(PROGRAM: sqlcode: NXE_NOT_FOUND);
     return *off;
   endif;
   ORDID = orderId;

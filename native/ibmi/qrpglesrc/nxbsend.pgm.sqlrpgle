@@ -10,6 +10,9 @@ ctl-opt main(nxSendBatch)
 /include 'qrpgleref/nxcore.rpgleinc'
 /include 'qrpgleref/nxbchpgm.rpgleinc'
 
+// Messages of the screen helpers go to the job log. This program has no message subfile.
+dcl-c JOB_LOG '*';
+
 dcl-ds run_t qualified template inz;
   runId    varchar(20);
   status   varchar(9);
@@ -39,8 +42,8 @@ dcl-proc nxSendBatch;
   clear errorCode;
   clear runState;
   clear runText;
-  if not nxOpenSession(session);
-    runText = 'The profile of the job has no application user.';
+  if not nxOpenSession(JOB_LOG: session);
+    runText = 'The application user of the job is not known, see the job log.';
     return;
   endif;
 
@@ -52,8 +55,7 @@ dcl-proc nxSendBatch;
     errorCode = answer.errorCode;
   endif;
 
-  if not readRun(kind: businessDate: run);
-    runText = 'No run is recorded.';
+  if not readRun(kind: businessDate: run: runText);
     return;
   endif;
   runState = run.status;
@@ -66,6 +68,7 @@ dcl-proc readRun;
     kind         char(3) const;
     businessDate char(10) const;
     run          likeds(run_t);
+    problem      char(80);
   end-pi;
 
   dcl-ds found likeds(run_t) inz(*likeds);
@@ -76,7 +79,12 @@ dcl-proc readRun;
       from V_BATCH_RUN
      where batch_kind = :kind
        and char(business_date) = :businessDate;
-  if not nxRowRead(sqlcode);
+  if sqlcode = 100;
+    problem = 'No run is recorded.';
+    return *off;
+  endif;
+  if sqlcode < 0;
+    problem = 'The run could not be read, SQL ' + %char(sqlcode) + '.';
     return *off;
   endif;
   run = found;
@@ -110,5 +118,8 @@ dcl-proc logSteps;
     nxLog(runId + ' ' + step.name + ' ' + step.status + ', ' + %char(step.items) + ' items, '
           + %char(step.journals) + ' journals');
   enddo;
+  if sqlcode < 0;
+    nxLog('The steps of ' + runId + ' could not be read, SQL ' + %char(sqlcode));
+  endif;
   exec sql close stepCursor;
 end-proc;

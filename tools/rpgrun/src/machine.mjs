@@ -121,6 +121,7 @@ export class Machine {
     put(244, job.name, 10);
     put(254, job.user, 10);
     put(264, job.number, 6);
+    put(358, job.user, 10);
     image.copy(r.m, 0, 0, r.m.length);
     return r;
   }

@@ -334,6 +334,26 @@ export class EmbeddedSql {
     if (!checked) { this.diags.error('SQL-STATUS', s.exec, `${verb} is not followed by a test of SQLCODE or SQLSTATE`); return; }
     const mayMiss = (s.t === 'selectInto' && !this.alwaysOneRow(s.q)) || s.t === 'fetch';
     if (mayMiss && !this.testsNotFound(checked) && !this.hasDefaults(info, s)) this.diags.warning('SQL-NOTFOUND', s.exec, `${verb} can find no row (SQLCODE 100), and the statements after it do not test for that`);
+    if (mayMiss && this.config.rowProcedures?.length && !this.looksForError(info)) this.diags.warning('SQL-ERRORLOST', s.exec, `An SQL error of this ${verb} looks like a missing row, because nothing after it tells the two apart`);
+  }
+
+  /** Whether anything before the next SQL statement looks at SQLCODE in another way than through a row procedure. */
+  looksForError({ siblings, index, outer }) {
+    const rowTests = new Set(this.config.rowProcedures.map((n) => n.toUpperCase()));
+    const otherwise = (e) => {
+      let uses = 0;
+      walkExpr(e, (x) => { if (isStatus(x)) uses++; else if (x.t === 'name' && rowTests.has(x.u)) uses -= x.args?.filter(isStatus).length ?? 0; });
+      return uses > 0;
+    };
+    const looks = (stmt) => headExpressions(stmt).some(otherwise) || childLists(stmt).flat().some(looks);
+    for (;;) {
+      for (const next of siblings.slice(index + 1)) {
+        if (looks(next)) return true;
+        if (next.t === 'sql' && !/^\s*close\b/i.test(next.text)) return false;
+      }
+      if (!outer) return false;
+      [siblings, index, outer] = outer;
+    }
   }
 
   /** A missing row is handled when every receiving variable was set just before the statement. */
@@ -440,9 +460,11 @@ export function headExpressions(s) {
   }
 }
 
+function isStatus(e) { return e.t === 'name' && ['SQLCODE', 'SQLCOD', 'SQLSTATE', 'SQLSTT'].includes(e.u); }
+
 function refersStatus(e) {
   let hit = false;
-  if (e) walkExpr(e, (x) => { if (x.t === 'name' && ['SQLCODE', 'SQLCOD', 'SQLSTATE', 'SQLSTT'].includes(x.u)) hit = true; });
+  if (e) walkExpr(e, (x) => { if (isStatus(x)) hit = true; });
   return hit;
 }
 

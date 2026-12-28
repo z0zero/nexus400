@@ -23,6 +23,7 @@
     { "code": "NXS0021", "en": "The job was not submitted. The job log has the reason.", "id": "Job tidak terkirim. Alasannya ada di job log." },
     { "code": "NXS0022", "en": "Check the batch, then press F10 to submit its job.", "id": "Periksa batch, lalu tekan F10 untuk mengirim job." },
     { "code": "NXS0023", "en": "Type 5 next to a run to see its steps.", "id": "Ketik 5 di samping batch untuk melihat langkahnya." },
-    { "code": "NXS0024", "en": "The next batch could not be found. The job log has the reason.", "id": "Batch berikutnya tidak ditemukan. Alasannya ada di job log." }
+    { "code": "NXS0024", "en": "The next batch could not be found. The job log has the reason.", "id": "Batch berikutnya tidak ditemukan. Alasannya ada di job log." },
+    { "code": "NXS0025", "en": "The data could not be read, perhaps because it is in use. Try again.", "id": "Data tidak dapat dibaca, mungkin sedang dipakai. Coba lagi." }
   ]
 }

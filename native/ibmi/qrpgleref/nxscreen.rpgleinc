@@ -28,8 +28,10 @@ dcl-ds answer_t qualified template inz;
 end-ds;
 
 // Finds the application user of the signed-on profile. The keyboard never names the user. *off
-// when the profile has no active one.
+// when the profile has no active one or the database could not be read, which nxOpenSession then
+// says to the program.
 dcl-pr nxOpenSession ind;
+  program char(10) const;
   session likeds(session_t);
 end-pr;
 
@@ -63,6 +65,14 @@ end-pr;
 // Same for an error symbol of the contract, so that programs do not repeat its number.
 dcl-pr nxSayError;
   program char(10) const;
+  symbol  varchar(40) const;
+end-pr;
+
+// Says why a SELECT INTO read no row: symbol when there is none, or that the database could not be
+// read, for example because another job held a lock for too long. code is the SQLCODE.
+dcl-pr nxSayNoRow;
+  program char(10) const;
+  code    int(10) const;
   symbol  varchar(40) const;
 end-pr;
 

@@ -39,7 +39,6 @@ dcl-proc tstRunStep export;
   dcl-s requestNo int(10);
 
   if not readStep(scenario: stepNo: step);
-    tstNote(scenario + ' step ' + %char(stepNo) + ' could not be read');
     return;
   endif;
   step.payload = fillIn(scenario: step.payload);
@@ -73,6 +72,7 @@ dcl-proc readStep;
      where scenario = :scenario
        and step_no = :stepNo;
   if not nxRowRead(sqlcode);
+    tstNote(scenario + ' step ' + %char(stepNo) + ' could not be read, SQL ' + %char(sqlcode));
     return *off;
   endif;
   step = found;
@@ -145,7 +145,7 @@ dcl-proc answerOf;
      order by a.request_no desc
      fetch first 1 row only;
   if not nxRowRead(sqlcode) or found = '';
-    tstNote('No earlier answer has ' + stepId + '.' + member);
+    tstNote('No earlier answer has ' + stepId + '.' + member + ', SQL ' + %char(sqlcode));
     return '';
   endif;
   return found;

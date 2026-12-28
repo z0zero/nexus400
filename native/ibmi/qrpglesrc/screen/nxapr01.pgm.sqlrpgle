@@ -51,14 +51,7 @@ dcl-s readsAll ind;
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
 PGMQ = PROGRAM;
-if not nxOpenSession(session);
-  nxSay(PROGRAM: 'NXS0008');
-else;
-  USERID = session.userId;
-  BRANCH = session.branchCode;
-  BUSDATE = %char(session.businessDate: *iso);
-  readScope();
-endif;
+startSession();
 loadRequests();
 
 dow not keys.exit and not keys.cancel;
@@ -70,7 +63,8 @@ dow not keys.exit and not keys.cancel;
     when keys.exit or keys.cancel;
       leave;
     when session.userId = '';
-      nxSay(PROGRAM: 'NXS0008');
+      startSession();
+      loadRequests();
     when keys.refresh;
       loadRequests();
     when takeOptions();
@@ -81,8 +75,23 @@ enddo;
 *inlr = *on;
 return;
 
+dcl-proc startSession;
+  if not nxOpenSession(PROGRAM: session);
+    return;
+  endif;
+  if not readScope();
+    clear session;
+    return;
+  endif;
+  USERID = session.userId;
+  BRANCH = session.branchCode;
+  BUSDATE = %char(session.businessDate: *iso);
+end-proc;
+
 // The list starts with the branch whose requests the user can decide.
 dcl-proc readScope;
+  dcl-pi *n ind end-pi;
+
   dcl-s scope varchar(6);
   dcl-s granted int(10);
 
@@ -97,12 +106,14 @@ dcl-proc readScope;
       join APP_ROLE r on r.code = u.role_code
      where u.user_id = :session.userId;
   if not nxRowRead(sqlcode);
-    return;
+    nxSayNoRow(PROGRAM: sqlcode: NXE_NOT_FOUND);
+    return *off;
   endif;
   readsAll = (granted > 0);
   if scope = 'BRANCH';
     BRSEL = session.branchCode;
   endif;
+  return *on;
 end-proc;
 
 dcl-proc loadRequests;
@@ -229,7 +240,6 @@ dcl-proc openRequest;
   dcl-s requestKey varchar(64);
 
   if not showRequest(approvalId);
-    nxSayError(PROGRAM: NXE_NOT_FOUND);
     return;
   endif;
   prepareForm(option);
@@ -283,6 +293,7 @@ dcl-proc showRequest;
       join APP_USER u on u.user_id = a.maker
      where a.approval_id = :approvalId;
   if not nxRowRead(sqlcode);
+    nxSayNoRow(PROGRAM: sqlcode: NXE_NOT_FOUND);
     return *off;
   endif;
   APPRID = approvalId;

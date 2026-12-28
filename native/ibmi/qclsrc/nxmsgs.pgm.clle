@@ -295,6 +295,9 @@
              ADDMSGD    MSGID(NXS0024) MSGF(&PGMLIB/NXMSGF) +
                           MSG('The next batch could not be found. The job +
                           log has the reason.')
+             ADDMSGD    MSGID(NXS0025) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('The data could not be read, perhaps because +
+                          it is in use. Try again.')
 
              DLTMSGF    MSGF(&PGMLIB/NXMSGFID)
              MONMSG     MSGID(CPF2105)
@@ -591,6 +594,9 @@
              ADDMSGD    MSGID(NXS0024) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Batch berikutnya tidak ditemukan. Alasannya +
                           ada di job log.')
+             ADDMSGD    MSGID(NXS0025) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Data tidak dapat dibaca, mungkin sedang +
+                          dipakai. Coba lagi.')
 
              RETURN
 

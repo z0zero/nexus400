@@ -25,15 +25,13 @@ dcl-s done ind;
 PGMQ = PROGRAM;
 dow not done;
   // The business day can move while the menu is on the screen.
-  allowed = nxOpenSession(session);
+  allowed = nxOpenSession(PROGRAM: session);
   if allowed;
     USERID = session.userId;
     USERNAME = %subst(session.userName + ' ': 1: %min(36: %len(session.userName) + 1));
     BRANCH = session.branchCode;
     BUSDATE = %char(session.businessDate: *iso);
     DAYSTATE = session.dayState;
-  else;
-    nxSay(PROGRAM: 'NXS0008');
   endif;
   write MSGCTL;
   exfmt MENU;

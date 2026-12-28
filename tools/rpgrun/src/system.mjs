@@ -44,7 +44,7 @@ export class SystemStandIn {
     // The data has the length that the caller names, whatever the prototype declares.
     const text = (i, length) => decode(new Text(args[i].bytes(length), ccsidOf(args[i].t))).trimEnd();
     const [id, data, type, entry] = [text(0), text(2, Number(load(args[3]).v)), text(4), text(5)];
-    if (type === '*DIAG' || type === '*INFO') { this.log.push({ type, text: data }); return; }
+    if (type === '*DIAG' || type === '*INFO') { this.log.push({ type, text: data, ...(id && { id }) }); return; }
     if (type !== '*ESCAPE') throw new NotInterpreted(`Message type ${type} is outside the interpreted subset`);
     const base = entry === '*' ? frame.depth : entry === '*PGMBDY' ? 1 : null;
     if (base === null) throw new NotInterpreted(`Call stack entry ${entry} is outside the interpreted subset`);

@@ -50,7 +50,6 @@ exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *end
 PGMQ = PROGRAM;
 nxDueProgram = nxOwnObject('NXBDUE');
 nxSubmitProgram = nxOwnObject('NXBSBM');
-openMonitor();
 loadRuns();
 
 dow not keys.exit and not keys.cancel;
@@ -74,12 +73,13 @@ enddo;
 return;
 
 dcl-proc openMonitor;
+  dcl-pi *n ind end-pi;
+
   dcl-s reads int(10);
   dcl-s starts int(10);
 
-  if not nxOpenSession(session);
-    nxSay(PROGRAM: 'NXS0008');
-    return;
+  if not nxOpenSession(PROGRAM: session);
+    return *off;
   endif;
   USERID = session.userId;
   BRANCH = session.branchCode;
@@ -91,13 +91,15 @@ dcl-proc openMonitor;
       join ROLE_PERMISSION p on p.role_code = u.role_code
      where u.user_id = :session.userId;
   if sqlcode < 0;
-    return;
+    nxSayNoRow(PROGRAM: sqlcode: NXE_NOT_FOUND);
+    return *off;
   endif;
   mayRead = (reads > 0);
   keys.mayStart = (starts > 0);
   if not mayRead;
     nxSayError(PROGRAM: NXE_FORBIDDEN);
   endif;
+  return mayRead;
 end-proc;
 
 dcl-proc loadRuns;
@@ -119,7 +121,7 @@ dcl-proc loadRuns;
   keys.listControl = *on;
   keys.optionError = *off;
   rowNo = 0;
-  if not mayRead;
+  if not mayRead and not openMonitor();
     return;
   endif;
   readNextBatch();
@@ -159,8 +161,7 @@ end-proc;
 
 dcl-proc readNextBatch;
   // The batch can have moved the business day since the last look.
-  if not nxOpenSession(session);
-    nxSay(PROGRAM: 'NXS0008');
+  if not nxOpenSession(PROGRAM: session);
     return;
   endif;
   BUSDATE = %char(session.businessDate: *iso);
@@ -210,7 +211,6 @@ dcl-proc showSteps;
 
   dow *on;
     if not readRun(batchRun);
-      nxSayError(PROGRAM: NXE_NOT_FOUND);
       return;
     endif;
     loadSteps(batchRun);
@@ -248,6 +248,7 @@ dcl-proc readRun;
       from V_BATCH_RUN
      where run_id = :batchRun;
   if not nxRowRead(sqlcode);
+    nxSayNoRow(PROGRAM: sqlcode: NXE_NOT_FOUND);
     return *off;
   endif;
   RUNID = batchRun;

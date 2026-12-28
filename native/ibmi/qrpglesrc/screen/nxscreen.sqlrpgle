@@ -52,6 +52,7 @@ exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *end
 
 dcl-proc nxOpenSession export;
   dcl-pi *n ind;
+    program char(10) const;
     session likeds(session_t);
   end-pi;
 
@@ -59,19 +60,58 @@ dcl-proc nxOpenSession export;
 
   clear session;
   exec sql
-    select u.user_id, u.name, u.branch_code, d.business_date, d.day_state
-      into :found.userId, :found.userName, :found.branchCode, :found.businessDate,
-           :found.dayState
+    select u.user_id, u.name, u.branch_code
+      into :found.userId, :found.userName, :found.branchCode
       from IBMI_PROFILE p
       join APP_USER u on u.user_id = p.user_id
-      join BUSINESS_DAY d on d.id = 1
      where p.profile_name = :jobStatus.currentUser
        and u.status = 'ACTIVE';
+  if sqlcode = 100;
+    nxSay(program: 'NXS0008');
+    return *off;
+  endif;
+  if sqlcode < 0;
+    sayUnreadable(program: sqlcode);
+    return *off;
+  endif;
+
+  // The batch locks the day while it moves it. The date is only shown, so nobody has to wait.
+  exec sql
+    select business_date, day_state
+      into :found.businessDate, :found.dayState
+      from BUSINESS_DAY
+     where id = 1
+      with ur;
   if not nxRowRead(sqlcode);
+    sayUnreadable(program: sqlcode);
     return *off;
   endif;
   session = found;
   return *on;
+end-proc;
+
+dcl-proc sayUnreadable;
+  dcl-pi *n;
+    program char(10) const;
+    code    int(10) const;
+  end-pi;
+
+  nxLog('The database could not be read, SQL ' + %char(code));
+  nxSay(program: 'NXS0025');
+end-proc;
+
+dcl-proc nxSayNoRow export;
+  dcl-pi *n;
+    program char(10) const;
+    code    int(10) const;
+    symbol  varchar(40) const;
+  end-pi;
+
+  if code < 0;
+    sayUnreadable(program: code);
+  else;
+    nxSayError(program: symbol);
+  endif;
 end-proc;
 
 dcl-proc nxNewRequestKey export;
@@ -197,15 +237,10 @@ dcl-proc nxSayError export;
   end-pi;
 
   dcl-s code char(7);
+  dcl-s httpStatus int(10);
+  dcl-s text like(note_t);
 
-  exec sql
-    select code
-      into :code
-      from ERROR_MESSAGE
-     where symbol = :symbol;
-  if not nxRowRead(sqlcode);
-    code = 'NXB9999';
-  endif;
+  nxErrorText(symbol: 'en': code: httpStatus: text);
   nxSay(program: code);
 end-proc;
 

@@ -40,7 +40,7 @@ dcl-proc nxTestScenario;
       from TEST_SCENARIO s
      where s.scenario = :wanted;
   if not nxRowRead(sqlcode);
-    tstFail('Scenario ' + wanted + ' could not be read');
+    tstFail('Scenario ' + wanted + ' could not be read, SQL ' + %char(sqlcode));
   endif;
   workers = %int(jobs);
 
@@ -106,7 +106,7 @@ dcl-proc requestsOf;
      where scenario = :scenario
        and step_no = :stepNo;
   if not nxRowRead(sqlcode);
-    tstFail('The steps could not be read');
+    tstFail('The steps could not be read, SQL ' + %char(sqlcode));
   endif;
   return requests;
 end-proc;
