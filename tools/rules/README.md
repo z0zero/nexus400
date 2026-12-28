@@ -17,7 +17,8 @@ node --test 'tools/rules/*.test.mjs'
 ```
 
 A link names a file and a symbol, never a line: `ops/nxtrf#nxTransfer`. The build stops when a symbol, a paragraph, a
-step or a figure is gone, and when a transaction code, a message or an operation has no rule or a decision has no text in both languages. After a merge that touches
-an engine the generated files are built again, they are never merged by hand.
+step or a figure is gone, when a transaction code, a message or an operation has no rule, and when a decision lacks its
+text in one language. After a merge that touches an engine, the contract or `docs/adr`, build the generated files again.
+They are never merged by hand.
 
 `build_vectors.py` and `vectors.json` belong to the calculation tests of the RPG modules.
