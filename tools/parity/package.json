@@ -6,7 +6,7 @@
   "type": "module",
   "engines": { "node": ">=22.18" },
   "scripts": {
-    "test": "node --test",
-    "index": "node index.mjs --check"
+    "test": "node --test test/*.test.mjs ../evidence/test/*.test.mjs",
+    "index": "node ../evidence/index.mjs --check"
   }
 }
