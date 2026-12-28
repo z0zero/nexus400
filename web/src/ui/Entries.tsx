@@ -29,12 +29,16 @@ interface EntriesProps {
   waiting?: string
 }
 
+/** Characters of a total, such as 100.000.000, up to which three columns fit a phone. */
+const LONG = 11
+
 /** Paired debit and credit lines with their difference. The same table serves preview, review, receipt and inspector. */
 export function Entries({ title, currency, lines, waiting }: EntriesProps) {
   const t = useT(common)
   const { debit, credit, difference } = totalsOf(lines)
+  const long = formatMoney(debit, currency).length > LONG || formatMoney(credit, currency).length > LONG
   return (
-    <table className={styles.entries}>
+    <table className={cx(styles.entries, long && styles.long)}>
       <caption className="visually-hidden">{`${title}, ${currency}`}</caption>
       <thead>
         <tr>
