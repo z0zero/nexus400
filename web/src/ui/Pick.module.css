@@ -1,0 +1,18 @@
+@layer ui {
+  .pick {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--action-strong);
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .pick[aria-pressed='true'] {
+    font-weight: 600;
+  }
+}

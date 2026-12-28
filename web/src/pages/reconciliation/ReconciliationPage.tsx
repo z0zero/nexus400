@@ -4,17 +4,18 @@ import { useSession } from '@/data/session'
 import { useIntent } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
 import { reconciliation } from '@/i18n/reconciliation.id'
+import { focusTitle } from '@/lib/arrival'
 import { usePageMessage, usePrimaryAction, type Message } from '@/lib/dock'
 import { formatDate, formatDateTime, formatTime } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
-import { navigate, useQueryState } from '@/lib/router'
+import { useQueryState } from '@/lib/router'
 import { Button } from '@/ui/Button'
 import { Facts } from '@/ui/Facts'
 import { IntentOutcome } from '@/ui/IntentOutcome'
-import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Pagination } from '@/ui/Pagination'
+import { Pick } from '@/ui/Pick'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, LoadingState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
@@ -45,14 +46,14 @@ function Checks({ run, onOpen }: { run: Run; onOpen: (check: Check) => void }) {
   )
 }
 
-function Exceptions({ status, page, onStatus, onPage, pathOf }: { status: ExceptionStatus; page: number; onStatus: (status: ExceptionStatus) => void; onPage: (page: number) => void; pathOf: (row: ExceptionRow) => string }) {
+function Exceptions({ status, page, onStatus, onPage, onOpen }: { status: ExceptionStatus; page: number; onStatus: (status: ExceptionStatus) => void; onPage: (page: number) => void; onOpen: (row: ExceptionRow) => void }) {
   const t = useT(reconciliation)
   const language = useLanguage()
   const detailOf = useDetail()
   const query = useRead('recon/exceptions', { status, page, size: LISTED }, { keepPrevious: true })
   const columns: readonly Column<ExceptionRow>[] = [
     { id: 'opened', header: t('exc.opened'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDateTime(row.openedAt, language)}</span> },
-    { id: 'id', header: t('exc.id'), slot: 'metaEnd', cell: (row) => <Identifier value={row.exceptionId} to={pathOf(row)} /> },
+    { id: 'id', header: t('exc.id'), slot: 'metaEnd', cell: (row) => <Pick className="mono nowrap" onClick={() => onOpen(row)}>{row.exceptionId}</Pick> },
     { id: 'type', header: t('exc.type'), slot: 'primary', cell: (row) => t(`check.${row.type}`) },
     { id: 'detail', header: status === 'OPEN' ? t('exc.detail') : t('exc.note'), cell: (row) => (status === 'OPEN' ? detailOf(row.detail) : row.resolutionNote) },
     { id: 'amount', header: t('exc.amount'), slot: 'amount', align: 'end', cell: ({ amount, currency }) => amount !== null && <><Money value={amount} currency={currency ?? 'IDR'} /> <span className="help">{currency ?? 'IDR'}</span></> },
@@ -72,7 +73,7 @@ function Exceptions({ status, page, onStatus, onPage, pathOf }: { status: Except
             <p>{status === 'OPEN' ? `${t('exceptions.none')}. ${t('exceptions.noneBody')}` : t('exceptions.noneResolved')}</p>
           ) : (
             <>
-              <LedgerTable caption={t('exceptions')} columns={columns} rows={items} rowKey={(row) => row.exceptionId} rowName={(row) => row.exceptionId} onOpen={(row) => navigate(pathOf(row))} />
+              <LedgerTable caption={t('exceptions')} columns={columns} rows={items} rowKey={(row) => row.exceptionId} rowName={(row) => row.exceptionId} onOpen={onOpen} />
               <Pagination page={page} size={LISTED} total={total} onPage={onPage} />
             </>
           )}
@@ -83,20 +84,20 @@ function Exceptions({ status, page, onStatus, onPage, pathOf }: { status: Except
 }
 
 /** Every run with its result. The one on screen is marked. */
-function Runs({ runs, total, page, current, pathOf, onPage }: { runs: readonly Run[]; total: number; page: number; current: string; pathOf: (run: Run) => string; onPage: (page: number) => void }) {
+function Runs({ runs, total, page, current, onOpen, onPage }: { runs: readonly Run[]; total: number; page: number; current: string; onOpen: (run: Run) => void; onPage: (page: number) => void }) {
   const t = useT(reconciliation)
   const language = useLanguage()
   const starter = useStarter()
   const columns: readonly Column<Run>[] = [
     { id: 'at', header: t('run.at'), slot: 'primary', cell: (row) => <span className="nowrap">{formatDateTime(row.runAt, language)}</span> },
-    { id: 'id', header: t('run.id'), slot: 'metaEnd', cell: (row) => <Identifier value={row.reconId} to={pathOf(row)} /> },
+    { id: 'id', header: t('run.id'), slot: 'metaEnd', cell: (row) => <Pick className="mono nowrap" onClick={() => onOpen(row)}>{row.reconId}</Pick> },
     { id: 'date', header: t('run.date'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> },
     { id: 'by', header: t('run.by'), slot: 'meta', cell: (row) => starter(row.triggeredBy) },
     { id: 'result', header: t('result'), slot: 'status', cell: (row) => <StatusWord code={row.result} word={t(`result.${row.result}`, { count: countOf(row) })} /> },
   ]
   return (
     <Section title={t('runs')} note={t('runs.note')} flush>
-      <LedgerTable caption={t('runs')} columns={columns} rows={runs} rowKey={(row) => row.reconId} rowName={(row) => row.reconId} onOpen={(row) => navigate(pathOf(row))} currentKey={current} />
+      <LedgerTable caption={t('runs')} columns={columns} rows={runs} rowKey={(row) => row.reconId} rowName={(row) => row.reconId} onOpen={onOpen} currentKey={current} />
       <Pagination page={page} size={SIZE} total={total} onPage={onPage} />
     </Section>
   )
@@ -142,16 +143,11 @@ export default function ReconciliationPage() {
   }
   usePrimaryAction(can('recon:run') && intent.phase.at !== 'UNKNOWN' ? { label: t('run'), run: () => void run(), busy: sending } : undefined)
 
-  /** This page with another choice, as an address. So a row is a link, and the back key closes what it opened. */
-  const pathWith = (changes: Readonly<Record<string, string | undefined>>) => {
-    const next = Object.entries({ ...filters, ...changes }).flatMap(([name, value]) => (value ? [[name, value]] : []))
-    return next.length ? `/reconciliation?${new URLSearchParams(next)}` : '/reconciliation'
-  }
-  const exceptions = <Exceptions status={status} page={Number(filters.exceptionPage) || 0} onPage={(next) => setFilters({ exceptionPage: next ? String(next) : undefined })} onStatus={(next) => setFilters({ exceptions: next === 'RESOLVED' ? 'resolved' : undefined, exceptionPage: undefined })} pathOf={({ exceptionId }) => pathWith({ exception: exceptionId })} />
+  const exceptions = <Exceptions status={status} page={Number(filters.exceptionPage) || 0} onPage={(next) => setFilters({ exceptionPage: next ? String(next) : undefined })} onStatus={(next) => setFilters({ exceptions: next === 'RESOLVED' ? 'resolved' : undefined, exceptionPage: undefined })} onOpen={({ exceptionId }) => setFilters({ exception: exceptionId })} />
   return (
     <Page title={t('title')} code="NXREC01" sub={t('sub')}>
       <Sheet busy={sending}>
-        <IntentOutcome intent={intent} onSettled={() => undefined} />
+        <IntentOutcome intent={intent} onSettled={focusTitle} />
         <Ready query={newest} permission="recon:read">
           {() =>
             shown ? (
@@ -169,7 +165,7 @@ export default function ReconciliationPage() {
                 <Checks run={shown} onOpen={(one) => setFilters({ check: one.check })} />
                 {exceptions}
                 {history.data && history.data.total > 1 && (
-                  <Runs runs={history.data.items} total={history.data.total} page={page} current={shown.reconId} pathOf={({ reconId }) => pathWith({ run: reconId === latest?.reconId ? undefined : reconId })} onPage={(next) => setFilters({ page: next ? String(next) : undefined })} />
+                  <Runs runs={history.data.items} total={history.data.total} page={page} current={shown.reconId} onOpen={({ reconId }) => setFilters({ run: reconId === latest?.reconId ? undefined : reconId })} onPage={(next) => setFilters({ page: next ? String(next) : undefined })} />
                 )}
               </>
             ) : latest ? (

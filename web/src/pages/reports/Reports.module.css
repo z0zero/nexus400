@@ -138,23 +138,6 @@
     justify-items: end;
   }
 
-  .pick {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--action-strong);
-    font: inherit;
-    text-align: start;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .pick[aria-pressed='true'] {
-    font-weight: 600;
-  }
-
   /* The longest total and its label share 288 pixels on the smallest phone. */
   @container sheet (max-width: 340px) {
     .account th,

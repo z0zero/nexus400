@@ -19,6 +19,7 @@ import { StackedBar } from '@/ui/charts/StackedBar'
 import { TotalRow } from '@/ui/keyColumns'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Pagination } from '@/ui/Pagination'
+import { Pick } from '@/ui/Pick'
 import { Section } from '@/ui/Sheet'
 import { EmptyState, Notice, Ready } from '@/ui/States'
 import { DateBranchFilters, ReportPage, useScope, useScopeText } from './ReportPage'
@@ -44,7 +45,7 @@ function Totals({ day, type, onType }: { day: DayTotals; type: string | undefine
   const name = useNames()
   const narrow = useMedia(NARROW)
   const columns: readonly Column<DayTotals['byType'][number]>[] = [
-    { id: 'type', header: t('day.type'), slot: 'primary', cell: ({ txnCode }) => <button type="button" className={styles.pick} aria-pressed={txnCode === type} onClick={() => onType(txnCode === type ? undefined : txnCode)}>{name('txn', txnCode)}</button> },
+    { id: 'type', header: t('day.type'), slot: 'primary', cell: ({ txnCode }) => <Pick aria-pressed={txnCode === type} onClick={() => onType(txnCode === type ? undefined : txnCode)}>{name('txn', txnCode)}</Pick> },
     ...(narrow ? [] : ([{ id: 'code', header: t('day.code'), cell: ({ txnCode }) => <span className="mono">{txnCode}</span> }] satisfies Column<DayTotals['byType'][number]>[])),
     { id: 'count', header: t('day.count'), align: 'end', cell: ({ journalCount }) => count(journalCount) },
     { id: 'amount', header: t('day.amounts'), align: 'end', slot: 'amount', cell: ({ values }) => <Amounts values={values} /> },

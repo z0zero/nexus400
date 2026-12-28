@@ -7,6 +7,7 @@ import { useLanguage, useT } from '@/i18n/core'
 import { approvals } from '@/i18n/approvals.id'
 import { useNames } from '@/i18n/useNames'
 import { useRoleList } from '@/i18n/useRoleList'
+import { focusTitle } from '@/lib/arrival'
 import { usePageMessage, type Message } from '@/lib/dock'
 import { formatDateTime } from '@/lib/format'
 import { formatMoneyWithSymbol } from '@/lib/money'
@@ -23,9 +24,6 @@ import { EmptyState, LoadingState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { decidersOf, obstacleFor } from './deciders'
 import { Effect } from './Effect'
-
-/** The buttons are gone after a decision, so the focus goes to the page they belonged to. */
-const focusTitle = () => document.querySelector<HTMLElement>('[data-page-title]')?.focus()
 
 function Decision({ approval }: { approval: ApprovalDetail }) {
   const t = useT(approvals)
