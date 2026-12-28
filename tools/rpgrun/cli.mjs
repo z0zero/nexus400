@@ -19,7 +19,7 @@ const USAGE = `Usage: node tools/rpgrun/cli.mjs run-scenarios [id...] [options]
   run-scenarios runs contract scenarios through the interpreted NXCMD and compares the normalised state
   with contracts/fixtures/expected. An id may be shortened, such as SC-001. Without ids all scenarios run.
   run-tests runs the scenario tests of native/ibmi/tests/scenario, which NXTEST runs on an IBM i.
-  run-faults takes one accepted command per operation and lets each of its SQL statements fail once.
+  run-faults takes one accepted command per operation and kind of batch and lets each of its SQL statements fail once.
 
   --json             Machine-readable output
   --log              Show the job log of scenarios that differ
@@ -54,8 +54,8 @@ function runFaults(operations, o) {
   const results = [];
   try {
     const engine = new Engine({ root: o.root, server });
-    for (const { operation, scenario, step } of all.filter((r) => !operations.length || operations.includes(r.operation))) {
-      const r = { operation, scenario, step, outcome: 'not implemented', statements: 0, runs: 0, findings: [] };
+    for (const { operation, kind, scenario, step } of all.filter((r) => !operations.length || operations.includes(r.operation))) {
+      const r = { operation, ...(kind && { kind }), scenario, step, outcome: 'not implemented', statements: 0, runs: 0, findings: [] };
       try {
         Object.assign(r, new FaultRun(engine, contracts, { scenario, step }).run());
         r.outcome = r.findings.length ? 'finding' : 'as specified';
@@ -72,11 +72,11 @@ function runFaults(operations, o) {
     server.stop();
   }
   const count = countOf(results);
-  const summary = { operations: results.length, asSpecified: count('as specified'), finding: count('finding'), notImplemented: count('not implemented'), faults: results.reduce((n, r) => n + r.runs, 0) };
+  const summary = { commands: results.length, asSpecified: count('as specified'), finding: count('finding'), notImplemented: count('not implemented'), faults: results.reduce((n, r) => n + r.runs, 0) };
   const report = { notice: NOTICE, evidenceClass: EVIDENCE_CLASS, summary, operations: results };
   write(o.out, report);
   if (o.json) console.log(JSON.stringify(report, null, 1));
-  else say(`${summary.asSpecified} as specified, ${summary.finding} with findings, ${summary.notImplemented} not implemented, of ${summary.operations} operations, ${summary.faults} faults`);
+  else say(`${summary.asSpecified} as specified, ${summary.finding} with findings, ${summary.notImplemented} not implemented, of ${summary.commands} commands, ${summary.faults} faults`);
   return summary.finding ? 1 : o['require-all'] && summary.notImplemented ? 4 : 0;
 }
 

@@ -20,7 +20,7 @@ node tools/rpgrun/cli.mjs run-scenarios --log         also show the job log of s
 node tools/rpgrun/cli.mjs run-scenarios --root DIR --contracts DIR   another source tree
 node tools/rpgrun/cli.mjs run-tests                   the RPG test programs that NXTEST runs on an IBM i
 node tools/rpgrun/cli.mjs run-tests SC-012 SC-029     some of them
-node tools/rpgrun/cli.mjs run-faults                  one command per operation, with one failing SQL statement at a time
+node tools/rpgrun/cli.mjs run-faults                  one command per operation and kind of batch, one failing SQL statement at a time
 node tools/rpgrun/cli.mjs run-faults TRANSFER_INTERNAL
 cd tools/rpgrun && node --test                        tests
 ```
@@ -61,8 +61,8 @@ NXTEST and NXTFAN. The interruption test NXTINT needs a job that is ended, so it
 ### Failing SQL statements
 
 The scenarios never show what a program does when SQL fails. `run-faults` takes the first accepted command of each
-operation from the scenarios and runs it again and again on a copy of the same database. In each run one statement
-fails instead of being executed, at its first and at its last execution.
+operation, and of each kind of batch, from the scenarios and runs it again and again on a copy of the same database.
+In each run one statement fails instead of being executed, at its first and at its last execution.
 
 | Fault | SQLCODE, SQLSTATE | At | Expected |
 |---|---|---|---|

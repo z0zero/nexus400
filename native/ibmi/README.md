@@ -213,7 +213,7 @@ Set it with `CHGDTAARA DTAARA(NEXUS400/NXFAULT *ALL) VALUE('AFTER_DEBIT')` and c
   one worker after the other. See `tools/rpgrun/README.md` for what this does not show.
 
 `node tools/rpgrun/cli.mjs run-faults` is not part of the script, because it takes long. It lets each SQL statement of one command
-per operation fail and compares the answer and the rows with the contract.
+per operation and kind of batch fail and compares the answer and the rows with the contract.
 
 Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, submitted jobs
 and their messages, recovery after an interruption, screens on a terminal, and performance.

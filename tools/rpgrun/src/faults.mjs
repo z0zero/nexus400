@@ -171,14 +171,19 @@ export class FaultRun {
   }
 }
 
-/** One accepted step per operation, taken from the first scenario that has one. A step that posts is preferred to one that waits for approval. */
+/**
+ * One accepted step per operation and, as each kind has steps of its own, per kind of batch. It is taken from the first scenario
+ * that has one. A step that posts is preferred to one that waits for approval.
+ */
 export function representatives(contracts) {
   const found = new Map();
   for (const scenario of contracts.ids) for (const s of contracts.scenario(scenario).steps) {
     if (s.repeat || s.expect.error || s.expect.replayed) continue;
     const waits = s.expect.status === 'PENDING_APPROVAL';
-    const known = found.get(s.operation);
-    if (!known || (known.waits && !waits)) found.set(s.operation, { operation: s.operation, scenario, step: s.id, waits });
+    const kind = s.operation === 'BATCH_RUN' ? s.payload.kind : null;
+    const key = kind ? `${s.operation} ${kind}` : s.operation;
+    const known = found.get(key);
+    if (!known || (known.waits && !waits)) found.set(key, { operation: s.operation, kind, scenario, step: s.id, waits });
   }
   return [...found.values()];
 }
