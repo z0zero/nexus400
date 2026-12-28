@@ -25,11 +25,14 @@ export function Choice<Value extends string>({ id, label, options, value, onChan
             name={id}
             value={option.value}
             checked={option.value === value}
+            aria-labelledby={`${id}-${option.value}-name`}
             aria-describedby={option.detail ? `${id}-${option.value}-detail` : undefined}
             onChange={() => onChange(option.value)}
           />
           <span className={styles.text}>
-            <span className={styles.name}>{option.label}</span>
+            <span className={styles.name} id={`${id}-${option.value}-name`}>
+              {option.label}
+            </span>
             {option.detail && (
               <span className={styles.detail} id={`${id}-${option.value}-detail`}>
                 {option.detail}

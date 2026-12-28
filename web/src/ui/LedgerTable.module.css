@@ -69,7 +69,8 @@
     background: var(--head);
   }
 
-  .sticky tbody tr {
+  .sticky tbody tr,
+  .sticky tfoot tr {
     background: var(--sheet);
   }
 
