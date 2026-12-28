@@ -2184,6 +2184,90 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/gl/snapshots:
+    get:
+      operationId: listGlSnapshots
+      tags:
+        - General ledger
+      summary: Closing GL balances stored by the period batches
+      description: Newest business date first, then ascending by batch kind, branch, GL code and currency.
+      x-permission: gl:read
+      x-permission-alternatives:
+        - batch:read
+      parameters:
+        - $ref: "#/components/parameters/businessDate"
+        - name: kind
+          in: query
+          description: Batch kind. `SOD` stores no snapshot.
+          schema:
+            $ref: "#/components/schemas/BatchKind"
+        - $ref: "#/components/parameters/branch"
+        - name: gl
+          in: query
+          description: GL code
+          schema:
+            $ref: "#/components/schemas/GlCode"
+        - name: currency
+          in: query
+          schema:
+            $ref: "#/components/schemas/CurrencyCode"
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/size"
+      responses:
+        "200":
+          description: GL snapshots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GlSnapshotPage"
+        "400":
+          description: "`VALIDATION_FAILED` (NXB1001)"
+          x-symbols:
+            - VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "`UNAUTHENTICATED` (NXB1300)"
+          x-symbols:
+            - UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "`FORBIDDEN` (NXB1301)"
+          x-symbols:
+            - FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "`INTERNAL_ERROR` (NXB9999)"
+          x-symbols:
+            - INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: "`NATIVE_OPERATION_UNSUPPORTED` (NXB9002)"
+          x-symbols:
+            - NATIVE_OPERATION_UNSUPPORTED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: "`NATIVE_UNAVAILABLE` (NXB9001)"
+          x-symbols:
+            - NATIVE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/reports/balance-sheet:
     get:
       operationId: getBalanceSheet
@@ -7351,6 +7435,7 @@ components:
         - status
         - openedAt
         - closedAt
+        - closedBy
       properties:
         tillId:
           type: string
@@ -7389,6 +7474,11 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Timestamp"
             - type: "null"
+        closedBy:
+          oneOf:
+            - $ref: "#/components/schemas/UserId"
+            - type: "null"
+          description: User who requested the closing. It differs from `userId` when a supervisor closed the till.
     TillPage:
       allOf:
         - $ref: "#/components/schemas/Page"
@@ -8139,6 +8229,45 @@ components:
         balance:
           $ref: "#/components/schemas/Money"
           description: Balance after this line, debit minus credit
+    GlSnapshot:
+      type: object
+      x-view: V_GL_SNAPSHOT
+      x-columns:
+        kind: batch_kind
+        branch: branch_code
+        gl: gl_code
+      required:
+        - businessDate
+        - kind
+        - branch
+        - gl
+        - currency
+        - closingBalance
+      properties:
+        businessDate:
+          $ref: "#/components/schemas/BusinessDate"
+        kind:
+          $ref: "#/components/schemas/BatchKind"
+        branch:
+          $ref: "#/components/schemas/BranchCode"
+        gl:
+          $ref: "#/components/schemas/GlCode"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        closingBalance:
+          $ref: "#/components/schemas/Money"
+          description: Debit minus credit
+    GlSnapshotPage:
+      allOf:
+        - $ref: "#/components/schemas/Page"
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/GlSnapshot"
     ReportRow:
       type: object
       required:
@@ -8764,6 +8893,7 @@ components:
         - operation
         - requestKey
         - outcome
+        - replayed
         - errorCode
         - reference
         - approvalId
@@ -8795,6 +8925,10 @@ components:
             - "null"
         outcome:
           $ref: "#/components/schemas/CommandStatus"
+          description: Status of the command. A replay keeps the stored status.
+        replayed:
+          type: boolean
+          description: The stored result was returned and nothing was executed
         errorCode:
           type:
             - string

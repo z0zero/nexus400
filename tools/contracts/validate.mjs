@@ -161,7 +161,9 @@ export function checkReadViews({ document, readViews }) {
       }
       const types = typeNames(schema);
       const value = types.find((type) => type !== "null");
-      if (!VIEW_TYPES[column.type].includes(value) && !(column.type === "text" && baseType(value) === "string" && !["Money", "Accrual", "Rate", "BusinessDate", "Timestamp"].includes(value))) {
+      const flag = column.values?.join() === "Y,N";
+      if (flag && value !== "boolean") problems.push(`${path}/${name} is ${value} but ${view}.${column.name} is a flag`);
+      else if (!flag && !VIEW_TYPES[column.type].includes(value) && !(column.type === "text" && baseType(value) === "string" && !["Money", "Accrual", "Rate", "BusinessDate", "Timestamp"].includes(value))) {
         problems.push(`${path}/${name} is ${value} but ${view}.${column.name} is ${column.type}`);
       }
       if (types.includes("null") !== column.nullable) problems.push(`${path}/${name} and ${view}.${column.name} differ in nullability`);

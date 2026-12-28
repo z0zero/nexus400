@@ -24,6 +24,7 @@ const cases = [
   ["an unknown schema keyword", checkOpenApiSchemas, (c) => { c.document.components.schemas.Hold.propertys = {}; }, /Schema Hold.*propertys/],
   ["a nullability mismatch", checkReadViews, (c) => { c.document.components.schemas.Hold.properties.releasedBy = { $ref: "#/components/schemas/UserId" }; }, /releasedBy.*nullability/],
   ["a type mismatch", checkReadViews, (c) => { c.document.components.schemas.Hold.properties.amount = { type: "string" }; }, /Hold\/properties|Hold\/amount/],
+  ["a flag shown as text", checkReadViews, (c) => { c.document.components.schemas.AuditRecord.properties.replayed = { type: "string" }; }, /AuditRecord.*replayed is string but V_AUDIT\.replayed is a flag/],
   ["a column no response shows", checkReadViews, (c) => { c.readViews.views.V_HOLD.push({ name: "new_column", type: "text", nullable: false }); }, /V_HOLD\.new_column/],
   ["a catalogue shape change", checkCatalogueShapes, (c) => { c.catalogue.products.products[0].minBalance = "0"; }, /products:.*minBalance/],
   ["an unknown transaction code", checkCatalogueReferences, (c) => { c.catalogue.operations.operations[7].txnCodes = ["XXX"]; }, /unknown transaction code XXX/],

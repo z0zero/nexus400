@@ -10,6 +10,7 @@
     "date": "DATE",
     "timestamp": "TIMESTAMP"
   },
+  "flags": "A text column with \"values\": [\"Y\", \"N\"] is a flag. Responses show it as a JSON boolean.",
   "views": {
     "V_USER": [
       {"name": "user_id", "type": "text", "nullable": false},
@@ -112,6 +113,14 @@
       {"name": "debit_total", "type": "money", "nullable": false},
       {"name": "credit_total", "type": "money", "nullable": false}
     ],
+    "V_GL_SNAPSHOT": [
+      {"name": "business_date", "type": "date", "nullable": false},
+      {"name": "batch_kind", "type": "text", "nullable": false},
+      {"name": "branch_code", "type": "text", "nullable": false},
+      {"name": "gl_code", "type": "text", "nullable": false},
+      {"name": "currency", "type": "text", "nullable": false},
+      {"name": "closing_balance", "type": "money", "nullable": false}
+    ],
     "V_APPROVAL": [
       {"name": "approval_id", "type": "text", "nullable": false},
       {"name": "operation", "type": "text", "nullable": false},
@@ -154,7 +163,8 @@
       {"name": "difference_amount", "type": "money", "nullable": true},
       {"name": "till_status", "type": "text", "nullable": false},
       {"name": "opened_at", "type": "timestamp", "nullable": false},
-      {"name": "closed_at", "type": "timestamp", "nullable": true}
+      {"name": "closed_at", "type": "timestamp", "nullable": true},
+      {"name": "closed_by", "type": "text", "nullable": true}
     ],
     "V_TERM_DEPOSIT": [
       {"name": "account_no", "type": "text", "nullable": false},
@@ -339,6 +349,7 @@
       {"name": "operation", "type": "text", "nullable": false},
       {"name": "request_key", "type": "text", "nullable": true},
       {"name": "outcome", "type": "text", "nullable": false},
+      {"name": "replayed", "type": "text", "nullable": false, "values": ["Y", "N"]},
       {"name": "error_code", "type": "text", "nullable": true},
       {"name": "reference", "type": "text", "nullable": true},
       {"name": "approval_id", "type": "text", "nullable": true},
