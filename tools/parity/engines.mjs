@@ -77,9 +77,10 @@ const NATIVE_SETTINGS = ['NEXUS_NATIVE_HOST', 'NEXUS_NATIVE_USER'];
 const JAR = 'server/target/nexus400-server.jar';
 
 /** Needs the settings of server/docs/native-mode.md. The documents and the log of the run stay in evidence/native, unedited. */
-function native({ commit, evidence }) {
+function native({ commit, evidence, beside }) {
   if (!existsSync(path.join(ROOT, JAR))) throw new Refusal(`${JAR} does not exist. Build it with: mvn -f server/pom.xml -B package -DskipTests`);
-  const directory = path.join(evidence, 'native', new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'parity');
+  const directory = path.join(beside ?? path.join(evidence, 'native', new Date().toISOString().replace(/[-:]|\.\d+/g, '')), 'parity');
+  if (existsSync(directory)) throw new Refusal(`${directory} exists already. The documents of a run are never replaced.`);
   mkdirSync(directory, { recursive: true });
   writeFileSync(path.join(directory, 'commit.txt'), `${commit}\n`);
   const args = ['-jar', JAR, '--spring.profiles.active=sandbox', '--nexus.engine=native', '--server.port=0', '--management.server.port=0', '--nexus.native.maximum-pool-size=32'];

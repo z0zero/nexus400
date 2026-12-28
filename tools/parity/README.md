@@ -40,7 +40,8 @@ Exit codes: 0 all match, 1 a scenario differs, 2 the run could not be recorded, 
 
 1. Prepare the IBM i and the server as `server/docs/native-mode.md` says under "Parity run on an IBM i", steps 1 to 4. The driver
    needs the trust store in `JAVA_TOOL_OPTIONS`.
-2. `node tools/parity/run.mjs native`. The documents and the log of the server go to `evidence/native/<UTC time>/parity`, unedited.
+2. `node tools/parity/run.mjs native --beside evidence/native/<UTC time>`, with the directory that holds the logs of the build. The
+   documents and the log of the server go to `parity` in it, unedited. Without `--beside` a new directory is made.
 3. Read `server.log` for names of hosts and jobs before you publish it.
 4. `python3 tools/evidence/native_manifest.py write evidence/native/<UTC time>`, then `node tools/evidence/index.mjs`, and commit
    `evidence`.

@@ -12,13 +12,15 @@ const USAGE = `Usage: node tools/parity/run.mjs ENGINE...
   Runs all scenarios of contracts/fixtures/scenarios on an engine, compares what came out with contracts/fixtures/expected
   and writes evidence/parity/ENGINE.json.
 
-  ENGINE   ${Object.keys(ENGINES).join(', ')} or all
-  --from DIRECTORY  for native: read a run that the server made there, as server/docs/native-mode.md describes it
-  --out DIRECTORY   another directory than evidence
+  ENGINE              ${Object.keys(ENGINES).join(', ')} or all
+  --beside DIRECTORY  for native: keep the documents in DIRECTORY/parity, beside the logs of the build in evidence/native/TIME
+  --from DIRECTORY    for native: read a run that the server made there, as server/docs/native-mode.md describes it
+  --out DIRECTORY     another directory than evidence
 
 Exit codes: 0 every scenario of every engine matches, 1 a scenario differs, 2 wrong usage or a run that could not be recorded,
 3 none differs and some are pending.
 `;
+
 /** The comparison is part of what is tested. */
 const COMPARISON = ['contracts', 'tools/parity/run.mjs', 'tools/parity/engines.mjs', 'web/src/pages/parity/compare.ts'];
 
@@ -54,13 +56,13 @@ function commitOfDocuments(directory, sources) {
 }
 
 /** Runs an engine, or reads the documents of a native run in directory `from`, and writes the result. */
-export function record(name, { evidence, from, commit }) {
+export function record(name, { evidence, from, beside, commit }) {
   const engine = ENGINES[name];
   const sources = [...engine.sources, ...COMPARISON];
   const start = heading(sources, { commit: from ? commitOfDocuments(from, sources) : commit });
   const missing = from ? [] : (engine.missing?.() ?? []);
   const reason = `Not configured: ${missing.join(' and ')} ${missing.length === 1 ? 'is' : 'are'} not set`;
-  const made = from ? nativeDocuments(from) : missing.length ? {} : engine.run({ commit: start.commit, evidence });
+  const made = from ? nativeDocuments(from) : missing.length ? {} : engine.run({ commit: start.commit, evidence, beside });
   const results = scenarioNames().map((id) => {
     const contract = { scenario: readJson(`contracts/fixtures/scenarios/${id}.json`), expected: readJson(`contracts/fixtures/expected/${id}.json`), provenance: engine.provenance };
     return verdictOf(contract, missing.length ? { pending: reason } : made.outcomes.get(id));
@@ -78,14 +80,15 @@ export function record(name, { evidence, from, commit }) {
 
 function main() {
   let args;
-  try { args = parseArgs({ allowPositionals: true, options: { from: { type: 'string' }, out: { type: 'string', default: path.join(ROOT, 'evidence') } } }); } catch (e) { console.error(`${e.message}\n${USAGE}`); return 2; }
+  try { args = parseArgs({ allowPositionals: true, options: { from: { type: 'string' }, beside: { type: 'string' }, out: { type: 'string', default: path.join(ROOT, 'evidence') } } }); } catch (e) { console.error(`${e.message}\n${USAGE}`); return 2; }
   const names = args.positionals.includes('all') ? Object.keys(ENGINES) : args.positionals;
   const from = args.values.from && path.resolve(args.values.from);
-  if (!names.length || names.some((name) => !Object.hasOwn(ENGINES, name)) || (from && names.join() !== 'native')) { console.error(USAGE); return 2; }
+  const beside = args.values.beside && path.resolve(args.values.beside);
+  if (!names.length || names.some((name) => !Object.hasOwn(ENGINES, name)) || ((from || beside) && names.join() !== 'native')) { console.error(USAGE); return 2; }
   const verdicts = [];
   for (const name of names) {
     try {
-      const { verdict, summary, results, evidenceClass } = record(name, { evidence: path.resolve(args.values.out), from });
+      const { verdict, summary, results, evidenceClass } = record(name, { evidence: path.resolve(args.values.out), from, beside });
       for (const { scenario, differences = [], findings = [] } of results.filter((result) => result.verdict === 'DIFFERS')) {
         console.log(`DIFFERS ${scenario}`);
         for (const text of [...findings, ...differences.map(textOf)].slice(0, 20)) console.log(`    ${text}`);
