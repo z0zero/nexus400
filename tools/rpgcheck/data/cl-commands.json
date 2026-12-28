@@ -97,6 +97,10 @@
    {"keyword":"AUTL","required":false,"positional":null,"key":false,"special":["*NONE"],"closed":false,"list":false},
    {"keyword":"SUBTREE","required":false,"positional":null,"key":false,"special":["*NONE","*ALL"],"closed":true,"list":false},
    {"keyword":"SYMLNK","required":false,"positional":null,"key":false,"special":["*NO","*YES"],"closed":true,"list":false}],
+  "CHGAUTLE": [
+   {"keyword":"AUTL","required":true,"positional":1,"key":false,"special":[],"closed":false,"list":false},
+   {"keyword":"USER","required":true,"positional":2,"key":false,"special":["*PUBLIC"],"closed":false,"list":true},
+   {"keyword":"AUT","required":false,"positional":3,"key":false,"special":["*EXCLUDE","*CHANGE","*ALL","*USE","*OBJALTER","*OBJEXIST","*OBJMGT","*OBJOPR","*OBJREF","*ADD","*DLT","*EXECUTE","*READ","*UPD","*AUTLMGT"],"closed":false,"list":true}],
   "CHGCURDIR": [
    {"keyword":"DIR","required":true,"positional":1,"key":false,"special":[],"closed":false,"list":false}],
   "CHGCURLIB": [

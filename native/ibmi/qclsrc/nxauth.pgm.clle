@@ -58,13 +58,16 @@
              GRTOBJAUT  OBJ(QSYS/&DTALIB) OBJTYPE(*LIB) +
                           USER(*PUBLIC) AUT(*EXCLUDE) REPLACE(*YES)
 
+/* CPF2282 only counts errors. If the user is on the list already, CHGAUTLE   */
+/* succeeds; every other cause fails there again and ends this program.       */
              CHGVAR     VAR(&STEP) VALUE('granting the command gate')
              CHKOBJ     OBJ(QSYS/NXWEBL) OBJTYPE(*AUTL)
              MONMSG     MSGID(CPF9801) EXEC(CRTAUTL AUTL(NXWEBL) +
                           TEXT('Nexus400 gate callers') +
                           AUT(*EXCLUDE))
              ADDAUTLE   AUTL(NXWEBL) USER(NXRUN) AUT(*USE)
-             MONMSG     MSGID(CPF2281 CPF2282)
+             MONMSG     MSGID(CPF2282) EXEC(CHGAUTLE AUTL(NXWEBL) +
+                          USER(NXRUN) AUT(*USE))
              GRTOBJAUT  OBJ(&PGMLIB/NXCMD) OBJTYPE(*PGM) AUTL(NXWEBL)
              GRTOBJAUT  OBJ(&PGMLIB/NXPING) OBJTYPE(*PGM) +
                           AUTL(NXWEBL)
@@ -78,7 +81,8 @@
              MONMSG     MSGID(CPF9801) EXEC(CRTAUTL AUTL(NXSCRL) +
                           TEXT('Nexus400 5250 users') AUT(*EXCLUDE))
              ADDAUTLE   AUTL(NXSCRL) USER(NXSCR) AUT(*USE)
-             MONMSG     MSGID(CPF2281 CPF2282)
+             MONMSG     MSGID(CPF2282) EXEC(CHGAUTLE AUTL(NXSCRL) +
+                          USER(NXSCR) AUT(*USE))
              GRTOBJAUT  OBJ(&PGMLIB/NXMENU) OBJTYPE(*PGM) +
                           AUTL(NXSCRL)
              GRTOBJAUT  OBJ(QSYS/&PGMLIB) OBJTYPE(*LIB) USER(NXSCR) +
@@ -89,7 +93,8 @@
              MONMSG     MSGID(CPF9801) EXEC(CRTAUTL AUTL(NXOPRL) +
                           TEXT('Nexus400 operators') AUT(*EXCLUDE))
              ADDAUTLE   AUTL(NXOPRL) USER(NXOPR) AUT(*USE)
-             MONMSG     MSGID(CPF2281 CPF2282)
+             MONMSG     MSGID(CPF2282) EXEC(CHGAUTLE AUTL(NXOPRL) +
+                          USER(NXOPR) AUT(*USE))
              GRTOBJAUT  OBJ(&PGMLIB/NXDAY) OBJTYPE(*PGM) AUTL(NXOPRL)
              GRTOBJAUT  OBJ(&PGMLIB/NXSOD) OBJTYPE(*PGM) AUTL(NXOPRL)
              GRTOBJAUT  OBJ(&PGMLIB/NXEOD) OBJTYPE(*PGM) AUTL(NXOPRL)
