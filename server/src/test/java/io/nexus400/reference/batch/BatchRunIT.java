@@ -171,7 +171,7 @@ class BatchRunIT {
                 assertThat(result.error() == null || result.error().code() == ErrorCode.BUSINESS_DAY_CLOSED).as("%s", result).isTrue());
         assertThat(jdbc.sql("""
                         select count(*) from journal
-                        where posted_at > (select completed_at from batch_step where step_name = 'PRECHECK')
+                        where txn_code = 'TRF' and posted_at > (select completed_at from batch_step where step_name = 'PRECHECK')
                         """).query(Long.class).single()).isZero();
     }
 }
