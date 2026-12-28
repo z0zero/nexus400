@@ -119,14 +119,14 @@ function ResolveItem({ item }: { item: SuspenseItem }) {
       const found = action === 'CREDIT_ACCOUNT' && accountNo.length === 12 ? await readFresh(client, 'accounts/{accountNo}', { accountNo }) : undefined
       return problemsOf([
         ['action', action ? undefined : words.ref('error.action')],
-        ['account', action === 'CREDIT_ACCOUNT' ? accountProblem(account, found, 'CREDIT') : undefined],
+        ['account', action === 'CREDIT_ACCOUNT' ? accountProblem(account, found, 'CREDIT') : undefined, ['action']],
       ])
     },
     onPosted: () => navigate('/payments/incoming'), // the policy always asks for approval, so this is only a safeguard
   })
   const { action, account } = work.draft
   const { data: target } = useAccount(action === 'CREDIT_ACCOUNT' ? account : '')
-  const policy = usePolicy('SUSPENSE_RESOLVE', item.amount)
+  const policy = usePolicy('SUSPENSE_RESOLVE', action === 'CREDIT_ACCOUNT' ? item.amount : undefined) // a return has no request amount
   const { amount, rail } = item
   const lines = action === 'RETURN' ? suspenseLines(rail, undefined, amount) : target && canReceive(target) ? suspenseLines(rail, target, amount) : []
   const entries = <PreviewEntries title={p('entries')} lines={lines} waiting={t('resolve.waiting')} />

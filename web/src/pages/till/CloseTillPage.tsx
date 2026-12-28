@@ -1,5 +1,5 @@
 import type { PageProps } from '@/app/area'
-import { approverRolesOf } from '@/data/catalog'
+import { approversFor } from '@/data/catalog'
 import type { PayloadOf } from '@/data/contract'
 import { readFresh } from '@/data/query'
 import { useSession } from '@/data/session'
@@ -39,7 +39,7 @@ function useVerdictText(own: boolean, owner: string): (verdict: ClosingVerdict) 
   const list = useRoleList()
   return ({ difference, size, earlier, limit, needsApproval }) => {
     if (isZero(size)) return { meaning: say('verdict.match'), policy: { needsApproval, text: say('verdict.match.policy') } }
-    const roles = list(approverRolesOf('TILL_CLOSE'))
+    const roles = list(approversFor('TILL_CLOSE', size))
     const meaning = say(compare(difference, '0.00') < 0 ? 'verdict.short' : 'verdict.over', { amount: rp(size) })
     if (!own) return { meaning, policy: { needsApproval, text: say('verdict.colleague', { name: owner, roles }) } }
     if (needsApproval) return { meaning, policy: { needsApproval, text: isZero(earlier) ? say('verdict.beyond', { limit: rp(limit), roles }) : say('verdict.beyondDay', { limit: rp(limit), earlier: rp(earlier), roles }) } }

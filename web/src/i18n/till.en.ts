@@ -93,7 +93,7 @@ export default {
   'panel.confirmApproval': 'Press Enter to send for approval. Press F12 to change.',
 
   'error.hundreds': 'The smallest coin here is Rp100. Enter an amount in hundreds.',
-  'error.tillShort': 'Your till holds {amount}. Pay out that amount or less, or ask the head teller for cash.',
+  'error.tillShort': 'Your till holds {amount}. Pay out that amount or less, or close the till and open it again with more cash.',
   'error.count.empty': 'Count the notes before you post.',
   'error.count.differs': 'The notes add up to {counted}, the amount is {amount}. Count again or correct the amount.',
   'error.float.empty': 'Count the opening cash first.',

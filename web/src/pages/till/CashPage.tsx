@@ -4,6 +4,7 @@ import { common } from '@/i18n/common.id'
 import { posting } from '@/i18n/posting.id'
 import { till as words } from '@/i18n/till.id'
 import { useNames } from '@/i18n/useNames'
+import { usePageMessage } from '@/lib/dock'
 import { formatMoneyWithSymbol } from '@/lib/money'
 import { useStore } from '@/lib/store'
 import { amountInWords } from '@/lib/words'
@@ -62,6 +63,17 @@ function CashForm({ kind }: { kind: CashKind }) {
   )
 }
 
+function NoTill() {
+  const say = useT(words)
+  const { user } = useSession()
+  usePageMessage({ text: say('noTill.title'), tone: 'wait' })
+  return (
+    <EmptyState title={say('noTill.title')} action={<LinkButton to="/till">{say('noTill.action')}</LinkButton>}>
+      {say('noTill.body', { name: user?.name ?? '' })}
+    </EmptyState>
+  )
+}
+
 /** Cash can only move through an open till, so the page says so before anyone types. An open outcome is still shown. */
 function CashPage({ kind }: { kind: CashKind }) {
   const say = useT(words)
@@ -74,11 +86,7 @@ function CashPage({ kind }: { kind: CashKind }) {
     <Page title={say(`${kind}.title`)} code={RECORDS[kind][0]} sub={say(`${kind}.sub`)}>
       <Sheet>
         <Ready query={sessions} permission="till:operate">
-          {() => (
-            <EmptyState title={say('noTill.title')} action={<LinkButton to="/till">{say('noTill.action')}</LinkButton>}>
-              {say('noTill.body', { name: user?.name ?? '' })}
-            </EmptyState>
-          )}
+          {() => <NoTill />}
         </Ready>
       </Sheet>
     </Page>

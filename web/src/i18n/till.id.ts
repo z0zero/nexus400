@@ -96,7 +96,7 @@ export const till = dictionary(en, {
   'panel.confirmApproval': 'Tekan Enter untuk meminta persetujuan. Tekan F12 untuk mengubah.',
 
   'error.hundreds': 'Pecahan terkecil di sini Rp100. Masukkan jumlah kelipatan seratus.',
-  'error.tillShort': 'Laci Anda berisi {amount}. Bayarkan jumlah itu atau kurang, atau minta uang ke kepala teller.',
+  'error.tillShort': 'Laci Anda berisi {amount}. Bayarkan jumlah itu atau kurang, atau tutup laci lalu buka lagi dengan kas awal lebih besar.',
   'error.count.empty': 'Hitung uangnya sebelum membukukan.',
   'error.count.differs': 'Uangnya berjumlah {counted}, sedangkan jumlah yang diisi {amount}. Hitung ulang atau perbaiki jumlahnya.',
   'error.float.empty': 'Hitung kas awal lebih dulu.',
