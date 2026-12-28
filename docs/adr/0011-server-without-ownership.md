@@ -12,6 +12,8 @@ Two roles share the work. An owner has every object and applies the migrations w
 
 Where the engine needs a little more than its rights allow, a function with the rights of the owner does exactly that one thing: the lock before the audit log is sealed, and discarding a batch run that was refused at its first step. The functions that replace the bank of a sandbox work the same way. They refuse a database without the mark of a sandbox, which is its comment and can only be set by the owner.
 
+The guards inside the database do not trust the login either. The functions that check a journal have a search path of their own, because a temporary table would otherwise hide the table they mean. A journal takes no line beyond the number in its header, whenever its balance was checked. A completed step or run of a batch cannot be changed, and discarding relies on that.
+
 A row lock needs the right to change the row. Reversals and vaults therefore take a lock on a name, since journals and branches are never changed.
 
 ## Consequences
@@ -21,3 +23,4 @@ A row lock needs the right to change the row. Reversals and vaults therefore tak
 - Whoever adds a table has to decide what the server may do with it. A test reads the real rights from PostgreSQL and fails until that is written down.
 - The server still posts journals and updates balances. Whoever steals its login can post, but cannot change or remove what was posted.
 - An administrator creates the roles. An existing database needs that once, and its next migration grants the rights.
+- Rights on the database itself and the mark of a sandbox are not part of a dump. The script that creates the roles also sets these rights, for every new database. The server checks both when it starts, so a restore that forgot them is noticed.

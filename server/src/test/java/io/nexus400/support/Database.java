@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
@@ -86,6 +87,27 @@ public final class Database extends PostgreSQLContainer {
     /** A superuser, who can also stop others from signing in. */
     public PGSimpleDataSource administrator() {
         return signedIn(getUsername(), getPassword());
+    }
+
+    /** Past the triggers, for a state that only a crash leaves behind. */
+    public JdbcClient withoutTriggers() {
+        PGSimpleDataSource source = administrator();
+        source.setOptions("-c session_replication_role=replica");
+        return JdbcClient.create(source);
+    }
+
+    /** Does something while the database does not look like a sandbox, for example as after a restore. */
+    public void withoutMark(Runnable work) {
+        comment("Production");
+        try {
+            work.run();
+        } finally {
+            comment("Nexus400 sandbox");
+        }
+    }
+
+    private void comment(String text) {
+        JdbcClient.create(owner()).sql("comment on database " + NAME + " is '" + text + "'").update();
     }
 
     private PGSimpleDataSource signedIn(String user, String password) {

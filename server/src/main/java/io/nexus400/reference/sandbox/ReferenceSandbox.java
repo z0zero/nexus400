@@ -57,6 +57,10 @@ class ReferenceSandbox implements SandboxControl {
 
     /** Seeds a fresh database. An existing bank stays as it is, except that its staff take over the configured password. */
     void open() {
+        if (!jdbc.sql("select is_sandbox()").query(Boolean.class).single()) {
+            throw new IllegalStateException("The database is not marked as a sandbox, so no reset would work. A restored database gets "
+                    + "the mark from its owner. See server/docs/operation.md.");
+        }
         retry.run(new Attempts(), () -> {
             takeSeedingLock();
             if (days.find().isEmpty()) {

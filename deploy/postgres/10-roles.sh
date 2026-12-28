@@ -33,7 +33,8 @@ grant nexus_engine to :"login";
 select format('create database %I owner %I', :'database', :'owner')
 where not exists (select from pg_database where datname = :'database')
 \gexec
+-- PostgreSQL lets everybody connect and create temporary tables, and such a table hides the real one of the same name.
+revoke connect, temporary on database :"database" from public;
 -- The login is named here and not the group, because several databases of one cluster share the group.
-revoke connect on database :"database" from public;
 grant connect on database :"database" to :"login";
 SQL

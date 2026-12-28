@@ -49,8 +49,13 @@ latest. Whoever asks after its return waits at most that long.
 `deploy/postgres/10-roles.sh` creates the roles and the database. The names of the owner and of the login are settings, the name
 `nexus_engine` is fixed. The reasons are in [ADR 0011](../../docs/adr/0011-server-without-ownership.md).
 
-The migrations are a step of their own. The server compares the schema with them when it starts, changes nothing, and ends with a
-message when one is missing. It also ends when its login has the rights of the owner.
+The migrations are a step of their own. The server compares the schema with them when it starts and changes nothing. It ends with a
+message that names the way out when
+
+- a migration is missing: run `migrate`,
+- the schema belongs to another version of the server, for example after going back to an older one: start that version,
+- its login is no member of `nexus_engine` or may create temporary tables: an administrator runs `10-roles.sh`,
+- its login has the rights of the owner: configure the other one.
 
 ```
 export NEXUS_DB_HOST=localhost NEXUS_DB_NAME=nexus400
@@ -66,10 +71,34 @@ knows the password of the owner.
   longer the only one. `PrivilegesIT` compares the rights with a list and fails for a table that is not on it.
 - **What remains.** The login posts journals and updates balances, because that is the work of the server. Whoever steals it can post
   balanced journals. The reconciliation finds a balance that no journal explains.
+- **What the database checks itself.** A journal is only stored with all its lines and in balance, and no line can be added to it
+  later. What a batch has completed stays completed. These checks do not depend on the settings of the session, on temporary tables
+  or on when the caller has constraints checked. `LedgerGuardIT` and `PrivilegesIT` try it with the login of the server.
 - **A sandbox.** `migrate` marks the database with the comment `Nexus400 sandbox`, unless it holds a bank that did not come from a
   sandbox. The two functions that replace the bank run with the rights of the owner and refuse a database without this mark.
 - **Published password.** A database that holds the synthetic bank opens only with the profile `sandbox`. All of its staff share one
   password, which each start sets to `NEXUS_DEMO_PASSWORD`.
+
+### Backup and restore
+
+A dump holds the tables, triggers and rights inside the database. It does not hold the roles, the rights on the database itself and its
+comment. So the role script comes first when a dump goes into a new database, on the same cluster or on another one:
+
+```
+pg_dump --username nexus400 --format custom nexus400 > nexus400.dump
+NEXUS_DB_NAME=restored sh deploy/postgres/10-roles.sh
+pg_restore --username nexus400 --dbname restored --exit-on-error nexus400.dump
+```
+
+The script needs the other settings with the names and passwords of the roles too, as in `compose.yaml`, and the rights of an
+administrator. The owner restores, so that every object belongs to it. Without the script the server refuses the new database.
+
+The mark of a sandbox is the comment. A restored sandbox does not have it, and a server with the profile `sandbox` refuses to start on
+it. That is on purpose: the owner says for each database that it may be emptied.
+
+```
+psql --username nexus400 --dbname restored --command "comment on database restored is 'Nexus400 sandbox'"
+```
 
 ### A database from before this separation
 
