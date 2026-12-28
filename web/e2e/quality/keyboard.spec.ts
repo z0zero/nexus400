@@ -44,6 +44,7 @@ async function walk(page: Page): Promise<Finding[]> {
     scrollTo(0, 0)
   })
   const visited = new Set<number>()
+  let last: number | undefined
   for (let press = 0; press < 400; press += 1) {
     await page.keyboard.press('Tab')
     const stop = await stopOf(page)
@@ -51,6 +52,9 @@ async function walk(page: Page): Promise<Finding[]> {
       if (visited.size) return found
       continue
     }
+    // Day, month and year of a date field are three stops of one control.
+    if (stop.id === last) continue
+    last = stop.id
     if (visited.has(stop.id)) return stop.id === 0 ? found : [...found, { rule: 'focus', text: stop.name, detail: 'gets the focus twice before the page ends' }]
     visited.add(stop.id)
     if (!stop.ring) found.push({ rule: 'focus', text: stop.name, detail: 'shows no focus ring' })

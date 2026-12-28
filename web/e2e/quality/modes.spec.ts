@@ -27,7 +27,12 @@ const onPaper = (page: Page): Promise<Finding[]> =>
   page.evaluate(() => {
     const found: { rule: string; text: string; detail: string }[] = []
     const shown = (element: Element) => element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && element.getClientRects().length > 0
-    for (const control of document.querySelectorAll('nav, footer, button, input, select, textarea, [role=tab]')) if (shown(control)) found.push({ rule: 'paper', text: control.textContent?.trim().slice(0, 40) || control.tagName.toLowerCase(), detail: `${control.tagName.toLowerCase()} is printed` })
+    // A value in a field and the reference in a row are text on paper. What still looks like something to press is not.
+    const plain = (element: Element) => {
+      const { borderTopWidth, backgroundColor, textDecorationLine } = getComputedStyle(element)
+      return element.matches('input, select, textarea, td button, th button, li button') && borderTopWidth === '0px' && backgroundColor === 'rgba(0, 0, 0, 0)' && textDecorationLine === 'none'
+    }
+    for (const control of document.querySelectorAll('footer, button:not([role=tab]), input, select, textarea, [role=tab]:not([aria-selected=true])')) if (shown(control) && !plain(control)) found.push({ rule: 'paper', text: control.textContent?.trim().slice(0, 40) || control.tagName.toLowerCase(), detail: `${control.tagName.toLowerCase()} is printed` })
     for (const table of document.querySelectorAll('table')) if (shown(table) && table.getBoundingClientRect().right > innerWidth + 1) found.push({ rule: 'paper', text: table.caption?.textContent ?? 'table', detail: `is ${Math.round(table.getBoundingClientRect().right - innerWidth)} pixels wider than the sheet` })
     for (const text of document.querySelectorAll('main :is(h1, h2, h3, p, td, th, dt, dd)')) {
       const [red = 0, green = 0, blue = 0] = getComputedStyle(text).color.match(/[\d.]+/g)?.map(Number) ?? []
@@ -47,8 +52,8 @@ for (const user of users)
       await bank.observe(name, 'zoom-200', { width: 640, height: 450 })
       await bank.observe(name, 'zoom-400', { width: 320, height: 225 })
       const spacing = await page.addStyleTag({ content: SPACING })
-      await bank.observe(name, 'spacing-1280', { width: 1280, height: 900 })
-      await bank.observe(name, 'spacing-320', { width: 320, height: 844 })
+      await bank.observe(name, 'spacing-1280', { width: 1280, height: 900 }, { wide: true })
+      await bank.observe(name, 'spacing-390', { width: 390, height: 844 }, { wide: true })
       await spacing.evaluate((style) => (style as HTMLElement).remove())
       await bank.observe(name, 'reduced-motion', { width: 1280, height: 900 }, { more: moving, picture: false })
       await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })

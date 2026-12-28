@@ -42,6 +42,8 @@ export interface Observation {
   /** Paper has a width of its own and no controls. */
   paper?: boolean
   layout?: boolean
+  /** The caller has widened the letters. */
+  wide?: boolean
   picture?: boolean
 }
 
@@ -67,7 +69,7 @@ export class Matrix {
       const look = `${view.width}-${view.theme}-${this.language}`
       if (!DRAFT) await this.picture(look, `${this.info.file.replace(/^.*\/|\.spec\.ts$/g, '')}-${this.slug()}-${String(this.step).padStart(2, '0')}-${state}`)
       // The layout is the same in both themes, the colours are not.
-      const layout = view.theme === views[0]!.theme ? await page.evaluate(auditLayout, { touch: isTouch(view.width), paper: false }) : []
+      const layout = view.theme === views[0]!.theme ? await page.evaluate(auditLayout, { touch: isTouch(view.width) }) : []
       this.visits.push({ state: `${this.info.titlePath.slice(1).join(' > ')} > ${state}`, path: new URL(page.url()).hash.slice(1) || '/', look, findings: [...layout, ...(DRAFT ? [] : await runAxe(page))] })
     }
     await wear(page, { width: home.size.width, theme: 'light' }, home.size.height)
@@ -76,11 +78,11 @@ export class Matrix {
   }
 
   /** Looks once, under a condition the caller has set: a zoom, wide letters, forced colours, paper or the keyboard. */
-  async observe(state: string, look: string, size: { width: number; height: number }, { more, paper = false, layout = true, picture = true }: Observation = {}): Promise<void> {
+  async observe(state: string, look: string, size: { width: number; height: number }, { more, paper, layout = true, wide, picture = true }: Observation = {}): Promise<void> {
     const { page } = this
     await page.setViewportSize(size)
     await settle(page)
-    const findings = [...(layout ? await page.evaluate(auditLayout, { touch: false, paper }) : []), ...((await more?.(page)) ?? [])]
+    const findings = [...(layout ? await page.evaluate(auditLayout, { touch: false, paper, wide }) : []), ...((await more?.(page)) ?? [])]
     if (picture && !DRAFT) await this.picture(`${look}-${this.language}`, state, size.height > 225)
     this.visits.push({ state, path: new URL(page.url()).hash.slice(1) || '/', look: `${look}-${this.language}`, findings })
   }
