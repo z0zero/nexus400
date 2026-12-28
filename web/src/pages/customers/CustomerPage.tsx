@@ -35,7 +35,10 @@ function Address({ email }: { email: string }) {
   )
 }
 
-function useMessage(file: CustomerDetail | undefined, businessDate: string | undefined): Message | undefined {
+/** The account a transfer or a placement can take money from. */
+const sourceOf = (accounts: readonly Account[] | undefined) => accounts?.find((account) => accountProblem(account.accountNo, account, 'DEBIT') === undefined)
+
+function useMessage(file: CustomerDetail | undefined, accounts: readonly Account[] | undefined, businessDate: string | undefined): Message | undefined {
   const t = useT(customers)
   const { can } = useSession()
   const { query } = useLocation()
@@ -44,7 +47,7 @@ function useMessage(file: CustomerDetail | undefined, businessDate: string | und
   if (query.has('registered') && file.openedOn === businessDate && file.accountCount === 0) return { text: t('file.registered', { name: file.name, cif: file.cifNo }), tone: 'ok' }
   if (file.status !== 'ACTIVE') return { text: t('file.inactive'), tone: 'wait' }
   if (file.accountCount === 0) return { text: t('file.noAccount', { name: file.name }) }
-  return { text: t(can('transfer:post') ? 'file.message' : 'file.look', { name: file.name, count: file.accountCount }) }
+  return { text: t(can('transfer:post') && sourceOf(accounts) ? 'file.message' : 'file.look', { name: file.name }) }
 }
 
 function Sections({ file, accounts }: { file: CustomerDetail; accounts: readonly Account[] }) {
@@ -59,7 +62,7 @@ function Sections({ file, accounts }: { file: CustomerDetail; accounts: readonly
   const open = () => navigate(`/accounts/open?cif=${file.cifNo}`)
   usePrimaryAction(opens ? { label: t('openAccount'), run: open } : undefined)
   useKeys(opens ? [{ key: 'F6', label: t('openAccount'), run: open }] : [])
-  const source = accounts.find((account) => accountProblem(account.accountNo, account, 'DEBIT') === undefined)
+  const source = sourceOf(accounts)
   const close = () => setDialog(undefined)
   return (
     <>
@@ -112,7 +115,7 @@ export default function CustomerPage({ params }: PageProps) {
   const accounts = useCollected('customer accounts', { cifNo }, readAccounts)
   const day = useRead('system/business-day', {})
   const file = query.data
-  usePageMessage(useMessage(file, day.data?.businessDate))
+  usePageMessage(useMessage(file, accounts.data, day.data?.businessDate))
   return (
     <Page
       title={file?.name ?? t('title')}

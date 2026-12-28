@@ -118,7 +118,7 @@ function Running({ deposit, linked, projection, earnedTo, access, serve }: Runni
   )
 }
 
-function Terms({ deposit, linked }: { deposit: DepositDetail; linked: Account }) {
+function Terms({ deposit, linked, ended }: { deposit: DepositDetail; linked: Account; ended: boolean }) {
   const t = useT(deposits)
   const name = useNames()
   const language = useLanguage()
@@ -131,9 +131,14 @@ function Terms({ deposit, linked }: { deposit: DepositDetail; linked: Account })
           { label: t('terms.linked'), value: <Identifier value={linked.accountNo} to={`/accounts/${linked.accountNo}`} /> },
           { label: t('terms.product'), value: name('product', deposit.productCode) },
           { label: t('terms.branch'), value: name('branch', deposit.branch) },
-          { label: t('principal'), value: formatMoneyWithSymbol(deposit.principal, 'IDR') },
-          { label: t('start'), value: formatDate(deposit.startDate, language) },
-          { label: t('maturity'), value: formatDate(deposit.maturityDate, language) },
+          // An active deposit shows these three above, where they explain its value.
+          ...(ended
+            ? [
+                { label: t('col.principal'), value: formatMoney(deposit.principal, 'IDR') },
+                { label: t('start'), value: formatDate(deposit.startDate, language) },
+                { label: t('maturity'), value: formatDate(deposit.maturityDate, language) },
+              ]
+            : []),
           { label: t('terms.rollovers'), value: deposit.rolloverCount > 0 ? String(deposit.rolloverCount) : t('terms.rollovers.none') },
         ]}
       />
@@ -176,7 +181,7 @@ function Sections({ deposit, linked, day }: { deposit: DepositDetail; linked: Ac
       <Sheet>
         {active && deposit.projection && <Running deposit={deposit} linked={linked} projection={yieldFrom(deposit.projection)} earnedTo={earnedTo} access={access} serve={setService} />}
         {status === 'ACTIVE' && <OpenRequests numbers={[accountNo]} />}
-        <Terms deposit={deposit} linked={linked} />
+        <Terms deposit={deposit} linked={linked} ended={!active} />
         {can('journal:read') && (
           <Section title={t('journals')} note={journals.data && t('journals.count', { count: journals.data.total })} flush={rows.length > 0}>
             <Ready query={journals}>{() => (rows.length > 0 ? <JournalTable rows={rows} /> : <p>{t('journals.none')}</p>)}</Ready>
