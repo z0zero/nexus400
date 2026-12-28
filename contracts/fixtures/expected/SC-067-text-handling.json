@@ -11,6 +11,8 @@
   {"id": "padded-amount", "status": "REJECTED", "error": "AMOUNT_INVALID", "replayed": false, "journal": null},
   {"id": "whitespace-only-account", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "longest-text", "status": "POSTED", "error": null, "replayed": false, "journal": "J2"},
+  {"id": "longest-text-outside-the-basic-plane", "status": "POSTED", "error": null, "replayed": false, "journal": "J3"},
+  {"id": "one-too-long-outside-the-basic-plane", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "one-too-long", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "padded-journal-line", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null}
  ],
@@ -36,14 +38,25 @@
     {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "D", "amount": "50000.00"},
     {"branch": "001", "gl": "2010", "accountNo": "001400000002", "currency": "IDR", "drCr": "C", "amount": "50000.00"}
    ]
+  },
+  {
+   "label": "J3",
+   "txnCode": "TRF",
+   "businessDate": "2026-01-30",
+   "originBranch": "001",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "D", "amount": "25000.00"},
+    {"branch": "001", "gl": "2010", "accountNo": "001400000002", "currency": "IDR", "drCr": "C", "amount": "25000.00"}
+   ]
   }
  ],
  "accounts": [
   {
    "accountNo": "001400000001",
    "currency": "IDR",
-   "ledger": "12350000.00",
-   "available": "12350000.00",
+   "ledger": "12325000.00",
+   "available": "12325000.00",
    "status": "ACTIVE",
    "restriction": "NONE",
    "accruedInterest": "0.000000",
@@ -52,8 +65,8 @@
   {
    "accountNo": "001400000002",
    "currency": "IDR",
-   "ledger": "7950000.00",
-   "available": "7950000.00",
+   "ledger": "7975000.00",
+   "available": "7975000.00",
    "status": "ACTIVE",
    "restriction": "NONE",
    "accruedInterest": "0.000000",
