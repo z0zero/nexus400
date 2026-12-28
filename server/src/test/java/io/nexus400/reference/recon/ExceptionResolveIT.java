@@ -72,6 +72,12 @@ class ExceptionResolveIT {
     }
 
     @Test
+    void clarificationGoesOnAfterTheDayIsClosed() {
+        jdbc.sql("update business_day set state = 'CLOSED'").update();
+        assertCompleted(resolve(BACK_OFFICE, exceptionId, "Found in the evening"));
+    }
+
+    @Test
     void aRepeatedRequestGetsTheStoredResult() {
         String key = Bank.newKey();
         Map<String, String> payload = Map.of("exceptionId", exceptionId, "note", "Shortage confirmed");

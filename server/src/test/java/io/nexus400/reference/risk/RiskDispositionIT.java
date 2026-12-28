@@ -72,6 +72,12 @@ class RiskDispositionIT {
     }
 
     @Test
+    void reviewGoesOnAfterTheDayIsClosed() {
+        jdbc.sql("update business_day set state = 'CLOSED'").update();
+        assertCompleted(dispose(BACK_OFFICE, flagId, "ESCALATED"));
+    }
+
+    @Test
     void ofManyPeopleAtOnceOneDecides() throws Exception {
         List<CommandResult> results = Together.run(16, number -> dispose(number % 2 == 0 ? BACK_OFFICE : "BACKOFC02", flagId,
                 number % 2 == 0 ? "CLEARED" : "ESCALATED"));
