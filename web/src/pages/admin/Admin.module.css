@@ -28,6 +28,12 @@
     padding-block: 1px;
   }
 
+  @media (pointer: coarse) {
+    .change {
+      min-height: 44px;
+    }
+  }
+
   .month {
     display: grid;
     grid-template-columns: minmax(0, 520px) minmax(220px, 1fr);
