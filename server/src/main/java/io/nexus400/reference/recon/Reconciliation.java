@@ -4,7 +4,6 @@ import io.nexus400.core.money.Money;
 import io.nexus400.reference.recon.ExceptionStore.NewException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -36,9 +35,7 @@ public class Reconciliation {
 
     /** Runs in the caller's transaction. */
     public Run run(LocalDate businessDate, String triggeredBy) {
-        List<Check> checks = Arrays.stream(ReconCheck.values())
-                .map(check -> new Check(check.name(), jdbc.sql(check.sql()).query(BigDecimal.class).single()))
-                .toList();
+        List<Check> checks = jdbc.sql(ReconCheck.sql()).query(Check.class).list();
         String result = result(checks.stream().allMatch(Check::passed));
         Run run = new Run(insertRun(businessDate, triggeredBy, result), result, checks);
         for (int index = 0; index < checks.size(); index++) {

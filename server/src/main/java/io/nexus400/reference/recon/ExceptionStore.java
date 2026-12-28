@@ -38,4 +38,22 @@ public class ExceptionStore {
                 .query(String.class)
                 .optional();
     }
+
+    public boolean isOpen(String type, String sourceRef) {
+        return jdbc.sql("select exists (select 1 from exception_item where type = ? and source_ref = ? and status = 'OPEN')")
+                .params(type, sourceRef)
+                .query(Boolean.class)
+                .single();
+    }
+
+    /** Resolves the open items of a source whose cause the bank has removed by another command. */
+    public void resolve(String type, String sourceRef, String userId, String note) {
+        jdbc.sql("""
+                        update exception_item
+                        set status = 'RESOLVED', resolved_by = ?, resolved_at = clock_timestamp(), resolution_note = ?
+                        where type = ? and source_ref = ? and status = 'OPEN'
+                        """)
+                .params(userId, note, type, sourceRef)
+                .update();
+    }
 }

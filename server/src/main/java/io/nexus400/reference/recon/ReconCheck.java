@@ -1,8 +1,11 @@
 package io.nexus400.reference.recon;
 
+import java.util.Arrays;
+import java.util.stream.Collectors;
+
 /**
- * The reconciliation checks in contract order. Each one is a single statement, so both sides of a comparison come from the same
- * database snapshot even while postings continue. The statement returns the sum of absolute differences.
+ * The reconciliation checks in contract order. Each query returns one signed difference per position. All of them are joined into a
+ * single statement, so the whole reconciliation sees one database snapshot even while postings continue.
  */
 enum ReconCheck {
 
@@ -86,7 +89,13 @@ enum ReconCheck {
         this.differences = differences;
     }
 
-    String sql() {
-        return "select coalesce(sum(abs(difference)), 0)::numeric(19, 2) from (" + differences + ") per_position";
+    /** Every check with its number and the sum of absolute differences. */
+    static String sql() {
+        return Arrays.stream(values()).map(ReconCheck::summary).collect(Collectors.joining(" union all ", "", " order by check_no"));
+    }
+
+    private String summary() {
+        return "select " + (ordinal() + 1) + " as check_no, '" + name() + "' as code, coalesce(sum(abs(difference)), 0)::numeric(19, 2)"
+                + " as difference from (" + differences + ") per_position";
     }
 }
