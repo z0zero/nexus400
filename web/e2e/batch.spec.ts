@@ -54,4 +54,10 @@ test('a stopped end of day resumes where it stopped, then the month and the next
   await bank.inspect('batch-next-day')
   await bank.open('/batch')
   await bank.inspect('batch-history')
+
+  // Beside the menu of a small screen the outcome of every run stays in sight.
+  await page.setViewportSize({ width: 1024, height: 900 })
+  const history = page.getByRole('table', { name: say(batch, 'runs') })
+  await expect(history.getByRole('columnheader', { name: say(batch, 'run.attempts') })).toHaveCount(0)
+  expect(await history.evaluate((table) => table.getBoundingClientRect().right - table.parentElement!.getBoundingClientRect().right)).toBeLessThanOrEqual(1)
 })

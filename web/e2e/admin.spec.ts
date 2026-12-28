@@ -1,5 +1,6 @@
 import { admin } from '../src/i18n/admin.id'
 import { approvals } from '../src/i18n/approvals.id'
+import { names } from '../src/i18n/names.id'
 import { nav } from '../src/i18n/nav.id'
 import { posting } from '../src/i18n/posting.id'
 import { expect, test } from './support'
@@ -39,6 +40,12 @@ test('everyone can read the limits, products, calendar and rights', async ({ pag
   for (const view of ['limits', 'products', 'calendar', 'roles'] as const) {
     await page.getByRole('tab', { name: say(admin, `view.${view}`) }).click()
     await bank.inspect(`admin-${view}`)
+    // On a phone a description has the whole row. Beside the name it would become a column of single words.
+    if (view === 'roles' && bank.narrow) {
+      const row = page.getByRole('button', { name: new RegExp(say(names, 'op.TRANSFER_INTERNAL')) })
+      const [outer, approval] = [await row.boundingBox(), await row.getByText(say(admin, 'approval.full.OVER_AUTHORITY')).boundingBox()]
+      expect(approval!.width).toBeGreaterThan(outer!.width * 0.6)
+    }
   }
   if (bank.narrow) await page.getByText('Filter', { exact: true }).click()
   await page.locator('#admin-role').selectOption('HEAD_TELLER')

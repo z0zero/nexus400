@@ -175,19 +175,29 @@
   }
 
   .statuses {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     gap: 0 12px;
   }
 
-  /* A column without a value in this row takes no gap, so amounts end at one edge. */
-  .receipt span:empty {
+  /* A column without a value in this row takes no gap, so amounts end at one edge. The slot itself keeps its place in the grid. */
+  .receipt > span > span:empty {
     display: none;
   }
 
   .metaEnd {
     justify-content: flex-end;
     text-align: end;
+  }
+
+  /* A table without anything for the right side gives the description the whole width, unless a button stands there. */
+  .metaEnd:empty {
+    display: none;
+  }
+
+  .receipts > li:not(.withAction) .meta:has(+ .metaEnd:empty) {
+    grid-column: 1 / -1;
   }
 
   .facts {

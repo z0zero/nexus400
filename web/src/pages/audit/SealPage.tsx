@@ -32,7 +32,7 @@ export function SealTable({ seals, checks }: { seals: readonly AuditSeal[]; chec
   const language = useLanguage()
   const compact = useMedia(COMPACT)
   const columns: readonly Column<AuditSeal>[] = [
-    { id: 'date', header: t('seal.date'), slot: 'primary', cell: ({ businessDate }) => <strong>{formatDate(businessDate, language)}</strong> },
+    { id: 'date', header: t('seal.date'), slot: 'primary', cell: ({ businessDate }) => <strong className="nowrap">{formatDate(businessDate, language)}</strong> },
     {
       id: 'records',
       header: t('seal.records'),
@@ -43,7 +43,7 @@ export function SealTable({ seals, checks }: { seals: readonly AuditSeal[]; chec
     { id: 'digest', header: t('seal.digest'), slot: 'metaEnd', cell: ({ digest }) => <span className={styles.digest} title={digest}>{short(digest)}</span> },
     { id: 'previous', header: t('seal.previous'), cell: ({ previousDigest }) => (previousDigest === null ? t('seal.first') : <span className={styles.digest} title={previousDigest}>{short(previousDigest)}</span>) },
     // The range of records already says how many there are, and the time of sealing plays no part in the check.
-    ...(compact ? [] : [{ id: 'at', header: t('seal.at'), cell: ({ sealedAt }: AuditSeal) => <span className="nowrap">{formatDateTime(sealedAt, language)}</span> }]),
+    ...(compact ? [] : [{ id: 'at', header: t('seal.at'), cell: ({ sealedAt }: AuditSeal) => formatDateTime(sealedAt, language) }]),
     { id: 'check', header: t('seal.check'), slot: 'status', cell: (seal) => <CheckWord check={checks.find((check) => check.seal.businessDate === seal.businessDate)} /> },
   ]
   return <LedgerTable caption={t('seals')} columns={columns} rows={seals} rowKey={({ businessDate }) => businessDate} rowName={({ businessDate }) => formatDate(businessDate, language)} />

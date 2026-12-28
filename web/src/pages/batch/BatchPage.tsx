@@ -7,6 +7,7 @@ import { nav } from '@/i18n/nav.id'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatDateTime, formatDuration } from '@/lib/format'
 import { navigate, useQueryState } from '@/lib/router'
+import { COMPACT, useMedia } from '@/lib/useMedia'
 import { DayLine } from '@/ui/DayLine'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
@@ -14,6 +15,7 @@ import { Pagination } from '@/ui/Pagination'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
+import { TwoLines } from '@/ui/TwoLines'
 import styles from './Batch.module.css'
 import { cycleOf, lastBeforeStart, type BatchRun, type CycleStop, type StopState } from './cycle'
 import { RunDialog } from './RunDialog'
@@ -55,16 +57,19 @@ function Runs() {
   const [filters, setFilters] = useQueryState()
   const page = Number(filters.page) || 0
   const query = useRead('batch/runs', { page, size: SIZE }, { keepPrevious: true })
-  const columns: readonly Column<BatchRun>[] = [
-    { id: 'batch', header: t('run.batch'), slot: 'primary', cell: ({ kind }) => <strong>{words.kind(kind)}</strong> },
-    { id: 'date', header: t('run.date'), slot: 'meta', cell: ({ businessDate }) => words.date(businessDate) },
+  const compact = useMedia(COMPACT)
+  const all: readonly Column<BatchRun>[] = [
+    { id: 'batch', header: t('run.batch'), slot: 'primary', cell: ({ kind }) => <strong className="nowrap">{words.kind(kind)}</strong> },
+    { id: 'date', header: t('run.date'), slot: 'meta', cell: ({ businessDate }) => <span className="nowrap">{words.date(businessDate)}</span> },
     { id: 'id', header: t('run.id'), slot: 'metaEnd', cell: ({ runId }) => <Identifier value={runId} to={`/batch/${runId}`} /> },
-    { id: 'by', header: t('run.by'), cell: ({ startedBy }) => users.find(({ userId }) => userId === startedBy)?.name ?? startedBy },
+    { id: 'by', header: t('run.by'), cell: ({ startedBy, startedAt }) => <TwoLines second={compact && <span className="nowrap">{formatDateTime(startedAt, language)}</span>}>{users.find(({ userId }) => userId === startedBy)?.name ?? startedBy}</TwoLines> },
     { id: 'at', header: t('run.at'), cell: ({ startedAt }) => <span className="nowrap">{formatDateTime(startedAt, language)}</span> },
     { id: 'attempts', header: t('run.attempts'), align: 'end', cell: ({ attemptCount }) => attemptCount },
     { id: 'duration', header: t('run.duration'), align: 'end', cell: ({ durationMs }) => durationMs !== null && formatDuration(durationMs) },
     { id: 'status', header: t('run.status'), slot: 'status', cell: ({ status }) => <StatusWord code={status === 'RUNNING' ? 'POSTING' : status} word={status === 'RUNNING' ? t('status.RUNNING') : undefined} /> },
   ]
+  // A tablet has no room for these columns. The start moves below the name, and the page of the run shows the others.
+  const columns = compact ? all.filter(({ id }) => id !== 'at' && id !== 'attempts' && id !== 'duration') : all
   return (
     <Ready query={query}>
       {({ items, total }) => (

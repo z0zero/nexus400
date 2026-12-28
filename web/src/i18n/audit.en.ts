@@ -78,7 +78,7 @@ export default {
   'seal.digest': 'Digest',
   'seal.previous': 'Starts from',
   'seal.first': 'First seal',
-  'seal.at': 'Sealed at, WIB',
+  'seal.at': 'Sealed at',
   'seal.check': 'Check',
   'check.none': 'Not checked',
   'check.intact': 'Intact',

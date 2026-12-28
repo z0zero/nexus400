@@ -10,6 +10,7 @@ import { usePageMessage } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
 import { compare, formatMoneyWithSymbol } from '@/lib/money'
 import { navigate, useQueryState } from '@/lib/router'
+import { COMPACT, useMedia } from '@/lib/useMedia'
 import { startTransferFrom } from '@/pages/transfer/desk'
 import { Button } from '@/ui/Button'
 import { FilterBar, SelectFilter } from '@/ui/FilterBar'
@@ -32,7 +33,7 @@ function Rules() {
   const t = useT(risk)
   const parameters = useParameters()
   const columns: readonly Column<(typeof RULES)[number]>[] = [
-    { id: 'rule', header: t('col.rule'), slot: 'primary', cell: ({ rule }) => <strong className="nowrap">{t(`rule.${rule}`)}</strong> },
+    { id: 'rule', header: t('col.rule'), slot: 'primary', brief: ({ rule }) => <strong>{t(`rule.${rule}`)}</strong>, cell: ({ rule }) => <strong className="nowrap">{t(`rule.${rule}`)}</strong> },
     { id: 'when', header: t('rules.when'), slot: 'meta', cell: ({ rule }) => t(`when.${rule}`) },
     { id: 'limit', header: t('rules.limit'), align: 'end', slot: 'amount', cell: ({ rule, parameter }) => <Limit rule={rule} value={parameters?.get(parameter)?.value} /> },
   ]
@@ -75,7 +76,8 @@ export default function RiskPage() {
   const waiting = useRead('risk/flags', { status: 'OPEN', size: 1 }).data?.total
   usePageMessage(waiting === undefined ? undefined : waiting > 0 ? { text: t('message', { count: waiting }), tone: 'wait' } : { text: t('message.none') })
 
-  const columns: readonly Column<RiskFlag>[] = [
+  const compact = useMedia(COMPACT)
+  const all: readonly Column<RiskFlag>[] = [
     { id: 'flag', header: t('col.flag'), slot: 'metaEnd', cell: (row) => <Identifier value={row.flagId} to={`/risk/${row.flagId}`} /> },
     { id: 'rule', header: t('col.rule'), slot: 'primary', cell: (row) => <strong>{t(`rule.${row.rule}`)}</strong> },
     { id: 'account', header: t('col.account'), slot: 'meta', cell: (row) => row.accountNo && <Identifier value={row.accountNo} /> },
@@ -85,6 +87,8 @@ export default function RiskPage() {
     { id: 'amount', header: t('col.amount'), align: 'end', slot: 'amount', cell: (row) => !countsJournals(row.rule) && <Money value={row.amount} currency="IDR" /> },
     { id: 'status', header: t('col.status'), slot: 'status', cell: (row) => <FlagStatus status={row.status} /> },
   ]
+  // A tablet has no room for the journal. The page of the flag lists every journal that counted.
+  const columns = compact ? all.filter(({ id }) => id !== 'journal') : all
   return (
     <Page title={title('risk')} code="NXRSK01" sub={t('sub')}>
       <Sheet busy={query.fetching}>
