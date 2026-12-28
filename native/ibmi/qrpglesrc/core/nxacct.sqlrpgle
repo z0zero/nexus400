@@ -66,6 +66,21 @@ dcl-proc nxLoadPair export;
   return *on;
 end-proc;
 
+dcl-proc nxLockAccounts export;
+  dcl-pi *n ind;
+    oneNo   like(ref_t) const;
+    otherNo like(ref_t) const;
+    res     likeds(result_t);
+  end-pi;
+
+  dcl-s number varchar(12);
+
+  if oneNo <= otherNo;
+    return lockRow(oneNo: number: res) and lockRow(otherNo: number: res);
+  endif;
+  return lockRow(otherNo: number: res) and lockRow(oneNo: number: res);
+end-proc;
+
 // Leaves account.accountNo empty when the account does not exist.
 dcl-proc lockAccount;
   dcl-pi *n ind;
@@ -79,18 +94,10 @@ dcl-proc lockAccount;
   dcl-s reactivated int(5);
 
   clear account;
-  // Only the account row may be locked exclusively. A join in this statement would lock its
-  // product and customer too.
-  exec sql
-    select account_no
-      into :number
-      from ACCOUNT
-     where account_no = :accountNo
-      with rs use and keep exclusive locks;
-  if not nxSqlOk(sqlstate: sqlcode: 'lock account': res);
+  if not lockRow(accountNo: number: res);
     return *off;
   endif;
-  if sqlcode = 100;
+  if number = '';
     return *on;
   endif;
 
@@ -130,6 +137,31 @@ dcl-proc lockAccount;
   return *on;
 end-proc;
 
+// Leaves number empty when the account does not exist.
+dcl-proc lockRow;
+  dcl-pi *n ind;
+    accountNo like(ref_t) const;
+    number    varchar(12);
+    res       likeds(result_t);
+  end-pi;
+
+  // Only the account row may be locked exclusively. A join in this statement would lock its
+  // product and customer too.
+  exec sql
+    select account_no
+      into :number
+      from ACCOUNT
+     where account_no = :accountNo
+      with rs use and keep exclusive locks;
+  if not nxSqlOk(sqlstate: sqlcode: 'lock account': res);
+    return *off;
+  endif;
+  if sqlcode = 100;
+    number = '';
+  endif;
+  return *on;
+end-proc;
+
 dcl-proc isTransactional;
   dcl-pi *n ind;
     account likeds(account_t) const;
@@ -163,6 +195,57 @@ dcl-proc nxLockCustomer export;
   return *on;
 end-proc;
 
+dcl-proc nxCheckBranch export;
+  dcl-pi *n ind;
+    ctx        likeds(ctx_t) const;
+    branchCode varchar(3) const;
+    field      varchar(40) const;
+    res        likeds(result_t);
+  end-pi;
+
+  if not ctx.bankScope and ctx.branchCode <> branchCode;
+    nxFail(res: NXE_BRANCH_SCOPE: field);
+    return *off;
+  endif;
+  return *on;
+end-proc;
+
+dcl-proc nxCheckOpen export;
+  dcl-pi *n ind;
+    account likeds(account_t) const;
+    field   varchar(40) const;
+    res     likeds(result_t);
+  end-pi;
+
+  if not isTransactional(account);
+    nxFail(res: NXE_PRODUCT_NOT_ELIGIBLE: field);
+    return *off;
+  endif;
+  if account.status = 'CLOSED';
+    nxFail(res: NXE_ACCOUNT_CLOSED: field);
+    return *off;
+  endif;
+  return *on;
+end-proc;
+
+dcl-proc nxCheckUsable export;
+  dcl-pi *n ind;
+    account   likeds(account_t) const;
+    blockedBy varchar(6) const;
+    field     varchar(40) const;
+    res       likeds(result_t);
+  end-pi;
+
+  if not nxCheckOpen(account: field: res);
+    return *off;
+  endif;
+  if account.restriction = blockedBy or account.restriction = 'ALL';
+    nxFail(res: NXE_ACCOUNT_RESTRICTED: field);
+    return *off;
+  endif;
+  return *on;
+end-proc;
+
 dcl-proc nxCheckDebit export;
   dcl-pi *n ind;
     account likeds(account_t) const;
@@ -170,21 +253,14 @@ dcl-proc nxCheckDebit export;
     res     likeds(result_t);
   end-pi;
 
-  select;
-    when not isTransactional(account);
-      nxFail(res: NXE_PRODUCT_NOT_ELIGIBLE: field);
-    when account.status = 'CLOSED';
-      nxFail(res: NXE_ACCOUNT_CLOSED: field);
-    when account.restriction = 'DEBIT' or account.restriction = 'ALL';
-      nxFail(res: NXE_ACCOUNT_RESTRICTED: field);
-    when account.status = 'INACTIVE';
-      nxFail(res: NXE_ACCOUNT_INACTIVE: field);
-    when account.status = 'DORMANT';
-      nxFail(res: NXE_ACCOUNT_DORMANT: field);
-    other;
-      return *on;
-  endsl;
-  return *off;
+  if not nxCheckUsable(account: 'DEBIT': field: res);
+    return *off;
+  endif;
+  if account.status = 'INACTIVE';
+    nxFail(res: NXE_ACCOUNT_INACTIVE: field);
+    return *off;
+  endif;
+  return checkNotDormant(account: field: res);
 end-proc;
 
 dcl-proc nxCheckCredit export;
@@ -194,19 +270,22 @@ dcl-proc nxCheckCredit export;
     res     likeds(result_t);
   end-pi;
 
-  select;
-    when not isTransactional(account);
-      nxFail(res: NXE_PRODUCT_NOT_ELIGIBLE: field);
-    when account.status = 'CLOSED';
-      nxFail(res: NXE_ACCOUNT_CLOSED: field);
-    when account.restriction = 'CREDIT' or account.restriction = 'ALL';
-      nxFail(res: NXE_ACCOUNT_RESTRICTED: field);
-    when account.status = 'DORMANT';
-      nxFail(res: NXE_ACCOUNT_DORMANT: field);
-    other;
-      return *on;
-  endsl;
-  return *off;
+  return nxCheckUsable(account: 'CREDIT': field: res)
+         and checkNotDormant(account: field: res);
+end-proc;
+
+dcl-proc checkNotDormant;
+  dcl-pi *n ind;
+    account likeds(account_t) const;
+    field   varchar(40) const;
+    res     likeds(result_t);
+  end-pi;
+
+  if account.status = 'DORMANT';
+    nxFail(res: NXE_ACCOUNT_DORMANT: field);
+    return *off;
+  endif;
+  return *on;
 end-proc;
 
 dcl-proc nxCheckFunds export;
@@ -222,4 +301,21 @@ dcl-proc nxCheckFunds export;
     return *off;
   endif;
   return *on;
+end-proc;
+
+dcl-proc nxCloseAccount export;
+  dcl-pi *n ind;
+    ctx       likeds(ctx_t) const;
+    accountNo varchar(12) const;
+    res       likeds(result_t);
+  end-pi;
+
+  exec sql
+    update ACCOUNT
+       set status = 'CLOSED',
+           closed_on = :ctx.businessDate,
+           accrued_interest = 0,
+           accrued_posted = 0
+     where account_no = :accountNo;
+  return nxSqlOk(sqlstate: sqlcode: 'close account': res);
 end-proc;

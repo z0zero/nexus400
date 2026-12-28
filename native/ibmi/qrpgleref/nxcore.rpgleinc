@@ -250,12 +250,46 @@ dcl-pr nxLoadPair ind;
   res         likeds(result_t);
 end-pr;
 
+// Locks one or two account rows ascending without judging them. An empty or unknown number is
+// ignored. For operations that report other errors before a missing second account: they lock
+// first and then call nxLoadAccount, which finds the lock held.
+dcl-pr nxLockAccounts ind;
+  oneNo   like(ref_t) const;
+  otherNo like(ref_t) const;
+  res     likeds(result_t);
+end-pr;
+
 // Locks the customer row after the account locks. Cash postings, CIF_UPDATE and every operation
 // that opens an account take it. CUSTOMER_NOT_FOUND names field.
 dcl-pr nxLockCustomer ind;
   cifNo like(ref_t) const;
   field varchar(40) const;
   res   likeds(result_t);
+end-pr;
+
+// The branch rule for account services: BRANCH_SCOPE when a branch-scoped maker names an account of
+// another branch.
+dcl-pr nxCheckBranch ind;
+  ctx        likeds(ctx_t) const;
+  branchCode varchar(3) const;
+  field      varchar(40) const;
+  res        likeds(result_t);
+end-pr;
+
+// Kind, closed.
+dcl-pr nxCheckOpen ind;
+  account likeds(account_t) const;
+  field   varchar(40) const;
+  res     likeds(result_t);
+end-pr;
+
+// Kind, closed, restriction. blockedBy is DEBIT or CREDIT, the restriction that forbids the use.
+// Holds and closings use it alone, because inactive and dormant accounts allow both.
+dcl-pr nxCheckUsable ind;
+  account   likeds(account_t) const;
+  blockedBy varchar(6) const;
+  field     varchar(40) const;
+  res       likeds(result_t);
 end-pr;
 
 // Kind, closed, restriction, inactive, dormant.
@@ -277,6 +311,14 @@ dcl-pr nxCheckFunds ind;
   total   like(money_t) const;
   field   varchar(40) const;
   res     likeds(result_t);
+end-pr;
+
+// Closes a locked account and drops its accrued interest. The table refuses it while the ledger
+// balance is not zero, so post the last journal first.
+dcl-pr nxCloseAccount ind;
+  ctx       likeds(ctx_t) const;
+  accountNo varchar(12) const;
+  res       likeds(result_t);
 end-pr;
 
 // ---------------------------------------------------------------- NXLIMIT
