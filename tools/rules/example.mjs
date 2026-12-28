@@ -4,6 +4,7 @@ import { gives, tokens } from "./formula.mjs";
 
 const AMOUNT_FIELDS = ["amount", "countedAmount", "principal", "foreignAmount"];
 const ACCOUNT_FIELDS = ["accountNo", "fromAccountNo", "toAccountNo"];
+const INTERBRANCH = "1900";
 const isDecimal = (text) => typeof text === "string" && /^\d+(\.\d+)?$/.test(text);
 const trimmed = (text) => (text.includes(".") ? text.replace(/0+$/, "").replace(/\.$/, "") : text);
 
@@ -43,12 +44,15 @@ function stepOf(id, scenario, expected, seed) {
   };
 }
 
+/** Expected documents sort their lines by branch. A reader wants debits before credits, and the inter-branch lines last, as the engine appends them. */
+const rank = ({ gl, drCr }) => (gl === INTERBRANCH ? 2 : 0) + (drCr === "C" ? 1 : 0);
+
 function journalOf(name, scenario, expected) {
   const label = /^J\d+$/.test(name) ? name : expected.steps.find((step) => step.id === name)?.journal;
   const journal = expected.journals.find((candidate) => candidate.label === label);
   if (!journal) throw new Error(`${scenario.id} has no journal ${name}`);
   const { txnCode, businessDate, lines } = journal;
-  return { txnCode, businessDate, lines };
+  return { txnCode, businessDate, lines: [...lines].sort((left, right) => rank(left) - rank(right)) };
 }
 
 /** Every amount that the scenario or its expected document mentions. */

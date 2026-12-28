@@ -299,18 +299,18 @@
      "lines": [
       {
        "branch": "001",
-       "gl": "1020",
-       "accountNo": null,
-       "currency": "IDR",
-       "drCr": "C",
-       "amount": "10000000.00"
-      },
-      {
-       "branch": "001",
        "gl": "2010",
        "accountNo": "001400000006",
        "currency": "IDR",
        "drCr": "D",
+       "amount": "10000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1020",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
        "amount": "10000000.00"
       }
      ]
@@ -382,18 +382,18 @@
      "lines": [
       {
        "branch": "003",
-       "gl": "2010",
-       "accountNo": "003400000001",
-       "currency": "IDR",
-       "drCr": "C",
-       "amount": "100000000.00"
-      },
-      {
-       "branch": "003",
        "gl": "2020",
        "accountNo": "003410000001",
        "currency": "IDR",
        "drCr": "D",
+       "amount": "100000000.00"
+      },
+      {
+       "branch": "003",
+       "gl": "2010",
+       "accountNo": "003400000001",
+       "currency": "IDR",
+       "drCr": "C",
        "amount": "100000000.00"
       }
      ]

@@ -116,17 +116,17 @@
       {
        "branch": "001",
        "gl": "2010",
-       "accountNo": "001400000002",
+       "accountNo": "001400000003",
        "currency": "IDR",
-       "drCr": "C",
+       "drCr": "D",
        "amount": "2500000.00"
       },
       {
        "branch": "001",
        "gl": "2010",
-       "accountNo": "001400000003",
+       "accountNo": "001400000002",
        "currency": "IDR",
-       "drCr": "D",
+       "drCr": "C",
        "amount": "2500000.00"
       }
      ]

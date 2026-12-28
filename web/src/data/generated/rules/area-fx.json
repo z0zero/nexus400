@@ -73,14 +73,6 @@
      "lines": [
       {
        "branch": "000",
-       "gl": "1300",
-       "accountNo": null,
-       "currency": "USD",
-       "drCr": "C",
-       "amount": "100.00"
-      },
-      {
-       "branch": "000",
        "gl": "1310",
        "accountNo": null,
        "currency": "IDR",
@@ -88,32 +80,16 @@
        "amount": "1665000.00"
       },
       {
-       "branch": "000",
-       "gl": "1900",
-       "accountNo": null,
-       "currency": "IDR",
-       "drCr": "C",
-       "amount": "1665000.00"
-      },
-      {
-       "branch": "000",
-       "gl": "1900",
-       "accountNo": null,
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001420000001",
        "currency": "USD",
        "drCr": "D",
        "amount": "100.00"
       },
       {
-       "branch": "001",
-       "gl": "1900",
-       "accountNo": null,
-       "currency": "IDR",
-       "drCr": "D",
-       "amount": "1665000.00"
-      },
-      {
-       "branch": "001",
-       "gl": "1900",
+       "branch": "000",
+       "gl": "1300",
        "accountNo": null,
        "currency": "USD",
        "drCr": "C",
@@ -128,11 +104,35 @@
        "amount": "1665000.00"
       },
       {
-       "branch": "001",
-       "gl": "2010",
-       "accountNo": "001420000001",
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
        "currency": "USD",
        "drCr": "D",
+       "amount": "100.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1665000.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1665000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "USD",
+       "drCr": "C",
        "amount": "100.00"
       }
      ]
@@ -197,14 +197,6 @@
      "lines": [
       {
        "branch": "000",
-       "gl": "1300",
-       "accountNo": null,
-       "currency": "EUR",
-       "drCr": "C",
-       "amount": "100.45"
-      },
-      {
-       "branch": "000",
        "gl": "1310",
        "accountNo": null,
        "currency": "IDR",
@@ -212,36 +204,20 @@
        "amount": "1953753.00"
       },
       {
-       "branch": "000",
-       "gl": "1900",
-       "accountNo": null,
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001420000003",
        "currency": "EUR",
        "drCr": "D",
        "amount": "100.45"
       },
       {
        "branch": "000",
-       "gl": "1900",
-       "accountNo": null,
-       "currency": "IDR",
-       "drCr": "C",
-       "amount": "1953753.00"
-      },
-      {
-       "branch": "001",
-       "gl": "1900",
+       "gl": "1300",
        "accountNo": null,
        "currency": "EUR",
        "drCr": "C",
        "amount": "100.45"
-      },
-      {
-       "branch": "001",
-       "gl": "1900",
-       "accountNo": null,
-       "currency": "IDR",
-       "drCr": "D",
-       "amount": "1953753.00"
       },
       {
        "branch": "001",
@@ -252,11 +228,35 @@
        "amount": "1953753.00"
       },
       {
-       "branch": "001",
-       "gl": "2010",
-       "accountNo": "001420000003",
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
        "currency": "EUR",
        "drCr": "D",
+       "amount": "100.45"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1953753.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1953753.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "EUR",
+       "drCr": "C",
        "amount": "100.45"
       }
      ]
