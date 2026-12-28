@@ -503,6 +503,7 @@
   "NATIVE_UNAVAILABLE": [],
   "NATIVE_OPERATION_UNSUPPORTED": [],
   "FAULT_INJECTED": ["SC-057"],
+  "OUTCOME_UNKNOWN": [],
   "INTERNAL_ERROR": []
  },
  "transactionCodes": {
@@ -1286,6 +1287,7 @@
   "UNAUTHENTICATED": "Raised before a command exists. Covered by API security tests.",
   "NATIVE_UNAVAILABLE": "Transport state of the native mode. Covered by adapter tests.",
   "NATIVE_OPERATION_UNSUPPORTED": "Transport state of the native mode. Covered by adapter tests.",
+  "OUTCOME_UNKNOWN": "A lost connection has no contract input that triggers it. Covered by tests of the server and the adapter.",
   "INTERNAL_ERROR": "Unexpected failures have no contract input that triggers them.",
   "OPN": "Opening balances exist only in the seed."
  },

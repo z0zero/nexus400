@@ -50,6 +50,10 @@ class NativeModeIT {
         RestTestClient management = RestTestClient.bindToServer().baseUrl("http://127.0.0.1:" + managementPort).build();
         management.get().uri("/actuator/health").exchange().expectStatus().isEqualTo(503).expectBody()
                 .jsonPath("$.components.engine.status").isEqualTo("DOWN");
+        management.get().uri("/actuator/health").headers(headers -> headers.setBearerAuth(api.token("OPER01"))).exchange()
+                .expectStatus().isEqualTo(503).expectBody()
+                .jsonPath("$.components.ibmi.details.state").isEqualTo("NOT_CONFIGURED")
+                .jsonPath("$.components.ibmi.details.reason").value(reason -> assertThat(reason).asString().contains("NEXUS_NATIVE_HOST"));
         management.get().uri("/actuator/health/readiness").exchange().expectStatus().isEqualTo(503);
         management.get().uri("/actuator/health/liveness").exchange().expectStatus().isOk();
     }
@@ -60,7 +64,10 @@ class NativeModeIT {
                 Bank.transferPayload("001400000001", "001400000002", "500000.00")).expectError(503, "NATIVE_UNAVAILABLE");
         assertThat(refused.text("/status")).isEqualTo("FAILED");
         assertThat(refused.text("/executionMode")).isEqualTo("NATIVE");
-        api.get("TELLER01", "/api/v1/accounts/{accountNo}", "001400000001").expectError(503, "NATIVE_UNAVAILABLE");
+        assertThat(refused.text("/error/detail")).isEqualTo("The command was not sent. No IBM i connection is configured. Not set: "
+                + "NEXUS_NATIVE_HOST, NEXUS_NATIVE_USER, NEXUS_NATIVE_PASSWORD or NEXUS_NATIVE_PASSWORD_FILE.");
+        Api.Answer query = api.get("TELLER01", "/api/v1/accounts/{accountNo}", "001400000001").expectError(503, "NATIVE_UNAVAILABLE");
+        assertThat(query.response().getHeader("X-Nexus-Execution-Mode")).isEqualTo("NATIVE");
         api.get("TELLER01", "/api/v1/system/business-day").expectError(503, "NATIVE_UNAVAILABLE");
         api.post("ADMIN01", "/api/v1/sandbox/reset", request -> request.content("{\"seed\":\"core\"}")).expectError(404, "NOT_FOUND");
     }

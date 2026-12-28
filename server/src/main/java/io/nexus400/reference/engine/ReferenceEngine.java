@@ -65,7 +65,8 @@ class ReferenceEngine implements BankingEngine {
             return refuse(request, refusal, attempts, started);
         } catch (RuntimeException defect) {
             LOG.error("Command {} failed unexpectedly", request.operation(), defect);
-            return refuse(request, new NxException(ErrorCode.INTERNAL_ERROR), attempts, started);
+            ErrorCode code = LostConnection.leavesOutcomeOpen(defect) ? ErrorCode.OUTCOME_UNKNOWN : ErrorCode.INTERNAL_ERROR;
+            return refuse(request, new NxException(code), attempts, started);
         }
     }
 

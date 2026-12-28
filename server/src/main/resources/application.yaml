@@ -7,6 +7,21 @@ nexus:
     token-lifetime: 8h
   sandbox:
     enabled: false
+  # The IBM i of the native engine. Meaning, defaults and further settings: server/docs/native-mode.md.
+  native:
+    host: ${NEXUS_NATIVE_HOST:}
+    user: ${NEXUS_NATIVE_USER:}
+    password: ${NEXUS_NATIVE_PASSWORD:}
+    password-file: ${NEXUS_NATIVE_PASSWORD_FILE:}
+    schema: ${NEXUS_NATIVE_SCHEMA:NXDATA}
+    secure: ${NEXUS_NATIVE_SECURE:true}
+    reset:
+      enabled: ${NEXUS_NATIVE_RESET_ENABLED:false}
+      user: ${NEXUS_NATIVE_RESET_USER:}
+      password: ${NEXUS_NATIVE_RESET_PASSWORD:}
+      password-file: ${NEXUS_NATIVE_RESET_PASSWORD_FILE:}
+      source-root: ${NEXUS_NATIVE_RESET_SOURCE_ROOT:}
+      program-library: ${NEXUS_NATIVE_PROGRAM_LIBRARY:NEXUS400}
 
 spring:
   application:

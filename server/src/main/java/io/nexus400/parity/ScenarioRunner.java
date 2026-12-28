@@ -20,6 +20,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.springframework.beans.factory.ObjectProvider;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -38,14 +39,15 @@ class ScenarioRunner {
     private static final String CHECKING_USER = "OPER01";
 
     private final BankingEngine engine;
-    private final SandboxControl sandbox;
+    private final ObjectProvider<SandboxControl> sandboxes;
     private final StaffDirectory staff;
     private final StateReader states;
     private final JsonMapper mapper;
 
-    ScenarioRunner(BankingEngine engine, SandboxControl sandbox, StaffDirectory staff, StateReader states, JsonMapper mapper) {
+    ScenarioRunner(BankingEngine engine, ObjectProvider<SandboxControl> sandboxes, StaffDirectory staff, StateReader states,
+            JsonMapper mapper) {
         this.engine = engine;
-        this.sandbox = sandbox;
+        this.sandboxes = sandboxes;
         this.staff = staff;
         this.states = states;
         this.mapper = mapper;
@@ -59,13 +61,17 @@ class ScenarioRunner {
     }
 
     Run run(Scenario scenario) {
+        SandboxControl sandbox = sandboxes.getIfAvailable();
+        if (sandbox == null) {
+            throw new IllegalStateException("Every scenario starts with a reset, and this server is not set up to reset its engine");
+        }
         long lastSeeded = sandbox.reset(scenario.seedOverrides()).lastJournalNo();
         Placeholders placeholders = new Placeholders();
         List<List<CommandResult>> outcomes = new ArrayList<>();
         List<JournalLabels.Group> repeated = new ArrayList<>();
         for (Step step : scenario.steps()) {
             long before = step.repeat() == null ? 0 : states.lastJournalNo();
-            List<CommandResult> results = executeWithFault(scenario.id(), step, placeholders.resolve(step.payload()));
+            List<CommandResult> results = executeWithFault(sandbox, scenario.id(), step, placeholders.resolve(step.payload()));
             if (step.repeat() != null) {
                 repeated.add(new JournalLabels.Group(before + 1, states.lastJournalNo()));
             }
@@ -85,7 +91,7 @@ class ScenarioRunner {
     }
 
     /** Disarms the fault afterwards, because a command that is refused early never reaches it. */
-    private List<CommandResult> executeWithFault(String scenarioId, Step step, JsonNode payload) {
+    private List<CommandResult> executeWithFault(SandboxControl sandbox, String scenarioId, Step step, JsonNode payload) {
         if (step.fault() == null) {
             return execute(scenarioId, step, payload);
         }

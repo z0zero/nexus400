@@ -4,8 +4,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.nexus400.core.command.BankingEngine;
 import io.nexus400.core.command.EngineInfo;
 import io.nexus400.core.command.Operation;
+import io.nexus400.core.error.ErrorCode;
+import io.nexus400.core.error.NxException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import tools.jackson.databind.json.JsonMapper;
@@ -27,6 +30,8 @@ class ParityCheck {
     record Outcome(String scenario, Verdict verdict, List<String> details, @JsonIgnore NormalisedState document) {
     }
 
+    private static final Set<ErrorCode> NATIVE_REFUSALS = Set.of(ErrorCode.NATIVE_UNAVAILABLE, ErrorCode.NATIVE_OPERATION_UNSUPPORTED);
+
     private final BankingEngine engine;
     private final ScenarioRunner runner;
     private final JsonMapper mapper;
@@ -38,18 +43,45 @@ class ParityCheck {
     }
 
     Outcome check(Scenario scenario) {
-        EngineInfo info = engine.info();
-        if (!info.available()) {
-            return new Outcome(scenario.id(), Verdict.PENDING, List.of("Engine unavailable: " + info.detail()), null);
+        Optional<String> gap = gap(scenario);
+        if (gap.isPresent()) {
+            return pending(scenario, gap.get());
         }
-        Set<Operation> missing = new TreeSet<>(scenario.operations());
-        missing.removeAll(info.operations());
-        if (!missing.isEmpty()) {
-            return new Outcome(scenario.id(), Verdict.PENDING, List.of("Operations not implemented: " + missing), null);
+        ScenarioRunner.Run run;
+        try {
+            run = runner.run(scenario);
+        } catch (RuntimeException failure) {
+            return pending(scenario, gap(scenario).or(() -> nativeRefusal(failure)).orElseThrow(() -> failure));
         }
-        ScenarioRunner.Run run = runner.run(scenario);
+        // An engine on another machine can go away during the run, or say only then that it lacks an operation.
+        gap = gap(scenario);
+        if (gap.isPresent()) {
+            return pending(scenario, gap.get());
+        }
         List<String> differences = new ArrayList<>(run.problems());
         differences.addAll(DocumentDiff.between(ScenarioFiles.expected(scenario.id()), mapper.valueToTree(run.document())));
         return new Outcome(scenario.id(), differences.isEmpty() ? Verdict.MATCH : Verdict.DIFFERENT, differences, run.document());
+    }
+
+    private static Outcome pending(Scenario scenario, String reason) {
+        return new Outcome(scenario.id(), Verdict.PENDING, List.of(reason), null);
+    }
+
+    /** The IBM i said no to something that is not a command: a query or the reset. */
+    private static Optional<String> nativeRefusal(RuntimeException failure) {
+        return failure instanceof NxException refusal && NATIVE_REFUSALS.contains(refusal.code())
+                ? Optional.of(refusal.getMessage())
+                : Optional.empty();
+    }
+
+    /** Why the engine cannot run the scenario right now. */
+    private Optional<String> gap(Scenario scenario) {
+        EngineInfo info = engine.info();
+        if (!info.available()) {
+            return Optional.of("Engine unavailable: " + info.detail());
+        }
+        Set<Operation> missing = new TreeSet<>(scenario.operations());
+        missing.removeAll(info.operations());
+        return missing.isEmpty() ? Optional.empty() : Optional.of("Operations not implemented: " + missing);
     }
 }

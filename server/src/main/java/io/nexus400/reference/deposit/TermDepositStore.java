@@ -14,6 +14,12 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class TermDepositStore {
 
+    /** A cycle that this start of day finished already does not count, although the next cycle may be overdue as well. */
+    private static final String MATURING = """
+            status = 'ACTIVE' and maturity_date <= :businessDate and not exists (
+                select 1 from term_deposit_cycle c where c.account_no = term_deposit.account_no and c.processed_on = :businessDate)
+            """;
+
     private static final String SELECT = """
             select account_no, linked_account_no, principal, rate, term_months, start_date, maturity_date, instruction, status
             from term_deposit
@@ -29,10 +35,20 @@ public class TermDepositStore {
         return jdbc.sql(SELECT + "where account_no = ?").param(accountNo).query(TermDeposit.class).optional();
     }
 
-    /** Active deposits whose maturity date has come, ascending by account. */
+    /** Active deposits whose maturity date has come and that were not processed on the business date yet, ascending by account. */
     public List<TermDeposit> maturing(LocalDate businessDate) {
-        return jdbc.sql(SELECT + "where status = 'ACTIVE' and maturity_date <= ? order by account_no").param(businessDate)
+        return jdbc.sql(SELECT + "where " + MATURING + "order by account_no").param("businessDate", businessDate)
                 .query(TermDeposit.class).list();
+    }
+
+    /** Locks the accounts of all maturing deposits and the accounts they pay to, in one ascending order. */
+    void lockMaturing(LocalDate businessDate) {
+        jdbc.sql("select account_no from account where account_no in (select account_no from term_deposit where " + MATURING
+                        + "union select linked_account_no from term_deposit where " + MATURING
+                        + ") order by account_no for no key update")
+                .param("businessDate", businessDate)
+                .query(String.class)
+                .list();
     }
 
     public void insert(TermDeposit deposit) {

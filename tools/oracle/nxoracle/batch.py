@@ -104,8 +104,10 @@ def set_accrual(account, accrued):
 
 
 def post_accruals(bank, code, expense_gl, deltas):
+    """A negative total, possible only when a scenario starts before the seeded accruals, changes the sides."""
     for (branch, currency), total in sorted(deltas.items()):
-        bank.post(BATCH, code, [bank.gl_line("D", expense_gl, total, branch, currency), bank.gl_line("C", "2100", total, branch, currency)])
+        debit, credit = (expense_gl, "2100") if total >= 0 else ("2100", expense_gl)
+        bank.post(BATCH, code, [bank.gl_line("D", debit, abs(total), branch, currency), bank.gl_line("C", credit, abs(total), branch, currency)])
 
 
 def savings_accrual(bank, run):
