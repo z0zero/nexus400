@@ -1,0 +1,22 @@
+# builds
+target/
+node_modules/
+dist/
+coverage/
+*.class
+*.log
+.vite/
+*.tsbuildinfo
+# local data and reports that are not curated evidence
+/.data/
+/tools/datagen/out/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+# editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
