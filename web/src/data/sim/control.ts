@@ -13,7 +13,7 @@ import { approverRolesOf } from '../catalog'
 import { ClientFailure } from '../client'
 import type { Approval, ApprovalDetail, DataOf, ReconRun, Schemas } from '../contract'
 import { needs, type SimContext, type SimReads } from './reads'
-import { found, pageOf, pageOfRecords, shapeOf, toRecord } from './shape'
+import { found, pageOf, pageOfRecords, shapeOf, toRecord, type PageParams } from './shape'
 
 const approvalShape = shapeOf<Approval>({
   approvalId: 'approval_id',
@@ -66,7 +66,7 @@ const exceptionShape = shapeOf<Schemas['Exception']>({
   resolutionNote: 'resolution_note',
 })
 
-const auditShape = shapeOf<Schemas['AuditRecord']>({
+const auditShape = shapeOf<Omit<Schemas['AuditRecord'], 'replayed'>>({
   auditNo: 'audit_no',
   occurredAt: 'occurred_at',
   businessDate: 'business_date',
@@ -85,6 +85,11 @@ const auditShape = shapeOf<Schemas['AuditRecord']>({
   executionMs: 'execution_ms',
 })
 
+function auditPage(rows: ReturnType<typeof queries.auditRecords>, paging: PageParams): DataOf<'audit'> {
+  const { items, ...rest } = pageOf(rows, paging)
+  return { ...rest, items: items.map((row) => ({ ...toRecord(auditShape, row), replayed: row.replayed === 'Y' })) }
+}
+
 const sealShape = shapeOf<Schemas['AuditSeal']>({ businessDate: 'business_date', recordCount: 'record_count', firstAuditNo: 'first_audit_no', lastAuditNo: 'last_audit_no', digest: 'digest', previousDigest: 'previous_digest', sealedAt: 'sealed_at' })
 const runShape = shapeOf<Omit<Schemas['BatchRun'], 'durationMs'>>({ runId: 'run_id', kind: 'batch_kind', businessDate: 'business_date', status: 'run_status', startedBy: 'started_by', startedAt: 'started_at', completedAt: 'completed_at', attemptCount: 'attempt_count', errorDetail: 'error_detail' })
 const stepShape = shapeOf<Omit<Schemas['BatchStep'], 'durationMs'>>({ stepNo: 'step_no', step: 'step_name', status: 'step_status', itemCount: 'item_count', journalCount: 'journal_count', attemptCount: 'attempt_count', startedAt: 'started_at', completedAt: 'completed_at', errorDetail: 'error_detail' })
@@ -99,7 +104,7 @@ const PARAMETER_SETS: Record<string, object> = {
   branches: branchFile,
   currencies: currencyFile,
   products: productFile,
-  limits: { roleAuthority: limitFile.roleAuthority, channelLimits: limitFile.channelLimits, rails: limitFile.rails },
+  limits: { roleAuthority: limitFile.roleAuthority, tillDifferenceAuthority: limitFile.tillDifferenceAuthority, channelLimits: limitFile.channelLimits, rails: limitFile.rails },
   fees: { fees: limitFile.fees },
   calendar: calendarFile,
   roles: roleFile,
@@ -137,7 +142,7 @@ export const controlReads: SimReads<'approvals' | 'approvals/{approvalId}' | 're
   },
   'recon/exceptions': { access: needs('recon:read'), run: ({ state }, { status, ...paging }) => pageOfRecords(exceptionShape, queries.exceptions(state, { status }), paging) },
   'risk/flags': { access: needs('risk:read'), run: ({ state }, { status, ...paging }) => pageOfRecords(riskFlagShape, queries.riskFlags(state, { status }), paging) },
-  audit: { access: needs('audit:read'), run: ({ state }, { page, size, ...filter }) => pageOfRecords(auditShape, queries.auditRecords(state, filter), { page, size }) },
+  audit: { access: needs('audit:read'), run: ({ state }, { page, size, ...filter }) => auditPage(queries.auditRecords(state, filter), { page, size }) },
   'audit/seals': { access: needs('audit:read'), run: ({ state }, paging) => pageOfRecords(sealShape, queries.auditSeals(state), paging) },
   'batch/runs': {
     access: needs('batch:read'),

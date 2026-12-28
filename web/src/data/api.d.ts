@@ -516,6 +516,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fx/rates/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rates of all dates, newest first, then ascending by currency */
+        get: operations["listFxRateHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gl/accounts": {
         parameters: {
             query?: never;
@@ -565,6 +582,26 @@ export interface paths {
          * @description Opening, closing and totals cover the whole range. `items` holds one page of its lines in posting order.
          */
         get: operations["getGlLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gl/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Closing GL balances stored by the period batches
+         * @description Newest business date first, then ascending by batch kind, branch, GL code and currency.
+         */
+        get: operations["listGlSnapshots"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1094,7 +1131,7 @@ export interface paths {
         put?: never;
         /**
          * Close a till
-         * @description A difference posts a shortage or overage and opens an exception. Its absolute value is the amount for authority. Waits for approval when the amount exceeds the maker's authority. Requires an open business day.
+         * @description A difference posts a shortage or overage and opens an exception. Waits for approval when the till owner's differences of the business date exceed `tillDifferenceAuthority` of the maker's role, or when another user's till has a difference. Requires an open business day.
          */
         post: operations["tillClose"];
         delete?: never;
@@ -1314,7 +1351,7 @@ export interface paths {
         put?: never;
         /**
          * Settle or reject an order without a final answer
-         * @description The user who made the order cannot resolve it. Takes effect without approval. Requires an open business day.
+         * @description The user who made the order can neither request nor approve its resolution. `REJECTED` also corrects a settled order with an open `RAIL_MISMATCH` exception. Always waits for approval. Requires an open business day.
          */
         post: operations["orderResolve"];
         delete?: never;
@@ -1892,7 +1929,7 @@ export interface components {
             /** @enum {string} */
             scope: "BRANCH" | "BANK";
             permissions: components["schemas"]["PermissionCode"][];
-            /** @description Authority per currency. Empty means zero authority. */
+            /** @description Posting authority per currency. Empty means zero authority. Till differences follow `tillDifferenceAuthority` of the set `limits`. */
             authority: components["schemas"]["CurrencyAmount"][];
         };
         SystemInfo: {
@@ -2150,7 +2187,7 @@ export interface components {
             checker: components["schemas"]["UserId"] | null;
             status: components["schemas"]["ApprovalStatus"];
             /** @enum {string} */
-            policyReason: "ALWAYS" | "OVER_AUTHORITY";
+            policyReason: "ALWAYS" | "OVER_AUTHORITY" | "TILL_DIFFERENCE";
             /** @description Amount used for the authority check, null when the operation has none */
             amount: components["schemas"]["Money"] | null;
             currency: components["schemas"]["CurrencyCode"] | null;
@@ -2188,6 +2225,8 @@ export interface components {
             status: components["schemas"]["TillStatus"];
             openedAt: components["schemas"]["Timestamp"];
             closedAt: components["schemas"]["Timestamp"] | null;
+            /** @description User who requested the closing. It differs from `userId` when a supervisor closed the till. */
+            closedBy: components["schemas"]["UserId"] | null;
         };
         TillPage: components["schemas"]["Page"] & {
             items: components["schemas"]["Till"][];
@@ -2287,7 +2326,7 @@ export interface components {
             /** @description `EXS` when settled, `REV` when rejected */
             settlementReference: components["schemas"]["JournalReference"] | null;
             businessDate: components["schemas"]["BusinessDate"];
-            /** @description User who made the order and so cannot resolve it */
+            /** @description User who made the order and so can neither request nor approve its resolution */
             maker: components["schemas"]["UserId"];
             createdAt: components["schemas"]["Timestamp"];
             resolvedAt: components["schemas"]["Timestamp"] | null;
@@ -2344,7 +2383,7 @@ export interface components {
         SuspensePage: components["schemas"]["Page"] & {
             items: components["schemas"]["SuspenseItem"][];
         };
-        FxRate: {
+        FxRateRecord: {
             currency: components["schemas"]["CurrencyCode"];
             rateDate: components["schemas"]["BusinessDate"];
             /** @description IDR the customer receives per foreign unit */
@@ -2352,11 +2391,16 @@ export interface components {
             mid: components["schemas"]["Rate"];
             /** @description IDR the customer pays per foreign unit */
             sell: components["schemas"]["Rate"];
+        };
+        FxRate: components["schemas"]["FxRateRecord"] & {
             /** @description The rate is not older than `fx.rate.maxAgeDays` on the requested date */
             usable: boolean;
         };
         FxRatePage: components["schemas"]["Page"] & {
             items: components["schemas"]["FxRate"][];
+        };
+        FxRateHistoryPage: components["schemas"]["Page"] & {
+            items: components["schemas"]["FxRateRecord"][];
         };
         GlAccountPage: components["schemas"]["Page"] & {
             items: components["schemas"]["GlAccount"][];
@@ -2433,6 +2477,18 @@ export interface components {
             amount: components["schemas"]["Money"];
             /** @description Balance after this line, debit minus credit */
             balance: components["schemas"]["Money"];
+        };
+        GlSnapshot: {
+            businessDate: components["schemas"]["BusinessDate"];
+            kind: components["schemas"]["BatchKind"];
+            branch: components["schemas"]["BranchCode"];
+            gl: components["schemas"]["GlCode"];
+            currency: components["schemas"]["CurrencyCode"];
+            /** @description Debit minus credit */
+            closingBalance: components["schemas"]["Money"];
+        };
+        GlSnapshotPage: components["schemas"]["Page"] & {
+            items: components["schemas"]["GlSnapshot"][];
         };
         ReportRow: {
             gl: components["schemas"]["GlCode"];
@@ -2627,7 +2683,10 @@ export interface components {
             channel: components["schemas"]["ChannelCode"];
             operation: components["schemas"]["OperationCode"];
             requestKey: string | null;
+            /** @description Status of the command. A replay keeps the stored status. */
             outcome: components["schemas"]["CommandStatus"];
+            /** @description The stored result was returned and nothing was executed */
+            replayed: boolean;
             errorCode: string | null;
             reference: components["schemas"]["JournalReference"] | null;
             approvalId: components["schemas"]["ApprovalId"] | null;
@@ -2736,6 +2795,10 @@ export interface components {
                     [key: string]: components["schemas"]["Money"];
                 };
             };
+            /** @description Largest till difference in IDR per till owner and business date that a role closes without approval. A role without an entry has zero. */
+            tillDifferenceAuthority: {
+                [key: string]: components["schemas"]["Money"];
+            };
             channelLimits: {
                 channel: components["schemas"]["ChannelCode"];
                 /** @description Operation code or `*` */
@@ -2838,7 +2901,7 @@ export interface components {
                 permission: components["schemas"]["PermissionCode"];
                 financial: boolean;
                 /** @enum {string} */
-                approval: "NEVER" | "OVER_AUTHORITY" | "ALWAYS";
+                approval: "NEVER" | "OVER_AUTHORITY" | "ALWAYS" | "TILL_DIFFERENCE";
                 /** @description Channels on which the service identity may use the operation. Absent for staff only. */
                 serviceChannels?: components["schemas"]["ChannelCode"][];
                 txnCodes: components["schemas"]["TxnCode"][];
@@ -2891,11 +2954,8 @@ export interface components {
             lastReference: components["schemas"]["JournalReference"];
         };
         SandboxFault: {
-            /**
-             * @description `AFTER_DEBIT` follows the debit line, `BEFORE_COMMIT` precedes the commit, `AFTER_OUTGOING_COMMIT` lies between the outgoing rail journal and the adapter call
-             * @enum {string}
-             */
-            point: "AFTER_DEBIT" | "BEFORE_COMMIT" | "AFTER_OUTGOING_COMMIT";
+            /** @description `AFTER_DEBIT` follows the debit line, `BEFORE_COMMIT` precedes the commit, `AFTER_OUTGOING_COMMIT` lies between the outgoing rail journal and the adapter call */
+            point: components["schemas"]["FaultPoint"];
             remaining: number;
         };
         SandboxFaults: {
@@ -3101,6 +3161,11 @@ export interface components {
             businessDate?: string;
             closeSeedTill?: boolean;
         };
+        /**
+         * @description Fault point of the sandbox
+         * @enum {string}
+         */
+        FaultPoint: "AFTER_DEBIT" | "BEFORE_COMMIT" | "AFTER_OUTGOING_COMMIT";
         /** @description Payload of CIF_CREATE */
         CifCreateRequest: {
             /** @description Customer name */
@@ -3217,7 +3282,7 @@ export interface components {
         TillCloseRequest: {
             /** @description Cash counted in the till. Zero is allowed. */
             countedAmount: components["schemas"]["MoneyInput"];
-            /** @description User whose till is closed. The user's own till when absent. */
+            /** @description User whose till is closed. The caller's own till when absent. Another user's till needs `till:supervise`, the caller's own user identifier does not. */
             tellerId?: string | null;
         };
         /** @description Payload of CASH_DEPOSIT */
@@ -5793,6 +5858,90 @@ export interface operations {
             };
         };
     };
+    listFxRateHistory: {
+        parameters: {
+            query?: {
+                currency?: components["schemas"]["CurrencyCode"];
+                /** @description First rate date */
+                from?: components["schemas"]["BusinessDate"];
+                /** @description Last rate date */
+                to?: components["schemas"]["BusinessDate"];
+                /** @description Zero-based page number */
+                page?: components["parameters"]["page"];
+                /** @description Items per page */
+                size?: components["parameters"]["size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rates by date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRateHistoryPage"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` (NXB1001) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNAUTHENTICATED` (NXB1300) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `FORBIDDEN` (NXB1301) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` (NXB9999) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     listGlAccounts: {
         parameters: {
             query?: {
@@ -6013,6 +6162,94 @@ export interface operations {
             };
             /** @description `NOT_FOUND` (NXB1006) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `INTERNAL_ERROR` (NXB9999) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listGlSnapshots: {
+        parameters: {
+            query?: {
+                /** @description Business date */
+                businessDate?: components["parameters"]["businessDate"];
+                /** @description Batch kind. `SOD` stores no snapshot. */
+                kind?: components["schemas"]["BatchKind"];
+                /** @description Branch code */
+                branch?: components["parameters"]["branch"];
+                /** @description GL code */
+                gl?: components["schemas"]["GlCode"];
+                currency?: components["schemas"]["CurrencyCode"];
+                /** @description Zero-based page number */
+                page?: components["parameters"]["page"];
+                /** @description Items per page */
+                size?: components["parameters"]["size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description GL snapshots */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlSnapshotPage"];
+                };
+            };
+            /** @description `VALIDATION_FAILED` (NXB1001) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `UNAUTHENTICATED` (NXB1300) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `FORBIDDEN` (NXB1301) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8528,15 +8765,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Posted or completed */
-            200: {
+            /** @description Waiting for approval */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CommandDone"] & {
-                        result: Record<string, never>;
-                    };
+                    "application/json": components["schemas"]["CommandPending"];
                 };
             };
             400: components["responses"]["CommandBadRequest"];

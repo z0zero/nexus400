@@ -17,8 +17,11 @@ const ledgerLineShape = shapeOf<Schemas['GlLedgerLine']>({
   balance: 'balance',
 })
 
-export const ledgerReads: SimReads<'gl/accounts' | 'gl/trial-balance' | 'gl/ledger/{gl}' | 'reports/balance-sheet' | 'reports/income-statement' | 'reports/branch-cash' | 'reports/deposit-maturity' | 'reports/loan-portfolio'> = {
+const snapshotShape = shapeOf<Schemas['GlSnapshot']>({ businessDate: 'business_date', kind: 'batch_kind', branch: 'branch_code', gl: 'gl_code', currency: 'currency', closingBalance: 'closing_balance' })
+
+export const ledgerReads: SimReads<'gl/accounts' | 'gl/trial-balance' | 'gl/ledger/{gl}' | 'gl/snapshots' | 'reports/balance-sheet' | 'reports/income-statement' | 'reports/branch-cash' | 'reports/deposit-maturity' | 'reports/loan-portfolio'> = {
   'gl/accounts': { access: needs('gl:read'), run: (_, paging) => pageOf(queries.chartOfAccounts(), paging) },
+  'gl/snapshots': { access: needs('gl:read', 'batch:read'), run: ({ state }, { page, size, ...filter }) => pageOfRecords(snapshotShape, queries.glSnapshots(state, filter), { page, size }) },
   'gl/trial-balance': { access: needs('gl:read'), run: ({ state }, scope) => queries.trialBalance(state, scope) as DataOf<'gl/trial-balance'> },
   'gl/ledger/{gl}': {
     access: needs('gl:read'),

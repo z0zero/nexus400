@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createHttpClient } from '@/data/http-client'
 import { createSimClient } from '@/data/sim-client'
+import { closeDays, must } from '../support/history'
 
 const TRANSFER = { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '500000.00' }
 const options = (requestKey: string) => ({ requestKey, channel: 'TELLER' as const })
@@ -55,6 +56,24 @@ describe('simulation client', () => {
     const { parameters } = (await client.read('params/{set}', { set: 'parameters' })) as unknown as { parameters: Record<string, unknown>[] }
     expect(parameters.length).toBeGreaterThan(0)
     expect(parameters.every((parameter) => 'min' in parameter && 'max' in parameter)).toBe(true)
+  })
+
+  it('serves stored balances, rate history and the replayed mark of the audit trail', async () => {
+    const client = createSimClient()
+    await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '1000.00' })
+    await closeDays(client, 1)
+    client.demo!.actAs('OPER01')
+    const { items } = await client.read('gl/snapshots', { kind: 'EOM', currency: 'IDR' })
+    expect(items.length).toBeGreaterThan(0)
+    expect(items.every(({ kind, businessDate }) => kind === 'EOM' && businessDate === '2026-01-30')).toBe(true)
+    client.demo!.actAs('FINANCE01')
+    const rates = await client.read('fx/rates/history', { currency: 'USD' })
+    expect(rates.items.length).toBeGreaterThan(0)
+    expect(rates.items.every(({ currency }) => currency === 'USD')).toBe(true)
+    client.demo!.actAs('AUDITOR01')
+    const records = (await client.read('audit', {})).items
+    expect(records.length).toBeGreaterThan(0)
+    expect(records.every(({ replayed }) => replayed === false)).toBe(true)
   })
 
   it('says so when the browser cannot save the sandbox, and recovers with a reset', async () => {

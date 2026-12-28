@@ -19,6 +19,7 @@ const tillShape = shapeOf<Omit<Schemas['Till'], 'userName'>>({
   status: 'till_status',
   openedAt: 'opened_at',
   closedAt: 'closed_at',
+  closedBy: 'closed_by',
 })
 
 const depositShape = shapeOf<Schemas['TermDeposit']>({
@@ -109,10 +110,10 @@ const suspenseShape = shapeOf<Schemas['SuspenseItem']>({
 const virtualAccountShape = shapeOf<Schemas['VirtualAccount']>({ vaNo: 'va_no', name: 'va_name', accountNo: 'account_no', customerName: 'customer_name', status: 'va_status' })
 const billerShape = shapeOf<Schemas['Biller']>({ billerCode: 'biller_code', name: 'biller_name' })
 const merchantShape = shapeOf<Schemas['Merchant']>({ merchantId: 'merchant_id', name: 'merchant_name', city: 'city' })
-const rateShape = shapeOf<Omit<Schemas['FxRate'], 'usable'>>({ currency: 'currency', rateDate: 'rate_date', buy: 'buy_rate', mid: 'mid_rate', sell: 'sell_rate' })
+const rateShape = shapeOf<Schemas['FxRateRecord']>({ currency: 'currency', rateDate: 'rate_date', buy: 'buy_rate', mid: 'mid_rate', sell: 'sell_rate' })
 
 export const productReads: SimReads<
-  'tills' | 'term-deposits' | 'term-deposits/{accountNo}' | 'loans' | 'loans/{accountNo}' | 'payments/orders' | 'payments/virtual-accounts' | 'payments/billers' | 'payments/merchants' | 'suspense' | 'fx/rates'
+  'tills' | 'term-deposits' | 'term-deposits/{accountNo}' | 'loans' | 'loans/{accountNo}' | 'payments/orders' | 'payments/virtual-accounts' | 'payments/billers' | 'payments/merchants' | 'suspense' | 'fx/rates' | 'fx/rates/history'
 > = {
   tills: {
     access: { any: ['till:read'], own: 'till:operate' },
@@ -142,6 +143,7 @@ export const productReads: SimReads<
   'payments/billers': { access: needs('params:read'), run: ({ state }, paging) => pageOfRecords(billerShape, queries.billers(state), paging) },
   'payments/merchants': { access: needs('params:read'), run: ({ state }, paging) => pageOfRecords(merchantShape, queries.merchants(state), paging) },
   suspense: { access: needs('recon:read'), run: ({ state }, { status, ...paging }) => pageOfRecords(suspenseShape, queries.suspenseItems(state, { status }), paging) },
+  'fx/rates/history': { access: needs('params:read'), run: ({ state }, { currency, from, to, ...paging }) => pageOfRecords(rateShape, queries.fxRateHistory(state, { currency, from, to }), paging) },
   'fx/rates': {
     access: needs('params:read'),
     run: ({ state }, { date = state.day.businessDate, ...paging }) => {
