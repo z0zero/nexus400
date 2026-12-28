@@ -58,6 +58,7 @@ export default function RegisterPage() {
       code="NXCIF03"
       sub={t('new.sub')}
       back="/customers"
+      prompt={false}
       resting={t('new.message')}
       reviewLabel={t('new.review')}
       review={{

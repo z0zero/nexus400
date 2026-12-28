@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { readAll } from '@/data/collect'
+import { useBank } from '@/data/context'
 import type { Account, CustomerDetail } from '@/data/contract'
 import { useParameter } from '@/data/parameters'
 import { useIntent } from '@/data/useIntent'
@@ -14,7 +16,7 @@ import type { Problem } from '@/ui/posting/checks'
 import { CommandDialog } from '@/ui/posting/CommandDialog'
 import { StatusWord } from '@/ui/StatusWord'
 import { ProfileFields, useNamesakes } from './ProfileFields'
-import { changesOf, openAccounts, profileProblems, type Changes, type Profile, type ProfileField } from './rules'
+import { changesOf, openAccounts, profileProblems, sameName, type Changes, type Profile, type ProfileField } from './rules'
 import styles from './Customers.module.css'
 
 const ID = 'edit'
@@ -24,6 +26,7 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
   const t = useT(customers)
   const text = useText()
   const name = useNames()
+  const { client } = useBank()
   const intent = useIntent()
   const threshold = useParameter('risk.highRiskCif.idr')
   const [profile, setProfile] = useState<Profile>({ name: file.name, riskRating: file.riskRating, email: file.email, phone: file.phone })
@@ -44,8 +47,11 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
       submit={t('edit.save')}
       size="wide"
       intro={<p>{t('edit.body')}</p>}
-      payload={() => {
-        const found = profileProblems(profile, { namesake: changes.name !== undefined && same.length > 0 && !another, blankAllowed: false })
+      payload={async () => {
+        // The files on the screen may still belong to the name before, so the names are read again.
+        const files = changes.name !== undefined && !another ? await readAll(client, 'customers', { query: changes.name ?? '' }).catch(() => same) : []
+        const namesake = files.some(({ cifNo, name: known }) => cifNo !== file.cifNo && sameName(known, profile.name))
+        const found = profileProblems(profile, { namesake, blankAllowed: false })
         setProblems(found)
         setUnchanged(fields.length === 0)
         if (found.length > 0 || fields.length === 0) {
