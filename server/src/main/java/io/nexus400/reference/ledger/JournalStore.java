@@ -1,5 +1,6 @@
 package io.nexus400.reference.ledger;
 
+import io.nexus400.core.command.Channel;
 import io.nexus400.core.money.Money;
 import java.math.BigDecimal;
 import java.sql.PreparedStatement;
@@ -16,7 +17,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class JournalStore {
 
-    private record Header(long journalNo, String reference, String txnCode, LocalDate businessDate, String originBranch, String tillId) {
+    private record Stored(long journalNo, String reference, String txnCode, LocalDate businessDate, String originBranch, String channel,
+            String maker, String checker, String requestKey, String approvalId, String correlationId, String tillId) {
+
+        JournalHeader header() {
+            return new JournalHeader(businessDate, originBranch, Channel.find(channel).orElseThrow(), maker, checker, requestKey, approvalId,
+                    correlationId);
+        }
     }
 
     private final JdbcClient jdbc;
@@ -95,16 +102,17 @@ public class JournalStore {
     /** Reads a journal and locks its header, so that two reversals of the same journal cannot both see it as open. */
     public Optional<PostedJournal> lock(String reference) {
         return jdbc.sql("""
-                        select journal_no, reference, txn_code, business_date, origin_branch, till_id
+                        select journal_no, reference, txn_code, business_date, origin_branch, channel, maker, checker, request_key,
+                               approval_id, correlation_id, till_id
                         from journal
                         where reference = ?
                         for no key update
                         """)
                 .param(reference)
-                .query(Header.class)
+                .query(Stored.class)
                 .optional()
-                .map(header -> new PostedJournal(header.journalNo(), header.reference(), header.txnCode(), header.businessDate(),
-                        header.originBranch(), header.tillId(), isReversed(header.journalNo()), lines(header.journalNo())));
+                .map(journal -> new PostedJournal(journal.journalNo(), journal.reference(), journal.txnCode(), journal.header(),
+                        journal.tillId(), isReversed(journal.journalNo()), lines(journal.journalNo())));
     }
 
     private boolean isReversed(long journalNo) {

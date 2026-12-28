@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * A journal that was just written in the current transaction.
@@ -17,10 +18,19 @@ public record Posting(long journalNo, String reference, TxnCode txnCode, Journal
 
     /** What customers drew per account, fees excluded. Empty for journals no customer initiated. */
     public Map<String, BigDecimal> customerDebits() {
+        return debits(line -> !line.fee());
+    }
+
+    /** What left each account on a customer's instruction, fees included. Empty for journals no customer initiated. */
+    public Map<String, BigDecimal> customerDebitsWithFees() {
+        return debits(line -> true);
+    }
+
+    private Map<String, BigDecimal> debits(Predicate<JournalLine> counted) {
         Map<String, BigDecimal> debits = new LinkedHashMap<>();
         if (txnCode.customerInitiated()) {
             lines.stream()
-                    .filter(line -> line.accountNo() != null && line.side() == Side.D && !line.fee())
+                    .filter(line -> line.accountNo() != null && line.side() == Side.D && counted.test(line))
                     .forEach(line -> debits.merge(line.accountNo(), line.amount(), BigDecimal::add));
         }
         return debits;

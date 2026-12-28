@@ -75,7 +75,7 @@ public final class JournalDraft {
     /** Mirrors every line of a posted journal, inter-branch lines included. */
     public JournalDraft reverse(PostedJournal original) {
         this.reversalOf = original.journalNo();
-        original.lines().stream().map(JournalLine::swapped).forEach(lines::add);
+        lines.addAll(original.mirrored());
         return this;
     }
 

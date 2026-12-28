@@ -1,6 +1,5 @@
 package io.nexus400.reference.ledger;
 
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -8,6 +7,11 @@ import java.util.List;
  *
  * @param tillId the till session a cash journal moved, otherwise null
  */
-public record PostedJournal(long journalNo, String reference, String txnCode, LocalDate businessDate, String originBranch,
-        String tillId, boolean reversed, List<JournalLine> lines) {
+public record PostedJournal(long journalNo, String reference, String txnCode, JournalHeader header, String tillId, boolean reversed,
+        List<JournalLine> lines) {
+
+    /** The lines that undo this journal, inter-branch lines included. */
+    public List<JournalLine> mirrored() {
+        return lines.stream().map(JournalLine::swapped).toList();
+    }
 }

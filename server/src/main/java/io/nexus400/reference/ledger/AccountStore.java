@@ -15,6 +15,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AccountStore {
 
+    /** @param posted the rounded part that GL 2100 already holds */
+    public record Accrual(String accountNo, BigDecimal accrued, BigDecimal posted) {
+    }
+
     private record HoldTotal(String accountNo, BigDecimal amount) {
     }
 
@@ -71,6 +75,30 @@ public class AccountStore {
                 .param("numbers", accountNos)
                 .query(HoldTotal.class)
                 .list();
+    }
+
+    public void changeRestriction(String accountNo, String restriction) {
+        jdbc.sql("update account set restriction = ? where account_no = ?").params(restriction, accountNo).update();
+    }
+
+    /** Counts as activity, so that the next end of day does not find the account inactive again. */
+    public void reactivate(String accountNo, LocalDate businessDate) {
+        jdbc.sql("update account set status = 'ACTIVE', last_customer_txn_on = ?, reactivated_on = ? where account_no = ?")
+                .params(businessDate, businessDate, accountNo)
+                .update();
+    }
+
+    /** Ends an account whose money has left already. Interest that was accrued but not posted is dropped. */
+    public void close(String accountNo, LocalDate businessDate) {
+        jdbc.sql("update account set status = 'CLOSED', closed_on = ?, accrued_interest = 0, accrued_posted = 0 where account_no = ?")
+                .params(businessDate, accountNo)
+                .update();
+    }
+
+    /** Stores the running interest of accounts that are under lock. */
+    public void saveAccruals(Collection<Accrual> accruals) {
+        batch.batchUpdate("update account set accrued_interest = ?, accrued_posted = ? where account_no = ?",
+                accruals.stream().map(accrual -> new Object[] {accrual.accrued(), accrual.posted(), accrual.accountNo()}).toList());
     }
 
     void saveBalances(Map<String, BigDecimal> balances) {
