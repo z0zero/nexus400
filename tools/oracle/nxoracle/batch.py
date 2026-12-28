@@ -82,14 +82,13 @@ def expire_approvals(bank, run):
 
 
 def loan_autodebit(bank, run):
-    from .operations import collect_instalment, penalty_of
+    from .operations import collect_instalment, instalment_total
     for _, loan in sorted(bank.loans.items()):
-        for row in loan.instalments:
-            source = bank.accounts[loan.settlement]
-            if row.status != "DUE" or source.status != "ACTIVE" or source.restriction in ("DEBIT", "ALL"):
-                continue
-            if bank.available(source) >= row.principal + row.interest + penalty_of(bank, loan, row):
-                collect_instalment(bank, BATCH, loan, row, source)
+        for row in [r for r in loan.instalments if r.status == "DUE"]:
+            source, total = bank.accounts[loan.settlement], instalment_total(bank, loan, row)
+            if source.status != "ACTIVE" or source.restriction in ("DEBIT", "ALL") or bank.available(source) < total:
+                break  # a later instalment is never paid before an earlier one
+            collect_instalment(bank, BATCH, loan, row, source)
 
 
 def set_accrual(account, accrued):
@@ -129,11 +128,12 @@ def td_accrual(bank, run):
 
 
 def dormancy(bank, run):
+    """The last customer transaction date is day 1, so the business date itself has the number of days between plus one."""
     for account in transactional(bank, "ACTIVE", "INACTIVE"):
-        product, idle = bank.products[account.product], (bank.today - account.last_activity).days
-        if idle > product["dormantAfterDays"]:
+        product, day_number = bank.products[account.product], (bank.today - account.last_activity).days + 1
+        if day_number > product["dormantAfterDays"]:
             account.status = "DORMANT"
-        elif idle > product["inactiveAfterDays"]:
+        elif day_number > product["inactiveAfterDays"]:
             account.status = "INACTIVE"
 
 
@@ -147,7 +147,8 @@ def gl_snapshot(bank, run):
 
 def audit_seal(bank, run):
     previous = bank.audit_seals[-1][1] if bank.audit_seals else ""
-    records = [r for r in bank.audit if r["businessDate"] == str(run.date)]
+    records = bank.audit[bank.sealed_records:]
+    bank.sealed_records = len(bank.audit)
     digest = hashlib.sha256((previous + json.dumps(records, sort_keys=True)).encode()).hexdigest()
     bank.audit_seals.append((run.date, digest))
 
@@ -239,8 +240,8 @@ STEPS = {
             ("SAVINGS_ACCRUAL", savings_accrual), ("TD_ACCRUAL", td_accrual), ("DORMANCY", dormancy), ("RECONCILE", reconcile),
             ("GL_SNAPSHOT", gl_snapshot), ("AUDIT_SEAL", audit_seal), ("CLOSE_DAY", close_day)],
     "EOM": [("PRECHECK", period_precheck), ("INTEREST_CAPITALISATION", interest_capitalisation), ("MONTHLY_FEE", monthly_fee),
-            ("GL_SNAPSHOT", gl_snapshot)],
-    "EOY": [("PRECHECK", period_precheck), ("PL_CLOSE", pl_close), ("GL_SNAPSHOT", gl_snapshot)],
+            ("RECONCILE", reconcile), ("GL_SNAPSHOT", gl_snapshot)],
+    "EOY": [("PRECHECK", period_precheck), ("PL_CLOSE", pl_close), ("RECONCILE", reconcile), ("GL_SNAPSHOT", gl_snapshot)],
     "SOD": [("PRECHECK", period_precheck), ("ROLL_DATE", roll_date), ("TD_MATURITY", td_maturity), ("LOAN_DUE", loan_due),
             ("OPEN_DAY", open_day)],
 }
