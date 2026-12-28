@@ -28,7 +28,7 @@ export default {
   'limits': 'What a browser cannot show',
   'limits.note': 'Requests at the same moment',
   'limits.order': 'In this tab every command runs from start to end before the next one begins. Repeated requests therefore arrive one after another here, never at the same moment, and no lock is ever contested.',
-  'limits.server': 'Whether the rules also hold when many workers compete is measured on the server engine. The contract asks an engine that can work in parallel to run its shared scenarios with at least 16 workers. This page shows none of those results.',
+  'limits.server': 'Whether the rules also hold when many workers compete is measured on the server engine. The contract asks an engine that can work in parallel to send the repeated requests of the shared scenarios with at least 16 workers. This page shows none of those results.',
 
   'hypothesis': 'Hypothesis',
   'scenario': 'Same rule as shared scenario',
