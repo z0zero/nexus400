@@ -158,7 +158,7 @@ describe('deposit pages', () => {
     all.unmount()
     openApp('/deposits?branch=003', client)
     const rungs = await ladder()
-    expect(rungs.at(-1)).toBe('All active that match19.000.000')
+    expect(rungs.at(-1)).toBe('All that match19.000.000')
     expect(rungs[0]).toBe('Up to 7 days00')
     expect(screen.getByText('No deposit matures within 7 days.')).toBeInTheDocument()
     expect(screen.getByText('1 deposit')).toBeInTheDocument()

@@ -19,7 +19,7 @@ export const deposits = dictionary(en, {
   'ladder.count': 'Deposito',
   'ladder.principal': 'Pokok, IDR',
   'ladder.total': 'Semua yang aktif',
-  'ladder.total.found': 'Semua yang aktif dan cocok',
+  'ladder.total.found': 'Semua yang cocok',
   'bucket.UP_TO_7': 'Sampai 7 hari',
   'bucket.FROM_8_TO_30': '8 sampai 30 hari',
   'bucket.FROM_31_TO_90': '31 sampai 90 hari',
