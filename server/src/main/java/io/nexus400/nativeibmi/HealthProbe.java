@@ -4,10 +4,10 @@ import io.nexus400.core.contract.ContractFiles;
 import io.nexus400.core.platform.NativeStatus.State;
 import java.sql.CallableStatement;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -86,9 +86,9 @@ class HealthProbe {
             statement.registerOutParameter(4, Types.VARCHAR);
             statement.execute();
             String buildId = statement.getString(1);
-            LocalDate businessDate = statement.getObject(3, LocalDate.class);
+            Date businessDate = statement.getDate(3);
             ServiceState answer = new ServiceState(State.AVAILABLE, null, buildId, statement.getString(2), release(connection),
-                    businessDate, statement.getString(4), now);
+                    businessDate == null ? null : businessDate.toLocalDate(), statement.getString(4), now);
             if (buildId == null) {
                 return withProblem(answer, "The installation on the IBM i has no build identifier.");
             }

@@ -29,7 +29,7 @@ class HealthProbeStandInTest {
 
     @BeforeEach
     void anInstallationThatWorks() {
-        jdbc.outputs.putAll(Map.of(1, "build-1", 2, "7.5", 3, DAY, 4, "OPEN"));
+        jdbc.outputs.putAll(Map.of(1, "build-1", 2, "7.5", 3, Date.valueOf(DAY), 4, "OPEN"));
     }
 
     @Test

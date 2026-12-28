@@ -132,7 +132,7 @@ final class JdbcStandIn {
                 }
                 yield false;
             }
-            case "getString", "getObject" -> read(arguments);
+            case "getString", "getDate" -> read(arguments);
             case "getInt" -> read(arguments) instanceof Integer number ? number : 0;
             case "wasNull" -> lastRead == null;
             case "close" -> null;
