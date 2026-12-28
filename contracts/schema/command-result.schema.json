@@ -30,7 +30,7 @@
     },
     "result": {
       "type": ["object", "null"],
-      "description": "Operation-specific identifiers: cifNo, accountNo, holdId, tillDifference, orderId, orderStatus, suspenseId, rate, idrAmount, runId, runStatus, steps[], checks[], approvalStatus, exceptionId. steps[] holds {step, status, itemCount, journalCount}, checks[] holds {check, result, difference}, riskFlags[] holds risk flag identifiers",
+      "description": "Operation-specific identifiers: cifNo, accountNo, holdId, vaNo, tillDifference, orderId, orderStatus, suspenseId, rate, idrAmount, runId, runStatus, steps[], checks[], approvalStatus, exceptionId. steps[] holds {step, status, itemCount, journalCount}, checks[] holds {check, result, difference}, riskFlags[] holds risk flag identifiers",
       "additionalProperties": true
     }
   }

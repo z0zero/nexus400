@@ -71,7 +71,7 @@ class Commands {
 
   field(operation, name, text) {
     const type = parseFieldType(text);
-    const { description, example, schema: component, ...bounds } = this.wording(operation, name);
+    const { description, example, schema: component, permission, ...bounds } = this.wording(operation, name);
     const nullable = (schema) => (type.optional ? { ...schema, type: [schema.type, "null"], ...(schema.enum && { enum: [...schema.enum, null] }) } : schema);
     let schema;
     let sample = example;
@@ -92,7 +92,7 @@ class Commands {
       };
       schema = nullable(scalars[type.kind]());
     }
-    return { schema, sample, required: !type.optional };
+    return { schema, sample, permission, required: !type.optional };
   }
 
   lineSamples(operation, line) {
@@ -103,6 +103,7 @@ class Commands {
   object(operation, entries) {
     const fields = entries.map(([name, text]) => [name, this.field(operation, name, text)]);
     const required = fields.filter(([, field]) => field.required).map(([name]) => name);
+    const guarded = fields.filter(([, field]) => field.permission);
     return {
       schema: {
         type: "object",
@@ -111,6 +112,7 @@ class Commands {
         properties: Object.fromEntries(fields.map(([name, field]) => [name, field.schema])),
       },
       sample: Object.fromEntries(fields.filter(([, field]) => field.sample !== null).map(([name, field]) => [name, field.sample])),
+      permissions: guarded.length ? Object.fromEntries(guarded.map(([name, field]) => [name, field.permission])) : undefined,
     };
   }
 
@@ -243,6 +245,8 @@ function commandPath(operation, commands, approverRoles, errorResponses) {
         description: [wording.description, APPROVAL_NOTES[operation.approval] ?? fail(`Unknown approval policy ${operation.approval}`), operation.financial && "Requires an open business day."].filter(Boolean).map(sentence).join(" "),
         "x-operation": operation.code,
         "x-permission": operation.permission,
+        ...(request.permissions && { "x-permission-fields": request.permissions }),
+        ...(operation.serviceChannels && { "x-service-channels": operation.serviceChannels }),
         "x-financial": operation.financial,
         "x-approval": operation.approval,
         ...(approverRoles && { "x-approver-roles": approverRoles }),
