@@ -1,4 +1,4 @@
-import { configure, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BankClient } from '@/data/client'
 import { createSimClient } from '@/data/sim-client'
@@ -8,8 +8,6 @@ import { periodRange, rangeProblem, statementCsv, type Statement } from '@/pages
 import { openApp } from '../support/app'
 import { closeDays, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
-
-configure({ asyncUtilTimeout: 5000 })
 
 const TAX = { ratePercent: '20.000000', exemptUpTo: '7500000.00' }
 const DINA = '001400000001'

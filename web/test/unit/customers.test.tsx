@@ -1,12 +1,10 @@
-import { configure, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { BankClient } from '@/data/client'
 import { createSimClient } from '@/data/sim-client'
 import { changesOf, emailFits, phoneFits, profileProblems, sameName } from '@/pages/customers/rules'
 import { openApp } from '../support/app'
 import { must } from '../support/history'
-
-configure({ asyncUtilTimeout: 5000 })
 
 const DINA = '0010000001'
 const customerOf = (client: BankClient, cifNo: string) => client.read('customers/{cifNo}', { cifNo })
