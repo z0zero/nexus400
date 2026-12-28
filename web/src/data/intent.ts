@@ -1,5 +1,5 @@
-import type { BankClient, CommandOutcome } from './client'
-import type { CommandError, CommandResult, Operation, Payload, PayloadOf, StaffChannel } from './contract'
+import type { CommandOutcome, CommandSender } from './client'
+import type { CommandChannel, CommandError, CommandResult, Operation, Payload, PayloadOf } from './contract'
 import { createStore, readPersisted, writePersisted, type Store } from '@/lib/store'
 import { workspaceSlot } from '@/lib/workspace'
 
@@ -21,7 +21,7 @@ export type IntentPhase =
 
 export interface SentRequest {
   operation: Operation
-  channel: StaffChannel
+  channel: CommandChannel
   payload: Payload
 }
 
@@ -72,11 +72,11 @@ export function phaseAfter(outcome: CommandOutcome): IntentPhase {
   return { at: result.status, error }
 }
 
-async function dispatch(store: IntentStore, client: BankClient): Promise<IntentPhase> {
+async function dispatch(store: IntentStore, sender: CommandSender): Promise<IntentPhase> {
   const { requestKey, sent, phase: before } = store.get()
   if (!sent) throw new Error('Nothing to send')
   store.set((intent) => ({ ...intent, phase: { at: 'SENDING' } }))
-  const outcome = await client.command(sent.operation, sent.payload as PayloadOf<Operation>, { requestKey, channel: sent.channel })
+  const outcome = await sender.command(sent.operation, sent.payload as PayloadOf<Operation>, { requestKey, channel: sent.channel })
   // A retry that never left says nothing about the earlier attempt, which may still have posted.
   const phase: IntentPhase = outcome.kind === 'NOT_SENT' && before.at === 'UNKNOWN' ? { at: 'UNKNOWN', checked: false, unreachable: true } : phaseAfter(outcome)
   store.set((intent) => (intent.requestKey === requestKey ? { ...intent, phase } : intent))
@@ -84,25 +84,25 @@ async function dispatch(store: IntentStore, client: BankClient): Promise<IntentP
 }
 
 /** Sends the request. A second press while sending does nothing. A changed request after a refusal gets a new key. */
-export async function sendIntent(store: IntentStore, client: BankClient, request: SentRequest): Promise<IntentPhase> {
+export async function sendIntent(store: IntentStore, sender: CommandSender, request: SentRequest): Promise<IntentPhase> {
   const { phase, sent } = store.get()
   if (phase.at === 'SENDING' || phase.at === 'DONE') return phase
   if (phase.at === 'UNKNOWN') throw new Error('Resolve the unknown outcome before sending something else')
   const changed = sent !== undefined && !sameRequest(sent, request)
   store.set((intent) => ({ ...intent, requestKey: changed ? newRequestKey() : intent.requestKey, sent: request }))
-  return dispatch(store, client)
+  return dispatch(store, sender)
 }
 
 /** Repeats the last request with the same key, payload and channel. */
-export async function retryIntent(store: IntentStore, client: BankClient): Promise<IntentPhase> {
+export async function retryIntent(store: IntentStore, sender: CommandSender): Promise<IntentPhase> {
   const { phase } = store.get()
-  return phase.at === 'SENDING' || phase.at === 'DONE' ? phase : dispatch(store, client)
+  return phase.at === 'SENDING' || phase.at === 'DONE' ? phase : dispatch(store, sender)
 }
 
 /** Looks for a stored result without sending anything. */
-export async function checkIntent(store: IntentStore, client: BankClient): Promise<IntentPhase> {
+export async function checkIntent(store: IntentStore, sender: CommandSender): Promise<IntentPhase> {
   const { requestKey } = store.get()
-  const phase = await client.storedResult(requestKey).then(
+  const phase = await sender.storedResult(requestKey).then(
     (result): IntentPhase => (result ? phaseAfter({ kind: 'RESULT', result }) : { at: 'UNKNOWN', checked: true }),
     (): IntentPhase => ({ at: 'UNKNOWN', checked: false, unreachable: true }),
   )

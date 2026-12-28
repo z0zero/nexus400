@@ -1,7 +1,7 @@
 import { SimulationEngine, snapshotUsage } from '@/engine'
 import { createStore, persistentStore, clearPersisted, readPersisted, writePersisted, type Persistence } from '@/lib/store'
 import { permissionsOf } from './catalog'
-import { ClientFailure, type ActingUser, type BankClient, type CommandOutcome, type NetworkCondition, type StorageState } from './client'
+import { ClientFailure, type ActingUser, type BankClient, type CommandSender, type NetworkCondition, type StorageState } from './client'
 import type { CommandResult, DataOf, ParamsOf, Resource } from './contract'
 import { controlReads } from './sim/control'
 import { customerReads } from './sim/customers'
@@ -12,6 +12,7 @@ import { checkAccess, type SimRead, type SimReads } from './sim/reads'
 import { systemReads } from './sim/system'
 
 const DEFAULT_USER = 'TELLER01'
+const SERVICE_ROLE = 'CHANNEL'
 const NETWORK: readonly NetworkCondition[] = ['NORMAL', 'OFFLINE', 'LOSE_REQUEST', 'LOSE_REPLY']
 
 const isText = (value: unknown): value is string => typeof value === 'string'
@@ -56,38 +57,46 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
     if (!user) throw new ClientFailure('UNAUTHENTICATED')
     return user
   }
+  const serviceUser = (): ActingUser => {
+    const user = Object.values(engine.state.users).find(({ role }) => role === SERVICE_ROLE)
+    if (!user) throw new ClientFailure('UNAUTHENTICATED')
+    return user
+  }
 
-  async function read<R extends Resource>(resource: R, params: ParamsOf<R>): Promise<DataOf<R>> {
+  async function readAs<R extends Resource>(user: ActingUser, resource: R, params: ParamsOf<R>): Promise<DataOf<R>> {
     if (network.get() === 'OFFLINE') throw new ClientFailure('OFFLINE')
     const entry = (reads as Partial<Record<Resource, unknown>>)[resource] as SimRead<R> | undefined
     if (!entry) throw new ClientFailure('REFUSED', undefined, `${resource} is not part of the simulation`)
-    const user = currentUser()
     return entry.run({ state: engine.state, user, seesAll: checkAccess(entry.access, permissionsOf(user.role)) }, params)
   }
 
-  return {
-    kind: 'simulation',
-    executionMode: async () => 'SIMULATION',
-    read,
-
-    async command(operation, payload, { requestKey, channel }): Promise<CommandOutcome> {
+  /** One way in for everyone: a person at the screen and the adapters differ only in who sends. */
+  const senderFor = (identity: () => ActingUser): CommandSender => ({
+    async command(operation, payload, { requestKey, channel }) {
       const condition = network.get()
       if (condition === 'OFFLINE') return { kind: 'NOT_SENT' }
       if (condition !== 'NORMAL') network.set('NORMAL')
       if (condition === 'LOSE_REQUEST') return { kind: 'UNKNOWN' }
-      const result = engine.execute({ operation, channel, userId: currentUser().userId, requestKey, payload: payload as Readonly<Record<string, unknown>> })
+      const result = engine.execute({ operation, channel, userId: identity().userId, requestKey, payload: payload as Readonly<Record<string, unknown>> })
       save()
       return condition === 'LOSE_REPLY' ? { kind: 'UNKNOWN' } : { kind: 'RESULT', result }
     },
 
-    async storedResult(requestKey): Promise<CommandResult | undefined> {
+    async storedResult(requestKey) {
       try {
-        return (await read('requests/{requestKey}', { requestKey })) as unknown as CommandResult
+        return (await readAs(identity(), 'requests/{requestKey}', { requestKey })) as unknown as CommandResult
       } catch (error) {
         if (error instanceof ClientFailure && error.kind === 'NOT_FOUND') return undefined
         throw error
       }
     },
+  })
+
+  return {
+    kind: 'simulation',
+    executionMode: async () => 'SIMULATION',
+    read: async (resource, params) => readAs(currentUser(), resource, params),
+    ...senderFor(currentUser),
 
     subscribe(listener) {
       listeners.add(listener)
@@ -96,7 +105,7 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
 
     demo: {
       storage,
-      users: () => Object.values(engine.state.users).filter(({ role, status }) => role !== 'CHANNEL' && status === 'ACTIVE'),
+      users: () => Object.values(engine.state.users).filter(({ role, status }) => role !== SERVICE_ROLE && status === 'ACTIVE'),
       actAs(userId) {
         acting.set(userId)
         announce()
@@ -115,6 +124,7 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
         announce()
       },
       setFault: (point) => engine.setFault(point),
+      adapters: senderFor(serviceUser),
     },
   }
 }

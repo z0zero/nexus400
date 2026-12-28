@@ -1,5 +1,5 @@
 import type { Store } from '@/lib/store'
-import type { CommandResult, CurrentUser, DataOf, ExecutionMode, Operation, ParamsOf, PayloadOf, Resource, StaffChannel } from './contract'
+import type { CommandChannel, CommandResult, CurrentUser, DataOf, ExecutionMode, Operation, ParamsOf, PayloadOf, Resource } from './contract'
 
 export type FailureKind =
   | 'OFFLINE' // nothing left this browser
@@ -31,7 +31,7 @@ export type CommandOutcome = { kind: 'RESULT'; result: CommandResult } | { kind:
 
 export interface CommandOptions {
   requestKey: string
-  channel: StaffChannel
+  channel: CommandChannel
 }
 
 export interface ActingUser {
@@ -45,10 +45,10 @@ export interface ActingUser {
 export type NetworkCondition = 'NORMAL' | 'OFFLINE' | 'LOSE_REQUEST' | 'LOSE_REPLY'
 export type FaultPoint = 'AFTER_DEBIT' | 'BEFORE_COMMIT' | 'AFTER_OUTGOING_COMMIT'
 
-/** The demo has no login. These controls exist only in the simulation. */
 /** SAVED: a reload continues here. NEARLY_FULL: it still does, but not for long. FAILED: a reload loses the latest work. */
 export type StorageState = 'SAVED' | 'NEARLY_FULL' | 'FAILED'
 
+/** The demo has no login. These controls exist only in the simulation. */
 export interface DemoControls {
   storage: Store<StorageState>
   users(): readonly ActingUser[]
@@ -58,12 +58,17 @@ export interface DemoControls {
   setNetwork(condition: NetworkCondition): void
   /** Makes the next command stop at this point inside the transaction. Null clears it. */
   setFault(point: FaultPoint | null): void
+  /** The synthetic channel adapters. They send with the service identity, never as the person on the screen. */
+  adapters: CommandSender
 }
 
 export interface LoginControls {
   signIn(userId: string, password: string): Promise<CurrentUser>
   signOut(): void
 }
+
+/** Sends commands and finds their stored results, always under one identity. */
+export type CommandSender = Pick<BankClient, 'command' | 'storedResult'>
 
 export interface BankClient {
   readonly kind: 'simulation' | 'http'
