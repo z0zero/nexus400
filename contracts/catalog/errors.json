@@ -24,7 +24,7 @@
     {"code": "NXB1300", "symbol": "UNAUTHENTICATED", "http": 401, "en": "Sign in to continue.", "id": "Masuk terlebih dahulu untuk melanjutkan."},
     {"code": "NXB1301", "symbol": "FORBIDDEN", "http": 403, "en": "Your role does not permit this operation.", "id": "Peran Anda tidak mengizinkan operasi ini."},
     {"code": "NXB1302", "symbol": "BRANCH_SCOPE", "http": 403, "en": "This operation belongs to another branch.", "id": "Operasi ini milik cabang lain."},
-    {"code": "NXB1303", "symbol": "SELF_APPROVAL_FORBIDDEN", "http": 403, "en": "The maker cannot approve their own request.", "id": "Pembuat permintaan tidak boleh menyetujui permintaannya sendiri."},
+    {"code": "NXB1303", "symbol": "SELF_APPROVAL_FORBIDDEN", "http": 403, "en": "The maker cannot decide on their own request or order.", "id": "Pembuat tidak boleh memutuskan permintaan atau perintahnya sendiri."},
     {"code": "NXB1304", "symbol": "AUTHORITY_INSUFFICIENT", "http": 403, "en": "Your approval authority does not cover this request.", "id": "Wewenang persetujuan Anda tidak mencakup permintaan ini."},
     {"code": "NXB1305", "symbol": "APPROVAL_NOT_FOUND", "http": 404, "en": "Approval request not found.", "id": "Permintaan persetujuan tidak ditemukan."},
     {"code": "NXB1306", "symbol": "APPROVAL_NOT_PENDING", "http": 409, "en": "This approval request is no longer pending.", "id": "Permintaan persetujuan ini tidak lagi menunggu keputusan."},

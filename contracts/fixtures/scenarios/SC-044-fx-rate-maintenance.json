@@ -88,6 +88,15 @@
    "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
   },
   {
+   "id": "above-maximum",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc044-above-maximum",
+   "payload": {"currency": "USD", "rateDate": "2026-02-03", "buy": "16600", "mid": "16700", "sell": "1000000000"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
    "id": "seven-decimals",
    "actor": "FINANCE01",
    "channel": "TELLER",

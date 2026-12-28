@@ -121,6 +121,12 @@
    "branch": "002"
   },
   {
+   "userId": "CSR31",
+   "name": "Rizki Maulana",
+   "role": "CUSTOMER_SERVICE",
+   "branch": "003"
+  },
+  {
    "userId": "TELLER31",
    "name": "Dewi Kusuma",
    "role": "TELLER",

@@ -11,6 +11,7 @@
   {"id": "buy-above-mid", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "mid-above-sell", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "zero-buy", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
+  {"id": "above-maximum", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "seven-decimals", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "grouped", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
   {"id": "missing-mid", "status": "REJECTED", "error": "VALIDATION_FAILED", "replayed": false, "journal": null},
