@@ -22,6 +22,8 @@ export default {
   'approval.always': 'A second person always has to approve: {roles}.',
   'approval.within': 'Within your authority of {limit}, so it posts as soon as you confirm.',
   'approval.never': 'Takes effect as soon as you confirm. No approval is needed.',
+  'approval.closed': 'You can prepare the request, but the bank refuses it until the next business day starts.',
+  'approval.nobody': 'The amount is above the authority of every role that approves this, so nobody can approve it.',
   'approval.noAuthority': 'Your role has no authority of its own over amounts, so a second person has to approve: {roles}.',
 
   'reason': 'Reason',

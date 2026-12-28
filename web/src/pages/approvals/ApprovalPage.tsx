@@ -1,5 +1,5 @@
 import type { PageProps } from '@/app/area'
-import { authorityOf } from '@/data/catalog'
+import { approversFor, authorityOf } from '@/data/catalog'
 import type { ApprovalDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
@@ -30,7 +30,8 @@ function Decision({ approval }: { approval: ApprovalDetail }) {
   const { user, users } = useSession()
   const { query, order } = useOrder(textOf(approval.payload, 'orderId'), approval.operation === 'ORDER_RESOLVE')
   const obstacle = user && obstacleFor(user, approval, order?.maker)
-  const roles = useRoleList()(approval.approverRoles)
+  const able = approversFor(approval.operation, approval.amount, approval.currency ?? 'IDR')
+  const roles = useRoleList()(able.length > 0 ? able : approval.approverRoles)
   const texts = {
     SELF: `${t('self')} ${t('approvers', { roles })}`,
     TILL: `${t('ownTill')} ${t('approvers', { roles })}`,
