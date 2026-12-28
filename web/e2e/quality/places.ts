@@ -34,6 +34,7 @@ const ADDRESSES: Readonly<Record<string, string>> = {
   '/accounts/:accountNo': `/accounts/${DINA}`,
   '/accounts/:accountNo/statement': `/accounts/${DINA}/statement`,
   '/approvals/:approvalId': '/approvals/AP1',
+  '/architecture/decisions/:number': '/architecture/decisions/0007',
   '/batch/:runId': '/batch/BR1',
   '/customers/:cifNo': '/customers/0010000001',
   '/deposits/:accountNo': '/deposits/001500000001',
@@ -41,13 +42,17 @@ const ADDRESSES: Readonly<Record<string, string>> = {
   '/lab/:experiment': '/lab/interruption',
   '/ledger/:gl': '/ledger/2010',
   '/loans/:accountNo': '/loans/001700000001',
+  '/parity/:scenario': '/parity/SC-012-month-end',
   '/payments/orders/:orderId': '/payments/orders/PO3',
   '/payments/incoming/:suspenseId': '/payments/incoming/SU1',
   '/payments/receipt/:reference': '/payments/receipt/NX40057',
   '/receipt/:reference': '/receipt/NX40019',
   '/risk/:flagId': '/risk/RF1',
+  '/rules/:rule': '/rules/POST-FXD',
   '/till/receipt/:reference': '/till/receipt/NX40056',
   '/till/close/:tellerId': '/till/close/TELLER01',
+  '/tours/:tour': '/tours/banking',
+  '/tours/source/:source': '/tours/source/gate',
 }
 
 /** The person whose work the page is, before the ones who may only read it. */
