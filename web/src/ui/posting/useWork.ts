@@ -129,6 +129,7 @@ export const openApproval = (approvalId: string): void => navigate(`/approvals/$
 export const openJournal = ({ reference }: CommandResult): void => navigate(reference ? `/journal/${reference}` : '/journal')
 
 export interface Work<Draft> extends DeskControls<Draft> {
+  operation: Operation
   problems: readonly { field: string; text: string }[]
   /** Counts the reviews, so that the same problem found twice takes the focus twice. */
   attempt: number
@@ -187,6 +188,7 @@ export function useWork<Draft extends object, O extends Operation>({ desk, opera
   const texts = problems.map((problem) => ({ field: problem.field, text: text(problem.text) }))
   return {
     ...own,
+    operation,
     problems: texts,
     attempt,
     checking,

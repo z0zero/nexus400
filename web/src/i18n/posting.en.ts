@@ -23,6 +23,7 @@ export default {
   'approval.within': 'Within your authority of {limit}, so it posts as soon as you confirm.',
   'approval.never': 'Takes effect as soon as you confirm. No approval is needed.',
   'approval.noAuthority': 'Your role has no authority of its own over amounts, so a second person has to approve: {roles}.',
+  'day.closed': 'The business day is not open. The bank takes no posting until the next start of day.',
 
   'reason': 'Reason',
   'reason.hint': 'Kept with the record and read by whoever approves it.',
