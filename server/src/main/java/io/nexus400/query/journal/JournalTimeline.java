@@ -41,7 +41,8 @@ final class JournalTimeline {
 
     private void addApproval(String approvalId) {
         jdbc.sql("""
-                        select maker, checker, approval_status as status, requested_at, decided_at, summary, decision_reason
+                        select maker, checker, approval_status as status, requested_at, decided_at, request_summary as summary,
+                               decision_reason
                         from v_approval where approval_id = ?
                         """)
                 .param(approvalId)

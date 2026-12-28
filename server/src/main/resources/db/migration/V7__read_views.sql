@@ -65,7 +65,7 @@ from gl_snapshot;
 
 create view v_approval as
 select approval_id, operation, channel, origin_branch, maker, checker, status as approval_status, policy_reason, amount, currency,
-       payload as payload_json, summary, business_date, bank_time(requested_at) as requested_at,
+       payload as payload_json, summary as request_summary, business_date, bank_time(requested_at) as requested_at,
        bank_time(decided_at) as decided_at, decision_reason, reference
 from approval;
 
