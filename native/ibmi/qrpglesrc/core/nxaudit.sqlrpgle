@@ -25,6 +25,7 @@ dcl-proc nxWriteAudit export;
   dcl-s occurredAt timestamp;
   dcl-s elapsed int(20);
   dcl-s lockId int(5);
+  dcl-s channel like(ctx.channel);
 
   // Held until commit. The seal of the day takes the row exclusively, so it waits for every command
   // that has drawn an audit number.
@@ -40,6 +41,19 @@ dcl-proc nxWriteAudit export;
   if sqlcode = 100;
     nxFail(res: NXE_INTERNAL_ERROR: '': 'The audit lock table is not loaded.');
     return *off;
+  endif;
+
+  // A refused command can name any channel. The record keeps only known ones.
+  exec sql
+    select code
+      into :channel
+      from CHANNEL
+     where code = :ctx.channel;
+  if not nxSqlOk(sqlstate: sqlcode: 'read channel': res);
+    return *off;
+  endif;
+  if sqlcode = 100;
+    channel = 'NONE';
   endif;
 
   outcome = res.status;
@@ -63,7 +77,7 @@ dcl-proc nxWriteAudit export;
             request_key, outcome, replayed, error_code, reference, approval_id,
             correlation_id, payload_digest, execution_ms)
     values (:occurredAt, :ctx.businessDate, :ctx.userId, :ctx.roleCode, :ctx.branchCode,
-            :ctx.channel, :ctx.operation, nullif(:ctx.requestKey, ''), :outcome,
+            :channel, :ctx.operation, nullif(:ctx.requestKey, ''), :outcome,
             :replayed, :code:withoutCode, nullif(:res.reference, ''), nullif(:res.approvalId, ''),
             :ctx.correlationId, nullif(:ctx.payloadDigest, ''), :elapsed);
   return nxSqlOk(sqlstate: sqlcode: 'insert audit record': res);
