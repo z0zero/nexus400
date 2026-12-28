@@ -1,0 +1,67 @@
+import type { CommandResult, CurrentUser, DataOf, ExecutionMode, Operation, ParamsOf, PayloadOf, Resource, StaffChannel } from './contract'
+
+export type FailureKind =
+  | 'OFFLINE' // nothing left this browser
+  | 'NO_REPLY' // sent, but no usable answer came back
+  | 'UNAUTHENTICATED'
+  | 'DENIED'
+  | 'NOT_FOUND'
+  | 'REFUSED' // the server understood and refused the query
+  | 'UNUSABLE' // an answer arrived that is not part of the contract
+
+export class ClientFailure extends Error {
+  readonly kind: FailureKind
+  /** Symbol from the error catalogue, when the server sent one. */
+  readonly symbol: string | undefined
+
+  constructor(kind: FailureKind, symbol?: string, detail?: string) {
+    super(detail ?? symbol ?? kind)
+    this.name = 'ClientFailure'
+    this.kind = kind
+    this.symbol = symbol
+  }
+}
+
+/**
+ * What is known after sending a command. Only RESULT is definitive.
+ * UNKNOWN means it may have posted: the caller keeps the request key and either checks or retries with it.
+ */
+export type CommandOutcome = { kind: 'RESULT'; result: CommandResult } | { kind: 'UNKNOWN' } | { kind: 'NOT_SENT' }
+
+export interface CommandOptions {
+  requestKey: string
+  channel: StaffChannel
+}
+
+export interface ActingUser {
+  userId: string
+  name: string
+  role: string
+  branch: string
+}
+
+/** The demo has no login. These controls exist only in the simulation. */
+export interface DemoControls {
+  users(): readonly ActingUser[]
+  actAs(userId: string): void
+  reset(): Promise<void>
+}
+
+export interface LoginControls {
+  signIn(userId: string, password: string): Promise<CurrentUser>
+  signOut(): void
+}
+
+export interface BankClient {
+  readonly kind: 'simulation' | 'http'
+  /** The engine that answers. Over HTTP it is known only after system/info was read. */
+  executionMode(): Promise<ExecutionMode>
+  read<R extends Resource>(resource: R, params: ParamsOf<R>, signal?: AbortSignal): Promise<DataOf<R>>
+  command<O extends Operation>(operation: O, payload: PayloadOf<O>, options: CommandOptions): Promise<CommandOutcome>
+  /** The stored result of an earlier request of this user, or undefined when nothing definitive is stored. */
+  storedResult(requestKey: string): Promise<CommandResult | undefined>
+  /** Announces changes made outside this client, such as a sandbox reset in another component. */
+  subscribe(listener: () => void): () => void
+  readonly demo?: DemoControls
+  readonly login?: LoginControls
+}

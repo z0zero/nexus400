@@ -1,0 +1,105 @@
+import type { BankClient, CommandOutcome } from './client'
+import type { CommandError, CommandResult, Operation, Payload, PayloadOf, StaffChannel } from './contract'
+import { createStore, readPersisted, writePersisted, type Persistence, type Store } from '@/lib/store'
+
+/**
+ * One intent is one thing a person wants to happen once. It owns the request key.
+ * The key stays the same until a definitive result, and an unknown outcome is never treated as a failure.
+ */
+export type IntentPhase =
+  | { at: 'DRAFT' }
+  | { at: 'REVIEW' }
+  | { at: 'SENDING' }
+  | { at: 'DONE'; result: CommandResult }
+  | { at: 'REJECTED'; error: CommandError }
+  | { at: 'FAILED'; error: CommandError }
+  | { at: 'CONFLICT' }
+  | { at: 'OFFLINE' }
+  | { at: 'UNKNOWN'; checked: boolean }
+
+export interface SentRequest {
+  operation: Operation
+  channel: StaffChannel
+  payload: Payload
+}
+
+export interface IntentState {
+  requestKey: string
+  /** What was last sent with this key. A retry repeats exactly this, channel included. */
+  sent: SentRequest | undefined
+  phase: IntentPhase
+}
+
+export type IntentStore = Store<IntentState>
+
+const KEY_PATTERN = /^[A-Za-z0-9._:-]{8,64}$/
+
+export function newRequestKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(12))
+  return `web-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`
+}
+
+export const freshIntent = (): IntentState => ({ requestKey: newRequestKey(), sent: undefined, phase: { at: 'DRAFT' } })
+
+const isIntent = (value: unknown): value is IntentState => {
+  const intent = value as IntentState | undefined
+  return typeof intent?.requestKey === 'string' && KEY_PATTERN.test(intent.requestKey) && typeof intent.phase?.at === 'string'
+}
+
+/** A page that was reloaded while sending cannot know the outcome, so it must not pretend to. */
+export function resumeIntent(stored: IntentState | undefined): IntentState {
+  if (!stored) return freshIntent()
+  return stored.phase.at === 'SENDING' ? { ...stored, phase: { at: 'UNKNOWN', checked: false } } : stored
+}
+
+export function createIntentStore(key?: string): IntentStore {
+  if (!key) return createStore(freshIntent())
+  const persistence: Persistence<IntentState> = { key, version: 1, area: 'session', accepts: isIntent }
+  return createStore(resumeIntent(readPersisted(persistence)), (value) => writePersisted(persistence, value))
+}
+
+const sameRequest = (left: SentRequest, right: SentRequest): boolean => JSON.stringify(left) === JSON.stringify(right)
+
+export function phaseAfter(outcome: CommandOutcome): IntentPhase {
+  if (outcome.kind === 'NOT_SENT') return { at: 'OFFLINE' }
+  if (outcome.kind === 'UNKNOWN') return { at: 'UNKNOWN', checked: false }
+  const { result } = outcome
+  if (result.status !== 'REJECTED' && result.status !== 'FAILED') return { at: 'DONE', result }
+  const error = result.error ?? { code: 'NXB9999', symbol: 'INTERNAL_ERROR', message: '' }
+  if (error.symbol === 'IDEMPOTENCY_KEY_REUSED') return { at: 'CONFLICT' }
+  return { at: result.status, error }
+}
+
+async function dispatch(store: IntentStore, client: BankClient): Promise<IntentPhase> {
+  const { requestKey, sent } = store.get()
+  if (!sent) throw new Error('Nothing to send')
+  store.set((intent) => ({ ...intent, phase: { at: 'SENDING' } }))
+  const phase = phaseAfter(await client.command(sent.operation, sent.payload as PayloadOf<Operation>, { requestKey, channel: sent.channel }))
+  store.set((intent) => (intent.requestKey === requestKey ? { ...intent, phase } : intent))
+  return phase
+}
+
+/** Sends the request. A second press while sending does nothing. A changed request after a refusal gets a new key. */
+export async function sendIntent(store: IntentStore, client: BankClient, request: SentRequest): Promise<IntentPhase> {
+  const { phase, sent } = store.get()
+  if (phase.at === 'SENDING' || phase.at === 'DONE') return phase
+  if (phase.at === 'UNKNOWN') throw new Error('Resolve the unknown outcome before sending something else')
+  const changed = sent !== undefined && !sameRequest(sent, request)
+  store.set((intent) => ({ ...intent, requestKey: changed ? newRequestKey() : intent.requestKey, sent: request }))
+  return dispatch(store, client)
+}
+
+/** Repeats the last request with the same key, payload and channel. */
+export async function retryIntent(store: IntentStore, client: BankClient): Promise<IntentPhase> {
+  const { phase } = store.get()
+  return phase.at === 'SENDING' || phase.at === 'DONE' ? phase : dispatch(store, client)
+}
+
+/** Looks for a stored result without sending anything. */
+export async function checkIntent(store: IntentStore, client: BankClient): Promise<IntentPhase> {
+  const { requestKey } = store.get()
+  const result = await client.storedResult(requestKey)
+  const phase: IntentPhase = result ? { at: 'DONE', result } : { at: 'UNKNOWN', checked: true }
+  store.set((intent) => (intent.requestKey === requestKey ? { ...intent, phase } : intent))
+  return phase
+}
