@@ -52,14 +52,14 @@ users = [
 ]
 
 
-def cif(no, name, kind="INDIVIDUAL", risk="LOW", status="ACTIVE"):
+def cif(no, name, kind="INDIVIDUAL", risk="LOW", status="ACTIVE", opened="2024-03-01"):
     return {"cifNo": no, "branch": no[:3], "name": name, "type": kind, "riskRating": risk, "status": status,
-            "email": f"cif{no}@example.invalid", "phone": f"SYN-{no}", "openedOn": "2024-03-01"}
+            "email": f"cif{no}@example.invalid", "phone": f"SYN-{no}", "openedOn": opened}
 
 
 customers = [
     cif("0010000001", "Dina Laras"), cif("0010000002", "Raka Putra"), cif("0010000003", "Anisa Dewi"),
-    cif("0010000004", "Tirta Niaga", "CORPORATE"), cif("0010000005", "Sari Wulan"), cif("0010000006", "Galih Pratama"),
+    cif("0010000004", "Tirta Niaga", "CORPORATE"), cif("0010000005", "Sari Wulan"), cif("0010000006", "Galih Pratama", opened="2019-03-01"),
     cif("0010000007", "Maya Lestari", risk="MEDIUM"), cif("0020000001", "Bima Santoso"),
     cif("0020000002", "Laras Anindita"), cif("0020000003", "Hasan Basri", status="INACTIVE"), cif("0030000001", "Bahari Logistik", "CORPORATE", "HIGH"),
     cif("0030000002", "Joko Susilo"),

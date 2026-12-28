@@ -50,7 +50,7 @@ insert into CUSTOMER (
   ('0010000005', '001', 'Sari Wulan', 'INDIVIDUAL', 'LOW', 'ACTIVE',
     'cif0010000005@example.invalid', 'SYN-0010000005', '2024-03-01'),
   ('0010000006', '001', 'Galih Pratama', 'INDIVIDUAL', 'LOW', 'ACTIVE',
-    'cif0010000006@example.invalid', 'SYN-0010000006', '2024-03-01'),
+    'cif0010000006@example.invalid', 'SYN-0010000006', '2019-03-01'),
   ('0010000007', '001', 'Maya Lestari', 'INDIVIDUAL', 'MEDIUM', 'ACTIVE',
     'cif0010000007@example.invalid', 'SYN-0010000007', '2024-03-01'),
   ('0020000001', '002', 'Bima Santoso', 'INDIVIDUAL', 'LOW', 'ACTIVE',
