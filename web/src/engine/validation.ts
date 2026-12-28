@@ -77,7 +77,7 @@ function isBlank(value: unknown): boolean {
   return value === undefined || value === null || (typeof value === 'string' && trimmed(value) === '')
 }
 
-const hasControlCharacter = (text: string): boolean => Array.from(text).some((char) => char < ' ' || char === '\u007f')
+const hasControlCharacter = (text: string): boolean => Array.from(text).some((char) => char < ' ' || (char >= '\u007f' && char <= '\u009f'))
 
 function plainText(kind: 'ref' | 'text', value: unknown, path: string): string {
   if (typeof value !== 'string') return invalid(path, 'must be text')
