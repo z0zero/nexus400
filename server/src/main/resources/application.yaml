@@ -19,7 +19,8 @@ spring:
     hikari:
       schema: nexus
       maximum-pool-size: 20
-      connection-timeout: 10000
+      # A caller learns within seconds that the database is away.
+      connection-timeout: 5000
   flyway:
     schemas: nexus
     default-schema: nexus
