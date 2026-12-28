@@ -131,66 +131,6 @@ dcl-proc nxLoanPayoff export;
   nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
 end-proc;
 
-dcl-proc nxFxDeal export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxFxRateSet export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxGlJournal export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxExcResolve export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxRiskDispose export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxParmUpdate export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
 dcl-proc nxRailAnswer export;
   dcl-pi *n;
     ctx likeds(ctx_t);
