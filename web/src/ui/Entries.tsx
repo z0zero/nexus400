@@ -56,7 +56,7 @@ export function Entries({ title, currency, lines, waiting }: EntriesProps) {
           <tr key={id}>
             <th scope="row">
               {name}
-              {detail && <span className={cx('mono', styles.detail, detail.includes(' ') && styles.words)}>{detail}</span>}
+              {detail && <span className={cx('mono', styles.detail)}>{detail}</span>}
             </th>
             <td className={styles.end}>{drCr === 'D' && formatMoney(amount, currency)}</td>
             <td className={styles.end}>{drCr === 'C' && formatMoney(amount, currency)}</td>

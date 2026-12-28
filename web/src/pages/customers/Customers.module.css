@@ -41,6 +41,13 @@
     gap: 10px;
   }
 
+  @media (pointer: coarse) {
+    .another label {
+      align-items: center;
+      min-height: 44px;
+    }
+  }
+
   .another .problem {
     margin-top: 4px;
   }

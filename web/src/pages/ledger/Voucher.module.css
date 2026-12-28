@@ -6,7 +6,7 @@
 
   .line {
     display: grid;
-    grid-template-columns: 24px minmax(200px, 2.2fr) minmax(130px, 1fr) 92px minmax(130px, 1.1fr) minmax(130px, 1.1fr) 84px;
+    grid-template-columns: 24px minmax(200px, 2.2fr) minmax(152px, 1fr) 92px minmax(130px, 1.1fr) minmax(130px, 1.1fr) 84px;
     gap: 0 12px;
     align-items: center;
     min-width: 0;

@@ -14,6 +14,12 @@
     cursor: pointer;
   }
 
+  @media (pointer: coarse) {
+    .option {
+      padding-block: 12px;
+    }
+  }
+
   .option[aria-selected='true'] {
     background: var(--action-tint);
     box-shadow: inset 3px 0 0 var(--action);

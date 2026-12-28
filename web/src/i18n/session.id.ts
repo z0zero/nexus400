@@ -72,7 +72,7 @@ export const session = dictionary(en, {
   'journal.status': 'Status',
 
   'approvals.empty': 'Tidak ada permintaan persetujuan.',
-  'approvals.request': 'Permintaan',
+  'approvals.request': 'Nomor',
   'approvals.operation': 'Operasi',
   'approvals.maker': 'Pembuat',
   'approval.title': 'Permintaan persetujuan',
