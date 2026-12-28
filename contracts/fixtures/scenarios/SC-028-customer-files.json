@@ -1,0 +1,128 @@
+{
+ "id": "SC-028-customer-files",
+ "title": "Customer files and account opening",
+ "description": "Numbers continue after the seed: customer 0010000008, giro 001410000002, savings 002400000003. No operation posts a journal.",
+ "seed": "core",
+ "tags": ["customers", "accounts", "branch-scope"],
+ "steps": [
+  {
+   "id": "create",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "CIF_CREATE",
+   "requestKey": "sc028-create",
+   "payload": {"name": "Synthetic Person", "type": "INDIVIDUAL", "branch": "001", "riskRating": "HIGH", "email": "person@example.invalid"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "create-other-branch",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "CIF_CREATE",
+   "requestKey": "sc028-create-other-branch",
+   "payload": {"name": "Synthetic Person", "type": "INDIVIDUAL", "branch": "002", "riskRating": "HIGH", "email": "person@example.invalid"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "create-by-teller",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CIF_CREATE",
+   "requestKey": "sc028-create-by-teller",
+   "payload": {"name": "Synthetic Person", "type": "INDIVIDUAL", "branch": "001", "riskRating": "HIGH", "email": "person@example.invalid"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "bad-rating",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "CIF_CREATE",
+   "requestKey": "sc028-bad-rating",
+   "payload": {"name": "Synthetic Person", "type": "INDIVIDUAL", "branch": "001", "riskRating": "SEVERE"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {"id": "update", "actor": "CSR01", "channel": "TELLER", "operation": "CIF_UPDATE", "requestKey": "sc028-update", "payload": {"cifNo": "${create.result.cifNo}", "riskRating": "LOW"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "update-missing",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "CIF_UPDATE",
+   "requestKey": "sc028-update-missing",
+   "payload": {"cifNo": "0010009999", "riskRating": "LOW"},
+   "expect": {"status": "REJECTED", "error": "CUSTOMER_NOT_FOUND"}
+  },
+  {
+   "id": "update-other-branch",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "CIF_UPDATE",
+   "requestKey": "sc028-update-other-branch",
+   "payload": {"cifNo": "0020000001", "riskRating": "LOW"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "open-giro",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc028-open-giro",
+   "payload": {"cifNo": "${create.result.cifNo}", "productCode": "GIR-REG", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "open-foreign",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc028-open-foreign",
+   "payload": {"cifNo": "${create.result.cifNo}", "productCode": "SAV-FCY", "branch": "001", "currency": "SGD"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "open-jakarta",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc028-open-jakarta",
+   "payload": {"cifNo": "0020000002", "productCode": "SAV-REG", "branch": "002", "currency": "IDR"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "currency-not-offered",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc028-currency-not-offered",
+   "payload": {"cifNo": "${create.result.cifNo}", "productCode": "SAV-FCY", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "REJECTED", "error": "PRODUCT_NOT_ELIGIBLE"}
+  },
+  {
+   "id": "deposit-product",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc028-deposit-product",
+   "payload": {"cifNo": "${create.result.cifNo}", "productCode": "TD-01M", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "REJECTED", "error": "PRODUCT_NOT_ELIGIBLE"}
+  },
+  {
+   "id": "open-other-branch",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc028-open-other-branch",
+   "payload": {"cifNo": "${create.result.cifNo}", "productCode": "SAV-REG", "branch": "002", "currency": "IDR"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "open-missing-customer",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc028-open-missing-customer",
+   "payload": {"cifNo": "0010009999", "productCode": "SAV-REG", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "REJECTED", "error": "CUSTOMER_NOT_FOUND"}
+  }
+ ],
+ "anchors": {"ledger": {"001410000002": "0.00", "001420000004": "0.00", "002400000003": "0.00"}, "journalCount": 0}
+}

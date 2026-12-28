@@ -1,0 +1,96 @@
+{
+ "id": "SC-009-cash-cycle",
+ "title": "Till open and close with shortage and overage",
+ "description": "TELLER02 till: 2000000 + 750000 - 500000 + 100000 = 2350000, counted 2345000, short 5000. TELLER01 counts 10000 over 100000000. Vault: 1910000000 - 2000000 + 2345000 + 100010000 - 1000000 + 1000000 = 2010355000. The 60000000 deposit waits for approval and fails there because the till is closed.",
+ "seed": "core",
+ "tags": ["cash", "till", "exceptions"],
+ "steps": [
+  {"id": "second-till", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc009-second-till", "payload": {"amount": "5000000.00"}, "expect": {"status": "REJECTED", "error": "TILL_ALREADY_OPEN"}},
+  {
+   "id": "without-till",
+   "actor": "TELLER02",
+   "channel": "TELLER",
+   "operation": "CASH_DEPOSIT",
+   "requestKey": "sc009-without-till",
+   "payload": {"accountNo": "001400000005", "amount": "750000.00"},
+   "expect": {"status": "REJECTED", "error": "TILL_NOT_OPEN"}
+  },
+  {"id": "open", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc009-open", "payload": {"amount": "2000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "deposit", "actor": "TELLER02", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc009-deposit", "payload": {"accountNo": "001400000005", "amount": "750000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "usd-account",
+   "actor": "TELLER02",
+   "channel": "TELLER",
+   "operation": "CASH_DEPOSIT",
+   "requestKey": "sc009-usd-account",
+   "payload": {"accountNo": "001420000001", "amount": "100.00"},
+   "expect": {"status": "REJECTED", "error": "CURRENCY_MISMATCH"}
+  },
+  {
+   "id": "more-than-till",
+   "actor": "TELLER02",
+   "channel": "TELLER",
+   "operation": "CASH_WITHDRAWAL",
+   "requestKey": "sc009-more-than-till",
+   "payload": {"accountNo": "001410000001", "amount": "3000000.00"},
+   "expect": {"status": "REJECTED", "error": "TILL_INSUFFICIENT_CASH"}
+  },
+  {"id": "withdraw", "actor": "TELLER02", "channel": "TELLER", "operation": "CASH_WITHDRAWAL", "requestKey": "sc009-withdraw", "payload": {"accountNo": "001400000003", "amount": "500000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "other-branch-account",
+   "actor": "TELLER02",
+   "channel": "TELLER",
+   "operation": "CASH_DEPOSIT",
+   "requestKey": "sc009-other-branch-account",
+   "payload": {"accountNo": "002400000001", "amount": "100000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "close-short", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc009-close-short", "payload": {"countedAmount": "2345000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "close-again", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc009-close-again", "payload": {"countedAmount": "0.00"}, "expect": {"status": "REJECTED", "error": "TILL_NOT_OPEN"}},
+  {
+   "id": "large-deposit",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_DEPOSIT",
+   "requestKey": "sc009-large-deposit",
+   "payload": {"accountNo": "001410000001", "amount": "60000000.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "close-over", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc009-close-over", "payload": {"countedAmount": "100010000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "large-deposit-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc009-large-deposit-approve",
+   "payload": {"approvalId": "${large-deposit.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "TILL_NOT_OPEN"}
+  },
+  {
+   "id": "resolve",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "EXCEPTION_RESOLVE",
+   "requestKey": "sc009-resolve",
+   "payload": {"exceptionId": "${close-short.result.exceptionId}", "note": "Shortage confirmed"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "resolve-again",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "EXCEPTION_RESOLVE",
+   "requestKey": "sc009-resolve-again",
+   "payload": {"exceptionId": "${close-short.result.exceptionId}", "note": "Shortage confirmed"},
+   "expect": {"status": "REJECTED", "error": "EXCEPTION_NOT_OPEN"}
+  },
+  {"id": "reopen", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc009-reopen", "payload": {"amount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "close-exact", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc009-close-exact", "payload": {"countedAmount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc009-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001400000005": "1750000.00", "001400000003": "5100000.00", "002400000001": "15100000.00"},
+  "gl": {"001/5030/IDR": "5000.00", "001/4040/IDR": "-10000.00", "001/1020/IDR": "0.00", "001/1010/IDR": "2010355000.00", "001/1900/IDR": "-100000.00"},
+  "journalCount": 8
+ }
+}
