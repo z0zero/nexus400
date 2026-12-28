@@ -101,7 +101,7 @@ function Interruptions({ evidence }: { evidence: Evidence }) {
     <Measurement title={t('recovery')} note={t('recovery.note')} file={find<Recovery>(evidence, 'reference/recovery')} command="python3 tools/evidence/recovery.py" limits={() => [t('recovery.limits')]}>
       {({ observed, checks }) => {
         const columns: readonly Column<InterruptionName>[] = [
-          { id: 'what', header: t('recovery.what'), slot: 'primary', width: '26%', cell: (what) => t(`recovery.${what}`) },
+          { id: 'what', header: t('recovery.what'), slot: 'primary', cell: (what) => <span className={styles.wide}>{t(`recovery.${what}`)}</span> },
           { id: 'transfers', header: t('recovery.transfers'), align: 'end', cell: (what) => count(observed[what].transfers) },
           { id: 'repeated', header: t('recovery.repeated'), align: 'end', cell: (what) => count(observed[what].repeatedByTheClient) },
           { id: 'journals', header: t('recovery.journals'), align: 'end', cell: (what) => numberOf(readingOf(checks, `${what}: journals of the requests`)) },
@@ -174,9 +174,10 @@ function Simultaneous({ evidence }: { evidence: Evidence }) {
           },
         ]
         const columns: readonly Column<Rush>[] = [
-          { id: 'what', header: t('contention.what'), slot: 'primary', width: '30%', cell: ({ name }) => name },
+          { id: 'what', header: t('contention.what'), slot: 'primary', cell: ({ name }) => <span className={styles.wide}>{name}</span> },
           { id: 'requests', header: t('contention.requests'), align: 'end', cell: ({ requests }) => count(requests) },
-          { id: 'posted', header: t('contention.posted'), align: 'end', cell: ({ answers, stored }) => <TwoLines second={stored !== undefined && t('contention.stored', { count: stored })}>{count(answers?.POSTED ?? 0)}</TwoLines> },
+          { id: 'posted', header: t('contention.posted'), align: 'end', cell: ({ answers }) => count(answers?.POSTED ?? 0) },
+          { id: 'stored', header: t('contention.stored'), align: 'end', cell: ({ stored }) => (stored === undefined ? '–' : count(stored)) },
           { id: 'refused', header: t('contention.refused'), align: 'end', cell: ({ answers }) => count(answers?.INSUFFICIENT_FUNDS ?? 0) },
           { id: 'journals', header: t('contention.journals'), align: 'end', cell: ({ journals }) => numberOf(journals) },
           { id: 'before', header: t('contention.before'), align: 'end', cell: ({ before }) => <Money value={before} currency="IDR" /> },
@@ -260,7 +261,7 @@ function Banks({ evidence }: { evidence: Evidence }) {
     figure('load', t('data.load'), ({ measured: { load } }) => seconds(Object.values(load.seconds).reduce((sum, value) => sum + value, 0))),
     figure('reconcile', t('data.reconcile'), ({ measured: { reconcileSeconds } }) => seconds(Math.max(...reconcileSeconds))),
     figure('size', t('data.size'), ({ measured: { load } }) => count(Math.round(load.databaseBytes / 2 ** 20))),
-    { id: 'recorded', header: t('recorded'), cell: ({ file }) => (file ? <Recorded of={file.document} /> : <Outcome result="none" />) },
+    { id: 'recorded', header: t('recorded'), cell: ({ file }) => <div className={styles.whole}>{file ? <Recorded of={file.document} /> : <Outcome result="none" />}</div> },
   ]
   return (
     <Section title={t('data')} note={t('data.note')} flush>

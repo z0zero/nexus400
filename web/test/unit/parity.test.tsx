@@ -89,10 +89,11 @@ describe('the dashboard', () => {
   })
 
   it('finds a file that was changed after the index was written', async () => {
-    await serve((files) => files.map((file, position) => (position === 0 ? { ...file, intact: false } : file)))
+    await serve((files) => files.map((file, position) => (position === 0 ? { ...file, intact: false, entry: { ...file.entry, contract: 'OLDER' as const } } : file)))
     openApp('/parity?view=files')
     expect(await screen.findByRole('group', { name: '1 evidence file does not have the SHA-256 of the index' })).toBeInTheDocument()
     expect(within(await table('List')).getByText('Changed')).toBeInTheDocument()
+    expect(within(await table('List')).getByText('Older contract')).toBeInTheDocument()
   })
 
   it('offers another try when the evidence cannot be downloaded', async () => {

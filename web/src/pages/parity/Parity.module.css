@@ -143,6 +143,16 @@
     color: var(--ink-2);
   }
 
+  /* In a table that scrolls sideways a cell keeps its line, and a name gets room for two or three words. */
+  .whole {
+    white-space: nowrap;
+  }
+
+  .wide {
+    display: block;
+    min-width: 168px;
+  }
+
   .digests {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);

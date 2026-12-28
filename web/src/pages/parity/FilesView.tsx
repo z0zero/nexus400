@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useT } from '@/i18n/core'
 import { parity } from '@/i18n/parity.id'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
@@ -6,6 +6,7 @@ import { Pick } from '@/ui/Pick'
 import { Section } from '@/ui/Sheet'
 import { Notice } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
+import { TwoLines } from '@/ui/TwoLines'
 import type { Document, Evidence, EvidenceFile } from './evidence'
 import { Outcome, type Result } from './Outcome'
 import styles from './Parity.module.css'
@@ -13,6 +14,9 @@ import { Recorded, RecordDialog } from './Record'
 
 type Read = EvidenceFile & { document: Document }
 const isRead = (file: EvidenceFile): file is Read => file.document?.finishedAt !== undefined
+
+/** A path breaks behind a slash before it breaks inside a name. */
+const Path = ({ path }: { path: string }) => path.split('/').map((part, position) => <Fragment key={part}>{position > 0 && <>/<wbr /></>}{part}</Fragment>)
 
 export function FilesView({ evidence }: { evidence: Evidence }) {
   const t = useT(parity)
@@ -22,9 +26,9 @@ export function FilesView({ evidence }: { evidence: Evidence }) {
   const changed = checked.filter(({ intact }) => !intact).length
   const name = ({ entry }: EvidenceFile) => entry.path.replace(/^evidence\//, '')
   const columns: readonly Column<EvidenceFile>[] = [
-    { id: 'path', header: t('files.path'), slot: 'primary', width: '22%', cell: (file) => <span className={styles.digest}>{isRead(file) ? <Pick onClick={() => setShown(file)}>{name(file)}</Pick> : name(file)}</span> },
+    { id: 'path', header: t('files.path'), slot: 'primary', width: '26%', cell: (file) => <span className={styles.digest}>{isRead(file) ? <Pick onClick={() => setShown(file)}><Path path={name(file)} /></Pick> : <Path path={name(file)} />}</span>, brief: name },
     { id: 'class', header: t('class'), slot: 'meta', width: '15%', cell: ({ entry }) => entry.evidenceClass && t(`class.${entry.evidenceClass}`) },
-    { id: 'result', header: t('result'), width: '11%', cell: ({ entry }) => entry.result && <Outcome result={entry.result as Result} /> },
+    { id: 'result', header: t('result'), width: '11%', cell: ({ entry }) => entry.result && <TwoLines second={entry.contract === 'OLDER' && t('files.older')}><Outcome result={entry.result as Result} /></TwoLines> },
     { id: 'recorded', header: t('recorded'), width: '21%', cell: ({ document }) => document?.finishedAt && <Recorded of={document} /> },
     {
       id: 'digest',
