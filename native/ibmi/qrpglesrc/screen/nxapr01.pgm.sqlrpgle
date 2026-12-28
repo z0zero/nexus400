@@ -96,7 +96,7 @@ dcl-proc readScope;
       from APP_USER u
       join APP_ROLE r on r.code = u.role_code
      where u.user_id = :session.userId;
-  if sqlcode <> 0;
+  if not nxRowRead(sqlcode);
     return;
   endif;
   readsAll = (granted > 0);
@@ -113,7 +113,7 @@ dcl-proc loadRequests;
     maker      char(10);
     amount     packed(14: 2);
     currency   char(3);
-    summary    char(72);
+    summary    varchar(288);
   end-ds;
   dcl-s wantedBranch varchar(3);
   dcl-s anyMaker char(1);
@@ -134,7 +134,7 @@ dcl-proc loadRequests;
   exec sql declare requestCursor cursor for
     select approval_id, varchar(substr(operation, 1, 18), 18), origin_branch, maker,
            decimal(coalesce(amount, 0), 14, 2), coalesce(currency, ''),
-           varchar(substr(request_summary, 1, 72), 72)
+           varchar(left(request_summary, 72), 288)
       from V_APPROVAL
      where approval_status = 'PENDING'
        and (origin_branch = :wantedBranch or :wantedBranch = '')
@@ -144,9 +144,7 @@ dcl-proc loadRequests;
   exec sql open requestCursor;
   dow sqlcode >= 0 and rowNo < MAX_ROWS;
     exec sql fetch next from requestCursor into :row;
-    // A positive code other than 100 is a warning, such as a character without an equivalent in the
-    // CCSID of the job. The row is there.
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     OPT = '';
@@ -266,29 +264,25 @@ dcl-proc showRequest;
     operation   char(18);
     branchCode  char(3);
     maker       char(10);
-    makerName   char(36);
+    makerName   varchar(144);
     amount      packed(14: 2);
     currency    char(3);
     requestedAt char(16);
     policy      varchar(16);
-    summary1    char(70);
-    summary2    char(70);
-    summary3    char(60);
+    summary     char(200);
   end-ds;
 
   exec sql
     select varchar(substr(a.operation, 1, 18), 18), a.origin_branch, a.maker,
-           varchar(substr(u.name, 1, 36), 36),
+           varchar(left(u.name, 36), 144),
            decimal(coalesce(a.amount, 0), 14, 2), coalesce(a.currency, ''),
            varchar(varchar_format(a.requested_at, 'YYYY-MM-DD HH24:MI'), 16), a.policy_reason,
-           varchar(substr(a.request_summary, 1, 70), 70),
-           varchar(substr(a.request_summary, 71, 70), 70),
-           varchar(substr(a.request_summary, 141, 60), 60)
+           a.request_summary
       into :request
       from V_APPROVAL a
       join APP_USER u on u.user_id = a.maker
      where a.approval_id = :approvalId;
-  if sqlcode < 0 or sqlcode = 100;
+  if not nxRowRead(sqlcode);
     return *off;
   endif;
   APPRID = approvalId;
@@ -299,9 +293,9 @@ dcl-proc showRequest;
   MAKERNAME = request.makerName;
   AMOUNT = request.amount;
   CURRENCY = request.currency;
-  SUMM1 = request.summary1;
-  SUMM2 = request.summary2;
-  SUMM3 = request.summary3;
+  SUMM1 = %subst(request.summary: 1: 70);
+  SUMM2 = %subst(request.summary: 71: 70);
+  SUMM3 = %subst(request.summary: 141: 60);
   POLICY = policyText(request.policy);
   return *on;
 end-proc;
@@ -366,24 +360,18 @@ dcl-proc sendDecision;
   payload += '}';
   nxSendCommand(session: operation: requestKey: payload: answer);
 
-  select;
-    when answer.status = '';
-      // The key stays, so that F10 repeats this request and does not start another one.
-      nxSay(PROGRAM: 'NXS0011');
-      return *off;
-    when answer.status = NX_POSTED and answer.replayed;
-      nxSay(PROGRAM: 'NXS0010': answer.reference);
-    when answer.status = NX_POSTED;
-      nxSay(PROGRAM: 'NXS0002': answer.reference);
-    when answer.status = NX_COMPLETED and keys.rejecting;
-      nxSay(PROGRAM: 'NXS0013': approvalId);
-    when answer.status = NX_COMPLETED;
-      nxSay(PROGRAM: 'NXS0012': approvalId);
-    other;
-      nxSay(PROGRAM: answer.errorCode);
+  if not nxSayAnswer(PROGRAM: answer);
+    // Without an answer the key stays, so that F10 repeats this request and does not start another.
+    if answer.status <> '';
       keys.reasonError = (answer.errorField = 'reason');
       requestKey = '';
-      return *off;
-  endsl;
+    endif;
+    return *off;
+  endif;
+  if answer.status = NX_COMPLETED and keys.rejecting;
+    nxSay(PROGRAM: 'NXS0013': approvalId);
+  elseif answer.status = NX_COMPLETED;
+    nxSay(PROGRAM: 'NXS0012': approvalId);
+  endif;
   return *on;
 end-proc;

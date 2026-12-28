@@ -166,3 +166,11 @@ dcl-pr nxOpenAccountRow ind;
   account     likeds(account_t);
   res         likeds(result_t);
 end-pr;
+
+// Account behind an active virtual account. VA_NOT_FOUND also for a closed one. Only the lock of
+// that account protects the answer, so read again after taking it. Lives in module NXHOLD.
+dcl-pr nxFindVirtualAccount ind;
+  vaNo      like(ref_t) const;
+  accountNo varchar(12);
+  res       likeds(result_t);
+end-pr;

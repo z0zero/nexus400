@@ -188,7 +188,7 @@ dcl-proc readSpecs;
   clear specs;
   dow *on;
     exec sql fetch next from specCursor into :name, :kind, :required, :zero, :allowed;
-    if sqlcode <> 0 or specs.count = NX_MAX_FIELDS;
+    if not nxRowRead(sqlcode) or specs.count = NX_MAX_FIELDS;
       leave;
     endif;
     specs.count += 1;
@@ -755,7 +755,7 @@ dcl-proc readRows;
       fetch next from rowCursor
        into :item, :rawAccount, :rawBranch, :rawGl, :rawCurrency, :rawSide, :rawAmount,
             :textAccount, :textBranch, :textGl, :textCurrency, :textSide, :textAmount;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     if payload.rowCount = NX_MAX_ROWS or %len(item) < 2;

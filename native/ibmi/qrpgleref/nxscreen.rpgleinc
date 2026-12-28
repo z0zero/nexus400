@@ -44,6 +44,14 @@ dcl-pr nxSendCommand;
   answer     likeds(answer_t);
 end-pr;
 
+// Shows what the gate answered: the reference, the request that waits for approval, the refusal or
+// that the outcome is unknown. *off for the last two. The outcome COMPLETED has no common message,
+// so the program adds its own.
+dcl-pr nxSayAnswer ind;
+  program char(10) const;
+  answer  likeds(answer_t) const;
+end-pr;
+
 // Sends a message of file NXMSGF to the message queue of the main procedure of a program. The
 // message subfile shows it. program is also the name in field PGMQ.
 dcl-pr nxSay;

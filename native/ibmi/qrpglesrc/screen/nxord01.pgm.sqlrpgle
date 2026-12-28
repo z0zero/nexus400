@@ -111,9 +111,7 @@ dcl-proc loadOrders;
   exec sql open orderCursor;
   dow sqlcode >= 0 and rowNo < MAX_ROWS;
     exec sql fetch next from orderCursor into :row;
-    // A positive code other than 100 is a warning, such as a character without an equivalent in the
-    // CCSID of the job. The row is there.
-    if sqlcode < 0 or sqlcode = 100;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     OPT = '';
@@ -223,7 +221,7 @@ dcl-proc showOrder;
       into :row
       from V_PAYMENT_ORDER
      where order_id = :orderId;
-  if sqlcode < 0 or sqlcode = 100;
+  if not nxRowRead(sqlcode);
     return *off;
   endif;
   ORDID = orderId;
@@ -277,16 +275,5 @@ dcl-proc requestResolution;
   endif;
   nxSendCommand(session: 'ORDER_RESOLVE': requestKey:
                 '{"orderId":' + nxJsonString(orderId) + ',"outcome":"' + outcome + '"}': answer);
-
-  select;
-    when answer.status = '';
-      nxSay(PROGRAM: 'NXS0011');
-      return *off;
-    when answer.status = NX_PENDING;
-      nxSay(PROGRAM: 'NXS0003': answer.approvalId);
-      return *on;
-    other;
-      nxSay(PROGRAM: answer.errorCode);
-      return *off;
-  endsl;
+  return nxSayAnswer(PROGRAM: answer);
 end-proc;

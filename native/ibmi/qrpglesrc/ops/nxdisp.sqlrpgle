@@ -133,7 +133,7 @@ dcl-proc nxFollowUp export;
       nxRailAnswer(ctx: res);
       // The answer replaces the members of the result, and an approval has one of its own.
       if ctx.operation = 'APPROVE' and res.errorSymbol = '' and not res.retry;
-        res.detail += ',"approvalStatus":"APPROVED"';
+        nxAddDetail(res: 'approvalStatus': 'APPROVED');
       endif;
     else;
       nxFail(res: NXE_INTERNAL_ERROR: '': 'No follow-up work is known.');

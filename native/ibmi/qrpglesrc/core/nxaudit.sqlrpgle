@@ -102,7 +102,7 @@ dcl-proc nxOpenException export;
     if not nxSqlOk(sqlstate: sqlcode: 'read exception': res);
       return '';
     endif;
-    if sqlcode = 0;
+    if nxRowRead(sqlcode);
       return exceptionId;
     endif;
   endif;

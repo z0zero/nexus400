@@ -8,7 +8,11 @@
       "nxRollback"
     ],
     "statusProcedures": [
-      "nxSqlOk"
+      "nxSqlOk",
+      "nxRowRead"
+    ],
+    "rowProcedures": [
+      "nxRowRead"
     ],
     "noReturn": [
       "rejectScale"

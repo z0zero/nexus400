@@ -370,7 +370,7 @@ dcl-proc nxLoadLoan export;
     exec sql
       fetch next from instalmentCursor
        into :row.number, :status, :dueDate, :row.principal, :row.interest, :recognisedOn;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     if status = 'SCHEDULED';

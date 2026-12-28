@@ -357,7 +357,7 @@ dcl-proc nxTillClose export;
     return;
   endif;
 
-  res.detail = '"tillDifference":"' + nxMoneyText(difference) + '"';
+  nxAddDetail(res: 'tillDifference': nxMoneyText(difference));
   if difference <> 0;
     finding.exceptionType = 'CASH_DIFFERENCE';
     finding.businessDate = ctx.businessDate;
@@ -372,7 +372,7 @@ dcl-proc nxTillClose export;
     if exceptionId = '';
       return;
     endif;
-    res.detail += ',"exceptionId":"' + exceptionId + '"';
+    nxAddDetail(res: 'exceptionId': exceptionId);
   endif;
 end-proc;
 

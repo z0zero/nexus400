@@ -215,10 +215,10 @@ dcl-proc nxVaPay export;
   // The first read only tells which account to lock. The lock of that account protects its virtual
   // accounts, so the second read decides.
   vaNo = nxRef(payload: 'vaNo');
-  if not findVirtualAccount(vaNo: targetNo: res)
+  if not nxFindVirtualAccount(vaNo: targetNo: res)
      or not nxLoadPair(nxRef(payload: 'fromAccountNo'): 'fromAccountNo': targetNo: 'vaNo':
                        debited: credited: res)
-     or not findVirtualAccount(vaNo: targetNo: res);
+     or not nxFindVirtualAccount(vaNo: targetNo: res);
     return;
   endif;
   movement.txnCode = 'VAP';
@@ -226,30 +226,6 @@ dcl-proc nxVaPay export;
   movement.creditField = 'vaNo';
   movement.narrative = 'Virtual account ' + vaNo;
   nxMovePair(ctx: payload: movement: debited: credited: res);
-end-proc;
-
-// Finds the account behind an active virtual account.
-dcl-proc findVirtualAccount;
-  dcl-pi *n ind;
-    vaNo      like(ref_t) const;
-    accountNo varchar(12);
-    res       likeds(result_t);
-  end-pi;
-
-  exec sql
-    select account_no
-      into :accountNo
-      from VIRTUAL_ACCOUNT
-     where va_no = :vaNo
-       and status = 'ACTIVE';
-  if not nxSqlOk(sqlstate: sqlcode: 'read virtual account': res);
-    return *off;
-  endif;
-  if sqlcode = 100;
-    nxFail(res: NXE_VA_NOT_FOUND: 'vaNo');
-    return *off;
-  endif;
-  return *on;
 end-proc;
 
 dcl-proc nxPayroll export;

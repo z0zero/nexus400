@@ -90,6 +90,12 @@ dcl-pr nxSqlOk ind;
   res   likeds(result_t);
 end-pr;
 
+// Whether the last FETCH or SELECT INTO read a row, given its SQLCODE. A positive code other than
+// 100 is only a warning, such as +335 for a character that the CCSID of the job does not have.
+dcl-pr nxRowRead ind;
+  code int(10) const;
+end-pr;
+
 // Message number, HTTP status and text in English or Indonesian ('id').
 dcl-pr nxErrorText;
   symbol     like(symbol_t) const;

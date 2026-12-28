@@ -154,7 +154,7 @@ dcl-proc nxLoadApproval export;
     if not nxSqlOk(sqlstate: sqlcode: 'read approval': res);
       return *off;
     endif;
-    if sqlcode = 0 and financial = 'Y';
+    if nxRowRead(sqlcode) and financial = 'Y';
       exec sql
         select day_state
           into :dayState

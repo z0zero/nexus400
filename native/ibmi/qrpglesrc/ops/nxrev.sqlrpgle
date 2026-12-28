@@ -190,7 +190,7 @@ dcl-proc nxDraftReversal export;
       fetch next from lineCursor
        into :line.branchCode, :line.glCode, :line.accountNo, :line.currency, :line.side,
             :line.amount;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     draft.lineCount += 1;
@@ -231,7 +231,7 @@ dcl-proc nxLockJournalAccounts export;
   endif;
   dow *on;
     exec sql fetch next from accountCursor into :accountNo, :toDebit;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     if not nxLoadAccount(accountNo: field: account: res);

@@ -6,7 +6,7 @@ ctl-opt nomain
         option(*srcstmt: *nodebugio)
         text('Nexus400 holds and virtual accounts');
 
-/include 'qrpgleref/nxops.rpgleinc'
+/include 'qrpgleref/nxopsint.rpgleinc'
 
 // Virtual account numbers start with this, then branch and a number of nine digits.
 dcl-c VA_PREFIX '88';
@@ -142,9 +142,9 @@ dcl-proc nxVaClose export;
 
   vaNo = nxRef(payload: 'vaNo');
   // Read twice for the same reason as a hold.
-  if not findVirtualAccount(vaNo: accountNo: res)
+  if not nxFindVirtualAccount(vaNo: accountNo: res)
      or not nxLoadAccount(accountNo: 'vaNo': account: res)
-     or not findVirtualAccount(vaNo: accountNo: res)
+     or not nxFindVirtualAccount(vaNo: accountNo: res)
      or not nxCheckBranch(ctx: account.branchCode: 'vaNo': res)
      or not nxAuthoriseService(ctx: payload: 'Closing of virtual account ' + vaNo: res);
     return;
@@ -167,40 +167,41 @@ dcl-proc findHold;
     res       likeds(result_t);
   end-pi;
 
+  dcl-s status varchar(8);
+
   exec sql
-    select account_no
-      into :accountNo
+    select account_no, status
+      into :accountNo, :status
       from ACCOUNT_HOLD
-     where hold_id = :holdId
-       and status = 'ACTIVE';
+     where hold_id = :holdId;
   if not nxSqlOk(sqlstate: sqlcode: 'read hold': res);
     return *off;
   endif;
-  if sqlcode = 100;
+  if sqlcode = 100 or status <> 'ACTIVE';
     nxFail(res: NXE_HOLD_NOT_FOUND: 'holdId');
     return *off;
   endif;
   return *on;
 end-proc;
 
-// Account behind an active virtual account. VA_NOT_FOUND also for a closed one.
-dcl-proc findVirtualAccount;
+dcl-proc nxFindVirtualAccount export;
   dcl-pi *n ind;
     vaNo      like(ref_t) const;
     accountNo varchar(12);
     res       likeds(result_t);
   end-pi;
 
+  dcl-s status varchar(8);
+
   exec sql
-    select account_no
-      into :accountNo
+    select account_no, status
+      into :accountNo, :status
       from VIRTUAL_ACCOUNT
-     where va_no = :vaNo
-       and status = 'ACTIVE';
+     where va_no = :vaNo;
   if not nxSqlOk(sqlstate: sqlcode: 'read virtual account': res);
     return *off;
   endif;
-  if sqlcode = 100;
+  if sqlcode = 100 or status <> 'ACTIVE';
     nxFail(res: NXE_VA_NOT_FOUND: 'vaNo');
     return *off;
   endif;

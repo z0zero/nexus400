@@ -279,7 +279,7 @@ dcl-proc listChecks;
   res.detail = '"checks":[';
   dow *on;
     exec sql fetch next from checkCursor into :checkCode, :outcome, :difference;
-    if sqlcode <> 0;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
     res.detail += separator + '{"check":"' + checkCode + '","result":"' + outcome
