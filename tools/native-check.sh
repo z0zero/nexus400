@@ -1,24 +1,28 @@
 #!/usr/bin/env bash
 # Runs every check of the IBM i sources that needs no IBM i.
 #
-# Usage: tools/native-check.sh [--so PATH] [--skip-order]
+# Usage: tools/native-check.sh [--so PATH] [--skip-order] [--skip-scenarios]
 #
-#   --so PATH      sourceorbit command, default: so on the PATH
-#                  (npm install -g @ibm/sourceorbit@1.4.1)
-#   --skip-order   leave out the comparison with sourceorbit and say so in the summary
+#   --so PATH         sourceorbit command, default: so on the PATH
+#                     (npm install -g @ibm/sourceorbit@1.4.1)
+#   --skip-order      leave out the comparison with sourceorbit and say so in the summary
+#   --skip-scenarios  leave out the interpreted scenarios, which need PostgreSQL 16 programs
 #
-# Needs bash, Node.js 22 and Python 3. Writes nothing. Every check runs, also after a failure.
+# Needs bash, Node.js 22 and Python 3. Writes only tools/rpgrun/results, which git ignores.
+# Every check runs, also after a failure.
 # Exit codes: 0 all checks passed, 1 a check failed, 2 wrong usage or a missing tool.
 set -uo pipefail
 
-usage() { sed -n '4,8s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+usage() { sed -n '4,9s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 
 so=so
 order=yes
+scenarios=yes
 while [ $# -gt 0 ]; do
   case "$1" in
     --so) [ $# -ge 2 ] || usage; so=$2; shift 2 ;;
     --skip-order) order=no; shift ;;
+    --skip-scenarios) scenarios=no; shift ;;
     *) usage ;;
   esac
 done
@@ -43,6 +47,7 @@ run() {
 }
 
 checker_tests() (cd tools/rpgcheck && node --test --test-reporter=dot)
+runner_tests() (cd tools/rpgrun && node --test --test-reporter=dot)
 
 run "sources: RPG, SQL, DDS, CL and binder source" node tools/rpgcheck/cli.mjs check --strict
 run "tests of the checker and interpreter" checker_tests
@@ -54,6 +59,12 @@ if [ "$order" = yes ]; then
   run "build order against sourceorbit" node native/ibmi/build/check-order.mjs --check --so "$so"
 else
   results+=("SKIPPED build order against sourceorbit")
+fi
+if [ "$scenarios" = yes ]; then
+  run "tests of the stand-in runner" runner_tests
+  run "contract scenarios, interpreted on a PostgreSQL stand-in" node tools/rpgrun/cli.mjs run-scenarios
+else
+  results+=("SKIPPED contract scenarios, interpreted on a PostgreSQL stand-in")
 fi
 
 echo "== Summary"
