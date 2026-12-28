@@ -1,6 +1,7 @@
 package io.nexus400.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.nexus400.core.catalog.Catalog;
 import io.nexus400.core.command.BankingEngine;
@@ -18,6 +19,8 @@ import io.nexus400.support.Database;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -88,6 +91,20 @@ class SandboxOffIT {
         api.post("ROOT01", "/api/v1/sandbox/reset", request -> request.content("{")).expectError(404, "NOT_FOUND");
         api.post("ROOT01", "/api/v1/sandbox/faults", request -> request.content("{}")).expectError(404, "NOT_FOUND");
         api.get("ROOT01", "/api/v1/sandbox/state").expectError(404, "NOT_FOUND");
+    }
+
+    /** Only the reset of a sandbox needs the server to fill these tables. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "insert into branch (code, name, city, kind) values ('001', 'Branch', 'Bandung', 'BRANCH')",
+        "insert into app_user (user_id, name, role_code, branch_code, password_hash) values ('ROOT02', 'Root', 'ADMIN', '000', '!')",
+        "insert into parameter (parameter_key) values ('limit')",
+        "insert into business_day (business_date) values ('2026-01-30')",
+        "insert into journal (journal_no, posted_at) values (1, '2020-01-01')",
+        "update app_user set password_hash = '!'"
+    })
+    void catalogueAndStaffOfARealBankComeFromItsOwner(String statement) {
+        assertThatThrownBy(() -> jdbc.sql(statement).update()).hasStackTraceContaining("permission denied for table");
     }
 
     @Test
