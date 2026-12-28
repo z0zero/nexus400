@@ -27,22 +27,23 @@ function busyEngine() {
 }
 
 const { state } = busyEngine()
-const { views } = contract as unknown as { views: Record<string, { name: string; type: string; nullable: boolean }[]> }
+const { views } = contract as unknown as { views: Record<string, { name: string; type: string; nullable: boolean; values?: string[] }[]> }
 const patterns: Record<string, RegExp> = {
   money: /^-?\d+\.\d{2}$/, accrual: /^-?\d+\.\d{6}$/, rate: /^\d+\.\d{6}$/, date: /^\d{4}-\d{2}-\d{2}$/, timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/,
 }
 
-function columnProblem(value: unknown, { type, nullable }: { type: string; nullable: boolean }): string | null {
+function columnProblem(value: unknown, { type, nullable, values }: { type: string; nullable: boolean; values?: string[] }): string | null {
   if (value === null) return nullable ? null : 'must not be null'
   if (type === 'int' || type === 'bigint') return Number.isSafeInteger(value) ? null : `is not a whole number: ${String(value)}`
   if (typeof value !== 'string') return `is not text: ${String(value)}`
+  if (values && !values.includes(value)) return `is not one of ${values.join()}: ${value}`
   return patterns[type]?.test(value) === false ? `is not a ${type}: ${value}` : null
 }
 
 const rowsByView: Record<string, readonly object[]> = {
   V_USER: q.users(state), V_BUSINESS_DAY: [q.businessDay(state)], V_CUSTOMER: q.customers(state), V_ACCOUNT: q.accounts(state), V_HOLD: q.holds(state), V_JOURNAL: q.journals(state),
   V_JOURNAL_LINE: state.journals.flatMap((journal) => journal.lines.map((line, position) => journalLineRow(journal, line, position))),
-  V_GL_MOVEMENT: q.glMovements(state), V_APPROVAL: q.approvals(state), V_REQUEST: q.requests(state), V_TILL: q.tills(state), V_TERM_DEPOSIT: q.termDeposits(state), V_LOAN: q.loans(state),
+  V_GL_MOVEMENT: q.glMovements(state), V_GL_SNAPSHOT: q.glSnapshots(state), V_APPROVAL: q.approvals(state), V_REQUEST: q.requests(state), V_TILL: q.tills(state), V_TERM_DEPOSIT: q.termDeposits(state), V_LOAN: q.loans(state),
   V_LOAN_INSTALMENT: q.loan(state, '001700000001')?.instalments ?? [], V_PAYMENT_ORDER: q.paymentOrders(state), V_VIRTUAL_ACCOUNT: q.virtualAccounts(state), V_BILLER: q.billers(state),
   V_MERCHANT: q.merchants(state), V_SUSPENSE: q.suspenseItems(state), V_FX_RATE: q.fxRates(state), V_BATCH_RUN: q.batchRuns(state), V_BATCH_STEP: q.batchRun(state, 'BR1')?.steps ?? [],
   V_RECON_RUN: q.reconRuns(state).map((item) => item.run), V_RECON_CHECK: q.reconRuns(state).flatMap((item) => item.checks), V_EXCEPTION: q.exceptions(state), V_RISK_FLAG: q.riskFlags(state),
@@ -185,5 +186,28 @@ describe('operational reports', () => {
     expect(q.paymentOrders(state)).toMatchObject([{ order_id: 'PO1', maker: 'TELLER01' }])
     expect(q.parameters(state).find((row) => row.parameter_key === 'fx.rate.maxAgeDays')).toMatchObject({ min_value: 0, max_value: 30 })
     expect(q.parameters(state).find((row) => row.parameter_key === 'tax.interest.ratePercent')).toMatchObject({ min_value: null, max_value: null })
+  })
+
+  it('lists GL snapshots newest first and agrees with the trial balance of that moment', () => {
+    const order = q.glSnapshots(state).map((row) => `${row.batch_kind}/${row.branch_code}/${row.gl_code}/${row.currency}`)
+    expect(order).toEqual(order.toSorted())
+    expect(new Set(q.glSnapshots(state).map((row) => row.batch_kind))).toEqual(new Set(['EOD', 'EOM']))
+    // One branch in balance: debits minus credits add up to zero in every currency.
+    const net = (kind: string, branch: string) => q.glSnapshots(state, { kind, branch, currency: 'IDR' }).reduce((sum, row) => sum + BigInt(row.closing_balance.replace('.', '')), 0n)
+    expect(['001', '002', '003'].flatMap((branch) => [net('EOD', branch), net('EOM', branch)])).toEqual([0n, 0n, 0n, 0n, 0n, 0n])
+    // The till closed 10,000 short: 1,910,000,000 of the vault and 99,990,000 counted.
+    expect(q.glSnapshots(state, { businessDate: '2026-01-30', kind: 'EOD', branch: '001', gl: '1010', currency: 'IDR' })).toEqual([
+      { business_date: '2026-01-30', batch_kind: 'EOD', branch_code: '001', gl_code: '1010', currency: 'IDR', closing_balance: '2009990000.00' },
+    ])
+    expect(q.glSnapshots(state, { businessDate: '2026-02-02' })).toEqual([])
+  })
+
+  it('lists the history of rates by date and currency', () => {
+    const history = (filter = {}) => q.fxRateHistory(createEngine().state, filter)
+    const keys = (rows: ReturnType<typeof history>) => rows.map((row) => `${row.rate_date} ${row.currency}`)
+    expect(keys(history({ from: '2026-01-29' }))).toEqual(['2026-01-30 EUR', '2026-01-30 SGD', '2026-01-30 USD', '2026-01-29 EUR', '2026-01-29 SGD', '2026-01-29 USD'])
+    expect(keys(history({ currency: 'USD', to: '2026-01-29' })).slice(0, 2)).toEqual(['2026-01-29 USD', '2026-01-28 USD'])
+    expect(history({ currency: 'USD', from: '2026-01-28', to: '2026-01-28' })).toEqual([{ currency: 'USD', rate_date: '2026-01-28', buy_rate: '16640.000000', mid_rate: '16740.000000', sell_rate: '16840.000000' }])
+    expect(history({ from: '2026-02-01' })).toEqual([])
   })
 })

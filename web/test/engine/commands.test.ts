@@ -90,6 +90,18 @@ describe('idempotency', () => {
     expect(requestResult(engine.state, 'constructor', 'TELLER01')).toBeNull()
   })
 
+  it('ignores leading and trailing zeros of amounts, but compares a parameter value as text', () => {
+    const engine = createEngine()
+    const key = newKey()
+    const first = run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer, { key })
+    for (const amount of ['250000', '000250000.0', `${'0'.repeat(60)}250000.${'0'.repeat(60)}`]) expect(run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { ...transfer, amount }, { key })).toEqual({ ...first, replayed: true })
+    expect(outcome(run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { ...transfer, amount: '250000.001' }, { key }))).toBe('IDEMPOTENCY_KEY_REUSED')
+    const parameter = { key: 'fx.rate.maxAgeDays', reason: 'Review' }
+    const other = newKey()
+    expect(outcome(run(engine, 'ADMIN01', 'PARAMETER_UPDATE', { ...parameter, value: '5' }, { key: other }))).toBe('PENDING_APPROVAL')
+    expect(outcome(run(engine, 'ADMIN01', 'PARAMETER_UPDATE', { ...parameter, value: '05' }, { key: other }))).toBe('IDEMPOTENCY_KEY_REUSED')
+  })
+
   it('lets a rejected request use its key again', () => {
     const engine = createEngine()
     const key = newKey()
@@ -212,7 +224,7 @@ describe('snapshots', () => {
     const stop = engine.subscribe((event) => seen.push(`${event.type}:${event.version}`))
     expect(() => engine.restore('{"format":"other"}')).toThrow(TypeError)
     // The format before had no replay mark on audit records.
-    expect(() => engine.restore(engine.snapshot().replace('nexus400-simulation-3', 'nexus400-simulation-2'))).toThrow(TypeError)
+    expect(() => engine.restore(engine.snapshot().replace('nexus400-simulation-4', 'nexus400-simulation-3'))).toThrow(TypeError)
     run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer)
     engine.setFault('BEFORE_COMMIT')
     engine.reset()

@@ -90,13 +90,19 @@ describe('audit trail', () => {
   })
 
   it('seals the previous digest and one line of JSON per record of the view', () => {
-    const engine = runCycle(prepared())
+    const engine = prepared()
+    run(engine, 'TELLER01', 'TILL_CLOSE', { countedAmount: '100000000.00' }, { key: 'sealed-replay-1' })
+    run(engine, 'TELLER02', 'TILL_OPEN', { amount: '1000' }, { key: 'sealed-replay-2' })
+    run(engine, 'TELLER02', 'TILL_OPEN', { amount: '1000' }, { key: 'sealed-replay-2' })
+    run(engine, 'TELLER02', 'TILL_CLOSE', { countedAmount: '1000' })
+    runCycle(engine)
     const lineOf = (row: object) => `{${Object.entries(row).filter(([, value]) => value !== null).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`).join(',')}}`
     const rows = auditRecords(engine.state).toReversed()
     let previous = ''
     for (const seal of engine.state.seals) {
       const lines = rows.filter((row) => row.audit_no >= (seal.firstAuditNo ?? 0) && row.audit_no <= (seal.lastAuditNo ?? 0)).map(lineOf)
       expect(lines).toHaveLength(seal.recordCount)
+      if (previous === '') expect(lines.map((line) => /"replayed":"([YN])"/.exec(line)?.[1]).filter((mark) => mark === 'Y')).toHaveLength(1)
       expect(lines[0]).toMatch(/^{"audit_no":\d+,"branch_code":"\d{3}","business_date":"2026-/)
       expect(createHash('sha256').update(`${previous}\n${lines.join('\n')}`).digest('hex')).toBe(seal.digest)
       previous = seal.digest
@@ -124,6 +130,7 @@ describe('audit seals', () => {
     ['changed', (state: Snapshot['state']) => { (state.audit[0] as { userId: string }).userId = 'TELLER02' }, [false, true]],
     ['removed', (state: Snapshot['state']) => { state.audit.splice(0, 1) }, [false, true]],
     ['changed later', (state: Snapshot['state']) => { (state.audit[1] as { outcome: string }).outcome = 'REJECTED' }, [true, false]],
+    ['replay mark', (state: Snapshot['state']) => { (state.audit[0] as { replayed: boolean }).replayed = true }, [false, true]],
     ['resealed', (state: Snapshot['state']) => { (state.seals[0] as { digest: string }).digest = 'f'.repeat(64) }, [false, false]],
   ] as const)('notices a %s record', (_name, change, expected) => {
     expect(tampered(change)).toEqual(expected)

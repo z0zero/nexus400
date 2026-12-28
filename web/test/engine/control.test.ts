@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { runScenario, SimulationEngine, SNAPSHOT_LIMIT, snapshotUsage } from '@/engine'
-import { batchStepNames, reconciliationChecks } from '@/engine/queries'
+import { batchStepNames, reconciliationChecks, tills } from '@/engine/queries'
 import { approve, balance, batch, createEngine, outcome, run } from './helpers'
 
 const DINA = '001400000001'
@@ -42,8 +42,23 @@ describe('tills', () => {
     reopen()
     const pending = close('999999')
     expect(pending.status).toBe('PENDING_APPROVAL')
-    expect(engine.state.approvals[pending.approvalId ?? '']?.amount).toBe('1.00')
+    expect(engine.state.approvals[pending.approvalId ?? '']).toMatchObject({ amount: '1.00', policyReason: 'TILL_DIFFERENCE' })
     expect(outcome(approve(engine, 'HEADTLR01', pending))).toBe('POSTED')
+    reopen()
+    // Above the limit for the day, but this count is exact.
+    expect(outcome(close('1000000'))).toBe('POSTED')
+  })
+
+  it('keeps the owner of a till out of the decision on its closing', () => {
+    const engine = createEngine()
+    expect(outcome(run(engine, 'HEADTLR01', 'TILL_OPEN', { amount: '10000000' }))).toBe('POSTED')
+    const pending = run(engine, 'HEADTLR02', 'TILL_CLOSE', { countedAmount: '9000000', tellerId: 'HEADTLR01' })
+    expect(pending.status).toBe('PENDING_APPROVAL')
+    expect(outcome(approve(engine, 'HEADTLR01', pending))).toBe('SELF_APPROVAL_FORBIDDEN')
+    expect(outcome(run(engine, 'HEADTLR01', 'REJECT', { approvalId: pending.approvalId ?? '', reason }))).toBe('SELF_APPROVAL_FORBIDDEN')
+    expect(outcome(approve(engine, 'BRMGR01', pending))).toBe('POSTED')
+    // The requester closed the till, not the checker.
+    expect(tills(engine.state, { userId: 'HEADTLR01' })).toMatchObject([{ till_status: 'CLOSED', closed_by: 'HEADTLR02', difference_amount: '-1000000.00' }])
   })
 
   it('lets a head teller of the branch close the till of a colleague', () => {
@@ -75,6 +90,8 @@ describe('tills', () => {
     expect(outcome(approve(engine, 'HEADTLR01', pending))).toBe('AUTHORITY_INSUFFICIENT')
     expect(engine.state.approvals[pending.approvalId ?? '']?.status).toBe('PENDING')
     expect(outcome(approve(engine, 'BRMGR01', pending))).toBe('POSTED')
+    // The requester closed the till, not the checker.
+    expect(tills(engine.state, { userId: 'HEADTLR01' })).toMatchObject([{ till_status: 'CLOSED', closed_by: 'HEADTLR02', difference_amount: '-1000000.00' }])
   })
 
   it('never moves the cash of an approved request to a later till', () => {
@@ -144,9 +161,11 @@ describe('payment orders', () => {
     expect(engine.state.approvals[ownOrder.approvalId ?? '']?.amount).toBeNull()
     expect(outcome(approve(engine, 'BACKOFC01', ownOrder))).toBe('SELF_APPROVAL_FORBIDDEN')
     expect(outcome(run(engine, 'BACKOFC01', 'REJECT', { approvalId: ownOrder.approvalId ?? '', reason }))).toBe('SELF_APPROVAL_FORBIDDEN')
+    // With only two people in the back office, finance decides.
+    expect(outcome(approve(engine, 'FINANCE01', ownOrder))).toBe('POSTED')
 
     const pending = resolve(engine, 'BACKOFC01', 'PO3')
-    expect(outcome(approve(engine, 'FINANCE01', pending))).toBe('AUTHORITY_INSUFFICIENT')
+    expect(outcome(approve(engine, 'BRMGR01', pending))).toBe('AUTHORITY_INSUFFICIENT')
     expect(approve(engine, 'BACKOFC02', pending)).toMatchObject({ status: 'POSTED', result: { orderId: 'PO3', orderStatus: 'SETTLED' } })
     expect(engine.state.journals.at(-1)).toMatchObject({ txnCode: 'EXS', maker: 'BACKOFC01', checker: 'BACKOFC02' })
   })
@@ -275,6 +294,8 @@ describe('faults in scenarios', () => {
     const results = runScenario(engine, { id: 'faults', title: 'faults', tags: [], steps }).map((step) => step.results[0])
     expect(results.map((result) => result?.error?.symbol ?? result?.result?.orderStatus ?? result?.status)).toEqual(['FAULT_INJECTED', 'POSTED', 'POSTED', 'SETTLED'])
     expect(engine.fault).toBeNull()
+    const both = { ...transfer, id: 'five', requestKey: 'fault-step-5', fault: 'BEFORE_COMMIT' as const, repeat: 2 }
+    expect(() => runScenario(engine, { id: 'faults', title: 'faults', tags: [], steps: [both] })).toThrow(RangeError)
   })
 })
 
