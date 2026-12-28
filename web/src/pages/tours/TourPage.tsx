@@ -8,7 +8,7 @@ import { start } from '@/i18n/start.id'
 import { focusTitle } from '@/lib/arrival'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { useStore } from '@/lib/store'
-import { ButtonRow, LinkButton } from '@/ui/Button'
+import { LinkButton } from '@/ui/Button'
 import { Facts } from '@/ui/Facts'
 import { Identifier } from '@/ui/Identifier'
 import { Page, Section, Sheet } from '@/ui/Sheet'
@@ -110,9 +110,9 @@ function Tour({ tour }: { tour: TourId }) {
             {found.length > 0 && <Facts items={found} />}
             {found.length === 0 && <p>{t('found.none')}</p>}
             {next && (
-              <ButtonRow>
+              <div className={styles.after}>
                 <LinkButton to={`/tours/${next}`}>{`${t('next')}: ${t(next)}`}</LinkButton>
-              </ButtonRow>
+              </div>
             )}
           </Section>
         )}

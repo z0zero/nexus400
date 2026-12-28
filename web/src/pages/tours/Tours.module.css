@@ -99,6 +99,10 @@
     margin-bottom: 12px;
   }
 
+  .after {
+    margin-top: 16px;
+  }
+
   .steps > li {
     display: grid;
     grid-template-columns: 28px minmax(0, 1fr) auto;
