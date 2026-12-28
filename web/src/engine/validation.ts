@@ -1,6 +1,7 @@
 /**
  * Pipeline check 3: payload shape from the catalogue descriptors, then amounts.
- * Null and blank values count as missing. An unknown field is refused, not ignored.
+ * Null and blank values count as missing. An unknown field is refused, not ignored. Identifiers and
+ * free text lose the whitespace around them first; amounts, dates and enumerations are taken as sent.
  */
 import { maxCommandAmount, postingScale } from './catalog'
 import { isIsoDate } from './calendar'
@@ -13,7 +14,9 @@ type Clean = Record<string, unknown>
 
 /** Text limits of the REST contract. */
 const MAX_LENGTH = { ref: 64, text: 140 } as const
-const LIST_BOUNDS: Readonly<Record<string, readonly [number, number]>> = { PAYROLL_BATCH: [1, 500], GL_JOURNAL: [2, Number.MAX_SAFE_INTEGER] }
+const LIST_BOUNDS: Readonly<Record<string, readonly [number, number]>> = { PAYROLL_BATCH: [1, 500], GL_JOURNAL: [2, 500] }
+/** The only characters the contract calls whitespace. A no-break space, for example, is content. */
+const WHITESPACE = ' \t\n\r'
 const ZERO_ALLOWED: ReadonlySet<string> = new Set(['countedAmount'])
 
 function splitTopLevel(text: string): string[] {
@@ -62,8 +65,25 @@ function invalid(field: string, detail: string): never {
   return reject('VALIDATION_FAILED', { field, detail })
 }
 
+function trimmed(text: string): string {
+  let start = 0
+  let end = text.length
+  while (start < end && WHITESPACE.includes(text.charAt(start))) start += 1
+  while (end > start && WHITESPACE.includes(text.charAt(end - 1))) end -= 1
+  return text.slice(start, end)
+}
+
 function isBlank(value: unknown): boolean {
-  return value === undefined || value === null || (typeof value === 'string' && value.trim() === '')
+  return value === undefined || value === null || (typeof value === 'string' && trimmed(value) === '')
+}
+
+const hasControlCharacter = (text: string): boolean => Array.from(text).some((char) => char < ' ' || char === '\u007f')
+
+function plainText(kind: 'ref' | 'text', value: unknown, path: string): string {
+  if (typeof value !== 'string') return invalid(path, 'must be text')
+  const text = trimmed(value)
+  if (hasControlCharacter(text)) return invalid(path, 'must not hold control characters')
+  return [...text].length <= MAX_LENGTH[kind] ? text : invalid(path, `must not exceed ${MAX_LENGTH[kind]} characters`)
 }
 
 function scalar(type: Scalar, value: unknown, path: string): unknown {
@@ -77,8 +97,7 @@ function scalar(type: Scalar, value: unknown, path: string): unknown {
     case 'money':
       return value
     default:
-      if (typeof value !== 'string') return invalid(path, 'must be text')
-      return value.length <= MAX_LENGTH[type.kind] ? value : invalid(path, `must not exceed ${MAX_LENGTH[type.kind]} characters`)
+      return plainText(type.kind, value, path)
   }
 }
 

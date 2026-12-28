@@ -35,17 +35,14 @@ function glSide(gl: Balances, codes: readonly string[], sign: 1n | -1n): Totals 
   return side
 }
 
+/** Branches that balance in every currency also balance per currency. */
 function trialBalance(gl: Balances): ReconCheck {
-  const perCurrency: Totals = new Map()
   const perBranch: Totals = new Map()
   for (const [key, balance] of gl) {
-    const [branch, , currency = ''] = key.split('/')
-    add(perCurrency, currency, balance)
+    const [branch, , currency] = key.split('/')
     add(perBranch, `${branch}/${currency}`, balance)
   }
-  const none: Balances = new Map()
-  const byCurrency = compare('TRIAL_BALANCE', perCurrency, none)
-  return byCurrency.result === 'FAIL' ? byCurrency : compare('TRIAL_BALANCE', perBranch, none)
+  return compare('TRIAL_BALANCE', perBranch, new Map())
 }
 
 function interBranch(gl: Balances): ReconCheck {
