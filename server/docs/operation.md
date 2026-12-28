@@ -26,12 +26,17 @@ A body may have 256 KB for a command and 4 KB for a sign-in or a sandbox request
 
 | Situation | Limit | Answer to a command |
 |---|---|---|
-| All 20 connections to the database are in use | 5 seconds | `CONCURRENCY_EXHAUSTED`, nothing was done, repeat with the same key |
-| The database is not reachable | 5 seconds | `INTERNAL_ERROR`, nothing was done |
+| All 20 connections to the database are in use | 7 seconds | `CONCURRENCY_EXHAUSTED`, nothing was done, repeat with the same key |
+| The database is not reachable | 7 seconds | `INTERNAL_ERROR` with the detail `The database is not reachable.`, nothing was done |
 | Another transaction holds a lock | 10 seconds for each of up to three attempts | `CONCURRENCY_EXHAUSTED` |
 | The connection breaks during a command | at once | `OUTCOME_UNKNOWN`, ask for the stored result or repeat with the same key |
 | The database stops answering without closing the connection | 120 seconds, 5 more until the answer | `OUTCOME_UNKNOWN` |
 | Shutdown | 20 seconds for running commands | the usual one |
+
+The contract has no symbol for a PostgreSQL that is away. A query answers 500 with `INTERNAL_ERROR` in the first two situations, and
+its detail says which one it is. A query whose connection breaks is asked once more on a new one, because it changes nothing. So the
+first query after a restart of the database gets its answer. The pool looks for a database that was away every 5 seconds at the
+latest. Whoever asks after its return waits at most that long.
 
 ## Database
 

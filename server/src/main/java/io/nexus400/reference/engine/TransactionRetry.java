@@ -3,6 +3,8 @@ package io.nexus400.reference.engine;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.error.NxException;
 import io.nexus400.reference.parameter.ParameterStore;
+import io.nexus400.reference.platform.ConnectionPool;
+import io.nexus400.reference.platform.DatabaseAwayException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -59,6 +61,9 @@ public class TransactionRetry {
             } catch (RuntimeException failure) {
                 if (pool.wasCrowded(failure)) {
                     throw new NxException(ErrorCode.CONCURRENCY_EXHAUSTED, null, "No database connection became free in time.", failure);
+                }
+                if (pool.wasWithoutDatabase(failure)) {
+                    throw new DatabaseAwayException(failure);
                 }
                 if (!SqlConflicts.isConflict(failure)) {
                     throw failure;

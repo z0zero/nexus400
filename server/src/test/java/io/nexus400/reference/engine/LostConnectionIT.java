@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
+import io.nexus400.reference.platform.LostConnection;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
 import java.math.BigDecimal;

@@ -36,8 +36,9 @@ spring:
       maximum-pool-size: 20
       # A longer wait for a lock counts as a conflict and the command is tried again.
       connection-init-sql: set lock_timeout = '10s'
-      # A caller learns within seconds that the database is away.
-      connection-timeout: 5000
+      # A caller learns within seconds that the database is away. The pool looks for it every 5 seconds at the latest, so a caller
+      # who waits a little longer does not miss its return.
+      connection-timeout: 7000
       data-source-properties:
         # Seconds without a sign of life from the database, for example after its machine froze. The outcome of a command is then
         # unknown and answered as such. The longest statement measured took 5 seconds, over twelve million journal lines.
