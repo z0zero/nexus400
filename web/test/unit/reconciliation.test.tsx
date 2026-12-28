@@ -117,4 +117,17 @@ describe('the reconciliation page', () => {
     await user.click(screen.getByRole('radio', { name: 'Resolved' }))
     expect(await screen.findByText('Balance corrected by support')).toBeInTheDocument()
   })
+  it('shows an old run and an old exception from their address, however many came after', async () => {
+    const client = createSimClient(altered('001400000001', '12500007.00'))
+    client.demo!.actAs('BACKOFC01')
+    await must(client, 'RECONCILE', {})
+    for (let run = 0; run < 11; run += 1) await must(client, 'RECONCILE', {})
+    const first = (await client.read('recon/runs', { page: 11, size: 1 })).items[0]!.reconId
+    openApp(`/reconciliation?run=${first}`, client)
+    expect(await screen.findByText(new RegExp(`^Run ${first} of .*, not the latest one`))).toBeVisible()
+    window.location.hash = '/reconciliation?run=RC999'
+    expect(await screen.findByText('There is no run RC999. This is the latest one.')).toBeVisible()
+    window.location.hash = '/reconciliation?exception=EX1'
+    expect(await screen.findByRole('dialog', { name: 'Exception EX1' })).toBeVisible()
+  })
 })

@@ -52,6 +52,9 @@ export async function readDay(client: BankClient, { businessDate, branch }: DayS
   return total > MOST_JOURNALS ? { tooMany: total } : totalsOf(await readAll(client, 'journals', { businessDate, branch }, signal))
 }
 
+export type Till = DataOf<'tills'>['items'][number]
+export const readTills = (client: BankClient, scope: { businessDate: string }, signal?: AbortSignal): Promise<Till[]> => readAll(client, 'tills', scope, signal)
+
 export type SuspenseItem = DataOf<'suspense'>['items'][number]
 export type ExceptionItem = DataOf<'recon/exceptions'>['items'][number]
 

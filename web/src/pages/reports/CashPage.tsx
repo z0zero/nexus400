@@ -1,4 +1,5 @@
 import { byCurrency, ledgerPath, yearStart } from '@/data/books'
+import { useCollected } from '@/data/collect'
 import type { DataOf } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
@@ -15,10 +16,10 @@ import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Section } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { DateBranchFilters, LinesNote, ReportPage, useScope, useScopeText } from './ReportPage'
+import { readTills, type Till } from './rules'
 import styles from './Reports.module.css'
 
 type CashRow = DataOf<'reports/branch-cash'>['rows'][number]
-type Till = DataOf<'tills'>['items'][number]
 
 function Cash({ rows, currency, date }: { rows: readonly CashRow[]; currency: string; date: string }) {
   const t = useT(reports)
@@ -77,9 +78,9 @@ export default function CashPage() {
   const { can } = useSession()
   const { filters, branch, date } = useScope()
   const query = useRead('reports/branch-cash', { businessDate: filters.date, branch }, { keepPrevious: true })
-  const tills = useRead('tills', { businessDate: date }, { when: can('till:read') && date !== '' })
+  const tills = useCollected('tills', { businessDate: date }, readTills, can('till:read') && date !== '')
   const data = query.data
-  const open = (tills.data?.items ?? []).filter((till) => till.status === 'OPEN' && (!branch || till.branch === branch))
+  const open = (tills.data ?? []).filter((till) => till.status === 'OPEN' && (!branch || till.branch === branch))
   const base = data?.totals.find(({ currency }) => currency === 'IDR')?.amount
 
   usePageMessage(data && base !== undefined ? { text: t('cash.message', { amount: formatMoneyWithSymbol(base, 'IDR'), date: formatDate(data.businessDate, language) }) } : undefined)

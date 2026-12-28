@@ -1,9 +1,10 @@
+import { useCollected } from '@/data/collect'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useIntent } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
 import { reconciliation } from '@/i18n/reconciliation.id'
-import { usePageMessage, usePrimaryAction } from '@/lib/dock'
+import { usePageMessage, usePrimaryAction, type Message } from '@/lib/dock'
 import { formatDate, formatDateTime, formatTime } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { useQueryState } from '@/lib/router'
@@ -13,16 +14,17 @@ import { IntentOutcome } from '@/ui/IntentOutcome'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Pagination } from '@/ui/Pagination'
 import { Page, Section, Sheet } from '@/ui/Sheet'
-import { EmptyState, Ready } from '@/ui/States'
+import { EmptyState, LoadingState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { Segments } from '@/ui/Tabs'
 import { CheckDialog } from './CheckDialog'
 import { ExceptionDialog } from './ExceptionDialog'
-import { countOf, failed, type Check, type ExceptionRow, type ExceptionStatus, type Run } from './rules'
+import { countOf, failed, findException, findRun, type Check, type ExceptionRow, type ExceptionStatus, type Run } from './rules'
 import { useDetail, useStarter } from './useDetail'
 import styles from './Reconciliation.module.css'
 
 const SIZE = 10
+const LISTED = 25
 
 function Checks({ run, onOpen }: { run: Run; onOpen: (check: Check) => void }) {
   const t = useT(reconciliation)
@@ -41,11 +43,11 @@ function Checks({ run, onOpen }: { run: Run; onOpen: (check: Check) => void }) {
   )
 }
 
-function Exceptions({ status, onStatus, onOpen }: { status: ExceptionStatus; onStatus: (status: ExceptionStatus) => void; onOpen: (row: ExceptionRow) => void }) {
+function Exceptions({ status, page, onStatus, onPage, onOpen }: { status: ExceptionStatus; page: number; onStatus: (status: ExceptionStatus) => void; onPage: (page: number) => void; onOpen: (row: ExceptionRow) => void }) {
   const t = useT(reconciliation)
   const language = useLanguage()
   const detailOf = useDetail()
-  const query = useRead('recon/exceptions', { status, size: 50 }, { keepPrevious: true })
+  const query = useRead('recon/exceptions', { status, page, size: LISTED }, { keepPrevious: true })
   const columns: readonly Column<ExceptionRow>[] = [
     { id: 'opened', header: t('exc.opened'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDateTime(row.openedAt, language)}</span> },
     { id: 'id', header: t('exc.id'), slot: 'metaEnd', cell: (row) => <span className="mono nowrap">{row.exceptionId}</span> },
@@ -67,7 +69,10 @@ function Exceptions({ status, onStatus, onOpen }: { status: ExceptionStatus; onS
           {total === 0 ? (
             <p>{status === 'OPEN' ? `${t('exceptions.none')}. ${t('exceptions.noneBody')}` : t('exceptions.noneResolved')}</p>
           ) : (
-            <LedgerTable caption={t('exceptions')} columns={columns} rows={items} rowKey={(row) => row.exceptionId} rowName={(row) => row.exceptionId} onOpen={onOpen} />
+            <>
+              <LedgerTable caption={t('exceptions')} columns={columns} rows={items} rowKey={(row) => row.exceptionId} rowName={(row) => row.exceptionId} onOpen={onOpen} />
+              <Pagination page={page} size={LISTED} total={total} onPage={onPage} />
+            </>
           )}
         </Section>
       )}
@@ -106,24 +111,27 @@ export default function ReconciliationPage() {
   const status: ExceptionStatus = filters.exceptions === 'resolved' ? 'RESOLVED' : 'OPEN'
   const newest = useRead('recon/runs', { size: 1 })
   const history = useRead('recon/runs', { page, size: SIZE }, { keepPrevious: true })
-  const known = useRead('recon/exceptions', { size: 200 }, { when: filters.exception !== undefined })
   const latest = newest.data?.items[0]
-  const shown = history.data?.items.find(({ reconId }) => reconId === filters.run) ?? latest
+  const listed = history.data?.items.find(({ reconId }) => reconId === filters.run)
+  const wanted = useCollected('run', { id: filters.run ?? '' }, findRun, filters.run !== undefined && history.data !== undefined && !listed)
+  const chosen = listed ?? wanted.data ?? undefined
+  const missing = filters.run !== undefined && wanted.data === null
+  const shown = filters.run === undefined || missing ? latest : chosen
   const old = shown !== undefined && shown.reconId !== latest?.reconId
   const check = shown?.checks.find((one) => one.check === filters.check)
-  const exception = known.data?.items.find(({ exceptionId }) => exceptionId === filters.exception)
+  const { data: exception } = useCollected('exception', { id: filters.exception ?? '' }, findException, filters.exception !== undefined)
   const sending = intent.phase.at === 'SENDING'
 
-  usePageMessage(
-    sending
-      ? { text: t('running') }
-      : newest.data &&
-          (shown
-            ? old
-              ? { text: t('message.old', { id: shown.reconId, time: formatDateTime(shown.runAt, language) }) }
-              : { text: t(`message.${shown.result}`, { count: countOf(shown), id: shown.reconId, time: formatTime(shown.runAt, true) }), tone: shown.result === 'PASS' ? 'ok' : 'fail' }
-            : { text: t('message.none') }),
-  )
+  const message = (): Message | undefined => {
+    if (sending) return { text: t('running') }
+    if (!newest.data) return undefined
+    if (!latest) return { text: t('message.none') }
+    if (missing) return { text: t('message.missing', { id: filters.run ?? '' }) }
+    if (!shown) return undefined
+    if (old) return { text: t('message.old', { id: shown.reconId, time: formatDateTime(shown.runAt, language) }) }
+    return { text: t(`message.${shown.result}`, { count: countOf(shown), id: shown.reconId, time: formatTime(shown.runAt, true) }), tone: shown.result === 'PASS' ? 'ok' : 'fail' }
+  }
+  usePageMessage(message())
   const run = async () => {
     // A finished run is a finished intent. The next press is a new one and needs its own key.
     if (intent.phase.at === 'DONE') intent.restart()
@@ -132,7 +140,7 @@ export default function ReconciliationPage() {
   }
   usePrimaryAction(can('recon:run') && intent.phase.at !== 'UNKNOWN' ? { label: t('run'), run: () => void run(), busy: sending } : undefined)
 
-  const exceptions = <Exceptions status={status} onStatus={(next) => setFilters({ exceptions: next === 'RESOLVED' ? 'resolved' : undefined })} onOpen={({ exceptionId }) => setFilters({ exception: exceptionId })} />
+  const exceptions = <Exceptions status={status} page={Number(filters.exceptionPage) || 0} onPage={(next) => setFilters({ exceptionPage: next ? String(next) : undefined })} onStatus={(next) => setFilters({ exceptions: next === 'RESOLVED' ? 'resolved' : undefined, exceptionPage: undefined })} onOpen={({ exceptionId }) => setFilters({ exception: exceptionId })} />
   return (
     <Page title={t('title')} code="NXREC01" sub={t('sub')}>
       <Sheet busy={sending}>
@@ -157,6 +165,8 @@ export default function ReconciliationPage() {
                   <Runs runs={history.data.items} total={history.data.total} page={page} current={shown.reconId} onOpen={({ reconId }) => setFilters({ run: reconId === latest?.reconId ? undefined : reconId })} onPage={(next) => setFilters({ page: next ? String(next) : undefined })} />
                 )}
               </>
+            ) : latest ? (
+              <LoadingState />
             ) : (
               <>
                 <EmptyState title={t('checks.empty')}>{t('checks.emptyBody')}</EmptyState>
