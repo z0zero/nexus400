@@ -7,7 +7,7 @@ import { loans } from '@/i18n/loans.id'
 import { common } from '@/i18n/common.id'
 import { addMonths, daysBetween } from '@/lib/dates'
 import { divideHalfUp, pow10, toMoney, toScaled } from '@/lib/exact'
-import { add, compare, formatMoneyWithSymbol, isZero, parseAmount, subtract, type Decimal } from '@/lib/money'
+import { add, compare, formatMoneyWithSymbol, parseAmount, subtract, type Decimal } from '@/lib/money'
 
 /** Loan rules of SPEC sections 3 and 7. The page shows with them what the engine will post, and a test compares both. */
 
