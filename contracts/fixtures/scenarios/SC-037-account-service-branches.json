@@ -1,0 +1,151 @@
+{
+ "id": "SC-037-account-service-branches",
+ "title": "Account services stay inside the branch of the user",
+ "description": "Every service of a 002 user on a 001 account gives BRANCH_SCOPE, also where a later check would fail as well. An unknown account is reported first. Postings stay open across branches: 12500000 - 1000000 = 11500000 and 15000000 + 1000000 = 16000000. The second release request finds the hold gone. The hold of 1000000 stays.",
+ "seed": "core",
+ "tags": ["accounts", "holds", "branch-scope", "maker-checker"],
+ "steps": [
+  {
+   "id": "restrict-unknown",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc037-restrict-unknown",
+   "payload": {"accountNo": "001400009999", "restriction": "ALL", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_NOT_FOUND"}
+  },
+  {
+   "id": "restrict-loan",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc037-restrict-loan",
+   "payload": {"accountNo": "001700000001", "restriction": "ALL", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "reactivate-active",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_REACTIVATE",
+   "requestKey": "sc037-reactivate-active",
+   "payload": {"accountNo": "001400000001", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "close-with-deposit",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc037-close-with-deposit",
+   "payload": {"accountNo": "001400000001", "payoutAccountNo": "002400000001", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "hold-restricted",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "HOLD_PLACE",
+   "requestKey": "sc037-hold-restricted",
+   "payload": {"accountNo": "001400000007", "amount": "100000.00", "reason": "Dispute"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "virtual-account-usd",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "VA_OPEN",
+   "requestKey": "sc037-virtual-account-usd",
+   "payload": {"accountNo": "001420000001", "name": "Synthetic invoices"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {"id": "virtual-account-close", "actor": "CSR21", "channel": "TELLER", "operation": "VA_CLOSE", "requestKey": "sc037-virtual-account-close", "payload": {"vaNo": "88001000000001"}, "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}},
+  {
+   "id": "break-savings",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "TD_BREAK",
+   "requestKey": "sc037-break-savings",
+   "payload": {"accountNo": "001400000001", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "break-deposit",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TD_BREAK",
+   "requestKey": "sc037-break-deposit",
+   "payload": {"accountNo": "001500000001", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "instruction",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "TD_INSTRUCTION",
+   "requestKey": "sc037-instruction",
+   "payload": {"accountNo": "001500000001", "instruction": "PAYOUT"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {"id": "hold", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_PLACE", "requestKey": "sc037-hold", "payload": {"accountNo": "001400000001", "amount": "500000.00", "reason": "Dispute"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "hold-kept",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "HOLD_PLACE",
+   "requestKey": "sc037-hold-kept",
+   "payload": {"accountNo": "001400000002", "amount": "1000000.00", "reason": "Dispute"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "release-other-branch",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "HOLD_RELEASE",
+   "requestKey": "sc037-release-other-branch",
+   "payload": {"holdId": "${hold.result.holdId}"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {"id": "release", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_RELEASE", "requestKey": "sc037-release", "payload": {"holdId": "${hold.result.holdId}"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "release-twice", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_RELEASE", "requestKey": "sc037-release-twice", "payload": {"holdId": "${hold.result.holdId}"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "release-other-checker",
+   "actor": "HEADTLR21",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc037-release-other-checker",
+   "payload": {"approvalId": "${release.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {"id": "release-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc037-release-approve", "payload": {"approvalId": "${release.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "release-twice-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc037-release-twice-approve",
+   "payload": {"approvalId": "${release-twice.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "HOLD_NOT_FOUND"}
+  },
+  {
+   "id": "release-twice-reject",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc037-release-twice-reject",
+   "payload": {"approvalId": "${release-twice.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "transfer-other-branch",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc037-transfer-other-branch",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "002400000001", "amount": "1000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc037-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "11500000.00", "002400000001": "16000000.00"}, "gl": {"001/1900/IDR": "-1000000.00", "002/1900/IDR": "1000000.00"}, "journalCount": 1}
+}
