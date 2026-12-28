@@ -780,6 +780,10 @@ paths:
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, description: Token from `POST /api/v1/auth/login` }
+  headers:
+    ExecutionMode:
+      description: Engine that produced the answer
+      schema: { type: string, enum: [REFERENCE, NATIVE] }
   parameters:
     idempotencyKey: { name: Idempotency-Key, in: header, required: true, description: "Request key. A repeated key with the same content returns the stored result.", schema: { $ref: "#/components/schemas/RequestKey" }, example: 7f0c5f0e-2f0b-4c43-9a55-3b1f6a1d2c10 }
     channel: { name: X-Nexus-Channel, in: header, description: "Staff use `TELLER` or `5250`. The service identity uses only the channels in `x-service-channels` of the command.", schema: { $ref: "#/components/schemas/CommandChannel", default: TELLER } }

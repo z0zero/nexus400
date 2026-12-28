@@ -8,6 +8,7 @@ REASONS = {
     "CONCURRENCY_EXHAUSTED": "Needs repeated database conflicts. Covered by engine concurrency tests, not by a sequential oracle.",
     "NATIVE_UNAVAILABLE": "Transport state of the native mode. Covered by adapter tests.",
     "NATIVE_OPERATION_UNSUPPORTED": "Transport state of the native mode. Covered by adapter tests.",
+    "OUTCOME_UNKNOWN": "A lost connection has no contract input that triggers it. Covered by tests of the server and the adapter.",
     "INTERNAL_ERROR": "Unexpected failures have no contract input that triggers them.",
     "OPN": "Opening balances exist only in the seed.",
 }
