@@ -177,6 +177,7 @@ describe('exchange pages', () => {
     expect(await screen.findByText(/USD already has a rate for 30 Jan 2026/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: /^Approve/ }))
     expect(await screen.findByText('Approved. The change is in force.')).toBeVisible()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
     // The rate in use is this one now, so a comparison would show no change.
     expect(screen.queryByRole('columnheader', { name: 'In use now' })).toBeNull()
     expect(screen.getByText('16.800,00')).toBeVisible()

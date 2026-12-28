@@ -24,6 +24,9 @@ import { StatusWord } from '@/ui/StatusWord'
 import { decidersOf, obstacleFor } from './deciders'
 import { Effect } from './Effect'
 
+/** The buttons are gone after a decision, so the focus goes to the page they belonged to. */
+const focusTitle = () => document.querySelector<HTMLElement>('[data-page-title]')?.focus()
+
 function Decision({ approval }: { approval: ApprovalDetail }) {
   const t = useT(approvals)
   const name = useNames()
@@ -49,6 +52,7 @@ function Decision({ approval }: { approval: ApprovalDetail }) {
           obstacle={obstacle && texts[obstacle]}
           note={approval.operation === 'ORDER_RESOLVE' && !order ? t('orderUnread') : undefined}
           deciders={decidersOf(users, approval, order?.maker)}
+          onDecided={focusTitle}
         />
       )}
     </Section>
