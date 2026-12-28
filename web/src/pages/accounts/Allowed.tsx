@@ -2,7 +2,7 @@ import type { Account } from '@/data/contract'
 import { accounts } from '@/i18n/accounts.id'
 import { useT } from '@/i18n/core'
 import { useNames } from '@/i18n/useNames'
-import { formatMoney, isZero } from '@/lib/money'
+import { formatMoneyWithSymbol, isZero } from '@/lib/money'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { obstacleOf, type AccountObstacle } from '@/ui/posting/checks'
 import { StatusWord } from '@/ui/StatusWord'
@@ -33,7 +33,7 @@ export function Allowed({ account }: { account: Pick<Account, 'status' | 'restri
       id: 'bank',
       movement: t('allowed.bank'),
       now: closed ? 'BLOCKED' : account.status !== 'ACTIVE' && !isZero(fee) ? 'PAUSED' : 'RUNS',
-      because: closed ? t('allowed.CLOSED') : isZero(fee) ? t('allowed.interestOnly') : t(account.status === 'ACTIVE' ? 'allowed.fee' : 'allowed.feePaused', { fee: `${formatMoney(fee, account.currency)} ${account.currency}` }),
+      because: closed ? t('allowed.CLOSED') : isZero(fee) ? t('allowed.interestOnly') : t(account.status === 'ACTIVE' ? 'allowed.fee' : 'allowed.feePaused', { fee: formatMoneyWithSymbol(fee, account.currency) }),
     },
   ]
   const columns: readonly Column<Rule>[] = [
