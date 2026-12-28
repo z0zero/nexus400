@@ -49,8 +49,7 @@ function Kinds() {
     { id: 'fee', header: t('kind.fee'), slot: 'amount', align: 'end', width: '20%', cell: ({ operation }) => feeText[operation] },
     { id: 'who', header: t('kind.who'), slot: 'status', width: '24%', cell: ({ permission }) => (can(permission) ? t('kind.you') : t('kind.only', { roles: list(rolesWith(permission)) })) },
   ]
-  const open = ({ path, permission }: Kind) => can(permission) && navigate(path)
-  return <LedgerTable caption={t('kinds')} columns={columns} rows={KINDS} rowKey={({ operation }) => operation} rowName={({ operation }) => t(`${operation}.name`)} onOpen={KINDS.some(({ permission }) => can(permission)) ? open : undefined} />
+  return <LedgerTable caption={t('kinds')} columns={columns} rows={KINDS} rowKey={({ operation }) => operation} rowName={({ operation }) => t(`${operation}.name`)} onOpen={({ path }) => navigate(path)} canOpen={({ permission }) => can(permission)} />
 }
 
 /** Orders without an answer and money without an account: the two things that do not finish by themselves. */

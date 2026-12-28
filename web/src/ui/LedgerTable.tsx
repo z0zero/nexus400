@@ -31,6 +31,8 @@ interface LedgerTableProps<Row> {
   /** Plain-text name of a row, for example its reference. */
   rowName: (row: Row) => string
   onOpen?: (row: Row) => void
+  /** Rows that lead nowhere for the person on the screen. A phone shows their columns instead. */
+  canOpen?: (row: Row) => boolean
   currentKey?: string
   footer?: ReactNode
   /** Keeps a wide ledger as a table on small screens, with the first column frozen. */
@@ -45,7 +47,7 @@ export function LedgerTable<Row>(props: LedgerTableProps<Row>) {
 }
 
 /** A table wider than its place scrolls inside its frame. Then the frame takes the focus, so the arrow keys reach every column. */
-function Table<Row>({ caption, columns, rows, rowKey, onOpen, currentKey, footer, tabular }: LedgerTableProps<Row>) {
+function Table<Row>({ caption, columns, rows, rowKey, onOpen, canOpen, currentKey, footer, tabular }: LedgerTableProps<Row>) {
   const t = useT(common)
   const hint = useId()
   const [frame, scrolls] = useOverflow<HTMLDivElement>()
@@ -66,8 +68,9 @@ function Table<Row>({ caption, columns, rows, rowKey, onOpen, currentKey, footer
           <tbody>
             {rows.map((row) => {
               const key = rowKey(row)
+              const open = canOpen?.(row) === false ? undefined : onOpen
               return (
-                <tr key={key} className={cx(onOpen && styles.openable, key === currentKey && styles.current)} onClick={onOpen && ((event) => !cameFromControl(event) && onOpen(row))}>
+                <tr key={key} className={cx(open && styles.openable, key === currentKey && styles.current)} onClick={open && ((event) => !cameFromControl(event) && open(row))}>
                   {columns.map(({ id, cell, align }) => (
                     <td key={id} className={cx(align === 'end' && styles.end)}>
                       {cell(row)}
@@ -90,17 +93,18 @@ function Table<Row>({ caption, columns, rows, rowKey, onOpen, currentKey, footer
 }
 
 /** Below 720 pixels each row is one large button. It opens every column, so nothing is lost. */
-function ReceiptRows<Row>({ caption, columns, rows, rowKey, rowName, onOpen }: LedgerTableProps<Row>) {
+function ReceiptRows<Row>({ caption, columns, rows, rowKey, rowName, onOpen, canOpen }: LedgerTableProps<Row>) {
   const t = useT(common)
   const [open, setOpen] = useState<Row>()
   const inSlot = (slot: Slot, row: Row) => columns.filter((column) => column.slot === slot).map(({ id, cell, brief = cell }) => <span key={id}>{brief(row)}</span>)
   const actionOf = (row: Row) => columns.find(({ slot }) => slot === 'action')?.cell(row)
+  const leads = (row: Row) => onOpen !== undefined && canOpen?.(row) !== false
   return (
     <>
       <ul className={styles.receipts} aria-label={caption}>
         {rows.map((row) => (
           <li key={rowKey(row)} className={cx(Boolean(actionOf(row)) && styles.withAction)}>
-            <button type="button" className={styles.receipt} onClick={() => (onOpen ? onOpen(row) : setOpen(row))} aria-haspopup={onOpen ? undefined : 'dialog'}>
+            <button type="button" className={styles.receipt} onClick={() => (leads(row) ? onOpen?.(row) : setOpen(row))} aria-haspopup={leads(row) ? undefined : 'dialog'}>
               <RowText value={true}>
                 <span className={styles.primary}>{inSlot('primary', row)}</span>
                 <span className={styles.amount}>{inSlot('amount', row)}</span>

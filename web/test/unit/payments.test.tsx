@@ -10,7 +10,7 @@ import { exchanges } from '@/pages/payments/desks'
 import { checkLines, parsePayroll, payrollFee, totalOf } from '@/pages/payments/payroll'
 import { payrollLines, returnedLines, settlementLines, suspenseLines } from '@/pages/payments/postings'
 import { checkPayment, checkRequest, chosenRail, EMPTY_PAYMENT, feeFor, limitOn, linesFor, payloadFor, readParties, suggestedRail, type PaymentDraft, type PaymentOperation } from '@/pages/payments/rules'
-import { openApp } from '../support/app'
+import { openApp, setWidth } from '../support/app'
 import { must } from '../support/history'
 import { posted, previewed } from '../support/lines'
 
@@ -464,5 +464,17 @@ describe('pages', () => {
     openApp(`/payments/orders/${result.result!.orderId}`, client)
     expect(await screen.findByText(/You sent this order, so someone else/)).toBeInTheDocument()
     expect(screen.queryByRole('radio')).toBeNull()
+  })
+
+  it('explains a payment the role cannot make when its row is tapped on a phone', async () => {
+    setWidth(390)
+    const { user } = openApp('/payments')
+    const kinds = within(await screen.findByRole('list', { name: 'Kinds of payment' }))
+    await user.click(kinds.getByRole('button', { name: /^Payroll/ }))
+    expect(within(await screen.findByRole('dialog', { name: 'Payroll' })).getByText(/^Only/)).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/payments')
+    await user.keyboard('{Escape}')
+    await user.click(kinds.getByRole('button', { name: /^QRIS/ }))
+    expect(window.location.hash).toBe('#/payments/qris')
   })
 })
