@@ -63,6 +63,7 @@
     {"code": "NXB9001", "symbol": "NATIVE_UNAVAILABLE", "http": 503, "en": "The IBM i service is not reachable. Nothing was posted by another engine.", "id": "Layanan IBM i tidak dapat dijangkau. Mesin lain tidak membukukan apa pun."},
     {"code": "NXB9002", "symbol": "NATIVE_OPERATION_UNSUPPORTED", "http": 501, "en": "This operation is not available on the IBM i service.", "id": "Operasi ini tidak tersedia pada layanan IBM i."},
     {"code": "NXB9003", "symbol": "FAULT_INJECTED", "http": 500, "en": "A sandbox fault stopped the posting. Nothing was committed.", "id": "Gangguan sandbox menghentikan pembukuan. Tidak ada yang tersimpan."},
-    {"code": "NXB9999", "symbol": "INTERNAL_ERROR", "http": 500, "en": "An unexpected error occurred. Nothing was committed.", "id": "Terjadi kesalahan tak terduga. Tidak ada yang di-commit."}
+    {"code": "NXB9004", "symbol": "OUTCOME_UNKNOWN", "http": 504, "en": "The outcome is not known. Look up the request before you send it again.", "id": "Hasilnya belum diketahui. Periksa permintaan ini sebelum mengirimnya lagi."},
+    {"code": "NXB9999", "symbol": "INTERNAL_ERROR", "http": 500, "en": "An unexpected error occurred. Nothing was committed.", "id": "Terjadi kesalahan tak terduga. Tidak ada yang tersimpan."}
   ]
 }
