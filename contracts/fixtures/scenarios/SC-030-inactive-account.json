@@ -1,0 +1,89 @@
+{
+ "id": "SC-030-inactive-account",
+ "title": "An account turns inactive and is reactivated",
+ "description": "002400000002 last moved on 2025-02-03, 361 days before 2026-01-30. It keeps 4250000 + 175 without a fee, then + 100000 - 50000 = 4300175. 002400000001: 14991479 after month end - 100000 + 50000 = 14941479. The settlement account keeps 7790257 because a debit restriction stops the collection, so 120000 stays receivable.",
+ "seed": "core",
+ "tags": ["accounts", "batch", "loan", "maker-checker"],
+ "steps": [
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc030-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod-january", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc030-eod-january", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom-january", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc030-eom-january", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-february", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc030-sod-february", "payload": {"kind": "SOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "inactive-debit",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc030-inactive-debit",
+   "payload": {"fromAccountNo": "002400000002", "toAccountNo": "002400000001", "amount": "50000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_INACTIVE"}
+  },
+  {
+   "id": "inactive-credit",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc030-inactive-credit",
+   "payload": {"fromAccountNo": "002400000001", "toAccountNo": "002400000002", "amount": "100000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "still-inactive",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc030-still-inactive",
+   "payload": {"fromAccountNo": "002400000002", "toAccountNo": "002400000001", "amount": "50000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_INACTIVE"}
+  },
+  {
+   "id": "reactivate",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_REACTIVATE",
+   "requestKey": "sc030-reactivate",
+   "payload": {"accountNo": "002400000002", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "reactivate-other-branch",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc030-reactivate-other-branch",
+   "payload": {"approvalId": "${reactivate.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {"id": "reactivate-approve", "actor": "HEADTLR21", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc030-reactivate-approve", "payload": {"approvalId": "${reactivate.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "debit-after-reactivation",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc030-debit-after-reactivation",
+   "payload": {"fromAccountNo": "002400000002", "toAccountNo": "002400000001", "amount": "50000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "restrict-settlement",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc030-restrict-settlement",
+   "payload": {"accountNo": "001400000002", "restriction": "DEBIT", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "restrict-settlement-approve",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc030-restrict-settlement-approve",
+   "payload": {"approvalId": "${restrict-settlement.approvalId}"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {"id": "eod-february", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc030-eod-february", "payload": {"kind": "EOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc030-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"002400000002": "4300175.00", "002400000001": "14941479.00", "001400000002": "7790257.00"}, "gl": {"001/1210/IDR": "120000.00"}}
+}

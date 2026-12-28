@@ -1,0 +1,124 @@
+{
+ "id": "SC-007-approval-controls",
+ "title": "Self approval, wrong role, wrong branch and low authority",
+ "description": "Hand: 850000000 - 300000000 = 550000000; 6400000 + 300000000 = 306400000. One of two USD 4000 requests fits 5000, leaving 1000; the other account receives 1000 + 4000 = 5000. The second approval fails on funds and stays pending.",
+ "seed": "core",
+ "tags": ["maker-checker", "authority", "risk"],
+ "steps": [
+  {
+   "id": "large",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc007-large",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "003400000001", "amount": "300000000.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "teller-decides", "actor": "TELLER31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc007-teller-decides", "payload": {"approvalId": "${large.approvalId}"}, "expect": {"status": "REJECTED", "error": "FORBIDDEN"}},
+  {
+   "id": "wrong-role",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc007-wrong-role",
+   "payload": {"approvalId": "${large.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "wrong-branch", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc007-wrong-branch", "payload": {"approvalId": "${large.approvalId}"}, "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}},
+  {
+   "id": "low-authority",
+   "actor": "HEADTLR31",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc007-low-authority",
+   "payload": {"approvalId": "${large.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "manager-approves", "actor": "BRMGR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc007-manager-approves", "payload": {"approvalId": "${large.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "already-decided",
+   "actor": "BRMGR31",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc007-already-decided",
+   "payload": {"approvalId": "${large.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "APPROVAL_NOT_PENDING"}
+  },
+  {"id": "unknown", "actor": "BRMGR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc007-unknown", "payload": {"approvalId": "AP999999"}, "expect": {"status": "REJECTED", "error": "APPROVAL_NOT_FOUND"}},
+  {"id": "own-request", "actor": "HEADTLR01", "channel": "TELLER", "operation": "REVERSAL", "requestKey": "sc007-own-request", "payload": {"reference": "NX40018", "reason": "Customer correction"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "self-approval",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc007-self-approval",
+   "payload": {"approvalId": "${own-request.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "self-rejection",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc007-self-rejection",
+   "payload": {"approvalId": "${own-request.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "second-head-rejects",
+   "actor": "HEADTLR02",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc007-second-head-rejects",
+   "payload": {"approvalId": "${own-request.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "approve-rejected",
+   "actor": "HEADTLR02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc007-approve-rejected",
+   "payload": {"approvalId": "${own-request.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "APPROVAL_NOT_PENDING"}
+  },
+  {
+   "id": "usd-one",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc007-usd-one",
+   "payload": {"fromAccountNo": "002420000001", "toAccountNo": "001420000001", "amount": "4000.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "usd-two",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc007-usd-two",
+   "payload": {"fromAccountNo": "002420000001", "toAccountNo": "001420000001", "amount": "4000.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "usd-one-approve", "actor": "HEADTLR21", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc007-usd-one-approve", "payload": {"approvalId": "${usd-one.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "usd-two-approve",
+   "actor": "HEADTLR21",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc007-usd-two-approve",
+   "payload": {"approvalId": "${usd-two.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "usd-two-other-branch",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc007-usd-two-other-branch",
+   "payload": {"approvalId": "${usd-two.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  }
+ ],
+ "anchors": {"ledger": {"003410000001": "550000000.00", "003400000001": "306400000.00", "002420000001": "1000.00", "001420000001": "5000.00"}, "gl": {"001/1900/USD": "4000.00", "002/1900/USD": "-4000.00"}, "journalCount": 2}
+}

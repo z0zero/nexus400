@@ -9,7 +9,7 @@ Machine-readable companions: `catalog/*.json` (branches, currencies, GL, product
 - Money is `DECIMAL(19,2)` in storage and a decimal string such as `"250000.00"` on the wire. Binary floating point is never used for money, rates or accruals.
 - Each currency has a posting scale: IDR 0, USD, SGD and EUR 2. Every posted amount is a multiple of the posting scale unit and still stored with two decimals.
 - `round(x)` is HALF_UP (half away from zero) to the posting scale. `round6` and `round12` are HALF_UP to 6 and 12 decimals. RPG half-adjust (`eval(h)`, `%dech`) has the same behaviour.
-- A command amount is valid when it is a plain decimal string, greater than zero and not above `999999999999.99`; otherwise `AMOUNT_INVALID`. A non-zero digit beyond the posting scale gives `AMOUNT_SCALE`. `TILL_CLOSE.countedAmount` may be zero.
+- A plain decimal string matches `[0-9]+(\.[0-9]+)?`. A missing, null or blank amount gives `VALIDATION_FAILED`. Any other value that is not a plain decimal string (a JSON number included), zero, or an amount above `999999999999.99` gives `AMOUNT_INVALID`. Clients send at most two decimals. A non-zero digit beyond the posting scale gives `AMOUNT_SCALE`. `TILL_CLOSE.countedAmount` may be zero.
 - Annual rates are percentages in `DECIMAL(9,6)`. Accruals are `DECIMAL(19,6)`. FX rates are `DECIMAL(15,6)` IDR per foreign unit.
 - `simpleInterest(balance, rate, days) = balance * rate * days / 36500`, multiplication before division, rounded once at the end by the stated function. Day count is actual/365.
 
@@ -18,7 +18,8 @@ Machine-readable companions: `catalog/*.json` (branches, currencies, GL, product
 - CIF number: branch (3) + sequence (7), for example `0010000001`.
 - Account number: branch (3) + product class (3) + sequence (6), for example `001400000001`, displayed `001-400-000001`. Sequences run per branch and class and continue after the highest seeded number.
 - Journal reference: `NX` + a number without leading zeros. The core seed ends at `NX40018`, so the next posting is `NX40019`. Numbers are unique and increasing but gaps may occur after rollbacks. Comparison never relies on absolute references.
-- Other identifiers: approval `AP`, payment order `PO`, suspense `SU`, exception `EX`, hold `HD`, risk flag `RF`, batch run `BR`, each followed by a number.
+- Other identifiers: approval `AP`, payment order `PO`, suspense `SU`, exception `EX`, hold `HD`, risk flag `RF`, batch run `BR`, till session `TL`, reconciliation run `RC`, each followed by a number.
+- Status values: approval `PENDING`, `APPROVED`, `REJECTED`, `EXPIRED`; order `SENT`, `SETTLED`, `REJECTED`, `IN_DOUBT`; suspense item and exception `OPEN`, `RESOLVED`; risk flag `OPEN`, `CLEARED`, `ESCALATED`; hold `ACTIVE`, `RELEASED`; till `OPEN`, `CLOSED`; batch run `RUNNING`, `COMPLETED`, `FAILED`; batch step `PENDING`, `RUNNING`, `COMPLETED`, `FAILED`; reconciliation check `PASS`, `FAIL`.
 - Account lifecycle: `ACTIVE`, `INACTIVE`, `DORMANT`, `CLOSED`. Restriction, independent of lifecycle: `NONE`, `DEBIT`, `CREDIT`, `ALL`.
 - Transactional accounts are of kind `SAVINGS` or `GIRO`. Term deposit and loan accounts move only through their own operations. Using another kind gives `PRODUCT_NOT_ELIGIBLE`.
 - Ledger balance: deposits increase with credits, loans increase with debits (positive means principal outstanding).
@@ -28,12 +29,12 @@ Machine-readable companions: `catalog/*.json` (branches, currencies, GL, product
 
 A journal has a header and at least two lines. A line carries branch, GL code, optional account number, currency, `D` or `C`, and an amount greater than zero. A line has an account number only when its GL is that account's control GL, and only such lines change an account's ledger balance.
 
-- For each currency, debits equal credits. For each branch and currency, debits equal credits after inter-branch lines. An engine must refuse to persist anything else (`UNBALANCED_JOURNAL`).
+- For each currency, debits equal credits. For each branch and currency, debits equal credits after inter-branch lines. An engine must refuse to persist anything else (`UNBALANCED_JOURNAL`). The check per currency runs on the business lines before inter-branch lines are appended, because those lines would hide a one-sided journal. The check per branch and currency runs on the completed journal.
 - Centralised GL codes (`centralised: true`) always post at branch `000`. Account lines post at the account's branch. Till and vault lines post at the till's branch. Fee, tax, interest payable and interest income or expense lines post at the branch of the account they relate to.
 - Inter-branch lines: after the business lines, for each branch ascending and currency ascending where `net = debits - credits` is not zero, append GL `1900` at that branch, `C net` when net is positive, `D |net|` when negative.
 - A line with a zero amount is omitted. A journal with no lines is not created and the command result is `COMPLETED` without a reference.
 - Posted journals and lines are immutable at database level. Correction is only by a compensating reversal. The status `REVERSED` is derived from the existence of a reversal.
-- Header: reference, transaction code, business date, value date (equals business date), origin branch, channel, maker, checker, narrative, request key, `reversalOf`, posted-at timestamp. Origin branch is the maker's branch for branch-scoped users, the debited account's branch for bank-scoped or channel users with an account, otherwise `000`. Batch journals use maker `BATCH`, channel `BATCH` and origin `000`.
+- Header: reference, transaction code, business date, value date (equals business date), origin branch, channel, maker, checker, narrative, request key, `reversalOf`, posted-at timestamp. Origin branch is the maker's branch for branch-scoped users. For bank-scoped and channel makers it is the branch of the account the command names as the one to debit (`fromAccountNo`, or `accountNo` of an ATM withdrawal). Commands that name no such account, including REVERSAL, ORDER_RESOLVE, INCOMING_CREDIT and SUSPENSE_RESOLVE, use `000`. Batch journals use maker `BATCH`, channel `BATCH` and origin `000`. The journal amount shown in lists is the total of its debits in the currency of the first line, inter-branch lines left out.
 
 ### Journal lines by transaction code
 
@@ -75,22 +76,22 @@ Order is as listed. `acct` lines use the account's control GL.
 
 ## 4. Command processing
 
-Every change is a command: operation, channel, user, request key and payload. Results use one envelope (`schema/command-result.schema.json`) with status `POSTED`, `PENDING_APPROVAL`, `COMPLETED`, `REJECTED` or `FAILED`.
+Every change is a command: operation, channel, user, request key and payload. Results use one envelope (`schema/command-result.schema.json`) with status `POSTED`, `PENDING_APPROVAL`, `COMPLETED`, `REJECTED` or `FAILED`. An error whose HTTP status in `catalog/errors.json` is 500 or higher gives `FAILED`; every other error gives `REJECTED`.
 
 Checks run in this order and the first failure is returned. Nothing is persisted for a rejected command except an audit record.
 
-1. Authenticated user has the operation's permission: `FORBIDDEN`.
+1. A valid session exists: `UNAUTHENTICATED`. The user has the operation's permission: `FORBIDDEN`.
 2. Request key present, 8 to 64 characters of `[A-Za-z0-9._:-]`: `IDEMPOTENCY_KEY_REQUIRED`.
-3. Channel fits the identity (staff use `TELLER` or `5250`; the service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`) and payload shape (required fields, enumerations, dates): `VALIDATION_FAILED`. Then amounts: `AMOUNT_INVALID`. Scale is checked once the currency is known, directly after account lookup: `AMOUNT_SCALE`.
+3. Channel fits the identity (staff use `TELLER` or `5250`; the service identity uses `WEB`, `MOBILE`, `ATM` or `RAIL`) and payload shape (required fields, enumerations, dates): `VALIDATION_FAILED`. Identifiers hold at most 64 and free text at most 140 characters, and an unknown field gives `VALIDATION_FAILED`. Null and blank text count as missing: they are dropped before this check and before the fingerprint. Then amounts: `AMOUNT_INVALID`. Scale is checked once the currency is known, at the position given in the common account checks and in section 5: `AMOUNT_SCALE`.
 4. Idempotency: a stored key with the same fingerprint returns the stored result with `replayed: true`; a different fingerprint gives `IDEMPOTENCY_KEY_REUSED`.
 5. Business day is `OPEN` for operations with `financial: true`: `BUSINESS_DAY_CLOSED`.
 6. Operation-specific checks in the order given in section 5.
 7. Approval policy: `ALWAYS`, or `OVER_AUTHORITY` when the amount is above the maker role's authority for the currency. A role without an authority entry has zero authority. The request is stored as `PENDING_APPROVAL`; no funds are reserved.
 8. Posting.
 
-**Idempotency.** Fingerprint is SHA-256 over operation, user, channel and the canonical payload: keys sorted, nulls omitted, money normalised to two decimals. The record is written in the same database transaction as the effect. Concurrent duplicates wait for the first and then return its result. `POSTED`, `COMPLETED` and `PENDING_APPROVAL` results are stored. `REJECTED` and `FAILED` are not, so the same key may be retried. A read-only lookup by request key (`GET /api/v1/requests/{requestKey}`) returns the stored result to the user who submitted it, and not found otherwise, so a client that lost the response can learn the outcome without submitting again.
+**Idempotency.** Fingerprint is SHA-256 over operation, user, channel and the canonical payload: keys sorted, null and blank values omitted, money normalised to two decimals. The record is written in the same database transaction as the effect. Concurrent duplicates wait for the first and then return its result. `POSTED`, `COMPLETED` and `PENDING_APPROVAL` results are stored. `REJECTED` and `FAILED` are not, so the same key may be retried. A read-only lookup by request key (`GET /api/v1/requests/{requestKey}`) returns the stored result to the user who submitted it, and not found otherwise, so a client that lost the response can learn the outcome without submitting again.
 
-**Atomicity.** Business change, journal, balances, limits, till, idempotency record and success audit commit together or not at all. Rail delivery is the exception: the outgoing journal commits before the synthetic adapter is called.
+**Atomicity.** Business change, journal, balances, limits, till, idempotency record and success audit commit together or not at all. Rail delivery is the exception: the outgoing journal commits before the synthetic adapter is called. Sandbox faults `AFTER_DEBIT` and `BEFORE_COMMIT` roll the command back and give `FAILED` with `FAULT_INJECTED`. `AFTER_OUTGOING_COMMIT` stops before the adapter call and leaves the order `SENT`; the command is `POSTED`.
 
 **Concurrency.** Locks are taken in this order: idempotency key, till, accounts ascending by account number. A deadlock or serialization victim is retried from the start for at most `retry.maxAttempts` attempts with short randomised delay, then `CONCURRENCY_EXHAUSTED`.
 
@@ -102,40 +103,43 @@ Checks run in this order and the first failure is returned. Nothing is persisted
 
 **Last customer activity.** Every account line of a journal whose code is `customerInitiated` sets that account's last customer transaction date to the business date.
 
-**Maker-checker.** `APPROVE` checks: approval exists (`APPROVAL_NOT_FOUND`), is pending (`APPROVAL_NOT_PENDING`), checker is not the maker (`SELF_APPROVAL_FORBIDDEN`), checker role is listed for the operation (`AUTHORITY_INSUFFICIENT`), branch scope matches the request's origin branch (`BRANCH_SCOPE`), checker authority covers the amount when the request has one (`AUTHORITY_INSUFFICIENT`). Then checks 5 and 6 run again and the effect is posted with maker and checker. If they fail, the approval stays pending and the error is returned. The approve result carries the effect's status, reference and result. `REJECT` uses the same checks except authority amount and gives `COMPLETED`. Request amounts used for authority: payload amount, payroll total, loan principal, FX deal IDR amount, reversal original total debits of non-inter-branch lines in the debit currency; none for account status, closing, suspense, term deposit break, GL journal and parameters.
+**Maker-checker.** `APPROVE` checks: approval exists (`APPROVAL_NOT_FOUND`), is pending (`APPROVAL_NOT_PENDING`), checker is not the maker (`SELF_APPROVAL_FORBIDDEN`), checker role is listed for the operation (`AUTHORITY_INSUFFICIENT`), branch scope matches the request's origin branch (`BRANCH_SCOPE`), checker authority covers the amount when the request has one (`AUTHORITY_INSUFFICIENT`). Then checks 5 and 6 run again and the effect is posted with maker and checker. If they fail, the approval stays pending and the error is returned. The approve result carries the effect's status, reference and result. `REJECT` uses the same checks except authority amount and gives `COMPLETED`. Request amounts used for authority: payload amount, payroll total of line amounts without fees, loan principal, FX deal IDR amount, and for a reversal the debits outside GL 1900 in the currency of the first debit line; none for account status, closing, suspense, term deposit break, GL journal and parameters.
+
+**Queries.** A record without its own symbol gives `NOT_FOUND`. A user with `till:operate` but not `till:read` reads only their own tills. A user with `journal:read` but not `approval:read` reads only their own approval requests.
 
 **Audit.** Every command outcome adds one append-only audit record: time, business date, user, role, branch, channel, operation, request key, outcome, error code, reference, correlation identifier and a payload digest. Update and delete are refused at database level.
 
 ## 5. Operations
 
-- **CIF_CREATE / CIF_UPDATE.** Branch must be the user's own branch (`BRANCH_SCOPE`) and exist (`VALIDATION_FAILED`). Update of a missing CIF gives `CUSTOMER_NOT_FOUND`. Personal data is synthetic only.
+- **CIF_CREATE / CIF_UPDATE.** Branch must be the user's own branch (`BRANCH_SCOPE`). Update of a missing CIF gives `CUSTOMER_NOT_FOUND`. Personal data is synthetic only.
 - **ACCOUNT_OPEN.** `CUSTOMER_NOT_FOUND`, `CUSTOMER_INACTIVE`, own branch, product is savings or giro and supports the currency (`PRODUCT_NOT_ELIGIBLE`). Opens at zero balance; last customer transaction date is the opening date.
-- **ACCOUNT_RESTRICT / ACCOUNT_REACTIVATE.** Closed accounts give `ACCOUNT_CLOSED`. Reactivating an account that is neither inactive nor dormant gives `VALIDATION_FAILED`. Reactivation sets the last customer transaction date to the business date and records the reactivation date.
-- **ACCOUNT_CLOSE.** Closed, then debit restriction (inactive and dormant accounts may close), then active holds, linked active term deposit, active loan settlement or virtual account (`BALANCE_NOT_ZERO`). Accrued posted interest is paid with tax by the rule in section 6. Without a payout account the resulting total must be zero (`BALANCE_NOT_ZERO`). With one: exists, `SAME_ACCOUNT`, credit checks, `CURRENCY_MISMATCH`.
+- **ACCOUNT_RESTRICT / ACCOUNT_REACTIVATE.** Other account kinds give `PRODUCT_NOT_ELIGIBLE`, closed accounts `ACCOUNT_CLOSED`. Reactivating an account that is neither inactive nor dormant gives `VALIDATION_FAILED`. Reactivation sets the last customer transaction date to the business date and records the reactivation date.
+- **ACCOUNT_CLOSE.** Closed, then debit restriction (inactive and dormant accounts may close), then active holds, linked active term deposit, active loan settlement, virtual account or payment order `SENT` or `IN_DOUBT` (`BALANCE_NOT_ZERO`). Accrued posted interest is paid with tax by the rule in section 6. Without a payout account the resulting total must be zero (`BALANCE_NOT_ZERO`). With one: exists, `SAME_ACCOUNT`, credit checks, `CURRENCY_MISMATCH`. Closing an account, breaking a term deposit and a `PAYOUT` maturity set accrued and accruedPosted to zero.
 - **HOLD_PLACE / HOLD_RELEASE.** Place: account checks as debit but inactive and dormant accounts are allowed, scale, available covers the hold. Release: `HOLD_NOT_FOUND`.
 - **TILL_OPEN / TILL_CLOSE.** One open till per user. `TILL_ALREADY_OPEN`, `TILL_NOT_OPEN`. Tills are IDR only. Expected cash is opening plus cash in minus cash out. A difference posts shortage or overage and opens a `CASH_DIFFERENCE` exception.
 - **CASH_DEPOSIT / CASH_WITHDRAWAL.** `TILL_NOT_OPEN`, account checks, IDR only (`CURRENCY_MISMATCH`), scale, limits, funds (withdrawal), then `TILL_INSUFFICIENT_CASH`.
 - **ATM_WITHDRAWAL.** Account checks, IDR only, scale, limits, funds including fee.
 - **TRANSFER_INTERNAL.** Common two-account checks. Same currency only.
-- **REVERSAL.** `JOURNAL_NOT_FOUND`, `NOT_REVERSIBLE` (code not reversible), `ALREADY_REVERSED`, `BRANCH_SCOPE` (branch-scoped maker and other origin branch), cash journals only on their own business date while the original till session is open (`NOT_REVERSIBLE`), accounts to be debited not closed (`ACCOUNT_CLOSED`) with sufficient available balance (`INSUFFICIENT_FUNDS`), cash till sufficiency. Restrictions, inactivity and dormancy do not block a reversal. Cash reversals update the original till.
+- **REVERSAL.** `JOURNAL_NOT_FOUND`, `NOT_REVERSIBLE` (code not reversible), `ALREADY_REVERSED`, `BRANCH_SCOPE` (branch-scoped maker and other origin branch), cash journals (`DEP` and `WDL`) only on their own business date while the original till session is open (`NOT_REVERSIBLE`), no customer account of the journal closed (`ACCOUNT_CLOSED`), accounts to be debited with sufficient available balance (`INSUFFICIENT_FUNDS`), cash till sufficiency. Restrictions, inactivity and dormancy do not block a reversal. Cash reversals update the original till.
 - **VA_PAYMENT.** `VA_NOT_FOUND`, then two-account checks against the target account.
 - **BILL_PAYMENT.** `BILLER_NOT_FOUND`, debit checks, IDR only, scale, limits, funds including fee.
-- **PAYROLL_BATCH.** 1 to 500 lines, each amount valid. All or nothing: the first failing line rejects the batch. Debit checks on the source, then per line in order: exists, `SAME_ACCOUNT`, credit checks, currency, scale. Then funds including fees.
+- **PAYROLL_BATCH.** 1 to 500 lines (`VALIDATION_FAILED`), each amount valid (`AMOUNT_INVALID`). All or nothing: the first failing line rejects the batch. Debit checks on the source, then per line in order: exists, `SAME_ACCOUNT`, credit checks, currency, scale. Then funds including fees.
 - **QRIS_PAYMENT.** `MERCHANT_NOT_FOUND`, debit checks, IDR only, scale, `RAIL_AMOUNT_RANGE`, limits, funds.
 - **EXTERNAL_TRANSFER.** Debit checks, IDR only, scale, `RAIL_AMOUNT_RANGE`, limits, funds including fee. Post EXO and create an order. The synthetic adapter decides by the destination account suffix: `999` rejected (REV of EXO, order `REJECTED`), `888` timeout (order `IN_DOUBT`, `RAIL_TIMEOUT` exception), anything else accepted (EXS, order `SETTLED`). The command status is `POSTED`, its reference is the EXO reference and `result` has `orderId` and `orderStatus`.
-- **ORDER_RESOLVE.** `ORDER_NOT_FOUND`, `ORDER_NOT_IN_DOUBT`. Settled posts EXS, rejected posts REV of the EXO. The matching exception is resolved. The reference is that journal.
+An order still `SENT` without an adapter answer, after a process stop or a fault, becomes `IN_DOUBT` with a `RAIL_TIMEOUT` exception at engine start and in the EOD PRECHECK.
+- **ORDER_RESOLVE.** `ORDER_NOT_FOUND`, `ORDER_NOT_IN_DOUBT` unless the order is `SENT` or `IN_DOUBT`. A rejected outcome applies the closed-account check of REVERSAL. Settled posts EXS, rejected posts REV of the EXO. The matching exception is resolved. The reference is that journal.
 - **INCOMING_CREDIT.** Amount scale IDR, rail range is not applied. When the account exists, is transactional, IDR and may be credited: EXI. Otherwise SUS and an open suspense item holding the error symbol as reason. Status is `POSTED` in both cases.
 - **SUSPENSE_RESOLVE.** `SUSPENSE_NOT_OPEN` when missing or closed. `CREDIT_ACCOUNT` requires an account passing credit checks and IDR.
 - **TD_OPEN.** Debit checks on the source, product is a term deposit (`PRODUCT_NOT_ELIGIBLE`), IDR, scale, at least the minimum placement (`AMOUNT_INVALID`), funds. The term deposit account belongs to the source's customer and branch. Start is the business date, maturity is start plus the term in months, clamped to month end. The rate is fixed at placement. The linked account is the source.
-- **TD_BREAK.** `ACCOUNT_NOT_FOUND`, `TD_NOT_ACTIVE`. Accrued interest is forfeited and principal returns to the linked account.
+- **TD_BREAK.** `ACCOUNT_NOT_FOUND`, `TD_NOT_ACTIVE` (also for an account of another kind). Accrued interest is forfeited and principal returns to the linked account.
 - **LOAN_ORIGINATE.** `CUSTOMER_NOT_FOUND`, `CUSTOMER_INACTIVE`, product is a loan, settlement account exists, belongs to the customer (`PRODUCT_NOT_ELIGIBLE`), passes credit checks and is IDR, scale, principal and term within the product range (`LOAN_TERMS_INVALID`), own branch of the settlement account for branch-scoped makers (`BRANCH_SCOPE`). The loan account opens at the settlement account's branch.
-- **LOAN_REPAY.** `ACCOUNT_NOT_FOUND`, `LOAN_NOT_ACTIVE`, `NO_INSTALMENT_DUE`, debit checks on the source, IDR, funds. Pays the oldest due instalment in full, including penalty.
+- **LOAN_REPAY.** `ACCOUNT_NOT_FOUND`, `LOAN_NOT_ACTIVE` (also for an account of another kind), `NO_INSTALMENT_DUE`, debit checks on the source, IDR, funds. Pays the oldest due instalment in full, including penalty.
 - **LOAN_PAYOFF.** `ACCOUNT_NOT_FOUND`, `LOAN_NOT_ACTIVE`, debit checks, IDR, funds. See section 7.
 - **FX_DEAL.** Existence of both accounts, `SAME_ACCOUNT`, debit then credit checks, exactly one side IDR (`FX_PAIR_UNSUPPORTED`), scale in the foreign currency, usable rate (`FX_RATE_UNAVAILABLE`), funds. The usable rate is the latest dated on or before the business date and at most `fx.rate.maxAgeDays` old. Customer sells foreign at the bank's buy rate, buys foreign at the sell rate. `idr = round(foreignAmount * rate)`.
-- **GL_JOURNAL.** At least two lines (`VALIDATION_FAILED`), amounts, branch known, GL exists and is `manual` (`GL_ACCOUNT_INVALID`), balanced per currency (`UNBALANCED_JOURNAL`), scale.
+- **GL_JOURNAL.** At least two lines (`VALIDATION_FAILED`), amounts, branch and currency known (`VALIDATION_FAILED`), GL exists and is `manual` (`GL_ACCOUNT_INVALID`), balanced per currency (`UNBALANCED_JOURNAL`), scale.
 - **RECONCILE.** Runs the checks in section 9 and returns them.
 - **EXCEPTION_RESOLVE / RISK_DISPOSITION.** Only open items (`EXCEPTION_NOT_OPEN`, `RISK_FLAG_NOT_OPEN`).
-- **PARAMETER_UPDATE.** Known key and a value valid for its type (`VALIDATION_FAILED`). Applies on approval.
+- **PARAMETER_UPDATE.** Known key and a value valid for its type (`VALIDATION_FAILED`): `RATE` is a plain decimal from 0 to 100 with at most 6 decimals, `INTEGER` is 1 to 9 digits, `MONEY_IDR` is a plain decimal that fits the IDR posting scale. Applies on approval.
 
 ## 6. Interest, tax and fees
 
@@ -144,7 +148,7 @@ Checks run in this order and the first failure is returned. Nothing is persisted
 - **Tax.** `round(gross * tax.interest.ratePercent / 100)`. Exempt when the account is IDR and its ledger balance before capitalisation (or the term deposit principal) is at or below `tax.interest.exemptUpTo`. Non-IDR interest is always taxed. Per-account evaluation is a simplification.
 - **Monthly fee** (EOM, after capitalisation), ascending by account, active accounts only: `min(fee, max(available, 0))`.
 - **Term deposit accrual** (EOD) is computed from the start, not incrementally: `elapsed = min(next business date, maturity) - start` in days, `accrued = round6(principal * rate * elapsed / 36500)`, then the same posted-delta rule into ACT journals. At maturity the posted figure therefore equals the contractual interest.
-- **Maturity** (SOD), ascending by account, for active term deposits with maturity on or before the business date. `gross = accruedPosted`. `PAYOUT`: interest and principal to the linked account, deposit closed with status `MATURED`. `ROLLOVER_PRINCIPAL`: interest to the linked account. `ROLLOVER_ALL`: net interest is added to the principal. Rollovers restart from the previous maturity date with the product's current rate and term and zero accrual. System postings ignore restrictions, inactivity and dormancy.
+- **Maturity** (SOD), ascending by account, for active term deposits with maturity on or before the business date. `gross = accruedPosted`. `PAYOUT`: interest and principal to the linked account, deposit closed with status `MATURED`. `ROLLOVER_PRINCIPAL`: interest to the linked account. `ROLLOVER_ALL`: net interest is added to the principal. Each deposit matures at most once per start of day; a further overdue cycle accrues at the next end of day. Rollovers restart from the previous maturity date with the product's current rate and term and zero accrual. System postings ignore restrictions, inactivity and dormancy.
 
 ## 7. Loans
 
@@ -168,12 +172,14 @@ Bank-wide day state: business date plus `OPEN`, `CLOSING`, `CLOSED` or `OPENING`
 | SOD | PRECHECK, ROLL_DATE, TD_MATURITY, LOAN_DUE, OPEN_DAY |
 
 - Sequence for business date D: EOD(D), then EOM(D) when D is the last business day of its month, then EOY(D) when it is the last of its year, then SOD(next business date).
-- EOD, EOM and EOY take the current business date. SOD takes the next business date. Not a business day, or not the expected date: `NOT_BUSINESS_DAY`. Predecessor missing, or EOM and EOY on a date that is not a period end: `BATCH_SEQUENCE`. Completed already: `BATCH_ALREADY_COMPLETED`. These checks run in this order: completed, valid date, sequence.
+- EOD, EOM and EOY take the current business date. SOD takes the next business date. Not a business day, or not the expected date: `NOT_BUSINESS_DAY`. Predecessor missing, or EOM and EOY on a date that is not a period end: `BATCH_SEQUENCE`. Completed already: `BATCH_ALREADY_COMPLETED`. These checks run in this order: completed, resume, valid date, sequence. Resume: an unfinished run of the same kind and date continues and skips the date and sequence checks. One run exists per kind and business date; a restart keeps its identifier and raises its attempt count. The predecessor of EOD is an open day: any state other than `OPEN` gives `BATCH_SEQUENCE` unless an unfinished EOD run for the date exists.
+- EXPIRE_APPROVALS sets every pending approval to `EXPIRED`.
+- Batch journals per branch and currency are created by branch ascending, then currency ascending.
 - EOD PRECHECK requires all tills closed (`TILLS_STILL_OPEN`; the command is rejected and the day stays open) and moves the day to `CLOSING`. CLOSE_DAY moves it to `CLOSED`. ROLL_DATE sets the new date with `OPENING`; OPEN_DAY sets `OPEN`.
 - Each step commits on its own and is recorded. A failed step gives `FAILED` with `BATCH_STEP_FAILED`. Running the same kind and date again skips completed steps and resumes at the failed one. Every per-item effect is protected by its own unique marker (accrual per account and date, instalment state, maturity cycle), so a repeat never posts twice.
 - `failAtStep` is a sandbox fault: the named step fails before its own work commits. It is refused with `VALIDATION_FAILED` when the step does not belong to the kind.
-- DORMANCY looks at the calendar days from the last customer transaction date to the business date for active and inactive transactional accounts: more than `dormantAfterDays` sets `DORMANT`, otherwise more than `inactiveAfterDays` sets `INACTIVE`. System postings such as interest, tax and fees do not count as activity.
-- GL_SNAPSHOT stores closing balance per branch, GL and currency. AUDIT_SEAL stores a SHA-256 over the day's ordered audit records chained to the previous seal.
+- DORMANCY looks at the calendar days from the last customer transaction date to the business date for active and inactive transactional accounts: more than `dormantAfterDays` sets `DORMANT`, otherwise more than `inactiveAfterDays` sets `INACTIVE`. The transaction code alone decides activity: interest, tax and fees do not count, a loan collection (`LNR`) does.
+- GL_SNAPSHOT stores closing balance per branch, GL and currency. AUDIT_SEAL stores a SHA-256 over all audit records not yet covered by a seal, in ascending order, chained to the previous seal. Records written after the step belong to the next seal.
 - PL_CLOSE moves income and expense balances to `3020` per branch and currency.
 
 ## 9. Reconciliation
@@ -189,7 +195,7 @@ Bank-wide day state: business date plus `OPEN`, `CLOSING`, `CLOSED` or `OPENING`
 | CLEARING | amount of `SENT` and `IN_DOUBT` orders equals GL 2310 |
 | SUSPENSE | open suspense items equal GL 2300 |
 
-Each check returns `PASS` or `FAIL` with the absolute difference. A failing check opens one exception per check and business date.
+Each check returns `PASS` or `FAIL` with the absolute difference. A failing check opens one exception per check and business date. The exception type is the check name, for example `TRIAL_BALANCE`.
 
 ## 10. Risk flags
 
@@ -203,13 +209,17 @@ Flags never block a posting. They are created with the posting, at most one per 
 | R04_REACTIVATED | debit at or above `risk.reactivated.idr` on the business date the account was reactivated |
 | R05_HIGH_RISK_CIF | customer rated `HIGH` debits at or above `risk.highRiskCif.idr` |
 
-Amounts are IDR journals only. The threshold for large cash is inspired by the public cash transaction reporting threshold and is not a reporting implementation.
+R01 and R02 look at `DEP` and `WDL`. R03 to R05 look at customer-initiated codes and transactional accounts, with the sum of the account's debit lines in the journal, fees included. Seeded journals of the business date count. Every journal that meets a condition is flagged, also after the threshold was first reached. Amounts are IDR journals only. The threshold for large cash is inspired by the public cash transaction reporting threshold and is not a reporting implementation.
 
 ## 11. Normalised state and parity
 
-Engines are compared on a normalised document (`schema/normalised-state.schema.json`): per step status, error code and replay flag; journals created after the seed labelled `J1..Jn` in creation order with sorted lines, transaction code, business date and `reversalOf` label; account ledger, available, lifecycle and restriction; GL balances per branch, GL and currency (debit minus credit, zero rows omitted); term deposits, loans and instalments that differ from the seed; open items; business day. References, timestamps, narratives, durations and message text are excluded. Money is compared as exact decimal text with two decimals.
+Engines are compared on a normalised document (`schema/normalised-state.schema.json`): per step status, error code and replay flag; journals created after the seed labelled `J1..Jn` in creation order with lines sorted by branch, GL, account number (null first), currency, `drCr` (`C` before `D`) and amount ascending, transaction code, business date and `reversalOf` label; account ledger, available, lifecycle and restriction; GL balances per branch, GL and currency (debit minus credit, zero rows omitted); term deposits, loans and instalments that differ from the seed; open items; business day. References, timestamps, narratives, durations and message text are excluded. Money is compared as exact decimal text with two decimals.
 
-A step with `"repeat": n` submits n commands. `"distinctKeys": true` appends `-1..-n` to the request key. Engines that can run in parallel must do so with at least 16 workers. The normalised step holds counts by status and error code, and its journals are compared as a set.
+A step with `"repeat": n` submits n commands. `"distinctKeys": true` appends `-1..-n` to the request key. Engines that can run in parallel must do so with at least 16 workers. The normalised step holds counts and its journals are compared as a set. Each repeated command counts under one key: `STATUS:replayed`, `STATUS:SYMBOL` or `STATUS`.
+
+A term deposit or loan is listed when it is new or when a field of its schema entry differs from the seed; accrual alone does not list it. Anchors describe the state after the last step.
+
+`seedOverrides.businessDate` moves only the open business day and records no batch run. Seeded accounts, activity dates, term deposits, loans, tills, rates and journals keep their dates. `seedOverrides.closeSeedTill` closes the seeded till at its expected cash; that TIC journal counts as seed data and gets no label.
 
 Every normalised document names the engine and its provenance: `ORACLE`, `SIMULATION`, `REFERENCE` or `NATIVE`. A missing engine is reported as pending and never filled in from another one.
 

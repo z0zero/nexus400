@@ -1,0 +1,148 @@
+{
+ "id": "SC-010-channel-limits",
+ "title": "ATM and mobile limits per transaction and per day",
+ "description": "ATM: 4 * 2500000 reaches the daily 10000000; reversing one does not restore usage. 12500000 - 10000000 + 2500000 = 5000000. Mobile: 90 + 90 + 20 million reaches 200000000 exactly. 850000000 - 200000000 - 1000000 on WEB = 649000000.",
+ "seed": "core",
+ "tags": ["limits", "atm", "mobile", "reversal"],
+ "steps": [
+  {
+   "id": "atm-over-transaction",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc010-atm-over-transaction",
+   "payload": {"accountNo": "001400000001", "amount": "2500001.00", "terminalId": "SYN-ATM-01"},
+   "expect": {"status": "REJECTED", "error": "LIMIT_TXN_EXCEEDED"}
+  },
+  {
+   "id": "atm-first",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc010-atm-first",
+   "payload": {"accountNo": "001400000001", "amount": "2500000.00", "terminalId": "SYN-ATM-01"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "atm-three-more",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc010-atm-three-more",
+   "payload": {"accountNo": "001400000001", "amount": "2500000.00", "terminalId": "SYN-ATM-01"},
+   "repeat": 3,
+   "distinctKeys": true,
+   "expect": {"counts": {"POSTED": 3}}
+  },
+  {
+   "id": "atm-over-day",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc010-atm-over-day",
+   "payload": {"accountNo": "001400000001", "amount": "50000.00", "terminalId": "SYN-ATM-01"},
+   "expect": {"status": "REJECTED", "error": "LIMIT_DAILY_EXCEEDED"}
+  },
+  {
+   "id": "atm-reversal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc010-atm-reversal",
+   "payload": {"reference": "${atm-first.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "atm-reversal-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc010-atm-reversal-approve", "payload": {"approvalId": "${atm-reversal.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "atm-usage-kept",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc010-atm-usage-kept",
+   "payload": {"accountNo": "001400000001", "amount": "50000.00", "terminalId": "SYN-ATM-01"},
+   "expect": {"status": "REJECTED", "error": "LIMIT_DAILY_EXCEEDED"}
+  },
+  {
+   "id": "atm-no-funds",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc010-atm-no-funds",
+   "payload": {"accountNo": "001400000005", "amount": "1000001.00", "terminalId": "SYN-ATM-01"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "atm-foreign-account",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc010-atm-foreign-account",
+   "payload": {"accountNo": "001420000001", "amount": "100.00", "terminalId": "SYN-ATM-01"},
+   "expect": {"status": "REJECTED", "error": "CURRENCY_MISMATCH"}
+  },
+  {
+   "id": "mobile-over-transaction",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc010-mobile-over-transaction",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "003400000001", "amount": "100000001.00"},
+   "expect": {"status": "REJECTED", "error": "LIMIT_TXN_EXCEEDED"}
+  },
+  {
+   "id": "mobile-one",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc010-mobile-one",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "003400000001", "amount": "90000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "mobile-two",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc010-mobile-two",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "003400000001", "amount": "90000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "mobile-over-day",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc010-mobile-over-day",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "003400000001", "amount": "20000001.00"},
+   "expect": {"status": "REJECTED", "error": "LIMIT_DAILY_EXCEEDED"}
+  },
+  {
+   "id": "mobile-exact-day",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc010-mobile-exact-day",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "003400000001", "amount": "20000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "mobile-qris-over-day",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "QRIS_PAYMENT",
+   "requestKey": "sc010-mobile-qris-over-day",
+   "payload": {"merchantId": "QR0001", "fromAccountNo": "003410000001", "amount": "5000.00"},
+   "expect": {"status": "REJECTED", "error": "LIMIT_DAILY_EXCEEDED"}
+  },
+  {
+   "id": "web-own-limit",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc010-web-own-limit",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "003400000001", "amount": "1000000.00"},
+   "expect": {"status": "POSTED"}
+  }
+ ],
+ "anchors": {"ledger": {"001400000001": "5000000.00", "003410000001": "649000000.00", "003400000001": "207400000.00"}, "gl": {"000/1030/IDR": "1992500000.00"}, "journalCount": 9}
+}

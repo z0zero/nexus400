@@ -1,0 +1,131 @@
+{
+ "id": "SC-021-risk-flags",
+ "title": "Every risk rule at its boundary",
+ "description": "R01: one deposit of 500000000. R02: ten deposits of 50000000 for one customer, the later withdrawal counts separately. R03: two seeded debits plus eight. R04: 9999999 stays silent, 10000000 on the reactivation date flags. R05: 99999999 stays silent, 100000000 flags. 15000000 + 500000000 - 20000000 = 495000000; 2000000 + 20000000 - 19999999 = 2000001; 850000000 - 199999999 = 650000001.",
+ "seed": "core",
+ "tags": ["risk", "cash", "velocity"],
+ "steps": [
+  {"id": "large-cash", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc021-large-cash", "payload": {"accountNo": "001400000005", "amount": "500000000.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "large-cash-head-teller",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc021-large-cash-head-teller",
+   "payload": {"approvalId": "${large-cash.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "large-cash-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc021-large-cash-approve", "payload": {"approvalId": "${large-cash.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "till-jakarta", "actor": "TELLER21", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc021-till-jakarta", "payload": {"amount": "10000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "structured",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "CASH_DEPOSIT",
+   "requestKey": "sc021-structured",
+   "payload": {"accountNo": "002400000001", "amount": "50000000.00"},
+   "repeat": 10,
+   "distinctKeys": true,
+   "expect": {"counts": {"POSTED": 10}}
+  },
+  {
+   "id": "withdrawal-separate",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "CASH_WITHDRAWAL",
+   "requestKey": "sc021-withdrawal-separate",
+   "payload": {"accountNo": "002400000001", "amount": "20000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "velocity",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc021-velocity",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "10000.00"},
+   "repeat": 8,
+   "distinctKeys": true,
+   "expect": {"counts": {"POSTED": 8}}
+  },
+  {
+   "id": "reactivate",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_REACTIVATE",
+   "requestKey": "sc021-reactivate",
+   "payload": {"accountNo": "001400000006", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "reactivate-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc021-reactivate-approve", "payload": {"approvalId": "${reactivate.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "fund-reactivated", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc021-fund-reactivated", "payload": {"accountNo": "001400000006", "amount": "20000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "reactivated-below",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_WITHDRAWAL",
+   "requestKey": "sc021-reactivated-below",
+   "payload": {"accountNo": "001400000006", "amount": "9999999.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reactivated-at", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_WITHDRAWAL", "requestKey": "sc021-reactivated-at", "payload": {"accountNo": "001400000006", "amount": "10000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "high-risk-below",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc021-high-risk-below",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "003400000001", "amount": "99999999.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "high-risk-at",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc021-high-risk-at",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "003400000001", "amount": "100000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "clear",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "RISK_DISPOSITION",
+   "requestKey": "sc021-clear",
+   "payload": {"flagId": "${large-cash-approve.result.riskFlags.0}", "disposition": "CLEARED", "note": "Reviewed"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "escalate",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "RISK_DISPOSITION",
+   "requestKey": "sc021-escalate",
+   "payload": {"flagId": "${high-risk-at.result.riskFlags.0}", "disposition": "ESCALATED", "note": "Reviewed"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "clear-again",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "RISK_DISPOSITION",
+   "requestKey": "sc021-clear-again",
+   "payload": {"flagId": "${large-cash-approve.result.riskFlags.0}", "disposition": "CLEARED", "note": "Reviewed"},
+   "expect": {"status": "REJECTED", "error": "RISK_FLAG_NOT_OPEN"}
+  },
+  {
+   "id": "unknown-flag",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "RISK_DISPOSITION",
+   "requestKey": "sc021-unknown-flag",
+   "payload": {"flagId": "RF999999", "disposition": "CLEARED", "note": "Reviewed"},
+   "expect": {"status": "REJECTED", "error": "RISK_FLAG_NOT_OPEN"}
+  }
+ ],
+ "anchors": {
+  "ledger": {"001400000005": "501000000.00", "002400000001": "495000000.00", "001400000001": "12420000.00", "001400000002": "7880000.00", "001400000006": "2000001.00", "003410000001": "650000001.00", "003400000001": "206399999.00"},
+  "journalCount": 26
+ }
+}

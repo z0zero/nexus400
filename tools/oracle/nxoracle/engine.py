@@ -1,0 +1,168 @@
+"""Command pipeline (SPEC section 4): permission, request key, shape, idempotency, day, checks, approval, posting."""
+import hashlib
+import json
+import re
+from datetime import date
+from types import SimpleNamespace as Record
+
+from . import batch
+from .bank import Bank, Rejected, require
+from .money import D, MAX_AMOUNT, PLAIN_DECIMAL, ZERO
+from .operations import OPERATIONS
+
+REQUEST_KEY = re.compile(r"[A-Za-z0-9._:-]{8,64}")
+LENGTH_LIMITS = {"text": 140, "ref": 64}
+STAFF_CHANNELS, SERVICE_CHANNELS = ("TELLER", "5250"), ("WEB", "MOBILE", "ATM", "RAIL")
+
+
+class Oracle:
+    def __init__(self, overrides=None):
+        self.bank = Bank(overrides)
+
+    def execute(self, operation, actor, channel, key, payload):
+        """Run one command and return its result as a dictionary."""
+        bank, user = self.bank, self.bank.users.get(actor)
+        command = Record(operation=operation, user=user, channel=channel, key=key, payload=payload, origin=None,
+                         maker=actor, checker=None)
+        command.payload = payload = without_blanks(payload)
+        spent = operation
+        try:
+            permission = bank.operations[operation]["permission"]
+            require(user and permission in bank.roles[user.role]["permissions"], "FORBIDDEN")
+            require(isinstance(key, str) and REQUEST_KEY.fullmatch(key), "IDEMPOTENCY_KEY_REQUIRED")
+            service = bank.roles[user.role].get("service", False)
+            require(channel in (SERVICE_CHANNELS if service else STAFF_CHANNELS), "VALIDATION_FAILED")
+            check_shape(bank.operations[operation]["payload"], payload)
+            print_ = fingerprint(command, bank.operations[operation]["payload"])
+            if key in bank.idempotency:
+                stored_print, stored = bank.idempotency[key]
+                require(stored_print == print_, "IDEMPOTENCY_KEY_REUSED")
+                return {**stored, "replayed": True}
+            if operation in ("APPROVE", "REJECT"):
+                spent, result = self._decide(command)
+            else:
+                result = self._submit(command)
+        except Rejected as failure:
+            result = {"status": "REJECTED", "reference": None, "error": str(failure), "result": {}}
+        result = {"approvalId": None, "replayed": False, **result, "operation": operation, "effectOperation": spent}
+        if result["status"] in ("POSTED", "COMPLETED", "PENDING_APPROVAL"):
+            bank.idempotency[key] = (print_, result)
+        bank.audit.append({"businessDate": str(bank.today), "user": actor, "role": user and user.role, "branch": user and user.branch,
+                           "channel": channel, "operation": operation, "requestKey": key, "outcome": result["status"],
+                           "error": result["error"], "reference": result["reference"]})
+        return result
+
+    def _check(self, command):
+        """Checks 5 and 6: open business day, then the operation's own checks."""
+        if self.bank.operations[command.operation]["financial"]:
+            require(self.bank.day_state == "OPEN", "BUSINESS_DAY_CLOSED")
+        return OPERATIONS[command.operation](self.bank, command)
+
+    def _authority(self, role, currency):
+        return D(self.bank.authority.get(currency, {}).get(role, ZERO))
+
+    def _submit(self, command):
+        bank, plan = self.bank, self._check(command)
+        policy = bank.operations[command.operation]["approval"]
+        if policy == "ALWAYS" or policy == "OVER_AUTHORITY" and plan.amount > self._authority(command.user.role, plan.currency):
+            number = bank.new_id("AP")
+            bank.approvals[number] = Record(id=number, command=command, amount=plan.amount, currency=plan.currency, status="PENDING")
+            return {"status": "PENDING_APPROVAL", "reference": None, "approvalId": number, "error": None, "result": {}}
+        return self._apply(plan)
+
+    def _apply(self, plan):
+        known = set(self.bank.risk_flags)
+        outcome = plan.apply()
+        raised = [number for number in self.bank.risk_flags if number not in known]
+        if raised:
+            outcome["result"]["riskFlags"] = raised
+        return outcome
+
+    def _decide(self, command):
+        bank, checker = self.bank, command.user
+        approval = bank.approvals.get(command.payload["approvalId"])
+        require(approval, "APPROVAL_NOT_FOUND")
+        require(approval.status == "PENDING", "APPROVAL_NOT_PENDING")
+        request = approval.command
+        require(checker.id != request.maker, "SELF_APPROVAL_FORBIDDEN")
+        require(checker.role in bank.approver_roles[request.operation], "AUTHORITY_INSUFFICIENT")
+        require(bank.roles[checker.role]["scope"] == "BANK" or checker.branch == request.origin, "BRANCH_SCOPE")
+        if command.operation == "REJECT":
+            approval.status = "REJECTED"
+            return request.operation, {"status": "COMPLETED", "reference": None, "error": None, "result": {"approvalStatus": "REJECTED"}}
+        if approval.amount is not None:
+            require(approval.amount <= self._authority(checker.role, approval.currency), "AUTHORITY_INSUFFICIENT")
+        plan = self._check(request)
+        request.checker = checker.id
+        outcome = self._apply(plan)
+        approval.status = "APPROVED"
+        outcome["result"]["approvalStatus"] = "APPROVED"
+        return request.operation, outcome
+
+
+# ---- payload shape and fingerprint -----------------------------------------------------------------
+
+def split_fields(text):
+    """Split 'a:x,b:enum(p,q)' on the commas outside parentheses."""
+    return re.findall(r"[^,()]+(?:\([^)]*\))?", text)
+
+
+def without_blanks(value):
+    """Blank text and null count as missing, before the shape check and the fingerprint."""
+    if isinstance(value, dict):
+        return {k: without_blanks(v) for k, v in value.items() if v is not None and not (isinstance(v, str) and not v.strip())}
+    return [without_blanks(v) for v in value] if isinstance(value, list) else value
+
+
+def check_shape(spec, payload):
+    """Required fields, types, enumerations and dates first, then every amount."""
+    amounts = []
+    require(set(payload) <= set(spec), "VALIDATION_FAILED")
+    for name, kind in spec.items():
+        value, optional, kind = payload.get(name), kind.endswith("?"), kind.rstrip("?")
+        if value is None:
+            require(optional, "VALIDATION_FAILED")
+        else:
+            check_value(name, kind, value, amounts)
+    for name, value in amounts:
+        require(isinstance(value, str) and PLAIN_DECIMAL.fullmatch(value), "AMOUNT_INVALID")
+        require(D(value) <= MAX_AMOUNT and (D(value) > 0 or name == "countedAmount"), "AMOUNT_INVALID")
+    if "kind" in spec:
+        fault = payload.get("failAtStep")
+        require(fault is None or fault in dict(batch.STEPS[payload["kind"]]), "VALIDATION_FAILED")
+
+
+def check_value(name, kind, value, amounts):
+    if kind.startswith("list("):
+        require(isinstance(value, list) and value, "VALIDATION_FAILED")
+        fields = dict(field.split(":", 1) for field in split_fields(kind[5:-1]))
+        for entry in value:
+            require(isinstance(entry, dict) and set(entry) <= set(fields), "VALIDATION_FAILED")
+            for field, field_kind in fields.items():
+                require(entry.get(field) is not None, "VALIDATION_FAILED")
+                check_value(field, field_kind, entry[field], amounts)
+    elif kind == "int":
+        require(type(value) is int, "VALIDATION_FAILED")
+    elif kind == "money":
+        amounts.append((name, value))
+    else:
+        require(isinstance(value, str) and len(value) <= LENGTH_LIMITS.get(kind, 64), "VALIDATION_FAILED")
+        if kind == "date":
+            try:
+                date.fromisoformat(value)
+            except ValueError:
+                raise Rejected("VALIDATION_FAILED") from None
+        elif kind.startswith("enum("):
+            require(value in kind[5:-1].split(","), "VALIDATION_FAILED")
+
+
+def fingerprint(command, spec):
+    def canonical(name, value):
+        if isinstance(value, dict):
+            return {k: canonical(k, v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [canonical(name, v) for v in value]
+        is_money = spec.get(name) == "money" or name == "amount"
+        return format(D(value).normalize(), "f") if is_money else value
+    content = [command.operation, command.maker, command.channel, canonical("", command.payload)]
+    return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()

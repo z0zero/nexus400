@@ -1,0 +1,21 @@
+{
+ "id": "SC-004-repeated-withdrawals",
+ "title": "One hundred withdrawals against a balance for ten",
+ "description": "Balance 1000000 covers exactly 10 withdrawals of 100000. Hand: 1000000 - 10 * 100000 = 0; till 100000000 - 1000000 = 99000000; savings GL 31900000 - 1000000 = 30900000. The tenth debit of the day raises one velocity flag.",
+ "seed": "core",
+ "tags": ["concurrency", "cash", "funds", "risk"],
+ "steps": [
+  {
+   "id": "withdraw",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_WITHDRAWAL",
+   "requestKey": "sc004-withdraw",
+   "payload": {"accountNo": "001400000005", "amount": "100000.00"},
+   "repeat": 100,
+   "distinctKeys": true,
+   "expect": {"counts": {"POSTED": 10, "REJECTED:INSUFFICIENT_FUNDS": 90}}
+  }
+ ],
+ "anchors": {"ledger": {"001400000005": "0.00"}, "gl": {"001/1020/IDR": "99000000.00", "001/2010/IDR": "-30900000.00"}, "journalCount": 10}
+}
