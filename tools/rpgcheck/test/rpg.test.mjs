@@ -138,6 +138,8 @@ brokenSnippets('RPG', base, [
   ['built-in function with a missing argument', "%subdt(today: *days)", '%subdt(today)', 'RPG-BIFARGS', { also: ['RPG-BIFTYPE'] }],
   ['invalid date literal', "d'2026-01-30'", "d'2026-02-30'", 'RPG-LITERAL'],
   ['constant index beyond the array', 'names(1) <>', 'names(21) <>', 'RPG-INDEX'],
+  ['loop that never ends', 'for i = 1 to %elem(names);', 'for i = 1 to %elem(names) by 0;', 'RPG-LITERAL'],
+  ['edit code that does not exist', '%char(i)', "%editc(i: 'R')", 'RPG-BIFTYPE'],
   ['LEAVE outside a loop', '  runningTotal = total;', '  runningTotal = total;\n  leave;', 'RPG-BLOCK', { line: 1, also: ['RPG-DEAD', 'RPG-RETURN'] }],
   ['statement after RETURN', '    return *off;', '    return *off;\n    side = *blank;', 'RPG-DEAD', { line: 1 }],
   ['unused procedure', 'dcl-proc clearLine;', 'dcl-proc neverCalled;\nend-proc;\n\ndcl-proc clearLine;', 'RPG-UNUSED'],

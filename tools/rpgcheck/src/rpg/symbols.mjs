@@ -215,6 +215,7 @@ export class Declarations {
     const likerec = kws.find((k) => k.name === 'LIKEREC');
     const sources = [tk, like, likeds, likerec].filter(Boolean);
     if (sources.length > 1) this.diags.error('RPG-TYPE', sources[1].pos, `${label} has both ${sources[0].name} and ${sources[1].name}`);
+    if (tk?.name === 'SQLTYPE') for (const k of kws) if (k !== tk && k.name !== 'CCSID') this.diags.error('RPG-KEYWORD', k.pos, `The SQL precompiler accepts only CCSID next to SQLTYPE, not ${k.name}`);
     if (tk) type = this.fromTypeKeyword(tk, scope, label);
     else if (like) type = this.fromLike(like, scope, label);
     else if (likeds) type = this.fromLikeds(likeds, scope, label);

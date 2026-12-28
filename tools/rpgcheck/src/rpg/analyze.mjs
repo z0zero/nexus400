@@ -288,6 +288,7 @@ class Analyzer {
           const et = this.expr(e, cx);
           if (et && (!isNum(et) || (precisionOf(et)?.s ?? 0) > 0)) d.error('RPG-TYPE', e.pos, `FOR ${what} must be numeric with zero decimals, it is ${showType(et)}`);
         }
+        if (s.by && Number(this.decls.constValue(s.by, cx.scope)?.num) === 0) d.error('RPG-LITERAL', s.by.pos, 'FOR with an increment of 0 never ends');
         this.body(s.body, { ...cx, loops: cx.loops + 1, outer: [siblings, index, cx.outer], loop: s });
         break;
       }
