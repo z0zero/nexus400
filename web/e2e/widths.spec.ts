@@ -1,3 +1,5 @@
+import { common } from '../src/i18n/common.id'
+import { nav } from '../src/i18n/nav.id'
 import { expect, test } from './support'
 
 /** Pages by the person who works with them. Two of them open a form that holds long labels. */
@@ -6,14 +8,14 @@ const PAGES: Readonly<Record<string, readonly string[]>> = {
   CSR01: ['/customers', '/customers/0010000001', '/customers/new', '/accounts/open?cif=0010000001'],
   LOANOFC01: ['/loans/new'],
   BACKOFC01: ['/approvals', '/payments/orders', '/payments/incoming', '/payments/payroll', '/reconciliation', '/risk'],
-  FINANCE01: ['/ledger', '/ledger/2010', '/ledger/entry', '/ledger/snapshots', '/reports', '/reports/balance-sheet', '/reports/income', '/reports/cash', '/reports/branch', '/reports/ageing', '/reports/day', '/fx/rate'],
+  FINANCE01: ['/ledger', '/ledger/2010', '/ledger/entry', '/ledger/snapshots', '/reports', '/reports/balance-sheet', '/reports/income-statement', '/reports/cash', '/reports/branch', '/reports/ageing', '/reports/day', '/fx/rate'],
   OPER01: ['/batch', '/activity'],
   AUDITOR01: ['/audit', '/audit/seals', '/lab'],
   ADMIN01: ['/admin'],
 }
 
 for (const width of [320, 768, 1024])
-  test(`every page fits a width of ${width} pixels`, async ({ page, bank }, { project }) => {
+  test(`every page fits a width of ${width} pixels`, async ({ page, bank, say }, { project }) => {
     test.setTimeout(240_000)
     await page.setViewportSize({ width, height: width === 320 ? 740 : 900 })
     await bank.open('/')
@@ -25,6 +27,8 @@ for (const width of [320, 768, 1024])
       for (const path of paths) {
         await bank.open(path)
         await page.screenshot({ path: `test-results/screens/widths/${project.name}-${width}${path.replace(/[/?=]/g, '-')}.png`, fullPage: true })
+        // A page that is refused or missing would fit any width.
+        for (const heading of [say(common, 'denied.title'), say(nav, 'missing.title')]) if (await page.getByRole('heading', { name: heading, exact: true }).count()) problems.push(`${path}: ${heading}`)
         problems.push(
           ...(await page.evaluate(() => {
             const found: string[] = []
