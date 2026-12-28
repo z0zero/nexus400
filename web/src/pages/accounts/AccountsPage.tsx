@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useBank } from '@/data/context'
 import type { Account, ParamsOf } from '@/data/contract'
-import { useRead } from '@/data/query'
+import { readFresh, useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { accounts } from '@/i18n/accounts.id'
 import { common } from '@/i18n/common.id'
@@ -11,14 +11,14 @@ import { formatAccountNo } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { navigate, useQueryState } from '@/lib/router'
 import { DRAWER, NARROW, useMedia } from '@/lib/useMedia'
-import { TextInput } from '@/ui/Field'
-import { Filter, FilterBar, SelectFilter } from '@/ui/FilterBar'
+import { FilterBar, SelectFilter } from '@/ui/FilterBar'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Money } from '@/ui/Money'
 import { Pagination } from '@/ui/Pagination'
 import { isTransactional } from '@/ui/posting/checks'
 import { BranchFilter } from '@/ui/ScopeFilter'
+import { SearchBox } from '@/ui/SearchBox'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { searchText } from '@/ui/useAccountOptions'
@@ -41,22 +41,24 @@ export default function AccountsPage() {
   const t = useT(accounts)
   const word = useT(common)
   const name = useNames()
+  const { client } = useBank()
   const { can } = useSession()
   const [filters, setFilters] = useQueryState()
-  const [search, setSearch] = useState(filters.query ?? '')
   const page = Number(filters.page) || 0
   const { currency } = filters
-  const query = useRead(
-    'accounts',
-    {
-      query: filters.query && searchText(filters.query),
-      branch: filters.branch,
-      product: filters.product ?? productFor(currency),
-      status: filters.status,
-      ...(currency ? { page: 0, size: WINDOW } : { page, size: SIZE }),
-    } as ParamsOf<'accounts'>,
-    { keepPrevious: true },
-  )
+  const params = {
+    query: filters.query && searchText(filters.query),
+    branch: filters.branch,
+    product: filters.product ?? productFor(currency),
+    status: filters.status,
+    ...(currency ? { page: 0, size: WINDOW } : { page, size: SIZE }),
+  } as ParamsOf<'accounts'>
+  const query = useRead('accounts', params, { keepPrevious: true })
+  const inCurrency = (rows: readonly Account[]) => (currency ? rows.filter((row) => row.currency === currency) : rows)
+  const openOnly = async () => {
+    const found = inCurrency((await readFresh(client, 'accounts', { ...params, page: 0 }))?.items ?? [])
+    if (found.length === 1) navigate(`/accounts/${found[0]!.accountNo}`)
+  }
   const opens = can('account:write')
   const open = () => navigate('/accounts/open')
   usePageMessage({ text: t('list.message') })
@@ -81,27 +83,7 @@ export default function AccountsPage() {
   return (
     <Page title={t('title')} code="NXACC01" sub={t('sub')}>
       <Sheet busy={query.fetching}>
-        <form
-          className={styles.search}
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault()
-            const only = query.data?.items.length === 1 ? query.data.items[0] : undefined
-            if (only) navigate(`/accounts/${only.accountNo}`)
-          }}
-        >
-          <Filter id="account-search" label={t('search')}>
-            <TextInput
-              id="account-search"
-              type="search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value)
-                change({ query: event.target.value.trim() || undefined })
-              }}
-            />
-          </Filter>
-        </form>
+        <SearchBox id="account-search" label={t('search')} value={filters.query} onChange={(text) => change({ query: text })} onEnter={openOnly} />
         <FilterBar active={[filters.status, filters.product, filters.branch, currency].filter(Boolean).length} onClear={() => change({ status: undefined, product: undefined, branch: undefined, currency: undefined })}>
           <SelectFilter id="account-status" label={t('filter.status')} all={t('filter.status.all')} value={filters.status} options={STATUSES.map((status) => ({ value: status, label: word(`status.${status}`) }))} onChange={(status) => change({ status })} />
           <SelectFilter id="account-product" label={t('filter.product')} all={t('filter.product.all')} value={filters.product} options={PRODUCT_CODES.map((code) => ({ value: code, label: name('product', code) }))} onChange={(product) => change({ product })} />
@@ -110,7 +92,7 @@ export default function AccountsPage() {
         </FilterBar>
         <Ready query={query} permission="account:read">
           {(found) => {
-            const matching = currency ? found.items.filter((row) => row.currency === currency) : found.items
+            const matching = inCurrency(found.items)
             const total = currency ? matching.length : found.total
             const rows = currency ? matching.slice(page * SIZE, (page + 1) * SIZE) : matching
             const cut = currency !== undefined && found.total > WINDOW

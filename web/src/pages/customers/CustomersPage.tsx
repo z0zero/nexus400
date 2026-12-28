@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useBank } from '@/data/context'
 import type { Customer, ParamsOf } from '@/data/contract'
-import { useRead } from '@/data/query'
+import { readFresh, useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
 import { customers } from '@/i18n/customers.id'
@@ -8,17 +8,16 @@ import { useNames } from '@/i18n/useNames'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { useKeys } from '@/lib/keys'
 import { navigate, useQueryState } from '@/lib/router'
-import { TextInput } from '@/ui/Field'
-import { Filter, FilterBar, SelectFilter } from '@/ui/FilterBar'
+import { FilterBar, SelectFilter } from '@/ui/FilterBar'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Pagination } from '@/ui/Pagination'
 import { BranchFilter } from '@/ui/ScopeFilter'
+import { SearchBox } from '@/ui/SearchBox'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { RISKS } from './rules'
-import styles from './Customers.module.css'
 
 const SIZE = 18
 
@@ -26,9 +25,14 @@ export default function CustomersPage() {
   const t = useT(customers)
   const name = useNames()
   const [filters, setFilters] = useQueryState()
-  const [search, setSearch] = useState(filters.query ?? '')
   const page = Number(filters.page) || 0
-  const query = useRead('customers', { query: filters.query, branch: filters.branch, risk: filters.risk, page, size: SIZE } as ParamsOf<'customers'>, { keepPrevious: true })
+  const params = { query: filters.query, branch: filters.branch, risk: filters.risk, page, size: SIZE } as ParamsOf<'customers'>
+  const query = useRead('customers', params, { keepPrevious: true })
+  const openOnly = async () => {
+    const found = (await readFresh(client, 'customers', { ...params, page: 0 }))?.items ?? []
+    if (found.length === 1) navigate(`/customers/${found[0]!.cifNo}`)
+  }
+  const { client } = useBank()
   const { can } = useSession()
   const registers = can('cif:write')
   const register = () => navigate('/customers/new')
@@ -49,28 +53,7 @@ export default function CustomersPage() {
   return (
     <Page title={t('title')} code="NXCIF01" sub={t('sub')}>
       <Sheet busy={query.fetching}>
-        {/* The search is the task of this page, so it never folds away with the filters. */}
-        <form
-          className={styles.search}
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault()
-            const only = query.data?.items.length === 1 ? query.data.items[0] : undefined
-            if (only) navigate(`/customers/${only.cifNo}`)
-          }}
-        >
-          <Filter id="customer-search" label={t('search')}>
-            <TextInput
-              id="customer-search"
-              type="search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value)
-                change({ query: event.target.value.trim() || undefined })
-              }}
-            />
-          </Filter>
-        </form>
+        <SearchBox id="customer-search" label={t('search')} value={filters.query} onChange={(text) => change({ query: text })} onEnter={openOnly} />
         <FilterBar active={[filters.branch, filters.risk].filter(Boolean).length} onClear={() => change({ branch: undefined, risk: undefined })}>
           <BranchFilter id="customer-branch" customers value={filters.branch} onChange={(branch) => change({ branch })} />
           <SelectFilter id="customer-risk" label={t('risk')} all={t('risk.all')} value={filters.risk} options={RISKS.map((risk) => ({ value: risk, label: name('risk', risk) }))} onChange={(risk) => change({ risk })} />

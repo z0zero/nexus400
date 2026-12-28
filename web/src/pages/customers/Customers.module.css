@@ -1,12 +1,4 @@
 @layer page {
-  .search {
-    padding: 12px 12px 0;
-  }
-
-  .search > div {
-    max-width: 496px;
-  }
-
   .sub {
     display: inline-flex;
     flex-wrap: wrap;
@@ -73,10 +65,6 @@
   }
 
   @media (max-width: 720px) {
-    .search {
-      padding: 12px var(--pad);
-    }
-
     .another {
       margin-left: 0;
     }
