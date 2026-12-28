@@ -74,6 +74,7 @@ export const nav = dictionary(en, {
   'rules': 'Aturan',
   'architecture': 'Arsitektur',
   'lab': 'Lab kegagalan',
+  'experiment': 'Percobaan',
   'tours': 'Tur terpandu',
 
   'planned.title': 'Belum dibuat',
@@ -118,8 +119,8 @@ export const nav = dictionary(en, {
   'storage.NEARLY_FULL.body': 'Anda masih dapat bekerja. Segera atur ulang sandbox, atau entri berikutnya hilang saat halaman dimuat ulang.',
   'storage.FAILED': 'Perubahan terakhir tidak tersimpan di tab ini',
   'storage.FAILED.body': 'Hasilnya berlaku sampai Anda memuat ulang atau menutup tab. Setelah itu sandbox dimulai dari keadaan sebelumnya. Mengatur ulang sandbox mengosongkan penyimpanan.',
-  'storage.BLOCKED': 'Browser ini tidak menyimpan apa pun untuk situs ini',
-  'storage.BLOCKED.body': 'Semua fungsi berjalan, tetapi hanya sampai Anda memuat ulang atau menutup tab. Setelah itu sandbox mulai lagi dari hari pembukuan pertama. Izinkan data situs di browser jika ingin melanjutkan nanti.',
+  'storage.BLOCKED': 'Peramban ini tidak menyimpan apa pun untuk situs ini',
+  'storage.BLOCKED.body': 'Semua fungsi berjalan, tetapi hanya sampai Anda memuat ulang atau menutup tab. Setelah itu sandbox mulai lagi dari hari pembukuan pertama. Izinkan data situs di peramban jika ingin melanjutkan nanti.',
   'storage.dropped': 'Sandbox dimulai lagi dari hari pembukuan pertama',
   'storage.dropped.body': 'Tab ini masih menyimpan bank dari versi Nexus400 sebelumnya, yang tidak dapat dibaca oleh versi ini. Yang Anda bukukan di sana sudah hilang.',
   'storage.open': 'Buka pengaturan',

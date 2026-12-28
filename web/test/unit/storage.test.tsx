@@ -8,7 +8,7 @@ it('tells the visitor once that the bank of an earlier version was dropped', asy
   const notice = await screen.findByRole('group', { name: 'The sandbox started again from its first business day' })
   await user.click(within(notice).getByRole('button', { name: 'Close' }))
   await waitFor(() => expect(notice).not.toBeInTheDocument())
-  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
 })
 
 it('warns before the first entry that a browser without storage forgets the bank', async () => {

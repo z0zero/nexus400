@@ -11,7 +11,8 @@ import { ButtonRow, LinkButton } from '@/ui/Button'
 import { ProvenanceTag } from '@/ui/ProvenanceTag'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Notice } from '@/ui/States'
-import { ALL, DATE, experimentOf, FAILING_STEP, type Experiment, type Place } from './experiments'
+import { EvidenceSection } from './Evidence'
+import { ALL, DATE, experimentOf, FAILING_STEP, NEXT_DATE, type Experiment, type Place } from './experiments'
 import styles from './Lab.module.css'
 import { Readings } from './Readings'
 import { useResults, useRunner } from './results'
@@ -30,7 +31,7 @@ const PLACES: Readonly<Record<Place, { path: string; name: 'transfer' | 'reconci
 function useValues({ amounts }: Experiment): Readonly<Record<string, string>> {
   const language = useLanguage()
   const step = useT(batch)(`step.${FAILING_STEP}`)
-  return { ...Object.fromEntries(Object.entries(amounts).map(([name, amount]) => [name, formatMoneyWithSymbol(amount, 'IDR')])), date: formatDate(DATE, language), step }
+  return { ...Object.fromEntries(Object.entries(amounts).map(([name, amount]) => [name, formatMoneyWithSymbol(amount, 'IDR')])), date: formatDate(DATE, language), next: formatDate(NEXT_DATE, language), step }
 }
 
 function Observed({ experiment, values, fresh }: { experiment: Experiment; values: Readonly<Record<string, string>>; fresh: boolean }) {
@@ -59,7 +60,7 @@ function Observed({ experiment, values, fresh }: { experiment: Experiment; value
 function ExperimentSheet({ experiment }: { experiment: Experiment }) {
   const t = useT(lab)
   const page = useT(nav)
-  const { id, scenario, place } = experiment
+  const { id, place } = experiment
   const values = useValues(experiment)
   const result = useResults()[id]
   const { running, run } = useRunner()
@@ -72,9 +73,9 @@ function ExperimentSheet({ experiment }: { experiment: Experiment }) {
   usePrimaryAction({ label: result ? t('run.again') : t(`${id}.action`), run: () => void start(), busy: running })
   const next = ALL[ALL.indexOf(experiment) + 1]
   return (
-    <Page title={t(`${id}.title`)} code="NXLAB02" sub={t('experiment.sub')} tools={<ProvenanceTag mode="SIMULATION" />}>
+    <Page title={t(`${id}.title`)} code="NXLAB02" sub={t(experiment.basis === 'MODEL' ? 'experiment.sub.MODEL' : 'experiment.sub')} tools={<ProvenanceTag mode="SIMULATION" />}>
       <Sheet busy={running}>
-        <Section title={t('hypothesis')} note={scenario ? <>{t('scenario')} <span className="nowrap">{scenario}</span></> : t('scenario.none')}>
+        <Section title={t('hypothesis')}>
           <p className={styles.statement}>{t(`${id}.hypothesis`, values)}</p>
         </Section>
         <Section title={t('plan')} note={t('plan.note')}>
@@ -91,6 +92,7 @@ function ExperimentSheet({ experiment }: { experiment: Experiment }) {
             <LinkButton to={PLACES[place].path}>{t('place', { page: page(PLACES[place].name) })}</LinkButton>
           </ButtonRow>
         </Section>
+        <EvidenceSection experiment={experiment} seen={result !== undefined && result !== 'ERROR'} />
       </Sheet>
     </Page>
   )

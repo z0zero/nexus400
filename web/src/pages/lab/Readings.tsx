@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { useT } from '@/i18n/core'
+import { useLanguage, useT } from '@/i18n/core'
 import { lab } from '@/i18n/lab.id'
+import { formatDate } from '@/lib/format'
 import { NARROW, useMedia } from '@/lib/useMedia'
 import { cx } from '@/ui/cx'
 import { Money } from '@/ui/Money'
@@ -11,9 +12,10 @@ const wide = ({ kind }: Row) => kind === 'digest' || kind === 'text'
 
 function Value({ row, position }: { row: Row; position: number }) {
   const t = useT(lab)
+  const language = useLanguage()
   const value = row.values[position]!
   const changed = position > 0 && value !== row.values[position - 1]
-  const shown: ReactNode = row.kind === 'money' ? <Money value={value} currency="IDR" /> : value
+  const shown: ReactNode = row.kind === 'money' ? <Money value={value} currency="IDR" /> : row.kind === 'date' ? <span className="nowrap">{formatDate(value, language)}</span> : value
   const look = cx(row.kind === 'digest' && styles.digest)
   if (!changed) return <span className={look}>{shown}</span>
   return (

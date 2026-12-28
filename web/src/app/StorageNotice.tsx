@@ -3,7 +3,7 @@ import { common } from '@/i18n/common.id'
 import { nav } from '@/i18n/nav.id'
 import type { StorageState } from '@/data/client'
 import { useBank } from '@/data/context'
-import { focusTitle } from '@/lib/arrival'
+import { expectHeading } from '@/lib/arrival'
 import { createStore, useStore } from '@/lib/store'
 import { Button } from '@/ui/Button'
 import { Notice } from '@/ui/States'
@@ -24,7 +24,7 @@ export function StorageNotice({ onSettings }: { onSettings: () => void }) {
   const helps = state !== 'BLOCKED'
   const dismiss = () => {
     dropped.set(false)
-    focusTitle()
+    expectHeading()
   }
   return (
     <div role="status" className={styles.storage}>

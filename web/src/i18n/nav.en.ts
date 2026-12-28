@@ -71,6 +71,7 @@ export default {
   'rules': 'Rules',
   'architecture': 'Architecture',
   'lab': 'Failure lab',
+  'experiment': 'Experiment',
   'tours': 'Guided tours',
 
   'planned.title': 'Not built yet',

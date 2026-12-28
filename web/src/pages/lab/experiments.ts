@@ -1,20 +1,23 @@
 import limits from '@contracts/catalog/limits.json'
+import parameterCatalog from '@contracts/catalog/parameters.json'
 import type { CommandOutcome } from '@/data/client'
 import type { CommandResult, PayloadOf } from '@/data/contract'
 import { newRequestKey } from '@/data/intent'
 import { openLabBank, type LabBank } from '@/data/lab'
 import { subtract, toMinor, type Decimal } from '@/lib/money'
 import { alterCopy, isIntact, readSealed, verifyChain } from '@/pages/audit/seal'
+import { LockTable } from './locks'
 
-export const EXPERIMENT_IDS = ['interruption', 'lost-reply', 'unanswered', 'restart', 'repeat', 'changed', 'withdrawals', 'self-approval', 'unbalanced', 'seal'] as const
+export const EXPERIMENT_IDS = ['interruption', 'lost-reply', 'unanswered', 'restart', 'deadlock', 'repeat', 'changed', 'withdrawals', 'self-approval', 'unbalanced', 'closed-day', 'seal'] as const
 export type ExperimentId = (typeof EXPERIMENT_IDS)[number]
-export type Stage = 'before' | 'after' | 'stopped' | 'lost' | 'repeated' | 'changed' | 'own' | 'second' | 'restarted' | 'undisturbed' | 'sealed' | 'altered'
-export type Measure = 'balance' | 'till' | 'clearing' | 'interest' | 'journals' | 'difference' | 'doubt' | 'requests' | 'steps' | 'maker' | 'stored' | 'recomputed'
+export type Stage = 'before' | 'after' | 'stopped' | 'lost' | 'repeated' | 'changed' | 'own' | 'second' | 'restarted' | 'undisturbed' | 'sealed' | 'altered' | 'undone' | 'retried' | 'exhausted' | 'closed' | 'refused' | 'reopened'
+export type Measure = 'balance' | 'till' | 'clearing' | 'interest' | 'journals' | 'difference' | 'doubt' | 'requests' | 'steps' | 'maker' | 'stored' | 'recomputed' | 'posted'
 
 /** One thing that was sent, and the answer to it. A step with a count stands for that many equal answers. */
 export interface Step {
   by?: string
-  answer: CommandResult['status'] | 'UNKNOWN' | 'PASS' | 'FAIL'
+  /** DEADLOCK is an attempt the lock model undid. The engine of the browser never answers it. */
+  answer: CommandResult['status'] | 'UNKNOWN' | 'PASS' | 'FAIL' | 'DEADLOCK'
   symbol?: string
   /** Journal or approval request the answer names. */
   reference?: string
@@ -27,7 +30,7 @@ export interface Reading {
   measure: Measure
   /** Whose balance or interest it is. */
   name?: string
-  kind: 'money' | 'count' | 'text' | 'digest'
+  kind: 'money' | 'count' | 'text' | 'digest' | 'date'
   value: string
 }
 
@@ -50,6 +53,8 @@ export interface Experiment {
   id: ExperimentId
   /** Shared scenario of the contract with the same case. The seal has none, it is described in the contract itself. */
   scenario?: string
+  /** SIMULATION: every answer comes from the engine in this tab. MODEL: the cause of the failure is a model beside it. */
+  basis: 'SIMULATION' | 'MODEL'
   /** Where the same rule works in the bank of the visitor. */
   place: Place
   /** Amounts the texts name. They are the ones the experiment sends. */
@@ -64,6 +69,8 @@ const BAHARI = '003410000001'
 const JOKO = '003400000001'
 /** Business date of the core seed. */
 export const DATE = '2026-01-30'
+/** The business day after it. A weekend lies between them. */
+export const NEXT_DATE = '2026-02-02'
 export const FAILING_STEP = 'TD_ACCRUAL'
 
 const MILLION = '1000000.00'
@@ -220,6 +227,52 @@ async function restart(): Promise<Observation> {
   }
 }
 
+/** Attempts the contract allows for one command that loses a conflict in the database. */
+export const MAX_ATTEMPTS = Number(parameterCatalog.parameters.find(({ key }) => key === 'retry.maxAttempts')!.value)
+
+/**
+ * The engine of this tab runs one command after another, so no lock is ever contested in it. A model of the locks decides
+ * when the transfer has to start over. The transfer reaches the engine only once the model has granted both accounts.
+ */
+async function deadlock(): Promise<Observation> {
+  const bank = openLabBank()
+  const locks = new LockTable()
+  const send = (key: string) => bank.send('TELLER01', 'TRANSFER_INTERNAL', transferOf(MILLION), key)
+  /** One attempt in the lock order of the contract: ascending account numbers. The other program goes the opposite way. */
+  const attempt = async (key: string, disturbed: boolean): Promise<Step> => {
+    if (disturbed) locks.request('other', RAKA)
+    const granted = [DINA, RAKA].every((account) => locks.request('transfer', account) === 'GRANTED')
+    if (granted) {
+      const step = answerOf(await send(key), 'TELLER01')
+      locks.release('transfer')
+      return step
+    }
+    const circle = locks.request('other', DINA) === 'DEADLOCK'
+    // The database ends one of the two. Here it is always the transfer, the case the engine has to cope with.
+    locks.release('transfer')
+    locks.release('other')
+    return { by: 'TELLER01', answer: circle ? 'DEADLOCK' : 'UNKNOWN' }
+  }
+  const before = await observe(bank, DINA, RAKA)
+  const key = newRequestKey()
+  const lost = await attempt(key, true)
+  const undone = await observe(bank, DINA, RAKA)
+  const again = await attempt(key, false)
+  const retried = await observe(bank, DINA, RAKA)
+  const attempts: Step[] = []
+  const second = newRequestKey()
+  while (attempts.length < MAX_ATTEMPTS) attempts.push(await attempt(second, true))
+  const exhausted = await observe(bank, DINA, RAKA)
+  return {
+    steps: [lost, again, { by: 'TELLER01', answer: 'FAILED', symbol: 'CONCURRENCY_EXHAUSTED', count: attempts.length, values: { count: attempts.length } }],
+    stages: ['before', 'undone', 'retried', 'exhausted'],
+    rows: rowsOf([before, undone, retried, exhausted]),
+    held:
+      lost.answer === 'DEADLOCK' && same(before, undone) && again.answer === 'POSTED' && movedOnce(undone, retried, MILLION) &&
+      attempts.every(({ answer }) => answer === 'DEADLOCK') && same(retried, exhausted) && balanced(before, undone, retried, exhausted),
+  }
+}
+
 const ARRIVALS = 100
 
 async function repeat(): Promise<Observation> {
@@ -318,6 +371,35 @@ async function unbalanced(): Promise<Observation> {
   return { steps: [tried], stages: ['before', 'after'], rows: rowsOf([before, after]), held: tried.symbol === 'UNBALANCED_JOURNAL' && same(before, after) && balanced(before, after) }
 }
 
+/** The day ends before the transfer arrives. The same request posts as soon as the next day is open. */
+async function closedDay(): Promise<Observation> {
+  const bank = openLabBank()
+  const key = newRequestKey()
+  const look = async (): Promise<Reading[]> => {
+    const { items } = await bank.readAs(READER, 'journals', { size: 1 })
+    return [...(await balances(bank, DINA, RAKA)), { measure: 'posted', kind: 'date', value: items[0]!.businessDate }, ...(await books(bank))]
+  }
+  const batch = async (kind: 'EOD' | 'EOM' | 'SOD', businessDate: string) => answerOf(await bank.send('OPER01', 'BATCH_RUN', { kind, businessDate }, newRequestKey()), 'OPER01')
+  await bank.send('TELLER01', 'TILL_CLOSE', { countedAmount: TILL }, newRequestKey())
+  const ended = await batch('EOD', DATE)
+  const closed = await look()
+  const early = answerOf(await bank.send('TELLER01', 'TRANSFER_INTERNAL', transferOf(MILLION), key), 'TELLER01')
+  const refused = await look()
+  const monthEnd = await batch('EOM', DATE)
+  const opened = await batch('SOD', NEXT_DATE)
+  const reopened = await look()
+  const again = answerOf(await bank.send('TELLER01', 'TRANSFER_INTERNAL', transferOf(MILLION), key), 'TELLER01')
+  const after = await look()
+  return {
+    steps: [ended, early, monthEnd, opened, again],
+    stages: ['closed', 'refused', 'reopened', 'repeated'],
+    rows: rowsOf([closed, refused, reopened, after]),
+    held:
+      early.symbol === 'BUSINESS_DAY_CLOSED' && same(closed, refused) && [ended, monthEnd, opened].every(({ answer }) => answer === 'COMPLETED') &&
+      movedOnce(reopened, after, MILLION) && valueOf(refused, 'posted') === DATE && valueOf(after, 'posted') === NEXT_DATE && balanced(closed, refused, reopened, after),
+  }
+}
+
 /** The records of the lab bank stay as they are, like in every engine. Only a copy in this page is changed. */
 async function seal(): Promise<Observation> {
   const bank = openLabBank()
@@ -348,26 +430,28 @@ export const EXPERIMENTS: readonly { group: 'interrupted' | 'repeated' | 'forbid
   {
     group: 'interrupted',
     experiments: [
-      { id: 'interruption', scenario: 'SC-057', place: 'transfer', amounts: { amount: MILLION }, run: interruption },
-      { id: 'lost-reply', scenario: 'SC-006', place: 'transfer', amounts: { amount: MILLION }, run: lostReply },
-      { id: 'unanswered', scenario: 'SC-019', place: 'reconciliation', amounts: { amount: MILLION, fee: limits.rails.find(({ rail }) => rail === 'BIFAST')!.fee }, run: unanswered },
-      { id: 'restart', scenario: 'SC-014', place: 'batch', amounts: {}, run: restart },
+      { id: 'interruption', scenario: 'SC-057', basis: 'SIMULATION', place: 'transfer', amounts: { amount: MILLION }, run: interruption },
+      { id: 'lost-reply', scenario: 'SC-006', basis: 'SIMULATION', place: 'transfer', amounts: { amount: MILLION }, run: lostReply },
+      { id: 'unanswered', scenario: 'SC-019', basis: 'SIMULATION', place: 'reconciliation', amounts: { amount: MILLION, fee: limits.rails.find(({ rail }) => rail === 'BIFAST')!.fee }, run: unanswered },
+      { id: 'restart', scenario: 'SC-014', basis: 'SIMULATION', place: 'batch', amounts: {}, run: restart },
+      { id: 'deadlock', basis: 'MODEL', place: 'transfer', amounts: { amount: MILLION }, run: deadlock },
     ],
   },
   {
     group: 'repeated',
     experiments: [
-      { id: 'repeat', scenario: 'SC-005', place: 'journal', amounts: { amount: SMALL }, run: repeat },
-      { id: 'changed', scenario: 'SC-006', place: 'transfer', amounts: { amount: MILLION, other: OTHER }, run: changed },
-      { id: 'withdrawals', scenario: 'SC-004', place: 'journal', amounts: { amount: SMALL, balance: MILLION }, run: withdrawals },
+      { id: 'repeat', scenario: 'SC-005', basis: 'SIMULATION', place: 'journal', amounts: { amount: SMALL }, run: repeat },
+      { id: 'changed', scenario: 'SC-006', basis: 'SIMULATION', place: 'transfer', amounts: { amount: MILLION, other: OTHER }, run: changed },
+      { id: 'withdrawals', scenario: 'SC-004', basis: 'SIMULATION', place: 'journal', amounts: { amount: SMALL, balance: MILLION }, run: withdrawals },
     ],
   },
   {
     group: 'forbidden',
     experiments: [
-      { id: 'self-approval', scenario: 'SC-007', place: 'approvals', amounts: { amount: LARGE }, run: selfApproval },
-      { id: 'unbalanced', scenario: 'SC-008', place: 'journal', amounts: { amount: MILLION, other: CREDIT, difference: subtract(MILLION, CREDIT) }, run: unbalanced },
-      { id: 'seal', place: 'audit', amounts: {}, run: seal },
+      { id: 'self-approval', scenario: 'SC-007', basis: 'SIMULATION', place: 'approvals', amounts: { amount: LARGE }, run: selfApproval },
+      { id: 'unbalanced', scenario: 'SC-008', basis: 'SIMULATION', place: 'journal', amounts: { amount: MILLION, other: CREDIT, difference: subtract(MILLION, CREDIT) }, run: unbalanced },
+      { id: 'closed-day', scenario: 'SC-061', basis: 'SIMULATION', place: 'batch', amounts: { amount: MILLION }, run: closedDay },
+      { id: 'seal', basis: 'SIMULATION', place: 'audit', amounts: {}, run: seal },
     ],
   },
 ]
