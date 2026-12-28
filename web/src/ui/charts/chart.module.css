@@ -39,6 +39,16 @@
     height: 10px;
   }
 
+  /* Reads the newest point, or the one under the pointer. Its width is fixed so that the values do not jump. */
+  .legend .reading {
+    min-width: 12ch;
+    font-weight: 600;
+  }
+
+  .legend strong {
+    font-variant-numeric: tabular-nums;
+  }
+
   .share {
     color: var(--ink-3);
   }
@@ -49,71 +59,40 @@
 
   .plot svg {
     display: block;
-    width: 100%;
-    height: auto;
+    max-width: 100%;
     overflow: visible;
   }
 
   .grid {
     stroke: var(--rule);
     stroke-width: 1;
-    vector-effect: non-scaling-stroke;
   }
 
   .axis {
     stroke: var(--rule-strong);
     stroke-width: 1;
-    vector-effect: non-scaling-stroke;
   }
 
   .tick {
     fill: var(--ink-3);
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .cross {
     stroke: var(--ink-3);
     stroke-width: 1;
-    vector-effect: non-scaling-stroke;
   }
 
   .hit {
-    fill: transparent;
+    position: absolute;
+    top: 0;
+    right: 0;
+    touch-action: pan-y;
   }
 
   .hit:focus-visible {
     outline: 3px solid var(--focus);
-    outline-offset: -3px;
-  }
-
-  .tip {
-    position: absolute;
-    top: 0;
-    z-index: 5;
-    min-width: 140px;
-    padding: 8px 10px;
-    border: 1px solid var(--ink);
-    background: var(--sheet);
-    pointer-events: none;
-    font-size: 13px;
-    line-height: 18px;
-    transform: translateX(-50%);
-  }
-
-  .tip strong {
-    display: block;
-    font-size: 14px;
-  }
-
-  .tipRow {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .key {
-    width: 12px;
-    height: 2px;
+    outline-offset: 0;
   }
 
   .data summary {

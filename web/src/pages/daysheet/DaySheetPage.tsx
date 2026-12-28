@@ -6,7 +6,7 @@ import { useLanguage, useT } from '@/i18n/core'
 import { daySheet } from '@/i18n/daySheet.id'
 import { useNames } from '@/i18n/useNames'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatDay } from '@/lib/format'
 import { navigate, useQueryState } from '@/lib/router'
 import { ApprovalTable } from '@/pages/approvals/ApprovalTable'
 import { JournalTable } from '@/pages/journal/JournalTable'
@@ -22,14 +22,12 @@ import { Page, Section, Sheet } from '@/ui/Sheet'
 import { Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { Segments } from '@/ui/Tabs'
-import { formatMoney } from '@/lib/money'
 import styles from './DaySheet.module.css'
 
 type Overview = DataOf<'overview'>
 type Deposits = Overview['depositsByCurrency'][number]
 
 const HOME = 'IDR'
-const MILLION = 1_000_000
 /** Fewer days than this do not make a trend, so the chart waits for them. */
 const TREND_DAYS = 3
 const homeValue = (values: Overview['today']['values']) => values.find(({ currency }) => currency === HOME)?.amount ?? '0.00'
@@ -98,7 +96,6 @@ function Movement({ overview }: { overview: Overview }) {
   const language = useLanguage()
   const { today, dailyVolume, lastJournals, businessDate } = overview
   const channels = today.byChannel.map(({ channel, values }) => ({ id: channel, label: name('channel', channel), value: homeValue(values), colour: channelColour(channel) })).filter(({ value }) => value !== '0.00')
-  const values = dailyVolume.map((day) => homeValue(day.values))
   return (
     <>
       <Section title={t('channels')} note={t('channels.note')}>
@@ -111,7 +108,8 @@ function Movement({ overview }: { overview: Overview }) {
             unit={t('volume.unit')}
             categoryHeader={t('volume.date')}
             categories={dailyVolume.map((day) => formatDate(day.businessDate, language))}
-            series={[{ id: 'value', label: t('volume.series'), colour: seriesColour(1), values: values.map((value) => Number(value) / MILLION), texts: values.map((value) => formatMoney(value, HOME)) }]}
+            ticks={dailyVolume.map((day) => formatDay(day.businessDate, language))}
+            series={[{ id: 'journals', label: t('volume.series'), colour: seriesColour(1), values: dailyVolume.map((day) => day.journalCount), texts: dailyVolume.map((day) => String(day.journalCount)) }]}
           />
         </Section>
       )}

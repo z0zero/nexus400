@@ -19,6 +19,9 @@ export function formatDate(isoDate: string, language: Language): string {
   return match && month ? `${Number(match[3])} ${month} ${match[1]}` : isoDate
 }
 
+/** Date without its year, for chart axes. */
+export const formatDay = (isoDate: string, language: Language): string => formatDate(isoDate, language).replace(/ \d{4}$/, '')
+
 const JAKARTA_OFFSET_MS = 7 * 60 * 60 * 1000
 
 /** Timestamps with an offset are moved to WIB. A timestamp without one is already WIB, as both databases return it. */
