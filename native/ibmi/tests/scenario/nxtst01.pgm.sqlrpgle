@@ -11,19 +11,18 @@ ctl-opt main(nxTestScenario)
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
-// The caller loads the synthetic data before each call. NXTEST does it with NXRESET.
+// The caller loads the synthetic data and opens the business day of the scenario before each call.
+// NXTEST does both with NXRESET.
 dcl-proc nxTestScenario;
   dcl-pi *n;
-    wanted       char(6) const;
-    lastScenario char(6);
-    jobs         char(3) const;
+    wanted char(6) const;
+    jobs   char(3) const;
   end-pi;
 
   dcl-ds chosen qualified inz;
-    scenario     like(scenario_t);
-    title        varchar(100);
-    businessDate varchar(10);
-    steps        int(10);
+    scenario like(scenario_t);
+    title    varchar(100);
+    steps    int(10);
   end-ds;
   dcl-s workers int(10);
   dcl-s lastJournal int(20);
@@ -35,25 +34,17 @@ dcl-proc nxTestScenario;
   endif;
 
   exec sql
-    select s.scenario, s.title, coalesce(char(s.business_date), ''),
+    select s.scenario, s.title,
            (select count(*) from TEST_STEP p where p.scenario = s.scenario)
       into :chosen
       from TEST_SCENARIO s
-     where s.scenario > :lastScenario
-       and (s.scenario = :wanted or :wanted = '*ALL')
-     order by s.scenario
-     fetch first 1 row only;
-  if sqlcode < 0;
-    tstFail('The scenarios could not be read');
+     where s.scenario = :wanted;
+  if not nxRowRead(sqlcode);
+    tstFail('Scenario ' + wanted + ' could not be read');
   endif;
-  if sqlcode = 100;
-    lastScenario = '';
-    return;
-  endif;
-  lastScenario = chosen.scenario;
   workers = %int(jobs);
 
-  startOver(chosen.scenario: chosen.businessDate);
+  startOver(chosen.scenario);
   lastJournal = tstLastJournal();
   tstCollect(chosen.scenario: TST_SEED: lastJournal);
   for stepNo = 1 to chosen.steps;
@@ -73,11 +64,10 @@ dcl-proc nxTestScenario;
   tstCompare(chosen.scenario: TST_EXPECTED: TST_ACTUAL: testName);
 end-proc;
 
-// Removes what an earlier run of the scenario left in the test tables and opens its business day.
+// Removes what an earlier run of the scenario left in the test tables.
 dcl-proc startOver;
   dcl-pi *n;
-    scenario     like(scenario_t) const;
-    businessDate varchar(10) const;
+    scenario like(scenario_t) const;
   end-pi;
 
   dcl-ds res likeds(result_t) inz(*likeds);
@@ -94,17 +84,6 @@ dcl-proc startOver;
        and side in ('S', 'A');
   if not nxSqlOk(sqlstate: sqlcode: 'delete old facts': res);
     tstFail('Old facts could not be deleted');
-  endif;
-  if businessDate <> '';
-    // SPEC section 11: only the open business day moves. The day before it stays before it.
-    exec sql
-      update BUSINESS_DAY
-         set business_date = date(:businessDate),
-             previous_date = min(previous_date, date(:businessDate) - 1 day)
-       where id = 1;
-    if not nxSqlOk(sqlstate: sqlcode: 'move business day': res);
-      tstFail('The business day could not be moved');
-    endif;
   endif;
   // The gate runs in another activation group and would wait for the rows changed here.
   if not nxCommit(res);

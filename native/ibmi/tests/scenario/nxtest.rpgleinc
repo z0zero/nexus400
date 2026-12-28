@@ -63,12 +63,19 @@ end-pr;
 
 // ------------------------------------------------------------------ Programs, called from CL
 
-// Runs the first scenario after lastScenario that matches wanted (*ALL or one number) and returns
-// its number, blank when there is none. Steps with many requests run in the given number of jobs.
-dcl-pr nxTestScenario extpgm('NXTST01');
+// Moves scenario on to the next one that matches wanted, which is *ALL or one number. It becomes
+// blank when there is none. businessDate is the day that the scenario starts with, blank for the
+// day of the data.
+dcl-pr nxNextScenario extpgm('NXTNEXT');
   wanted       char(6) const;
-  lastScenario char(6);
-  jobs         char(3) const;
+  scenario     char(6);
+  businessDate char(10);
+end-pr;
+
+// Runs one scenario and reports it. Steps with many requests run in the given number of jobs.
+dcl-pr nxTestScenario extpgm('NXTST01');
+  wanted char(6) const;
+  jobs   char(3) const;
 end-pr;
 
 // One of several jobs that send the requests of a step at the same time.

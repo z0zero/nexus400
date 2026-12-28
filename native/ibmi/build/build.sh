@@ -7,7 +7,7 @@
 #   -n  print the CL commands and run nothing. This also works on other systems.
 #
 # Environment: PGMLIB (NEXUS400), DTALIB (NXDATA), DATA (*YES), OUTLIB (QGPL), BUILDID (git commit),
-# SCENARIO (*ALL) for test, CONFIRM (must be DELETE for clean).
+# BUSDATE for reset (the day of the data), SCENARIO for test (*ALL), CONFIRM for clean (must be DELETE).
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,6 +16,7 @@ DTALIB=${DTALIB:-NXDATA}
 DATA=${DATA:-*YES}
 OUTLIB=${OUTLIB:-QGPL}
 SCENARIO=${SCENARIO:-*ALL}
+BUSDATE=${BUSDATE:-}
 TOOLLIB=QGPL
 SPIKELIB=NXSPIKELIB
 DRY=0
@@ -58,6 +59,7 @@ name PGMLIB "$PGMLIB"
 name DTALIB "$DTALIB"
 name OUTLIB "$OUTLIB"
 case $SCENARIO in \*ALL | SC-[0-9][0-9][0-9]) ;; *) fail "SCENARIO must be *ALL or a number such as SC-012" ;; esac
+case $BUSDATE in '' | [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) fail "BUSDATE must look like 2026-02-13" ;; esac
 case $DATA in \*YES | \*NO) ;; *) fail "DATA must be *YES or *NO" ;; esac
 [ "$PGMLIB" != "$DTALIB" ] || fail "PGMLIB and DTALIB must differ"
 case $ROOT in *\'* | *\"*) fail "The path must not contain quotes: $ROOT" ;; esac
@@ -90,7 +92,7 @@ case $STEP in
     cl "CALL PGM($PGMLIB/NXAUTH) PARM($ROOTPARM $PGMPARM $DTAPARM)"
     ;;
   reset)
-    cl "CALL PGM($PGMLIB/NXRESET) PARM($ROOTPARM $PGMPARM $DTAPARM)"
+    cl "CALL PGM($PGMLIB/NXRESET) PARM($ROOTPARM $PGMPARM $DTAPARM ('${BUSDATE:- }' (*CHAR 10)))"
     ;;
   test)
     cl "CALL PGM($PGMLIB/NXTEST) PARM($ROOTPARM $PGMPARM $DTAPARM ('$SCENARIO' (*CHAR 6)))"

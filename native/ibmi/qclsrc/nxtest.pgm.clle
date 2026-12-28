@@ -12,7 +12,8 @@
              DCL        VAR(&DTALIB) TYPE(*CHAR) LEN(10)
              DCL        VAR(&SCENARIO) TYPE(*CHAR) LEN(6)
              DCL        VAR(&WANTED) TYPE(*CHAR) LEN(6)
-             DCL        VAR(&LAST) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&NEXT) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&BUSDATE) TYPE(*CHAR) LEN(10) VALUE(' ')
              DCL        VAR(&JOBS) TYPE(*CHAR) LEN(3)
              DCL        VAR(&DONE) TYPE(*CHAR) LEN(1) VALUE('N')
              DCL        VAR(&STMF) TYPE(*CHAR) LEN(260)
@@ -43,12 +44,13 @@
 /* is the request of the ended job once more.                                 */
              CHGVAR     VAR(&JOBS) VALUE('001')
              CHGVAR     VAR(&WANTED) VALUE('SC-001')
-             CALL       PGM(NXTINT) PARM(&WANTED)
-             CHGVAR     VAR(&LAST) VALUE(' ')
-             CALL       PGM(NXTST01) PARM(&WANTED &LAST &JOBS)
              CALLSUBR   SUBR(RESET)
+             CALL       PGM(NXTINT) PARM(&WANTED)
+             CALL       PGM(NXTST01) PARM(&WANTED &JOBS)
              ENDDO
 
+/* The schema ends up fresh.                                                  */
+             CALLSUBR   SUBR(RESET)
              CHGVAR     VAR(&DONE) VALUE('Y')
              CALL       PGM(NXTTAP) PARM(&DONE)
              SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) MSGDTA('All +
@@ -66,12 +68,14 @@
              MONMSG     MSGID(CPF0000)
              RETURN
 
-/* The last round finds no further scenario, so the schema ends up fresh.     */
+/* Without a further scenario NXTNEXT returns blanks, also for the date.      */
              SUBR       SUBR(SCENARIOS)
-             CHGVAR     VAR(&LAST) VALUE(' ')
-             DOUNTIL    COND(&LAST *EQ ' ')
+             CHGVAR     VAR(&NEXT) VALUE(' ')
+             CALL       PGM(NXTNEXT) PARM(&WANTED &NEXT &BUSDATE)
+             DOWHILE    COND(&NEXT *NE ' ')
              CALLSUBR   SUBR(RESET)
-             CALL       PGM(NXTST01) PARM(&WANTED &LAST &JOBS)
+             CALL       PGM(NXTST01) PARM(&NEXT &JOBS)
+             CALL       PGM(NXTNEXT) PARM(&WANTED &NEXT &BUSDATE)
              ENDDO
              ENDSUBR
 
@@ -81,6 +85,7 @@
              MONMSG     MSGID(CPF0000)
              RCLACTGRP  ACTGRP(NXAG)
              MONMSG     MSGID(CPF0000)
-             CALL       PGM(NXRESET) PARM(&ROOT &PGMLIB &DTALIB)
+             CALL       PGM(NXRESET) PARM(&ROOT &PGMLIB &DTALIB +
+                          &BUSDATE)
              ENDSUBR
              ENDPGM

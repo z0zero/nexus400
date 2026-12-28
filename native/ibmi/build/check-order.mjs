@@ -100,6 +100,15 @@ const steps = buildSteps();
 const position = new Map();
 steps.forEach((s, i) => { const key = `${s.type === 'MODULE' ? 'M' : 'O'}:${s.source}`; if (!position.has(key)) position.set(key, i); });
 
+// sourceorbit reads one object per SQL source. The scripts of the tests create several.
+const scripted = new Map();
+steps.forEach((s, i) => {
+  if (s.type !== 'SQL' || !s.source.startsWith('tests/')) return;
+  const tables = readFileSync(path.join(ROOT, s.source), 'utf8').matchAll(/^create or replace table (\w+)(?: for system name (\w+))?/gm);
+  for (const [, name, systemName] of tables) for (const n of [name, systemName]) if (n) scripted.set(n, i);
+});
+const inScript = (name, file) => file.startsWith('tests/') && scripted.has(name);
+
 let so;
 try {
   so = graph();
@@ -116,6 +125,10 @@ for (const t of so.targets) {
   for (const d of t.deps) {
     // A call to another program is resolved at run time. The other kinds are needed to create the object.
     if (d.type === 'PGM') continue;
+    if (d.type === 'FILE' && inScript(d.systemName, t.relativePath)) {
+      if (scripted.get(d.systemName) > mine) problems.push(`${t.relativePath} is built before the script that creates ${d.systemName}`);
+      continue;
+    }
     const dep = byName.get(`${d.systemName}.${d.type}`);
     if (!dep?.relativePath) { problems.push(`${t.relativePath}: ${d.systemName}.${d.type} has no source`); continue; }
     const before = position.get(`${d.type === 'MODULE' ? 'M' : 'O'}:${dep.relativePath}`);
@@ -142,14 +155,11 @@ for (const file of readdirSync(path.join(ROOT, 'qclsrc'))) {
   if (!OUTSIDE[name] && !steps.some((s) => s.source === `qclsrc/${file}`)) problems.push(`qclsrc/${file} has no build step`);
 }
 
-// sourceorbit reads one object per SQL source. The scripts of the tests create several.
-const scripted = new Set(steps.filter((s) => s.type === 'SQL' && s.source.startsWith('tests/'))
-  .flatMap((s) => [...readFileSync(path.join(ROOT, s.source), 'utf8').matchAll(/^create or replace table (\w+)/gm)].map((m) => m[1])));
 const known = new Set();
 for (const [file, list] of Object.entries(so.messages ?? {})) {
   for (const m of list) {
     const name = /No object found for reference '([^']+)'/.exec(m.text ?? m.message ?? '')?.[1];
-    if (!name || (scripted.has(name) && file.startsWith('tests/'))) continue;
+    if (!name || inScript(name, file)) continue;
     if (EXTERNAL[name]) known.add(name); else problems.push(`${file}: reference ${name} is not resolved`);
   }
 }

@@ -120,7 +120,7 @@ def build():
         name = scenario['id'][:6]
         overrides = scenario.get('seedOverrides', {})
         if set(overrides) - {'businessDate'}:
-            raise SystemExit(f'{path.name}: NXTST01 does not know every seed override in {sorted(overrides)}')
+            raise SystemExit(f'{path.name}: NXRESET does not know every seed override in {sorted(overrides)}')
         scenarios.append((name, scenario['title'], overrides.get('businessDate')))
         for number, step in enumerate(scenario['steps'], 1):
             steps.append((

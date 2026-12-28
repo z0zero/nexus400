@@ -1,9 +1,17 @@
 /* Empties a sandbox schema and loads the synthetic data again. It refuses a  */
 /* build without data area NXFAULT, which NXBUILD creates only for a sandbox. */
-             PGM        PARM(&ROOT &PGMLIB &DTALIB)
+/*                                                                            */
+/* &BUSDATE   business day to open, such as 2026-02-13. Left out or blank:    */
+/*            the day of the data. The accounts, terms, rates and journals    */
+/*            keep their dates, as SPEC section 11 asks of seedOverrides.     */
+             PGM        PARM(&ROOT &PGMLIB &DTALIB &BUSDATE)
              DCL        VAR(&ROOT) TYPE(*CHAR) LEN(200)
              DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
              DCL        VAR(&DTALIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&BUSDATE) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&DIGITS) TYPE(*CHAR) LEN(8) VALUE(' ')
+             DCL        VAR(&DAY) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&SQL) TYPE(*CHAR) LEN(300)
              DCL        VAR(&FAILED) TYPE(*LGL) VALUE('0')
              DCL        VAR(&STATE) TYPE(*CHAR) LEN(10)
              DCL        VAR(&STMF) TYPE(*CHAR) LEN(240)
@@ -15,6 +23,22 @@
                           changed') MSGTYPE(*ESCAPE)
              RETURN
              ENDDO
+/* Two conditions, because a parameter that was left out must not be read.    */
+/* The digits of a checked date can go into a statement without quoting.      */
+             IF         COND(%PARMS() *GE 4) THEN(DO)
+             IF         COND(&BUSDATE *NE ' ') THEN(DO)
+             CVTDAT     DATE(&BUSDATE) TOVAR(&DIGITS) FROMFMT(*ISO) +
+                          TOFMT(*YYMD) TOSEP(*NONE)
+             MONMSG     MSGID(CPF0000) EXEC(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('The business date must look like +
+                          2026-02-13, nothing was changed') +
+                          MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
+             ENDDO
+             ENDDO
+
              CHGDTAARA  DTAARA(&PGMLIB/NXFAULT *ALL) VALUE(' ')
              MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
                           VALUE('1'))
@@ -38,6 +62,8 @@
              CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT +
                           '/qsqlsrc/seed-core.sql')
              CALLSUBR   SUBR(SCRIPT)
+             IF         COND(&DIGITS *NE ' ') THEN(CALLSUBR +
+                          SUBR(OPENDAY))
 
              IF         COND(&FAILED) THEN(DO)
              SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
@@ -65,6 +91,24 @@
                           STATE(&STATE)
              MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
                           VALUE('1'))
+             ENDSUBR
+
+/* The day before stays before it.                                            */
+             SUBR       SUBR(OPENDAY)
+             IF         COND(&FAILED) THEN(RTNSUBR)
+             CHGVAR     VAR(&DAY) VALUE(%SST(&DIGITS 1 4) *CAT '-' +
+                          *CAT %SST(&DIGITS 5 2) *CAT '-' *CAT +
+                          %SST(&DIGITS 7 2))
+             CHGVAR     VAR(&SQL) VALUE('update BUSINESS_DAY set +
+                          business_date = date(''' *CAT &DAY *CAT +
+                          '''), previous_date = min(previous_date, +
+                          date(''' *CAT &DAY *CAT ''') - 1 day) +
+                          where id = 1')
+             RUNSQL     SQL(&SQL) COMMIT(*NONE) NAMING(*SQL) +
+                          DATFMT(*ISO) DFTRDBCOL(&DTALIB) +
+                          DECMPT(*PERIOD)
+             MONMSG     MSGID(CPF0000 SQL0000) EXEC(CHGVAR +
+                          VAR(&FAILED) VALUE('1'))
              ENDSUBR
 
 /* COMMIT(*CHG) makes each script one unit of work. ERRLVL(20) lets warnings  */
