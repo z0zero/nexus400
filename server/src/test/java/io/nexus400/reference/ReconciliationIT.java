@@ -49,6 +49,14 @@ class ReconciliationIT {
         assertThat(jdbc.sql("select exception_type || ' ' || amount from v_exception").query(String.class).list()).containsExactly("SUBLEDGER 1.00");
     }
 
+    /** Errors with opposite signs in two groups must not hide each other. */
+    @Test
+    void theDifferenceAddsWhatEachGroupIsOff() {
+        jdbc.sql("update account set ledger_balance = ledger_balance + 5 where account_no = '001400000001'").update();
+        jdbc.sql("update account set ledger_balance = ledger_balance - 5 where account_no = '002400000001'").update();
+        assertThat(failing(reconcile())).containsExactly("SUBLEDGER 10.00");
+    }
+
     @Test
     void postingsDuringTheChecksCauseNoDifference() throws Exception {
         List<CommandResult> runs = Together.run(10, number -> Stream.generate(() -> number < 2 ? reconcile()
