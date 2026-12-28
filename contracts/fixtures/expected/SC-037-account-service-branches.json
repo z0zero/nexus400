@@ -6,6 +6,7 @@
   {"id": "restrict-loan", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
   {"id": "reactivate-active", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
   {"id": "close-with-deposit", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
+  {"id": "close-restricted", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
   {"id": "hold-restricted", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
   {"id": "virtual-account-usd", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
   {"id": "virtual-account-close", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
@@ -21,6 +22,8 @@
   {"id": "release-approve", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
   {"id": "release-twice-approve", "status": "REJECTED", "error": "HOLD_NOT_FOUND", "replayed": false, "journal": null},
   {"id": "release-twice-reject", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
+  {"id": "release-gone-other-branch", "status": "REJECTED", "error": "HOLD_NOT_FOUND", "replayed": false, "journal": null},
+  {"id": "release-by-teller", "status": "REJECTED", "error": "FORBIDDEN", "replayed": false, "journal": null},
   {"id": "transfer-other-branch", "status": "POSTED", "error": null, "replayed": false, "journal": "J1"},
   {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
  ],

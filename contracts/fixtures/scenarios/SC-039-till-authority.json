@@ -1,7 +1,7 @@
 {
  "id": "SC-039-till-authority",
  "title": "Till opening and closing above authority and the vault balance",
- "description": "Vault 1910000000 - 50000001 = 1859999999. That exact sum may be requested, but after another till took 1000000 the approval fails, for a head teller already on authority; 1858999999 empties the vault. TELLER02 is short 50000001, after a deposit of 1000000 the approval books 51000001. TELLER01 is over 50000001. A shortage of exactly 50000000 posts directly. All cash 2010000000 + 1000000 - 101000001 + 50000001 = 1960000000 ends in the vault.",
+ "description": "Vault 1910000000 - 50000001 = 1859999999. That exact sum may be requested, but after another till took 1000000 the approval fails, for a head teller already on authority; 1858999999 empties the vault. TELLER02 is short 50000001, after a deposit of 1000000 the approval books 51000001. TELLER01 is over 50000001. A further shortage of 50000000 equals the posting authority of the teller and waits as well, because closings follow the till difference authority. HEADTLR02 is short 250000001, more than a head teller may approve. All cash 2010000000 + 1000000 - 351000002 + 50000001 = 1709999999 ends in the vault.",
  "seed": "core",
  "tags": ["till", "cash", "maker-checker", "authority", "exceptions"],
  "steps": [
@@ -64,10 +64,29 @@
   {"id": "close-over", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc039-close-over", "payload": {"countedAmount": "150000001.00"}, "expect": {"status": "PENDING_APPROVAL"}},
   {"id": "close-over-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc039-close-over-approve", "payload": {"approvalId": "${close-over.approvalId}"}, "expect": {"status": "POSTED"}},
   {"id": "open-at-authority", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc039-open-at-authority", "payload": {"amount": "50000000.00"}, "expect": {"status": "POSTED"}},
-  {"id": "close-at-authority", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc039-close-at-authority", "payload": {"countedAmount": "0.00"}, "expect": {"status": "POSTED"}},
-  {"id": "close-rest", "actor": "HEADTLR02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc039-close-rest", "payload": {"countedAmount": "1858999999.00"}, "expect": {"status": "POSTED"}},
+  {"id": "close-at-authority", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc039-close-at-authority", "payload": {"countedAmount": "0.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "close-at-authority-approve",
+   "actor": "HEADTLR02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc039-close-at-authority-approve",
+   "payload": {"approvalId": "${close-at-authority.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "close-rest", "actor": "HEADTLR02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc039-close-rest", "payload": {"countedAmount": "1608999998.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "close-rest-head-teller",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc039-close-rest-head-teller",
+   "payload": {"approvalId": "${close-rest.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "close-rest-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc039-close-rest-approve", "payload": {"approvalId": "${close-rest.approvalId}"}, "expect": {"status": "POSTED"}},
   {"id": "close-small", "actor": "HEADTLR01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc039-close-small", "payload": {"countedAmount": "1000000.00"}, "expect": {"status": "POSTED"}},
   {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc039-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
  ],
- "anchors": {"ledger": {"001400000005": "2000000.00"}, "gl": {"001/1010/IDR": "1960000000.00", "001/1020/IDR": "0.00", "001/5030/IDR": "101000001.00", "001/4040/IDR": "-50000001.00"}, "journalCount": 10}
+ "anchors": {"ledger": {"001400000005": "2000000.00"}, "gl": {"001/1010/IDR": "1709999999.00", "001/1020/IDR": "0.00", "001/5030/IDR": "351000002.00", "001/4040/IDR": "-50000001.00"}, "journalCount": 10}
 }

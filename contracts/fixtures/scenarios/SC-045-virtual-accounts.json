@@ -50,6 +50,26 @@
    "payload": {"accountNo": "001420000001", "name": "Synthetic invoices"},
    "expect": {"status": "REJECTED", "error": "CURRENCY_MISMATCH"}
   },
+  {
+   "id": "restrict-usd",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc045-restrict-usd",
+   "payload": {"accountNo": "001420000001", "restriction": "CREDIT", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "restrict-usd-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc045-restrict-usd-approve", "payload": {"approvalId": "${restrict-usd.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "restriction-before-currency",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "VA_OPEN",
+   "requestKey": "sc045-restriction-before-currency",
+   "payload": {"accountNo": "001420000001", "name": "Synthetic invoices"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_RESTRICTED"}
+  },
+  {"id": "close-by-teller", "actor": "TELLER01", "channel": "TELLER", "operation": "VA_CLOSE", "requestKey": "sc045-close-by-teller", "payload": {"vaNo": "88001000000001"}, "expect": {"status": "REJECTED", "error": "FORBIDDEN"}},
   {"id": "open", "actor": "CSR01", "channel": "TELLER", "operation": "VA_OPEN", "requestKey": "sc045-open", "payload": {"accountNo": "001400000005", "name": "Synthetic invoices"}, "expect": {"status": "COMPLETED"}},
   {"id": "pay", "actor": "TELLER01", "channel": "TELLER", "operation": "VA_PAYMENT", "requestKey": "sc045-pay", "payload": {"vaNo": "88001000000002", "fromAccountNo": "001400000001", "amount": "250000.00"}, "expect": {"status": "POSTED"}},
   {
@@ -68,6 +88,15 @@
    "channel": "TELLER",
    "operation": "VA_CLOSE",
    "requestKey": "sc045-close-virtual-again",
+   "payload": {"vaNo": "${open.result.vaNo}"},
+   "expect": {"status": "REJECTED", "error": "VA_NOT_FOUND"}
+  },
+  {
+   "id": "close-virtual-gone-other-branch",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "VA_CLOSE",
+   "requestKey": "sc045-close-virtual-gone-other-branch",
    "payload": {"vaNo": "${open.result.vaNo}"},
    "expect": {"status": "REJECTED", "error": "VA_NOT_FOUND"}
   },
@@ -110,6 +139,15 @@
    "requestKey": "sc045-open-on-closed",
    "payload": {"accountNo": "001400000005", "name": "Synthetic invoices"},
    "expect": {"status": "REJECTED", "error": "ACCOUNT_CLOSED"}
+  },
+  {
+   "id": "close-closed-other-branch",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc045-close-closed-other-branch",
+   "payload": {"accountNo": "001400000005", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
   },
   {
    "id": "open-debit-restricted",
