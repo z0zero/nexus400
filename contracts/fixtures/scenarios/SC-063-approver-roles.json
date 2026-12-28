@@ -1,0 +1,222 @@
+{
+ "id": "SC-063-approver-roles",
+ "title": "Only the listed roles decide, and only finance changes rates",
+ "description": "The hold of 300000000 is above the authority of the head teller, but its release has no amount. The till of 003 opens with 60000000 and closes short 200000, vault 1500000000 - 200000 = 1499800000. The seeded transfer of 250000 is reversed by the back office: 12750000 and 7550000. Settlement accounts 1120 and 1140 are open to manual journals: 10000 and 20000 come from 1130.",
+ "seed": "core",
+ "tags": ["maker-checker", "permissions", "till", "holds", "gl", "reversal"],
+ "steps": [
+  {"id": "hold", "actor": "CSR31", "channel": "TELLER", "operation": "HOLD_PLACE", "requestKey": "sc063-hold", "payload": {"accountNo": "003410000001", "amount": "300000000.00", "reason": "Dispute"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "release-by-teller",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "HOLD_RELEASE",
+   "requestKey": "sc063-release-by-teller",
+   "payload": {"holdId": "${hold.result.holdId}"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {"id": "release", "actor": "CSR31", "channel": "TELLER", "operation": "HOLD_RELEASE", "requestKey": "sc063-release", "payload": {"holdId": "${hold.result.holdId}"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "release-backofc01",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-release-backofc01",
+   "payload": {"approvalId": "${release.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "release-finance01",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-release-finance01",
+   "payload": {"approvalId": "${release.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "release-admin01",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-release-admin01",
+   "payload": {"approvalId": "${release.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "release-other-branch",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-release-other-branch",
+   "payload": {"approvalId": "${release.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {"id": "release-approve", "actor": "HEADTLR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc063-release-approve", "payload": {"approvalId": "${release.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "till-open", "actor": "TELLER31", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc063-till-open", "payload": {"amount": "60000000.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "till-open-backofc01",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-till-open-backofc01",
+   "payload": {"approvalId": "${till-open.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "till-open-finance01",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-till-open-finance01",
+   "payload": {"approvalId": "${till-open.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "till-open-admin01",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-till-open-admin01",
+   "payload": {"approvalId": "${till-open.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "till-open-approve", "actor": "HEADTLR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc063-till-open-approve", "payload": {"approvalId": "${till-open.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "till-close", "actor": "TELLER31", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc063-till-close", "payload": {"countedAmount": "59800000.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "till-close-backofc01",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-till-close-backofc01",
+   "payload": {"approvalId": "${till-close.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "till-close-finance01",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-till-close-finance01",
+   "payload": {"approvalId": "${till-close.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "till-close-admin01",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-till-close-admin01",
+   "payload": {"approvalId": "${till-close.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "till-close-approve", "actor": "BRMGR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc063-till-close-approve", "payload": {"approvalId": "${till-close.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "restrict",
+   "actor": "CSR31",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc063-restrict",
+   "payload": {"accountNo": "003400000001", "restriction": "DEBIT", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "restrict-headtlr31",
+   "actor": "HEADTLR31",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-restrict-headtlr31",
+   "payload": {"approvalId": "${restrict.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "restrict-backofc01",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-restrict-backofc01",
+   "payload": {"approvalId": "${restrict.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "restrict-approve", "actor": "BRMGR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc063-restrict-approve", "payload": {"approvalId": "${restrict.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "reversal", "actor": "TELLER01", "channel": "TELLER", "operation": "REVERSAL", "requestKey": "sc063-reversal", "payload": {"reference": "NX40018", "reason": "Customer correction"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "reversal-admin01",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-reversal-admin01",
+   "payload": {"approvalId": "${reversal.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "reversal-approve", "actor": "BACKOFC01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc063-reversal-approve", "payload": {"approvalId": "${reversal.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "rate-backofc01",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc063-rate-backofc01",
+   "payload": {"currency": "USD", "rateDate": "2026-01-30", "buy": "1", "mid": "2", "sell": "3"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "rate-admin01",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc063-rate-admin01",
+   "payload": {"currency": "USD", "rateDate": "2026-01-30", "buy": "1", "mid": "2", "sell": "3"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "rate-brmgr01",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc063-rate-brmgr01",
+   "payload": {"currency": "USD", "rateDate": "2026-01-30", "buy": "1", "mid": "2", "sell": "3"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "settlement",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc063-settlement",
+   "payload": {
+    "narrative": "Manual entry",
+    "lines": [
+     {"branch": "000", "gl": "1120", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
+     {"branch": "000", "gl": "1140", "currency": "IDR", "drCr": "D", "amount": "20000.00"},
+     {"branch": "000", "gl": "1130", "currency": "IDR", "drCr": "C", "amount": "30000.00"}
+    ]
+   },
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "settlement-backofc01",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-settlement-backofc01",
+   "payload": {"approvalId": "${settlement.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "settlement-brmgr01",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc063-settlement-brmgr01",
+   "payload": {"approvalId": "${settlement.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "settlement-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc063-settlement-approve", "payload": {"approvalId": "${settlement.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc063-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001400000001": "12750000.00", "001400000002": "7550000.00", "003410000001": "850000000.00"},
+  "gl": {"003/1010/IDR": "1499800000.00", "003/1020/IDR": "0.00", "003/5030/IDR": "200000.00", "000/1120/IDR": "20000010000.00", "000/1140/IDR": "1000020000.00", "000/1130/IDR": "49999970000.00"},
+  "journalCount": 4
+ }
+}
