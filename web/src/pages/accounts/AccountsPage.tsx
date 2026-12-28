@@ -11,6 +11,7 @@ import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatAccountNo } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { navigate, useQueryState } from '@/lib/router'
+import { DRAWER, NARROW, useMedia } from '@/lib/useMedia'
 import { TextInput } from '@/ui/Field'
 import { Filter, FilterBar, SelectFilter } from '@/ui/FilterBar'
 import { Identifier } from '@/ui/Identifier'
@@ -21,7 +22,7 @@ import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { searchText } from '@/ui/useAccountOptions'
 import { AccountStatus } from './AccountStatus'
-import { ACCOUNT_PRODUCTS, CURRENCIES, PRODUCT_CODES } from './rules'
+import { ACCOUNT_PRODUCTS, CURRENCIES, isTransactional, PRODUCT_CODES } from './rules'
 import styles from './Accounts.module.css'
 
 const SIZE = 18
@@ -61,14 +62,18 @@ export default function AccountsPage() {
   usePrimaryAction(opens ? { label: t('open'), run: open } : undefined)
   useKeys(opens ? [{ key: 'F6', label: t('open'), run: open }] : [])
 
+  // A phone shows one amount per account. Nothing is available from a deposit or loan, so there it is the balance.
+  const narrow = useMedia(NARROW)
+  const roomy = !useMedia(DRAWER)
   const change = (next: Readonly<Record<string, string | undefined>>) => setFilters({ page: undefined, ...next })
   const columns: readonly Column<Account>[] = [
     { id: 'number', header: t('col.number'), slot: 'meta', cell: (row) => <Identifier value={row.accountNo} to={`/accounts/${row.accountNo}`} /> },
     { id: 'customer', header: t('col.customer'), slot: 'primary', cell: (row) => <strong>{row.customerName}</strong> },
     { id: 'product', header: t('col.product'), slot: 'metaEnd', cell: (row) => name('product', row.productCode) },
-    { id: 'branch', header: t('col.branch'), cell: (row) => name('branch', row.branch) },
+    // The first three digits of the number say the same where the table is short of room.
+    ...(roomy ? [{ id: 'branch', header: t('col.branch'), cell: (row: Account) => name('branch', row.branch) }] : []),
     { id: 'ledger', header: t('col.ledger'), align: 'end', cell: (row) => <Money value={row.ledgerBalance} currency={row.currency} /> },
-    { id: 'available', header: t('col.available'), align: 'end', slot: 'amount', cell: (row) => <strong><Money value={row.availableBalance} currency={row.currency} /></strong> },
+    { id: 'available', header: t('col.available'), align: 'end', slot: 'amount', cell: (row) => <strong><Money value={narrow && !isTransactional(row) ? row.ledgerBalance : row.availableBalance} currency={row.currency} /></strong> },
     { id: 'currency', header: t('col.currency'), slot: 'amount', cell: (row) => row.currency },
     { id: 'status', header: t('col.status'), slot: 'status', cell: (row) => <AccountStatus account={row} /> },
   ]

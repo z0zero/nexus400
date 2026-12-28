@@ -86,7 +86,8 @@
 
   .receipt {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* The left side keeps its longest word or number, so a long name on the right wraps beside it. */
+    grid-template-columns: minmax(min-content, 1fr) auto;
     gap: 2px 16px;
     width: 100%;
     padding: 10px var(--pad);

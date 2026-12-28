@@ -24,6 +24,10 @@
     color: var(--ink-2);
   }
 
+  .changes strong {
+    display: inline-block;
+  }
+
   .problem {
     color: var(--fail);
     font-weight: 600;

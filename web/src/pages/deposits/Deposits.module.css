@@ -100,8 +100,15 @@
       padding-right: var(--pad);
     }
 
+    .ladder thead th,
     .ladder tbody th {
       white-space: normal;
+    }
+
+    .ladder tbody button {
+      margin-left: 0;
+      padding-inline: 0;
+      text-align: start;
     }
 
     .ladder .bar {

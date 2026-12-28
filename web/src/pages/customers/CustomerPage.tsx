@@ -23,6 +23,18 @@ import { EditDialog, StatusDialog } from './CustomerDialogs'
 import { Activity, Relationship } from './Relationship'
 import styles from './Customers.module.css'
 
+/** An address may break after its at sign, and only there. */
+function Address({ email }: { email: string }) {
+  const at = email.indexOf('@') + 1
+  return (
+    <>
+      {email.slice(0, at)}
+      <wbr />
+      {email.slice(at)}
+    </>
+  )
+}
+
 function useMessage(file: CustomerDetail | undefined, businessDate: string | undefined): Message | undefined {
   const t = useT(customers)
   const { can } = useSession()
@@ -67,7 +79,7 @@ function Sections({ file, accounts }: { file: CustomerDetail; accounts: readonly
               { label: t('profile.type'), value: name('customerType', file.type) },
               { label: t('profile.risk'), value: name('risk', file.riskRating) },
               { label: t('profile.opened'), value: formatDate(file.openedOn, language) },
-              { label: t('profile.email'), value: file.email },
+              { label: t('profile.email'), value: <Address email={file.email} /> },
               { label: t('profile.phone'), value: file.phone },
             ]}
           />

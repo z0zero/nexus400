@@ -64,4 +64,16 @@
   .detail {
     font-weight: 600;
   }
+
+  /* No room for labels under their marks. They stay in order, and the dates say the rest. */
+  @media (max-width: 420px) {
+    .stops {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .detail {
+      white-space: nowrap;
+    }
+  }
 }

@@ -72,9 +72,8 @@ function Found({ found, total, businessDate }: { found: readonly Deposit[]; tota
       ),
     },
     { id: 'principal', header: t('col.principal'), align: 'end', slot: 'amount', cell: (row) => <strong><Money value={row.principal} currency="IDR" /></strong> },
-    ...(status === 'ACTIVE' || status === 'ANY' ? [instruction] : []),
-    // Without a filter every row is active, so the word would only repeat itself.
-    ...(status === 'ACTIVE' ? [] : [state]),
+    // Among active deposits the status would only repeat itself. Among all of them it is what tells the rows apart.
+    status === 'ACTIVE' ? instruction : state,
   ]
   return (
     <>
