@@ -5,6 +5,11 @@
     color: var(--ink-2);
   }
 
+  /* The rules follow the empty list, as a section of their own. */
+  .first {
+    border-bottom: 1px solid var(--rule);
+  }
+
   .reason {
     margin-bottom: 14px;
   }

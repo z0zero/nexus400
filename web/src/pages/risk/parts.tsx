@@ -15,5 +15,5 @@ export function FlagStatus({ status }: { status: RiskFlag['status'] }) {
 export function Limit({ rule, value }: { rule: RuleCode; value: string | undefined }) {
   const t = useT(risk)
   if (value === undefined) return null
-  return countsJournals(rule) ? <span className="nowrap">{t('rules.count', { count: value })}</span> : <Money value={value} currency="IDR" />
+  return countsJournals(rule) ? <span className="nowrap">{t('rules.count', { count: value })}</span> : <Money value={value} currency="IDR" symbol />
 }

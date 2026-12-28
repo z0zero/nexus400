@@ -106,7 +106,17 @@ it('lists the rules with the limits in force', async () => {
   client.demo!.actAs('BACKOFC01')
   openApp('/risk', client)
   const rules = within(await screen.findByRole('table', { name: 'Rules' }))
-  await waitFor(() => expect(rules.getAllByText('500.000.000')).toHaveLength(2))
+  await waitFor(() => expect(rules.getAllByText('Rp500.000.000')).toHaveLength(2))
   expect(rules.getByText('10 debits')).toBeInTheDocument()
-  expect(screen.getByText(/A transfer of 100.000.000 rupiah from 003-410-000001/)).toBeInTheDocument()
+})
+
+it('offers the first flag to somebody who may transfer that much', async () => {
+  const client = createSimClient()
+  client.demo!.actAs('AUDITOR01')
+  const { user } = openApp('/risk', client)
+  expect(await screen.findByText(/A transfer of Rp100\.000\.000 from 003-410-000001 would raise one/)).toBeInTheDocument()
+  // A teller may transfer 50000000 alone, so the head teller is asked.
+  await user.click(await screen.findByRole('button', { name: 'Open transfer as Yusuf Hamdani' }))
+  await waitFor(() => expect(window.location.hash).toBe('#/transfer'))
+  expect(await screen.findAllByDisplayValue('003-410-000001')).not.toHaveLength(0)
 })
