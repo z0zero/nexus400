@@ -1,6 +1,6 @@
 import { RpgError } from '../../rpgcheck/src/rpg/decimal.mjs';
-import { load, NotInterpreted } from './memory.mjs';
-import { decode } from './text.mjs';
+import { ccsidOf, load, NotInterpreted } from './memory.mjs';
+import { decode, Text } from './text.mjs';
 
 /**
  * The parts of IBM i that the interpreted modules call. Everything that is not listed stops the run.
@@ -28,7 +28,8 @@ export class SystemStandIn {
 
   /** QMHSNDPM: a diagnostic goes to the job log, an escape message ends the procedures above its target. */
   sendMessage(args, frame) {
-    const text = (i, length) => { const v = load(args[i]); return decode({ b: length === undefined ? v.b : args[i].bytes(length), cs: v.cs }).trimEnd(); };
+    // The data has the length that the caller names, whatever the prototype declares.
+    const text = (i, length) => decode(new Text(args[i].bytes(length), ccsidOf(args[i].t))).trimEnd();
     const [id, data, type, entry] = [text(0), text(2, Number(load(args[3]).v)), text(4), text(5)];
     if (type === '*DIAG' || type === '*INFO') { this.log.push({ type, text: data }); return; }
     if (type !== '*ESCAPE') throw new NotInterpreted(`Message type ${type} is outside the interpreted subset`);
@@ -40,7 +41,7 @@ export class SystemStandIn {
 
   /** QCMDEXC for the commands of the fault points. */
   runCommand(args) {
-    const command = decode({ b: args[0].bytes(Number(load(args[1]).v / 100000n)), cs: 'job' }).trim();
+    const command = decode(new Text(args[0].bytes(Number(load(args[1]).v / 100000n)), 'job')).trim();
     const delay = /^DLYJOB\s+DLY\((\d+)\)$/i.exec(command);
     if (!delay) throw new NotInterpreted(`Command ${command} is outside the interpreted subset`);
     this.waited += Number(delay[1]) * 1_000_000;

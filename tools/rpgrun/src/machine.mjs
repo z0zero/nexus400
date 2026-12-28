@@ -433,6 +433,16 @@ export class Machine {
     }
   }
 
+  /**
+   * Calls an exported procedure with values, or with storage for parameters that it changes.
+   * @param {string} name
+   * @param {any[]} values
+   */
+  callExport(name, values = []) {
+    const x = this.exports.get(name.toUpperCase()) ?? this.fail(`Procedure ${name} is not exported by an interpreted module`);
+    return this.enter(x, (p) => { p.length = values.length; values.forEach((v, i) => { if (v instanceof Ref) p[i] = v; else save(p[i], v); }); }).result;
+  }
+
   /** The MAIN procedure of a program module. */
   main(file) {
     const module = this.modules.find((m) => m.file.endsWith(file)) ?? this.fail(`Module ${file} is not loaded`);

@@ -1,5 +1,5 @@
 import * as D from '../../rpgcheck/src/rpg/decimal.mjs';
-import { asText, clear, date, dayOf, elementOf, fromDay, isNumType, kindOf, load, now, parseTimestamp, Ref, save, setLength, sizeOf, timestampParts, timestampText } from './memory.mjs';
+import { asText, ccsidOf, clear, date, dayOf, elementOf, fromDay, isNumType, kindOf, load, now, parseTimestamp, Ref, save, setLength, sizeOf, timestampParts, timestampText } from './memory.mjs';
 import { BLANK, convert, decode, encode, slice, Text } from './text.mjs';
 
 const { RpgError, STATUS } = D;
@@ -61,11 +61,15 @@ const BUILTINS = {
   '%SIZE': (c) => { const r = c.m.place(c.a[0], c.frame); return whole(sizeOf(c.a[1] ? r.t : elementOf(r.t))); },
   '%ELEM': (c) => whole(c.m.place(c.a[0], c.frame).count),
   '%SUBST': (c) => {
-    const s = c.text(0);
+    const r = c.isPlace(0) ? c.m.place(c.a[0], c.frame) : null;
+    const fixed = r?.t.b === 'char' && !r.t.dim;
+    const s = fixed ? null : c.text(0);
+    const size = fixed ? r.t.len : s.length;
     const from = c.int(1);
-    const n = c.int(2, s.length - from + 1);
-    range(from >= 1 && n >= 0 && from + n - 1 <= s.length, `%SUBST: start ${from} length ${n} is outside a value of ${s.length} bytes`);
-    return slice(s, from - 1, from - 1 + n);
+    const n = c.int(2, size - from + 1);
+    range(from >= 1 && n >= 0 && from + n - 1 <= size, `%SUBST: start ${from} length ${n} is outside a value of ${size} bytes`);
+    // Only the named bytes are read, because a *VARSIZE parameter may have less storage than it declares.
+    return fixed ? new Text(new Ref(r.m, r.at + from - 1, r.t, r.end).bytes(n), ccsidOf(r.t)) : slice(s, from - 1, from - 1 + n);
   },
   '%LEFT': (c) => { const [s, n] = [c.text(0), c.int(1)]; range(n >= 0 && n <= s.length, `%LEFT: length ${n} of ${s.length} bytes`); return slice(s, 0, n); },
   '%RIGHT': (c) => { const [s, n] = [c.text(0), c.int(1)]; range(n >= 0 && n <= s.length, `%RIGHT: length ${n} of ${s.length} bytes`); return slice(s, s.length - n, s.length); },

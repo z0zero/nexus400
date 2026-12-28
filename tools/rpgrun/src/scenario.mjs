@@ -21,6 +21,9 @@ export function differences(expected, actual, at = '') {
 /** The operation is a stub in this source tree, so the scenario says nothing about the program. */
 class NotImplemented extends Error {}
 
+/** A step refers to a value that an earlier step did not return. */
+class MissingValue extends Error {}
+
 /** Contract scenarios and their expected documents. */
 export class Contracts {
   /** @param {string} dir the contracts directory */
@@ -71,7 +74,7 @@ class Run {
     for (let n = 1; n <= (step.repeat ?? 1); n++) {
       const requestKey = step.repeat && step.distinctKeys ? `${step.requestKey}-${n}` : step.requestKey;
       const { httpStatus, envelope } = this.session.execute({ operation: step.operation, userId: step.actor, channel: step.channel, requestKey, payload, fault: step.fault });
-      if (envelope.error?.symbol === UNSUPPORTED) throw new NotImplemented(`${step.id}: ${envelope.operation || step.operation}`);
+      if (envelope.error?.symbol === UNSUPPORTED) throw new NotImplemented(`${step.id}: ${step.operation}`);
       this.checkEnvelope(step, httpStatus, envelope);
       outcomes.push(envelope);
     }
@@ -84,6 +87,15 @@ class Run {
     }
     const [r] = outcomes;
     return { id: step.id, status: r.status, error: r.error?.symbol ?? null, replayed: r.replayed, journal: this.state.labels.get(r.reference) ?? null };
+  }
+
+  /** Steps so far that ended in another way than the scenario says. */
+  wrongSteps() {
+    return this.scenario.steps.flatMap((s) => {
+      const r = this.results.get(s.id);
+      if (!r || s.repeat || (r.status === s.expect.status && (r.error?.symbol ?? null) === (s.expect.error ?? null))) return [];
+      return [`${s.id}: expected ${s.expect.error ?? s.expect.status}, got ${countKey(r)}${r.error?.field ? ` in ${r.error.field}` : ''}${r.error?.detail ? ` (${r.error.detail})` : ''}`];
+    });
   }
 
   /** What the scenario documents leave out: the members of the envelope, the HTTP status and the message text. */
@@ -105,7 +117,7 @@ class Run {
     if (typeof v !== 'string') return v;
     return v.replace(PLACEHOLDER, (text, step, where) => {
       const found = where.split('.').reduce((o, part) => o?.[part], this.results.get(step));
-      if (found === undefined || found === null) throw new Error(`${text} has no value`);
+      if (found === undefined || found === null) throw new MissingValue(`${text} has no value`);
       return String(found);
     });
   }
@@ -128,9 +140,13 @@ export function runScenario(engine, contracts, id) {
     const detail = found.length > MAX_DIFFERENCES ? [...found.slice(0, MAX_DIFFERENCES), `and ${found.length - MAX_DIFFERENCES} more`] : found;
     return done(found.length ? 'differs' : 'match', detail, { document, log: session.system.log });
   } catch (e) {
-    if (e instanceof NotImplemented) return done('not implemented', [e.message]);
+    if (e instanceof NotImplemented) {
+      // The steps before the stub are complete, so a wrong one is a finding.
+      const wrong = [...run.wrongSteps(), ...run.problems];
+      return done(wrong.length ? 'differs' : 'not implemented', [...wrong, `${e.message} is not implemented, ${run.results.size} of ${scenario.steps.length} steps ran`]);
+    }
     if (e instanceof NotInterpreted) return done('stopped', [e.message], { log: session.system.log });
-    if (run.results.size && /has no value$/.test(e.message)) return done('differs', [e.message, ...run.problems], { log: session.system.log });
+    if (e instanceof MissingValue) return done('differs', [...run.wrongSteps(), e.message, ...run.problems], { log: session.system.log });
     throw e;
   } finally {
     session.close();
