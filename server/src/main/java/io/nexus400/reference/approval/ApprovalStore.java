@@ -54,11 +54,12 @@ class ApprovalStore {
                 .optional();
     }
 
+    /** The decision is dated to the start of the transaction, so that it precedes the journal it causes. */
     void decide(String approvalId, Status decision, String checker, String reason, String reference) {
         jdbc.sql("""
                         update approval
                         set status = :status, checker = :checker, decision_reason = :reason, reference = :reference,
-                            decided_at = clock_timestamp()
+                            decided_at = now()
                         where approval_id = :id
                         """)
                 .param("status", decision.name())
