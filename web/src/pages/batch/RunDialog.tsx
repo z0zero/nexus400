@@ -16,10 +16,11 @@ import { useBatchWords } from './useBatchWords'
 
 const FAIL = 'batch-fail-at'
 
-/** The bank names the owners of the tills that are still open. An operator cannot see tills, so this is where they learn it. */
+/** An operator cannot see tills. The simulation names the owners of the open ones, the server only says how many there are. */
 function OpenTills({ detail }: { detail: string }) {
   const t = useT(batch)
   const { users, actAs } = useSession()
+  const count = /\b\d+\b/.exec(detail)?.[0]
   const owners: readonly string[] = detail.match(/\b[A-Z][A-Z0-9]+\b/g) ?? []
   const known = users.filter(({ userId }) => owners.includes(userId))
   const called = (owner: string) => {
@@ -46,7 +47,7 @@ function OpenTills({ detail }: { detail: string }) {
         ))
       }
     >
-      <p>{t('tills.body', { owners: owners.map(called).join(', ') })}</p>
+      <p>{owners.length > 0 ? t('tills.body', { owners: owners.map(called).join(', ') }) : t('tills.count', { count: Number(count ?? 1) })}</p>
       <p className="mono">NXB1505</p>
     </Notice>
   )

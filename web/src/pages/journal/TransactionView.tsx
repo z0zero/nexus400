@@ -40,7 +40,7 @@ export function TransactionView({ transaction }: { transaction: JournalDetail })
               label: t('status'),
               value: (
                 <>
-                  <StatusWord code={status} />
+                  <StatusWord code={status} />{' '}
                   {reversedBy && <Identifier value={reversedBy} to={`/journal/${reversedBy}`} label={t('reversedBy', { reference: reversedBy })} />}
                 </>
               ),

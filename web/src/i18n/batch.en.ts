@@ -143,6 +143,7 @@ export default {
   'dialog.fail.hint': 'Sandbox only. The step fails before it saves anything.',
   'tills.title': 'Tills are still open',
   'tills.body': 'Nothing was run. These tills have to be closed first: {owners}.',
+  'tills.count': 'Nothing was run. {count} {count|till has|tills have} to be closed first. The owner or the head teller of the branch can close {count|it|them}.',
   'tills.open': 'Act as {name} and open the till page',
   'readOnly': 'Only an operator can run a batch. You can read the runs.',
 

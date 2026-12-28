@@ -5,7 +5,7 @@ import { nav } from '@/i18n/nav.id'
 import { useBank } from '@/data/context'
 import { useSession } from '@/data/session'
 import { expectHeading, focusTitle } from '@/lib/arrival'
-import { say, usePageMessage } from '@/lib/dock'
+import { sayAfter, usePageMessage } from '@/lib/dock'
 import { formatTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { goBack, navigate, parseLocation, useHash } from '@/lib/router'
@@ -46,10 +46,7 @@ function pageOf(route: PageRoute) {
 function useStandardKeys(): void {
   const t = useT(common)
   const { cache } = useBank()
-  const refresh = async () => {
-    await cache.refresh()
-    say({ text: t('refreshed', { time: formatTime(new Date().toISOString()) }) })
-  }
+  const refresh = () => sayAfter(() => cache.refresh(), () => ({ text: t('refreshed', { time: formatTime(new Date().toISOString()) }) }))
   useKeys([
     { key: 'F3', label: t('key.exit'), run: () => navigate('/') },
     { key: 'F5', label: t('key.refresh'), run: () => void refresh() },

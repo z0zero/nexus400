@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { openApp } from '../support/app'
+import { must } from '../support/history'
 import { proxyPage } from '../support/reply'
 import { openServer, PASSWORD } from '../support/server'
 
@@ -117,6 +118,21 @@ describe('a session', () => {
     await user.click(await screen.findByRole('button', { name: 'Reset now' }))
     expect(await screen.findByText('Sandbox data is back to the start.')).toBeInTheDocument()
   })
+})
+
+it('says what somebody else changed instead of the time of the refresh', async () => {
+  const { user, server, signIn } = open('/approvals/AP1')
+  await must(server.bank, 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '500000.00' })
+  await must(server.bank, 'REVERSAL', { reference: 'NX40019', reason: 'Wrong beneficiary' })
+  await signIn('TELLER01')
+  expect(await screen.findByText('Awaiting approval. Nothing is posted yet.')).toBeInTheDocument()
+  await user.keyboard('{F5}')
+  expect(await screen.findByText(/^Refreshed at/)).toBeInTheDocument()
+  server.bank.demo!.actAs('HEADTLR01')
+  await must(server.bank, 'APPROVE', { approvalId: 'AP1' })
+  await user.keyboard('{F5}')
+  expect(await screen.findByText('Approved and posted. Reference NX40020.')).toBeInTheDocument()
+  expect(screen.queryByText(/^Refreshed at/)).not.toBeInTheDocument()
 })
 
 describe('the native engine', () => {

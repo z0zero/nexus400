@@ -31,7 +31,7 @@ function Decision({ approval }: { approval: ApprovalDetail }) {
   const { user, users } = useSession()
   const { query, order } = useOrder(textOf(approval.payload, 'orderId'), approval.operation === 'ORDER_RESOLVE')
   const obstacle = user && obstacleFor(user, approval, order?.maker)
-  const able = approversFor(approval.operation, approval.amount, approval.currency ?? 'IDR')
+  const able = approversFor(approval.operation, approval.amount, approval.currency ?? 'IDR').filter((role) => (approval.approverRoles as readonly string[]).includes(role))
   const roles = useRoleList()(able.length > 0 ? able : approval.approverRoles)
   const texts = {
     SELF: `${t('self')} ${t('approvers', { roles })}`,

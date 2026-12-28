@@ -146,6 +146,7 @@ export const batch = dictionary(en, {
   'dialog.fail.hint': 'Hanya di sandbox. Langkah gagal sebelum menyimpan apa pun.',
   'tills.title': 'Laci kas masih terbuka',
   'tills.body': 'Tidak ada yang dijalankan. Laci kas berikut harus ditutup dahulu: {owners}.',
+  'tills.count': 'Tidak ada yang dijalankan. {count} laci kas harus ditutup dahulu. Pemiliknya atau kepala teller cabang dapat menutupnya.',
   'tills.open': 'Bertindak sebagai {name} dan buka halaman laci kas',
   'readOnly': 'Hanya operator yang dapat menjalankan batch. Anda dapat membaca hasilnya.',
 
