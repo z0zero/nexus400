@@ -36,8 +36,6 @@ public final class PayloadValidator {
 
     /** Narrower than what Java calls whitespace, so that every engine trims the same characters. */
     private static final String WHITESPACE = " \t\n\r";
-    private static final char LAST_CONTROL = 0x1F;
-    private static final char DELETE = 0x7F;
 
     private final Map<Operation, Map<String, FieldSpec>> specs = new EnumMap<>(Operation.class);
     private final BigDecimal maxAmount;
@@ -144,7 +142,7 @@ public final class PayloadValidator {
             throw NxException.invalid(path, "Expected text.");
         }
         String text = trimmed(value.stringValue());
-        if (text.codePointCount(0, text.length()) > maxLength || text.chars().anyMatch(PayloadValidator::isControl)) {
+        if (text.codePointCount(0, text.length()) > maxLength || text.chars().anyMatch(Character::isISOControl)) {
             throw NxException.invalid(path, "Expected at most " + maxLength + " printable characters.");
         }
         return JsonNodeFactory.instance.stringNode(text);
@@ -160,10 +158,6 @@ public final class PayloadValidator {
             end--;
         }
         return text.substring(start, end);
-    }
-
-    private static boolean isControl(int character) {
-        return character <= LAST_CONTROL || character == DELETE;
     }
 
     private static JsonNode integer(String path, JsonNode value) {

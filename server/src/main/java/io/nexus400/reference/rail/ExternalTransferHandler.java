@@ -4,8 +4,6 @@ import io.nexus400.core.catalog.Branch;
 import io.nexus400.core.catalog.Catalog;
 import io.nexus400.core.catalog.Rail;
 import io.nexus400.core.command.Operation;
-import io.nexus400.core.error.ErrorCode;
-import io.nexus400.core.error.NxException;
 import io.nexus400.core.money.Currency;
 import io.nexus400.core.money.Money;
 import io.nexus400.reference.engine.ApprovalTerms;
@@ -66,7 +64,7 @@ class ExternalTransferHandler implements CommandHandler<ExternalTransferHandler.
         AccountRules.requireDebitable(from, "fromAccountNo");
         AccountRules.requireCurrency(from, rupiah, "fromAccountNo");
         AccountRules.requireScale(payload.amount(), rupiah, "amount");
-        requireInRange(payload.amount(), rail);
+        RailRules.requireInRange(payload.amount(), rail, "amount");
         limits.check(context.channel(), operation(), context.businessDate(), from, payload.amount());
         AccountRules.requireFunds(from, payload.amount().add(rail.fee()), "amount");
 
@@ -82,12 +80,5 @@ class ExternalTransferHandler implements CommandHandler<ExternalTransferHandler.
             return Effect.posted(outgoing).with("orderId", orderId).with(RailDelivery.ORDER_STATUS, PaymentOrder.Status.SENT.name())
                     .then(delivery.of(orderId));
         });
-    }
-
-    private static void requireInRange(BigDecimal amount, Rail rail) {
-        if (amount.compareTo(rail.minAmount()) < 0 || amount.compareTo(rail.maxAmount()) > 0) {
-            throw new NxException(ErrorCode.RAIL_AMOUNT_RANGE, "amount",
-                    rail.name() + " takes " + Money.text(rail.minAmount()) + " to " + Money.text(rail.maxAmount()) + ".");
-        }
     }
 }

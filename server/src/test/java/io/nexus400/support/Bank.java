@@ -113,4 +113,10 @@ public class Bank {
         assertThat(result.result().required("checks")).hasSize(8)
                 .allSatisfy(check -> assertThat(check.required("result").stringValue()).as("%s", check).isEqualTo("PASS"));
     }
+
+    /** Sends a command the way the adapters of the service channels do. */
+    public CommandResult executeOn(Channel channel, Operation operation, String requestKey, Map<String, ?> payload) {
+        return engine.execute(new CommandRequest(operation, channel, staff.find("SVCCHNL").orElseThrow().user(), requestKey,
+                mapper.valueToTree(payload), "test"));
+    }
 }

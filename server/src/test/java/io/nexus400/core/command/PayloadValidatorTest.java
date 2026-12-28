@@ -69,13 +69,13 @@ class PayloadValidatorTest {
 
     @ParameterizedTest
     @CsvSource({"' Sewa\t', Sewa", "'\r\n Sewa  Januari ', Sewa  Januari", "'\u00a0Sewa\u2003', '\u00a0Sewa\u2003'",
-            "'Se\u0085wa', 'Se\u0085wa'"})
+            "'Se\u00a0wa', 'Se\u00a0wa'"})
     void onlyFourCharactersAreTrimmed(String narrative, String expected) {
         assertThat(narrated(narrative).get("narrative").stringValue()).isEqualTo(expected);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Se\twa", "Se\nwa", "\u0000Sewa", "Sewa\u001f", "Se\u007fwa", "\u000bSewa"})
+    @ValueSource(strings = {"Se\twa", "Se\nwa", "\u0000Sewa", "Sewa\u001f", "Se\u007fwa", "Se\u0085wa", "Se\u009fwa", "\u000bSewa"})
     void controlCharactersInsideTextAreRefused(String narrative) {
         assertThatThrownBy(() -> narrated(narrative)).isInstanceOfSatisfying(NxException.class, refusal -> {
             assertThat(refusal.code()).isEqualTo(ErrorCode.VALIDATION_FAILED);

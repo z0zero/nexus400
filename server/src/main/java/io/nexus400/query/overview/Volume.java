@@ -1,0 +1,55 @@
+package io.nexus400.query.overview;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import io.nexus400.query.CurrencyAmount;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.SortedMap;
+import java.util.TreeMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Number and value of journals.
+ *
+ * @param values sum of the journal amounts per currency, ascending by currency
+ */
+public record Volume(long journalCount, List<CurrencyAmount> values) {
+
+    /** Journals that share date, channel, code and currency. */
+    record Group(LocalDate businessDate, String channel, String txnCode, CurrencyAmount value, long journalCount) {
+    }
+
+    public record OfChannel(String channel, @JsonUnwrapped Volume volume) {
+    }
+
+    public record OfTxnCode(String txnCode, @JsonUnwrapped Volume volume) {
+    }
+
+    public record OfDate(LocalDate businessDate, @JsonUnwrapped Volume volume) {
+    }
+
+    /** The journals of one date, in total and split in two ways. */
+    public record OfDay(@JsonUnwrapped Volume total, @JsonProperty("byChannel") List<OfChannel> channels,
+            @JsonProperty("byTxnCode") List<OfTxnCode> txnCodes) {
+
+        static OfDay of(List<Group> groups) {
+            return new OfDay(Volume.of(groups),
+                    by(groups, Group::channel).entrySet().stream().map(part -> new OfChannel(part.getKey(), part.getValue())).toList(),
+                    by(groups, Group::txnCode).entrySet().stream().map(part -> new OfTxnCode(part.getKey(), part.getValue())).toList());
+        }
+    }
+
+    static Volume of(Collection<Group> groups) {
+        List<CurrencyAmount> values = groups.stream().map(Group::value)
+                .collect(Collectors.toMap(CurrencyAmount::currency, Function.identity(), CurrencyAmount::plus, TreeMap::new))
+                .values().stream().toList();
+        return new Volume(groups.stream().mapToLong(Group::journalCount).sum(), values);
+    }
+
+    static <K extends Comparable<? super K>> SortedMap<K, Volume> by(List<Group> groups, Function<Group, K> key) {
+        return groups.stream().collect(Collectors.groupingBy(key, TreeMap::new, Collectors.collectingAndThen(Collectors.toList(), Volume::of)));
+    }
+}

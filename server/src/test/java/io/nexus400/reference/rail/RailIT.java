@@ -11,7 +11,6 @@ import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.reference.batch.EmptySteps;
-import io.nexus400.reference.ledger.JournalHeader;
 import io.nexus400.sandbox.FaultPoint;
 import io.nexus400.sandbox.SandboxControl;
 import io.nexus400.support.Api;
@@ -30,9 +29,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /** Outgoing payments and the answers of the rail, which may come late or contradict what the bank decided meanwhile. */
 @SandboxTest
@@ -79,12 +76,6 @@ class RailIT {
     @Autowired
     private ObservedRail rail;
     @Autowired
-    private PaymentOrderStore orders;
-    @Autowired
-    private RailSettlement settlement;
-    @Autowired
-    private PlatformTransactionManager transactions;
-    @Autowired
     private JdbcClient jdbc;
 
     private final String key = Bank.newKey();
@@ -119,17 +110,11 @@ class RailIT {
         return jdbc.sql("select exception_type from v_exception where exception_status = 'OPEN'").query(String.class).list();
     }
 
-    /** Ends the order the way staff would while the rail has not answered yet. */
+    /** Staff end the order, also while the rail has not answered yet. */
     private void resolve(String orderId, boolean settled) {
-        new TransactionTemplate(transactions).executeWithoutResult(transaction -> {
-            PaymentOrder order = orders.lock(orderId).orElseThrow();
-            JournalHeader header = settlement.outgoing(order).header();
-            if (settled) {
-                settlement.settle(order, header);
-            } else {
-                settlement.reject(order, header);
-            }
-        });
+        CommandResult request = bank.execute("BACKOFC01", Operation.ORDER_RESOLVE,
+                Map.of("orderId", orderId, "outcome", settled ? "SETTLED" : "REJECTED"));
+        assertPosted(bank.approve("BACKOFC02", request));
     }
 
     @Test
@@ -222,6 +207,7 @@ class RailIT {
         rail.meanwhile = order -> resolve(order.orderId(), settled);
         assertThat(orderStatus(send(destination))).isEqualTo("SENT");
         assertThat(openExceptions()).hasSize(mismatches).allMatch("RAIL_MISMATCH"::equals);
+        assertThat(api.get(TELLER, "/api/v1/requests/{requestKey}", key).expect(200).text("/result/orderStatus")).isEqualTo("SENT");
         assertThat(order()).startsWith(settled ? "SETTLED: " : "REJECTED: ");
         bank.assertReconciled();
     }
@@ -230,8 +216,10 @@ class RailIT {
     void aSettledPaymentTheRailRejectedLaterIsReturnedInFull() {
         rail.meanwhile = order -> resolve(order.orderId(), true);
         send(REJECTING);
+        assertThat(openExceptions()).containsExactly("RAIL_MISMATCH");
         resolve("PO1", false);
         assertThat(order()).startsWith("REJECTED: ");
+        assertThat(openExceptions()).isEmpty();
         assertThat(bank.ledger(PAYER)).isEqualTo("12500000.00");
         bank.assertReconciled();
     }

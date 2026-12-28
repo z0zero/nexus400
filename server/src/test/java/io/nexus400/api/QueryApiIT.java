@@ -53,7 +53,8 @@ class QueryApiIT {
     }
 
     @ParameterizedTest
-    @CsvSource({"businessDate, yesterday", "status, LOST", "size, 0", "size, 201", "page, -1", "page, one"})
+    @CsvSource({"businessDate, yesterday", "businessDate, 1/30/26", "status, LOST", "branch, 1", "maker, '\u0000'",
+        "txnCode, transfer", "reference, 40014", "size, 0", "size, 201", "page, -1", "page, one"})
     void aBadParameterIsNamed(String name, String value) {
         Api.Answer refused = api.get(TELLER, "/api/v1/journals", request -> request.param(name, value)).expectError(400, "VALIDATION_FAILED");
         assertThat(refused.text("/error/field")).isEqualTo(name);

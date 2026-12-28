@@ -46,14 +46,33 @@ public class ExceptionStore {
                 .single();
     }
 
-    /** Resolves the open items of a source whose cause the bank has removed by another command. */
-    public void resolve(String type, String sourceRef, String userId, String note) {
-        jdbc.sql("""
+    /** Resolves the open items of a source whose cause the bank has removed by another command. Returns false when none was open. */
+    public boolean resolve(String type, String sourceRef, String userId, String note) {
+        return jdbc.sql("""
                         update exception_item
                         set status = 'RESOLVED', resolved_by = ?, resolved_at = clock_timestamp(), resolution_note = ?
                         where type = ? and source_ref = ? and status = 'OPEN'
                         """)
                 .params(userId, note, type, sourceRef)
+                .update() > 0;
+    }
+
+    /** Locks an open item until the transaction ends. Unknown and resolved items give false. */
+    boolean lockOpen(String exceptionId) {
+        return jdbc.sql("select exception_id from exception_item where exception_id = ? and status = 'OPEN' for no key update")
+                .param(exceptionId)
+                .query(String.class)
+                .optional()
+                .isPresent();
+    }
+
+    void resolveOne(String exceptionId, String userId, String note) {
+        jdbc.sql("""
+                        update exception_item
+                        set status = 'RESOLVED', resolved_by = ?, resolved_at = clock_timestamp(), resolution_note = ?
+                        where exception_id = ?
+                        """)
+                .params(userId, note, exceptionId)
                 .update();
     }
 }

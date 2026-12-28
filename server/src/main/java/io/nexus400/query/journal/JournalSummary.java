@@ -23,7 +23,7 @@ public record JournalSummary(
         int lineCount,
         LocalDateTime postedAt) {
 
-    static final String COLUMNS = """
+    public static final String COLUMNS = """
             reference, txn_code, business_date, value_date, origin_branch, channel, maker, checker, narrative,
             journal_status as status, reversal_of, reversed_by, amount, currency, line_count, posted_at
             """;

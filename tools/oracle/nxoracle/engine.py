@@ -15,7 +15,7 @@ REQUEST_KEY = re.compile(r"[A-Za-z0-9._:-]{8,64}")
 LENGTH_LIMITS = {"text": 140, "ref": 64}
 TEXT_KINDS = ("text", "ref")
 WHITESPACE = " \t\n\r"
-CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 MAX_LINES = 500
 STAFF_CHANNELS = ("TELLER", "5250")
 STORED = ("POSTED", "COMPLETED", "PENDING_APPROVAL")
@@ -51,7 +51,7 @@ class Oracle:
         bank, user, number = self.bank, self.bank.users.get(actor), len(self.bank.audit) + 1
         bank.audit.append({
             "audit_no": number, "business_date": str(bank.today), "user_id": actor, "role_code": user and user.role,
-            "branch_code": user and user.branch, "channel": channel, "operation": operation, "request_key": key,
+            "branch_code": user and user.branch, "channel": channel if channel in bank.channels else "NONE", "operation": operation, "request_key": key,
             "outcome": result["status"], "replayed": "Y" if result["replayed"] else "N", "error_code": result["error"],
             "reference": result["reference"], "approval_id": result["approvalId"], "correlation_id": f"oracle-{number}",
             "payload_digest": hashlib.sha256(compact_json(without_nulls(payload)).encode()).hexdigest()})

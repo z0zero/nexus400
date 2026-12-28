@@ -22,6 +22,8 @@ class ApiExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+    private static final String NOT_ALLOWED = "The value is not allowed here.";
+
     private final ErrorResponses responses;
 
     ApiExceptionHandler(ErrorResponses responses) {
@@ -52,13 +54,14 @@ class ApiExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<ErrorResponse> invalidParameter(MethodArgumentTypeMismatchException refusal, Locale locale) {
-        return invalid(refusal.getName(), "The value is not allowed here.", locale);
+        return invalid(refusal.getName(), NOT_ALLOWED, locale);
     }
 
     @ExceptionHandler
     ResponseEntity<ErrorResponse> invalidBody(MethodArgumentNotValidException refusal, Locale locale) {
         var field = refusal.getFieldErrors().getFirst();
-        return invalid(field.getField(), field.getDefaultMessage(), locale);
+        // The message of a failed conversion names Java classes.
+        return invalid(field.getField(), field.isBindingFailure() ? NOT_ALLOWED : field.getDefaultMessage(), locale);
     }
 
     @ExceptionHandler
