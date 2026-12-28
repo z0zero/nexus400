@@ -111,56 +111,6 @@ dcl-proc nxVaClose export;
   nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
 end-proc;
 
-dcl-proc nxAtmWithdraw export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxVaPay export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxBillPay export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxPayroll export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
-dcl-proc nxQrisPay export;
-  dcl-pi *n;
-    ctx     likeds(ctx_t);
-    payload likeds(payload_t) const;
-    res     likeds(result_t);
-  end-pi;
-
-  nxFail(res: NXE_NATIVE_OPERATION_UNSUPPORTED);
-end-proc;
-
 dcl-proc nxRailOut export;
   dcl-pi *n;
     ctx     likeds(ctx_t);

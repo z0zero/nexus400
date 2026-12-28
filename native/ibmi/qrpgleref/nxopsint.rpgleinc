@@ -33,6 +33,69 @@ dcl-pr nxMoveTill ind;
   res    likeds(result_t);
 end-pr;
 
+// A payment between two customer accounts. title starts the summary for the second person,
+// creditField names the payload field that chose the credited account.
+dcl-ds movement_t qualified template inz;
+  txnCode     varchar(3);
+  title       varchar(40);
+  creditField varchar(40);
+  narrative   varchar(560) ccsid(*utf8);
+end-ds;
+
+// Everything that follows nxLoadPair: the remaining checks, approval, fee, channel usage and the
+// posting. Lives in module NXTRF.
+dcl-pr nxMovePair;
+  ctx      likeds(ctx_t) const;
+  payload  likeds(payload_t) const;
+  movement likeds(movement_t) const;
+  debited  likeds(account_t) const;
+  credited likeds(account_t) const;
+  res      likeds(result_t);
+end-pr;
+
+dcl-ds rail_t qualified template inz;
+  code         varchar(6);
+  settlementGl varchar(4);
+  minAmount    packed(19: 2);
+  maxAmount    packed(19: 2);
+  fee          packed(19: 2);
+end-ds;
+
+// A payment from one rupiah account to a GL of head office. payerField names the payload field of
+// that account. fee comes on top of the service fee of the operation. Without rail.code there is no
+// range for the amount.
+dcl-ds charge_t qualified template inz;
+  txnCode    varchar(3);
+  title      varchar(40);
+  payerField varchar(40);
+  creditGl   varchar(4);
+  fee        packed(19: 2);
+  rail       likeds(rail_t);
+  narrative  varchar(560) ccsid(*utf8);
+end-ds;
+
+// Locks and checks the payer, asks for approval and posts. Returns the journal number, zero after
+// an error or when the request waits for approval. Lives in module NXPAY, like the two below.
+dcl-pr nxChargeAccount int(20);
+  ctx     likeds(ctx_t) const;
+  payload likeds(payload_t) const;
+  charge  likeds(charge_t) const;
+  res     likeds(result_t);
+end-pr;
+
+dcl-pr nxReadRail ind;
+  code like(ref_t) const;
+  rail likeds(rail_t);
+  res  likeds(result_t);
+end-pr;
+
+// Two texts for a narrative, or only the second when both do not fit. Cutting a text could split a
+// character.
+dcl-pr nxJoinText like(text_t);
+  first  like(text_t) const;
+  second like(text_t) const;
+end-pr;
+
 // Fills a draft with the lines of a journal, debit and credit swapped, inter-branch lines
 // included. The caller sets origin branch, narrative and till.
 dcl-pr nxDraftReversal ind;
@@ -42,9 +105,11 @@ dcl-pr nxDraftReversal ind;
 end-pr;
 
 // Locks all accounts of a journal ascending. ACCOUNT_CLOSED when one is closed and, when
-// needFunds is on, INSUFFICIENT_FUNDS when one cannot cover its part of the reversal.
+// needFunds is on, INSUFFICIENT_FUNDS when one cannot cover its part of the reversal. Both name
+// field.
 dcl-pr nxLockJournalAccounts ind;
   journalNo int(20) const;
+  field     varchar(40) const;
   needFunds ind const;
   res       likeds(result_t);
 end-pr;
