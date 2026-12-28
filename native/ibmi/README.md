@@ -42,6 +42,9 @@ HOLD_PLACE, HOLD_RELEASE, VA_OPEN and VA_CLOSE; TD_OPEN, TD_BREAK and TD_INSTRUC
 LOAN_PAYOFF; FX_DEAL and FX_RATE_SET; GL_JOURNAL; PARAMETER_UPDATE, EXCEPTION_RESOLVE and RISK_DISPOSITION. All other
 operations and the batch runs are stubs in `ops/nxstub.rpgle` and `batch/nxbatch.rpgle`.
 
+Menu `NXMENU` starts the transfer (`NXTRF01`), the posting inquiry (`NXINQ01`) and the approvals (`NXAPR01`: waiting requests
+with 1=Approve, 4=Reject, 5=Display). The screens only read the database and send every change through `NXCMD`.
+
 ## First run on a real system
 
 Copy the repository to the IFS with stream files in UTF-8, then run from a PASE shell. The builder needs *ALLOBJ and
