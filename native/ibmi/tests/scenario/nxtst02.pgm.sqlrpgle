@@ -14,6 +14,9 @@ dcl-c TEST_KEY 'BREAK';
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
 
+// Keeps its value from one call to the next, because activation group NXTAG stays.
+dcl-s seedJournal int(20);
+
 // NXTINT ends another job while that one waits between debit and credit. This program looks at the
 // database before, during and after.
 dcl-proc nxTestInterrupt;
@@ -31,7 +34,8 @@ dcl-proc nxTestInterrupt;
   select;
     when action = 'SEED';
       forgetFacts();
-      tstCollect(TEST_KEY: TST_SEED: tstLastJournal());
+      seedJournal = tstLastJournal();
+      tstCollect(TEST_KEY: TST_SEED: seedJournal);
     when action = 'HELD';
       ok = debitIsOpen();
     when action = 'UNDONE';
@@ -84,7 +88,7 @@ dcl-proc nothingIsLeft;
 
   dcl-s records int(10);
 
-  tstCollect(TEST_KEY: TST_ACTUAL: tstLastJournal());
+  tstCollect(TEST_KEY: TST_ACTUAL: seedJournal);
   tstCompare(TEST_KEY: TST_SEED: TST_ACTUAL
              : 'A job that ends between debit and credit changes nothing');
 

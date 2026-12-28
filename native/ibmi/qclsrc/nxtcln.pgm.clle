@@ -1,0 +1,26 @@
+/* Cleans up after the tests: removes test jobs that still wait, empties the  */
+/* test tables with the last report, clears the fault point and loads the     */
+/* synthetic data again. End a test job that is still active first.           */
+             PGM        PARM(&ROOT &PGMLIB &DTALIB)
+             DCL        VAR(&ROOT) TYPE(*CHAR) LEN(200)
+             DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&DTALIB) TYPE(*CHAR) LEN(10)
+             MONMSG     MSGID(CPF0000) EXEC(GOTO CMDLBL(FAILED))
+
+             CLRJOBQ    JOBQ(&PGMLIB/NXTESTQ)
+             CLRPFM     FILE(&DTALIB/TESTRPT)
+             CLRPFM     FILE(&DTALIB/TEST_FACT)
+             CLRPFM     FILE(&DTALIB/TESTANSW)
+             CALL       PGM(&PGMLIB/NXRESET) PARM(&ROOT &PGMLIB +
+                          &DTALIB)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('The test data was removed') +
+                          MSGTYPE(*COMP)
+             RETURN
+
+ FAILED:     SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('The test data was not removed +
+                          completely, see the job log') +
+                          MSGTYPE(*ESCAPE)
+             MONMSG     MSGID(CPF0000)
+             ENDPGM

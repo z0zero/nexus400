@@ -298,6 +298,12 @@
    {"keyword":"OBJTYPE","required":true,"positional":2,"key":false,"special":["*ALRTBL","*AUTL","*BNDDIR","*CFGL","*CHTFMT","*CLD","*CLS","*CMD","*CNNL","*COSD","*CRG","*CRQD","*CSI","*CSPMAP","*CSPTBL","*CTLD","*DEVD","*DOC","*DTAARA","*DTADCT","*DTAQ","*EDTD","*EXITRG","*FCT","*FILE","*FLR","*FNTRSC","*FNTTBL","*FORMDF","*FTR","*GSS","*IGCDCT","*IGCSRT","*IGCTBL","*IMGCLG","*IPXD","*JOBD","*JOBQ","*JOBSCD","*JRN","*JRNRCV","*LIB","*LIND","*LOCALE","*MEDDFN","*MENU","*MGTCOL","*MODD","*MODULE","*MSGF","*MSGQ","*M36","*M36CFG","*NODGRP","*NODL","*NTBD","*NWID","*NWSCFG","*NWSD","*OUTQ","*OVL","*PAGDFN","*PAGSEG","*PDFMAP","*PDG","*PGM","*PNLGRP","*PRDDFN","*PRDLOD","*PSFCFG","*QMFORM","*QMQRY","*QRYDFN","*RCT","*SBSD","*SCHIDX","*SPADCT","*SQLPKG","*SQLUDT","*SQLXSR","*SRVPGM","*SSND","*SVRSTG","*S36","*TBL","*TIMZON","*USRIDX","*USRPRF","*USRQ","*USRSPC","*VLDL","*WSCST"],"closed":true,"list":false},
    {"keyword":"MBR","required":false,"positional":3,"key":false,"special":["*NONE","*FIRST"],"closed":false,"list":false},
    {"keyword":"AUT","required":false,"positional":4,"key":false,"special":["*NONE","*ALL","*CHANGE","*USE","*EXCLUDE","*AUTLMGT","*OBJALTER","*OBJEXIST","*OBJMGT","*OBJOPR","*OBJREF","*ADD","*DLT","*EXECUTE","*READ","*UPD"],"closed":false,"list":true}],
+  "CLRJOBQ": [
+   {"keyword":"JOBQ","required":true,"positional":1,"key":false,"special":[],"closed":false,"list":false},
+   {"keyword":"LOG","required":false,"positional":null,"key":false,"special":["*JOB","*NONE"],"closed":true,"list":false}],
+  "CLRPFM": [
+   {"keyword":"FILE","required":true,"positional":1,"key":false,"special":[],"closed":false,"list":false},
+   {"keyword":"MBR","required":false,"positional":2,"key":false,"special":["*FIRST","*LAST","*ALL"],"closed":false,"list":false}],
   "CLRSAVF": [
    {"keyword":"FILE","required":true,"positional":1,"key":false,"special":[],"closed":false,"list":false}],
   "COMMIT": [

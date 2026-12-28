@@ -9,6 +9,9 @@ ctl-opt nomain
 /include 'tests/scenario/nxtest.rpgleinc'
 /include 'qrpgleref/nxcore.rpgleinc'
 
+// More lines than this say nothing new about a failed scenario.
+dcl-c MAX_DIFFERENCES 20;
+
 dcl-pr sendProgramMessage extpgm('QMHSNDPM');
   messageId        char(7) const;
   messageFile      char(20) const;
@@ -111,7 +114,8 @@ dcl-proc collectJournals;
     select :scenario, :side, 'JOURNAL', 'J' concat varchar(j.label),
            j.txn_code concat ' ' concat char(j.business_date) concat ' '
              concat j.origin_branch
-             concat coalesce(' reverses J' concat varchar(o.label), '') concat ' '
+             concat coalesce(' reverses ' concat coalesce('J' concat varchar(o.label),
+                                                          j.reversal_of), '') concat ' '
              concat (select listagg(l.branch_code concat '/' concat l.gl_code concat '/'
                                     concat coalesce(l.account_no, '-') concat '/' concat l.currency
                                     concat '/' concat l.dr_cr concat '/' concat varchar(l.amount),
@@ -153,8 +157,6 @@ dcl-proc collectBalances;
   return nxSqlOk(sqlstate: sqlcode: 'collect GL balances': res);
 end-proc;
 
-// An expected document names only the deposits and loans that are new or changed. So those that
-// are the same as in the seed are left out.
 dcl-proc collectContracts;
   dcl-pi *n ind;
     scenario like(scenario_t) const;
@@ -184,23 +186,7 @@ dcl-proc collectContracts;
                        from V_LOAN_INSTALMENT i
                       where i.account_no = l.account_no)
       from V_LOAN l;
-  if not nxSqlOk(sqlstate: sqlcode: 'collect loans': res);
-    return *off;
-  endif;
-  exec sql
-    delete from TEST_FACT f
-     where f.scenario = :scenario
-       and f.side = :side
-       and f.side <> 'S'
-       and f.kind in ('DEPOSIT', 'LOAN')
-       and exists (select 1
-                     from TEST_FACT s
-                    where s.scenario = f.scenario
-                      and s.side = 'S'
-                      and s.kind = f.kind
-                      and s.item = f.item
-                      and s.fact_value = f.fact_value);
-  return nxSqlOk(sqlstate: sqlcode: 'leave out unchanged contracts': res);
+  return nxSqlOk(sqlstate: sqlcode: 'collect loans': res);
 end-proc;
 
 dcl-proc collectOpenItems;
@@ -252,6 +238,32 @@ dcl-proc collectOpenItems;
   return nxSqlOk(sqlstate: sqlcode: 'collect business day': res);
 end-proc;
 
+// An expected document names only the deposits and loans that are new or changed. So those that
+// are the same as in the seed are left out before the comparison.
+dcl-proc tstForgetUnchanged export;
+  dcl-pi *n;
+    scenario like(scenario_t) const;
+  end-pi;
+
+  dcl-ds res likeds(result_t) inz(*likeds);
+
+  exec sql
+    delete from TEST_FACT f
+     where f.scenario = :scenario
+       and f.side = 'A'
+       and f.kind in ('DEPOSIT', 'LOAN')
+       and exists (select 1
+                     from TEST_FACT s
+                    where s.scenario = f.scenario
+                      and s.side = 'S'
+                      and s.kind = f.kind
+                      and s.item = f.item
+                      and s.fact_value = f.fact_value);
+  if not nxSqlOk(sqlstate: sqlcode: 'leave out unchanged contracts': res) or not nxCommit(res);
+    tstFail('Unchanged contracts could not be left out');
+  endif;
+end-proc;
+
 dcl-proc tstCompare export;
   dcl-pi *n;
     scenario   like(scenario_t) const;
@@ -260,13 +272,16 @@ dcl-proc tstCompare export;
     testName   varchar(110) const;
   end-pi;
 
-  dcl-ds difference qualified;
+  dcl-ds difference qualified dim(MAX_DIFFERENCES);
     kind   varchar(10);
     item   varchar(100);
     wanted varchar(1500);
     found  varchar(1500);
   end-ds;
+  dcl-ds next likeds(difference);
   dcl-s differences int(10);
+  dcl-s i int(10);
+  dcl-s readError int(10);
 
   exec sql declare differenceCursor cursor for
     select coalesce(w.kind, f.kind, ''), coalesce(w.item, f.item, ''),
@@ -282,29 +297,31 @@ dcl-proc tstCompare export;
      where w.fact_value is null
         or f.fact_value is null
         or w.fact_value <> f.fact_value
-     order by 1, 2
-     fetch first 20 rows only;
+     order by 1, 2;
   exec sql open differenceCursor;
-  dow sqlcode >= 0;
-    exec sql fetch next from differenceCursor into :difference;
+  dow sqlcode >= 0 and differences < MAX_DIFFERENCES;
+    exec sql fetch next from differenceCursor into :next;
     if sqlcode < 0 or sqlcode = 100;
       leave;
     endif;
     differences += 1;
-    if differences = 1;
-      tstReport(*off: testName);
-    endif;
-    tstNote(difference.kind + ' ' + difference.item);
-    tstNote('  expected ' + difference.wanted);
-    tstNote('  found    ' + difference.found);
+    difference(differences) = next;
   enddo;
   if sqlcode < 0;
-    tstReport(*off: testName);
-    tstNote('The facts could not be compared, SQLCODE ' + %char(sqlcode));
-  elseif differences = 0;
-    tstReport(*on: testName);
+    readError = sqlcode;
   endif;
   exec sql close differenceCursor;
+
+  // Written after the cursor is closed, because every line is committed.
+  tstReport(readError = 0 and differences = 0: testName);
+  if readError <> 0;
+    tstNote('The facts could not be compared, SQLCODE ' + %char(readError));
+  endif;
+  for i = 1 to differences;
+    tstNote(difference(i).kind + ' ' + difference(i).item);
+    tstNote('  expected ' + difference(i).wanted);
+    tstNote('  found    ' + difference(i).found);
+  endfor;
 end-proc;
 
 dcl-proc tstReport export;
@@ -328,21 +345,25 @@ dcl-proc tstReport export;
   endif;
 end-proc;
 
+// A long text goes on in the next lines.
 dcl-proc tstNote export;
   dcl-pi *n;
-    text varchar(200) const;
+    text varchar(1600) const;
   end-pi;
 
   dcl-ds res likeds(result_t) inz(*likeds);
   dcl-s line varchar(120);
+  dcl-s first int(10);
 
-  line = %subst(text: 1: %min(%len(text): %len(line: *max)));
-  exec sql
-    insert into TEST_REPORT (line_text)
-    values (:line);
-  if not nxSqlOk(sqlstate: sqlcode: 'write test note': res) or not nxCommit(res);
-    tstFail('The test report could not be written');
-  endif;
+  for first = 1 to %len(text) by %len(line: *max);
+    line = %subst(text: first: %min(%len(line: *max): %len(text) - first + 1));
+    exec sql
+      insert into TEST_REPORT (line_text)
+      values (:line);
+    if not nxSqlOk(sqlstate: sqlcode: 'write test note': res) or not nxCommit(res);
+      tstFail('The test report could not be written');
+    endif;
+  endfor;
 end-proc;
 
 dcl-proc tstFail export;

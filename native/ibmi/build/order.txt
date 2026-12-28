@@ -225,3 +225,4 @@
 223 PGM    NXTFAN     qclsrc/nxtfan.pgm.clle
 224 PGM    NXTINT     qclsrc/nxtint.pgm.clle
 225 PGM    NXTEST     qclsrc/nxtest.pgm.clle
+226 PGM    NXTCLN     qclsrc/nxtcln.pgm.clle

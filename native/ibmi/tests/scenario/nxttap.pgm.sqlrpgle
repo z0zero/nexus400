@@ -14,6 +14,10 @@ exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *end
 
 // Prints the report in the format of the Test Anything Protocol, version 13.
 dcl-proc nxTestReport;
+  dcl-pi *n;
+    complete char(1) const;
+  end-pi;
+
   dcl-ds line qualified;
     passed char(1);
     text   varchar(120);
@@ -50,11 +54,13 @@ dcl-proc nxTestReport;
   exec sql close reportCursor;
   if broken;
     printLine('Bail out! The report could not be read');
+  elseif complete <> 'Y';
+    printLine('Bail out! The tests ended early, see the job log');
   endif;
   printLine('1..' + %char(tests));
   close qsysprt;
 
-  if broken or failures > 0 or tests = 0;
+  if broken or complete <> 'Y' or failures > 0 or tests = 0;
     tstFail(%char(failures) + ' of ' + %char(tests) + ' tests failed, see the report');
   endif;
 end-proc;

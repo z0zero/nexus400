@@ -35,6 +35,10 @@ dcl-pr tstCollect;
   lastJournal int(20) const;
 end-pr;
 
+dcl-pr tstForgetUnchanged;
+  scenario like(scenario_t) const;
+end-pr;
+
 // Reports one test: both sides hold the same facts. The first differences follow as notes.
 dcl-pr tstCompare;
   scenario   like(scenario_t) const;
@@ -49,7 +53,7 @@ dcl-pr tstReport;
 end-pr;
 
 dcl-pr tstNote;
-  text varchar(200) const;
+  text varchar(1600) const;
 end-pr;
 
 // Ends the program with an escape message.
@@ -91,4 +95,6 @@ dcl-pr nxTestInterrupt extpgm('NXTST02');
 end-pr;
 
 // Prints the report as TAP and ends with an escape message when a test failed.
-dcl-pr nxTestReport extpgm('NXTTAP') end-pr;
+dcl-pr nxTestReport extpgm('NXTTAP');
+  complete char(1) const;
+end-pr;

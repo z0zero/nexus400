@@ -14,6 +14,7 @@
              DCL        VAR(&WANTED) TYPE(*CHAR) LEN(6)
              DCL        VAR(&LAST) TYPE(*CHAR) LEN(6)
              DCL        VAR(&JOBS) TYPE(*CHAR) LEN(3)
+             DCL        VAR(&DONE) TYPE(*CHAR) LEN(1) VALUE('N')
              DCL        VAR(&STMF) TYPE(*CHAR) LEN(260)
              MONMSG     MSGID(CPF0000 SQL0000 RNX0000 MCH0000) +
                           EXEC(GOTO CMDLBL(FAILED))
@@ -48,12 +49,17 @@
              CALLSUBR   SUBR(RESET)
              ENDDO
 
-             CALL       PGM(NXTTAP)
+             CHGVAR     VAR(&DONE) VALUE('Y')
+             CALL       PGM(NXTTAP) PARM(&DONE)
              SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) MSGDTA('All +
                           tests passed') MSGTYPE(*COMP)
              RETURN
 
- FAILED:     SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+/* What was found before the end is printed too, marked as incomplete.        */
+ FAILED:     IF         COND(&DONE *NE 'Y') THEN(CALL PGM(NXTTAP) +
+                          PARM(&DONE))
+             MONMSG     MSGID(CPF0000 RNX0000 MCH0000)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
                           MSGDTA('Tests failed or could not run, see +
                           the report and the job log') +
                           MSGTYPE(*ESCAPE)

@@ -2,12 +2,12 @@
 # Runs the Nexus400 build steps on IBM i from PASE. The steps themselves are CL programs in qclsrc,
 # this script only compiles and calls them.
 #
-#   build/build.sh [-n] spike | build | auth | reset | diag | clean
+#   build/build.sh [-n] spike | build | auth | reset | test | testclean | diag | clean
 #
 #   -n  print the CL commands and run nothing. This also works on other systems.
 #
 # Environment: PGMLIB (NEXUS400), DTALIB (NXDATA), DATA (*YES), OUTLIB (QGPL), BUILDID (git commit),
-# CONFIRM (must be DELETE for clean).
+# SCENARIO (*ALL) for test, CONFIRM (must be DELETE for clean).
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -15,6 +15,7 @@ PGMLIB=${PGMLIB:-NEXUS400}
 DTALIB=${DTALIB:-NXDATA}
 DATA=${DATA:-*YES}
 OUTLIB=${OUTLIB:-QGPL}
+SCENARIO=${SCENARIO:-*ALL}
 TOOLLIB=QGPL
 SPIKELIB=NXSPIKELIB
 DRY=0
@@ -47,7 +48,7 @@ compile_cl() {
 [ "${1:-}" = "-n" ] && { DRY=1; shift; }
 STEP=${1:-}
 case $STEP in
-  spike | build | auth | reset | diag | clean) ;;
+  spike | build | auth | reset | test | testclean | diag | clean) ;;
   *)
     sed -n '2,11s/^# \{0,1\}//p' "$0" >&2
     exit 2
@@ -56,6 +57,7 @@ esac
 name PGMLIB "$PGMLIB"
 name DTALIB "$DTALIB"
 name OUTLIB "$OUTLIB"
+case $SCENARIO in \*ALL | SC-[0-9][0-9][0-9]) ;; *) fail "SCENARIO must be *ALL or a number such as SC-012" ;; esac
 case $DATA in \*YES | \*NO) ;; *) fail "DATA must be *YES or *NO" ;; esac
 [ "$PGMLIB" != "$DTALIB" ] || fail "PGMLIB and DTALIB must differ"
 case $ROOT in *\'* | *\"*) fail "The path must not contain quotes: $ROOT" ;; esac
@@ -89,6 +91,12 @@ case $STEP in
     ;;
   reset)
     cl "CALL PGM($PGMLIB/NXRESET) PARM($ROOTPARM $PGMPARM $DTAPARM)"
+    ;;
+  test)
+    cl "CALL PGM($PGMLIB/NXTEST) PARM($ROOTPARM $PGMPARM $DTAPARM ('$SCENARIO' (*CHAR 6)))"
+    ;;
+  testclean)
+    cl "CALL PGM($PGMLIB/NXTCLN) PARM($ROOTPARM $PGMPARM $DTAPARM)"
     ;;
   diag)
     cl "CALL PGM($PGMLIB/NXDIAG) PARM($DTAPARM ('$OUTLIB' (*CHAR 10)) $PGMPARM)"

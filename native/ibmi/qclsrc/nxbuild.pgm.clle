@@ -476,6 +476,9 @@
              CHGVAR     VAR(&OBJ) VALUE('NXTEST')
              CHGVAR     VAR(&SRC) VALUE('nxtest.pgm.clle')
              CALLSUBR   SUBR(CLPGM)
+             CHGVAR     VAR(&OBJ) VALUE('NXTCLN')
+             CHGVAR     VAR(&SRC) VALUE('nxtcln.pgm.clle')
+             CALLSUBR   SUBR(CLPGM)
              ENDDO
 
              SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +

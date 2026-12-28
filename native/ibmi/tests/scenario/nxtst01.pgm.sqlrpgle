@@ -64,6 +64,7 @@ dcl-proc nxTestScenario;
     endif;
   endfor;
   tstCollect(chosen.scenario: TST_ACTUAL: lastJournal);
+  tstForgetUnchanged(chosen.scenario);
 
   testName = chosen.scenario + ' ' + chosen.title;
   if workers > 1;
