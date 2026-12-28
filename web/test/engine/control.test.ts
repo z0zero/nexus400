@@ -233,6 +233,16 @@ describe('vault cash in manual journals', () => {
     expect(outcome(journal(createEngine(), [line('5900', 'D', amount, currency), line('1010', 'C', amount, currency)]))).toBe(expected)
   })
 
+  it('takes 2 to 500 lines and trims the text in them', () => {
+    const lines = (count: number) => [...Array.from({ length: count - 1 }, () => line('5900', 'D', '1')), line('2990', 'C', String(count - 1))]
+    expect([1, 2, 500, 501].map((count) => outcome(journal(createEngine(), count === 1 ? [line('5900', 'D', '1')] : lines(count))))).toEqual(['VALIDATION_FAILED', 'PENDING_APPROVAL', 'PENDING_APPROVAL', 'VALIDATION_FAILED'])
+    const engine = createEngine()
+    const padded = journal(engine, [{ ...line('5900', 'D', '1'), branch: ' 001\n', gl: '\t5900' }, { ...line('2990', 'C', '1'), currency: 'IDR ' }])
+    expect(engine.state.approvals[padded.approvalId ?? '']?.payload.lines).toEqual([line('5900', 'D', '1.00'), line('2990', 'C', '1.00')])
+    expect(outcome(journal(engine, [{ ...line('5900', 'D', '1'), gl: '59\t00' }, line('2990', 'C', '1')]))).toBe('VALIDATION_FAILED')
+    expect(outcome(journal(engine, [{ ...line('5900', 'D', '1'), drCr: 'D ' as 'D' }, line('2990', 'C', '1')]))).toBe('VALIDATION_FAILED')
+  })
+
   it('looks at the net amount, again at approval, and at the reversal', () => {
     const engine = createEngine()
     expect(outcome(journal(engine, [line('1010', 'C', '2000000000'), line('1010', 'D', '100000000'), line('5900', 'D', '1900000000')]))).toBe('PENDING_APPROVAL')
