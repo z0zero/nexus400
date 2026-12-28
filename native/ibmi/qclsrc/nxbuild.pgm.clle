@@ -97,7 +97,7 @@
                           TEXT('Nexus400 batch') +
                           INLLIBL(&PGMLIB QTEMP QGPL) +
                           LOG(4 00 *SECLVL) LOGCLPGM(*YES) +
-                          INQMSGRPY(*DFT)
+                          INQMSGRPY(*DFT) JOBMSGQFL(*PRTWRAP)
              CRTSBSD    SBSD(&PGMLIB/NXBATCHS) POOLS((1 *BASE)) +
                           TEXT('Nexus400 batch')
              ADDJOBQE   SBSD(&PGMLIB/NXBATCHS) +

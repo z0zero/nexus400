@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
+import { RpgError } from '../../rpgcheck/src/rpg/decimal.mjs';
 import { Engine } from '../src/engine.mjs';
 import { FaultRun } from '../src/faults.mjs';
 import { EVIDENCE_CLASS, NOTICE } from '../src/notice.mjs';
@@ -45,6 +46,30 @@ test('a scenario runs through NXCMD and gives the expected document', () => {
 
 test('a scenario starts from the seed, whatever ran before it', () => {
   assert.equal(runScenario(engine, contracts, 'SC-001-bandung-transfer').outcome, 'match');
+});
+
+test('a production job looks for the fault data area once, a sandbox reads it at every fault point', () => {
+  const reads = (area) => {
+    const job = engine.session();
+    try {
+      let count = 0;
+      const { host } = job.machine;
+      const others = host.dataArea;
+      host.dataArea = (name) => { if (!name.endsWith('/NXFAULT')) return others(name); count++; return area(count); };
+      const counts = [];
+      for (const key of ['ONCE-0000000001', 'ONCE-0000000002']) {
+        assert.equal(job.execute({ operation: 'CASH_DEPOSIT', channel: 'TELLER', userId: 'TELLER01', requestKey: key, payload: { accountNo: '001400000001', amount: '100000.00' } }).envelope.status, 'POSTED');
+        counts.push(count);
+      }
+      return counts;
+    } finally { job.close(); }
+  };
+  assert.deepEqual(reads(() => null), [1, 1]);
+  const [first, second] = reads(() => ' '.repeat(24));
+  assert.ok(first > 1 && second > first);
+  // A data area that another job holds is not a missing one.
+  const [locked, later] = reads((n) => { if (n === 1) throw new RpgError(431, 'locked'); return null; });
+  assert.deepEqual([locked, later], [2, 2]);
 });
 
 test('a reset empties a used schema, keeps the profiles and loads the data again', () => {

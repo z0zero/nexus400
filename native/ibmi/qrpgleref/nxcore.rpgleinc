@@ -140,6 +140,12 @@ end-pr;
 // *on when the sandbox controls are installed, which is when data area NXFAULT exists.
 dcl-pr nxIsSandbox ind end-pr;
 
+// LIBRARY/NAME of an object in the library that holds these programs. The callers adopt the
+// authority of the owner, so they never look for an object in the library list.
+dcl-pr nxOwnObject varchar(21);
+  name varchar(10) const;
+end-pr;
+
 // How often work is tried in total when it conflicts with other work. Never below one.
 dcl-pr nxMaxAttempts int(10) end-pr;
 

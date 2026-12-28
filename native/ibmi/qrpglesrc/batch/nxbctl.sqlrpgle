@@ -26,10 +26,6 @@ dcl-ds step_t qualified template inz;
   status varchar(9);
 end-ds;
 
-dcl-ds jobStatus psds qualified;
-  library char(10) pos(81);
-end-ds;
-
 dcl-s runLockName varchar(21);
 dcl-s runLock char(10) dtaara(runLockName);
 
@@ -157,7 +153,7 @@ dcl-proc holdRunLock;
     res likeds(result_t);
   end-pi;
 
-  runLockName = %trimr(jobStatus.library) + '/NXBCHRUN';
+  runLockName = nxOwnObject('NXBCHRUN');
   in(e) runLock;
   if %error();
     nxFail(res: NXE_INTERNAL_ERROR: '': 'Data area NXBCHRUN is missing.');

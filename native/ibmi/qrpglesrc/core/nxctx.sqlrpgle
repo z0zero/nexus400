@@ -9,6 +9,7 @@ ctl-opt nomain
 /include 'qrpgleref/nxcore.rpgleinc'
 
 dcl-c DEFAULT_ATTEMPTS 3;
+dcl-c DATA_AREA_MISSING 401;
 
 dcl-ds jobStatus psds qualified;
   library char(10) pos(81);
@@ -472,20 +473,36 @@ dcl-proc nxFaultAt export;
     point varchar(24) const;
   end-pi;
 
-  // Installations without the data area have no faults.
   if not nxIsSandbox();
     return *off;
   endif;
-  return (%trimr(faultPoint) = point);
+  in(e) faultPoint;
+  return (not %error() and %trimr(faultPoint) = point);
 end-proc;
 
-// Also reads the armed point into faultPoint.
+// The build decides it, so a job asks once. A posting must not search for a data area that a
+// production installation does not have. Another failure, such as a lock, is no answer.
 dcl-proc nxIsSandbox export;
   dcl-pi *n ind end-pi;
 
-  faultName = %trimr(jobStatus.library) + '/NXFAULT';
-  in(e) faultPoint;
-  return not %error();
+  dcl-s known ind static;
+  dcl-s sandbox ind static;
+
+  if not known;
+    faultName = nxOwnObject('NXFAULT');
+    in(e) faultPoint;
+    sandbox = not %error();
+    known = (sandbox or %status() = DATA_AREA_MISSING);
+  endif;
+  return sandbox;
+end-proc;
+
+dcl-proc nxOwnObject export;
+  dcl-pi *n varchar(21);
+    name varchar(10) const;
+  end-pi;
+
+  return %trimr(jobStatus.library) + '/' + name;
 end-proc;
 
 dcl-proc nxMaxAttempts export;
