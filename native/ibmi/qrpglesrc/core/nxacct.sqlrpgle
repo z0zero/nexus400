@@ -28,6 +28,27 @@ dcl-proc nxLoadAccount export;
   return *on;
 end-proc;
 
+dcl-proc nxLockAccountList export;
+  dcl-pi *n ind;
+    accountNos like(ref_t) dim(NX_MAX_ACCOUNTS) const;
+    count      int(10) const;
+    res        likeds(result_t);
+  end-pi;
+
+  dcl-s ascending like(ref_t) dim(NX_MAX_ACCOUNTS);
+  dcl-s number varchar(12);
+  dcl-s index int(10);
+
+  ascending = accountNos;
+  sorta %subarr(ascending: 1: count);
+  for index = 1 to count;
+    if not lockRow(ascending(index): number: res);
+      return *off;
+    endif;
+  endfor;
+  return *on;
+end-proc;
+
 dcl-proc nxLoadPair export;
   dcl-pi *n ind;
     debitNo     like(ref_t) const;
@@ -79,18 +100,10 @@ dcl-proc lockAccount;
   dcl-s reactivated int(5);
 
   clear account;
-  // Only the account row may be locked exclusively. A join in this statement would lock its
-  // product and customer too.
-  exec sql
-    select account_no
-      into :number
-      from ACCOUNT
-     where account_no = :accountNo
-      with rs use and keep exclusive locks;
-  if not nxSqlOk(sqlstate: sqlcode: 'lock account': res);
+  if not lockRow(accountNo: number: res);
     return *off;
   endif;
-  if sqlcode = 100;
+  if number = '';
     return *on;
   endif;
 
@@ -127,6 +140,31 @@ dcl-proc lockAccount;
     found.available = found.ledger - found.holds - found.minBalance;
   endif;
   account = found;
+  return *on;
+end-proc;
+
+// Leaves number empty when the account does not exist.
+dcl-proc lockRow;
+  dcl-pi *n ind;
+    accountNo like(ref_t) const;
+    number    varchar(12);
+    res       likeds(result_t);
+  end-pi;
+
+  // Only the account row may be locked exclusively. A join in this statement would lock its
+  // product and customer too.
+  exec sql
+    select account_no
+      into :number
+      from ACCOUNT
+     where account_no = :accountNo
+      with rs use and keep exclusive locks;
+  if not nxSqlOk(sqlstate: sqlcode: 'lock account': res);
+    return *off;
+  endif;
+  if sqlcode = 100;
+    number = '';
+  endif;
   return *on;
 end-proc;
 

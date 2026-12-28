@@ -238,6 +238,15 @@ dcl-pr nxLoadAccount ind;
   res       likeds(result_t);
 end-pr;
 
+// Locks 1 to NX_MAX_ACCOUNTS accounts ascending, whatever the order of the list. Numbers without an
+// account are ignored. For commands that report errors in the order of the payload: they call
+// nxLoadAccount afterwards, which finds the lock held.
+dcl-pr nxLockAccountList ind;
+  accountNos like(ref_t) dim(NX_MAX_ACCOUNTS) const;
+  count      int(10) const;
+  res        likeds(result_t);
+end-pr;
+
 // Locks two accounts ascending. Then ACCOUNT_NOT_FOUND for the first, for the second, and
 // SAME_ACCOUNT.
 dcl-pr nxLoadPair ind;

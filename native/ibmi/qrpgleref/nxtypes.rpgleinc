@@ -10,6 +10,8 @@
 dcl-c NX_JSON_MAX   131072;
 dcl-c NX_MAX_FIELDS 12;
 dcl-c NX_MAX_ROWS   500;
+// The credits of a payroll and the account that pays them.
+dcl-c NX_MAX_ACCOUNTS 501;
 // 500 payroll credits, the debit and fee lines and two inter-branch lines per branch fit easily.
 dcl-c NX_MAX_LINES  1100;
 
