@@ -71,6 +71,14 @@ begin
         if json_typeof(item) = 'array' then found := found || array(select e from json_array_elements(item) as e); else found := found || item; end if;
       end loop;
       rest := substr(rest, 4);
+    elsif rest ~ '^\[\d+\]' then
+      -- The lax mode takes a value that is no array as an array of one element.
+      step := regexp_match(rest, '^\[(\d+)\]');
+      foreach item in array items loop
+        if json_typeof(item) = 'array' then item := item -> step[1]::integer; elsif step[1]::integer > 0 then item := null; end if;
+        if item is not null then found := found || item; end if;
+      end loop;
+      rest := regexp_replace(rest, '^\[\d+\]', '');
     else
       raise exception 'JSON path % is outside the interpreted subset', path using errcode = 'XRUN1';
     end if;

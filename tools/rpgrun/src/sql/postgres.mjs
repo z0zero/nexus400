@@ -27,9 +27,18 @@ const FUNCTIONS = {
   RTRIM: (w, f) => (f.args.length === 1 ? `rtrim(${w.raw(f.args[0])}, ' ')::bpchar` : null),
   LTRIM: (w, f) => (f.args.length === 1 ? `ltrim(${w.raw(f.args[0])}, ' ')::bpchar` : null),
   // An integer without leading zeros and blanks. Other operands have rules of their own.
-  VARCHAR: (w, f) => (f.args.length === 1 && WHOLE.has(f.args[0].type?.b) ? `(${w.expr(f.args[0])})::text::bpchar` : null),
+  // DECIMAL keeps its scale, and a value below one has no zero before the point.
+  VARCHAR: (w, f) => {
+    if (f.args.length !== 1) return null;
+    const text = `(${w.expr(f.args[0])})::text`;
+    if (WHOLE.has(f.args[0].type?.b)) return `${text}::bpchar`;
+    return f.args[0].type?.b === 'DECIMAL' ? `regexp_replace(${text}, '^(-?)0\\.', '\\1.')::bpchar` : null;
+  },
+  DECIMAL: (w, f) => (sqlClass(f.args[0].type) === 'num' && f.args.length === 3 ? `trunc(${w.expr(f.args[0])}, ${w.expr(f.args[2])})::numeric(${w.expr(f.args[1])}, ${w.expr(f.args[2])})` : null),
+  LOCATE: (w, f) => (f.args.length === 2 ? `strpos(${w.raw(f.args[1])}, ${w.raw(f.args[0])})` : null),
   REPLACE: (w, f) => (f.args.length === 3 ? `replace(${w.list(f.args, (a) => w.raw(a))})::bpchar` : null),
-  CHAR: (w, f) => (f.format === 'ISO' && f.args[0].type?.b === 'DATE' ? `to_char(${w.expr(f.args[0])}, 'YYYY-MM-DD')::bpchar` : null),
+  // Without a format it is the one of the program, which is *ISO in every module.
+  CHAR: (w, f) => ((f.format ?? 'ISO') === 'ISO' && f.args.length === 1 && f.args[0].type?.b === 'DATE' ? `to_char(${w.expr(f.args[0])}, 'YYYY-MM-DD')::bpchar` : null),
   // NNNNNN are the microseconds.
   VARCHAR_FORMAT: (w, f) => (f.args[0].type?.b === 'TIMESTAMP' && f.args[1]?.v === 'YYYY-MM-DD HH24:MI:SS.NNNNNN' ? `to_char(${w.expr(f.args[0])}, 'YYYY-MM-DD HH24:MI:SS.US')::bpchar` : null),
   // 1 for the first of January of the year 1.
@@ -191,9 +200,18 @@ export class PostgresWriter extends Writer {
   // ---------------------------------------------------------------- functions
 
   call(f) {
-    if (f.star || f.over || f.within) { if (f.over || f.within) this.fail(`This form of ${f.name} is outside the interpreted subset`, f.pos); return super.call(f); }
+    if (f.over || f.within) return this.ranked(f) ?? this.fail(`This form of ${f.name} is outside the interpreted subset`, f.pos);
+    if (f.star) return super.call(f);
     if (SAME.has(f.name)) return `${f.name.toLowerCase()}(${this.args(f)})`;
     return FUNCTIONS[f.name]?.(this, f) ?? this.fail(`This use of function ${f.name} is outside the interpreted subset`, f.pos);
+  }
+
+  /** ROW_NUMBER over the whole result, and LISTAGG within a group. */
+  ranked(f) {
+    const order = (list) => `order by ${this.list(list, (o) => this.sortable(o.e) + this.direction(o))}`;
+    if (f.name === 'ROW_NUMBER' && f.window && !f.window.partition.length && !f.window.frame && f.window.order.length) return `row_number() over (${order(f.window.order)})`;
+    if (f.name === 'LISTAGG' && !f.window && !f.distinct && f.count === 2) return `string_agg(${this.raw(f.args[0])}, ${this.raw(f.args[1])} ${order(f.within)})::bpchar`;
+    return null;
   }
 
   jsonOn(on, empty = on.EMPTY ?? 'NULL', error = on.ERROR ?? 'NULL') {

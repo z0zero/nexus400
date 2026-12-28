@@ -27,20 +27,20 @@ export function translate(model, statement, file) {
 }
 
 /**
- * The schema and seeds of native/ibmi/qsqlsrc as PostgreSQL statements, in the order of NXBUILD.
- * Labels and grants change no result; the procedures are external programs, which the runner calls itself.
+ * The schema and seeds of native/ibmi/qsqlsrc as PostgreSQL statements, in the order of NXBUILD, then the other
+ * named scripts. Labels and grants change no result; the procedures are external programs, which the runner calls itself.
  */
-export function schemaScript(model) {
+export function schemaScript(model, more = []) {
   const skipped = new Set(['label', 'grant', 'procedure']);
   const objects = model.parsed.filter((f) => f.creates.length);
-  const seeds = SEEDS.map((name) => model.parsed.find((f) => path.basename(f.file) === name) ?? (() => { throw new Error(`${name} is missing`); })());
+  const seeds = [...SEEDS, ...more].map((name) => model.parsed.find((f) => path.basename(f.file) === name) ?? (() => { throw new Error(`${name} is missing`); })());
   return [...objects, ...seeds].flatMap((f) => f.stmts.filter((s) => !skipped.has(s.t)).map((s) => ({ sql: translate(model, s, f), pos: s.pos })));
 }
 
 /** Installs the translated schema in an empty database. */
-export function install(client, model) {
+export function install(client, model, more) {
   client.script(functions());
-  const statements = schemaScript(model);
+  const statements = schemaScript(model, more);
   try {
     client.script(`begin; ${statements.map((s) => s.sql).join(';\n')}; commit`);
   } catch (e) {

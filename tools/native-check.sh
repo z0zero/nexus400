@@ -65,9 +65,10 @@ else
 fi
 if [ "$scenarios" = yes ]; then
   run "tests of the stand-in runner" runner_tests
-  run "contract scenarios, interpreted on a PostgreSQL stand-in" node tools/rpgrun/cli.mjs run-scenarios
+  run "contract scenarios, interpreted on a PostgreSQL stand-in" node tools/rpgrun/cli.mjs run-scenarios --require-all
+  run "test programs of NXTEST, interpreted on a PostgreSQL stand-in" node tools/rpgrun/cli.mjs run-tests
 else
-  results+=("SKIPPED contract scenarios, interpreted on a PostgreSQL stand-in")
+  results+=("SKIPPED contract scenarios and test programs, interpreted on a PostgreSQL stand-in")
 fi
 
 echo "== Summary"

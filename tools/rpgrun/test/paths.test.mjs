@@ -5,9 +5,8 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { Engine } from '../src/engine.mjs';
 import { PgServer } from '../src/pg/server.mjs';
-import { REPO } from './helpers.mjs';
+import { overtaken, REPO } from './helpers.mjs';
 
-const RAIL = 'nxrail.sqlrpgle';
 const PAYER = '001400000001';
 // The simulated rail decides by the last digits of the receiving account.
 const ACCEPTED = '7700000001';
@@ -34,31 +33,8 @@ function resolve(job, orderId, outcome) {
   return [asked, command(job, 'BACKOFC02', 'APPROVE', { approvalId: asked.approvalId })];
 }
 
-/** Where the adapter has the answer of the rail but has not booked it yet. */
-function answerLine() {
-  const module = engine.modules.find((m) => m.file.endsWith(RAIL));
-  const lines = [...module.env.embedded.statements].map((i) => i.stmt.pos.line).sort((a, b) => a - b);
-  const start = module.analyzer.mod.procs.find((p) => p.name.toUpperCase() === 'ASKRAIL').pos.line;
-  return lines.find((line) => line > start);
-}
-
 /** Runs `use(job, value)` for a job whose rail answer arrives after `act(other job)`, which gives the value. */
-function late(act, use) {
-  const line = answerLine();
-  let value;
-  let acted = false;
-  const job = engine.session({
-    trace: (e) => {
-      if (acted || !e.pos.file.endsWith(RAIL) || e.pos.line !== line) return;
-      acted = true;
-      const other = engine.session({ database: job.database });
-      try { value = act(other); } finally { other.close(); }
-    },
-  });
-  try {
-    use(job, () => { assert.ok(acted, 'the rail was not asked'); return value; });
-  } finally { job.close(); }
-}
+const late = (act, use) => overtaken(engine, { file: 'nxrail.sqlrpgle', procedure: 'askRail', kind: 'selectInto' }, act, use);
 
 test('a refusal after staff settled the order is a mismatch, and a correction takes both journals back', () => {
   late((other) => resolve(other, newestOrder(other).order_id, 'SETTLED'), (job, staff) => {

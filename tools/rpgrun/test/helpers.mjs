@@ -42,3 +42,26 @@ export function probe(type, declarations, calculations, more = '', host = {}) {
 
 /** Expects a program status, for assert.throws. */
 export const status = (code) => (x) => { assert.ok(x instanceof RpgError, String(x.stack)); assert.equal(x.percolated ?? x.status, code, x.message); return true; };
+
+/**
+ * Runs `use(job, value)` for a job that another one overtakes: after the first statement of this kind in the named
+ * procedure, `act(other job)` runs and gives the value.
+ */
+export function overtaken(engine, { file, procedure, kind }, act, use) {
+  const module = engine.modules.find((m) => m.file.endsWith(file));
+  const start = module.analyzer.mod.procs.find((p) => p.name.toUpperCase() === procedure.toUpperCase()).pos.line;
+  const { line } = module.env.embedded.statements.find((i) => i.sql.t === kind && i.stmt.pos.line > start).stmt.pos;
+  let value;
+  let acted = false;
+  const job = engine.session({
+    trace: (e) => {
+      if (acted || !e.pos.file.endsWith(file) || e.pos.line !== line) return;
+      acted = true;
+      const other = engine.session({ database: job.database });
+      try { value = act(other); } finally { other.close(); }
+    },
+  });
+  try {
+    use(job, () => { assert.ok(acted, `${procedure} was not reached`); return value; });
+  } finally { job.close(); }
+}

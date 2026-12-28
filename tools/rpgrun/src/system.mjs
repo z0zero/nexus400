@@ -75,16 +75,25 @@ export class SystemStandIn {
     if (!this.hashes.delete(field(token))) throw new RpgError(202, `QC3DESAX has no context ${field(token)}`);
   }
 
-  inLibrary(name) { return name.startsWith(`${this.library}/`) ? name.slice(this.library.length + 1) : name; }
+  /** The library list finds the objects of the program library. */
+  inLibrary(name) { const [library, object] = name.split('/'); return object && [this.library, '*LIBL'].includes(library) ? object : name; }
 
   /** QCMDEXC for the commands that the modules use. A command that fails ends the call with status 202. */
   runCommand(args) {
     const command = decode(new Text(args[0].bytes(Number(load(args[1]).v / 100000n)), 'job')).trim();
     const delay = /^DLYJOB\s+DLY\((\d+)\)$/i.exec(command);
     if (delay) { this.waited += Number(delay[1]) * 1_000_000; return; }
-    const lock = /^(ALCOBJ|DLCOBJ)\s+OBJ\(\((\S+)\s+\*DTAARA\s+\*EXCLRD\)\)(?:\s+WAIT\(\d+\))?$/i.exec(command);
+    const change = /^CHGDTAARA\s+DTAARA\((\S+)\s+\*ALL\)\s+VALUE\('([^']*)'\)$/i.exec(command);
+    if (change) { this.changeArea(this.inLibrary(change[1]), change[2]); return; }
+    const lock = /^(ALCOBJ|DLCOBJ)\s+OBJ\(\((\S+)\s+\*DTAARA\s+\*(?:EXCLRD|SHRRD)\)\)(?:\s+WAIT\(\d+\))?$/i.exec(command);
     if (!lock) throw new NotInterpreted(`Command ${command} is outside the interpreted subset`);
     this.allocate(lock[1].toUpperCase(), this.inLibrary(lock[2]));
+  }
+
+  changeArea(area, value) {
+    const length = this.areas.get(area)?.length;
+    if (length === undefined || value.length > length) throw new RpgError(202, `CHGDTAARA failed for data area ${area}`);
+    this.areas.set(area, value.padEnd(length));
   }
 
   /** One job never waits for its own lock. A lock is held until it was released as often as it was taken. */

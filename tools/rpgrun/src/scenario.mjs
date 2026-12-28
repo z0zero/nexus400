@@ -60,6 +60,11 @@ export class Contracts {
   expected(id) { return load(path.join(this.dir, 'fixtures/expected', `${id}.json`)); }
 }
 
+/** What CL program NXRESET does with a business date. SPEC section 11: only the open business day moves. */
+export function openDay(session, businessDate) {
+  session.client.script(`update "business_day" set "business_date" = '${businessDate}', "previous_date" = least("previous_date", date '${businessDate}' - 1)`);
+}
+
 /** The steps of one scenario in a session. */
 export class Run {
   constructor(contracts, session, scenario) {
@@ -73,8 +78,7 @@ export class Run {
 
   seedOverrides({ businessDate, closeSeedTill } = {}) {
     if (closeSeedTill) throw new NotInterpreted('The seed override closeSeedTill is not supported');
-    // SPEC section 11: only the open business day moves. The day before it stays before it.
-    if (businessDate) this.session.client.script(`update "business_day" set "business_date" = '${businessDate}', "previous_date" = least("previous_date", date '${businessDate}' - 1)`);
+    if (businessDate) openDay(this.session, businessDate);
   }
 
   document() {

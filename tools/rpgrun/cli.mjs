@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Engine } from './src/engine.mjs';
 import { FaultRun, representatives } from './src/faults.mjs';
+import { NativeTests } from './src/nativetests.mjs';
 import { EVIDENCE_CLASS, NOTICE } from './src/notice.mjs';
 import { PgServer } from './src/pg/server.mjs';
 import { Contracts, NotImplemented, runScenario } from './src/scenario.mjs';
@@ -12,29 +13,31 @@ import { Contracts, NotImplemented, runScenario } from './src/scenario.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
 const USAGE = `Usage: node tools/rpgrun/cli.mjs run-scenarios [id...] [options]
+       node tools/rpgrun/cli.mjs run-tests [number...] [options]
        node tools/rpgrun/cli.mjs run-faults [operation...] [options]
 
   run-scenarios runs contract scenarios through the interpreted NXCMD and compares the normalised state
   with contracts/fixtures/expected. An id may be shortened, such as SC-001. Without ids all scenarios run.
+  run-tests runs the scenario tests of native/ibmi/tests/scenario, which NXTEST runs on an IBM i.
   run-faults takes one accepted command per operation and lets each of its SQL statements fail once.
 
   --json             Machine-readable output
   --log              Show the job log of scenarios that differ
   --require-all      Scenarios of operations that are not implemented fail the run
-  --out FILE         Result file, default tools/rpgrun/results/scenarios.json or faults.json
+  --out FILE         Result file, default scenarios.json, tests.json or faults.json in tools/rpgrun/results
   --root DIR         Native sources, default native/ibmi
   --contracts DIR    Contract directory, default contracts
 
   RPGRUN_PG_BIN      Directory with initdb and postgres 16 or later
   RPGRUN_DIR         Directory for the temporary database cluster
 
-Exit codes: 0 nothing differs, 1 a scenario differs or a fault has a finding, 2 wrong usage or a missing requirement,
+Exit codes: 0 nothing differs, 1 a scenario differs, a test fails or a fault has a finding, 2 wrong usage or a missing requirement,
 3 a scenario was stopped by a construct the interpreter does not know, 4 with --require-all: not implemented.
 `;
 
 const say = (line = '') => console.log(line ? `${line}  [${NOTICE}]` : '');
 
-const EXIT = { match: 0, 'not implemented': 0, differs: 1, stopped: 3 };
+const EXIT = { match: 0, passed: 0, 'not implemented': 0, differs: 1, failed: 1, stopped: 3 };
 
 const countOf = (results) => (outcome) => results.filter((r) => r.outcome === outcome).length;
 
@@ -77,7 +80,39 @@ function runFaults(operations, o) {
   return summary.finding ? 1 : o['require-all'] && summary.notImplemented ? 4 : 0;
 }
 
-const COMMANDS = { 'run-scenarios': { run: runScenarios, file: 'scenarios.json' }, 'run-faults': { run: runFaults, file: 'faults.json' } };
+/** NXTEST with *ALL also spreads the steps with many requests over ten jobs. */
+const IN_JOBS = ['SC-004', 'SC-005'];
+
+function runTests(wanted, o) {
+  const server = new PgServer();
+  const results = [];
+  try {
+    const tests = new NativeTests(new Engine({ root: o.root, server, tests: true }));
+    const all = tests.scenarios();
+    for (const w of wanted) if (!all.some((t) => t.scenario === w)) throw new RangeError(`There is no test ${w}`);
+    const selected = all.filter((t) => !wanted.length || wanted.includes(t.scenario));
+    for (const [t, jobs] of [...selected.map((x) => [x, 1]), ...selected.filter((x) => IN_JOBS.includes(x.scenario)).map((x) => [x, 10])]) {
+      const r = { scenario: t.scenario, jobs, ...tests.run(t, jobs) };
+      results.push(r);
+      if (!o.json) for (const l of r.lines) say(l);
+    }
+  } finally {
+    server.stop();
+  }
+  const count = countOf(results);
+  const summary = { tests: results.length, passed: count('passed'), failed: count('failed'), stopped: count('stopped') };
+  const report = { notice: NOTICE, evidenceClass: EVIDENCE_CLASS, summary, tests: results };
+  write(o.out, report);
+  if (o.json) console.log(JSON.stringify(report, null, 1));
+  else say(`${summary.passed} passed, ${summary.failed} failed, ${summary.stopped} stopped, of ${summary.tests} tests`);
+  return Math.max(...results.map((r) => EXIT[r.outcome]));
+}
+
+const COMMANDS = {
+  'run-scenarios': { run: runScenarios, file: 'scenarios.json' },
+  'run-tests': { run: runTests, file: 'tests.json' },
+  'run-faults': { run: runFaults, file: 'faults.json' },
+};
 
 function runScenarios(ids, o) {
   const contracts = new Contracts(o.contracts);

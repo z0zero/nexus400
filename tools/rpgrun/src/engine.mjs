@@ -16,6 +16,8 @@ const LIBRARY = 'NEXUS400';
 const GATE = 'nxcmd.pgm.sqlrpgle';
 const FAULT_AREA = 'NXFAULT';
 const OUTSIDE_GATE = /(^|\/)(screen|spike|tests)\//;
+const SCENARIO_TESTS = /(^|\/)tests\/scenario\//;
+const TEST_DATA = 'nxfixt.sql';
 
 /** The data areas that the CL programs create, blank as CRTDTAARA leaves them. The other commands are not checked here. */
 function dataAreas(project) {
@@ -30,8 +32,11 @@ function dataAreas(project) {
 
 /** The sources of native/ibmi and a database that holds their schema and seeds. */
 export class Engine {
-  /** @param {{root: string, server: import('./pg/server.mjs').PgServer}} options root is native/ibmi of a source tree */
-  constructor({ root, server }) {
+  /**
+   * @param {{root: string, server: import('./pg/server.mjs').PgServer, tests?: boolean}} options root is native/ibmi
+   *   of a source tree; tests adds the programs and the data of its scenario tests
+   */
+  constructor({ root, server, tests = false }) {
     if (!existsSync(path.join(root, 'qrpglesrc', GATE))) throw new Error(`${root} does not hold the native sources`);
     this.server = server;
     const diags = new Diagnostics();
@@ -43,12 +48,12 @@ export class Engine {
     diags.applyAllowList(allow, '.static-allow.json');
     const errors = diags.items.filter((d) => d.severity === 'error' && !d.suppressed);
     if (errors.length) throw new Error(`The sources have static errors, so they are not interpreted:\n${errors.slice(0, 20).map((d) => `${d.file}:${d.line}:${d.col} ${d.rule} ${d.message}`).join('\n')}`);
-    this.modules = this.project.modules.filter((m) => !OUTSIDE_GATE.test(m.file) && (!m.program || m.file.endsWith(GATE)));
+    this.modules = this.project.modules.filter((m) => (tests && SCENARIO_TESTS.test(m.file)) || (!OUTSIDE_GATE.test(m.file) && (!m.program || m.file.endsWith(GATE))));
     this.areas = dataAreas(this.project);
     this.admin = server.connect();
     this.admin.script(`create database ${TEMPLATE} template template0`);
     const client = server.connect(TEMPLATE);
-    install(client, this.project.model);
+    install(client, this.project.model, tests ? [TEST_DATA] : []);
     client.close();
     this.sessions = 0;
   }
@@ -119,6 +124,18 @@ export class Session {
     if (load(nulls.element(8)).v < 0n || load(nulls.element(9)).v < 0n) throw new NotInterpreted('NXCMD returned a null envelope or status');
     const text = decode(new Text(envelope.sub('DATA').bytes().subarray(0, Number(load(envelope.sub('LENGTH')).v)), 'utf8'));
     return { httpStatus: Number(load(status).v), envelope: JSON.parse(text) };
+  }
+
+  /**
+   * Calls a program as CL does, with a fixed-length character value for each parameter.
+   * @returns {string[]} the parameters after the call, without trailing blanks
+   */
+  callProgram(file, values) {
+    const { args } = this.machine.enter(this.machine.main(file), (p) => {
+      if (p.length !== values.length || p.some((r) => r.t.b !== 'char')) throw new Error(`${file} does not take ${values.length} character parameters`);
+      values.forEach((v, i) => this.pass(p[i], v.padEnd(p[i].t.len)));
+    });
+    return args.map((r) => decode(load(r)).trimEnd());
   }
 
   /** Db2 refuses an argument that does not fit the parameter, SQLSTATE 22001. */

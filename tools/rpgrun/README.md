@@ -18,6 +18,8 @@ node tools/rpgrun/cli.mjs run-scenarios               all contract scenarios
 node tools/rpgrun/cli.mjs run-scenarios SC-001 SC-007 some of them
 node tools/rpgrun/cli.mjs run-scenarios --log         also show the job log of scenarios that differ
 node tools/rpgrun/cli.mjs run-scenarios --root DIR --contracts DIR   another source tree
+node tools/rpgrun/cli.mjs run-tests                   the RPG test programs that NXTEST runs on an IBM i
+node tools/rpgrun/cli.mjs run-tests SC-012 SC-029     some of them
 node tools/rpgrun/cli.mjs run-faults                  one command per operation, with one failing SQL statement at a time
 node tools/rpgrun/cli.mjs run-faults TRANSFER_INTERNAL
 cd tools/rpgrun && node --test                        tests
@@ -37,14 +39,24 @@ take about half a minute on one core.
 
 | Exit code | Meaning |
 |---|---|
-| 0 | No scenario differs or was stopped, no fault has a finding |
-| 1 | A scenario differs, or a fault has a finding |
+| 0 | No scenario differs or was stopped, every test passes, no fault has a finding |
+| 1 | A scenario differs, a test fails, or a fault has a finding |
 | 2 | Wrong usage or a missing requirement |
 | 3 | A scenario was stopped |
 | 4 | With `--require-all`: an operation is not implemented |
 
 The result file is `tools/rpgrun/results/scenarios.json`, or the one named with `--out`. It holds the normalised
 state, the counts and the job log of every scenario.
+
+### The test programs
+
+`run-tests` interprets NXTNEXT, NXTST01 and NXTSTW with the modules bound to them, so that they are known to work
+before they judge a native build. They read the scenarios from the tables of `tests/scenario/nxfixt.sql`, call the
+interpreted NXCMD and compare the state through the read views. The lines are those of the TAP report. SC-004 and
+SC-005 run a second time with ten workers, one after the other.
+
+The CL is not interpreted: a copy of the database and an UPDATE replace NXRESET, and the runner does the work of
+NXTEST and NXTFAN. The interruption test NXTINT needs a job that is ended, so it has no counterpart here.
 
 ### Failing SQL statements
 
@@ -67,6 +79,9 @@ and must then end like an undisturbed one. An outgoing transfer may also stay `S
 
 ### Paths without a scenario
 
+`test/batch.test.mjs` runs the end of day where no scenario does: before the seeded accruals, so that the interest of
+a deposit shrinks, and while another job answers an order, rejects a request or uses an account.
+
 `test/paths.test.mjs` drives payment commands that no contract scenario reaches: answers of the rail that arrive after
 staff resolved the order, the correction of a wrong settlement, credits for odd account numbers, and a payroll of 500
 lines. A second session on the same database acts between two statements of the first one, or holds a row lock until
@@ -83,8 +98,9 @@ the first one gives up.
 | `src/sql/schema.mjs` | Tables, views, sequences, triggers and seeds of `qsqlsrc` |
 | `src/sql/runtime.mjs`, `src/sql/status.mjs` | Host variables, cursors, SQLCODE, SQLSTATE and the conditions of GET DIAGNOSTICS |
 | `src/pg/` | The private server and a client whose calls wait for the answer |
-| `src/system.mjs` | QMHSNDPM, QCMDEXC with DLYJOB, ALCOBJ and DLCOBJ, the hash APIs QC3CRTAX, QC3CALHA and QC3DESAX, `usleep`, data areas of the CL sources |
+| `src/system.mjs` | QMHSNDPM, QCMDEXC with DLYJOB, ALCOBJ, DLCOBJ and CHGDTAARA, the hash APIs QC3CRTAX, QC3CALHA and QC3DESAX, `usleep`, data areas of the CL sources |
 | `src/engine.mjs` | NXCMD called with the parameters of procedure NX_COMMAND |
+| `src/nativetests.mjs` | NXTNEXT, NXTST01 and NXTSTW, called as CL calls them |
 | `src/scenario.mjs`, `src/state.mjs` | Steps, normalised state from the read views, audit records and seals, comparison |
 | `src/faults.mjs` | Commands with one failing SQL statement |
 
@@ -124,6 +140,8 @@ database copied from the seed.
 | Decimal assignment cuts | `trunc` |
 | `WITH RS USE AND KEEP EXCLUSIVE LOCKS` | `FOR UPDATE` |
 | `WITH RS` | `FOR SHARE` |
+| VARCHAR of a decimal has no zero before the point | The zero is removed |
+| LISTAGG WITHIN GROUP | `string_agg` with its ORDER BY |
 | JSON_TABLE, JSON_VALUE, JSON_QUERY, JSON_OBJECT | Functions in schema `db2` that keep the text of the document |
 | SIGNAL in a trigger | `RAISE` with the same state |
 | `NEXT VALUE FOR`, `FETCH FIRST`, `SYSIBM.SYSDUMMY1`, date arithmetic | The PostgreSQL form |
