@@ -26,6 +26,9 @@
     "react-dom": "19.3.1"
   },
   "overrides": {
+    "@axe-core/playwright": {
+      "playwright-core": "1.63.0"
+    },
     "openapi-typescript": {
       "typescript": "$typescript"
     }
