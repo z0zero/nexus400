@@ -1,4 +1,4 @@
-import { yearStart } from '@/data/books'
+import { byCurrency, yearStart } from '@/data/books'
 import { useRead } from '@/data/query'
 import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
@@ -56,7 +56,7 @@ export default function IncomePage() {
             <EmptyState title={t('income.empty')}>{t('income.emptyBody')}</EmptyState>
           ) : (
             <>
-              {sections.map((section) => (
+              {sections.toSorted((left, right) => byCurrency(left.currency, right.currency)).map((section) => (
                 <Section key={section.currency} title={section.currency} flush>
                   <div className={styles.single}>
                     <Account

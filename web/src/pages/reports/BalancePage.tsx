@@ -1,4 +1,4 @@
-import { yearStart } from '@/data/books'
+import { byCurrency, yearStart } from '@/data/books'
 import type { DataOf } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useT } from '@/i18n/core'
@@ -38,7 +38,7 @@ function BothSides({ section, date, branch }: { section: SheetSection; date: str
             {
               title: t('balance.equity'),
               rows: section.equity,
-              extra: { label: <a href={href(`/reports/income-statement?${period}`)}>{t('balance.current')}</a>, value: section.currentResult },
+              extra: { label: <a className={styles.quiet} href={href(`/reports/income-statement?${period}`)}>{t('balance.current')}</a>, value: section.currentResult },
               total: { label: t('balance.total.equity'), value: section.totalEquity },
             },
           ]}
@@ -75,7 +75,7 @@ export default function BalancePage() {
             <EmptyState title={t('balance.empty')}>{t('balance.emptyBody')}</EmptyState>
           ) : (
             <>
-              {sections.map((section) => (
+              {sections.toSorted((left, right) => byCurrency(left.currency, right.currency)).map((section) => (
                 <BothSides key={section.currency} section={section} date={businessDate} branch={branch} />
               ))}
               <LinesNote />

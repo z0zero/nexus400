@@ -35,6 +35,7 @@ export default {
   'scope.branch.all': 'All branches',
   'scope.currency': 'Currency',
   'print': 'Print',
+  'print.by': 'Printed by {name}.',
   'csv': 'Download CSV',
   'csv.done': 'Saved {name}, {count} {count|row|rows}.',
   'form.clear': 'Clear form',

@@ -38,6 +38,7 @@ export const common = dictionary(en, {
   'scope.branch.all': 'Semua cabang',
   'scope.currency': 'Mata uang',
   'print': 'Cetak',
+  'print.by': 'Dicetak oleh {name}.',
   'csv': 'Unduh CSV',
   'csv.done': '{name} tersimpan, {count} baris.',
   'form.clear': 'Kosongkan form',

@@ -10,6 +10,7 @@ import { usePageMessage } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
 import { add, formatMoney } from '@/lib/money'
 import { navigate } from '@/lib/router'
+import { useDetail } from '@/pages/reconciliation/useDetail'
 import { LinkButton } from '@/ui/Button'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
@@ -47,12 +48,13 @@ function Exceptions({ rows, today }: { rows: readonly ExceptionItem[]; today: st
   const t = useT(reports)
   const check = useT(reconciliation)
   const language = useLanguage()
+  const detailOf = useDetail()
   const columns: readonly Column<ExceptionItem>[] = [
     { id: 'age', header: t('ageing.age'), slot: 'status', cell: (row) => <strong className="nowrap">{t('ageing.days', { count: ageOf(row.businessDate, today) })}</strong> },
     { id: 'item', header: t('ageing.item'), slot: 'metaEnd', cell: ({ exceptionId }) => <span className="mono nowrap">{exceptionId}</span> },
     { id: 'opened', header: t('ageing.opened'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> },
     { id: 'type', header: t('ageing.type'), slot: 'primary', cell: ({ type }) => check(`check.${type}`) },
-    { id: 'detail', header: t('ageing.detail'), cell: ({ detail }) => detail },
+    { id: 'detail', header: t('ageing.detail'), cell: ({ detail }) => detailOf(detail) },
     { id: 'amount', header: t('amount'), align: 'end', slot: 'amount', cell: ({ amount, currency }) => amount !== null && formatMoney(amount, currency ?? 'IDR') },
   ]
   return (
@@ -81,7 +83,7 @@ export default function AgeingPage() {
   usePageMessage(query.data && day && (count === 0 ? { text: t('ageing.message.none'), tone: 'ok' } : { text: t('ageing.message', { suspense: suspense.length, exceptions: exceptions.length, days: oldest }), tone: 'wait' }))
 
   const columns: readonly Column<AgeRow>[] = [
-    { id: 'bucket', header: t('ageing.age'), slot: 'primary', cell: ({ bucket }) => t(`ageing.bucket.${bucket}`) },
+    { id: 'bucket', header: t('ageing.age'), slot: 'primary', cell: ({ bucket }) => <span className="nowrap">{t(`ageing.bucket.${bucket}`)}</span> },
     { id: 'suspense', header: t('ageing.suspense'), align: 'end', cell: (row) => row.suspense },
     { id: 'amount', header: t('ageing.suspense.amount'), align: 'end', slot: 'amount', cell: ({ amount }) => formatMoney(amount, 'IDR') },
     { id: 'exceptions', header: t('ageing.exceptions'), align: 'end', cell: (row) => row.exceptions },

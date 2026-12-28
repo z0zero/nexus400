@@ -10,6 +10,7 @@ import { formatDate } from '@/lib/format'
 import { useQueryState } from '@/lib/router'
 import { ExportActions } from '@/ui/ExportActions'
 import { FilterBar } from '@/ui/FilterBar'
+import { PrintOrigin } from '@/ui/PrintOrigin'
 import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Page, Sheet } from '@/ui/Sheet'
 import { codeOf, type ReportInfo } from './catalog'
@@ -52,6 +53,7 @@ export function ReportPage({ id, scope, busy, file, filters, children }: ReportP
         {filters && <div data-print="hide">{filters}</div>}
         {children}
       </Sheet>
+      <PrintOrigin />
     </Page>
   )
 }

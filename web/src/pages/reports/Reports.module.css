@@ -94,6 +94,14 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
+  .filler {
+    display: none;
+  }
+
+  .sides .filler {
+    display: table-row;
+  }
+
   .sides .filler > td {
     height: 100%;
     padding: 0;
@@ -101,6 +109,15 @@
 
   .sides > .account:first-child {
     border-right: 1px solid var(--rule);
+  }
+
+  .quiet {
+    color: var(--ink);
+    text-decoration-color: var(--rule-strong);
+  }
+
+  .quiet:hover {
+    color: var(--action-strong);
   }
 
   .single {

@@ -24,6 +24,7 @@ import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { Pagination } from '@/ui/Pagination'
 import { Position } from '@/ui/Position'
+import { PrintOrigin } from '@/ui/PrintOrigin'
 import { BranchFilter, CurrencyFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
@@ -157,6 +158,7 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
           )}
         </Ready>
       </Sheet>
+      <PrintOrigin />
     </Page>
   )
 }
