@@ -10,7 +10,7 @@ import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatAccountNo } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { navigate, useQueryState } from '@/lib/router'
-import { DRAWER, NARROW, useMedia } from '@/lib/useMedia'
+import { COMPACT, NARROW, useMedia } from '@/lib/useMedia'
 import { FilterBar, SelectFilter } from '@/ui/FilterBar'
 import { Identifier } from '@/ui/Identifier'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
@@ -67,7 +67,7 @@ export default function AccountsPage() {
 
   // A phone shows one amount per account. Nothing is available from a deposit or loan, so there it is the balance.
   const narrow = useMedia(NARROW)
-  const roomy = !useMedia(DRAWER)
+  const roomy = !useMedia(COMPACT)
   const change = (next: Readonly<Record<string, string | undefined>>) => setFilters({ page: undefined, ...next })
   const columns: readonly Column<Account>[] = [
     { id: 'number', header: t('col.number'), slot: 'meta', cell: (row) => <Identifier value={row.accountNo} to={`/accounts/${row.accountNo}`} /> },
