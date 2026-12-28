@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { PageProps } from '@/app/area'
-import type { Account } from '@/data/contract'
+import { nextBusinessDay } from '@/data/calendar'
+import type { Account, DataOf } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { daysBetween } from '@/lib/dates'
@@ -35,20 +36,21 @@ interface RunningProps {
   deposit: DepositDetail
   linked: Account
   projection: Yield
-  businessDate: string
+  /** The date the interest is earned up to. */
+  earnedTo: string
   access: Access
   serve: (service: Service) => void
 }
 
 /** The running term: what it will be worth, what it has earned, and what happens on the day it matures. */
-function Running({ deposit, linked, projection, businessDate, access, serve }: RunningProps) {
+function Running({ deposit, linked, projection, earnedTo, access, serve }: RunningProps) {
   const t = useT(deposits)
   const language = useLanguage()
   const date = (value: string) => formatDate(value, language)
   const symbol = (value: string) => formatMoneyWithSymbol(value, 'IDR')
   const { principal, startDate, maturityDate, instruction } = deposit
   const days = daysBetween(startDate, maturityDate)
-  const done = Math.min(Math.max(daysBetween(startDate, businessDate), 0), days)
+  const done = Math.min(Math.max(daysBetween(startDate, earnedTo), 0), days)
   const { paid, next } = outcomeOf(deposit, instruction, projection)
   return (
     <>
@@ -67,7 +69,7 @@ function Running({ deposit, linked, projection, businessDate, access, serve }: R
         <div className={styles.stack}>
           <Facts
             items={[
-              { label: t('progress.earned'), value: <strong>{formatMoney(deposit.accruedPosted, 'IDR')}</strong> },
+              { label: t('progress.earned', { date: date(earnedTo) }), value: <strong>{formatMoney(deposit.accruedPosted, 'IDR')}</strong> },
               { label: t('progress.exact'), value: formatDecimal(deposit.accruedInterest, 6) },
               { label: t('progress.last'), value: formatMoney(projection.gross, 'IDR') },
               { label: t('rate'), value: t('ratePerYear', { rate: formatDecimal(deposit.rate, 2) }) },
@@ -139,10 +141,10 @@ function Terms({ deposit, linked }: { deposit: DepositDetail; linked: Account })
   )
 }
 
-function Sections({ deposit, linked, businessDate }: { deposit: DepositDetail; linked: Account; businessDate: string }) {
+function Sections({ deposit, linked, day }: { deposit: DepositDetail; linked: Account; day: DataOf<'system/business-day'> }) {
   const t = useT(deposits)
   const language = useLanguage()
-  const when = useWhen(businessDate)
+  const when = useWhen(day.businessDate)
   const { can } = useSession()
   const { query } = useLocation()
   const { accountNo, status } = deposit
@@ -151,6 +153,8 @@ function Sections({ deposit, linked, businessDate }: { deposit: DepositDetail; l
   const journals = useRead('journals', { accountNo, size: 50 }, { when: can('journal:read') })
   const rows = journals.data?.items ?? []
   const active = status === 'ACTIVE' && deposit.projection !== null
+  // The end of day adds the interest up to the next business day, weekends included.
+  const earnedTo = day.state === 'CLOSED' ? nextBusinessDay(day.businessDate) : day.businessDate
   // The reference in the address is only believed when this deposit really carries it.
   const placed = rows.find(({ reference, txnCode }) => txnCode === 'TDO' && reference === query.get('reference'))?.reference
   usePageMessage(
@@ -170,7 +174,7 @@ function Sections({ deposit, linked, businessDate }: { deposit: DepositDetail; l
   return (
     <>
       <Sheet>
-        {active && deposit.projection && <Running deposit={deposit} linked={linked} projection={yieldFrom(deposit.projection)} businessDate={businessDate} access={access} serve={setService} />}
+        {active && deposit.projection && <Running deposit={deposit} linked={linked} projection={yieldFrom(deposit.projection)} earnedTo={earnedTo} access={access} serve={setService} />}
         {status === 'ACTIVE' && <OpenRequests numbers={[accountNo]} />}
         <Terms deposit={deposit} linked={linked} />
         {can('journal:read') && (
@@ -197,7 +201,7 @@ const yieldFrom = ({ grossInterest, tax, netInterest }: NonNullable<DepositDetai
 function WithLinked({ deposit }: { deposit: DepositDetail }) {
   const linked = useRead('accounts/{accountNo}', { accountNo: deposit.linkedAccountNo })
   const day = useRead('system/business-day', {})
-  return <Ready query={linked}>{(account) => <Ready query={day}>{({ businessDate }) => <Sections deposit={deposit} linked={account} businessDate={businessDate} />}</Ready>}</Ready>
+  return <Ready query={linked}>{(account) => <Ready query={day}>{(today) => <Sections deposit={deposit} linked={account} day={today} />}</Ready>}</Ready>
 }
 
 export default function DepositPage({ params }: PageProps) {

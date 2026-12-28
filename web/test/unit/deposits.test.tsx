@@ -5,7 +5,7 @@ import { createSimClient } from '@/data/sim-client'
 import { bucketOf, breakLines, checkPlacement, ladderOf, maturityLines, outcomeOf, placementLines, postsOn, termOf, yieldOf, type Deposit, type Instruction } from '@/pages/deposits/rules'
 import { errorText } from '@/i18n/errors'
 import { openApp } from '../support/app'
-import { closeDays, must } from '../support/history'
+import { closeDays, endDay, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
 
 const TAX = { ratePercent: '20.000000', exemptUpTo: '7500000.00' }
@@ -217,6 +217,23 @@ describe('deposit pages', () => {
     expect((await depositOf(client, DEPOSIT)).status).toBe('ACTIVE')
     window.location.hash = `/deposits/${DEPOSIT}`
     expect(await within(await screen.findByRole('region', { name: 'Open requests' })).findByRole('link', { name: 'AP1' })).toBeInTheDocument()
+  })
+
+  it('says that a closed day takes no posting, before anything is typed or sent', async () => {
+    await endDay(client)
+    const closed = 'The business day is not open. The bank takes no posting until the next start of day.'
+    const { user } = openApp('/deposits/new', client)
+    expect(await screen.findAllByText(closed)).toHaveLength(2) // the message line and the note beside the form
+    window.location.hash = `/deposits/${DEPOSIT}`
+    // The end of day of Friday adds the interest of the weekend, so the whole term is earned.
+    expect((await screen.findByText('Earned up to 2 Feb 2026, IDR')).nextSibling).toHaveTextContent('27.603')
+    expect(screen.getByText('31 of 31 days')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Break before maturity' }))
+    expect(within(await screen.findByRole('dialog')).getByText(closed)).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    // An instruction posts nothing, so the bank takes it at any time.
+    await user.click(screen.getByRole('button', { name: 'Change instruction' }))
+    expect(within(await screen.findByRole('dialog')).queryByText(closed)).not.toBeInTheDocument()
   })
 
   it('believes a reference in the address only when the deposit carries it', async () => {

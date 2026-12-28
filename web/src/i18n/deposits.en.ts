@@ -97,7 +97,7 @@ export default {
   'maturityValue.note': 'If it stays until {date}',
   'progress': 'Interest so far',
   'progress.note': '{done} of {days}',
-  'progress.earned': 'Earned up to today, IDR',
+  'progress.earned': 'Earned up to {date}, IDR',
   'progress.exact': 'Before rounding',
   'progress.last': 'Full term, IDR',
   'progress.scale': 'Days from placement to maturity',

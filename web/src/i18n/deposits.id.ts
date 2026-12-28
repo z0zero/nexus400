@@ -100,7 +100,7 @@ export const deposits = dictionary(en, {
   'maturityValue.note': 'Bila bertahan sampai {date}',
   'progress': 'Bunga sejauh ini',
   'progress.note': '{done} dari {days}',
-  'progress.earned': 'Diperoleh sampai hari ini, IDR',
+  'progress.earned': 'Diperoleh sampai {date}, IDR',
   'progress.exact': 'Sebelum pembulatan',
   'progress.last': 'Satu tenor penuh, IDR',
   'progress.scale': 'Hari dari penempatan sampai jatuh tempo',
