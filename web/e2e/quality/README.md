@@ -52,8 +52,9 @@ at, one page after the other.
 
 `visual.spec.ts` compares five screens on a desktop and a phone with `pictures/`. It is kept this small on purpose. Letters are smoothed
 differently by each operating system, browser version and graphics library, so a picture from one machine never equals one from another
-to the last pixel, even though the fonts come with the pages. The comparison tolerates half a percent of changed pixels and small differences
-of colour. That hides a different edge of a letter and still shows a moved line, but it would also hide a small wrong icon.
+to the last pixel, even though the fonts come with the pages. The comparison tolerates small differences of colour, and one clearly
+different pixel in 2000. On the machine of the stored pictures it reports fields whose words move by two pixels, and it would hide a small
+wrong icon. How many pixels differ on another machine was not measured.
 
 It is therefore no gate in CI. Run it before and after a change of shared styles on the same machine. The stored pictures come from
-Chromium on Linux.
+Chromium 159 on Linux. A new entry in the menu changes all desktop pictures: look at them, then store them again.

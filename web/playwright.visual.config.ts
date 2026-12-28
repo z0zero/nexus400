@@ -13,10 +13,10 @@ export default defineConfig<Look>({
   expect: {
     ...base.expect,
     toHaveScreenshot: {
-      // The fonts come with the pages, but every machine smooths the edges of letters in its own way. A letter that moves by a
-      // pixel changes more than this, a different edge does not.
+      // The fonts come with the pages, but every machine smooths the edges of letters in its own way: a pixel counts only when its
+      // colour is clearly another one, and one in 2000 may be. Five words that move by two pixels are more than that.
       threshold: 0.25,
-      maxDiffPixelRatio: 0.005,
+      maxDiffPixelRatio: 0.0005,
       animations: 'disabled',
     },
   },
