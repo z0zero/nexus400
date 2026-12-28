@@ -8,8 +8,17 @@
 
 // Service program NXBATCH: restartable SOD, EOD, EOM and EOY steps.
 
-// BATCH_RUN. Commits after every step with nxCommit, so the locks that the gate took for the
-// request key are gone after the first step. The run row must protect against a second start.
+// The sandbox fault failAtStep belongs to the payload check of the gate, before the idempotency
+// check. VALIDATION_FAILED when the step is not one of the kind or the sandbox controls are off.
+dcl-pr nxCheckBatchFault ind;
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// BATCH_RUN. Commits its records and every step with nxCommit, so the lock that the gate took for
+// the request key is gone after the first one. An object lock on data area NXBCHRUN keeps every
+// other batch command out until the end (BATCH_SEQUENCE). Moves ctx.businessDate with the day.
+// The completion of the run is left to the commit of the gate.
 dcl-pr nxBatchRun;
   ctx     likeds(ctx_t);
   payload likeds(payload_t) const;

@@ -68,6 +68,11 @@
                           DTAARA(&PGMLIB/NXBUILDID) TYPE(*CHAR) +
                           LEN(40) TEXT('Nexus400 build'))
              CHGDTAARA  DTAARA(&PGMLIB/NXBUILDID *ALL) VALUE(&BUILDID)
+/* Locked while a batch command runs. Its value is never used.                */
+             CHKOBJ     OBJ(&PGMLIB/NXBCHRUN) OBJTYPE(*DTAARA)
+             MONMSG     MSGID(CPF9801) EXEC(CRTDTAARA +
+                          DTAARA(&PGMLIB/NXBCHRUN) TYPE(*CHAR) +
+                          LEN(10) TEXT('Lock of the running batch'))
              IF         COND(&DATA *EQ '*YES') THEN(DO)
              CHKOBJ     OBJ(&PGMLIB/NXFAULT) OBJTYPE(*DTAARA)
              MONMSG     MSGID(CPF9801) EXEC(CRTDTAARA +
@@ -170,8 +175,10 @@
                             &PGMLIB/NXRISK &PGMLIB/NXSORT) +
                           EXPORT(*SRCFILE) +
                           SRCSTMF('qsrvsrc/nxcore.bnd') +
-                          TEXT('Nexus400 core') ACTGRP(*CALLER) +
-                          USRPRF(*OWNER) TGTRLS(V7R5M0)
+                          TEXT('Nexus400 core') +
+                          BNDSRVPGM((QSYS/QP0SSRV1)) +
+                          ACTGRP(*CALLER) USRPRF(*OWNER) +
+                          TGTRLS(V7R5M0)
 
              CHGVAR     VAR(&SRC) VALUE('ops/nxtrf.rpgle')
              CHGVAR     VAR(&OBJ) VALUE('NXTRF')
@@ -240,16 +247,41 @@
                           ACTGRP(*CALLER) USRPRF(*OWNER) +
                           TGTRLS(V7R5M0)
 
-             CHGVAR     VAR(&SRC) VALUE('batch/nxbatch.rpgle')
-             CHGVAR     VAR(&OBJ) VALUE('NXBATCH')
-             CALLSUBR   SUBR(RPGMOD)
+             CHGVAR     VAR(&SRC) VALUE('batch/nxbctl.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXBCTL')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('batch/nxbcom.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXBCOM')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('batch/nxbeod.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXBEOD')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('batch/nxbacr.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXBACR')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('batch/nxbseal.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXBSEAL')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('batch/nxbeom.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXBEOM')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('batch/nxbeoy.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXBEOY')
+             CALLSUBR   SUBR(SQLMOD)
+             CHGVAR     VAR(&SRC) VALUE('batch/nxbsod.sqlrpgle')
+             CHGVAR     VAR(&OBJ) VALUE('NXBSOD')
+             CALLSUBR   SUBR(SQLMOD)
              CHGVAR     VAR(&STEP) VALUE('binding NXBATCH')
              CRTSRVPGM  SRVPGM(&PGMLIB/NXBATCH) +
-                          MODULE(&PGMLIB/NXBATCH) EXPORT(*SRCFILE) +
+                          MODULE(&PGMLIB/NXBCTL &PGMLIB/NXBCOM +
+                            &PGMLIB/NXBEOD &PGMLIB/NXBACR +
+                            &PGMLIB/NXBSEAL &PGMLIB/NXBEOM +
+                            &PGMLIB/NXBEOY &PGMLIB/NXBSOD) +
+                          EXPORT(*SRCFILE) +
                           SRCSTMF('qsrvsrc/nxbatch.bnd') +
                           TEXT('Nexus400 batch steps') +
                           BNDSRVPGM((&PGMLIB/NXCORE) +
-                            (&PGMLIB/NXRULES)) +
+                            (&PGMLIB/NXRULES) (&PGMLIB/NXOPS)) +
                           ACTGRP(*CALLER) USRPRF(*OWNER) +
                           TGTRLS(V7R5M0)
 
@@ -262,8 +294,7 @@
              CRTPGM     PGM(&PGMLIB/NXCMD) MODULE(&PGMLIB/NXCMD) +
                           TEXT('Nexus400 command gate') +
                           BNDSRVPGM((&PGMLIB/NXCORE) +
-                            (&PGMLIB/NXOPS) (&PGMLIB/NXBATCH) +
-                            (QSYS/QP0SSRV1)) +
+                            (&PGMLIB/NXOPS) (&PGMLIB/NXBATCH)) +
                           ACTGRP(NXAG) USRPRF(*OWNER) TGTRLS(V7R5M0)
 
              CHGVAR     VAR(&SRC) VALUE('nxping.pgm.sqlrpgle')

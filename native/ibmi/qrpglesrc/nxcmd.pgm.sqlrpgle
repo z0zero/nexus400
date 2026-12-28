@@ -147,6 +147,7 @@ dcl-proc runAttempt;
   endif;
   if not nxCheckChannel(ctx: res)
      or not nxParsePayload(ctx.operation: request: payload: res)
+     or not nxCheckBatchFault(payload: res)
      or not nxClaimRequest(ctx: payload: stored: res);
     return;
   endif;

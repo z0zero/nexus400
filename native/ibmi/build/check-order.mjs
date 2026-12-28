@@ -27,9 +27,13 @@ const OUTSIDE = {
 const EXTERNAL = {
   QMHSNDPM: 'system API',
   QMHRMVPM: 'system API',
+  QC3CRTAX: 'system API',
+  QC3CALHA: 'system API',
+  QC3DESAX: 'system API',
   JSON_TABLE: 'table function of Db2 for i, read as a table name',
   FAULTNAME: 'variable of DTAARA, read as an object name',
   BUILDNAME: 'variable of DTAARA, read as an object name',
+  RUNLOCKNAME: 'variable of DTAARA, read as an object name',
 };
 
 const problems = [];
@@ -112,9 +116,14 @@ for (const t of so.targets) {
     if (before === undefined || before > mine) problems.push(`${t.relativePath} is built before ${dep.relativePath}`);
   }
   if (t.type === 'SRVPGM') {
-    const bound = steps[mine].modules.slice().sort().join();
-    const wanted = t.deps.filter((d) => d.type === 'MODULE').map((d) => d.systemName).sort().join();
-    if (bound !== wanted) problems.push(`${t.systemName}: NXBUILD binds ${bound}, the exports come from ${wanted}`);
+    const bound = steps[mine].modules;
+    const wanted = t.deps.filter((d) => d.type === 'MODULE').map((d) => d.systemName);
+    // A module without exports serves the others. It lies next to them, and rpgcheck proves its use.
+    const folder = (name) => path.dirname(steps.find((s) => s.type === 'MODULE' && s.name === name)?.source ?? '');
+    const missing = wanted.filter((m) => !bound.includes(m));
+    const foreign = bound.filter((m) => !wanted.includes(m) && folder(m) !== folder(wanted[0]));
+    if (missing.length) problems.push(`${t.systemName}: NXBUILD does not bind ${missing.join()}, which exports symbols`);
+    if (foreign.length) problems.push(`${t.systemName}: NXBUILD binds ${foreign.join()} from another folder`);
   }
 }
 steps.forEach((s, i) => {
