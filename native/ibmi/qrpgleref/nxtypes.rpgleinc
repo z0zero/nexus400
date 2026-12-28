@@ -38,10 +38,12 @@ dcl-c NX_GL_TAX            '2200';
 dcl-c NX_GL_SUSPENSE       '2300';
 dcl-c NX_GL_CLEARING       '2310';
 dcl-c NX_GL_BILLER         '2400';
+dcl-c NX_GL_RETAINED       '3020';
 dcl-c NX_GL_FEE            '4010';
 dcl-c NX_GL_LOAN_INCOME    '4020';
 dcl-c NX_GL_PENALTY        '4030';
 dcl-c NX_GL_OVERAGE        '4040';
+dcl-c NX_GL_SAVING_INTEREST '5010';
 dcl-c NX_GL_TERM_INTEREST  '5020';
 dcl-c NX_GL_SHORTAGE       '5030';
 

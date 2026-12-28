@@ -1,0 +1,80 @@
+/* Runs one batch in this job: sends BATCH_RUN, checks the answer and keeps   */
+/* what is needed to judge a failure. The steps and their order belong to     */
+/* service program NXBATCH.                                                   */
+/*                                                                            */
+/* &KIND     SOD, EOD, EOM or EOY                                             */
+/* &DATE     YYYY-MM-DD, or *NEXT when &KIND has to be the next batch         */
+/* &MSGTYPE  returns *COMP or *ESCAPE for the message of the caller           */
+/* &TEXT     returns its text, after a failure with the way to go on          */
+             PGM        PARM(&KIND &DATE &MSGTYPE &TEXT)
+             DCL        VAR(&KIND) TYPE(*CHAR) LEN(3)
+             DCL        VAR(&DATE) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&MSGTYPE) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&TEXT) TYPE(*CHAR) LEN(400)
+             DCL        VAR(&NEXT) TYPE(*CHAR) LEN(3)
+             DCL        VAR(&RUNDATE) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&STATE) TYPE(*CHAR) LEN(9)
+             DCL        VAR(&OUTCOME) TYPE(*CHAR) LEN(16)
+             DCL        VAR(&CODE) TYPE(*CHAR) LEN(7)
+             DCL        VAR(&REASON) TYPE(*CHAR) LEN(132)
+             DCL        VAR(&RUN) TYPE(*CHAR) LEN(80)
+             DCL        VAR(&ADVICE) TYPE(*CHAR) LEN(120)
+             MONMSG     MSGID(CPF0000 RNX0000 MCH0000) EXEC(GOTO +
+                          CMDLBL(FAILED))
+
+             CHGVAR     VAR(&MSGTYPE) VALUE('*ESCAPE')
+             CHGVAR     VAR(&TEXT) VALUE(&KIND *BCAT 'ended with an +
+                          unexpected error, see the job log')
+             CHGVAR     VAR(&RUNDATE) VALUE(&DATE)
+             IF         COND(&DATE *EQ '*NEXT') THEN(DO)
+             CALL       PGM(NXBDUE) PARM(&NEXT &RUNDATE &STATE)
+             IF         COND(&NEXT *NE &KIND) THEN(DO)
+             CHGVAR     VAR(&TEXT) VALUE(&KIND *BCAT 'is not the next +
+                          batch. The next one is' *BCAT &NEXT *BCAT +
+                          'of' *BCAT &RUNDATE)
+             RETURN
+             ENDDO
+             ENDDO
+
+             CALL       PGM(NXBSEND) PARM(&KIND &RUNDATE &OUTCOME +
+                          &CODE &STATE &RUN)
+             IF         COND(&OUTCOME *EQ 'COMPLETED') THEN(DO)
+             CHGVAR     VAR(&MSGTYPE) VALUE('*COMP')
+             CHGVAR     VAR(&TEXT) VALUE(&KIND *BCAT 'of' *BCAT +
+                          &RUNDATE *BCAT 'is done.' *BCAT &RUN)
+             RETURN
+             ENDDO
+
+             IF         COND(&CODE *EQ ' ') THEN(CHGVAR VAR(&REASON) +
+                          VALUE('The outcome is unknown.'))
+             ELSE       CMD(DO)
+             RTVMSG     MSGID(&CODE) MSGF(NXMSGF) MSG(&REASON)
+             ENDDO
+             SELECT
+             WHEN       COND(&STATE *EQ 'COMPLETED') THEN(CHGVAR +
+                          VAR(&ADVICE) VALUE('There is nothing to +
+                          repeat'))
+             WHEN       COND(&STATE *EQ ' ') THEN(CHGVAR +
+                          VAR(&ADVICE) VALUE('Nothing was posted. +
+                          Remove the cause, then call NX' *CAT &KIND +
+                          *BCAT 'again'))
+             OTHERWISE  CMD(CHGVAR VAR(&ADVICE) VALUE('Remove the +
+                          cause, then call NX' *CAT &KIND *BCAT +
+                          'again. It goes on with the first step +
+                          that is not done'))
+             ENDSELECT
+             CHGVAR     VAR(&TEXT) VALUE(&KIND *BCAT 'of' *BCAT +
+                          &RUNDATE *BCAT 'stopped.' *BCAT &CODE +
+                          *BCAT &REASON *BCAT &RUN *BCAT &ADVICE)
+
+/* The lock names the job of a batch that is still running. The log is        */
+/* printed here, because a job that ends well may leave none.                 */
+             WRKOBJLCK  OBJ(NXBCHRUN) OBJTYPE(*DTAARA) OUTPUT(*PRINT)
+             MONMSG     MSGID(CPF0000)
+             DSPJOBLOG  OUTPUT(*PRINT)
+             MONMSG     MSGID(CPF0000)
+             RETURN
+
+ FAILED:     DSPJOBLOG  OUTPUT(*PRINT)
+             MONMSG     MSGID(CPF0000)
+             ENDPGM

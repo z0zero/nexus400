@@ -6,6 +6,8 @@
 /* NXRUN    profile of the application server. It reads the views and calls   */
 /*          NX_COMMAND and NX_PING. Set its password outside this source.     */
 /* NXSCR    group of the 5250 users. It can start NXMENU and nothing else.    */
+/* NXOPR    group of the operators, who start the batch programs. The gate    */
+/*          still asks for the permission of their application user.          */
              PGM        PARM(&ROOT &PGMLIB &DTALIB)
              DCL        VAR(&ROOT) TYPE(*CHAR) LEN(200)
              DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
@@ -30,6 +32,10 @@
              MONMSG     MSGID(CPF9801) EXEC(CRTUSRPRF USRPRF(NXSCR) +
                           PASSWORD(*NONE) +
                           TEXT('Nexus400 5250 users'))
+             CHKOBJ     OBJ(QSYS/NXOPR) OBJTYPE(*USRPRF)
+             MONMSG     MSGID(CPF9801) EXEC(CRTUSRPRF USRPRF(NXOPR) +
+                          PASSWORD(*NONE) +
+                          TEXT('Nexus400 operators'))
 
              CHGVAR     VAR(&STEP) VALUE('changing the owner')
              CHGVAR     VAR(&PATH) VALUE('/QSYS.LIB/' *CAT &PGMLIB +
@@ -76,6 +82,25 @@
              GRTOBJAUT  OBJ(&PGMLIB/NXMENU) OBJTYPE(*PGM) +
                           AUTL(NXSCRL)
              GRTOBJAUT  OBJ(QSYS/&PGMLIB) OBJTYPE(*LIB) USER(NXSCR) +
+                          AUT(*USE)
+
+             CHGVAR     VAR(&STEP) VALUE('granting the batch')
+             CHKOBJ     OBJ(QSYS/NXOPRL) OBJTYPE(*AUTL)
+             MONMSG     MSGID(CPF9801) EXEC(CRTAUTL AUTL(NXOPRL) +
+                          TEXT('Nexus400 operators') AUT(*EXCLUDE))
+             ADDAUTLE   AUTL(NXOPRL) USER(NXOPR) AUT(*USE)
+             MONMSG     MSGID(CPF2281 CPF2282)
+             GRTOBJAUT  OBJ(&PGMLIB/NXDAY) OBJTYPE(*PGM) AUTL(NXOPRL)
+             GRTOBJAUT  OBJ(&PGMLIB/NXSOD) OBJTYPE(*PGM) AUTL(NXOPRL)
+             GRTOBJAUT  OBJ(&PGMLIB/NXEOD) OBJTYPE(*PGM) AUTL(NXOPRL)
+             GRTOBJAUT  OBJ(&PGMLIB/NXEOM) OBJTYPE(*PGM) AUTL(NXOPRL)
+             GRTOBJAUT  OBJ(&PGMLIB/NXEOY) OBJTYPE(*PGM) AUTL(NXOPRL)
+/* The submitted job runs without the authority that NXDAY adopts.            */
+             GRTOBJAUT  OBJ(&PGMLIB/NXBATCHD) OBJTYPE(*JOBD) +
+                          AUTL(NXOPRL)
+             GRTOBJAUT  OBJ(&PGMLIB/NXBATCHQ) OBJTYPE(*JOBQ) +
+                          AUTL(NXOPRL)
+             GRTOBJAUT  OBJ(QSYS/&PGMLIB) OBJTYPE(*LIB) USER(NXOPR) +
                           AUT(*USE)
 
              CHGVAR     VAR(&STEP) VALUE('granting views and +

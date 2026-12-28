@@ -1,0 +1,86 @@
+/* Runs the scenarios of contracts/fixtures through the command gate, prints  */
+/* a TAP report and ends with an escape message when a test failed.           */
+/* It empties the schema again and again: only for a sandbox, and only while  */
+/* nobody else uses it.                                                       */
+/*                                                                            */
+/* &SCENARIO  *ALL, or one scenario such as SC-012. *ALL also runs the tests  */
+/*            with several jobs and the interruption test. They need the      */
+/*            active subsystem NXBATCHS.                                      */
+             PGM        PARM(&ROOT &PGMLIB &DTALIB &SCENARIO)
+             DCL        VAR(&ROOT) TYPE(*CHAR) LEN(200)
+             DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&DTALIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&SCENARIO) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&WANTED) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&LAST) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&JOBS) TYPE(*CHAR) LEN(3)
+             DCL        VAR(&DONE) TYPE(*CHAR) LEN(1) VALUE('N')
+             DCL        VAR(&STMF) TYPE(*CHAR) LEN(260)
+             MONMSG     MSGID(CPF0000 SQL0000 RNX0000 MCH0000) +
+                          EXEC(GOTO CMDLBL(FAILED))
+
+             ADDLIBLE   LIB(&PGMLIB)
+             MONMSG     MSGID(CPF2103)
+             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT +
+                          '/tests/scenario/nxfixt.sql')
+             RUNSQLSTM  SRCSTMF(&STMF) COMMIT(*CHG) NAMING(*SQL) +
+                          DATFMT(*ISO) DFTRDBCOL(&DTALIB) +
+                          DECMPT(*PERIOD) ERRLVL(20)
+
+             CHGVAR     VAR(&WANTED) VALUE(&SCENARIO)
+             CHGVAR     VAR(&JOBS) VALUE('001')
+             CALLSUBR   SUBR(SCENARIOS)
+
+/* 100 withdrawals against a balance for ten, and 50 identical requests.      */
+             IF         COND(&SCENARIO *EQ '*ALL') THEN(DO)
+             CHGVAR     VAR(&JOBS) VALUE('010')
+             CHGVAR     VAR(&WANTED) VALUE('SC-004')
+             CALLSUBR   SUBR(SCENARIOS)
+             CHGVAR     VAR(&WANTED) VALUE('SC-005')
+             CALLSUBR   SUBR(SCENARIOS)
+
+/* The scenario runs after the interruption without a reset, so its transfer  */
+/* is the request of the ended job once more.                                 */
+             CHGVAR     VAR(&JOBS) VALUE('001')
+             CHGVAR     VAR(&WANTED) VALUE('SC-001')
+             CALL       PGM(NXTINT) PARM(&WANTED)
+             CHGVAR     VAR(&LAST) VALUE(' ')
+             CALL       PGM(NXTST01) PARM(&WANTED &LAST &JOBS)
+             CALLSUBR   SUBR(RESET)
+             ENDDO
+
+             CHGVAR     VAR(&DONE) VALUE('Y')
+             CALL       PGM(NXTTAP) PARM(&DONE)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) MSGDTA('All +
+                          tests passed') MSGTYPE(*COMP)
+             RETURN
+
+/* What was found before the end is printed too, marked as incomplete.        */
+ FAILED:     IF         COND(&DONE *NE 'Y') THEN(CALL PGM(NXTTAP) +
+                          PARM(&DONE))
+             MONMSG     MSGID(CPF0000 RNX0000 MCH0000)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('Tests failed or could not run, see +
+                          the report and the job log') +
+                          MSGTYPE(*ESCAPE)
+             MONMSG     MSGID(CPF0000)
+             RETURN
+
+/* The last round finds no further scenario, so the schema ends up fresh.     */
+             SUBR       SUBR(SCENARIOS)
+             CHGVAR     VAR(&LAST) VALUE(' ')
+             DOUNTIL    COND(&LAST *EQ ' ')
+             CALLSUBR   SUBR(RESET)
+             CALL       PGM(NXTST01) PARM(&WANTED &LAST &JOBS)
+             ENDDO
+             ENDSUBR
+
+/* Open cursors of both activation groups would keep the tables in use.       */
+             SUBR       SUBR(RESET)
+             RCLACTGRP  ACTGRP(NXTAG)
+             MONMSG     MSGID(CPF0000)
+             RCLACTGRP  ACTGRP(NXAG)
+             MONMSG     MSGID(CPF0000)
+             CALL       PGM(NXRESET) PARM(&ROOT &PGMLIB &DTALIB)
+             ENDSUBR
+             ENDPGM

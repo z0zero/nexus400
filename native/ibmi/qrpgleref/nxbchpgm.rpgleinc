@@ -1,0 +1,35 @@
+**free
+/if defined(NXBCHPGM_INC)
+/eof
+/endif
+/define NXBCHPGM_INC
+
+// Programs between CL and the batch. CL passes fixed-length character parameters only.
+
+// Which batch comes next. state is NEW, RUNNING or FAILED. All three stay blank after an error,
+// which is then in the job log.
+dcl-pr nxShowDueBatch extpgm('NXBDUE');
+  kind         char(3);
+  businessDate char(10);
+  state        char(9);
+end-pr;
+
+// Sends BATCH_RUN. outcome is the status of the envelope, UNKNOWN when there was no answer.
+// runState is the state of the run afterwards, blank when none is recorded.
+dcl-pr nxSendBatch extpgm('NXBSEND');
+  kind         char(3) const;
+  businessDate char(10) const;
+  outcome      char(16);
+  errorCode    char(7);
+  runState     char(9);
+  runText      char(80);
+end-pr;
+
+// Submits the job of one batch. messageQueue takes the completion message, blank is the queue of
+// the user. job is number/user/name, blank when nothing was submitted.
+dcl-pr nxSubmitBatch extpgm('NXBSBM');
+  kind         char(3) const;
+  businessDate char(10) const;
+  messageQueue char(10) const;
+  job          char(28);
+end-pr;

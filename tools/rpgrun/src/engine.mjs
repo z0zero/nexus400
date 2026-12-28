@@ -15,7 +15,7 @@ const TEMPLATE = 'nx_template';
 const LIBRARY = 'NEXUS400';
 const GATE = 'nxcmd.pgm.sqlrpgle';
 const FAULT_AREA = 'NXFAULT';
-const SCREENS = /(^|\/)(screen|spike)\//;
+const OUTSIDE_GATE = /(^|\/)(screen|spike|tests)\//;
 
 /** The data areas that the CL programs create, blank as CRTDTAARA leaves them. The other commands are not checked here. */
 function dataAreas(project) {
@@ -43,7 +43,7 @@ export class Engine {
     diags.applyAllowList(allow, '.static-allow.json');
     const errors = diags.items.filter((d) => d.severity === 'error' && !d.suppressed);
     if (errors.length) throw new Error(`The sources have static errors, so they are not interpreted:\n${errors.slice(0, 20).map((d) => `${d.file}:${d.line}:${d.col} ${d.rule} ${d.message}`).join('\n')}`);
-    this.modules = this.project.modules.filter((m) => !SCREENS.test(m.file) && (!m.program || m.file.endsWith(GATE)));
+    this.modules = this.project.modules.filter((m) => !OUTSIDE_GATE.test(m.file) && (!m.program || m.file.endsWith(GATE)));
     this.areas = dataAreas(this.project);
     this.admin = server.connect();
     this.admin.script(`create database ${TEMPLATE} template template0`);

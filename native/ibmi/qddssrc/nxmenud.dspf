@@ -23,7 +23,8 @@
      A                                  9  7' 2. Posting inquiry'
      A                                 10  7' 3. Approvals'
      A                                 11  7' 4. Payment orders in doubt'
-     A                                 12  7'90. Sign off'
+     A                                 12  7' 5. Batch monitor'
+     A                                 14  7'90. Sign off'
      A                                 21  2'Selection'
      A            OPTION         2A  B 21 13
      A  61                                  DSPATR(RI)

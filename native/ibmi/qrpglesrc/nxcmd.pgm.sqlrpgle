@@ -12,7 +12,6 @@ ctl-opt main(nxCommandGate)
 dcl-c KEY_CHARACTERS 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._:-';
 dcl-c KEY_MINIMUM 8;
 dcl-c KEY_MAXIMUM 64;
-dcl-c DEFAULT_ATTEMPTS 3;
 dcl-c OUTPUT_ENVELOPE 8;
 dcl-c OUTPUT_STATUS   9;
 
@@ -31,11 +30,6 @@ dcl-ds reply_t qualified template inz;
   error         varchar(2000) ccsid(*utf8);
   result        varchar(16500) ccsid(*utf8);
 end-ds;
-
-// Declared by <unistd.h>, exported by service program QP0SSRV1. Below one second only.
-dcl-pr suspend int(10) extproc('usleep');
-  microseconds uns(10) value;
-end-pr;
 
 dcl-s doc sqltype(clob: 131072) ccsid(*utf8);
 
@@ -109,11 +103,11 @@ dcl-proc nxCommandGate;
       runAttempt(ctx: request: res: envelope: httpStatus);
       if res.retry;
         nxRollback();
-        if attempt >= attemptLimit();
+        if attempt >= nxMaxAttempts();
           clear res;
           nxFail(res: NXE_CONCURRENCY_EXHAUSTED);
         else;
-          pause(attempt);
+          nxPause(attempt);
         endif;
       endif;
     enddo;
@@ -153,6 +147,7 @@ dcl-proc runAttempt;
   endif;
   if not nxCheckChannel(ctx: res)
      or not nxParsePayload(ctx.operation: request: payload: res)
+     or not nxCheckBatchFault(payload: res)
      or not nxClaimRequest(ctx: payload: stored: res);
     return;
   endif;
@@ -231,32 +226,6 @@ dcl-proc isValidKey;
 
   return (%len(requestKey) >= KEY_MINIMUM and %len(requestKey) <= KEY_MAXIMUM
           and %check(KEY_CHARACTERS: requestKey) = 0);
-end-proc;
-
-dcl-proc attemptLimit;
-  dcl-pi *n int(10) end-pi;
-
-  dcl-ds ignored likeds(result_t) inz(*likeds);
-  dcl-s limit int(10);
-
-  limit = %int(nxParameterNumber('retry.maxAttempts': ignored));
-  if limit < 1;
-    return DEFAULT_ATTEMPTS;
-  endif;
-  return limit;
-end-proc;
-
-// The microseconds of the clock spread jobs that failed together.
-dcl-proc pause;
-  dcl-pi *n;
-    attempt int(10) const;
-  end-pi;
-
-  dcl-s delay uns(10);
-  dcl-s outcome int(10);
-
-  delay = %rem(%subdt(%timestamp(): *mseconds): 100000) + %min(attempt: 8) * 50000;
-  outcome = suspend(delay);
 end-proc;
 
 dcl-proc successReply;

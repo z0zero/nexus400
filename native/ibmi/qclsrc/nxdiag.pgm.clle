@@ -1,13 +1,15 @@
-/* Collects what is needed to judge an interrupted unit of work. It changes   */
-/* nothing in the schema. Printed output goes to the job's output queue, the  */
+/* Collects what is needed to judge an interrupted command or batch. It only  */
+/* reads the schema. Printed output goes to the job's output queue, the       */
 /* journal entries go to file NXDIAGJ in &OUTLIB.                             */
 /*                                                                            */
 /* &DTALIB  schema whose journal is read                                      */
 /* &OUTLIB  library for the output file, not the schema itself, because an    */
 /*          output file must not be journaled to the journal that it shows    */
-             PGM        PARM(&DTALIB &OUTLIB)
+/* &PGMLIB  library of the programs                                           */
+             PGM        PARM(&DTALIB &OUTLIB &PGMLIB)
              DCL        VAR(&DTALIB) TYPE(*CHAR) LEN(10)
              DCL        VAR(&OUTLIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
              DCL        VAR(&MISSING) TYPE(*DEC) LEN(3 0) VALUE(0)
              DCL        VAR(&COUNT) TYPE(*CHAR) LEN(3)
 
@@ -16,9 +18,24 @@
              MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
              WRKACTJOB  OUTPUT(*PRINT) SBS(QINTER)
              MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
+             WRKACTJOB  OUTPUT(*PRINT) SBS(NXBATCHS)
+             MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
              WRKCMTDFN  JOB(*ALL) STATUS(*ALL) OUTPUT(*PRINT)
              MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
              WRKCMTDFN  JOB(*ALL) STATUS(*PENDING) OUTPUT(*PRINT)
+             MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
+
+/* Every batch, how far it came, and the job that holds the batch lock.       */
+             RUNQRY     QRY(*NONE) QRYFILE((&DTALIB/VBATCHRUN)) +
+                          OUTTYPE(*PRINTER)
+             MONMSG     MSGID(CPF0000 QRY0000) EXEC(CALLSUBR +
+                          SUBR(MISS))
+             RUNQRY     QRY(*NONE) QRYFILE((&DTALIB/VBATCHSTEP)) +
+                          OUTTYPE(*PRINTER)
+             MONMSG     MSGID(CPF0000 QRY0000) EXEC(CALLSUBR +
+                          SUBR(MISS))
+             WRKOBJLCK  OBJ(&PGMLIB/NXBCHRUN) OBJTYPE(*DTAARA) +
+                          OUTPUT(*PRINT)
              MONMSG     MSGID(CPF0000) EXEC(CALLSUBR SUBR(MISS))
 
 /* *CURCHAIN: the entries can be in a receiver that is already detached.      */

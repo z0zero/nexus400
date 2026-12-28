@@ -8,6 +8,8 @@ ctl-opt nomain
 
 /include 'qrpgleref/nxcore.rpgleinc'
 
+dcl-c DEFAULT_ATTEMPTS 3;
+
 dcl-ds jobStatus psds qualified;
   library char(10) pos(81);
 end-ds;
@@ -25,6 +27,16 @@ dcl-pr sendProgramMessage extpgm('QMHSNDPM');
   callStackCounter int(10) const;
   messageKey       char(4);
   errorCode        char(8) options(*varsize);
+end-pr;
+
+dcl-pr executeCommand extpgm('QCMDEXC');
+  command       char(200) const options(*varsize);
+  commandLength packed(15: 5) const;
+end-pr;
+
+// Declared by <unistd.h>, exported by service program QP0SSRV1. Below one second only.
+dcl-pr suspend int(10) extproc('usleep');
+  microseconds uns(10) value;
 end-pr;
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
@@ -460,13 +472,55 @@ dcl-proc nxFaultAt export;
     point varchar(24) const;
   end-pi;
 
-  faultName = %trimr(jobStatus.library) + '/NXFAULT';
-  in(e) faultPoint;
   // Installations without the data area have no faults.
-  if %error();
+  if not nxIsSandbox();
     return *off;
   endif;
   return (%trimr(faultPoint) = point);
+end-proc;
+
+// Also reads the armed point into faultPoint.
+dcl-proc nxIsSandbox export;
+  dcl-pi *n ind end-pi;
+
+  faultName = %trimr(jobStatus.library) + '/NXFAULT';
+  in(e) faultPoint;
+  return not %error();
+end-proc;
+
+dcl-proc nxMaxAttempts export;
+  dcl-pi *n int(10) end-pi;
+
+  dcl-ds ignored likeds(result_t) inz(*likeds);
+  dcl-s limit int(10);
+
+  limit = %int(nxParameterNumber('retry.maxAttempts': ignored));
+  if limit < 1;
+    return DEFAULT_ATTEMPTS;
+  endif;
+  return limit;
+end-proc;
+
+dcl-proc nxPause export;
+  dcl-pi *n;
+    attempt int(10) const;
+  end-pi;
+
+  dcl-s delay uns(10);
+  dcl-s outcome int(10);
+
+  // The microseconds of the clock spread jobs that failed together.
+  delay = %rem(%subdt(%timestamp(): *mseconds): 100000) + %min(attempt: 8) * 50000;
+  outcome = suspend(delay);
+end-proc;
+
+dcl-proc nxRunCommand export;
+  dcl-pi *n ind;
+    command varchar(200) const;
+  end-pi;
+
+  callp(e) executeCommand(command: %len(command));
+  return not %error();
 end-proc;
 
 dcl-proc nxCommit export;

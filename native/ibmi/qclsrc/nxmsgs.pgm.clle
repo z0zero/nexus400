@@ -243,7 +243,7 @@
              ADDMSGD    MSGID(NXS0006) MSGF(&PGMLIB/NXMSGF) +
                           MSG('No postings found.')
              ADDMSGD    MSGID(NXS0007) MSGF(&PGMLIB/NXMSGF) +
-                          MSG('Select 1, 2, 3, 4 or 90.')
+                          MSG('Select 1, 2, 3, 4, 5 or 90.')
              ADDMSGD    MSGID(NXS0008) MSGF(&PGMLIB/NXMSGF) +
                           MSG('Your profile has no active application user. +
                           Ask the administrator.')
@@ -280,6 +280,21 @@
              ADDMSGD    MSGID(NXS0019) MSGF(&PGMLIB/NXMSGF) +
                           MSG('The list may be incomplete. Press F5 to read +
                           it again.')
+             ADDMSGD    MSGID(NXS0020) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('Job &1 was submitted. Press F5 to follow the +
+                          batch.') +
+                          FMT((*CHAR 20))
+             ADDMSGD    MSGID(NXS0021) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('The job was not submitted. The job log has +
+                          the reason.')
+             ADDMSGD    MSGID(NXS0022) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('Check the batch, then press F10 to submit +
+                          its job.')
+             ADDMSGD    MSGID(NXS0023) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('Type 5 next to a run to see its steps.')
+             ADDMSGD    MSGID(NXS0024) MSGF(&PGMLIB/NXMSGF) +
+                          MSG('The next batch could not be found. The job +
+                          log has the reason.')
 
              DLTMSGF    MSGF(&PGMLIB/NXMSGFID)
              MONMSG     MSGID(CPF2105)
@@ -522,7 +537,7 @@
              ADDMSGD    MSGID(NXS0006) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Tidak ada posting.')
              ADDMSGD    MSGID(NXS0007) MSGF(&PGMLIB/NXMSGFID) +
-                          MSG('Pilih 1, 2, 3, 4 atau 90.')
+                          MSG('Pilih 1, 2, 3, 4, 5 atau 90.')
              ADDMSGD    MSGID(NXS0008) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Profil Anda tidak memiliki pengguna aplikasi +
                           aktif. Hubungi administrator.')
@@ -560,6 +575,22 @@
              ADDMSGD    MSGID(NXS0019) MSGF(&PGMLIB/NXMSGFID) +
                           MSG('Daftar mungkin tidak lengkap. Tekan F5 untuk +
                           membaca ulang.')
+             ADDMSGD    MSGID(NXS0020) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Job &1 sudah dikirim. Tekan F5 untuk +
+                          mengikuti batch.') +
+                          FMT((*CHAR 20))
+             ADDMSGD    MSGID(NXS0021) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Job tidak terkirim. Alasannya ada di job +
+                          log.')
+             ADDMSGD    MSGID(NXS0022) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Periksa batch, lalu tekan F10 untuk mengirim +
+                          job.')
+             ADDMSGD    MSGID(NXS0023) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Ketik 5 di samping batch untuk melihat +
+                          langkahnya.')
+             ADDMSGD    MSGID(NXS0024) MSGF(&PGMLIB/NXMSGFID) +
+                          MSG('Batch berikutnya tidak ditemukan. Alasannya +
+                          ada di job log.')
 
              RETURN
 

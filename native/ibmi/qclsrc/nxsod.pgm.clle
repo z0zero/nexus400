@@ -1,0 +1,15 @@
+/* Start of day. It opens the business date that is given.                    */
+/*                                                                            */
+/* &DATE  YYYY-MM-DD, or *NEXT when SOD has to be the next batch              */
+             PGM        PARM(&DATE)
+             DCL        VAR(&DATE) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&MSGTYPE) TYPE(*CHAR) LEN(10) +
+                          VALUE('*ESCAPE')
+             DCL        VAR(&TEXT) TYPE(*CHAR) LEN(400) +
+                          VALUE('NXBRUN could not be called')
+
+             CALL       PGM(NXBRUN) PARM('SOD' &DATE &MSGTYPE &TEXT)
+             MONMSG     MSGID(CPF0000)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) MSGDTA(&TEXT) +
+                          MSGTYPE(&MSGTYPE)
+             ENDPGM

@@ -6,7 +6,7 @@
     { "code": "NXS0004", "en": "This key is not active here.", "id": "Tombol ini tidak aktif di layar ini." },
     { "code": "NXS0005", "en": "Enter an account number or a transaction reference.", "id": "Masukkan nomor rekening atau referensi transaksi." },
     { "code": "NXS0006", "en": "No postings found.", "id": "Tidak ada posting." },
-    { "code": "NXS0007", "en": "Select 1, 2, 3, 4 or 90.", "id": "Pilih 1, 2, 3, 4 atau 90." },
+    { "code": "NXS0007", "en": "Select 1, 2, 3, 4, 5 or 90.", "id": "Pilih 1, 2, 3, 4, 5 atau 90." },
     { "code": "NXS0008", "en": "Your profile has no active application user. Ask the administrator.", "id": "Profil Anda tidak memiliki pengguna aplikasi aktif. Hubungi administrator." },
     { "code": "NXS0009", "en": "Enter a plain amount such as 250000 or 250000.00.", "id": "Masukkan jumlah biasa seperti 250000 atau 250000.00." },
     { "code": "NXS0010", "en": "Already posted earlier. Reference &1. Nothing was posted again.", "id": "Sudah diposting sebelumnya. Referensi &1. Tidak ada posting ulang." },
@@ -18,6 +18,11 @@
     { "code": "NXS0016", "en": "The list may be incomplete. Select a branch or press F5.", "id": "Daftar mungkin tidak lengkap. Pilih cabang atau tekan F5." },
     { "code": "NXS0017", "en": "Type 1, 4 or 5 next to one order.", "id": "Ketik 1, 4 atau 5 di samping satu order." },
     { "code": "NXS0018", "en": "Check the order, then press F10 to ask for approval.", "id": "Periksa order, lalu tekan F10 untuk meminta persetujuan." },
-    { "code": "NXS0019", "en": "The list may be incomplete. Press F5 to read it again.", "id": "Daftar mungkin tidak lengkap. Tekan F5 untuk membaca ulang." }
+    { "code": "NXS0019", "en": "The list may be incomplete. Press F5 to read it again.", "id": "Daftar mungkin tidak lengkap. Tekan F5 untuk membaca ulang." },
+    { "code": "NXS0020", "en": "Job &1 was submitted. Press F5 to follow the batch.", "id": "Job &1 sudah dikirim. Tekan F5 untuk mengikuti batch." },
+    { "code": "NXS0021", "en": "The job was not submitted. The job log has the reason.", "id": "Job tidak terkirim. Alasannya ada di job log." },
+    { "code": "NXS0022", "en": "Check the batch, then press F10 to submit its job.", "id": "Periksa batch, lalu tekan F10 untuk mengirim job." },
+    { "code": "NXS0023", "en": "Type 5 next to a run to see its steps.", "id": "Ketik 5 di samping batch untuk melihat langkahnya." },
+    { "code": "NXS0024", "en": "The next batch could not be found. The job log has the reason.", "id": "Batch berikutnya tidak ditemukan. Alasannya ada di job log." }
   ]
 }
