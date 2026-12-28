@@ -34,6 +34,9 @@ export class SqlModel {
     return this.tables.get(name.u) ?? null;
   }
 
+  /** The definition of a column of a table or view, by its SQL or system name. */
+  column(name, u) { return this.table(name)?.cols?.find((c) => c.u === u || c.system?.u === u) ?? null; }
+
   sequence(name) { return this.sequences.get(name.u) ?? null; }
 
   /** @param {{file: string, text: string}[]} files in installation order */

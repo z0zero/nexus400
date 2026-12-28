@@ -148,6 +148,44 @@ for (const [conflicts, orderStatus, codesAfter] of [[2, 'SETTLED', ['EXO', 'EXS'
   });
 }
 
+const DEPOSIT = { accountNo: PAYER, amount: '50000.00', narrative: 'Synthetic deposit' };
+
+test('a till that is closed after it was found takes no cash', () => {
+  overtaken(engine, { file: 'nxcash.sqlrpgle', procedure: 'lockUserTill', kind: 'selectInto' }, (other) => command(other, 'TELLER01', 'TILL_CLOSE', { countedAmount: '100000000.00' }), (job, closing) => {
+    const refused = command(job, 'TELLER01', 'CASH_DEPOSIT', DEPOSIT);
+    assert.equal(closing().status, 'POSTED');
+    assert.equal(refused.error?.symbol, 'TILL_NOT_OPEN');
+    assert.deepEqual(job.query('select status, cash_in::text from till'), [{ status: 'CLOSED', cash_in: '0.00' }]);
+  });
+});
+
+test('cash goes to the newest till of the user, also after the ninth', () => {
+  const job = engine.session();
+  try {
+    job.client.script('alter sequence till_seq restart with 9');
+    assert.equal(command(job, 'TELLER01', 'TILL_CLOSE', { countedAmount: '100000000.00' }).status, 'POSTED');
+    assert.equal(command(job, 'TELLER01', 'TILL_OPEN', { amount: '1000000.00' }).status, 'POSTED');
+    assert.equal(command(job, 'TELLER01', 'TILL_CLOSE', { countedAmount: '1000000.00' }).status, 'POSTED');
+    assert.equal(command(job, 'TELLER01', 'TILL_OPEN', { amount: '1000000.00' }).status, 'POSTED');
+    assert.equal(command(job, 'TELLER01', 'CASH_DEPOSIT', DEPOSIT).status, 'POSTED');
+    assert.deepEqual(job.query("select till_id, cash_in::text from till where status = 'OPEN'"), [{ till_id: 'TL10', cash_in: '50000.00' }]);
+  } finally { job.close(); }
+});
+
+test('a loan into the account of another customer is refused without a look at that customer', () => {
+  const job = engine.session();
+  try {
+    const reads = [];
+    job.machine.sql.intercept = (s) => { if (/\bCUSTOMER\b/.test(s.text)) reads.push(/\bjoin CUSTOMER\b/.test(s.text) ? 'owner' : 'borrower'); return null; };
+    const loan = (settlementAccountNo) => { reads.length = 0; return command(job, 'LOANOFC01', 'LOAN_ORIGINATE', { cifNo: '0010000001', productCode: 'LN-ANN', principal: '10000000.00', termMonths: 12, settlementAccountNo }); };
+    assert.equal(loan('001400000002').error?.symbol, 'PRODUCT_NOT_ELIGIBLE');
+    assert.deepEqual(new Set(reads), new Set(['borrower']));
+    assert.equal(loan(PAYER).status, 'PENDING_APPROVAL');
+    assert.ok(reads.includes('owner'));
+    assert.equal(loan('001499999999').error?.symbol, 'ACCOUNT_NOT_FOUND');
+  } finally { job.close(); }
+});
+
 test('an order ends only under the lock of its payer, on which ACCOUNT_CLOSE relies', () => {
   const job = engine.session();
   const other = engine.session({ database: job.database });

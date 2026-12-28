@@ -133,14 +133,17 @@ dcl-proc lockUserTill;
   if ctx.approving;
     tillId = ctx.tillId;
   else;
+    // Only the newest till can be open. The status is judged under its lock. A search for an open
+    // till would pass over one whose closing may still be rolled back.
     exec sql
       select till_id
         into :tillId
         from TILL
        where user_id = :userId
-         and status = 'OPEN'
-        with rs use and keep exclusive locks;
-    if not nxSqlOk(sqlstate: sqlcode: 'lock till of user': res);
+       order by length(till_id) desc, till_id desc
+       fetch first 1 row only
+        with ur;
+    if not nxSqlOk(sqlstate: sqlcode: 'find newest till of user': res);
       return *off;
     endif;
     if sqlcode = 100;

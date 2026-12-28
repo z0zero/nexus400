@@ -76,6 +76,14 @@ function bindCommands(commands) {
   return found;
 }
 
+/** The column references of an SQL expression, subqueries included. */
+function columnsOf(node, found = []) {
+  if (Array.isArray(node)) node.forEach((x) => columnsOf(x, found));
+  else if (node?.t === 'col') found.push(node);
+  else if (node && typeof node === 'object') Object.values(node).forEach((x) => columnsOf(x, found));
+  return found;
+}
+
 /** Checks between objects: bound calls, dynamic calls, exports, external procedures and layers. */
 export class Linker {
   constructor({ modules, cls, binders, model, diags, config, contracts, messages, messageUses, displays }) {
@@ -92,6 +100,7 @@ export class Linker {
     this.bindings();
     this.dynamic();
     this.external();
+    this.lockSearches();
     this.layers();
     this.operations();
     this.messageIds();
@@ -236,6 +245,30 @@ export class Linker {
     if (a.kind === 'num') { if (!(w.type === '*DEC' && w.len === 15 && w.dec === 5)) bad('a numeric constant is passed as *DEC LEN(15 5)'); return; }
     if (a.type !== w.type && !(a.type === '*LGL' && w.type === '*CHAR' && w.len === 1)) bad(`${a.name} is ${a.type}`);
     else if (a.type === '*CHAR' ? a.len < w.len : a.len !== w.len || (a.dec ?? 0) !== (w.dec ?? 0)) bad(`${a.name} has LEN(${a.len}${a.dec ? ` ${a.dec}` : ''})`);
+  }
+
+  /**
+   * A query that locks its row must find it by columns that no program changes. Db2 for i passes over a row whose
+   * uncommitted change takes it out of the search, so the caller would act on a change that may still be rolled back.
+   */
+  lockSearches() {
+    const statements = this.modules.flatMap((m) => m.env?.embedded?.statements.map((i) => i.sql) ?? []);
+    const changed = new Map();
+    for (const s of statements) {
+      for (const n of [s.sets, ...(s.whens ?? []).map((w) => w.sets)].filter(Boolean).flat().flatMap((x) => x.cols)) {
+        const c = this.model.column(s.table, n.u);
+        if (c && !changed.has(c)) changed.set(c, n);
+      }
+    }
+    for (const { q } of statements) {
+      if (!q?.exclusive) continue;
+      const tables = (q.from ?? []).filter((f) => f.t === 'table');
+      for (const e of columnsOf(q.where)) {
+        const { u, v } = e.parts[e.parts.length - 1];
+        const by = tables.map((f) => changed.get(this.model.column(f.name, u))).find(Boolean);
+        if (by) this.diags.error('SQL-LOCKSEARCH', e.pos, `The row to lock is searched by ${v}, which ${by.file}:${by.line} changes; find it by its key and judge ${v} after the lock`);
+      }
+    }
   }
 
   /** SQL procedures that are external to programs of this project. */

@@ -142,6 +142,33 @@ test('a sequence and an identity column say whether they cache and keep the orde
   assert.equal(found({ 'sql/log.table': log(''), 'sql/next.sqlseq': 'create sequence NEXT as bigint start with 1;\n' }).length, 4);
 });
 
+test('a row to lock is not searched by a column that a program changes', () => {
+  const closing = (search) => `**free
+ctl-opt nomain datfmt(*iso);
+exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
+dcl-proc closeOne export;
+  dcl-pi *n;
+    branch varchar(3) const;
+  end-pi;
+  dcl-s accountNo varchar(12);
+  exec sql
+    select account_no into :accountNo from ACCOUNT
+     where ${search}
+      with rs use and keep exclusive locks;
+  if sqlcode <> 0;
+    return;
+  endif;
+  exec sql update ACCOUNT set status = 'CLOSED' where account_no = :accountNo;
+  if sqlcode <> 0;
+    return;
+  endif;
+end-proc;
+`;
+  const rule = (search) => check({ ...files, 'src/close.sqlrpgle': closing(search) }, { config }).filter((d) => d.rule === 'SQL-LOCKSEARCH').map((d) => `${d.line} ${d.message}`);
+  assert.deepEqual(rule("branch = :branch and status = 'ACTIVE'"), ['11 The row to lock is searched by status, which src/close.sqlrpgle:16 changes; find it by its key and judge status after the lock']);
+  assert.deepEqual(rule('branch = :branch'), []);
+});
+
 test('a qualified host variable must not be the end of a longer name', () => {
   const nested = PROGRAM.replace('  dcl-s closedOn date(*iso);', '  dcl-ds report qualified;\n    total packed(19: 2);\n    row   likeds(row) dim(9);\n  end-ds;\n  dcl-s closedOn date(*iso);').replace('total = 0;', 'total = report.total;');
   const found = check({ ...files, 'src/balance.pgm.sqlrpgle': nested }, { config }).map((d) => `${d.line} ${d.rule} ${d.message}`);

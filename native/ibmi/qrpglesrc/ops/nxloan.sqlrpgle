@@ -83,15 +83,25 @@ dcl-proc loadSettlement;
     res        likeds(result_t);
   end-pi;
 
-  if not nxLoadAccount(accountNo: 'settlementAccountNo': settlement: res);
+  dcl-s ownerNo like(ref_t);
+
+  // The borrower is locked already. NXLOADACCOUNT reads the customer of the account too, and a
+  // second customer could be the borrower of a request that waits for this one.
+  exec sql
+    select cif_no
+      into :ownerNo
+      from ACCOUNT
+     where account_no = :accountNo;
+  if not nxSqlOk(sqlstate: sqlcode: 'read owner of account': res);
     return *off;
   endif;
-  if settlement.cifNo <> cifNo;
+  if sqlcode <> 100 and ownerNo <> cifNo;
     nxFail(res: NXE_PRODUCT_NOT_ELIGIBLE: 'settlementAccountNo'
            : 'The account belongs to another customer.');
     return *off;
   endif;
-  if not nxCheckCredit(settlement: 'settlementAccountNo': res)
+  if not nxLoadAccount(accountNo: 'settlementAccountNo': settlement: res)
+     or not nxCheckCredit(settlement: 'settlementAccountNo': res)
      or not nxCheckUsable(settlement: 'DEBIT': 'settlementAccountNo': res);
     return *off;
   endif;
