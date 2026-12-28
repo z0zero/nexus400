@@ -1,10 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import type { Engine, Passage, RuleArea, RuleBody, Source } from '@/data/rules'
 import { useLanguage, useT } from '@/i18n/core'
 import { rules } from '@/i18n/rules.id'
 import { COMPARE, useMedia } from '@/lib/useMedia'
 import { Button } from '@/ui/Button'
 import { cx } from '@/ui/cx'
+import { Marked } from '@/ui/Marked'
 import { ProvenanceTag } from '@/ui/ProvenanceTag'
 import { Section } from '@/ui/Sheet'
 import { StatusWord } from '@/ui/StatusWord'
@@ -19,13 +20,6 @@ const FIRST = 32
 /** Deeper lines of a wrapped excerpt start here, so that a phone keeps room for the code. */
 const DEEPEST = 16
 
-/** The specification marks a few words with stars and names with backticks. Nothing else of Markdown occurs in it. */
-export function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((part, index) =>
-    part.startsWith('**') ? <strong key={index}>{part.slice(2, -2)}</strong> : part.startsWith('`') ? <code key={index}>{part.slice(1, -1)}</code> : part,
-  )
-}
-
 function SpecPassage({ passage }: { passage: Passage }) {
   const t = useT(rules)
   const [whole, setWhole] = useState(false)
@@ -36,13 +30,13 @@ function SpecPassage({ passage }: { passage: Passage }) {
       <blockquote lang="en">
         {cells ? (
           <p>
-            <code className={styles.first}>{cells[0]}</code> {inline(cells.slice(1).join(', '))}
+            <code className={styles.first}>{cells[0]}</code> <Marked text={cells.slice(1).join(', ')} />
           </p>
         ) : (
           <p>
-            {whole && before && <span className={styles.around}>{inline(before)} </span>}
-            {inline(text)}
-            {whole && after && <span className={styles.around}> {inline(after)}</span>}
+            {whole && before && <span className={styles.around}><Marked text={before} />{' '}</span>}
+            <Marked text={text} />
+            {whole && after && <span className={styles.around}>{' '}<Marked text={after} /></span>}
           </p>
         )}
       </blockquote>

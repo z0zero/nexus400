@@ -8,6 +8,18 @@
   },
   "errorsWithoutRule": ["NOT_FOUND", "INTERNAL_ERROR"],
   "areas": ["posting", "journal", "command", "account", "control", "interest", "deposit", "loan", "fx", "payment", "reversal", "batch", "reconciliation", "risk"],
+  "decisions": {
+    "0001": ["CMD-CHECK-ORDER"],
+    "0002": ["CMD-NATIVE"],
+    "0003": ["CMD-REQUEST-KEY", "CMD-IDEMPOTENCY", "CMD-OUTCOME-UNKNOWN"],
+    "0004": ["CMD-ATOMIC", "CMD-RETRY"],
+    "0005": [],
+    "0006": ["INT-ROUNDING", "INT-POSTED-DELTA", "CMD-PAYLOAD"],
+    "0007": ["CMD-LOCK-ORDER", "CMD-RETRY", "PAY-ANSWER"],
+    "0008": ["JRN-BALANCE", "JRN-INTERBRANCH", "JRN-IMMUTABLE", "REC-INTERBRANCH"],
+    "0009": [],
+    "0010": []
+  },
   "rules": [
     { "id": "POST-TIL", "area": "posting", "spec": ["3: | TIL |"], "codes": ["TIL"], "operations": ["TILL_OPEN"],
       "rpg": ["ops/nxcash#nxTillOpen"], "java": ["reference/cash/TillOpenHandler#prepare"], "ts": ["handlers/cash#cashHandlers.TILL_OPEN"],

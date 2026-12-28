@@ -76,3 +76,14 @@ test("a changed, a missing and a superfluous file are not current", () => {
   stored.set("area-gone.json", "{}\n");
   assert.deepEqual(outdated(built, stored), ["area-gone.json", "index.json", "links.json"]);
 });
+
+test("every decision record comes with a sentence in both languages and with rules that exist", () => {
+  const { decisions } = built.get("decisions.json");
+  assert.ok(decisions.length >= 10);
+  for (const { number, title, about, rules: ids } of decisions) {
+    for (const text of [title.en, title.id, about.en, about.id]) assert.ok(text?.trim(), number);
+    for (const id of ids) assert.ok(rules.some((rule) => rule.id === id), id);
+  }
+  assert.throws(() => buildIndex(changed({ [LINKS]: ['"0004": ["CMD-ATOMIC"', '"0004": ["CMD-ATOM"'] })), /Decision 0004 names CMD-ATOM, which is no rule/);
+  assert.throws(() => buildIndex(changed({ "tools/rules/index/texts.id.json": ['"0009"', '"9999"'] })), /Decision 0009 has no text in id/);
+});

@@ -73,6 +73,7 @@ export const nav = dictionary(en, {
   'parity': 'Paritas',
   'rules': 'Aturan',
   'architecture': 'Arsitektur',
+  'architecture.decision': 'Keputusan arsitektur',
   'lab': 'Lab kegagalan',
   'tours': 'Tur terpandu',
 

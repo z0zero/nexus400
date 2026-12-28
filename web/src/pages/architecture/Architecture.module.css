@@ -1,0 +1,435 @@
+@layer page {
+  .statement {
+    max-width: 78ch;
+    font-size: 17px;
+    line-height: 26px;
+  }
+
+  .prose {
+    max-width: 78ch;
+    color: var(--ink-2);
+  }
+
+  .reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    font-size: 13px;
+    line-height: 22px;
+  }
+
+  /* Diagram */
+
+  .parts {
+    padding: 20px 24px 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .diagram {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: var(--text);
+  }
+
+  .band {
+    fill: var(--band);
+    stroke: var(--rule);
+  }
+
+  .box {
+    text-decoration: none;
+    outline: none;
+  }
+
+  .box rect {
+    fill: var(--sheet);
+    stroke: var(--rule-strong);
+  }
+
+  .box .waiting {
+    fill: none;
+    stroke: var(--wait);
+    stroke-dasharray: 5 4;
+  }
+
+  .onBand rect {
+    fill: transparent;
+    stroke: transparent;
+  }
+
+  .name {
+    fill: var(--ink);
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .under {
+    fill: var(--ink-2);
+    font-size: 14.5px;
+  }
+
+  .box:hover rect:first-child {
+    fill: var(--action-tint);
+  }
+
+  .selected rect:first-child {
+    fill: var(--action-tint);
+    stroke: var(--action);
+    stroke-width: 2;
+  }
+
+  .box:focus-visible rect:first-child {
+    stroke: var(--focus);
+    stroke-width: 4;
+  }
+
+  .edge path {
+    fill: none;
+    stroke: var(--ink-2);
+    stroke-width: 1.5;
+  }
+
+  .edge text {
+    fill: var(--ink-2);
+    font-size: 14px;
+  }
+
+  .dashed path {
+    stroke-dasharray: 5 4;
+  }
+
+  .about {
+    min-height: 92px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .partHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .words {
+    margin-top: 8px;
+  }
+
+  .words summary {
+    width: fit-content;
+    padding: 6px 0;
+    color: var(--action-strong);
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .words li {
+    padding: 2px 0;
+    color: var(--ink-2);
+  }
+
+  /* The way of a command, for narrow windows */
+
+  .path,
+  .shared {
+    padding: 12px var(--pad);
+  }
+
+  .path > li,
+  .shared > li {
+    padding: 10px 12px;
+    border: 1px solid var(--rule-strong);
+  }
+
+  .path > li + li {
+    position: relative;
+    margin-top: 44px;
+  }
+
+  .way {
+    position: absolute;
+    inset: -45px 0 auto 12px;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding-left: 14px;
+    border-left: 1.5px solid var(--ink-2);
+    color: var(--ink-2);
+  }
+
+  .shared {
+    padding-top: 0;
+    border-bottom: 0;
+  }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 6px;
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+
+  .sample {
+    width: 28px;
+    height: 14px;
+    border: 1px dashed var(--wait);
+  }
+
+  .shared > li {
+    background: var(--band);
+  }
+
+  .shared > li + li {
+    border-top: 0;
+  }
+
+  .common {
+    padding: 4px var(--pad) 8px;
+  }
+
+  /* Boundaries */
+
+  .boundaries {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .boundaries th,
+  .boundaries td {
+    padding: 10px var(--pad);
+    border-bottom: 1px solid var(--rule);
+    text-align: start;
+    vertical-align: top;
+    font-weight: 400;
+  }
+
+  .boundaries thead th {
+    padding-block: 7px;
+    background: var(--head);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+  }
+
+  .boundaries tbody th {
+    width: 30%;
+  }
+
+  .boundaries td {
+    width: 35%;
+  }
+
+  .boundaries tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .label {
+    display: none;
+  }
+
+  /* The transfer */
+
+  .stages {
+    margin-top: 16px;
+  }
+
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 0 32px;
+    padding: 12px 0;
+  }
+
+  .transaction .stageSteps {
+    padding-right: 8px;
+  }
+
+  .stage + .stage:not(.transaction) {
+    border-top: 1px solid var(--rule);
+  }
+
+  .transaction {
+    padding-bottom: 0;
+    padding-left: 16px;
+    border-left: 4px solid var(--rule-strong);
+    background: var(--band);
+  }
+
+  .transaction + .stage:not(.transaction) {
+    border-top: 0;
+  }
+
+  .stage h3 {
+    margin-bottom: 4px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .stage ol {
+    list-style: decimal;
+    padding-left: 24px;
+  }
+
+  .stage li {
+    padding: 3px 0 3px 4px;
+  }
+
+  .stage li::marker {
+    color: var(--ink-3);
+  }
+
+  .stage li .reasons {
+    display: inline;
+  }
+
+  .stops {
+    padding-right: 16px;
+  }
+
+  .stops h4 {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 22px;
+    font-weight: 400;
+  }
+
+  .stops p {
+    color: var(--ink-2);
+  }
+
+  .commit {
+    grid-column: 1 / -1;
+    margin: 10px 0 0 -20px;
+    padding: 8px 16px 8px 20px;
+    border-top: 3px solid var(--ink);
+    background: var(--sheet);
+    font-weight: 600;
+  }
+
+  /* Failures and decisions */
+
+  .failures > li,
+  .decisions > li {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    gap: 2px 24px;
+    padding: 10px var(--pad);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .decisions > li {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .failures > li:last-child,
+  .decisions > li:last-child {
+    border-bottom: 0;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    font-size: 13px;
+    line-height: 22px;
+  }
+
+  .decisions a {
+    font-weight: 600;
+  }
+
+  .decisions p {
+    color: var(--ink-2);
+  }
+
+  .number {
+    color: var(--ink-3);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .record {
+    display: grid;
+    gap: 8px;
+    max-width: 78ch;
+  }
+
+  .record code {
+    overflow-wrap: anywhere;
+  }
+
+  .follows {
+    display: grid;
+    gap: 6px;
+  }
+
+  @media (max-width: 720px) {
+    .boundaries,
+    .boundaries tbody,
+    .boundaries tr,
+    .boundaries tbody :is(th, td) {
+      display: block;
+      width: auto;
+    }
+
+    .boundaries thead {
+      display: none;
+    }
+
+    .boundaries tbody tr {
+      padding: 10px var(--pad);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .boundaries tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .boundaries tbody :is(th, td) {
+      padding: 0 0 6px;
+      border: 0;
+    }
+
+    .label {
+      display: block;
+      color: var(--ink-3);
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .stage {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .transaction {
+      padding-left: 10px;
+      gap: 10px 0;
+    }
+
+    .commit {
+      margin: 0 0 0 -14px;
+      padding-left: 14px;
+    }
+
+    .stops {
+      padding-right: 8px;
+    }
+
+    .failures > li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .decisions > li {
+      grid-template-columns: 40px minmax(0, 1fr);
+    }
+  }
+}

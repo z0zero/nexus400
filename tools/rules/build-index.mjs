@@ -1,6 +1,7 @@
 /**
  * Builds the rule index that the web shows: every business rule with its text, its paragraph of the specification, its
- * code in the three engines and an example with figures of a scenario.
+ * code in the three engines and an example with figures of a scenario. The architecture decisions come along, because
+ * they lead to rules and the web has to show them without the repository.
  *
  * Declared by hand: index/links.json (what belongs together) and index/texts.<language>.json (the words). Everything else
  * is read from the real files. A symbol, a paragraph, a step or a figure that is gone stops the build.
@@ -13,6 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readDecision } from "./decision.mjs";
 import { resolveExample } from "./example.mjs";
 import { passage } from "./spec.mjs";
 import { excerpt } from "./symbols.mjs";
@@ -22,6 +24,7 @@ const ENGINES = ["rpg", "java", "ts"];
 const OUTPUT = "web/src/data/generated/rules";
 const FIXTURES = "contracts/fixtures";
 const CATALOG = "contracts/catalog";
+const DECISIONS = "docs/adr";
 
 /** Collects every problem, so one run names them all. */
 class Problems {
@@ -85,6 +88,24 @@ function checkTexts(rules, texts, problems) {
 }
 
 const inBoth = (texts, id, field) => Object.fromEntries(LANGUAGES.map((language) => [language, texts[language].rules[id]?.[field]]));
+
+/** Every decision record, with a sentence in both languages and the rules that follow from it. */
+function decisionsOf(files, links, texts, problems) {
+  const records = files.list(DECISIONS, ".md").filter((name) => /^\d{4}-/.test(name)).map((name) => problems.try(name, () => readDecision(files.read(`${DECISIONS}/${name}`), `${DECISIONS}/${name}`))).filter(Boolean);
+  for (const number of Object.keys(links.decisions)) if (!records.some((record) => record.number === number)) problems.add(`Decision ${number} has no record in ${DECISIONS}`);
+  return records.map(({ title, ...record }) => {
+    const rules = links.decisions[record.number];
+    if (!rules) problems.add(`Decision ${record.number} is not in links.json`);
+    for (const id of rules ?? []) if (!links.rules.some((rule) => rule.id === id)) problems.add(`Decision ${record.number} names ${id}, which is no rule`);
+    const text = (language) => {
+      const written = texts[language].decisions?.[record.number];
+      if (!written?.about || (language !== "en" && !written.title)) problems.add(`Decision ${record.number} has no text in ${language}`);
+      return written ?? {};
+    };
+    const [en, id] = [text("en"), text("id")];
+    return { ...record, title: { en: title, id: id.title }, about: { en: en.about, id: id.about }, rules: rules ?? [] };
+  });
+}
 
 /** Reads everything a build needs. `files` stands for the repository, so a test can bring its own. */
 export function buildIndex(files) {
@@ -161,12 +182,15 @@ export function buildIndex(files) {
     return [id, { en: json(`${FIXTURES}/scenarios/${name}`).title, id: title }];
   }));
 
+  const decisions = decisionsOf(files, links, texts, problems);
+
   if (problems.found.length > 0) throw new Error(`The rule index cannot be built:\n${problems.found.map((text) => `  ${text}`).join("\n")}`);
 
   const home = (field) => Object.fromEntries(links.rules.flatMap((rule) => [rule[field] ?? []].flat().map((value) => [value, rule.id])));
   return new Map([
     ["index.json", { areas: links.areas, rules: list, scenarios: titles }],
     ["links.json", { codes: home("codes"), errors: home("errors"), checks: home("check"), flags: home("flag") }],
+    ["decisions.json", { decisions }],
     ...links.areas.map((area) => [`area-${area}.json`, details[area]]),
   ]);
 }
@@ -185,7 +209,7 @@ export function repository() {
     root,
     read: (path) => readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n"),
     exists: (path) => existsSync(join(root, path)),
-    list: (path) => readdirSync(join(root, path)).filter((name) => name.endsWith(".json")).sort(),
+    list: (path, ending = ".json") => readdirSync(join(root, path)).filter((name) => name.endsWith(ending)).sort(),
   };
 }
 
@@ -195,10 +219,10 @@ function main() {
   const built = buildIndex(files);
   const stored = new Map(existsSync(folder) ? files.list(OUTPUT).map((name) => [name, files.read(`${OUTPUT}/${name}`)]) : []);
   const changed = outdated(built, stored);
-  const count = built.get("index.json").rules.length;
+  const count = `${built.get("index.json").rules.length} rules, ${built.get("decisions.json").decisions.length} decisions`;
   if (process.argv.includes("--check")) {
     if (changed.length > 0) throw new Error(`The rule index is not current. Run node tools/rules/build-index.mjs and commit:\n  ${changed.join("\n  ")}`);
-    console.log(`The rule index is current: ${count} rules.`);
+    console.log(`The rule index is current: ${count}.`);
     return;
   }
   mkdirSync(folder, { recursive: true });
@@ -206,7 +230,7 @@ function main() {
     if (built.has(name)) writeFileSync(join(folder, name), serialised(built.get(name)));
     else rmSync(join(folder, name));
   }
-  console.log(`${count} rules, ${changed.length} files written.`);
+  console.log(`${count}, ${changed.length} files written.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

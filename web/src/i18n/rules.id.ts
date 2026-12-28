@@ -56,7 +56,7 @@ export const rules = dictionary(en, {
   'area.reversal': 'Pembalikan dan koreksi',
   'area.reversal.about': 'Cara kesalahan diperbaiki tanpa menghapusnya',
   'area.batch': 'Batch',
-  'area.batch.about': 'Hari kerja, langkah, mulai ulang, snapshot, dan segel',
+  'area.batch.about': 'Hari kerja, langkah, proses ulang, snapshot, dan segel',
   'area.reconciliation': 'Rekonsiliasi',
   'area.reconciliation.about': 'Pemeriksaan terpisah bahwa pembukuan cocok',
   'area.risk': 'Risiko',

@@ -99,7 +99,7 @@ export interface RuleArea {
   sources: Readonly<Record<string, Source>>
 }
 
-const files = import.meta.glob<{ default: unknown }>('./generated/rules/{index,area-*}.json')
+const files = import.meta.glob<{ default: unknown }>('./generated/rules/{index,decisions,area-*}.json')
 
 /** Parts that arrived, and parts that could not be loaded. They stay for the visit, because a build never changes. */
 const parts = createStore<Readonly<Record<string, { data: unknown } | 'FAILED'>>>({})
@@ -122,6 +122,20 @@ function useGenerated<T>(name: string): QueryState<T> & { reload: () => Promise<
   return { data: failed ? undefined : (part?.data as T | undefined), failure: failed ? new ClientFailure('OFFLINE') : undefined, fetching: part === undefined, reload: () => load(name) }
 }
 
+/** A record of docs/adr. Its paragraphs are English, the title and the sentence about it exist in both languages. */
+export interface Decision {
+  number: string
+  title: TextRef
+  about: TextRef
+  file: string
+  status: string
+  context: readonly string[]
+  decision: readonly string[]
+  consequences: readonly string[]
+  rules: readonly string[]
+}
+
+export const useDecisions = () => useGenerated<{ decisions: readonly Decision[] }>('decisions')
 export const useRuleIndex = () => useGenerated<RuleIndex>('index')
 export const useRuleArea = (area: string) => useGenerated<RuleArea>(`area-${area}`)
 

@@ -132,5 +132,17 @@
     "RISK-REACTIVATED": { "title": "Large debit after reactivation", "what": "A debit at or above the threshold on the day an account was reactivated is flagged.", "why": "Waking a dormant account and emptying it the same day is a known pattern of internal fraud." },
     "RISK-HIGH-RISK": { "title": "Large debit of a high-risk customer", "what": "A debit at or above the threshold is flagged when the customer is rated as high risk.", "why": "The rating of the customer lowers the amount that deserves a look." },
     "RISK-DISPOSITION": { "title": "Flags inform, they do not block", "what": "A flag is created together with the posting and never stops it. A person clears or escalates it with a note, once.", "why": "A rule can suspect, only a person can judge. A reversed journal still counts, because the event took place." }
+  },
+  "decisions": {
+    "0001": { "about": "The contract is the only description of behaviour. Each engine is written from it, and an independent program computes the expected results." },
+    "0002": { "about": "Every result names the engine that produced it. Nothing measured in one mode is shown as proof for another." },
+    "0003": { "about": "The key is stored together with the effect, so a request that arrives twice posts once." },
+    "0004": { "about": "One program owns commit and rollback. Screens, batch jobs and the Java server all go through it." },
+    "0005": { "about": "Both databases offer the same views, so a query for a screen exists once." },
+    "0006": { "about": "Money is a decimal number from the screen to the ledger. It is rounded once, half up, to the smallest unit the currency posts." },
+    "0007": { "about": "All engines take their locks in one order, and a conflict is retried a limited number of times." },
+    "0008": { "about": "Each branch balances in each currency. Posted journals are never changed." },
+    "0009": { "about": "A transaction is one draft. F9 turns it from the web form to the 5250 screen and back." },
+    "0010": { "about": "The public demo runs in the browser of the visitor, without a sign-in and without a server." }
   }
 }

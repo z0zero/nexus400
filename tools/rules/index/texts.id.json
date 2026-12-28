@@ -202,5 +202,17 @@
     "SC-066": "Aturan risiko berdasarkan jumlah hanya melihat rupiah",
     "SC-067": "Spasi dan karakter kendali dalam teks permintaan",
     "SC-068": "Hari sebelum akrual awal menarik bunga kembali dan hari berikutnya mengembalikannya"
+  },
+  "decisions": {
+    "0001": { "title": "Satu kontrak, mesin yang saling lepas", "about": "Kontrak adalah satu-satunya uraian perilaku. Setiap mesin ditulis dari kontrak itu, dan program yang terpisah menghitung hasil yang diharapkan." },
+    "0002": { "title": "Bukti tidak berpindah mode", "about": "Setiap hasil menyebut mesin yang membuatnya. Hasil dari satu mode tidak pernah ditampilkan sebagai bukti untuk mode lain." },
+    "0003": { "title": "Setiap perubahan adalah perintah dengan kunci permintaan", "about": "Kunci disimpan bersama akibatnya, sehingga permintaan yang datang dua kali dibukukan sekali." },
+    "0004": { "title": "RPG di balik satu gerbang perintah", "about": "Satu program memegang commit dan rollback. Layar, batch, dan server Java semuanya melewati program itu." },
+    "0005": { "title": "View baca yang sama di kedua basis data", "about": "Kedua basis data menyediakan view yang sama, sehingga kueri untuk sebuah layar hanya ada satu." },
+    "0006": { "title": "Presisi tetap dan satu aturan pembulatan", "about": "Uang adalah angka desimal dari layar sampai buku besar. Pembulatan terjadi sekali, setengah ke atas, ke satuan terkecil yang dibukukan mata uang itu." },
+    "0007": { "title": "Satu urutan kunci dan percobaan ulang yang dibatasi", "about": "Semua mesin mengambil kunci basis data dalam satu urutan, dan benturan diulang dalam jumlah terbatas." },
+    "0008": { "title": "Pembukuan seimbang per mata uang dan per cabang", "about": "Setiap cabang seimbang dalam setiap mata uang. Jurnal yang sudah dibukukan tidak pernah diubah." },
+    "0009": { "title": "Satu formulir, dua era", "about": "Satu transaksi adalah satu draf. F9 membaliknya dari formulir web ke layar 5250 dan kembali lagi." },
+    "0010": { "title": "Demo publik yang statis", "about": "Demo publik berjalan di peramban pengunjung, tanpa masuk dan tanpa server." }
   }
 }
