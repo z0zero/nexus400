@@ -32,6 +32,11 @@ export const names = dictionary(en, {
   'day.CLOSED': 'Hari ditutup',
   'day.OPENING': 'Hari sedang dibuka',
 
+  'batch.SOD': 'Awal hari',
+  'batch.EOD': 'Akhir hari',
+  'batch.EOM': 'Akhir bulan',
+  'batch.EOY': 'Akhir tahun',
+
   'restriction.NONE': 'Tanpa pembatasan',
   'restriction.DEBIT': 'Pendebetan diblokir',
   'restriction.CREDIT': 'Pengkreditan diblokir',

@@ -30,6 +30,11 @@ export default {
   'day.CLOSED': 'Day closed',
   'day.OPENING': 'Day opening',
 
+  'batch.SOD': 'Start of day',
+  'batch.EOD': 'End of day',
+  'batch.EOM': 'End of month',
+  'batch.EOY': 'End of year',
+
   'restriction.NONE': 'No restriction',
   'restriction.DEBIT': 'Debits blocked',
   'restriction.CREDIT': 'Credits blocked',
