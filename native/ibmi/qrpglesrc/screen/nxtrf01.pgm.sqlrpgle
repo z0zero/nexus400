@@ -173,7 +173,7 @@ dcl-proc readAccount;
       into :customerName, :currencyCode
       from V_ACCOUNT
      where account_no = :wanted;
-  return (sqlcode = 0);
+  return (sqlcode >= 0 and sqlcode <> 100);
 end-proc;
 
 dcl-proc readFee;
@@ -189,7 +189,7 @@ dcl-proc readFee;
       from SERVICE_FEE
      where fee_code = 'TRANSFER_INTERNAL'
        and currency = :currencyCode;
-  if sqlcode <> 0;
+  if sqlcode < 0 or sqlcode = 100;
     return 0;
   endif;
   return fee;
@@ -333,10 +333,11 @@ dcl-proc loadAccounts;
      order by account_no
      fetch first 200 rows only;
   exec sql open accountCursor;
-  dow sqlcode = 0 and rowNo < PROMPT_ROWS;
+  dow sqlcode >= 0 and rowNo < PROMPT_ROWS;
     exec sql
       fetch next from accountCursor into :number, :customerName, :currencyCode, :available;
-    if sqlcode <> 0;
+    // A positive code other than 100 is a warning, and the row is there.
+    if sqlcode < 0 or sqlcode = 100;
       leave;
     endif;
     rowNo += 1;

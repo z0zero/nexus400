@@ -137,7 +137,7 @@ dcl-proc showJournal;
       into :businessDate, :heading, :narrative
       from V_JOURNAL
      where reference = :reference;
-  if sqlcode <> 0;
+  if sqlcode < 0 or sqlcode = 100;
     return *off;
   endif;
   INFO1 = %char(businessDate: *iso) + '  ' + heading;
@@ -157,12 +157,13 @@ dcl-proc showJournal;
      where l.reference = :reference
      order by l.line_no;
   exec sql open journalCursor;
-  dow sqlcode = 0 and rowNo < MAX_ROWS;
+  dow sqlcode >= 0 and rowNo < MAX_ROWS;
     exec sql
       fetch next from journalCursor
        into :lineNo, :branchCode, :glCode, :accountText, :side, :amount, :balanceAfter,
             :lineText;
-    if sqlcode <> 0;
+    // A positive code other than 100 is a warning, and the row is there.
+    if sqlcode < 0 or sqlcode = 100;
       leave;
     endif;
     COL1 = branchCode + '    ' + glCode;
@@ -197,7 +198,7 @@ dcl-proc showAccount;
       into :heading, :balances
       from V_ACCOUNT
      where account_no = :accountNo;
-  if sqlcode <> 0;
+  if sqlcode < 0 or sqlcode = 100;
     return *off;
   endif;
   INFO1 = heading;
@@ -216,11 +217,12 @@ dcl-proc showAccount;
      order by l.journal_no desc, l.line_no desc
      fetch first 1100 rows only;
   exec sql open postingCursor;
-  dow sqlcode = 0 and rowNo < MAX_ROWS;
+  dow sqlcode >= 0 and rowNo < MAX_ROWS;
     exec sql
       fetch next from postingCursor
        into :businessDate, :reference, :txnCode, :side, :amount, :balanceAfter, :lineText;
-    if sqlcode <> 0;
+    // A positive code other than 100 is a warning, and the row is there.
+    if sqlcode < 0 or sqlcode = 100;
       leave;
     endif;
     COL1 = %char(businessDate: *iso);
