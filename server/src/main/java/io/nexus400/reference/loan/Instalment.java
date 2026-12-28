@@ -1,5 +1,6 @@
 package io.nexus400.reference.loan;
 
+import io.nexus400.rules.LoanCharges;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -12,4 +13,8 @@ public record Instalment(String accountNo, int number, LocalDate dueDate, BigDec
         LocalDate recognisedOn) {
 
     public enum State { SCHEDULED, DUE, PAID, CANCELLED }
+
+    LoanCharges.Position position() {
+        return new LoanCharges.Position(dueDate, principal, interest, recognisedOn, state == State.PAID);
+    }
 }

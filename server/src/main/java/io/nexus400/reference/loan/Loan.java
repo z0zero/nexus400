@@ -1,5 +1,7 @@
 package io.nexus400.reference.loan;
 
+import io.nexus400.core.money.Currency;
+import io.nexus400.rules.LoanCharges;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -8,4 +10,8 @@ public record Loan(String accountNo, String settlementAccountNo, BigDecimal prin
         int termMonths, LocalDate startDate, BigDecimal payment, Status status) {
 
     public enum Status { ACTIVE, PAID_OFF }
+
+    LoanCharges charges(Currency currency) {
+        return new LoanCharges(rate, penaltyRate, currency);
+    }
 }
