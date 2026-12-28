@@ -120,7 +120,8 @@ journals, balances, contracts, open items and the business day. `NXTTAP` prints 
 below each failed test, and `NXTEST` ends with an escape message unless all passed. With `*ALL`, three more tests follow:
 
 - **SC-004 and SC-005 in ten jobs.** Hundred withdrawals of 100000 against 1000000 give ten successes. Fifty identical
-  requests post once. `NXTFAN` holds an exclusive lock until all jobs wait for it, so they start together.
+  requests post once. `NXTFAN` submits the jobs while it holds a lock that they need, and releases it after ten seconds, so
+  that they send at the same time.
 - **Interruption between debit and credit.** `NXTINT` submits the first transfer of SC-001 with fault point
   `HOLD_AFTER_DEBIT`, waits until an uncommitted read sees the debit, prints the commitment definition and ends that job, its
   own, with `ENDJOB OPTION(*IMMED)`. Then the state must equal the one before, and the same request must post once.

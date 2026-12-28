@@ -35,6 +35,7 @@
                           JOBD(&LIB/NXBATCHD) JOBQ(&LIB/NXTESTQ) +
                           INLLIBL(*JOBD) MSGQ(&LIB/&MSGQ)
              ENDDO
+/* Time for the workers to start.                                             */
              DLYJOB     DLY(10)
              DLCOBJ     OBJ((&LIB/NXTSTGO *DTAARA *EXCL))
 
@@ -45,6 +46,9 @@
              ENDDO
              CHGVAR     VAR(&ENDED) VALUE('Y')
 
- CLEANUP:    DLTMSGQ    MSGQ(&LIB/&MSGQ)
+/* After a failure the lock may still be held, and the workers wait for it.   */
+ CLEANUP:    DLCOBJ     OBJ((&LIB/NXTSTGO *DTAARA *EXCL))
+             MONMSG     MSGID(CPF0000)
+             DLTMSGQ    MSGQ(&LIB/&MSGQ)
              MONMSG     MSGID(CPF0000)
              ENDPGM
