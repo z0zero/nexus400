@@ -71,6 +71,8 @@ function Exceptions({ rows, today }: { rows: readonly ExceptionItem[]; today: st
 export default function AgeingPage() {
   const t = useT(reports)
   const check = useT(reconciliation)
+  const text = useText()
+  const detailOf = useDetail()
   const language = useLanguage()
   const { data: day } = useRead('system/business-day', {})
   const query = useCollected('open items', NOTHING, readOpenItems)
@@ -89,9 +91,9 @@ export default function AgeingPage() {
     { id: 'amount', header: t('ageing.suspense.amount'), align: 'end', slot: 'amount', cell: ({ amount }) => formatMoney(amount, 'IDR') },
   ]
   const file = (): CsvRow[] => [
-    [t('ageing.type'), t('ageing.item'), t('ageing.opened'), t('ageing.age'), t('currency'), t('amount'), t('ageing.detail')],
-    ...suspense.map((row) => [t('ageing.suspense'), row.suspenseId, row.businessDate, ageOf(row.businessDate, today), row.currency, row.amount, `${row.senderName}, ${row.toAccountNo}, ${row.reason}`]),
-    ...exceptions.map((row) => [check(`check.${row.type}`), row.exceptionId, row.businessDate, ageOf(row.businessDate, today), row.currency, row.amount, row.detail]),
+    [t('ageing.type'), t('ageing.item'), t('ageing.opened'), t('ageing.age'), t('currency'), t('amount'), t('ageing.journal'), t('ageing.detail')],
+    ...suspense.map((row) => [t('ageing.suspense'), row.suspenseId, row.businessDate, ageOf(row.businessDate, today), row.currency, row.amount, row.reference, `${row.senderName}, ${row.toAccountNo}, ${text(errorText(row.reason))}`]),
+    ...exceptions.map((row) => [check(`check.${row.type}`), row.exceptionId, row.businessDate, ageOf(row.businessDate, today), row.currency, row.amount, '', detailOf(row.detail)]),
   ]
   return (
     <ReportPage id="ageing" scope={today && t('ageing.sub', { date: formatDate(today, language) })} busy={query.fetching} file={query.data && { name: [t('ageing.file'), today], rows: file }}>
