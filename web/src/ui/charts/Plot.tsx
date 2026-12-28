@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEven
 import { formatDecimal } from '@/lib/money'
 import type { Column } from '../LedgerTable'
 import { ChartFigure, ChartTable } from './DataTable'
-import { niceMaximum } from './series'
+import { axisAround, axisFromZero } from './series'
 import styles from './chart.module.css'
 
 export interface Series {
@@ -23,6 +23,10 @@ interface PlotProps {
   series: readonly Series[]
   /** Unit in the axis title, for example 'IDR million'. */
   unit: string
+  /** For prices: the axis starts near the lowest value instead of at zero. */
+  around?: boolean
+  /** The page already shows the same values in a table of its own. */
+  tabled?: boolean
 }
 
 const FIRST_WIDTH = 720
@@ -54,15 +58,16 @@ interface Scale {
   band: number
 }
 
-function PlotFrame({ label, categories, ticks = categories, categoryHeader, series, unit, draw }: PlotProps & { draw: (scale: Scale) => ReactNode }) {
+function PlotFrame({ label, categories, ticks = categories, categoryHeader, series, unit, around, tabled, draw }: PlotProps & { draw: (scale: Scale) => ReactNode }) {
   const [plot, width] = useWidth()
   const last = categories.length - 1
   const [pointed, setPointed] = useState<number>()
   const at = Math.min(pointed ?? last, last)
-  const top = niceMaximum(Math.max(...series.flatMap(({ values }) => values), 0))
+  const values = series.flatMap((one) => one.values)
+  const { low, high, ticks: marks } = around ? axisAround(values) : axisFromZero(values)
   const band = (width - LEFT) / Math.max(categories.length, 1)
   const x = (index: number) => LEFT + band * (index + 0.5)
-  const y = (value: number) => 8 + (HEIGHT - BOTTOM - 8) * (1 - value / top)
+  const y = (value: number) => 8 + (HEIGHT - BOTTOM - 8) * (1 - (value - low) / (high - low))
   const columns: Column<number>[] = [{ id: 'category', header: categoryHeader, cell: (index) => categories[index] }, ...series.map((one): Column<number> => ({ id: one.id, header: one.label, align: 'end', cell: (index) => one.texts[index] }))]
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -89,17 +94,17 @@ function PlotFrame({ label, categories, ticks = categories, categoryHeader, seri
       </ul>
       <div className={styles.plot} ref={plot}>
         <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={`${label}, ${unit}`}>
-          {[0, 0.5, 1].map((part) => (
-            <g key={part}>
-              {part > 0 && <line className={styles.grid} x1={LEFT} x2={width} y1={y(top * part)} y2={y(top * part)} />}
-              <text className={styles.tick} x={LEFT - 10} y={y(top * part) + 4} textAnchor="end">
-                {axisText(top * part)}
+          {marks.map((mark) => (
+            <g key={mark}>
+              {mark > low && <line className={styles.grid} x1={LEFT} x2={width} y1={y(mark)} y2={y(mark)} />}
+              <text className={styles.tick} x={LEFT - 10} y={y(mark) + 4} textAnchor="end">
+                {axisText(mark)}
               </text>
             </g>
           ))}
-          {pointed !== undefined && <line className={styles.cross} x1={x(at)} x2={x(at)} y1={8} y2={y(0)} />}
+          {pointed !== undefined && <line className={styles.cross} x1={x(at)} x2={x(at)} y1={8} y2={y(low)} />}
           {draw({ x, y, band })}
-          <line className={styles.axis} x1={LEFT} x2={width} y1={y(0)} y2={y(0)} />
+          <line className={styles.axis} x1={LEFT} x2={width} y1={y(low)} y2={y(low)} />
           {ticks.map((tick, index) =>
             (last - index) % every === 0 ? (
               <text key={categories[index]} className={styles.tick} x={x(index)} y={HEIGHT - 8} textAnchor="middle">
@@ -124,7 +129,7 @@ function PlotFrame({ label, categories, ticks = categories, categoryHeader, seri
           onKeyDown={onKeyDown}
         />
       </div>
-      <ChartTable caption={label} columns={columns} rows={categories.map((_, index) => index)} rowKey={(index) => categories[index]!} />
+      {!tabled && <ChartTable caption={label} columns={columns} rows={categories.map((_, index) => index)} rowKey={(index) => categories[index]!} />}
     </ChartFigure>
   )
 }

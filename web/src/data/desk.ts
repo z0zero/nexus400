@@ -1,76 +1,78 @@
 import { useState } from 'react'
+import { navigate } from '@/lib/router'
 import { persistentStore, useStore, type Store } from '@/lib/store'
 import { onWorkspaceReset, workspaceSlot } from '@/lib/workspace'
-import { createIntentStore, freshIntent, type IntentStore } from './intent'
+import { createIntentStore, freshIntent, type IntentPhase, type IntentStore } from './intent'
 import { useSession } from './session'
-import { useIntent, type IntentControls } from './useIntent'
+import { useIntent } from './useIntent'
 
-/** Texts and yes or no answers of one form. */
-export type Draft = Readonly<Record<string, string | boolean>>
-
-export interface Desk<D extends Draft> {
-  draft: Store<D>
+interface Desk<Draft> {
+  draft: Store<Draft>
   intent: IntentStore
-  /** Forgets the draft and takes a new request key. */
-  clear: () => void
 }
 
-/**
- * Keeps one draft and one request key per user for a form that must survive a reload.
- * A request key belongs to the person who sent it, so switching the user must not show someone else's request.
- */
-export function createDesks<D extends Draft>(name: string, empty: D): (userId: string) => Desk<D> {
-  const fields = Object.entries(empty)
-  const isDraft = (value: unknown): value is D => typeof value === 'object' && value !== null && fields.every(([field, initial]) => typeof (value as Draft)[field] === typeof initial)
-  const desks = new Map<string, Desk<D>>()
-  onWorkspaceReset(() => desks.clear())
-  return (userId) => {
-    const known = desks.get(userId)
-    if (known) return known
-    const draft = persistentStore(workspaceSlot(`${name}.draft.${userId}`, isDraft), empty)
-    const intent = createIntentStore(`${name}.intent.${userId}`)
-    const desk: Desk<D> = {
-      draft,
-      intent,
-      clear: () => {
-        draft.set(empty)
-        intent.set(freshIntent())
-      },
-    }
-    desks.set(userId, desk)
-    return desk
+/** Where one kind of command is prepared. Drafts and request keys survive a reload and never pass to another user. */
+export interface DeskOf<Draft> {
+  empty: Draft
+  /** subject separates the drafts for different records, for example one per loan. */
+  open: (userId: string, subject?: string) => Desk<Draft>
+}
+
+export function desks<Draft>(name: string, empty: Draft, accepts: (value: unknown) => value is Draft): DeskOf<Draft> {
+  const opened = new Map<string, Desk<Draft>>()
+  onWorkspaceReset(() => opened.clear())
+  return {
+    empty,
+    open(userId, subject) {
+      const id = [name, userId, subject].filter(Boolean).join('.')
+      let desk = opened.get(id)
+      if (!desk) {
+        desk = { draft: persistentStore(workspaceSlot(`${id}.draft`, accepts), empty), intent: createIntentStore(`${id}.intent`) }
+        opened.set(id, desk)
+      }
+      return desk
+    },
   }
 }
 
-export interface DeskControls<D extends Draft> {
-  draft: D
-  intent: IntentControls
-  /** Changes some fields. Does nothing while a request is on its way or its outcome is unknown. */
-  change: (next: Partial<D>) => void
-  /** Forgets the draft and takes a new request key. */
-  clear: () => void
-}
-
-/**
- * The form of the current user. A finished request is cleared on the next visit, because its result was shown.
- * A review that was left open goes back to the form, because balances may have changed since.
- */
-export function useDesk<D extends Draft>(deskOf: (userId: string) => Desk<D>): DeskControls<D> {
+/** One draft, one request key. A finished request is over: coming back starts a new one. */
+export function useDesk<Draft extends object>(of: DeskOf<Draft>, subject?: string) {
   const { user } = useSession()
   const [desk] = useState(() => {
-    const own = deskOf(user?.userId ?? '')
-    const { at } = own.intent.get().phase
-    if (at === 'DONE') own.clear()
-    if (at === 'REVIEW') own.intent.set((current) => ({ ...current, phase: { at: 'DRAFT' } }))
+    const own = of.open(user?.userId ?? '', subject)
+    if (own.intent.get().phase.at === 'DONE') {
+      own.intent.set(freshIntent())
+      own.draft.set(of.empty)
+    }
     return own
   })
   const draft = useStore(desk.draft)
   const intent = useIntent(desk.intent)
-  const change = (next: Partial<D>) => {
-    if (intent.locked) return
-    desk.draft.set((current) => ({ ...current, ...next }))
-    if (intent.phase.at === 'CONFLICT') intent.restart()
-    else if (intent.phase.at !== 'DRAFT') intent.setPhase({ at: 'DRAFT' })
+  const { at } = intent.phase
+  const reviewing = at === 'REVIEW' || at === 'SENDING'
+  return {
+    draft,
+    intent,
+    reviewing,
+    /** While a request is open or under review its fields must show what was sent. */
+    readOnly: intent.locked || reviewing,
+    change: (next: Partial<Draft>) => {
+      if (intent.locked || reviewing) return
+      desk.draft.set((current) => ({ ...current, ...next }))
+      if (at === 'CONFLICT') intent.restart()
+      else if (at !== 'DRAFT') intent.setPhase({ at: 'DRAFT' })
+    },
+    clear: () => {
+      desk.draft.set(of.empty)
+      intent.restart()
+    },
   }
-  return { draft, intent, change, clear: desk.clear }
+}
+
+/** Shows the evidence of an accepted command: its approval request, or the journal it posted. */
+export function showResult(phase: IntentPhase): void {
+  if (phase.at !== 'DONE') return
+  const { approvalId, reference } = phase.result
+  if (approvalId && !reference) navigate(`/approvals/${approvalId}`)
+  else if (reference) navigate(`/journal/${reference}`)
 }

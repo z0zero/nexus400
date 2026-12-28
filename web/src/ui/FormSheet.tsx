@@ -1,57 +1,66 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { cx } from './cx'
+import { ErrorSummary } from './ErrorSummary'
+import { FormGrid } from './Field'
+import { Sheet } from './Sheet'
 import styles from './FormSheet.module.css'
 
 interface FormSheetProps {
-  /** Id of the form, which the primary action of the page submits. */
+  /** Id of the form. The primary action in the key bar submits it. */
   id: string
   onSubmit: () => void
-  /** Outcome of the last attempt, above both halves. */
-  outcome?: ReactNode
-  /** What the entries on the left will cause. */
+  /** Problems with the id of their control. The summary takes focus when there are several. */
+  problems: readonly { field: string; text: string }[]
+  attempt: number
+  fields: ReactNode
+  /** Lines of a voucher below the fields. They need the full width, so the effect moves below them. */
+  lines?: ReactNode
+  /** What the entries on the left mean: figures, entries, approval. */
   effect: ReactNode
-  children: ReactNode
+  /** Sections below, across the whole sheet. */
+  children?: ReactNode
 }
 
-/** A slip: entries on the left, their effect on the right while they are typed. */
-export function FormSheet({ id, onSubmit, outcome, effect, children }: FormSheetProps) {
-  const word = useT(common)
+/** A form with its effect beside it. Below 1000 pixels, or with lines, the effect follows the fields. */
+export function FormSheet({ id, onSubmit, problems, attempt, fields, lines, effect, children }: FormSheetProps) {
+  const t = useT(common)
+  // One problem: straight to its field. Several: the summary takes the focus.
+  const handled = useRef(attempt)
+  useEffect(() => {
+    if (handled.current === attempt) return
+    handled.current = attempt
+    if (problems.length === 1) document.getElementById(problems[0]!.field)?.focus()
+  })
   return (
-    <div className={styles.sheet}>
-      {outcome}
-      <div className={styles.halves}>
+    <Sheet>
+      <div className={cx(styles.desk, lines !== undefined && styles.voucher)}>
         <form
           id={id}
-          className={styles.form}
           noValidate
           onSubmit={(event) => {
             event.preventDefault()
             onSubmit()
           }}
         >
-          {children}
+          <ErrorSummary attempt={attempt} errors={problems} />
+          <FormGrid>{fields}</FormGrid>
+          {lines}
           {/* The visible button sits in the key bar. This one keeps Enter working where that bar is hidden. */}
           <button type="submit" className="visually-hidden" tabIndex={-1} aria-hidden="true">
-            {word('key.enter')}
+            {t('key.enter')}
           </button>
         </form>
         <div className={styles.effect}>{effect}</div>
       </div>
-    </div>
-  )
-}
-
-/** One ruled part of the effect side of a form. The title is a heading, so the parts can be reached one by one. */
-export function EffectBlock({ title, flush, children }: { title: string; flush?: boolean; children: ReactNode }) {
-  return (
-    <section className={cx(styles.block, flush && styles.flush)} aria-label={title}>
-      <h2 className={styles.title}>{title}</h2>
       {children}
-    </section>
+    </Sheet>
   )
 }
 
-/** The last line under an effect: when it applies and who decides. `waits` marks a request that needs a second person. */
-export const EffectNote = ({ waits, children }: { waits?: boolean; children: ReactNode }) => <p className={cx(styles.note, waits && styles.waits)}>{children}</p>
+/** Padded part of the effect column, for figures above the entries. */
+export const EffectFacts = ({ children }: { children: ReactNode }) => <div className={styles.facts}>{children}</div>
+
+/** Says that sending creates an approval request, or another condition a person must know before the review. */
+export const EffectNote = ({ children }: { children: ReactNode }) => <p className={styles.note}>{children}</p>

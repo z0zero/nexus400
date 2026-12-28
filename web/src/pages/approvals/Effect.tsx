@@ -9,7 +9,10 @@ import { useNames } from '@/i18n/useNames'
 import { formatAccountNo } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { isInstruction } from '@/pages/deposits/rules'
+import { DealEffect, RateEffect } from '@/pages/fx/effects'
 import { contra, JournalEntries } from '@/pages/journal/lines'
+import { JournalEffect } from '@/pages/ledger/effects'
+import { CollectionEffect, OriginationEffect } from '@/pages/loans/effects'
 import { isPaymentRequest, PaymentEffect } from '@/pages/payments/effects'
 import { CashEffect, isCashRequest } from '@/pages/till/effects'
 import { previewLines } from '@/pages/transfer/rules'
@@ -83,6 +86,11 @@ export function Effect({ approval }: { approval: ApprovalDetail }) {
   if (operation === 'TRANSFER_INTERNAL') return <TransferEffect payload={payload} />
   if (isCashRequest(operation)) return <CashEffect approval={approval} />
   if (isPaymentRequest(operation)) return <PaymentEffect approval={approval} />
+  if (operation === 'LOAN_ORIGINATE') return <OriginationEffect payload={payload} />
+  if (operation === 'LOAN_REPAY' || operation === 'LOAN_PAYOFF') return <CollectionEffect operation={operation} payload={payload} />
+  if (operation === 'FX_DEAL') return <DealEffect payload={payload} />
+  if (operation === 'GL_JOURNAL') return <JournalEffect payload={payload} />
+  if (operation === 'FX_RATE_SET') return <RateEffect payload={payload} />
   return (
     <>
       <Request approval={approval} />

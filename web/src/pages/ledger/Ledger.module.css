@@ -1,0 +1,75 @@
+@layer page {
+  .help {
+    max-width: 96ch;
+    padding: 10px 12px;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .text {
+    max-width: 88ch;
+  }
+
+  .gl {
+    display: inline-flex;
+    gap: 8px;
+    color: var(--ink);
+    text-decoration-color: var(--rule-strong);
+  }
+
+  a.gl:hover {
+    color: var(--action-strong);
+  }
+
+  .what {
+    display: grid;
+  }
+
+  .end {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+  }
+
+  .start > span {
+    width: 150px;
+  }
+
+  .add {
+    padding-top: 12px;
+  }
+
+  .choice {
+    padding: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .trial tfoot td {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .trial tfoot > tr > * {
+    border-bottom: 3px double var(--ink);
+  }
+
+  /* Beside wide amounts the name runs on under its number. */
+  @media (max-width: 999px) {
+    .gl {
+      display: block;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .gl {
+      min-width: 132px;
+    }
+  }
+}

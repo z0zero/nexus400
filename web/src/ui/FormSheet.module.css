@@ -1,34 +1,40 @@
 @layer ui {
-  .sheet {
-    background: var(--sheet);
-    border-top: 2px solid var(--ink);
+  .desk {
+    display: grid;
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
     border-bottom: 1px solid var(--rule);
   }
 
-  .halves {
-    display: grid;
-    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
-  }
-
-  .form {
-    min-width: 0;
+  .desk form {
     padding: 16px;
   }
 
   .effect {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    min-width: 0;
     border-left: 1px solid var(--rule);
   }
 
-  .effect > * + * {
+  .voucher {
+    display: block;
+  }
+
+  .voucher .effect {
     border-top: 1px solid var(--rule);
+    border-left: 0;
+  }
+
+  .facts {
+    padding: 16px;
+  }
+
+  .note {
+    padding: 10px 12px;
+    border-top: 1px solid var(--rule);
+    color: var(--wait);
+    font-weight: 600;
   }
 
   @media (max-width: 999px) {
-    .halves {
+    .desk {
       display: block;
     }
 
@@ -39,51 +45,9 @@
   }
 
   @media (max-width: 720px) {
-    .form {
-      padding: 14px var(--pad) 16px;
-    }
-  }
-
-  .block {
-    display: grid;
-    gap: 10px;
-    padding: 14px 12px 16px;
-  }
-
-  .flush {
-    padding: 14px 0 0;
-  }
-
-  .flush > .title {
-    padding-inline: 12px;
-  }
-
-  .title {
-    font-size: 14px;
-    line-height: 20px;
-  }
-
-  .note {
-    padding: 10px 12px;
-    font-weight: 600;
-  }
-
-  .waits {
-    color: var(--wait);
-  }
-
-  @media (max-width: 720px) {
-    .block {
-      padding: 12px var(--pad) 14px;
-    }
-
-    .flush {
-      padding: 12px 0 0;
-    }
-
-    .flush > .title,
-    .note {
-      padding-inline: var(--pad);
+    .desk form,
+    .facts {
+      padding: 12px;
     }
   }
 }

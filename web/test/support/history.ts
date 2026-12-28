@@ -1,10 +1,11 @@
-import type { BankClient, CommandOutcome } from '@/data/client'
+import type { BankClient, CommandOptions, CommandOutcome } from '@/data/client'
+import type { SimulationEngine } from '@/engine'
 import type { Operation, PayloadOf } from '@/data/contract'
 import { newRequestKey } from '@/data/intent'
 
-/** Sends a command and fails the test with the reason when it was refused. */
-export async function must<O extends Operation>(client: BankClient, operation: O, payload: PayloadOf<O>) {
-  const outcome: CommandOutcome = await client.command(operation, payload, { requestKey: newRequestKey(), channel: 'TELLER' })
+/** Sends a command and fails the test with the reason when it was refused. RAIL is the channel of an incoming payment, which no page can send. */
+export async function must<O extends Operation>(client: BankClient, operation: O, payload: PayloadOf<O>, channel: CommandOptions['channel'] | 'RAIL' = 'TELLER') {
+  const outcome: CommandOutcome = await client.command(operation, payload, { requestKey: newRequestKey(), channel: channel as CommandOptions['channel'] })
   if (outcome.kind !== 'RESULT' || outcome.result.error) throw new Error(`${operation}: ${JSON.stringify(outcome)}`)
   return outcome.result
 }
@@ -21,4 +22,12 @@ export async function closeDays(client: BankClient, days: number, during?: (day:
     while ((await client.read('system/business-day', {})).state !== 'OPEN')
     demo.actAs('TELLER01')
   }
+}
+
+/** Changes the balance of one account behind the back of the books, the one thing no command can do. */
+export function alterBalance(engine: SimulationEngine, accountNo: string, ledgerBalance: string): SimulationEngine {
+  const snapshot = JSON.parse(engine.snapshot()) as { state: { accounts: Record<string, { ledgerBalance: string }> } }
+  snapshot.state.accounts[accountNo]!.ledgerBalance = ledgerBalance
+  engine.restore(JSON.stringify(snapshot))
+  return engine
 }

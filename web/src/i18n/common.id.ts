@@ -31,7 +31,17 @@ export const common = dictionary(en, {
   'details': 'Buka rincian {name}',
   'filters': 'Filter',
   'filters.clear': 'Hapus filter',
+  'scope.date': 'Tanggal kerja',
+  'scope.from': 'Dari',
+  'scope.to': 'Sampai',
+  'scope.branch': 'Cabang',
+  'scope.branch.all': 'Semua cabang',
+  'scope.currency': 'Mata uang',
   'print': 'Cetak',
+  'print.by': 'Dicetak oleh {name}.',
+  'csv': 'Unduh CSV',
+  'csv.done': '{name} tersimpan, {count} baris.',
+  'form.clear': 'Kosongkan form',
   'errorPrefix': 'Kesalahan',
 
   'status.DRAFT': 'Draf',
@@ -86,6 +96,15 @@ export const common = dictionary(en, {
 
   'problem.title': 'Ada masalah',
   'problem.count': '{count} isian perlu diperbaiki.',
+
+  'send.review': 'Periksa permintaannya. Belum ada yang dibukukan.',
+  'send.sending': 'Sedang dikirim. Jangan memasukkannya lagi.',
+  'send.unknown': 'Tidak ada balasan. Permintaan mungkin sudah diterima.',
+  'send.offline': 'Tidak terkirim. Tidak ada koneksi.',
+  'send.refused': 'Tidak ada yang dibukukan. Ubah permintaannya, lalu periksa lagi.',
+  'send.approval': 'Ini memerlukan orang kedua. Pengiriman membuat permintaan persetujuan, dan sebelum disetujui tidak ada yang dibukukan.',
+  'send.overAuthority': 'Ini melebihi wewenang Anda sebesar {limit}. Pengiriman membuat permintaan persetujuan, dan sebelum disetujui tidak ada yang dibukukan.',
+  'send.posts': 'Ini langsung dibukukan dan tidak dapat diubah lagi. Koreksi dilakukan dengan entri baru.',
 
   'key.exit': 'Keluar',
   'key.prompt': 'Pilihan',
