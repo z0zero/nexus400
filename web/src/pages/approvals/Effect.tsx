@@ -1,16 +1,22 @@
+import type { ReactNode } from 'react'
 import type { ApprovalDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useT } from '@/i18n/core'
+import en from '@/i18n/approvals.en'
 import { approvals } from '@/i18n/approvals.id'
+import { deposits } from '@/i18n/deposits.id'
 import { useNames } from '@/i18n/useNames'
 import { formatAccountNo } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
+import { isInstruction } from '@/pages/deposits/rules'
 import { contra, JournalEntries } from '@/pages/journal/lines'
 import { previewLines } from '@/pages/transfer/rules'
 import { Entries } from '@/ui/Entries'
 import { Facts } from '@/ui/Facts'
+import { Identifier } from '@/ui/Identifier'
 import { Section } from '@/ui/Sheet'
 import { useAccount } from '@/ui/useAccountOptions'
+import { ProductEffect } from './ProductEffects'
 
 const textOf = (payload: ApprovalDetail['payload'], field: string): string => (typeof payload[field] === 'string' ? payload[field] : '')
 
@@ -43,21 +49,41 @@ function TransferEffect({ payload }: { payload: ApprovalDetail['payload'] }) {
   )
 }
 
+const isField = (field: string): field is Field => Object.hasOwn(en, `field.${field}`)
+type Field = Extract<keyof typeof en, `field.${string}`> extends `field.${infer Name}` ? Name : never
+
+/** The request in the words of the desk. The reason is already printed above it. */
+function Request({ approval: { payload, currency } }: { approval: ApprovalDetail }) {
+  const t = useT(approvals)
+  const deposit = useT(deposits)
+  const name = useNames()
+  const shown = (field: string, value: unknown): ReactNode => {
+    if (typeof value !== 'string') return JSON.stringify(value)
+    if (field === 'restriction') return name('restriction', value)
+    if (field === 'productCode') return name('product', value)
+    if (field === 'instruction' && isInstruction(value)) return deposit(`instruction.${value}`)
+    if (/amount|principal/i.test(field) && /^\d+\.\d{2}$/.test(value)) return formatMoney(value, currency ?? 'IDR')
+    return /^\d{12}$/.test(value) ? <Identifier value={value} to={`/accounts/${value}`} /> : value
+  }
+  return (
+    <Section title={t('change')}>
+      <Facts
+        layout="pairs"
+        items={Object.entries(payload).map(([field, value]) => value !== null && field !== 'reason' && { label: isField(field) ? t(`field.${field}`) : field, value: shown(field, value) })}
+      />
+    </Section>
+  )
+}
+
 /** What approving would post. An operation without a preview shows its request, field by field. */
 export function Effect({ approval }: { approval: ApprovalDetail }) {
-  const t = useT(approvals)
   const { operation, payload } = approval
   if (operation === 'REVERSAL') return <ReversalEffect reference={textOf(payload, 'reference')} />
   if (operation === 'TRANSFER_INTERNAL') return <TransferEffect payload={payload} />
   return (
-    <Section title={t('details')}>
-      <Facts
-        layout="pairs"
-        items={Object.entries(payload).map(([field, value]) => ({
-          label: field,
-          value: typeof value === 'string' ? (/amount/i.test(field) && /^\d+\.\d{2}$/.test(value) ? formatMoney(value, approval.currency ?? 'IDR') : formatAccountNo(value)) : JSON.stringify(value),
-        }))}
-      />
-    </Section>
+    <>
+      <Request approval={approval} />
+      <ProductEffect approval={approval} />
+    </>
   )
 }
