@@ -15,7 +15,8 @@
     padding: 0 5px;
     border: 1px solid var(--rule-strong);
     color: var(--ink-2);
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 18px;
     white-space: nowrap;
   }
 

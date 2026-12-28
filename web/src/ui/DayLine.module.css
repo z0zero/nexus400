@@ -71,5 +71,11 @@
     .name {
       margin-left: -18px;
     }
+
+    /* The line down the side already joins the stops. A second bar beside it would look like another line. */
+    .restart {
+      border: 0;
+      padding: 0;
+    }
   }
 }

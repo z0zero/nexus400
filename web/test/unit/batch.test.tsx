@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
+import { SimulationEngine } from '@/engine'
 import { batchStepNames } from '@/engine/batch/run'
 import { cycleOf, lastBeforeStart, STEPS, type BatchKind, type BatchRun } from '@/pages/batch/cycle'
 import { openApp } from '../support/app'
-import { must } from '../support/history'
+import { alterBalance, closeDays, must } from '../support/history'
 
 const day = (businessDate: string, state: string, kind: BatchKind, required = businessDate) =>
   ({ businessDate, state, nextBusinessDate: '', isMonthEnd: false, isYearEnd: false, requiredBatch: { kind, businessDate: required } }) as Parameters<typeof cycleOf>[0]
@@ -53,6 +54,7 @@ it('resumes a stopped end of day under the same run and posts nothing twice', as
   // The completed step kept its single attempt, the failed one needed two.
   expect(rowOf('Accrue savings interest')).toHaveTextContent('15 accounts accrued71')
   expect(rowOf('Accrue deposit interest')).toHaveTextContent('1 deposit accrued12')
+  await waitFor(() => expect(rowOf('Reconcile the books')).toHaveTextContent('All 8 checks pass'))
   expect(screen.getByRole('button', { name: 'Continue with end of month' })).toBeInTheDocument()
 })
 
@@ -73,4 +75,16 @@ it('lets an auditor read and explains who runs a batch', async () => {
   openApp('/batch', client)
   expect(await screen.findByText(/Only an operator can run a batch/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Run end of day/ })).not.toBeInTheDocument()
+})
+
+it('says what the reconciliation of each batch found, not only that it ran', async () => {
+  const client = createSimClient(alterBalance(SimulationEngine.fromCoreSeed(), '001400000005', '1000001.00'))
+  await closeDays(client, 1)
+  client.demo!.actAs('AUDITOR01')
+  // One date, two batches: the end of month has a reconciliation of its own.
+  for (const runId of ['BR1', 'BR2']) {
+    const { unmount } = openApp(`/batch/${runId}`, client)
+    expect(await screen.findByText('1 of 8 checks differs, see reconciliation')).toBeInTheDocument()
+    unmount()
+  }
 })
