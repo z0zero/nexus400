@@ -41,7 +41,7 @@ end-ds;
 dcl-ds record_t qualified template inz;
   auditNo       int(20);
   occurredAt    varchar(26);
-  businessDate  varchar(10);
+  businessDate  date(*iso);
   userId        varchar(10);
   roleCode      varchar(20);
   branchCode    varchar(3);
@@ -182,7 +182,7 @@ dcl-proc digestRecords;
     select audit_no,
            cast(replace(varchar_format(occurred_at, 'YYYY-MM-DD HH24:MI:SS.NNNNNN'), ' ', 'T')
                 as varchar(26)),
-           char(business_date, iso), user_id, role_code, branch_code, channel, operation,
+           business_date, user_id, role_code, branch_code, channel, operation,
            coalesce(request_key, ''), outcome, replayed, coalesce(error_code, ''),
            coalesce(reference, ''), coalesce(approval_id, ''), correlation_id,
            coalesce(payload_digest, ''), execution_ms
@@ -268,7 +268,7 @@ dcl-proc jsonLine;
   line = '{' + optional('approval_id': record.approvalId)
        + '"audit_no":' + %char(record.auditNo)
        + ',"branch_code":' + nxJsonString(record.branchCode)
-       + ',"business_date":' + nxJsonString(record.businessDate)
+       + ',"business_date":' + nxJsonString(%char(record.businessDate: *iso))
        + ',"channel":' + nxJsonString(record.channel)
        + ',"correlation_id":' + nxJsonString(record.correlationId) + ',';
   line += optional('error_code': record.errorCode)
