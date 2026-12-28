@@ -1,0 +1,36 @@
+{
+ "id": "SC-012-month-end",
+ "title": "January close, February open and instalment collection",
+ "description": "Three days accrue at 2026-01-30. 001400000001: 12500000*1.5*3/36500 = 1541, tax 308, fee 10000 gives 12491233; matured deposit interest 27603 less tax 5521 adds 22082 = 12513315. 001400000002: 321 - 64 - 10000 gives 7790257; instalment 946185 + 120000 leaves 6724072. Loan 12000000 - 946185 = 11053815. Giro: 1204 - 241 - 25000 gives 29275963. 002400000002 turned inactive, so it pays no fee. Interest payable at 001 after one more day: 1166 savings + 890 deposit = 2056.",
+ "seed": "core",
+ "tags": ["batch", "interest", "tax", "fees", "term-deposit", "loan"],
+ "steps": [
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc012-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod-january", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc012-eod-january", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom-january", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc012-eom-january", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-february", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc012-sod-february", "payload": {"kind": "SOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eod-february", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc012-eod-february", "payload": {"kind": "EOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc012-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {
+   "001400000001": "12513315.00",
+   "001400000002": "6724072.00",
+   "001400000003": "5590230.00",
+   "001400000005": "990041.00",
+   "001400000006": "2000082.00",
+   "001400000007": "2990123.00",
+   "001410000001": "29275963.00",
+   "001420000001": "1000.02",
+   "002400000001": "14991479.00",
+   "002400000002": "4250175.00",
+   "002420000001": "5000.08",
+   "003400000001": "6390263.00",
+   "003410000001": "850002946.00",
+   "001500000001": "10000000.00",
+   "001700000001": "11053815.00"
+  },
+  "gl": {"001/2100/IDR": "-2056.00", "001/2200/IDR": "-6134.00", "001/1210/IDR": "0.00", "001/4020/IDR": "-120000.00"},
+  "journalCount": 42
+ }
+}

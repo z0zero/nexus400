@@ -1,0 +1,67 @@
+{
+ "id": "SC-014-batch-restart",
+ "title": "End of day fails at the accrual step and resumes",
+ "description": "Final journals and balances equal SC-013. Branch 001 accrues 1541 + 321 + 230 + 41 + 82 + 123 + 1204 = 3542 on savings and giro. The deposit reaches 10000000*3.25*31/36500 = 27603 in total. 3542 + 27603 = 31145. Branch 003: 34932 + 263 = 35195.",
+ "seed": "core",
+ "tags": ["batch", "interest", "recovery"],
+ "steps": [
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc014-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "unknown-step",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc014-unknown-step",
+   "payload": {"kind": "EOD", "businessDate": "2026-01-30", "failAtStep": "TD_MATURITY"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "eod-fails",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc014-eod-fails",
+   "payload": {"kind": "EOD", "businessDate": "2026-01-30", "failAtStep": "SAVINGS_ACCRUAL"},
+   "expect": {"status": "FAILED", "error": "BATCH_STEP_FAILED"}
+  },
+  {
+   "id": "transfer-while-closing",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc014-transfer-while-closing",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {
+   "id": "eom-too-early",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc014-eom-too-early",
+   "payload": {"kind": "EOM", "businessDate": "2026-01-30"},
+   "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}
+  },
+  {
+   "id": "eod-fails-later",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc014-eod-fails-later",
+   "payload": {"kind": "EOD", "businessDate": "2026-01-30", "failAtStep": "DORMANCY"},
+   "expect": {"status": "FAILED", "error": "BATCH_STEP_FAILED"}
+  },
+  {"id": "eod-resumes", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc014-eod-fails", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "eod-done",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc014-eod-done",
+   "payload": {"kind": "EOD", "businessDate": "2026-01-30"},
+   "expect": {"status": "REJECTED", "error": "BATCH_ALREADY_COMPLETED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc014-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"gl": {"001/2100/IDR": "-31145.00", "001/5010/IDR": "3542.00", "001/5020/IDR": "27603.00", "003/2100/IDR": "-35195.00"}, "journalCount": 9}
+}

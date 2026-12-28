@@ -1,0 +1,68 @@
+{
+ "id": "SC-023-year-end",
+ "title": "Year end close into retained earnings",
+ "description": "Business date moved to 2026-12-31, next business date 2027-01-04, four days accrue. Payoff interest 12000000*12*363/36500 = 1432110. 001 profit: fees 75000 + loan interest 1432110 - savings interest 4762 - shortage 25000 = 1477348. 002: 10000 - 2699 = 7301. 003: 35000 - 46926 = loss 11926. 001400000001: 12500000 + 10000000 + 3699 - 740 - 10000 = 22492959. Giro: 29300000 - 13432110 - 25000 = 15842890.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2026-12-31"},
+ "tags": ["batch", "year-end", "gl", "loan", "term-deposit"],
+ "steps": [
+  {"id": "payoff", "actor": "TELLER01", "channel": "TELLER", "operation": "LOAN_PAYOFF", "requestKey": "sc023-payoff", "payload": {"loanAccountNo": "001700000001", "fromAccountNo": "001410000001"}, "expect": {"status": "POSTED"}},
+  {"id": "break", "actor": "TELLER01", "channel": "TELLER", "operation": "TD_BREAK", "requestKey": "sc023-break", "payload": {"accountNo": "001500000001", "reason": "Customer request"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "break-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc023-break-approve", "payload": {"approvalId": "${break.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc023-till-close", "payload": {"countedAmount": "99975000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "eoy-before-eod",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc023-eoy-before-eod",
+   "payload": {"kind": "EOY", "businessDate": "2026-12-31"},
+   "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}
+  },
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc023-eod", "payload": {"kind": "EOD", "businessDate": "2026-12-31"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "eoy-before-eom",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc023-eoy-before-eom",
+   "payload": {"kind": "EOY", "businessDate": "2026-12-31"},
+   "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}
+  },
+  {"id": "eom", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc023-eom", "payload": {"kind": "EOM", "businessDate": "2026-12-31"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "sod-before-eoy",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc023-sod-before-eoy",
+   "payload": {"kind": "SOD", "businessDate": "2027-01-04"},
+   "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}
+  },
+  {"id": "eoy", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc023-eoy", "payload": {"kind": "EOY", "businessDate": "2026-12-31"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "eoy-again",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc023-eoy-again",
+   "payload": {"kind": "EOY", "businessDate": "2026-12-31"},
+   "expect": {"status": "REJECTED", "error": "BATCH_ALREADY_COMPLETED"}
+  },
+  {
+   "id": "sod-on-holiday",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc023-sod-on-holiday",
+   "payload": {"kind": "SOD", "businessDate": "2027-01-01"},
+   "expect": {"status": "REJECTED", "error": "NOT_BUSINESS_DAY"}
+  },
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc023-sod", "payload": {"kind": "SOD", "businessDate": "2027-01-04"}, "expect": {"status": "COMPLETED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc023-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001400000001": "22492959.00", "001410000001": "15842890.00", "001700000001": "0.00", "001500000001": "0.00"},
+  "gl": {"001/3020/IDR": "-1477348.00", "002/3020/IDR": "-7301.00", "003/3020/IDR": "11926.00", "001/3020/USD": "0.03", "001/4020/IDR": "0.00", "001/5010/IDR": "0.00", "001/5030/IDR": "0.00"}
+ }
+}

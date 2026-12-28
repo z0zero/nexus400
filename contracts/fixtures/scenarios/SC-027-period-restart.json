@@ -1,0 +1,78 @@
+{
+ "id": "SC-027-period-restart",
+ "title": "Month end and start of day resume after a failure",
+ "description": "Same arithmetic as SC-012 up to the start of 2026-02-02: 12491233 + 22082 = 12513315, 7790257 before collection, instalment interest 120000 receivable.",
+ "seed": "core",
+ "tags": ["batch", "recovery", "loan", "term-deposit"],
+ "steps": [
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc027-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc027-eod", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "sod-before-eom",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc027-sod-before-eom",
+   "payload": {"kind": "SOD", "businessDate": "2026-02-02"},
+   "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}
+  },
+  {
+   "id": "eom-fails",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc027-eom-fails",
+   "payload": {"kind": "EOM", "businessDate": "2026-01-30", "failAtStep": "MONTHLY_FEE"},
+   "expect": {"status": "FAILED", "error": "BATCH_STEP_FAILED"}
+  },
+  {
+   "id": "sod-after-failure",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc027-sod-after-failure",
+   "payload": {"kind": "SOD", "businessDate": "2026-02-02"},
+   "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}
+  },
+  {"id": "eom-resumes", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc027-eom-resumes", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "sod-fails",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc027-sod-fails",
+   "payload": {"kind": "SOD", "businessDate": "2026-02-02", "failAtStep": "LOAN_DUE"},
+   "expect": {"status": "FAILED", "error": "BATCH_STEP_FAILED"}
+  },
+  {
+   "id": "transfer-while-opening",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc027-transfer-while-opening",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {
+   "id": "eod-while-opening",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc027-eod-while-opening",
+   "payload": {"kind": "EOD", "businessDate": "2026-02-02"},
+   "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}
+  },
+  {"id": "sod-resumes", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc027-sod-resumes", "payload": {"kind": "SOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "sod-done",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc027-sod-done",
+   "payload": {"kind": "SOD", "businessDate": "2026-02-02"},
+   "expect": {"status": "REJECTED", "error": "BATCH_ALREADY_COMPLETED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc027-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "12513315.00", "001400000002": "7790257.00", "001410000001": "29275963.00"}, "gl": {"001/1210/IDR": "120000.00", "001/2200/IDR": "-6134.00"}, "journalCount": 35}
+}
