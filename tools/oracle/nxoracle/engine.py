@@ -12,7 +12,7 @@ from .operations import OPERATIONS
 
 REQUEST_KEY = re.compile(r"[A-Za-z0-9._:-]{8,64}")
 LENGTH_LIMITS = {"text": 140, "ref": 64}
-STAFF_CHANNELS, SERVICE_CHANNELS = ("TELLER", "5250"), ("WEB", "MOBILE", "ATM", "RAIL")
+STAFF_CHANNELS = ("TELLER", "5250")
 
 
 class Oracle:
@@ -23,17 +23,17 @@ class Oracle:
         """Run one command and return its result as a dictionary."""
         bank, user = self.bank, self.bank.users.get(actor)
         command = Record(operation=operation, user=user, channel=channel, key=key, payload=payload, origin=None,
-                         maker=actor, checker=None)
+                         maker=actor, checker=None, till=None)
         command.payload = payload = without_blanks(payload)
         spent = operation
         try:
-            permission = bank.operations[operation]["permission"]
-            require(user and permission in bank.roles[user.role]["permissions"], "FORBIDDEN")
+            rules = bank.operations[operation]
+            require(user and rules["permission"] in bank.roles[user.role]["permissions"], "FORBIDDEN")
             require(isinstance(key, str) and REQUEST_KEY.fullmatch(key), "IDEMPOTENCY_KEY_REQUIRED")
             service = bank.roles[user.role].get("service", False)
-            require(channel in (SERVICE_CHANNELS if service else STAFF_CHANNELS), "VALIDATION_FAILED")
-            check_shape(bank.operations[operation]["payload"], payload)
-            print_ = fingerprint(command, bank.operations[operation]["payload"])
+            require(channel in (rules.get("serviceChannels", ()) if service else STAFF_CHANNELS), "VALIDATION_FAILED")
+            check_shape(rules["payload"], payload)
+            print_ = fingerprint(command, rules["payload"])
             if key in bank.idempotency:
                 stored_print, stored = bank.idempotency[key]
                 require(stored_print == print_, "IDEMPOTENCY_KEY_REUSED")
@@ -58,13 +58,22 @@ class Oracle:
             require(self.bank.day_state == "OPEN", "BUSINESS_DAY_CLOSED")
         return OPERATIONS[command.operation](self.bank, command)
 
-    def _authority(self, role, currency):
-        return D(self.bank.authority.get(currency, {}).get(role, ZERO))
+    def _within_authority(self, role, item):
+        """item is a plan or a stored approval. Without an amount no authority is needed."""
+        return item.amount is None or item.amount <= D(self.bank.authority.get(item.currency, {}).get(role, ZERO))
+
+    def _may_decide(self, role, request):
+        """Only FINANCE decides on the reversal of a manual journal, and it decides on no other reversal."""
+        listed = role in self.bank.approver_roles[request.operation]
+        if request.operation != "REVERSAL":
+            return listed
+        manual = self.bank.by_reference[request.payload["reference"]].code == "GLJ"
+        return listed and manual == (role == "FINANCE")
 
     def _submit(self, command):
         bank, plan = self.bank, self._check(command)
         policy = bank.operations[command.operation]["approval"]
-        if policy == "ALWAYS" or policy == "OVER_AUTHORITY" and plan.amount > self._authority(command.user.role, plan.currency):
+        if policy == "ALWAYS" or policy == "OVER_AUTHORITY" and not self._within_authority(command.user.role, plan):
             number = bank.new_id("AP")
             bank.approvals[number] = Record(id=number, command=command, amount=plan.amount, currency=plan.currency, status="PENDING")
             return {"status": "PENDING_APPROVAL", "reference": None, "approvalId": number, "error": None, "result": {}}
@@ -85,14 +94,14 @@ class Oracle:
         require(approval.status == "PENDING", "APPROVAL_NOT_PENDING")
         request = approval.command
         require(checker.id != request.maker, "SELF_APPROVAL_FORBIDDEN")
-        require(checker.role in bank.approver_roles[request.operation], "AUTHORITY_INSUFFICIENT")
+        require(self._may_decide(checker.role, request), "AUTHORITY_INSUFFICIENT")
         require(bank.roles[checker.role]["scope"] == "BANK" or checker.branch == request.origin, "BRANCH_SCOPE")
         if command.operation == "REJECT":
             approval.status = "REJECTED"
             return request.operation, {"status": "COMPLETED", "reference": None, "error": None, "result": {"approvalStatus": "REJECTED"}}
-        if approval.amount is not None:
-            require(approval.amount <= self._authority(checker.role, approval.currency), "AUTHORITY_INSUFFICIENT")
+        require(self._within_authority(checker.role, approval), "AUTHORITY_INSUFFICIENT")
         plan = self._check(request)
+        require(self._within_authority(checker.role, plan), "AUTHORITY_INSUFFICIENT")
         request.checker = checker.id
         outcome = self._apply(plan)
         approval.status = "APPROVED"
@@ -149,7 +158,7 @@ def check_value(name, kind, value, amounts):
         require(isinstance(value, str) and len(value) <= LENGTH_LIMITS.get(kind, 64), "VALIDATION_FAILED")
         if kind == "date":
             try:
-                date.fromisoformat(value)
+                require(str(date.fromisoformat(value)) == value, "VALIDATION_FAILED")
             except ValueError:
                 raise Rejected("VALIDATION_FAILED") from None
         elif kind.startswith("enum("):
