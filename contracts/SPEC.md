@@ -114,7 +114,7 @@ Checks run in this order and the first failure is returned. Nothing is persisted
 
 **Queries.** A record without its own symbol gives `NOT_FOUND`. Timestamps in read views are bank local time (Asia/Jakarta); the API adds the offset. A user with `till:operate` but not `till:read` reads only their own tills. A user with `journal:read` but not `approval:read` reads only their own approval requests. Inquiry on customers, accounts and journals is open across branches, because a customer may visit any branch. Postings are open too; account services follow the branch rule in section 5.
 
-**Audit.** Every command outcome adds one append-only audit record. A replay adds a record with the stored status and reference, `replayed` set and its own correlation identifier. A record holds: time, business date, user, role, branch, channel, operation, request key, outcome, error code, reference, correlation identifier and a payload digest (SHA-256 over compact UTF-8 JSON of the payload as received, keys sorted and null values omitted at every level). Update and delete are refused at database level.
+**Audit.** Every command outcome adds one append-only audit record. A replay adds a record with the stored status and reference, `replayed` set and its own correlation identifier. A record holds: time, business date, user, role, branch, channel, operation, request key, outcome, error code, reference, correlation identifier and a payload digest (SHA-256 over compact UTF-8 JSON of the payload as received, keys sorted and null values omitted at every level). A command that names no channel of `catalog/channels.json` is recorded with channel `NONE`. Update and delete are refused at database level.
 
 ## 5. Operations
 

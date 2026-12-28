@@ -3185,7 +3185,7 @@ paths:
       tags:
         - Reference data
       summary: One reference data set
-      description: The body is the catalogue document of the set plus `set`. `parameters` holds the values in force.
+      description: The body is the catalogue document of the set plus `set`. `limits` leaves out the fees of `catalog/limits.json`, which are the set `fees`. `parameters` holds the values in force.
       x-permission: params:read
       parameters:
         - name: set
@@ -9012,7 +9012,17 @@ components:
         branch:
           $ref: "#/components/schemas/BranchCode"
         channel:
-          $ref: "#/components/schemas/ChannelCode"
+          type: string
+          enum:
+            - TELLER
+            - "5250"
+            - WEB
+            - MOBILE
+            - ATM
+            - RAIL
+            - BATCH
+            - NONE
+          description: "`NONE` when the command named no known channel"
         operation:
           $ref: "#/components/schemas/OperationCode"
         requestKey:
