@@ -96,6 +96,8 @@ const stepShape = shapeOf<Omit<Schemas['BatchStep'], 'durationMs'>>({ stepNo: 's
 const reconShape = shapeOf<Omit<ReconRun, 'checks'>>({ reconId: 'recon_id', businessDate: 'business_date', runAt: 'run_at', triggeredBy: 'triggered_by', result: 'overall_result' })
 const checkShape = shapeOf<ReconRun['checks'][number]>({ checkNo: 'check_no', check: 'check_code', result: 'check_result', difference: 'difference', detail: 'detail' })
 
+const parameterShape = shapeOf<Schemas['ParameterValueSet']['parameters'][number]>({ key: 'parameter_key', value: 'parameter_value', type: 'parameter_type', min: 'min_value', max: 'max_value', description: 'description', updatedBy: 'updated_by', updatedAt: 'updated_at' })
+
 const duration = ({ started_at, completed_at }: { started_at: string | null; completed_at: string | null }) => (started_at && completed_at ? Date.parse(completed_at) - Date.parse(started_at) : null)
 const run = (row: ReturnType<typeof queries.batchRuns>[number]) => ({ ...toRecord(runShape, row), durationMs: duration(row) })
 const ownOnly = ({ seesAll, user }: SimContext) => (seesAll ? undefined : user.userId)
@@ -114,7 +116,7 @@ const PARAMETER_SETS: Record<string, object> = {
 }
 
 function parameterSet(state: EngineState, set: string): DataOf<'params/{set}'> {
-  const values = () => ({ parameters: queries.parameters(state).map((row) => ({ key: row.parameter_key, value: row.parameter_value, type: row.parameter_type, min: row.min_value, max: row.max_value, description: row.description })) })
+  const values = () => ({ parameters: queries.parameters(state).map((row) => toRecord(parameterShape, row)) })
   const body = set === 'parameters' ? values() : PARAMETER_SETS[set]
   if (!body) throw new ClientFailure('REFUSED', 'VALIDATION_FAILED')
   return { set, ...body } as unknown as DataOf<'params/{set}'>

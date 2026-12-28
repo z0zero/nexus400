@@ -19,6 +19,7 @@ export default {
   'col.change': 'Change',
   'change': 'Change',
   'change.of': 'Change {name}',
+  'changed': 'Changed by {name}, {date}',
   'waiting': 'Awaiting approval',
   'range.RATE': '0% to 100%',
   'range.MONEY_IDR': 'Whole rupiah',

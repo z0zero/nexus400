@@ -3,7 +3,8 @@ import { useParameters, type Parameter } from '@/data/parameters'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { admin } from '@/i18n/admin.id'
-import { useT } from '@/i18n/core'
+import { useLanguage, useT } from '@/i18n/core'
+import { formatDateTime } from '@/lib/format'
 import { navigate } from '@/lib/router'
 import { COMPACT, useMedia } from '@/lib/useMedia'
 import { ActAs } from '@/ui/ActAs'
@@ -41,7 +42,9 @@ function Requests({ requests, parameters }: { requests: readonly ParameterReques
 export function Parameters() {
   const t = useT(admin)
   const words = useParameterWords()
-  const { can } = useSession()
+  const language = useLanguage()
+  const { can, candidatesFor, users } = useSession()
+  const person = (userId: string | null | undefined) => users.find((user) => user.userId === userId)?.name ?? userId ?? ''
   const query = useRead('params/{set}', { set: 'parameters' })
   const parameters = useParameters()
   const requests = useRequests()
@@ -54,7 +57,7 @@ export function Parameters() {
       id: 'parameter',
       header: t('col.parameter'),
       slot: 'primary',
-      cell: ({ key }) => (
+      cell: ({ key, updatedBy, updatedAt }) => (
         <>
           <strong>{words.name(key)}</strong>
           <span className={styles.key}>
@@ -65,6 +68,7 @@ export function Parameters() {
               </Fragment>
             ))}
           </span>
+          {updatedAt && <span className="help">{t('changed', { name: person(updatedBy), date: formatDateTime(updatedAt, language) })}</span>}
         </>
       ),
     },
@@ -101,7 +105,7 @@ export function Parameters() {
               {!mayAsk && (
                 <div className={styles.under}>
                   <p>{t('parameters.read')}</p>
-                  <ActAs permission="params:write" />
+                  <ActAs users={candidatesFor('params:write')} />
                 </div>
               )}
             </Section>

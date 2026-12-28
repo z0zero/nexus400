@@ -22,6 +22,7 @@ export const admin = dictionary(en, {
   'col.change': 'Perubahan',
   'change': 'Ubah',
   'change.of': 'Ubah {name}',
+  'changed': 'Diubah oleh {name}, {date}',
   'waiting': 'Menunggu persetujuan',
   'range.RATE': '0% sampai 100%',
   'range.MONEY_IDR': 'Rupiah bulat',
