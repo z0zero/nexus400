@@ -65,7 +65,7 @@ export const reconciliation = dictionary(en, {
   'check.now.ok': 'Kedua sisi sama saat ini.',
   'check.now.off': 'Kedua sisi berbeda {amount} saat ini.',
   'check.now.empty': 'Kedua sisi nol saat ini.',
-  'check.hidden.left': '{side}: dapat dibaca oleh: {roles}.',
+  'check.hidden.left': 'Sisi "{side}" dapat dibaca oleh: {roles}.',
   'check.hidden.right': 'Sisi buku besar dapat dibaca oleh: {roles}.',
   'check.hidden.noRead': 'Pemeriksaan menjumlahkan angsuran jatuh tempo pinjaman demi pinjaman. Setiap halaman pinjaman menampilkan bagiannya.',
   'check.hidden.many': 'Bank memiliki lebih dari {limit} rekening, terlalu banyak untuk dijumlahkan di sini. Pemeriksaan sudah menjumlahkannya.',

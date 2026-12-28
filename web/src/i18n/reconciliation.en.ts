@@ -62,7 +62,7 @@ export default {
   'check.now.ok': 'Both sides agree now.',
   'check.now.off': 'The sides differ now by {amount}.',
   'check.now.empty': 'Both sides are zero now.',
-  'check.hidden.left': '{side}: can be read by: {roles}.',
+  'check.hidden.left': 'The side "{side}" can be read by: {roles}.',
   'check.hidden.right': 'The ledger side can be read by: {roles}.',
   'check.hidden.noRead': 'The run adds up the due instalments loan by loan. Each loan page shows its own part.',
   'check.hidden.many': 'The bank has more than {limit} accounts, too many to add up here. The run itself did.',
