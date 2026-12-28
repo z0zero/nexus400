@@ -44,6 +44,8 @@ function Found({ found, total, businessDate }: { found: readonly Deposit[]; tota
   const soon = rungs[0]!
   usePageMessage({ text: soon.count > 0 ? t('message.due', { count: soon.count, amount: formatMoneyWithSymbol(soon.principal, 'IDR') }) : t('message.none') })
 
+  const instruction: Column<Deposit> = { id: 'instruction', header: t('col.instruction'), slot: 'status', cell: (row) => (row.status === 'ACTIVE' ? t(`instruction.${row.instruction}`) : '') }
+  const state: Column<Deposit> = { id: 'status', header: t('col.status'), slot: 'status', cell: (row) => <StatusWord code={row.status === 'ACTIVE' ? 'ACTIVE' : 'CLOSED'} word={row.status === 'ACTIVE' ? undefined : t(`status.${row.status}`)} /> }
   const columns: readonly Column<Deposit>[] = [
     {
       id: 'maturity',
@@ -59,10 +61,20 @@ function Found({ found, total, businessDate }: { found: readonly Deposit[]; tota
     { id: 'number', header: t('col.number'), slot: 'metaEnd', cell: (row) => <Identifier value={row.accountNo} to={`/deposits/${row.accountNo}`} /> },
     { id: 'customer', header: t('col.customer'), slot: 'primary', cell: (row) => <strong>{row.customerName}</strong> },
     { id: 'branch', header: t('col.branch'), cell: (row) => name('branch', row.branch) },
-    { id: 'terms', header: t('col.product'), cell: (row) => t('terms', { months: row.termMonths, rate: formatDecimal(row.rate, 2) }) },
+    {
+      id: 'terms',
+      header: t('col.product'),
+      cell: (row) => (
+        <span className={styles.date}>
+          <span className="nowrap">{t('months', { months: row.termMonths })}</span>
+          <span className="nowrap">{`${formatDecimal(row.rate, 2)}%`}</span>
+        </span>
+      ),
+    },
     { id: 'principal', header: t('col.principal'), align: 'end', slot: 'amount', cell: (row) => <strong><Money value={row.principal} currency="IDR" /></strong> },
-    { id: 'instruction', header: t('col.instruction'), slot: 'status', cell: (row) => (row.status === 'ACTIVE' ? t(`instruction.${row.instruction}`) : '') },
-    { id: 'status', header: t('col.status'), slot: 'status', cell: (row) => <StatusWord code={row.status === 'ACTIVE' ? 'ACTIVE' : 'CLOSED'} word={row.status === 'ACTIVE' ? undefined : t(`status.${row.status}`)} /> },
+    ...(status === 'ACTIVE' || status === 'ANY' ? [instruction] : []),
+    // Without a filter every row is active, so the word would only repeat itself.
+    ...(status === 'ACTIVE' ? [] : [state]),
   ]
   return (
     <>

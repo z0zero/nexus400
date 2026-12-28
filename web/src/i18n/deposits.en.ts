@@ -42,7 +42,7 @@ export default {
   'col.status': 'Status',
   'days.left': 'in {days} {days|day|days}',
   'days.today': 'today',
-  'terms': '{months} {months|month|months}, {rate}%',
+  'months': '{months} {months|month|months}',
   'status.MATURED': 'Paid out',
   'status.BROKEN': 'Broken early',
 

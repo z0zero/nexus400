@@ -93,7 +93,15 @@
 
   @media (max-width: 720px) {
     .ladder :is(th, td) {
-      padding-inline: var(--pad);
+      padding-inline: var(--pad) 0;
+    }
+
+    .ladder .end:last-of-type {
+      padding-right: var(--pad);
+    }
+
+    .ladder tbody th {
+      white-space: normal;
     }
 
     .ladder .bar {

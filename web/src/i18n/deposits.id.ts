@@ -45,7 +45,7 @@ export const deposits = dictionary(en, {
   'col.status': 'Status',
   'days.left': '{days} hari lagi',
   'days.today': 'hari ini',
-  'terms': '{months} bulan, {rate}%',
+  'months': '{months} bulan',
   'status.MATURED': 'Sudah dicairkan',
   'status.BROKEN': 'Dicairkan lebih awal',
 
