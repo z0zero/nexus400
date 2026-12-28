@@ -11,8 +11,12 @@ const SOURCES = ['tools/datagen', 'server', 'deploy', 'contracts'];
 const SIZE = 'import json, sys; from nxdatagen.profiles import profile; p = profile(sys.argv[1]); print(json.dumps({"customers": p.customers, "accounts": p.accounts, "transactions": p.transactions}))';
 const JAR = 'server/target/nexus400-server.jar';
 
+/** Other work on the machine makes every time longer, so the file says how much there was. */
+const load = () => os.loadavg().map((value) => Math.round(value * 100) / 100);
+
 function record(profile, options) {
   const start = heading(SOURCES);
+  const before = load();
   if (!existsSync(path.join(ROOT, JAR))) throw new Refusal(`${JAR} does not exist. Build it with: mvn -f server/pom.xml -B package -DskipTests`);
   const directory = mkdtempSync(path.join(os.tmpdir(), 'nexus400-data-'));
   const report = path.join(directory, 'report.json');
@@ -23,7 +27,7 @@ function record(profile, options) {
     const size = JSON.parse(output('python3', ['-B', '-c', SIZE, profile], { cwd: path.join(ROOT, 'tools/datagen') }));
     const environment = { ...start.environment, python: versionOf('python3', '--version'), java: versionOf('java', '--version'), database: output('docker', ['run', '--rm', 'postgres:17-alpine', 'postgres', '--version']) };
     const { profile: _, startedAt: __, ...measured } = JSON.parse(readFileSync(report, 'utf8'));
-    save(path.join(ROOT, 'evidence/data', `${profile}.json`), { evidence: 'data-profile', profile, evidenceClass: 'REFERENCE', passed, ...start, finishedAt: now(), environment, command: `node tools/evidence/data.mjs ${[profile, ...options].join(' ')}`, trialCommand: `python3 ${args.join(' ')}`, size, measured });
+    save(path.join(ROOT, 'evidence/data', `${profile}.json`), { evidence: 'data-profile', profile, evidenceClass: 'REFERENCE', passed, ...start, finishedAt: now(), environment, loadAverage: { before, after: load() }, command: `node tools/evidence/data.mjs ${[profile, ...options].join(' ')}`, trialCommand: `python3 ${args.join(' ')}`, size, measured });
     console.log(`${profile}: recorded`);
   } finally {
     rmSync(directory, { recursive: true, force: true });
