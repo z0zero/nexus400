@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { parseCl } from '../../rpgcheck/src/cl/parser.mjs';
 import { Diagnostics } from '../../rpgcheck/src/diag.mjs';
 import { loadConfig, Project } from '../../rpgcheck/src/project.mjs';
 import { num } from '../../rpgcheck/src/rpg/decimal.mjs';
@@ -16,11 +17,12 @@ const GATE = 'nxcmd.pgm.sqlrpgle';
 const FAULT_AREA = 'NXFAULT';
 const SCREENS = /(^|\/)(screen|spike)\//;
 
-/** The data areas that the CL programs create, blank as CRTDTAARA leaves them. */
+/** The data areas that the CL programs create, blank as CRTDTAARA leaves them. The other commands are not checked here. */
 function dataAreas(project) {
   const all = (commands) => commands.flatMap((c) => [c, ...all(c.parms.flatMap((p) => (p.command ? [p.command] : [])))]);
   const value = (c, kw) => c.parms.find((p) => p.kw === kw)?.values[0].v;
-  return Object.fromEntries(all(project.cls.flatMap((c) => c.src.commands)).filter((c) => c.name === 'CRTDTAARA').map((c) => {
+  const commands = project.of('.clle').flatMap((f) => parseCl(project.text(f), project.rel(f), new Diagnostics()).commands);
+  return Object.fromEntries(all(commands).filter((c) => c.name === 'CRTDTAARA').map((c) => {
     if (value(c, 'TYPE') !== '*CHAR' || value(c, 'VALUE') !== undefined) throw new NotInterpreted(`This form of CRTDTAARA at ${c.pos.file}:${c.pos.line}`);
     return [value(c, 'DTAARA').split('/').at(-1), ' '.repeat(Number(value(c, 'LEN')))];
   }));
@@ -38,7 +40,6 @@ export class Engine {
     this.project.loadSql();
     this.project.loadDisplayFiles();
     this.project.loadRpg();
-    this.project.loadCl();
     diags.applyAllowList(allow, '.static-allow.json');
     const errors = diags.items.filter((d) => d.severity === 'error' && !d.suppressed);
     if (errors.length) throw new Error(`The sources have static errors, so they are not interpreted:\n${errors.slice(0, 20).map((d) => `${d.file}:${d.line}:${d.col} ${d.rule} ${d.message}`).join('\n')}`);

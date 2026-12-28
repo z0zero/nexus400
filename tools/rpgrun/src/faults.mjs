@@ -8,6 +8,10 @@ import { countKey, differences, isStub, NotImplemented, Run } from './scenario.m
  * - After a lock conflict the command is tried again and ends like the undisturbed command.
  * - After a lasting error the command either answers INTERNAL_ERROR and leaves nothing but an audit record,
  *   or it ends like the undisturbed command, because the statement was not needed for the answer.
+ *
+ * A command that commits on its way keeps what it has committed. When it answers FAILED, as a batch run does, the
+ * same command is sent again, and the two together must end like the undisturbed command. An outgoing transfer may
+ * also end like the sandbox fault AFTER_OUTGOING_COMMIT: SPEC section 5, "Adapter answer".
  */
 const FAULTS = {
   conflict: { code: -913, state: '57033' },
@@ -27,8 +31,8 @@ function usesTable(sql) {
 const at = (s) => `${s.pos.file}:${s.pos.line}`;
 
 const IDENTIFIER = /\b(NX4|AP|PO|SU|EX|HD|RF|BR|TL|RC)(\d+)\b/g;
-const NUMBER = /^(journal_no|audit_no|reversal_of|first_audit_no|last_audit_no)$/;
-const VARIABLE = /(_at|execution_ms|correlation_id|digest|fingerprint)$/;
+const NUMBER = /(^|_)(journal_no|audit_no)$|^reversal_of$/;
+const VARIABLE = /(_at|execution_ms|correlation_id|digest|fingerprint|attempt_count)$/;
 
 /** Content of every table without clock values. Numbers from sequences may have gaps, so they are replaced by their order. */
 function content(session, tables) {
@@ -49,8 +53,10 @@ function content(session, tables) {
     if (VARIABLE.test(k)) return '-';
     if (NUMBER.test(k)) return `#${rank.get(kindOf(k)).get(BigInt(v))}`;
     if (typeof v !== 'string') return v;
-    return v.replace(IDENTIFIER, (_, p, n) => `${p}#${rank.get(p === 'NX4' ? 'journal' : p).get(BigInt(n))}`).replace(/"attempts":\d+/, '"attempts":-').replace(/"correlationId":"[^"]*"/, '"correlationId":"-"');
+    return v.replace(IDENTIFIER, (_, p, n) => `${p}#${rank.get(p === 'NX4' ? 'journal' : p).get(BigInt(n))}`).replace(/"attempts":\d+/, '"attempts":-').replace(/"correlationId":"[^"]*"/, '"correlationId":"-"').replace(/("step":"AUDIT_SEAL",.*?"itemCount":)\d+/, '$1"-"');
   };
+  // The seal also counts the audit record of a failed attempt.
+  for (const { r } of rows) if (r.step_name === 'AUDIT_SEAL') r.item_count = '-';
   const out = {};
   for (const { t, r } of rows) (out[t] ??= []).push(JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, plain(k, v)]))));
   for (const t of Object.keys(out)) out[t].sort();
@@ -91,16 +97,20 @@ export class FaultRun {
     } finally { session.close({ keep: done }); }
   }
 
-  /** Executes the command with one failing statement. */
-  execute(hit) {
+  /** Executes the command with one failing statement or with a sandbox fault. */
+  execute(hit, fault = this.step.fault) {
     const session = this.engine.session({ from: this.base });
     const seen = [];
     session.machine.sql.intercept = (s) => { seen.push(s); return hit?.(s, seen) ?? null; };
     try {
-      const { step } = this;
-      const result = session.execute({ operation: step.operation, userId: step.actor, channel: step.channel, requestKey: step.requestKey, payload: this.payload, fault: step.fault });
-      session.machine.sql.intercept = null;
-      return { result, answer: answer(result), content: content(session, this.tables), seen };
+      const send = () => {
+        const { step } = this;
+        const result = session.execute({ operation: step.operation, userId: step.actor, channel: step.channel, requestKey: step.requestKey, payload: this.payload, fault });
+        session.machine.sql.intercept = null;
+        return { stub: isStub(result.envelope), answer: answer(result), content: content(session, this.tables) };
+      };
+      const first = send();
+      return { ...first, seen, repeated: hit && this.stepwise && first.answer.key.startsWith('FAILED') ? send() : null };
     } finally {
       session.close();
     }
@@ -110,7 +120,7 @@ export class FaultRun {
   run() {
     try {
       const clean = this.execute();
-      if (isStub(clean.result.envelope)) throw new NotImplemented(`${this.step.id}: ${this.step.operation}`);
+      if (clean.stub) throw new NotImplemented(`${this.step.id}: ${this.step.operation}`);
       return this.disturb(clean);
     } finally { this.close(); }
   }
@@ -118,6 +128,8 @@ export class FaultRun {
   close() { this.engine.drop(this.base); }
 
   disturb(clean) {
+    this.stepwise = clean.seen.filter((s) => this.engine.parsed(s).t === 'commit').length > 1;
+    this.interrupted = this.stepwise ? this.execute(null, 'AFTER_OUTGOING_COMMIT') : null;
     const findings = [];
     let runs = 0;
     // The first and the last execution of every source statement, once per fault.
@@ -143,13 +155,19 @@ export class FaultRun {
   }
 
   judge(name, clean, r) {
-    const same = [...differences(clean.answer, r.answer, 'answer'), ...changes(clean.content, r.content)];
-    if (!same.length) return [];
+    const against = (x) => [...differences(x.answer, r.answer, 'answer'), ...changes(x.content, r.content)];
+    const same = against(clean);
+    if (!same.length || (this.interrupted && !against(this.interrupted).length)) return [];
     if (name !== 'error') return same;
+    const audited = (x) => (x.AUDIT_LOG?.length ?? 0) - (this.before.AUDIT_LOG?.length ?? 0);
+    const records = (x, n) => (audited(x) === n ? [] : [`${audited(x)} audit records instead of ${n}`]);
+    if (r.repeated) {
+      const { answer: again, content: after } = r.repeated;
+      return [...differences(clean.answer, again, 'second answer'), ...changes(clean.content, after, ['AUDIT_LOG', 'AUDIT_SEAL']), ...records(after, 2)];
+    }
     if (r.answer.key !== 'FAILED:INTERNAL_ERROR') return same;
     const left = changes(this.before, r.content, ['AUDIT_LOG']);
-    const audited = (r.content.AUDIT_LOG?.length ?? 0) - (this.before.AUDIT_LOG?.length ?? 0);
-    return [...left, ...(audited === 1 ? [] : [`${audited} audit records for a refused command`]), ...(r.answer.httpStatus === 500 ? [] : [`HTTP status ${r.answer.httpStatus}`])];
+    return [...left, ...records(r.content, 1), ...(r.answer.httpStatus === 500 ? [] : [`HTTP status ${r.answer.httpStatus}`])];
   }
 }
 

@@ -1,6 +1,6 @@
 /**
  * Outcome of a statement in the terms of Db2 for i. The codes are those of "SQL messages and codes",
- * https://www.ibm.com/docs/en/i/7.5?topic=programming-sql-messages-codes
+ * https://www.ibm.com/docs/en/ssw_ibm_i_75/rzala/rzalaccl.htm
  *
  * @typedef {{code: number, state: string, cause?: string}} SqlStatus cause is the SQLSTATE of the second condition
  */
@@ -28,7 +28,6 @@ const FROM_POSTGRES = {
   '22P02': { code: -420, state: '22018' },
   22007: { code: -181, state: '22007' },
   22008: { code: -181, state: '22007' },
-  // The programs test only the sign of these; the exact codes of the JSON functions are not verified.
   22032: { code: -16402, state: '22032' },
   22034: { code: -16404, state: '22034' },
   22035: { code: -16405, state: '22035' },
