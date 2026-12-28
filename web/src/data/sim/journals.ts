@@ -1,4 +1,5 @@
 import * as queries from '@/engine/queries'
+import { permissionsOf } from '../catalog'
 import type { Journal, JournalDetail, JournalLine } from '../contract'
 import { riskFlagShape } from './control'
 import { needs, type SimReads } from './reads'
@@ -39,7 +40,7 @@ export const journalReads: SimReads<'journals' | 'journals/{reference}'> = {
   journals: { access: needs('journal:read'), run: ({ state }, { page, size, ...filter }) => pageOfRecords(journalShape, queries.journals(state, filter), { page, size }) },
   'journals/{reference}': {
     access: needs('journal:read'),
-    run: ({ state }, { reference }) => {
+    run: ({ state, user }, { reference }) => {
       const { journal, lines, riskFlags, ...rest } = found(queries.journalDetail(state, reference), 'JOURNAL_NOT_FOUND')
       return {
         ...toRecord(journalShape, journal),
@@ -48,7 +49,7 @@ export const journalReads: SimReads<'journals' | 'journals/{reference}'> = {
         correlationId: journal.correlation_id,
         ...rest,
         lines: lines.map((line) => toRecord(lineShape, line)),
-        riskFlags: riskFlags.map((flag) => toRecord(riskFlagShape, flag)),
+        riskFlags: permissionsOf(user.role).includes('risk:read') ? riskFlags.map((flag) => toRecord(riskFlagShape, flag)) : null,
       } as JournalDetail
     },
   },

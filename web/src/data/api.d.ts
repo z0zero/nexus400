@@ -2154,7 +2154,8 @@ export interface components {
             lines: components["schemas"]["JournalLine"][];
             /** @description Timeline in ascending order */
             events: components["schemas"]["JournalEvent"][];
-            riskFlags: components["schemas"]["RiskFlag"][];
+            /** @description null for a user without risk:read. The result of a command names only the identifiers of its flags. */
+            riskFlags: components["schemas"]["RiskFlag"][] | null;
         };
         JournalLine: {
             lineNo: number;
@@ -3161,9 +3162,11 @@ export interface components {
         };
         /** @description Applied after loading the core seed and before the first step */
         SeedOverrides: {
-            /** Format: date */
+            /**
+             * Format: date
+             * @description A business day, not before the seeded term deposit starts on 2026-01-02
+             */
             businessDate?: string;
-            closeSeedTill?: boolean;
         };
         /**
          * @description Fault point of the sandbox

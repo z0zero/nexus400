@@ -25,7 +25,7 @@ export function TransactionView({ transaction }: { transaction: JournalDetail })
   const r = useT(risk)
   const name = useNames()
   const language = useLanguage()
-  const { can, mode, users } = useSession()
+  const { mode, users } = useSession()
   const { reference, currency, amount, status, reversalOf, reversedBy, checker, approvalId, orderId, requestKey, correlationId, lines, events, riskFlags } = transaction
   const person = (userId: string) => users.find((user) => user.userId === userId)?.name ?? userId
   const { difference } = totalsOf(lines)
@@ -74,12 +74,12 @@ export function TransactionView({ transaction }: { transaction: JournalDetail })
           }))}
         />
       </Section>
-      {riskFlags.length > 0 && (
+      {riskFlags !== null && riskFlags.length > 0 && (
         <Section title={t('flags')}>
           <ul>
             {riskFlags.map((flag) => (
               <li key={flag.flagId}>
-                <Identifier value={flag.flagId} to={can('risk:read') ? `/risk/${flag.flagId}` : undefined} /> {r(`rule.${flag.rule}`)}
+                <Identifier value={flag.flagId} to={`/risk/${flag.flagId}`} /> {r(`rule.${flag.rule}`)}
               </li>
             ))}
           </ul>

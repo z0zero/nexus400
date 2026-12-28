@@ -151,3 +151,10 @@ describe('audit seals', () => {
     expect(tampered(change)).toEqual(expected)
   })
 })
+
+describe('opening the bank on another day', () => {
+  it('refuses a day without business and a day before the seeded deposit', () => {
+    expect(createEngine({ businessDate: '2026-01-02' }).state.day.businessDate).toBe('2026-01-02')
+    for (const businessDate of ['2025-12-30', '2026-01-03']) expect(() => createEngine({ businessDate })).toThrow(RangeError)
+  })
+})

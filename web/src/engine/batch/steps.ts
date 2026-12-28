@@ -67,10 +67,13 @@ function accrue(context: CommandContext, txnCode: string, expenseGl: string, acc
   }
   for (const key of [...deltas.keys()].sort()) {
     const [branch = '', currency = ''] = key.split('/')
-    const amount = deltas.get(key) ?? 0n
+    const total = deltas.get(key) ?? 0n
+    // A bank that opened before its seeded accruals takes interest back.
+    const [debit, credit] = total < 0n ? ['2100', expenseGl] : [expenseGl, '2100']
+    const amount = total < 0n ? -total : total
     postJournal(context, {
       txnCode, originBranch: HEAD_OFFICE, narrative: `Interest accrual to ${nextBusinessDay(today)}`,
-      lines: [onGl(branch, expenseGl, currency, 'D', amount), onGl(branch, '2100', currency, 'C', amount)],
+      lines: [onGl(branch, debit, currency, 'D', amount), onGl(branch, credit, currency, 'C', amount)],
     })
   }
   return count

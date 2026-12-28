@@ -1,15 +1,13 @@
 /** Builds the initial state from the shared core seed. */
 import seed from '@contracts/fixtures/seed-core.json'
 import { parameterDefaults } from './catalog'
-import { previousBusinessDay } from './calendar'
+import { isBusinessDay, previousBusinessDay } from './calendar'
 import { type Minor, formatMoney, parseMoney } from './money'
 import type { Account, Customer, DayState, Dictionary, EngineState, Instalment, Instruction, Journal, JournalLine, Till, VirtualAccount } from './types'
 
 export interface SeedOverrides {
-  /** Opens the sandbox on another business date. */
+  /** Opens the sandbox on another business day. */
   readonly businessDate?: string
-  /** Closes the seeded till with its expected cash, so an end of day can run at once. */
-  readonly closeSeedTill?: boolean
 }
 
 const utc = (timestamp: string): string => new Date(timestamp).toISOString()
@@ -95,40 +93,20 @@ function seedTills(journals: readonly Journal[]): Till[] {
   }))
 }
 
-function closingJournal(till: Till, no: number): Journal {
-  const line = (gl: string, drCr: JournalLine['drCr']): JournalLine => ({
-    branch: till.branch, gl, accountNo: null, currency: till.currency, drCr, amount: till.opening, balanceAfter: null,
-  })
-  return {
-    no,
-    reference: `NX${no}`,
-    txnCode: 'TIC',
-    businessDate: till.businessDate,
-    valueDate: till.businessDate,
-    originBranch: till.branch,
-    channel: 'TELLER',
-    maker: till.userId,
-    checker: null,
-    narrative: 'Till close',
-    requestKey: null,
-    reversalOf: null,
-    approvalId: null,
-    correlationId: null,
-    tillId: till.tillId,
-    postedAt: till.openedAt,
-    lines: [line('1010', 'D'), line('1020', 'C')],
+/** A seeded deposit cannot accrue before it starts, so the bank cannot open earlier. */
+function openingDate(requested: string | undefined): string {
+  if (requested === undefined) return seed.businessDate
+  if (!isBusinessDay(requested) || seed.termDeposits.some((deposit) => requested < deposit.startDate)) {
+    throw new RangeError(`The core seed cannot open on ${requested}`)
   }
+  return requested
 }
 
 export function createCoreState(overrides: SeedOverrides = {}): EngineState {
   const journals = seedJournals()
-  let tills = seedTills(journals)
-  let lastNo = seed.nextReferenceNumber - 1
-  if (overrides.closeSeedTill) {
-    for (const till of tills) journals.push(closingJournal(till, (lastNo += 1)))
-    tills = tills.map((till) => ({ ...till, counted: till.opening, difference: '0.00', status: 'CLOSED', closedAt: till.openedAt, closedBy: till.userId }))
-  }
-  const businessDate = overrides.businessDate ?? seed.businessDate
+  const tills = seedTills(journals)
+  const lastNo = seed.nextReferenceNumber - 1
+  const businessDate = openingDate(overrides.businessDate)
   return {
     day: {
       businessDate,

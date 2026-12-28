@@ -131,7 +131,8 @@ describe('ledger reports', () => {
   })
 
   it('keeps the yearly result in the income statement after the closing journal', () => {
-    const engine = createEngine({ businessDate: '2026-12-31', closeSeedTill: true })
+    const engine = createEngine({ businessDate: '2026-12-31' })
+    run(engine, 'TELLER01', 'TILL_CLOSE', { countedAmount: '100000000' })
     for (const kind of ['EOD', 'EOM', 'EOY'] as const) expect(batch(engine, kind, '2026-12-31').status).toBe('COMPLETED')
     expect(q.incomeStatement(engine.state).sections[0]?.expense.length).toBeGreaterThan(0)
     expect(q.balanceSheet(engine.state).sections[0]?.currentResult).toBe('0.00')

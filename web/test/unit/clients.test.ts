@@ -76,6 +76,20 @@ describe('simulation client', () => {
     expect(records.every(({ replayed }) => replayed === false)).toBe(true)
   })
 
+  it('explains a flagged journal only to those who may read risk flags', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('HEADTLR31')
+    await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: '003410000001', toAccountNo: '003400000001', amount: '150000000.00' })
+    const seenBy = (userId: string) => {
+      client.demo!.actAs(userId)
+      return client.read('journals/{reference}', { reference: 'NX40019' })
+    }
+    expect((await seenBy('AUDITOR01')).riskFlags).toMatchObject([{ reference: 'NX40019', status: 'OPEN' }])
+    const teller = await seenBy('TELLER31')
+    expect(teller.riskFlags).toBeNull()
+    expect(teller.events.map(({ type }) => type)).toContain('RISK_FLAGGED')
+  })
+
   it('says so when the browser cannot save the sandbox, and recovers with a reset', async () => {
     const client = createSimClient()
     expect(client.demo!.storage.get()).toBe('SAVED')
