@@ -197,5 +197,8 @@ describe('loan pages', () => {
     await user.click(dialog.getByRole('button', { name: 'Request approval' }))
     expect(await screen.findByRole('heading', { level: 1, name: /^Approval request AP/ })).toBeVisible()
     expect((await client.read('loans', {})).total).toBe(1)
+    // The manager sees the same terms and entries.
+    expect(await screen.findByText('2.132.371')).toBeVisible()
+    expect(screen.getByRole('row', { name: /Fee income/ })).toHaveTextContent('240.000')
   })
 })

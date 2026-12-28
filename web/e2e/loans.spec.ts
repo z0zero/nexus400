@@ -36,6 +36,8 @@ test('a loan officer requests a loan with its whole schedule in view, and the ma
   await dialog.getByRole('button', { name: say(loans, 'request.send') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
   await bank.settled()
+  await expect(page.getByText('2.132.371')).toBeVisible()
+  await bank.inspect('loan-approval')
   await page.getByRole('button', { name: /Hendra Wijaya/ }).click()
   await page.getByRole('button', { name: say(approvals, 'approve') }).click()
   await expect(bank.message()).toContainText('NX40019')

@@ -5,7 +5,9 @@ import { approvals } from '@/i18n/approvals.id'
 import { useNames } from '@/i18n/useNames'
 import { formatAccountNo } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
+import { DealEffect, RateEffect } from '@/pages/fx/effects'
 import { contra, JournalEntries } from '@/pages/journal/lines'
+import { CollectionEffect, OriginationEffect } from '@/pages/loans/effects'
 import { previewLines } from '@/pages/transfer/rules'
 import { Entries } from '@/ui/Entries'
 import { Facts } from '@/ui/Facts'
@@ -49,6 +51,10 @@ export function Effect({ approval }: { approval: ApprovalDetail }) {
   const { operation, payload } = approval
   if (operation === 'REVERSAL') return <ReversalEffect reference={textOf(payload, 'reference')} />
   if (operation === 'TRANSFER_INTERNAL') return <TransferEffect payload={payload} />
+  if (operation === 'LOAN_ORIGINATE') return <OriginationEffect payload={payload} />
+  if (operation === 'LOAN_REPAY' || operation === 'LOAN_PAYOFF') return <CollectionEffect operation={operation} payload={payload} />
+  if (operation === 'FX_DEAL') return <DealEffect payload={payload} />
+  if (operation === 'FX_RATE_SET') return <RateEffect payload={payload} />
   return (
     <Section title={t('details')}>
       <Facts
