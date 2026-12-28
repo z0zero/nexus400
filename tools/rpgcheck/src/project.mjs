@@ -4,6 +4,9 @@ import { preprocess } from './rpg/preprocess.mjs';
 import { Parser } from './rpg/parser.mjs';
 import { analyzeModule } from './rpg/analyze.mjs';
 import { SqlModel } from './sql/model.mjs';
+import { parseDds } from './dds/parser.mjs';
+import { checkDds } from './dds/check.mjs';
+import { displayEnv } from './dds/bridge.mjs';
 import { EmbeddedSql, checkForeignCodes, checkLineLength } from './sql/embedded.mjs';
 
 const SQL_EXT = new Set(['.table', '.view', '.index', '.sqlseq', '.sqltrg', '.sqlprc', '.sql']);
@@ -42,7 +45,7 @@ export class Project {
 
   run() {
     this.loadSql();
-    this.loadDisplayFiles?.();
+    this.loadDisplayFiles();
     this.loadRpg();
     this.loadCl?.();
     this.loadBinders?.();
@@ -79,10 +82,23 @@ export class Project {
     this.model.finish(orderFile ? new Map(this.model.objects.map((o, i) => [o.sys, i])) : null);
   }
 
+  // ------------------------------------------------------------------ DDS
+
+  loadDisplayFiles() {
+    this.displays = new Map();
+    this.usedDisplays = new Set();
+    for (const f of this.of('.dspf')) {
+      const file = this.rel(f);
+      const name = path.basename(f, '.dspf').toUpperCase();
+      this.objectName(name, file);
+      this.displays.set(name, checkDds(parseDds(this.text(f), file, this.diags), this.diags));
+    }
+  }
+
   // ------------------------------------------------------------------ RPG
 
   env(file, sql) {
-    const env = { sql, ...(this.displayEnv?.(file) ?? {}) };
+    const env = { sql, ...displayEnv({ displays: this.displays, diags: this.diags, usedDisplays: this.usedDisplays }) };
     if (sql) {
       env.embedded = new EmbeddedSql({ model: this.model, diags: this.diags, config: this.config, file });
       env.sqlStatement = (an, info) => env.embedded.statement(an, info);

@@ -423,6 +423,7 @@ class Analyzer {
     if (sym.isConst) d.error('RPG-TARGET', e.pos, `${sym.name} is CONST and cannot be changed`);
     const t = this.reference(e, cx);
     sym.written = true;
+    sym.writes = (sym.writes ?? 0) + 1;
     return t;
   }
 
@@ -771,13 +772,16 @@ class Analyzer {
     const sym = this.lookup(target.u, target, cx);
     if (!sym) return;
     sym.used = true;
-    const wantsFormat = ['EXFMT', 'READC', 'WRITE', 'UPDATE'].includes(s.op);
+    const wantsFormat = ['EXFMT', 'READC', 'WRITE', 'UPDATE'].includes(s.op) && sym.device !== 'printer';
     const wantsFile = ['OPEN', 'CLOSE', 'FEOD'].includes(s.op);
     if (sym.kind !== 'format' && sym.kind !== 'file') { d.error('RPG-FILE', target.pos, `${sym.name} is not a file or record format`); return; }
     if (wantsFormat && sym.kind !== 'format') d.error('RPG-FILE', target.pos, `${s.op} needs a record format name, ${sym.name} is a file`);
     if (wantsFile && sym.kind !== 'file') d.error('RPG-FILE', target.pos, `${s.op} needs a file name, ${sym.name} is a record format`);
     if (sym.kind === 'format') this.formatsUsed.push({ name: sym.name, op: s.op, pos: target.pos, sym });
-    if (args[0]) this.lvalue(args[0], cx, `${s.op} data structure`);
+    if (args[0]) {
+      const t = s.op === 'WRITE' ? this.reference(args[0], cx) : this.lvalue(args[0], cx, `${s.op} data structure`);
+      if (sym.device === 'printer' && t && byteSize(t) > sym.recordLen) d.error('RPG-FILE', args[0].pos, `${nameText(args[0])} has ${byteSize(t)} bytes, ${sym.name} has a record length of ${sym.recordLen}`);
+    }
     if (args.length > 1) d.error('RPG-OPARGS', s.pos, `${s.op} has too many operands`);
     this.env.formatOperation?.(this, s, sym, target);
   }
