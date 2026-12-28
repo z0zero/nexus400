@@ -1,7 +1,7 @@
 {
  "id": "SC-053-loan-repayment-authority",
  "title": "Penalty and interest count for the authority of loan payments",
- "description": "Two loans of 147030000 for 3 months pay 49993451 a month, 1470300 of it interest at first. On the due date that is within the authority of 50000000. One day later the penalty of 49993451 x 5 x 1 / 36500 = 6848 makes 50000299, which waits. After one instalment 147030000 - 48523151 = 98506849 is left, one day of interest is 32386, so the payoff of 98539235 waits. Interest income 2 x 1470300 + 32386 = 2972986. The settlement account was emptied, so nothing is collected from it.",
+ "description": "Two loans of 147030000 for 3 months pay 49993451 a month, 1470300 of it interest at first. On the due date that is within the authority of 50000000. One day later the penalty of 49993451 x 5 x 1 / 36500 = 6848 makes 50000299, which waits. After one instalment 147030000 - 48523151 = 98506849 is left, one day of interest is 32386, so the payoff of 98539235 waits. A third loan of 50000000 is paid off after 11 days: 50000000 x 12 x 11 / 36500 = 180822 of interest lifts it above the authority. Interest income 2 x 1470300 + 32386 + 180822 = 3153808. The settlement account was emptied, so nothing is collected from it.",
  "seed": "core",
  "seedOverrides": {"businessDate": "2027-03-05"},
  "tags": ["loan", "maker-checker", "authority", "batch"],
@@ -27,18 +27,38 @@
   },
   {"id": "loan-two-approve", "actor": "BRMGR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc053-loan-two-approve", "payload": {"approvalId": "${loan-two.approvalId}"}, "expect": {"status": "POSTED"}},
   {
+   "id": "loan-three",
+   "actor": "LOANOFC31",
+   "channel": "TELLER",
+   "operation": "LOAN_ORIGINATE",
+   "requestKey": "sc053-loan-three",
+   "payload": {"cifNo": "0030000002", "productCode": "LN-ANN", "principal": "50000000.00", "termMonths": 3, "settlementAccountNo": "003400000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "loan-three-approve", "actor": "BRMGR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc053-loan-three-approve", "payload": {"approvalId": "${loan-three.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
    "id": "empty",
    "actor": "TELLER31",
    "channel": "TELLER",
    "operation": "TRANSFER_INTERNAL",
    "requestKey": "sc053-empty",
-   "payload": {"fromAccountNo": "003400000001", "toAccountNo": "003410000001", "amount": "297519400.00"},
+   "payload": {"fromAccountNo": "003400000001", "toAccountNo": "003410000001", "amount": "347019400.00"},
    "expect": {"status": "PENDING_APPROVAL"}
   },
   {"id": "empty-approve", "actor": "BRMGR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc053-empty-approve", "payload": {"approvalId": "${empty.approvalId}"}, "expect": {"status": "POSTED"}},
   {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc053-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
   {"id": "eod-0305", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc053-eod-0305", "payload": {"kind": "EOD", "businessDate": "2027-03-05"}, "expect": {"status": "COMPLETED"}},
   {"id": "sod-0316", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc053-sod-0316", "payload": {"kind": "SOD", "businessDate": "2027-03-16"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "early-payoff",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "LOAN_PAYOFF",
+   "requestKey": "sc053-early-payoff",
+   "payload": {"loanAccountNo": "${loan-three-approve.result.accountNo}", "fromAccountNo": "003410000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "early-payoff-approve", "actor": "HEADTLR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc053-early-payoff-approve", "payload": {"approvalId": "${early-payoff.approvalId}"}, "expect": {"status": "POSTED"}},
   {"id": "eod-0316", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc053-eod-0316", "payload": {"kind": "EOD", "businessDate": "2027-03-16"}, "expect": {"status": "COMPLETED"}},
   {"id": "sod-0317", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc053-sod-0317", "payload": {"kind": "SOD", "businessDate": "2027-03-17"}, "expect": {"status": "COMPLETED"}},
   {"id": "eod-0317", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc053-eod-0317", "payload": {"kind": "EOD", "businessDate": "2027-03-17"}, "expect": {"status": "COMPLETED"}},
@@ -142,5 +162,5 @@
   {"id": "payoff-approve", "actor": "HEADTLR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc053-payoff-approve", "payload": {"approvalId": "${payoff.approvalId}"}, "expect": {"status": "POSTED"}},
   {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc053-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
  ],
- "anchors": {"ledger": {"003400000001": "0.00", "003700000001": "0.00", "003700000002": "98506849.00"}, "gl": {"003/1200/IDR": "98506849.00", "003/1210/IDR": "0.00", "003/4020/IDR": "-2972986.00", "003/4030/IDR": "-6848.00"}}
+ "anchors": {"ledger": {"003400000001": "0.00", "003700000001": "0.00", "003700000002": "98506849.00", "003700000003": "0.00"}, "gl": {"003/1200/IDR": "98506849.00", "003/1210/IDR": "0.00", "003/4020/IDR": "-3153808.00", "003/4030/IDR": "-6848.00"}}
 }
