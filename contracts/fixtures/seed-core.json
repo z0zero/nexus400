@@ -246,6 +246,17 @@
    "openedOn": "2024-03-01"
   },
   {
+   "cifNo": "0020000003",
+   "branch": "002",
+   "name": "Hasan Basri",
+   "type": "INDIVIDUAL",
+   "riskRating": "LOW",
+   "status": "INACTIVE",
+   "email": "cif0020000003@example.invalid",
+   "phone": "SYN-0020000003",
+   "openedOn": "2024-03-01"
+  },
+  {
    "cifNo": "0030000001",
    "branch": "003",
    "name": "Bahari Logistik",
