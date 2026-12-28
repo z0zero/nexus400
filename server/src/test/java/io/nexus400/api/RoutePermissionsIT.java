@@ -38,6 +38,7 @@ class RoutePermissionsIT {
             return "public";
         }
         return rule.value().equals("isAuthenticated()") ? "authenticated"
-                : rule.value().replaceAll("^hasAuthority\\('(.+)'\\)$", "$1");
+                : rule.value().replaceAll("^hasAuthority\\('([^']+)'\\)$", "$1")
+                        .replaceAll("^hasAnyAuthority\\('([^']+)', '([^']+)'\\)$", "$1, $2");
     }
 }
