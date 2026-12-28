@@ -397,11 +397,13 @@ paths:
       operationId: listTills
       tags: [Cash]
       summary: Till sessions of a business date, by branch and user
+      description: A caller without `till:read` sees only their own tills, whatever `user` names.
       x-permission: till:read
       x-permission-own: till:operate
       x-errors: [VALIDATION_FAILED]
       parameters:
         - { name: businessDate, in: query, description: Defaults to the current business date, schema: { $ref: "#/components/schemas/BusinessDate" } }
+        - { name: user, in: query, description: User identifier of the till owner, schema: { $ref: "#/components/schemas/UserId" } }
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/size"
       responses: { "200": { description: Till sessions, content: { application/json: { schema: { $ref: "#/components/schemas/TillPage" } } } } }
@@ -470,6 +472,7 @@ paths:
       x-permission: account:read
       x-errors: [VALIDATION_FAILED]
       parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/VirtualAccountStatus" } }
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/size"
       responses: { "200": { description: Virtual accounts, content: { application/json: { schema: { $ref: "#/components/schemas/VirtualAccountPage" } } } } }
@@ -1314,9 +1317,10 @@ components:
         reference: { $ref: "#/components/schemas/JournalReference", description: Outgoing journal (`EXO`) }
         settlementReference: { oneOf: [{ $ref: "#/components/schemas/JournalReference" }, { type: "null" }], description: "`EXS` when settled, `REV` when rejected" }
         businessDate: { $ref: "#/components/schemas/BusinessDate" }
+        maker: { $ref: "#/components/schemas/UserId", description: User who made the order and so cannot resolve it }
         createdAt: { $ref: "#/components/schemas/Timestamp" }
         resolvedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
-        adapterMessage: { type: [string, "null"] }
+        adapterMessage: { type: [string, "null"], description: "Answer of the adapter, also one that came too late to be applied" }
     PaymentOrderPage: { allOf: [{ $ref: "#/components/schemas/Page" }, { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/PaymentOrder" } } } }] }
     VirtualAccount:
       type: object
@@ -1792,12 +1796,14 @@ components:
           items:
             type: object
             x-view: V_PARAMETER
-            x-columns: { key: parameter_key, value: parameter_value, type: parameter_type }
-            x-optional: [updatedBy, updatedAt]
+            x-columns: { key: parameter_key, value: parameter_value, type: parameter_type, min: min_value, max: max_value }
+            x-optional: [min, max, updatedBy, updatedAt]
             properties:
               key: { type: string }
               value: { type: string }
               type: { type: string, enum: [RATE, MONEY_IDR, INTEGER] }
+              min: { type: [integer, "null"], description: Smallest value of an `INTEGER` }
+              max: { type: [integer, "null"], description: Largest value of an `INTEGER` }
               description: { type: string }
               updatedBy: { oneOf: [{ $ref: "#/components/schemas/UserId" }, { type: "null" }] }
               updatedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }

@@ -1212,6 +1212,7 @@ paths:
       tags:
         - Cash
       summary: Till sessions of a business date, by branch and user
+      description: A caller without `till:read` sees only their own tills, whatever `user` names.
       x-permission: till:read
       x-permission-own: till:operate
       parameters:
@@ -1220,6 +1221,11 @@ paths:
           description: Defaults to the current business date
           schema:
             $ref: "#/components/schemas/BusinessDate"
+        - name: user
+          in: query
+          description: User identifier of the till owner
+          schema:
+            $ref: "#/components/schemas/UserId"
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/size"
       responses:
@@ -1616,6 +1622,10 @@ paths:
       summary: Virtual accounts, ascending by number
       x-permission: account:read
       parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/VirtualAccountStatus"
         - $ref: "#/components/parameters/page"
         - $ref: "#/components/parameters/size"
       responses:
@@ -7653,6 +7663,7 @@ components:
         - reference
         - settlementReference
         - businessDate
+        - maker
         - createdAt
         - resolvedAt
         - adapterMessage
@@ -7686,6 +7697,9 @@ components:
           description: "`EXS` when settled, `REV` when rejected"
         businessDate:
           $ref: "#/components/schemas/BusinessDate"
+        maker:
+          $ref: "#/components/schemas/UserId"
+          description: User who made the order and so cannot resolve it
         createdAt:
           $ref: "#/components/schemas/Timestamp"
         resolvedAt:
@@ -7696,6 +7710,7 @@ components:
           type:
             - string
             - "null"
+          description: Answer of the adapter, also one that came too late to be applied
     PaymentOrderPage:
       allOf:
         - $ref: "#/components/schemas/Page"
@@ -9219,6 +9234,8 @@ components:
               key: parameter_key
               value: parameter_value
               type: parameter_type
+              min: min_value
+              max: max_value
             required:
               - key
               - value
@@ -9235,6 +9252,16 @@ components:
                   - RATE
                   - MONEY_IDR
                   - INTEGER
+              min:
+                type:
+                  - integer
+                  - "null"
+                description: Smallest value of an `INTEGER`
+              max:
+                type:
+                  - integer
+                  - "null"
+                description: Largest value of an `INTEGER`
               description:
                 type: string
               updatedBy:
