@@ -50,6 +50,10 @@ class NativeModeIT {
         RestTestClient management = RestTestClient.bindToServer().baseUrl("http://127.0.0.1:" + managementPort).build();
         management.get().uri("/actuator/health").exchange().expectStatus().isEqualTo(503).expectBody()
                 .jsonPath("$.components.engine.status").isEqualTo("DOWN");
+        management.get().uri("/actuator/health").headers(headers -> headers.setBearerAuth(api.token("OPER01"))).exchange()
+                .expectStatus().isEqualTo(503).expectBody()
+                .jsonPath("$.components.ibmi.details.state").isEqualTo("NOT_CONFIGURED")
+                .jsonPath("$.components.ibmi.details.reason").value(reason -> assertThat(reason).asString().contains("NEXUS_NATIVE_HOST"));
         management.get().uri("/actuator/health/readiness").exchange().expectStatus().isEqualTo(503);
         management.get().uri("/actuator/health/liveness").exchange().expectStatus().isOk();
     }
