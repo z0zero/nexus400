@@ -11,6 +11,7 @@ import { navigate, useQueryState } from '@/lib/router'
 import { ApprovalTable } from '@/pages/approvals/ApprovalTable'
 import { JournalTable } from '@/pages/journal/JournalTable'
 import { LinkButton } from '@/ui/Button'
+import { cx } from '@/ui/cx'
 import { channelColour, seriesColour } from '@/ui/charts/series'
 import { Bars } from '@/ui/charts/Plot'
 import { StackedBar } from '@/ui/charts/StackedBar'
@@ -30,6 +31,7 @@ type Deposits = Overview['depositsByCurrency'][number]
 const HOME = 'IDR'
 /** Fewer days than this do not make a trend, so the chart waits for them. */
 const TREND_DAYS = 3
+const REQUESTS = 3
 const homeValue = (values: Overview['today']['values']) => values.find(({ currency }) => currency === HOME)?.amount ?? '0.00'
 
 function DepositPosition({ rows }: { rows: readonly Deposits[] }) {
@@ -70,16 +72,26 @@ function ForeignDeposits({ rows }: { rows: readonly Deposits[] }) {
   )
 }
 
-function NeedsAction({ overview }: { overview: Overview }) {
+/** The overview counts one branch or the bank. The list has no filter by branch, so its rows are picked here. */
+function NeedsAction({ overview, branch }: { overview: Overview; branch?: string }) {
   const t = useT(daySheet)
   const { can } = useSession()
   const { pendingApprovals, openExceptions } = overview
-  const waiting = useRead('approvals', { status: 'PENDING', size: 3 }, { when: pendingApprovals > 0 })
+  const waiting = useRead('approvals', { status: 'PENDING', size: 200 }, { when: pendingApprovals > 0 })
+  const visible = (waiting.data?.items ?? []).filter(({ originBranch }) => !branch || originBranch === branch)
+  const rows = visible.slice(0, REQUESTS)
+  const more = pendingApprovals - rows.length
   const count = pendingApprovals + openExceptions
   return (
-    <Section title={t('action')} note={t('action.count', { count })} flush={Boolean(waiting.data?.total)}>
+    <Section title={t('action')} note={t('action.count', { count })} flush={rows.length > 0}>
       {count === 0 && <p>{t('action.none')}</p>}
-      {pendingApprovals > 0 && (waiting.data?.total ? <ApprovalTable rows={waiting.data.items} /> : <p>{t('action.approvals', { count: pendingApprovals })}</p>)}
+      {rows.length > 0 && <ApprovalTable rows={rows} />}
+      {more > 0 && !waiting.fetching && (
+        <p className={cx(rows.length > 0 && styles.line)}>
+          <span>{t(rows.length === 0 ? 'action.approvals' : visible.length > REQUESTS ? 'action.more' : 'action.others', { count: more })}</span>
+          {visible.length > REQUESTS && <LinkButton to="/approvals?status=PENDING">{t('action.all')}</LinkButton>}
+        </p>
+      )}
       {openExceptions > 0 && (
         <p className={styles.line}>
           <StatusWord code="FAIL" word={t('action.exceptions', { count: openExceptions })} />
@@ -184,7 +196,7 @@ export default function DaySheetPage() {
             {(data) => (
               <>
                 <DepositPosition rows={data.depositsByCurrency} />
-                <NeedsAction overview={data} />
+                <NeedsAction overview={data} branch={all ? undefined : branch} />
                 <Movement overview={data} />
                 <ForeignDeposits rows={data.depositsByCurrency} />
               </>
