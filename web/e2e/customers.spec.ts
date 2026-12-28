@@ -82,7 +82,7 @@ test('an inactive file says what it cannot do, and a request shows on the file',
   await bank.inspect('customer-request-open')
 })
 
-test('registration is refused, lost or offline without a second file', async ({ page, bank, say }) => {
+test('a role without the service is told who has it, and a lost reply makes no second file', async ({ page, bank, say }) => {
   await bank.open('/customers/new')
   await bank.inspect('register-denied')
   await bank.actAs('CSR01')

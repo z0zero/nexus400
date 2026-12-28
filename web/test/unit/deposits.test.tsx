@@ -180,6 +180,18 @@ describe('deposit pages', () => {
     expect((await client.read('term-deposits', {})).total).toBe(2)
   })
 
+  it('shows the refusal of the bank when the balance fell after the review', async () => {
+    const { user } = openApp('/deposits/new', client)
+    await fill(user, DINA, '10000000')
+    const dialog = await review(user)
+    // 12,500,000 minus 5,000,000 is less than the placement.
+    await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: DINA, toAccountNo: '001400000002', amount: '5000000.00' })
+    await user.click(dialog.getByRole('button', { name: 'Place deposit' }))
+    expect((await screen.findAllByText('The available balance is not sufficient.')).length).toBeGreaterThan(0)
+    expect(screen.getByLabelText('Amount, IDR')).not.toHaveAttribute('readonly')
+    expect((await client.read('term-deposits', {})).total).toBe(1)
+  })
+
   it('changes the instruction with the amounts in front and does not send the same one again', async () => {
     const { user } = openApp(`/deposits/${DEPOSIT}`, client)
     await user.click(await screen.findByRole('button', { name: 'Change instruction' }))

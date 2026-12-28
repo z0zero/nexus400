@@ -6,6 +6,15 @@ import { expect, test } from './support'
 
 const DINA = '001400000001'
 
+interface Catalogue {
+  errors: { symbol: string; en: string; id: string }[]
+}
+/** The text of the shared catalogue, read from the contract itself. */
+async function catalogueText(symbol: string, language: 'en' | 'id'): Promise<string> {
+  const { errors } = JSON.parse(await readFile(new URL('../../contracts/catalog/errors.json', import.meta.url), 'utf8')) as Catalogue
+  return errors.find((error) => error.symbol === symbol)?.[language] ?? symbol
+}
+
 test('an account is found by its number and shows what it allows', async ({ page, bank, say }) => {
   await bank.open('/')
   await bank.choose(say(nav, 'accounts'))
@@ -61,6 +70,19 @@ test('closing shows the obstacles, then interest, tax and payout', async ({ page
   await bank.inspect('close')
   await page.getByRole('dialog').getByRole('button', { name: say(accounts, 'sendForApproval') }).click()
   await expect(page).toHaveURL(/#\/approvals\/AP1$/)
+})
+
+test('the bank has the last word on a loan that customer service cannot see', async ({ page, bank, say, language }) => {
+  await bank.open('/accounts/001400000002')
+  await bank.actAs('CSR01')
+  await page.getByRole('button', { name: say(accounts, 'close'), exact: true }).click()
+  await page.locator('#close-payout').fill('001-400-000001')
+  await page.keyboard.press('Escape')
+  await page.locator('#close-reason').fill('Moves abroad')
+  await page.getByRole('dialog').getByRole('button', { name: say(accounts, 'sendForApproval') }).click()
+  const refusal = page.getByRole('dialog').getByRole('group', { name: await catalogueText('BALANCE_NOT_ZERO', language) })
+  await expect(refusal).toBeFocused()
+  await bank.inspect('close-refused')
 })
 
 test('a dormant account is reactivated only by request', async ({ page, bank, say }) => {
