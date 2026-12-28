@@ -59,6 +59,9 @@ export const start = dictionary(en, {
   'sandbox.user': 'Anda bertindak sebagai',
   'sandbox.kept': 'Tersimpan',
   'sandbox.kept.SAVED': 'Di tab ini, sampai Anda menutupnya',
+  'sandbox.offline': 'Tanpa jaringan',
+  'sandbox.offline.READY': 'Terbuka dari peramban ini',
+  'sandbox.kept.FAILED': 'Di tab ini, tanpa pekerjaan terakhir Anda',
   'sandbox.kept.BLOCKED': 'Sampai Anda memuat ulang, karena peramban ini tidak menyimpan apa pun',
   'sandbox.body': 'Setelah dimuat ulang, Anda melanjutkan dari posisi terakhir. Tab lain adalah bank lain.',
 

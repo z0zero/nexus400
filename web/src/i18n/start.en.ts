@@ -56,6 +56,9 @@ export default {
   'sandbox.user': 'You act as',
   'sandbox.kept': 'Kept',
   'sandbox.kept.SAVED': 'In this tab, until you close it',
+  'sandbox.offline': 'Without a network',
+  'sandbox.offline.READY': 'Opens from this browser',
+  'sandbox.kept.FAILED': 'In this tab, without your latest work',
   'sandbox.kept.BLOCKED': 'Until you reload, because this browser stores nothing',
   'sandbox.body': 'A reload continues where you were. Another tab is another bank.',
 

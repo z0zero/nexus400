@@ -1,3 +1,4 @@
+import { offlineStore } from '@/app/offline'
 import { ResetSandbox } from '@/app/ResetSandbox'
 import type { StorageState } from '@/data/client'
 import { useBank } from '@/data/context'
@@ -100,13 +101,15 @@ function Sandbox() {
   const { user } = useSession()
   const { data: day } = useRead('system/business-day', {})
   const storage = useStore(client.demo?.storage ?? SAVED)
+  const offline = useStore(offlineStore)
   return (
     <>
       <Facts
         items={[
           { label: name('day', day?.state ?? 'OPEN'), value: day ? formatDate(day.businessDate, language) : '' },
           { label: t('sandbox.user'), value: user && `${user.name}, ${name('role', user.role)}` },
-          { label: t('sandbox.kept'), value: t(storage === 'BLOCKED' ? 'sandbox.kept.BLOCKED' : 'sandbox.kept.SAVED') },
+          { label: t('sandbox.kept'), value: t(storage === 'NEARLY_FULL' ? 'sandbox.kept.SAVED' : `sandbox.kept.${storage}`) },
+          ...(offline ? [{ label: t('sandbox.offline'), value: t('sandbox.offline.READY') }] : []),
         ]}
       />
       <p className={styles.note}>{t('sandbox.body')}</p>

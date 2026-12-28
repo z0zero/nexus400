@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:site": "tsc -b && vite build --config vite.site.config.ts && node ../tools/site/check.mjs",
+    "preview:site": "node ../tools/site/serve.mjs --port 4500",
     "preview": "vite preview --host 127.0.0.1 --port 4400 --strictPort",
     "typecheck": "tsc -b",
     "lint": "eslint . --max-warnings 0",
@@ -17,7 +19,8 @@
     "test:coverage": "vitest run --coverage",
     "api:types": "openapi-typescript ../contracts/openapi/nexus400.yaml -o src/data/api.d.ts",
     "parity": "vitest run --config vitest.parity.config.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:site": "playwright test --config playwright.site.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/red-hat-mono": "6.0.0",
