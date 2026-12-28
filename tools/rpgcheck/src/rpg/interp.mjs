@@ -476,6 +476,11 @@ export class Machine {
     return this.invoke(x.module, x.proc, args.map((a, i) => (a?.type ? a : { type: parms[i].type, v: this.convert(a, parms[i].type) })), null);
   }
 
+  /** Storage for one parameter of an exported procedure, to be filled by the caller. */
+  parameterCell(name, index, options) {
+    return this.cell(this.exports.get(name.toUpperCase()).proc.sig.parms[index].type, options);
+  }
+
   /** Runs the MAIN procedure or the calculations of a program module. */
   runProgram(analysis, args = []) {
     const m = this.modules.find((x) => x.a === analysis.analyzer);

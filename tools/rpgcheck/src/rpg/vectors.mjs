@@ -110,8 +110,7 @@ export function runVectorFile({ root, vectors, select = [], diags = new Diagnost
 
   const fresh = () => {
     const machine = new Machine(modules, { programs: { QMHSNDPM: sendProgramMessage } });
-    const parm = (name, i) => machine.exports.get(name.toUpperCase()).proc.sig.parms[i].type;
-    const cell = (name, i) => machine.cell(parm(name, i), { inz: false });
+    const cell = (name, i) => machine.parameterCell(name, i, { inz: false });
     const tiers = cell('nxSelectRate', 1);
     doc.rateTiers.forEach((t, i) => { const x = tiers.items[i].subs; x.get('MINBALANCE').v = machine.convert(n(t.minBalance), x.get('MINBALANCE').type); x.get('RATE').v = machine.convert(n(t.rate), x.get('RATE').type); });
     const holidays = cell('nxIsBusinessDay', 1);
