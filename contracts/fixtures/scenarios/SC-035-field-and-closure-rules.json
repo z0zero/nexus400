@@ -1,0 +1,207 @@
+{
+ "id": "SC-035-field-and-closure-rules",
+ "title": "Field rules, open orders at closure and closed-account reversal",
+ "description": "001400000003: 5600000 - 2 x 100000 = 5400000, less 700000 + 2900 = 4697100, paid out to 001400000007. 001400000005: 1000000 + 200000 = 1200000. Blank optional text equals absent text, so the second request replays the first.",
+ "seed": "core",
+ "tags": ["validation", "accounts", "rails", "reversal", "idempotency"],
+ "steps": [
+  {
+   "id": "inactive-customer-account",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc035-inactive-customer-account",
+   "payload": {"cifNo": "0020000003", "productCode": "SAV-REG", "branch": "002", "currency": "IDR"},
+   "expect": {"status": "REJECTED", "error": "CUSTOMER_INACTIVE"}
+  },
+  {
+   "id": "unknown-field",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc035-unknown-field",
+   "payload": {"fromAccountNo": "001400000003", "toAccountNo": "001400000005", "amount": "100000.00", "note": "Unknown"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "narrative-too-long",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc035-narrative-too-long",
+   "payload": {
+    "fromAccountNo": "001400000003",
+    "toAccountNo": "001400000005",
+    "amount": "100000.00",
+    "narrative": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"
+   },
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "amount-as-number",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc035-amount-as-number",
+   "payload": {"fromAccountNo": "001400000003", "toAccountNo": "001400000005", "amount": 100000},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "blank-amount",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc035-blank-amount",
+   "payload": {"fromAccountNo": "001400000003", "toAccountNo": "001400000005", "amount": " "},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "blank-narrative",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc035-transfer",
+   "payload": {"fromAccountNo": "001400000003", "toAccountNo": "001400000005", "amount": "100000.00", "narrative": "  "},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "same-without-narrative",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc035-transfer",
+   "payload": {"fromAccountNo": "001400000003", "toAccountNo": "001400000005", "amount": "100000.00"},
+   "expect": {"status": "POSTED", "replayed": true}
+  },
+  {
+   "id": "longest-narrative",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc035-longest-narrative",
+   "payload": {
+    "fromAccountNo": "001400000003",
+    "toAccountNo": "001400000005",
+    "amount": "100000.00",
+    "narrative": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"
+   },
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "timeout",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc035-timeout",
+   "payload": {
+    "rail": "SKNBI",
+    "fromAccountNo": "001400000003",
+    "toBank": "Synthetic Bank",
+    "toAccountNo": "7700000888",
+    "beneficiaryName": "Synthetic Beneficiary",
+    "amount": "700000.00"
+   },
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "close-with-open-order",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc035-close-with-open-order",
+   "payload": {"accountNo": "001400000003", "payoutAccountNo": "001400000007", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
+  },
+  {
+   "id": "resolve",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc035-resolve",
+   "payload": {"orderId": "${timeout.result.orderId}", "outcome": "SETTLED"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "close",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc035-close",
+   "payload": {"accountNo": "001400000003", "payoutAccountNo": "001400000007", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "close-approve",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc035-close-approve",
+   "payload": {"approvalId": "${close.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "reverse-closed-payer",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc035-reverse-closed-payer",
+   "payload": {"reference": "${blank-narrative.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_CLOSED"}
+  },
+  {
+   "id": "rate-decimals",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc035-rate-decimals",
+   "payload": {"key": "tax.interest.ratePercent", "value": "20.0000001", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "rate-range",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc035-rate-range",
+   "payload": {"key": "tax.interest.ratePercent", "value": "100.5", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "integer-decimals",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc035-integer-decimals",
+   "payload": {"key": "fx.rate.maxAgeDays", "value": "3.0", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "integer-length",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc035-integer-length",
+   "payload": {"key": "fx.rate.maxAgeDays", "value": "1234567890", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "money-scale",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc035-money-scale",
+   "payload": {"key": "risk.largeCash.idr", "value": "1000.50", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "reconcile",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "RECONCILE",
+   "requestKey": "sc035-reconcile",
+   "payload": {},
+   "expect": {"status": "COMPLETED"}
+  }
+ ],
+ "anchors": {"ledger": {"001400000003": "0.00", "001400000005": "1200000.00"}}
+}
