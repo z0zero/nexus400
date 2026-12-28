@@ -25,7 +25,7 @@ class HighRiskCustomerRule implements RiskRule {
     @Override
     public Optional<Finding> evaluate(Posting posting) {
         BigDecimal threshold = parameters.decimal("risk.highRiskCif.idr");
-        return Movement.debits(posting)
+        return Movement.rupiahDebits(posting)
                 .filter(debit -> debit.amount().compareTo(threshold) >= 0)
                 .filter(debit -> facts.ratedHigh(debit.account().cifNo()))
                 .map(debit -> debit.finding(debit.amount(), "Large debit of a customer rated HIGH"))

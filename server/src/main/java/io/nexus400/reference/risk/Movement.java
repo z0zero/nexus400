@@ -7,15 +7,21 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** Money a customer moved on one account. All rules look at rupiah journals only. */
+/** Money a customer moved on one account. */
 record Movement(Account account, BigDecimal amount) {
 
     private static final Set<String> CASH_CODES = Set.of("DEP", "WDL");
 
+    /** Debits of savings and giro accounts, fees included, in any currency. */
     static Stream<Movement> debits(Posting posting) {
-        return posting.customerDebits().entrySet().stream()
+        return posting.customerDebitsWithFees().entrySet().stream()
                 .map(debit -> new Movement(posting.accounts().get(debit.getKey()), debit.getValue()))
-                .filter(movement -> movement.account().currency().equals("IDR"));
+                .filter(movement -> movement.account().kind().transactional());
+    }
+
+    /** The thresholds of the amount rules are in rupiah and other currencies are not converted. */
+    static Stream<Movement> rupiahDebits(Posting posting) {
+        return debits(posting).filter(movement -> movement.account().currency().equals("IDR"));
     }
 
     /** Cash over the counter always moves exactly one customer account. */

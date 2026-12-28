@@ -23,10 +23,10 @@ class ReactivatedAccountRule implements RiskRule {
     @Override
     public Optional<Finding> evaluate(Posting posting) {
         BigDecimal threshold = parameters.decimal("risk.reactivated.idr");
-        return Movement.debits(posting)
+        return Movement.rupiahDebits(posting)
                 .filter(debit -> posting.header().businessDate().equals(debit.account().reactivatedOn()))
                 .filter(debit -> debit.amount().compareTo(threshold) >= 0)
-                .map(debit -> debit.finding(debit.amount(), "Debit on the day a dormant account was reactivated"))
+                .map(debit -> debit.finding(debit.amount(), "Debit on the day the account was reactivated"))
                 .findFirst();
     }
 }
