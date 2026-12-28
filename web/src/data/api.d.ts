@@ -3519,7 +3519,7 @@ export interface components {
         GlJournalRequest: {
             /** @description Text shown on the journal */
             narrative: string;
-            /** @description At least two lines that balance for every currency */
+            /** @description Two to 500 lines that balance for every currency */
             lines: {
                 /** @description Branch code */
                 branch: string;

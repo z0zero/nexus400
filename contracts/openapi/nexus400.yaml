@@ -7390,6 +7390,7 @@ components:
       x-view: V_APPROVAL
       x-columns:
         status: approval_status
+        summary: request_summary
       required:
         - approvalId
         - operation
@@ -11243,8 +11244,9 @@ components:
           maxLength: 140
         lines:
           type: array
-          description: At least two lines that balance for every currency
+          description: Two to 500 lines that balance for every currency
           minItems: 2
+          maxItems: 500
           items:
             type: object
             additionalProperties: false
