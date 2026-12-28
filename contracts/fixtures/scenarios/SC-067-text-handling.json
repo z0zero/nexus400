@@ -54,6 +54,15 @@
    "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
   },
   {
+   "id": "c1-control",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-c1-control",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00", "narrative": "Sewa\u0085Januari"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
    "id": "line-feed-in-number",
    "actor": "TELLER01",
    "channel": "TELLER",
