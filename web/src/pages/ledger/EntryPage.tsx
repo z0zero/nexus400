@@ -60,7 +60,7 @@ export default function EntryPage() {
     focusSoon(fieldOf(Math.max(index - 1, 0), 'gl'))
   }
   const start = (kind: keyof typeof STARTS) => {
-    change({ narrative: t(`entry.start.${kind}.narrative`), lines: startLines(kind, '000') })
+    change({ narrative: narrative.trim() || t(`entry.start.${kind}.narrative`), lines: startLines(kind, '000') })
     focusSoon(fieldOf(0, 'debit'))
   }
   return (

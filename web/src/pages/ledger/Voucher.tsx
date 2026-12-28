@@ -69,7 +69,8 @@ export function Voucher({ form, lines, books, readOnly, errorOf, onChange, onRem
         const id = (part: keyof EntryLineDraft) => `${form}-${fieldOf(index, part)}`
         const problem = (part: keyof EntryLineDraft) => errorOf(fieldOf(index, part))
         const errors = PARTS.flatMap((part) => problem(part) ?? [])
-        const note = noteOf(line)
+        // The refusal of the vault already names what it holds.
+        const note = line.gl === VAULT && problem('credit') ? '' : noteOf(line)
         const label = (part: 'branch' | 'gl' | 'currency' | 'debit' | 'credit') => (
           <label className={styles.label} htmlFor={id(part)}>
             {t(`entry.${part}`)}

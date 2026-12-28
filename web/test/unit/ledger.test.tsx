@@ -130,6 +130,15 @@ describe('the ledger pages', () => {
     expect(cells.map(({ textContent }) => textContent)).toEqual(['101.522.024.932 D101.522.024.932 C', '', '105.200.000', '105.200.000'])
   })
 
+  it('start an entry that recurs without touching a reason already typed', async () => {
+    const { user } = openApp('/ledger/entry', finance())
+    const reason = await screen.findByRole('textbox', { name: 'Reason' })
+    await user.type(reason, 'Tax of January')
+    await user.click(screen.getByRole('button', { name: 'Tax remittance' }))
+    expect(reason).toHaveValue('Tax of January')
+    expect(screen.getAllByRole('combobox', { name: 'GL account' }).map((select) => (select as HTMLSelectElement).value)).toEqual(['2200', '1130'])
+  })
+
   it('hold a stored balance beside the ledger of the same date', async () => {
     const client = createSimClient()
     await closeDays(client, 1)
