@@ -2,7 +2,7 @@ import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { digitsOnly } from '@/lib/format'
 import { formatDecimal, formatMoney, fromMinor, toMinor, type Decimal } from '@/lib/money'
-import { TextInput } from './Field'
+import { errorId, TextInput } from './Field'
 import entries from './Entries.module.css'
 
 export const RUPIAH_NOTES = [100_000, 50_000, 20_000, 10_000, 5_000, 2_000, 1_000, 500, 200, 100] as const
@@ -17,9 +17,15 @@ interface DenominationCountProps {
   onChange: (pieces: Pieces) => void
   /** Cash the system expects. The difference is shown as counted minus expected. */
   expected?: Decimal
+  readOnly?: boolean
+  /** Marks the count as wrong. The page explains why in the element with the id `${id}-error`. */
+  invalid?: boolean
+  /** Note whose twin in the other interface has the keyboard. */
+  twin?: number
+  onFocus?: (note: number) => void
 }
 
-export function DenominationCount({ id, pieces, onChange, expected }: DenominationCountProps) {
+export function DenominationCount({ id, pieces, onChange, expected, readOnly, invalid, twin, onFocus }: DenominationCountProps) {
   const t = useT(common)
   const counted = countedAmount(pieces)
   return (
@@ -42,7 +48,7 @@ export function DenominationCount({ id, pieces, onChange, expected }: Denominati
               <label htmlFor={`${id}-${note}`}>{formatDecimal(String(note), 0)}</label>
             </th>
             <td className={entries.end}>
-              <TextInput id={`${id}-${note}`} numeric inputMode="numeric" value={pieces[note] ?? ''} onChange={(event) => onChange({ ...pieces, [note]: digitsOnly(event.target.value).slice(0, 7) })} />
+              <TextInput id={`${id}-${note}`} numeric inputMode="numeric" readOnly={readOnly} invalid={invalid} aria-describedby={invalid ? errorId(id) : undefined} twin={twin === note} value={pieces[note] ?? ''} onFocus={onFocus && (() => onFocus(note))} onChange={(event) => onChange({ ...pieces, [note]: digitsOnly(event.target.value).slice(0, 7) })} />
             </td>
             <td className={entries.end}>{formatMoney(countedAmount({ [note]: pieces[note] ?? '' }), 'IDR')}</td>
           </tr>

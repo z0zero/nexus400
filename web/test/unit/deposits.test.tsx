@@ -71,7 +71,8 @@ describe('what the bank posts', () => {
     const { reference, result } = await must(client, 'TD_OPEN', { fromAccountNo: from.accountNo, productCode: 'TD-03M', amount: '25000000.00', instruction: 'PAYOUT' })
     const preview = placementLines(from, '25000000.00', { name: '', detail: '' })
     // Only the number of the new account cannot be known before.
-    expect(preview.map((line) => previewed([line])[0] + (line.future ? ` ${result?.accountNo}` : ''))).toEqual(await posted(client, reference!))
+    const numbered = preview.map((line) => (line.future ? { ...line, account: { accountNo: result!.accountNo!, customerName: '' } } : line))
+    expect(previewed(numbered)).toEqual(await posted(client, reference!))
   })
 
   it.each<[Instruction, string, string | undefined, string]>([
@@ -104,7 +105,7 @@ describe('what the bank posts', () => {
     client.demo!.actAs('HEADTLR01')
     const { reference } = await must(client, 'APPROVE', { approvalId: approvalId! })
     // 28 days: 10,000,000 x 3.25% x 28 / 365 = 24,931.506849
-    expect(previewed(breakLines({ deposit, linked }, deposit.accruedPosted))).toEqual(['D 24932.00 2100 001', 'C 24932.00 5020 001', `D 10000000.00 2030 001 ${DEPOSIT}`, `C 10000000.00 2010 001 ${DINA}`])
+    expect(previewed(breakLines({ deposit, linked }, deposit.accruedPosted))).toEqual(['D 001 2100 24932.00', 'C 001 5020 24932.00', `D 001 2030 ${DEPOSIT} 10000000.00`, `C 001 2010 ${DINA} 10000000.00`])
     expect(previewed(breakLines({ deposit, linked }, deposit.accruedPosted))).toEqual(await posted(client, reference!))
     expect((await accountOf(client, DINA)).ledgerBalance).toBe('22500000.00')
   })

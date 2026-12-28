@@ -1,13 +1,20 @@
 import type { BankClient } from '@/data/client'
-import type { PreviewLine } from '@/ui/usePreviewEntries'
 
-/** A line as one comparable text: side, amount, ledger account, branch, customer account. */
-const text = (drCr: string, amount: string, gl: string, branch: string, accountNo?: string | null): string => [drCr, amount, gl, branch, accountNo ?? ''].join(' ').trim()
+/** A journal line in one string, for example 'D 001 1020 2750000.00'. Customer accounts follow their GL. */
+const text = (drCr: string, branch: string, gl: string, accountNo: string | null | undefined, amount: string) => [drCr, branch, gl, accountNo, amount].filter(Boolean).join(' ')
 
-export const previewed = (lines: readonly PreviewLine[]): string[] => lines.map((line) => text(line.drCr, line.amount, line.gl, line.branch, line.account?.accountNo))
+interface Previewed {
+  drCr: 'D' | 'C'
+  branch: string
+  gl: string
+  account?: { accountNo: string }
+  amount: string
+}
+
+export const previewed = (lines: readonly Previewed[]): string[] => lines.map(({ drCr, branch, gl, account, amount }) => text(drCr, branch, gl, account?.accountNo, amount))
 
 /** Lines the bank posted under a reference, in posting order. */
-export async function posted(client: BankClient, reference: string): Promise<string[]> {
-  const { lines } = await client.read('journals/{reference}', { reference })
-  return lines.map((line) => text(line.drCr, line.amount, line.gl, line.branch, line.accountNo))
+export async function posted(client: BankClient, reference: string | null | undefined): Promise<string[]> {
+  if (!reference) throw new Error('nothing was posted')
+  return (await client.read('journals/{reference}', { reference })).lines.map(({ drCr, branch, gl, accountNo, amount }) => text(drCr, branch, gl, accountNo, amount))
 }

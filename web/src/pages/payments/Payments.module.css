@@ -1,0 +1,237 @@
+@layer page {
+  .block {
+    padding: 14px 12px;
+  }
+
+  .blockHead {
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  .outcomes {
+    display: grid;
+    gap: 12px;
+  }
+
+  .outcomes dd {
+    margin-top: 2px;
+    color: var(--ink-2);
+  }
+
+  /* The rows of a choice run to both edges of the form, like the lines of a ledger. */
+  .rails {
+    min-width: 0;
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0;
+    border: 0;
+    border-block: 1px solid var(--rule);
+  }
+
+  .railsHead {
+    float: left;
+    width: 100%;
+    padding: 10px var(--pad) 6px;
+    font-weight: 600;
+  }
+
+  .railsHead + * {
+    clear: both;
+  }
+
+  /* At the top of a form the edge of the sheet is the upper rule already. */
+  .rails:first-child {
+    border-top: 0;
+  }
+
+  .rails:first-child .railsHead {
+    padding-top: 0;
+  }
+
+  .rail {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    align-items: baseline;
+    padding: 10px var(--pad);
+    border-top: 1px solid var(--rule);
+    cursor: pointer;
+  }
+
+  .rail input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    align-self: center;
+    accent-color: var(--action);
+  }
+
+  .rail:hover {
+    background: var(--band);
+  }
+
+  .chosen {
+    background: var(--action-tint);
+  }
+
+  .impossible {
+    color: var(--ink-3);
+    cursor: default;
+  }
+
+  .impossible:hover {
+    background: none;
+  }
+
+  .chosen.impossible:hover {
+    background: var(--action-tint);
+  }
+
+  .railName {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+
+  .railFee {
+    white-space: nowrap;
+  }
+
+  .railText {
+    grid-column: 2 / -1;
+    color: var(--ink-2);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .impossible .railText {
+    color: var(--ink-3);
+  }
+
+  .railError {
+    padding: 10px var(--pad);
+    border-top: 1px solid var(--rule);
+    color: var(--fail);
+    font-weight: 600;
+  }
+
+  .lines {
+    display: block;
+    min-height: 190px;
+    padding-block: 8px;
+    line-height: 20px;
+    resize: vertical;
+    white-space: pre;
+    overflow: auto;
+  }
+
+  .fileRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 8px;
+  }
+
+  .verdict {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--posted);
+    font-weight: 600;
+  }
+
+  .wrong {
+    color: var(--fail);
+  }
+
+  .stack {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+  }
+
+  .orderId {
+    font: 650 30px/38px var(--mono);
+    letter-spacing: -0.5px;
+  }
+
+  .meaning {
+    margin-top: 4px;
+    max-width: 68ch;
+  }
+
+  .below {
+    margin-top: 16px;
+  }
+
+  .below:focus-visible {
+    outline-offset: 2px;
+  }
+
+  .choiceBar {
+    display: grid;
+    padding: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .adapter {
+    border-top: 2px solid var(--ink);
+    background: var(--sheet);
+  }
+
+  .synthetic {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--wait-tint);
+    color: var(--wait);
+    font-weight: 600;
+  }
+
+  .adapterText {
+    padding: 12px;
+    max-width: 80ch;
+  }
+
+  .examples {
+    display: grid;
+    gap: 6px;
+  }
+
+  .examples > span {
+    font-weight: 600;
+  }
+
+  .wire {
+    margin: 0;
+    overflow: auto;
+    font: 13px/20px var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* The button of a row stands at the lower right, so the column above it keeps that width free. */
+  @media (max-width: 720px) {
+    .evidence {
+      display: block;
+      min-width: 100px;
+      text-align: end;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .rail {
+      grid-template-columns: 20px minmax(0, 1fr);
+    }
+
+    .railFee {
+      grid-column: 2;
+      white-space: normal;
+    }
+
+    .orderId {
+      font-size: 24px;
+      line-height: 32px;
+    }
+  }
+}

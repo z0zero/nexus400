@@ -1,0 +1,63 @@
+import { dictionary } from './core'
+import en from './posting.en'
+
+export const posting = dictionary(en, {
+  'entries': 'Entri yang akan dibukukan',
+  'entries.short': 'Entri',
+  'entries.waiting': 'Baris debit dan kredit muncul di sini saat Anda mengetik.',
+
+  'review.note': 'Belum ada yang dibukukan.',
+  'submit': 'Kirim untuk disetujui',
+  'change': 'Ubah',
+  'amount': 'Jumlah',
+  'words': 'Terbilang',
+  'fee': 'Biaya',
+  'fee.none': 'Tanpa biaya',
+  'from': 'Rekening debit',
+  'to': 'Rekening kredit',
+  'account': 'Rekening',
+  'availableAfter': 'Tersedia setelah pembukuan',
+
+  'approval.over': 'Wewenang Anda sampai {limit}. Harus disetujui orang kedua: {roles}.',
+  'approval.always': 'Selalu harus disetujui orang kedua: {roles}.',
+  'approval.within': 'Masih dalam wewenang Anda, {limit}, jadi langsung dibukukan setelah Anda konfirmasi.',
+  'approval.never': 'Langsung dibukukan setelah Anda konfirmasi. Tidak perlu persetujuan.',
+  'list.or': '{list} atau {last}',
+
+  'message.draft': 'Belum dibukukan. Isi form, lalu tekan Enter untuk memeriksa.',
+  'message.review': 'Periksa entrinya. Belum ada yang dibukukan.',
+  'message.sending': 'Sedang dikirim. Jangan memasukkannya lagi.',
+  'message.unknown': 'Tidak ada balasan. Permintaan mungkin sudah dibukukan.',
+  'message.offline': 'Tidak terkirim. Tidak ada koneksi.',
+  'message.posted': 'Dibukukan. Referensi {reference}.',
+  'message.replayed': 'Sudah dibukukan sebelumnya. Ini bukti aslinya, {reference}.',
+  'refused': 'Tidak ada yang dibukukan. Ubah isian Anda, lalu periksa lagi.',
+
+  'error.from.empty': 'Pilih rekening yang didebit.',
+  'error.to.empty': 'Pilih rekening yang dikredit.',
+  'error.unknownAccount': 'Tidak ada rekening tabungan atau giro bernomor {number}. Tekan F4 untuk memilih.',
+  'error.rupiahOnly': 'Rekening ini memakai mata uang {currency}. Pilih rekening rupiah.',
+  'error.funds': 'Saldo tersedia {available}. Masukkan jumlah itu atau kurang.',
+  'error.fundsWithFee': 'Saldo tersedia {available}, dan biaya {fee} ditambahkan. Masukkan jumlah yang lebih kecil.',
+
+  'exit.title': 'Tinggalkan draf ini?',
+  'exit.body': 'Draf belum dibukukan. Simpan untuk melanjutkannya nanti di tab ini.',
+  'exit.keep': 'Simpan draf dan keluar',
+  'exit.discard': 'Buang draf',
+  'exit.stay': 'Tetap di sini',
+
+  'receipt.reference': 'Referensi',
+  'receipt.reversed': 'Pembukuan ini dibalik oleh {reference}.',
+  'receipt.posted': 'Waktu pembukuan',
+  'receipt.businessDate': 'Tanggal pembukuan',
+  'receipt.channel': 'Kanal',
+  'receipt.maker': 'Dibukukan oleh',
+  'receipt.checker': 'Disetujui oleh',
+  'receipt.description': 'Keterangan',
+  'receipt.balances': 'Saldo setelah pembukuan',
+  'receipt.balancesNote': 'Seperti tercatat pada baris jurnal.',
+  'receipt.open': 'Buka transaksi',
+  'receipt.sub': 'Tersimpan dengan referensinya. Anda dapat membuka atau mencetaknya lagi kapan saja.',
+  'receipt.missing': 'Tidak ada bukti untuk {reference}',
+  'receipt.missingBody': 'Jurnal tidak memuat pembukuan dengan referensi ini. Periksa nomornya.',
+})

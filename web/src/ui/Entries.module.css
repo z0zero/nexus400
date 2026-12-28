@@ -64,20 +64,56 @@
       padding-inline: 8px;
     }
 
-    /* Large amounts need the width. A GL with its branch may wrap, an account number never does. */
+    /* Large amounts need the width. A GL with its branch may wrap, an account number does not. */
     .words {
       white-space: normal;
+    }
+
+    /* From a billion on, three columns no longer fit. The name takes a line and both amounts stand below it. */
+    .long,
+    .long :is(thead, tbody, tfoot) {
+      display: block;
+    }
+
+    .long tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .long :is(th, td) {
+      height: auto;
+    }
+
+    .long th:first-child {
+      grid-column: 1 / -1;
+    }
+
+    .long tr:not(.difference) > th:first-child {
+      padding-bottom: 0;
+    }
+
+    .long .difference > th:first-child {
+      grid-column: auto;
+    }
+
+    .entries.long tfoot tr:first-child > td {
+      border-top: 0;
     }
   }
 
   @media (max-width: 359px) {
     .entries th,
     .entries td {
-      padding-inline: 6px 0;
+      padding-inline: 8px 0;
     }
 
     .entries :is(th, td):last-child {
-      padding-right: 6px;
+      padding-right: 8px;
+    }
+
+    /* Below that, an account number may break after a hyphen, but only when the amounts need its width. */
+    .detail {
+      white-space: normal;
     }
   }
 }

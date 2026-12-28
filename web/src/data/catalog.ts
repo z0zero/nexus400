@@ -5,6 +5,8 @@ import type { Decimal } from '@/lib/money'
 
 /** Read-only lookups in the shared catalogue. Screens never repeat a limit or a permission by hand. */
 export const permissionsOf = (role: string): readonly string[] => roles.roles.find(({ code }) => code === role)?.permissions ?? []
+/** Staff roles that hold a permission. The service identity is no person, so it is left out. */
+export const rolesWith = (permission: string): readonly string[] => roles.roles.filter(({ code, permissions }) => code !== 'CHANNEL' && permissions.includes(permission)).map(({ code }) => code)
 export const scopeOf = (role: string): string => roles.roles.find(({ code }) => code === role)?.scope ?? 'BRANCH'
 
 /** Authority of a role for a currency. A role without an entry has none. */
@@ -16,3 +18,15 @@ export function authorityOf(role: string, currency: string): Decimal {
 export const approverRolesOf = (operation: string): readonly string[] => (operations.approverRoles as Record<string, readonly string[]>)[operation] ?? []
 export const operationOf = (code: string) => operations.operations.find((operation) => operation.code === code)
 export const feeOf = (code: string, currency: string): Decimal => limits.fees.find((fee) => fee.code === code && fee.currency === currency)?.amount ?? '0.00'
+
+/** Sum of till differences per business day that a role may close without a second person. */
+export const tillDifferenceAuthorityOf = (role: string): Decimal => (limits.tillDifferenceAuthority as Record<string, Decimal>)[role] ?? '0.00'
+
+export type RailCode = 'BIFAST' | 'SKNBI' | 'RTGS' | 'QRIS'
+export const RAILS = limits.rails as readonly { rail: RailCode; name: string; settlementGl: string; minAmount: Decimal; maxAmount: Decimal; fee: Decimal }[]
+export const railOf = (code: string) => RAILS.find(({ rail }) => rail === code)
+
+/** Limit of a customer channel in rupiah. A staff channel has none. */
+export const channelLimitOf = (channel: string, operation: string) => limits.channelLimits.find((limit) => limit.channel === channel && (limit.operation === '*' || limit.operation === operation))
+/** Operations the service identity may send on a channel. */
+export const operationsOn = (channel: string): readonly string[] => operations.operations.filter((operation) => (operation as { serviceChannels?: readonly string[] }).serviceChannels?.includes(channel)).map(({ code }) => code)
