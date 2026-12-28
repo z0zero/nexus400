@@ -36,6 +36,7 @@ class ReversalHandler implements CommandHandler<ReversalHandler.Payload> {
 
     private static final String MANUAL_JOURNAL = "GLJ";
     private static final String FINANCE = "FINANCE";
+    private static final Set<String> CASH = Set.of("DEP", "WDL");
 
     /** Money for a biller or merchant leaves the bank with the settlement of the day. */
     private static final Set<String> SETTLED_DAILY = Set.of("BIL", "QRP");
@@ -109,8 +110,11 @@ class ReversalHandler implements CommandHandler<ReversalHandler.Payload> {
 
     /** Cash can go back only into the drawer it came from, on the same business date, before that drawer is counted. */
     private Optional<Till> originalTill(CommandContext context, PostedJournal original) {
-        if (original.tillId() == null) {
+        if (!CASH.contains(original.txnCode())) {
             return Optional.empty();
+        }
+        if (original.tillId() == null) {
+            throw new NxException(ErrorCode.NOT_REVERSIBLE, "reference", "The cash was not moved in a till session.");
         }
         Till till = tills.lock(original.tillId());
         if (!original.header().businessDate().equals(context.businessDate()) || !till.open()) {

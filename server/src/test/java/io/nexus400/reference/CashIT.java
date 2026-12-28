@@ -6,18 +6,25 @@ import static io.nexus400.support.Bank.assertPosted;
 import static io.nexus400.support.Bank.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.nexus400.core.command.Channel;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
+import io.nexus400.reference.ledger.JournalHeader;
+import io.nexus400.reference.ledger.LedgerPoster;
+import io.nexus400.reference.ledger.Posting;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SandboxTest
 class CashIT {
@@ -26,6 +33,10 @@ class CashIT {
 
     @Autowired
     private Bank bank;
+    @Autowired
+    private LedgerPoster ledger;
+    @Autowired
+    private PlatformTransactionManager transactions;
     @Autowired
     private JdbcClient jdbc;
 
@@ -70,6 +81,16 @@ class CashIT {
         assertThat(jdbc.sql("select exception_type from v_exception where exception_id = ?")
                 .param(closed.result().required("exceptionId").stringValue()).query(String.class).single()).isEqualTo("CASH_DIFFERENCE");
         bank.assertReconciled();
+    }
+
+    /** The services never write such a journal, but imported history could contain one. */
+    @Test
+    void cashWithoutADrawerCannotBeReversed() {
+        JournalHeader header = new JournalHeader(LocalDate.of(2026, 1, 30), "001", Channel.TELLER, TELLER, null, Bank.newKey(), null, "test");
+        Posting deposit = new TransactionTemplate(transactions).execute(transaction -> ledger.post(header, ledger.draft("DEP")
+                .debitGl("1010", "001", "IDR", BigDecimal.TEN).creditGl("2400", "001", "IDR", BigDecimal.TEN)).orElseThrow());
+        assertRefused(bank.execute(TELLER, Operation.REVERSAL, Map.of("reference", deposit.reference(), "reason", "Wrong account")),
+                ErrorCode.NOT_REVERSIBLE);
     }
 
     @Test
