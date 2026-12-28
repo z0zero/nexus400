@@ -13,12 +13,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** The database refuses what the engine would never do, even for someone with direct SQL access. */
 @SandboxTest
 class LedgerGuardIT {
+
+    private static final long POSTED = 40019;
+    private static final long NEW = 99999;
 
     @Autowired
     private Bank bank;
@@ -27,7 +29,7 @@ class LedgerGuardIT {
     @Autowired
     private Database database;
     @Autowired
-    private PlatformTransactionManager transactionManager;
+    private TransactionTemplate transactions;
 
     @BeforeEach
     void postOne() {
@@ -52,35 +54,90 @@ class LedgerGuardIT {
 
     @Test
     void anUnbalancedJournalCannotCommit() {
-        assertThatThrownBy(() -> insertJournal("1000.00", "999.00", 2)).hasStackTraceContaining("is not balanced");
-        assertThatThrownBy(() -> insertJournal("1000.00", "1000.00", 3)).hasStackTraceContaining("does not have 3 lines");
-        assertThat(jdbc.sql("select count(*) from journal where journal_no = 99999").query(Long.class).single()).isZero();
-        insertJournal("1000.00", "1000.00", 2);
+        assertRefused("is not balanced", () -> {
+            header(2);
+            line(NEW, 1, "D", "1000.00");
+            line(NEW, 2, "C", "999.00");
+        });
+        assertRefused("does not have 3 lines", () -> {
+            header(3);
+            line(NEW, 1, "D", "1000.00");
+            line(NEW, 2, "C", "1000.00");
+        });
+        assertThat(jdbc.sql("select count(*) from journal where journal_no = ?").param(NEW).query(Long.class).single()).isZero();
+        transactions.executeWithoutResult(status -> balancedJournal());
     }
 
-    private void insertJournal(String debit, String credit, int lineCount) {
-        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-            jdbc.sql("""
-                            insert into journal (journal_no, txn_code, business_date, value_date, origin_branch, channel, maker, amount,
-                                                 currency, line_count)
-                            values (99999, 'GLJ', '2026-01-30', '2026-01-30', '001', 'TELLER', 'FINANCE01', 1000, 'IDR', ?)
-                            """)
-                    .param(lineCount).update();
-            jdbc.sql("""
-                            insert into journal_line (journal_no, line_no, business_date, branch_code, gl_code, currency, dr_cr, amount)
-                            values (99999, 1, '2026-01-30', '001', '5900', 'IDR', 'D', ?::numeric),
-                                   (99999, 2, '2026-01-30', '001', '1990', 'IDR', 'C', ?::numeric)
-                            """)
-                    .params(debit, credit).update();
+    /** A caller can have the journal verified before the commit. */
+    @Test
+    void aVerifiedJournalAcceptsNoFurtherLineInItsOwnTransaction() {
+        assertRefused("has only 2 lines", () -> {
+            balancedJournal();
+            jdbc.sql("set constraints all immediate").update();
+            line(NEW, 3, "C", "99999.00");
         });
     }
 
     @Test
     void aPostedJournalAcceptsNoFurtherLines() {
-        assertThatThrownBy(() -> jdbc.sql("""
-                        insert into journal_line (journal_no, line_no, business_date, branch_code, gl_code, currency, dr_cr, amount)
-                        values (40019, 3, '2026-01-30', '001', '5900', 'IDR', 'D', 1), (40019, 4, '2026-01-30', '001', '1990', 'IDR', 'C', 1)
-                        """).update()).hasStackTraceContaining("not open for lines");
+        assertRefused("not open for lines", () -> {
+            line(POSTED, 3, "D", "1.00");
+            line(POSTED, 4, "C", "1.00");
+        });
+    }
+
+    /** PostgreSQL lets everybody create temporary tables, and such a table hides the real one of the same name. */
+    @Test
+    void aTemporaryTableDoesNotDeceiveTheGuards() {
+        JdbcClient administrator = JdbcClient.create(database.administrator());
+        administrator.sql("grant temporary on database " + Database.NAME + " to public").update();
+        try {
+            assertRefused("not open for lines", () -> {
+                jdbc.sql("""
+                        create temporary table journal on commit drop as
+                        select journal_no, business_date, 9 as line_count, pg_current_xact_id() as posting_xid from nexus.journal
+                        """).update();
+                line(POSTED, 3, "D", "1.00");
+            });
+            assertRefused("does not have 2 lines", () -> {
+                header(2);
+                line(NEW, 1, "D", "1000.00");
+                jdbc.sql("""
+                        create temporary table journal_line on commit drop as
+                        select 99999 as journal_no, '001' as branch_code, 'IDR' as currency, side as dr_cr, 1 as amount
+                        from unnest(array['D', 'C']) as side
+                        """).update();
+            });
+        } finally {
+            administrator.sql("revoke temporary on database " + Database.NAME + " from public").update();
+        }
+    }
+
+    private void assertRefused(String reason, Runnable work) {
+        assertThatThrownBy(() -> transactions.executeWithoutResult(status -> work.run())).hasStackTraceContaining(reason);
+    }
+
+    private void balancedJournal() {
+        header(2);
+        line(NEW, 1, "D", "1000.00");
+        line(NEW, 2, "C", "1000.00");
+    }
+
+    private void header(int lineCount) {
+        jdbc.sql("""
+                        insert into journal (journal_no, txn_code, business_date, value_date, origin_branch, channel, maker, amount,
+                                             currency, line_count)
+                        values (?, 'GLJ', '2026-01-30', '2026-01-30', '001', 'TELLER', 'FINANCE01', 1000, 'IDR', ?)
+                        """)
+                .params(NEW, lineCount).update();
+    }
+
+    private void line(long journalNo, int lineNo, String side, String amount) {
+        jdbc.sql("""
+                        insert into nexus.journal_line (journal_no, line_no, business_date, branch_code, gl_code, currency, dr_cr, amount)
+                        values (?, ?, '2026-01-30', '001', '5900', 'IDR', ?, ?::numeric)
+                        """)
+                .params(journalNo, lineNo, side, amount).update();
     }
 
     @Test

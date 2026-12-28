@@ -33,13 +33,15 @@ public class Bank {
     private final StaffDirectory staff;
     private final SandboxControl sandbox;
     private final JdbcClient jdbc;
+    private final Database database;
     private final JsonMapper mapper;
 
-    Bank(BankingEngine engine, StaffDirectory staff, SandboxControl sandbox, JdbcClient jdbc, JsonMapper mapper) {
+    Bank(BankingEngine engine, StaffDirectory staff, SandboxControl sandbox, JdbcClient jdbc, Database database, JsonMapper mapper) {
         this.engine = engine;
         this.staff = staff;
         this.sandbox = sandbox;
         this.jdbc = jdbc;
+        this.database = database;
         this.mapper = mapper;
     }
 
@@ -100,7 +102,7 @@ public class Bank {
 
     /** As if the process had died after the work of the step was committed, but before the step was completed. */
     public void forgetCompletionOf(String step) {
-        assertThat(jdbc.sql("""
+        assertThat(database.withoutTriggers().sql("""
                         update batch_step set status = 'RUNNING', completed_at = null
                         where step_name = ? and run_id = (select run_id from batch_run where status = 'FAILED')
                         """).param(step).update()).isEqualTo(1);

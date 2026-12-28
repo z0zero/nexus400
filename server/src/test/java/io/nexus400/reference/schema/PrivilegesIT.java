@@ -217,27 +217,33 @@ class PrivilegesIT {
                 .hasMessageMatching("(?s)ERROR: (permission denied|must be owner|must be able to SET ROLE).*");
     }
 
+    /** The login may update the columns that the guard of the function reads. */
     @Test
     void aRunWithAHistoryIsNotDiscarded() {
         bank.startOn("2026-01-30");
+        bank.batchFailingAt("PRECHECK", "EOD", "2026-01-30");
+        assertPartOfTheHistory("update batch_run set status = 'RUNNING'");
+        bank.batchFailingAt("PRECHECK", "EOD", "2026-01-30");
+        assertPartOfTheHistory("update batch_run set attempt_count = 1");
         Bank.assertCompleted(bank.batch("EOD", "2026-01-30"));
-        assertThatThrownBy(() -> jdbc.sql("select discard_batch_run(run_id) from batch_run").query((row, number) -> number).list())
-                .hasStackTraceContaining("has a history");
+        assertPartOfTheHistory("update batch_run set status = 'RUNNING', attempt_count = 4, completed_at = null");
+        assertPartOfTheHistory("update batch_step set status = 'RUNNING', completed_at = null");
+        assertPartOfTheHistory("select discard_batch_run(run_id) from batch_run");
         assertThat(bank.count("batch_run")).isEqualTo(1);
+    }
+
+    private void assertPartOfTheHistory(String statement) {
+        assertThatThrownBy(() -> jdbc.sql(statement).update()).as(statement).hasStackTraceContaining("has a history");
     }
 
     /** The mark is the comment of the database. Without it nobody empties the bank, whatever the settings of the server say. */
     @Test
     void aDatabaseWithoutTheMarkIsNeverEmptied() {
-        JdbcClient owner = JdbcClient.create(database.owner());
-        owner.sql("comment on database " + Database.NAME + " is 'Production'").update();
-        try {
+        database.withoutMark(() -> {
             assertThatThrownBy(bank::reset).hasStackTraceContaining("is not marked as a sandbox");
             assertThatThrownBy(() -> jdbc.sql("select sandbox_next_journal(1)").query((row, number) -> number).single())
                     .hasStackTraceContaining("is not marked as a sandbox");
             assertThat(bank.count("journal")).isPositive();
-        } finally {
-            owner.sql("comment on database " + Database.NAME + " is 'Nexus400 sandbox'").update();
-        }
+        });
     }
 }

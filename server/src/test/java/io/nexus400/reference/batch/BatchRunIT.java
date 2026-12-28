@@ -12,6 +12,7 @@ import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
 import io.nexus400.support.Bank;
+import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
 import io.nexus400.support.Together;
 import java.math.BigDecimal;
@@ -38,6 +39,8 @@ class BatchRunIT {
     private JdbcClient jdbc;
     @Autowired
     private DataSource dataSource;
+    @Autowired
+    private Database database;
 
     @BeforeEach
     void reset() {
@@ -112,8 +115,9 @@ class BatchRunIT {
     void aRunLeftBehindByADeadProcessIsResumed() throws SQLException {
         bank.closeSeededTill();
         bank.batchFailingAt("GL_SNAPSHOT", "EOD", "2026-01-30");
-        jdbc.sql("update batch_step set status = 'RUNNING', error_detail = null where status = 'FAILED'").update();
-        jdbc.sql("update batch_run set status = 'RUNNING', error_detail = null").update();
+        JdbcClient crash = database.withoutTriggers();
+        crash.sql("update batch_step set status = 'RUNNING', error_detail = null where status = 'FAILED'").update();
+        crash.sql("update batch_run set status = 'RUNNING', error_detail = null").update();
         try (Connection other = dataSource.getConnection(); Statement statement = other.createStatement()) {
             other.setAutoCommit(false);
             statement.execute("select pg_advisory_xact_lock(400401)");
