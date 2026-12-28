@@ -4,7 +4,7 @@ import { expect, test } from './support'
 
 /** Pages by the person who works with them. Two of them open a form that holds long labels. */
 const PAGES: Readonly<Record<string, readonly string[]>> = {
-  TELLER01: ['/', '/transfer', '/till', '/till/deposit', '/till/close', '/accounts', '/accounts/001400000001', '/accounts/001400000001/statement', '/payments', '/payments/transfer', '/payments/channels', '/deposits', '/deposits/new', '/deposits/001500000001', '/loans', '/loans/001700000001', '/fx', '/fx/deal', '/journal', '/terminal'],
+  TELLER01: ['/', '/tours', '/tours/quick', '/tours/banking', '/tours/source/gate', '/tours/source/status', '/transfer', '/till', '/till/deposit', '/till/close', '/accounts', '/accounts/001400000001', '/accounts/001400000001/statement', '/payments', '/payments/transfer', '/payments/channels', '/deposits', '/deposits/new', '/deposits/001500000001', '/loans', '/loans/001700000001', '/fx', '/fx/deal', '/journal', '/terminal'],
   CSR01: ['/customers', '/customers/0010000001', '/customers/new', '/accounts/open?cif=0010000001'],
   LOANOFC01: ['/loans/new'],
   BACKOFC01: ['/approvals', '/payments/orders', '/payments/incoming', '/payments/payroll', '/reconciliation', '/risk'],

@@ -103,7 +103,7 @@
     }
 
     .text {
-      padding: 0 var(--gutter) 8px;
+      padding: 0 var(--gutter) 4px;
     }
 
     .actions {
@@ -116,23 +116,32 @@
       display: block;
     }
 
+    /* One row where it fits. The main action stays at the right edge, also when the row breaks. */
     .actions {
-      display: block;
-      padding: 0 var(--gutter) 2px;
+      display: flex;
+      flex-flow: row-reverse wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0;
+      padding: 0 var(--gutter) 4px;
     }
 
-    .main:not(:empty) {
+    .main {
       flex-wrap: nowrap;
-      margin-bottom: 2px;
+      margin-left: auto;
     }
 
     .main > button {
-      flex: 1 1 0;
+      min-height: 44px;
+      white-space: nowrap;
     }
 
     .quiet {
-      justify-content: space-between;
-      margin: 0 -8px;
+      margin-left: -8px;
+    }
+
+    .quiet > button {
+      min-height: 40px;
     }
 
     /* One line: the title, and the way back to the text. */
@@ -155,7 +164,13 @@
     }
 
     .paused {
+      flex-wrap: nowrap;
       padding: 4px 8px 4px var(--gutter);
+    }
+
+    .paused > div {
+      flex: none;
+      gap: 0;
     }
 
     .inDialog {

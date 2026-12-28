@@ -96,6 +96,7 @@ test('the quick tour is real work from start to summary', async ({ bank, page, s
 
   await guide.at('evidence')
   await expect(page).toHaveURL(/#\/receipt\/NX40019$/)
+  await bank.settled()
   await bank.inspect('tour-evidence')
   await guide.press('back')
   await guide.at('post')
@@ -167,7 +168,10 @@ test('the tour of banking operations closes a month', async ({ bank, page, say }
     if (step !== 'eod') await guide.press('open')
     await expect(command(page)).toHaveAttribute('data-tour-target', '')
     await command(page).click()
-    if (step === 'eod') await bank.inspect('banking-eod')
+    if (step === 'eod') {
+      await expect(page.getByRole('dialog').getByRole('group', { name: say(tours, 'guide') })).toBeVisible()
+      await bank.inspect('banking-eod')
+    }
     await inDialog(page).click()
   }
   await guide.at('prove')
@@ -258,3 +262,29 @@ test('the engineering tour breaks copies and reads the traces', async ({ bank, p
   await expect(bank.message()).toHaveText(say(tours, 'left'))
   await expect(guide.region).toHaveCount(0)
 })
+
+for (const width of [320, 768])
+  test(`the guide fits a width of ${width} pixels`, async ({ bank, page, say }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 700 : 1024 })
+    const guide = new Guide(page, say, 'banking')
+    await bank.open('/tours')
+    await bank.inspect(`start-${width}`)
+    await guide.start()
+    await guide.at('large')
+    await bank.inspect(`guide-${width}`)
+    await guide.press('fill')
+    await guide.at('ask')
+    await command(page).click()
+    await expect(page.getByRole('dialog').getByRole('group', { name: say(tours, 'guide') })).toBeVisible()
+    await bank.inspect(`guide-dialog-${width}`)
+    await inDialog(page).click()
+    await guide.at('decide')
+    await bank.settled()
+    await bank.inspect(`guide-person-${width}`)
+    await guide.press('pause')
+    await bank.inspect(`guide-paused-${width}`)
+    // The strip and the keys below it leave about half of the window to the page, also on the smallest phone.
+    await guide.press('resume')
+    const share = await page.locator('footer').evaluate((dock) => dock.getBoundingClientRect().height / window.innerHeight)
+    expect(share).toBeLessThan(0.52)
+  })
