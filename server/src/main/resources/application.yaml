@@ -1,0 +1,77 @@
+nexus:
+  # reference = Java and PostgreSQL, native = ILE RPG and Db2 for i. The server never switches by itself.
+  engine: reference
+  security:
+    # At least 32 bytes. When empty, a random key is generated and tokens end with the process.
+    jwt-secret: ${NEXUS_JWT_SECRET:}
+    token-lifetime: 8h
+  sandbox:
+    enabled: false
+  # The IBM i of the native engine. Meaning, defaults and further settings: server/docs/native-mode.md.
+  native:
+    host: ${NEXUS_NATIVE_HOST:}
+    user: ${NEXUS_NATIVE_USER:}
+    password: ${NEXUS_NATIVE_PASSWORD:}
+    password-file: ${NEXUS_NATIVE_PASSWORD_FILE:}
+    schema: ${NEXUS_NATIVE_SCHEMA:NXDATA}
+    secure: ${NEXUS_NATIVE_SECURE:true}
+    reset:
+      enabled: ${NEXUS_NATIVE_RESET_ENABLED:false}
+      user: ${NEXUS_NATIVE_RESET_USER:}
+      password: ${NEXUS_NATIVE_RESET_PASSWORD:}
+      password-file: ${NEXUS_NATIVE_RESET_PASSWORD_FILE:}
+      source-root: ${NEXUS_NATIVE_RESET_SOURCE_ROOT:}
+      program-library: ${NEXUS_NATIVE_PROGRAM_LIBRARY:NEXUS400}
+
+spring:
+  application:
+    name: nexus400-server
+    version: '@project.version@'
+  datasource:
+    url: jdbc:postgresql://${NEXUS_DB_HOST:localhost}:${NEXUS_DB_PORT:5432}/${NEXUS_DB_NAME:nexus400}
+    username: ${NEXUS_DB_USER:nexus400}
+    password: ${NEXUS_DB_PASSWORD:}
+    hikari:
+      schema: nexus
+      maximum-pool-size: 20
+      # A longer wait for a lock counts as a conflict and the command is tried again.
+      connection-init-sql: set lock_timeout = '10s'
+      # A caller learns within seconds that the database is away.
+      connection-timeout: 5000
+  flyway:
+    schemas: nexus
+    default-schema: nexus
+    # A database that was once a sandbox keeps the record of the sandbox script.
+    ignore-migration-patterns: 'repeatable:missing'
+  jackson:
+    default-property-inclusion: always
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+
+management:
+  # Health, build details and metrics are for the operator and never appear on the port of the REST interface.
+  server:
+    port: ${NEXUS_MANAGEMENT_PORT:8081}
+    address: ${NEXUS_MANAGEMENT_ADDRESS:127.0.0.1}
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      show-components: always
+      show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState, engine
+  metrics:
+    tags:
+      application: ${spring.application.name}
