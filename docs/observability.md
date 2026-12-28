@@ -72,4 +72,239 @@ The server wrote everything below. `python3 tools/quality/walk.py` runs the step
 this section again. It fails when the server behaves differently.
 
 <!-- walk: written by tools/quality/walk.py -->
+
+Recorded on 2026-12-28 21:22 UTC from commit `5a90e51fd5ea` in reference mode: PostgreSQL 17.12, server and database in containers on one machine.
+
+### 1. The command fails
+
+The administrator arms a fault point of the sandbox. It breaks the next command after its last statement and before its commit.
+
+```
+POST /api/v1/sandbox/faults
+
+{"point": "BEFORE_COMMIT", "remaining": 1}
+```
+
+A teller transfers IDR 500,000. The caller chooses both identifiers.
+
+```
+POST /api/v1/commands/transfer-internal
+Idempotency-Key: walk-0001-transfer
+X-Correlation-Id: walk-first
+
+{"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "500000"}
+```
+
+The answer has the HTTP status 500, and `X-Correlation-Id` returns the same identifier.
+
+```json
+{
+  "status": "FAILED",
+  "operation": "TRANSFER_INTERNAL",
+  "requestKey": "walk-0001-transfer",
+  "reference": null,
+  "approvalId": null,
+  "businessDate": "2026-01-30",
+  "executionMode": "REFERENCE",
+  "replayed": false,
+  "correlationId": "walk-first",
+  "attempts": 1,
+  "error": {
+    "code": "NXB9003",
+    "symbol": "FAULT_INJECTED",
+    "message": "A sandbox fault stopped the posting. Nothing was committed.",
+    "field": null,
+    "detail": "Fault point BEFORE_COMMIT."
+  },
+  "result": null
+}
+```
+
+### 2. The log
+
+All lines with this correlation id:
+
+```json
+{
+  "@timestamp": "2026-12-28T21:22:10.108684081Z",
+  "log": {
+    "level": "INFO",
+    "logger": "io.nexus400.api.command.CommandService"
+  },
+  "process": {
+    "pid": 1,
+    "thread": {
+      "name": "http-nio-0.0.0.0-8080-exec-10"
+    }
+  },
+  "service": {
+    "name": "nexus400-server",
+    "version": "1.0.0-SNAPSHOT"
+  },
+  "message": "Command TRANSFER_INTERNAL ended as FAILED",
+  "correlationId": "walk-first",
+  "operation": "TRANSFER_INTERNAL",
+  "status": "FAILED",
+  "errorCode": "FAULT_INJECTED",
+  "user": "TELLER01",
+  "reference": null,
+  "replayed": false,
+  "attempts": 1,
+  "durationMs": 142,
+  "ecs": {
+    "version": "8.11"
+  }
+}
+```
+
+The payload is not in it, and neither are account numbers or the amount.
+
+### 3. The audit trail and the books
+
+The transfer was rolled back. The refusal has an audit record of its own, written in a new transaction:
+
+```json
+{
+  "audit_no": 2,
+  "user_id": "TELLER01",
+  "operation": "TRANSFER_INTERNAL",
+  "request_key": "walk-0001-transfer",
+  "outcome": "FAILED",
+  "replayed": false,
+  "error_code": "NXB9003",
+  "reference": null,
+  "correlation_id": "walk-first"
+}
+```
+
+No journal carries the identifier, and the balance of the debited account is still 12500000.00. The key was not used up:
+
+```
+GET /api/v1/requests/walk-0001-transfer
+
+404 NOT_FOUND
+```
+
+### 4. The metrics
+
+What an alert or a dashboard sees:
+
+```
+nexus_command_outcomes_total{application="nexus400-server",operation="TRANSFER_INTERNAL",outcome="FAULT_INJECTED"} 1.0
+```
+
+### 5. The same request again
+
+The client repeats the request with the same key. It is a new request, so it has a correlation id of its own.
+
+```
+POST /api/v1/commands/transfer-internal
+Idempotency-Key: walk-0001-transfer
+X-Correlation-Id: walk-second
+
+{"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "500000"}
+```
+
+```json
+{
+  "status": "POSTED",
+  "operation": "TRANSFER_INTERNAL",
+  "requestKey": "walk-0001-transfer",
+  "reference": "NX40020",
+  "approvalId": null,
+  "businessDate": "2026-01-30",
+  "executionMode": "REFERENCE",
+  "replayed": false,
+  "correlationId": "walk-second",
+  "attempts": 1,
+  "error": null,
+  "result": {}
+}
+```
+
+Now a journal exists. It and its audit record name the second request:
+
+```json
+{
+  "reference": "NX40020",
+  "txn_code": "TRF",
+  "maker": "TELLER01",
+  "request_key": "walk-0001-transfer",
+  "correlation_id": "walk-second"
+}
+```
+
+```json
+{
+  "audit_no": 3,
+  "user_id": "TELLER01",
+  "operation": "TRANSFER_INTERNAL",
+  "request_key": "walk-0001-transfer",
+  "outcome": "POSTED",
+  "replayed": false,
+  "error_code": null,
+  "reference": "NX40020",
+  "correlation_id": "walk-second"
+}
+```
+
+### 6. And once more
+
+A third request with this key posts nothing. It gets the stored result with `replayed` set. Its audit record keeps the identifier of the request that asked:
+
+```json
+{
+  "audit_no": 4,
+  "user_id": "TELLER01",
+  "operation": "TRANSFER_INTERNAL",
+  "request_key": "walk-0001-transfer",
+  "outcome": "POSTED",
+  "replayed": true,
+  "error_code": null,
+  "reference": "NX40020",
+  "correlation_id": "walk-third"
+}
+```
+
+```
+nexus_command_outcomes_total{application="nexus400-server",operation="TRANSFER_INTERNAL",outcome="FAULT_INJECTED"} 1.0
+nexus_command_outcomes_total{application="nexus400-server",operation="TRANSFER_INTERNAL",outcome="POSTED"} 2.0
+nexus_command_replays_total{application="nexus400-server",operation="TRANSFER_INTERNAL"} 1.0
+```
+
+### 7. The database is away
+
+After `docker compose stop database` the process still lives, so nobody has to restart it, but it is not ready:
+
+```
+GET /actuator/health/liveness
+
+200 {"status": "UP"}
+```
+
+```
+GET /actuator/health/readiness
+
+503 {"components": {"engine": {"status": "DOWN"}, "readinessState": {"status": "UP"}}, "status": "DOWN"}
+```
+
+A command is answered after a few seconds. Nothing was posted, and the same key may be used again:
+
+```json
+{
+  "code": "NXB9999",
+  "symbol": "INTERNAL_ERROR",
+  "message": "An unexpected error occurred. Nothing was committed.",
+  "field": null,
+  "detail": "The database is not reachable."
+}
+```
+
+It cannot be audited, because the audit trail is in the same database. Its 2 log lines are the only trace:
+
+```
+ERROR ReferenceEngine: Command TRANSFER_INTERNAL could not reach the database: Could not open JDBC Connection for transaction
+INFO  CommandService: Command TRANSFER_INTERNAL ended as FAILED
+```
+
 <!-- end of walk -->
