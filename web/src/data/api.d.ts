@@ -2974,7 +2974,7 @@ export interface components {
          * @description Error symbol from catalog/errors.json
          * @enum {string}
          */
-        ErrorSymbol: "VALIDATION_FAILED" | "AMOUNT_INVALID" | "AMOUNT_SCALE" | "SAME_ACCOUNT" | "CURRENCY_MISMATCH" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "ACCOUNT_NOT_FOUND" | "ACCOUNT_CLOSED" | "ACCOUNT_RESTRICTED" | "ACCOUNT_DORMANT" | "INSUFFICIENT_FUNDS" | "BALANCE_NOT_ZERO" | "CUSTOMER_INACTIVE" | "HOLD_NOT_FOUND" | "PRODUCT_NOT_ELIGIBLE" | "ACCOUNT_INACTIVE" | "CUSTOMER_HAS_ACCOUNTS" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_REQUIRED" | "CONCURRENCY_EXHAUSTED" | "UNAUTHENTICATED" | "FORBIDDEN" | "BRANCH_SCOPE" | "SELF_APPROVAL_FORBIDDEN" | "AUTHORITY_INSUFFICIENT" | "APPROVAL_NOT_FOUND" | "APPROVAL_NOT_PENDING" | "LIMIT_TXN_EXCEEDED" | "LIMIT_DAILY_EXCEEDED" | "RAIL_AMOUNT_RANGE" | "BUSINESS_DAY_CLOSED" | "TILL_NOT_OPEN" | "TILL_ALREADY_OPEN" | "TILL_INSUFFICIENT_CASH" | "TILLS_STILL_OPEN" | "VAULT_INSUFFICIENT_CASH" | "UNBALANCED_JOURNAL" | "JOURNAL_NOT_FOUND" | "ALREADY_REVERSED" | "NOT_REVERSIBLE" | "GL_ACCOUNT_INVALID" | "BATCH_ALREADY_COMPLETED" | "BATCH_SEQUENCE" | "BATCH_STEP_FAILED" | "NOT_BUSINESS_DAY" | "FX_RATE_UNAVAILABLE" | "FX_PAIR_UNSUPPORTED" | "TD_NOT_ACTIVE" | "LOAN_NOT_ACTIVE" | "NO_INSTALMENT_DUE" | "LOAN_TERMS_INVALID" | "VA_NOT_FOUND" | "BILLER_NOT_FOUND" | "MERCHANT_NOT_FOUND" | "ORDER_NOT_FOUND" | "ORDER_NOT_IN_DOUBT" | "SUSPENSE_NOT_OPEN" | "EXCEPTION_NOT_OPEN" | "RISK_FLAG_NOT_OPEN" | "NATIVE_UNAVAILABLE" | "NATIVE_OPERATION_UNSUPPORTED" | "FAULT_INJECTED" | "INTERNAL_ERROR";
+        ErrorSymbol: "VALIDATION_FAILED" | "AMOUNT_INVALID" | "AMOUNT_SCALE" | "SAME_ACCOUNT" | "CURRENCY_MISMATCH" | "NOT_FOUND" | "CUSTOMER_NOT_FOUND" | "ACCOUNT_NOT_FOUND" | "ACCOUNT_CLOSED" | "ACCOUNT_RESTRICTED" | "ACCOUNT_DORMANT" | "INSUFFICIENT_FUNDS" | "BALANCE_NOT_ZERO" | "CUSTOMER_INACTIVE" | "HOLD_NOT_FOUND" | "PRODUCT_NOT_ELIGIBLE" | "ACCOUNT_INACTIVE" | "CUSTOMER_HAS_ACCOUNTS" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_KEY_REQUIRED" | "CONCURRENCY_EXHAUSTED" | "UNAUTHENTICATED" | "FORBIDDEN" | "BRANCH_SCOPE" | "SELF_APPROVAL_FORBIDDEN" | "AUTHORITY_INSUFFICIENT" | "APPROVAL_NOT_FOUND" | "APPROVAL_NOT_PENDING" | "LIMIT_TXN_EXCEEDED" | "LIMIT_DAILY_EXCEEDED" | "RAIL_AMOUNT_RANGE" | "BUSINESS_DAY_CLOSED" | "TILL_NOT_OPEN" | "TILL_ALREADY_OPEN" | "TILL_INSUFFICIENT_CASH" | "TILLS_STILL_OPEN" | "VAULT_INSUFFICIENT_CASH" | "UNBALANCED_JOURNAL" | "JOURNAL_NOT_FOUND" | "ALREADY_REVERSED" | "NOT_REVERSIBLE" | "GL_ACCOUNT_INVALID" | "BATCH_ALREADY_COMPLETED" | "BATCH_SEQUENCE" | "BATCH_STEP_FAILED" | "NOT_BUSINESS_DAY" | "FX_RATE_UNAVAILABLE" | "FX_PAIR_UNSUPPORTED" | "TD_NOT_ACTIVE" | "LOAN_NOT_ACTIVE" | "NO_INSTALMENT_DUE" | "LOAN_TERMS_INVALID" | "VA_NOT_FOUND" | "BILLER_NOT_FOUND" | "MERCHANT_NOT_FOUND" | "ORDER_NOT_FOUND" | "ORDER_NOT_IN_DOUBT" | "SUSPENSE_NOT_OPEN" | "EXCEPTION_NOT_OPEN" | "RISK_FLAG_NOT_OPEN" | "NATIVE_UNAVAILABLE" | "NATIVE_OPERATION_UNSUPPORTED" | "FAULT_INJECTED" | "OUTCOME_UNKNOWN" | "INTERNAL_ERROR";
         /**
          * @description Transaction code from catalog/txn-codes.json
          * @enum {string}
@@ -3602,6 +3602,7 @@ export interface components {
         /** @description `VALIDATION_FAILED` (NXB1001), `AMOUNT_INVALID` (NXB1002), `AMOUNT_SCALE` (NXB1003), `SAME_ACCOUNT` (NXB1004), `IDEMPOTENCY_KEY_REQUIRED` (NXB1202) */
         CommandBadRequest: {
             headers: {
+                "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                 [name: string]: unknown;
             };
             content: {
@@ -3611,6 +3612,7 @@ export interface components {
         /** @description `UNAUTHENTICATED` (NXB1300) */
         CommandUnauthenticated: {
             headers: {
+                "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                 [name: string]: unknown;
             };
             content: {
@@ -3620,6 +3622,7 @@ export interface components {
         /** @description `FORBIDDEN` (NXB1301), `BRANCH_SCOPE` (NXB1302), `SELF_APPROVAL_FORBIDDEN` (NXB1303), `AUTHORITY_INSUFFICIENT` (NXB1304) */
         CommandForbidden: {
             headers: {
+                "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                 [name: string]: unknown;
             };
             content: {
@@ -3629,6 +3632,7 @@ export interface components {
         /** @description `CUSTOMER_NOT_FOUND` (NXB1101), `ACCOUNT_NOT_FOUND` (NXB1102), `HOLD_NOT_FOUND` (NXB1109), `APPROVAL_NOT_FOUND` (NXB1305), `JOURNAL_NOT_FOUND` (NXB1602), `VA_NOT_FOUND` (NXB2001), `BILLER_NOT_FOUND` (NXB2002), `MERCHANT_NOT_FOUND` (NXB2003), `ORDER_NOT_FOUND` (NXB2004) */
         CommandNotFound: {
             headers: {
+                "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                 [name: string]: unknown;
             };
             content: {
@@ -3638,6 +3642,7 @@ export interface components {
         /** @description `ACCOUNT_CLOSED` (NXB1103), `ACCOUNT_RESTRICTED` (NXB1104), `ACCOUNT_DORMANT` (NXB1105), `BALANCE_NOT_ZERO` (NXB1107), `CUSTOMER_INACTIVE` (NXB1108), `ACCOUNT_INACTIVE` (NXB1111), `CUSTOMER_HAS_ACCOUNTS` (NXB1112), `IDEMPOTENCY_KEY_REUSED` (NXB1201), `APPROVAL_NOT_PENDING` (NXB1306), `BUSINESS_DAY_CLOSED` (NXB1501), `TILL_NOT_OPEN` (NXB1502), `TILL_ALREADY_OPEN` (NXB1503), `TILLS_STILL_OPEN` (NXB1505), `ALREADY_REVERSED` (NXB1603), `NOT_REVERSIBLE` (NXB1604), `BATCH_ALREADY_COMPLETED` (NXB1701), `BATCH_SEQUENCE` (NXB1702), `TD_NOT_ACTIVE` (NXB1901), `LOAN_NOT_ACTIVE` (NXB1902), `NO_INSTALMENT_DUE` (NXB1903), `ORDER_NOT_IN_DOUBT` (NXB2005), `SUSPENSE_NOT_OPEN` (NXB2006), `EXCEPTION_NOT_OPEN` (NXB2007), `RISK_FLAG_NOT_OPEN` (NXB2008) */
         CommandConflict: {
             headers: {
+                "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                 [name: string]: unknown;
             };
             content: {
@@ -3647,6 +3652,7 @@ export interface components {
         /** @description `CURRENCY_MISMATCH` (NXB1005), `INSUFFICIENT_FUNDS` (NXB1106), `PRODUCT_NOT_ELIGIBLE` (NXB1110), `LIMIT_TXN_EXCEEDED` (NXB1401), `LIMIT_DAILY_EXCEEDED` (NXB1402), `RAIL_AMOUNT_RANGE` (NXB1403), `TILL_INSUFFICIENT_CASH` (NXB1504), `VAULT_INSUFFICIENT_CASH` (NXB1506), `UNBALANCED_JOURNAL` (NXB1601), `GL_ACCOUNT_INVALID` (NXB1605), `NOT_BUSINESS_DAY` (NXB1704), `FX_RATE_UNAVAILABLE` (NXB1801), `FX_PAIR_UNSUPPORTED` (NXB1802), `LOAN_TERMS_INVALID` (NXB1904) */
         CommandUnprocessable: {
             headers: {
+                "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                 [name: string]: unknown;
             };
             content: {
@@ -3656,6 +3662,7 @@ export interface components {
         /** @description `BATCH_STEP_FAILED` (NXB1703), `FAULT_INJECTED` (NXB9003), `INTERNAL_ERROR` (NXB9999) */
         CommandServerError: {
             headers: {
+                "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                 [name: string]: unknown;
             };
             content: {
@@ -3665,6 +3672,7 @@ export interface components {
         /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
         CommandNotSupported: {
             headers: {
+                "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                 [name: string]: unknown;
             };
             content: {
@@ -3674,6 +3682,17 @@ export interface components {
         /** @description `CONCURRENCY_EXHAUSTED` (NXB1203), `NATIVE_UNAVAILABLE` (NXB9001) */
         CommandUnavailable: {
             headers: {
+                "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["CommandFailed"];
+            };
+        };
+        /** @description `OUTCOME_UNKNOWN` (NXB9004) */
+        CommandUnknown: {
+            headers: {
+                "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                 [name: string]: unknown;
             };
             content: {
@@ -3703,7 +3722,10 @@ export interface components {
         accountNo: components["schemas"]["AccountNo"];
     };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Engine that produced the answer */
+        ExecutionMode: "REFERENCE" | "NATIVE";
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -3724,6 +3746,7 @@ export interface operations {
             /** @description Signed in */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3733,6 +3756,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3742,6 +3766,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3751,6 +3776,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3760,6 +3786,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3780,6 +3807,7 @@ export interface operations {
             /** @description Current user */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3789,6 +3817,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3798,6 +3827,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3807,6 +3837,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3816,6 +3847,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3836,6 +3868,7 @@ export interface operations {
             /** @description System information */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3845,6 +3878,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3854,6 +3888,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3874,6 +3909,7 @@ export interface operations {
             /** @description Business day */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3883,6 +3919,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3892,6 +3929,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3901,6 +3939,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3910,6 +3949,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3935,6 +3975,7 @@ export interface operations {
             /** @description Overview */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3944,6 +3985,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3953,6 +3995,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3962,6 +4005,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3971,6 +4015,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3980,6 +4025,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3989,6 +4035,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4012,6 +4059,7 @@ export interface operations {
             /** @description Stored result */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4021,6 +4069,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4030,6 +4079,7 @@ export interface operations {
             /** @description `NOT_FOUND` (NXB1006) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4039,6 +4089,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4048,6 +4099,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4057,6 +4109,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4087,6 +4140,7 @@ export interface operations {
             /** @description Customers */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4096,6 +4150,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4105,6 +4160,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4114,6 +4170,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4123,6 +4180,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4132,6 +4190,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4141,6 +4200,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4164,6 +4224,7 @@ export interface operations {
             /** @description Customer */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4173,6 +4234,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4182,6 +4244,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4191,6 +4254,7 @@ export interface operations {
             /** @description `CUSTOMER_NOT_FOUND` (NXB1101) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4200,6 +4264,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4209,6 +4274,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4218,6 +4284,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4246,6 +4313,7 @@ export interface operations {
             /** @description Accounts */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4255,6 +4323,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4264,6 +4333,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4273,6 +4343,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4282,6 +4353,7 @@ export interface operations {
             /** @description `CUSTOMER_NOT_FOUND` (NXB1101) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4291,6 +4363,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4300,6 +4373,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4309,6 +4383,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4341,6 +4416,7 @@ export interface operations {
             /** @description Accounts */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4350,6 +4426,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4359,6 +4436,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4368,6 +4446,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4377,6 +4456,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4386,6 +4466,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4395,6 +4476,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4418,6 +4500,7 @@ export interface operations {
             /** @description Account */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4427,6 +4510,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4436,6 +4520,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4445,6 +4530,7 @@ export interface operations {
             /** @description `ACCOUNT_NOT_FOUND` (NXB1102) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4454,6 +4540,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4463,6 +4550,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4472,6 +4560,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4500,6 +4589,7 @@ export interface operations {
             /** @description Statement */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4509,6 +4599,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4518,6 +4609,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4527,6 +4619,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4536,6 +4629,7 @@ export interface operations {
             /** @description `ACCOUNT_NOT_FOUND` (NXB1102) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4545,6 +4639,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4554,6 +4649,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4563,6 +4659,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4591,6 +4688,7 @@ export interface operations {
             /** @description Holds */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4600,6 +4698,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4609,6 +4708,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4618,6 +4718,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4627,6 +4728,7 @@ export interface operations {
             /** @description `ACCOUNT_NOT_FOUND` (NXB1102) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4636,6 +4738,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4645,6 +4748,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4654,6 +4758,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4692,6 +4797,7 @@ export interface operations {
             /** @description Journals */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4701,6 +4807,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4710,6 +4817,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4719,6 +4827,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4728,6 +4837,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4737,6 +4847,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4746,6 +4857,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4769,6 +4881,7 @@ export interface operations {
             /** @description Journal */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4778,6 +4891,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4787,6 +4901,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4796,6 +4911,7 @@ export interface operations {
             /** @description `JOURNAL_NOT_FOUND` (NXB1602) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4805,6 +4921,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4814,6 +4931,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4823,6 +4941,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4849,6 +4968,7 @@ export interface operations {
             /** @description Approval requests */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4858,6 +4978,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4867,6 +4988,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4876,6 +4998,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4885,6 +5008,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4894,6 +5018,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4903,6 +5028,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4926,6 +5052,7 @@ export interface operations {
             /** @description Approval request */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4935,6 +5062,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4944,6 +5072,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4953,6 +5082,7 @@ export interface operations {
             /** @description `APPROVAL_NOT_FOUND` (NXB1305) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4962,6 +5092,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4971,6 +5102,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4980,6 +5112,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5009,6 +5142,7 @@ export interface operations {
             /** @description Till sessions */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5018,6 +5152,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5027,6 +5162,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5036,6 +5172,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5045,6 +5182,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5054,6 +5192,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5063,6 +5202,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5088,6 +5228,7 @@ export interface operations {
             /** @description Term deposits */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5097,6 +5238,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5106,6 +5248,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5115,6 +5258,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5124,6 +5268,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5133,6 +5278,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5142,6 +5288,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5165,6 +5312,7 @@ export interface operations {
             /** @description Term deposit */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5174,6 +5322,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5183,6 +5332,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5192,6 +5342,7 @@ export interface operations {
             /** @description `ACCOUNT_NOT_FOUND` (NXB1102) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5201,6 +5352,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5210,6 +5362,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5219,6 +5372,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5244,6 +5398,7 @@ export interface operations {
             /** @description Loans */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5253,6 +5408,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5262,6 +5418,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5271,6 +5428,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5280,6 +5438,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5289,6 +5448,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5298,6 +5458,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5321,6 +5482,7 @@ export interface operations {
             /** @description Loan */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5330,6 +5492,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5339,6 +5502,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5348,6 +5512,7 @@ export interface operations {
             /** @description `ACCOUNT_NOT_FOUND` (NXB1102) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5357,6 +5522,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5366,6 +5532,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5375,6 +5542,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5401,6 +5569,7 @@ export interface operations {
             /** @description Payment orders */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5410,6 +5579,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5419,6 +5589,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5428,6 +5599,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5437,6 +5609,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5446,6 +5619,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5455,6 +5629,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5481,6 +5656,7 @@ export interface operations {
             /** @description Virtual accounts */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5490,6 +5666,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5499,6 +5676,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5508,6 +5686,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5517,6 +5696,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5526,6 +5706,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5535,6 +5716,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5560,6 +5742,7 @@ export interface operations {
             /** @description Billers */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5569,6 +5752,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5578,6 +5762,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5587,6 +5772,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5596,6 +5782,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5605,6 +5792,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5614,6 +5802,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5639,6 +5828,7 @@ export interface operations {
             /** @description Merchants */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5648,6 +5838,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5657,6 +5848,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5666,6 +5858,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5675,6 +5868,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5684,6 +5878,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5693,6 +5888,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5719,6 +5915,7 @@ export interface operations {
             /** @description Suspense items */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5728,6 +5925,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5737,6 +5935,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5746,6 +5945,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5755,6 +5955,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5764,6 +5965,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5773,6 +5975,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5800,6 +6003,7 @@ export interface operations {
             /** @description Rates by currency */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5809,6 +6013,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5818,6 +6023,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5827,6 +6033,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5836,6 +6043,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5845,6 +6053,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5854,6 +6063,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5884,6 +6094,7 @@ export interface operations {
             /** @description Rates by date */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5893,6 +6104,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5902,6 +6114,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5911,6 +6124,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5920,6 +6134,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5929,6 +6144,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5938,6 +6154,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5963,6 +6180,7 @@ export interface operations {
             /** @description GL accounts */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5972,6 +6190,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5981,6 +6200,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5990,6 +6210,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5999,6 +6220,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6008,6 +6230,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6017,6 +6240,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6042,6 +6266,7 @@ export interface operations {
             /** @description Trial balance */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6051,6 +6276,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6060,6 +6286,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6069,6 +6296,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6078,6 +6306,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6087,6 +6316,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6096,6 +6326,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6131,6 +6362,7 @@ export interface operations {
             /** @description GL ledger */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6140,6 +6372,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6149,6 +6382,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6158,6 +6392,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6167,6 +6402,7 @@ export interface operations {
             /** @description `NOT_FOUND` (NXB1006) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6176,6 +6412,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6185,6 +6422,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6194,6 +6432,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6228,6 +6467,7 @@ export interface operations {
             /** @description GL snapshots */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6237,6 +6477,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6246,6 +6487,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6255,6 +6497,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6264,6 +6507,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6273,6 +6517,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6282,6 +6527,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6307,6 +6553,7 @@ export interface operations {
             /** @description Balance sheet */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6316,6 +6563,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6325,6 +6573,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6334,6 +6583,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6343,6 +6593,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6352,6 +6603,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6361,6 +6613,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6388,6 +6641,7 @@ export interface operations {
             /** @description Income statement */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6397,6 +6651,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6406,6 +6661,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6415,6 +6671,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6424,6 +6681,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6433,6 +6691,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6442,6 +6701,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6467,6 +6727,7 @@ export interface operations {
             /** @description Branch cash */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6476,6 +6737,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6485,6 +6747,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6494,6 +6757,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6503,6 +6767,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6512,6 +6777,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6521,6 +6787,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6544,6 +6811,7 @@ export interface operations {
             /** @description Deposit maturity */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6553,6 +6821,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6562,6 +6831,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6571,6 +6841,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6580,6 +6851,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6589,6 +6861,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6598,6 +6871,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6618,9 +6892,10 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Loan portfolio */
+            /** @description Loan portfolio. `branches` lists only branches with active loans */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6630,6 +6905,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6639,6 +6915,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6648,6 +6925,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6657,6 +6935,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6666,6 +6945,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6675,6 +6955,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6700,6 +6981,7 @@ export interface operations {
             /** @description Batch runs */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6709,6 +6991,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6718,6 +7001,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6727,6 +7011,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6736,6 +7021,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6745,6 +7031,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6754,6 +7041,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6777,6 +7065,7 @@ export interface operations {
             /** @description Batch run */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6786,6 +7075,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6795,6 +7085,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6804,6 +7095,7 @@ export interface operations {
             /** @description `NOT_FOUND` (NXB1006) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6813,6 +7105,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6822,6 +7115,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6831,6 +7125,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6856,6 +7151,7 @@ export interface operations {
             /** @description Reconciliation runs */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6865,6 +7161,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6874,6 +7171,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6883,6 +7181,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6892,6 +7191,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6901,6 +7201,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6910,6 +7211,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6936,6 +7238,7 @@ export interface operations {
             /** @description Exceptions */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6945,6 +7248,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6954,6 +7258,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6963,6 +7268,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6972,6 +7278,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6981,6 +7288,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6990,6 +7298,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7016,6 +7325,7 @@ export interface operations {
             /** @description Risk flags */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7025,6 +7335,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7034,6 +7345,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7043,6 +7355,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7052,6 +7365,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7061,6 +7375,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7070,6 +7385,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7103,6 +7419,7 @@ export interface operations {
             /** @description Audit records */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7112,6 +7429,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7121,6 +7439,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7130,6 +7449,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7139,6 +7459,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7148,6 +7469,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7157,6 +7479,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7182,6 +7505,7 @@ export interface operations {
             /** @description Audit seals */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7191,6 +7515,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7200,6 +7525,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7209,6 +7535,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7218,6 +7545,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7227,6 +7555,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7236,6 +7565,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7259,6 +7589,7 @@ export interface operations {
             /** @description Reference data set */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7268,6 +7599,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7277,6 +7609,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7286,6 +7619,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7295,6 +7629,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7304,6 +7639,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7313,6 +7649,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7342,6 +7679,7 @@ export interface operations {
             /** @description Data replaced */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7351,6 +7689,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7360,6 +7699,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7369,6 +7709,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7378,6 +7719,7 @@ export interface operations {
             /** @description `NOT_FOUND` (NXB1006) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7387,6 +7729,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7396,6 +7739,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7405,6 +7749,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7428,6 +7773,7 @@ export interface operations {
             /** @description Normalised state */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7437,6 +7783,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7446,6 +7793,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7455,6 +7803,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7464,6 +7813,7 @@ export interface operations {
             /** @description `NOT_FOUND` (NXB1006) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7473,6 +7823,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7482,6 +7833,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7491,6 +7843,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7521,6 +7874,7 @@ export interface operations {
             /** @description Armed fault points */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7530,6 +7884,7 @@ export interface operations {
             /** @description `VALIDATION_FAILED` (NXB1001) */
             400: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7539,6 +7894,7 @@ export interface operations {
             /** @description `UNAUTHENTICATED` (NXB1300) */
             401: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7548,6 +7904,7 @@ export interface operations {
             /** @description `FORBIDDEN` (NXB1301) */
             403: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7557,6 +7914,7 @@ export interface operations {
             /** @description `NOT_FOUND` (NXB1006) */
             404: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7566,6 +7924,7 @@ export interface operations {
             /** @description `INTERNAL_ERROR` (NXB9999) */
             500: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7575,6 +7934,7 @@ export interface operations {
             /** @description `NATIVE_OPERATION_UNSUPPORTED` (NXB9002) */
             501: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7584,6 +7944,7 @@ export interface operations {
             /** @description `NATIVE_UNAVAILABLE` (NXB9001) */
             503: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7626,6 +7987,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7643,6 +8005,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     cifUpdate: {
@@ -7679,6 +8042,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7696,6 +8060,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     accountOpen: {
@@ -7730,6 +8095,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7747,6 +8113,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     accountRestrict: {
@@ -7780,6 +8147,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7795,6 +8163,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     accountReactivate: {
@@ -7827,6 +8196,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7842,6 +8212,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     accountClose: {
@@ -7875,6 +8246,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7890,6 +8262,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     holdPlace: {
@@ -7923,6 +8296,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7940,6 +8314,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     holdRelease: {
@@ -7971,6 +8346,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7986,6 +8362,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     vaOpen: {
@@ -8018,6 +8395,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8035,6 +8413,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     vaClose: {
@@ -8066,6 +8445,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8083,6 +8463,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     tillOpen: {
@@ -8114,6 +8495,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8123,6 +8505,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8138,6 +8521,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     tillClose: {
@@ -8169,6 +8553,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8180,6 +8565,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8195,6 +8581,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     cashDeposit: {
@@ -8228,6 +8615,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8237,6 +8625,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8252,6 +8641,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     cashWithdrawal: {
@@ -8285,6 +8675,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8294,6 +8685,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8309,6 +8701,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     atmWithdrawal: {
@@ -8342,6 +8735,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8357,6 +8751,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     transferInternal: {
@@ -8391,6 +8786,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8400,6 +8796,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8415,6 +8812,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     reversal: {
@@ -8447,6 +8845,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8462,6 +8861,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     vaPayment: {
@@ -8495,6 +8895,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8504,6 +8905,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8519,6 +8921,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     billPayment: {
@@ -8553,6 +8956,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8562,6 +8966,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8577,6 +8982,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     payrollBatch: {
@@ -8615,6 +9021,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8630,6 +9037,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     qrisPayment: {
@@ -8663,6 +9071,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8678,6 +9087,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     externalTransfer: {
@@ -8714,6 +9124,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8725,6 +9136,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8740,6 +9152,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     orderResolve: {
@@ -8772,6 +9185,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8787,6 +9201,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     incomingCredit: {
@@ -8822,6 +9237,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8837,6 +9253,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     suspenseResolve: {
@@ -8869,6 +9286,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8884,6 +9302,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     tdOpen: {
@@ -8918,6 +9337,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8929,6 +9349,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8944,6 +9365,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     tdBreak: {
@@ -8976,6 +9398,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -8991,6 +9414,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     tdInstruction: {
@@ -9023,6 +9447,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9040,6 +9465,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     loanOriginate: {
@@ -9075,6 +9501,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9090,6 +9517,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     loanRepay: {
@@ -9122,6 +9550,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9131,6 +9560,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9146,6 +9576,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     loanPayoff: {
@@ -9178,6 +9609,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9187,6 +9619,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9202,6 +9635,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     fxDeal: {
@@ -9235,6 +9669,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9246,6 +9681,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9261,6 +9697,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     fxRateSet: {
@@ -9296,6 +9733,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9311,6 +9749,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     glJournal: {
@@ -9358,6 +9797,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9373,6 +9813,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     batchRun: {
@@ -9405,6 +9846,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9422,6 +9864,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     reconcile: {
@@ -9449,6 +9892,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9466,6 +9910,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     exceptionResolve: {
@@ -9498,6 +9943,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9513,6 +9959,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     riskDisposition: {
@@ -9546,6 +9993,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9561,6 +10009,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     parameterUpdate: {
@@ -9594,6 +10043,7 @@ export interface operations {
             /** @description Waiting for approval */
             202: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9609,6 +10059,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     approve: {
@@ -9640,6 +10091,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9657,6 +10109,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
     reject: {
@@ -9689,6 +10142,7 @@ export interface operations {
             /** @description Posted or completed */
             200: {
                 headers: {
+                    "X-Nexus-Execution-Mode": components["headers"]["ExecutionMode"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9706,6 +10160,7 @@ export interface operations {
             500: components["responses"]["CommandServerError"];
             501: components["responses"]["CommandNotSupported"];
             503: components["responses"]["CommandUnavailable"];
+            504: components["responses"]["CommandUnknown"];
         };
     };
 }
