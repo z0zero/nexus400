@@ -159,7 +159,7 @@ export function useWork<Draft extends object, O extends Operation>({ desk, opera
     if (named.every((name) => next[name] === before[name])) return // leaving a field reports it too, and must not clear what is wrong with it
     write(next)
     // A list keeps its problems per row, as in lines-3, so changing the list clears them all.
-    setProblems((current) => current.filter(({ field }) => !named.some((name) => field === name || field.startsWith(`${name}-`))))
+    setProblems((current) => current.filter(({ field, against }) => !named.some((name) => field === name || field.startsWith(`${name}-`) || against?.includes(name))))
   }
 
   const review = async () => {

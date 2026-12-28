@@ -8,7 +8,7 @@ import { payments as words } from '@/i18n/payments.id'
 import { digitsOnly } from '@/lib/format'
 import { compare, formatMoneyWithSymbol, type Decimal } from '@/lib/money'
 import { tidyAmount } from '@/ui/MoneyInput'
-import { accountProblem, amountOf, amountProblem, fundsProblem, messageOf, problemsOf, type Problem } from '@/ui/posting/checks'
+import { accountProblem, amountOf, amountProblem, fundsProblem, messageOf, problemsOf, type Finding, type Problem } from '@/ui/posting/checks'
 import type { PostingLine } from '@/ui/posting/lines'
 import { atmLines, billLines, incomingLines, outgoingLines, qrisLines, virtualAccountLines } from './postings'
 
@@ -145,17 +145,17 @@ export function checkPayment(operation: PaymentOperation, draft: PaymentDraft, p
 
 function problemsWith(operation: PaymentOperation, draft: PaymentDraft, { from, to, virtual }: Parties): readonly Problem[] {
   const amount = amountOf(draft.amount)
-  const money: readonly (readonly [string, TextRef | undefined])[] = [
+  const money: readonly Finding[] = [
     ['from', accountProblem(draft.from, from, 'DEBIT')],
     ['amount', amountProblem(draft.amount)],
     ['amount', operation === 'QRIS_PAYMENT' ? rangeProblem('QRIS', amount) : undefined],
-    ['amount', fundsProblem(from, amount, feeFor(operation, draft))],
+    ['amount', fundsProblem(from, amount, feeFor(operation, draft)), ['from', 'rail']],
   ]
   switch (operation) {
     case 'EXTERNAL_TRANSFER':
-      return problemsOf([['bank', required(draft.bank, 'error.bank')], ['to', required(draft.to, 'error.toAccount')], ['name', required(draft.name, 'error.name')], ...money, ['rail', rangeProblem(draft.rail, amount)]])
+      return problemsOf([['bank', required(draft.bank, 'error.bank')], ['to', required(draft.to, 'error.toAccount')], ['name', required(draft.name, 'error.name')], ...money, ['rail', rangeProblem(draft.rail, amount), ['amount']]])
     case 'VA_PAYMENT':
-      return problemsOf([['virtual', required(draft.virtual, 'error.virtual')], ['virtual', virtual?.status === 'ACTIVE' ? undefined : errorText('VA_NOT_FOUND')], ['virtual', virtual && from && virtual.accountNo === from.accountNo ? errorText('SAME_ACCOUNT') : undefined], ...money])
+      return problemsOf([['virtual', required(draft.virtual, 'error.virtual')], ['virtual', virtual?.status === 'ACTIVE' ? undefined : errorText('VA_NOT_FOUND')], ['virtual', virtual && from && virtual.accountNo === from.accountNo ? errorText('SAME_ACCOUNT') : undefined, ['from']], ...money])
     case 'BILL_PAYMENT':
       return problemsOf([['biller', required(draft.biller, 'error.biller')], ['reference', required(draft.reference, 'error.reference')], ...money])
     case 'QRIS_PAYMENT':
@@ -185,7 +185,7 @@ export function checkRequest(operation: PaymentOperation, draft: PaymentDraft, t
     narrative: undefined,
   } satisfies Record<PaymentField, TextRef | undefined>
   const same = operation === 'TRANSFER_INTERNAL' && to?.accountNo === digitsOnly(draft.from) ? errorText('SAME_ACCOUNT') : undefined
-  return problemsOf([...FIELDS[operation].map((field) => [field, missing[field]] as const), ['to', same]])
+  return problemsOf([...FIELDS[operation].map((field) => [field, missing[field]] as const), ['to', same, ['from']]])
 }
 
 const byNumber = (client: BankClient, text: string) => {
