@@ -19,6 +19,8 @@ describe('route registry', () => {
     for (const route of ROUTES) expect(findRoute(fromPath(route.path))?.route.code).toBe(route.code)
     expect(findRoute('/journal/NX40019')?.params).toEqual({ reference: 'NX40019' })
     expect(findRoute('/nowhere')).toBeUndefined()
+    // A lone percent sign is no valid escape and must not take the whole window down.
+    expect(findRoute('/journal/%')?.params).toEqual({ reference: '%' })
   })
 
   it('loads every finished page', async () => {

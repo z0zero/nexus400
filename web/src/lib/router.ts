@@ -60,6 +60,15 @@ export function useQueryState(): [Readonly<Record<string, string>>, (changes: Re
 
 export type RouteParams = Readonly<Record<string, string>>
 
+/** A mangled address, for example with a lone percent sign, leads to "not found" and not to an empty window. */
+function decoded(part: string): string {
+  try {
+    return decodeURIComponent(part)
+  } catch {
+    return part
+  }
+}
+
 /** Matches '/journal/:reference' and returns the named parts. */
 export function matchPath(pattern: string, path: string): RouteParams | undefined {
   const expected = pattern.split('/')
@@ -68,7 +77,7 @@ export function matchPath(pattern: string, path: string): RouteParams | undefine
   const params: Record<string, string> = {}
   for (const [index, part] of expected.entries()) {
     const value = actual[index]!
-    if (part.startsWith(':') && value) params[part.slice(1)] = decodeURIComponent(value)
+    if (part.startsWith(':') && value) params[part.slice(1)] = decoded(value)
     else if (part !== value) return undefined
   }
   return params
