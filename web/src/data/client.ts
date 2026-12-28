@@ -40,11 +40,19 @@ export interface ActingUser {
   branch: string
 }
 
+/** OFFLINE lasts until it is changed. The other conditions hit the next command and then clear themselves. */
+export type NetworkCondition = 'NORMAL' | 'OFFLINE' | 'LOSE_REQUEST' | 'LOSE_REPLY'
+export type FaultPoint = 'AFTER_DEBIT' | 'BEFORE_COMMIT' | 'AFTER_OUTGOING_COMMIT'
+
 /** The demo has no login. These controls exist only in the simulation. */
 export interface DemoControls {
   users(): readonly ActingUser[]
   actAs(userId: string): void
   reset(): Promise<void>
+  network(): NetworkCondition
+  setNetwork(condition: NetworkCondition): void
+  /** Makes the next command stop at this point inside the transaction. Null clears it. */
+  setFault(point: FaultPoint | null): void
 }
 
 export interface LoginControls {

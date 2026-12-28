@@ -1861,10 +1861,13 @@ export interface components {
         Overview: {
             businessDate: components["schemas"]["BusinessDate"];
             branch: components["schemas"]["BranchCode"] | null;
-            /** @description Ledger balances of savings, giro and term deposit accounts */
+            /** @description Savings, giro and term deposit accounts for the current business date. opening + creditTotal - debitTotal = ledgerBalance */
             depositsByCurrency: {
                 currency: components["schemas"]["CurrencyCode"];
                 accountCount: number;
+                opening: components["schemas"]["Money"];
+                creditTotal: components["schemas"]["Money"];
+                debitTotal: components["schemas"]["Money"];
                 ledgerBalance: components["schemas"]["Money"];
             }[];
             loansOutstandingIdr: components["schemas"]["Money"];

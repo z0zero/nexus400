@@ -1,6 +1,7 @@
 import type { BankClient, CommandOutcome } from './client'
 import type { CommandError, CommandResult, Operation, Payload, PayloadOf, StaffChannel } from './contract'
-import { createStore, readPersisted, writePersisted, type Persistence, type Store } from '@/lib/store'
+import { createStore, readPersisted, writePersisted, type Store } from '@/lib/store'
+import { workspaceSlot } from '@/lib/workspace'
 
 /**
  * One intent is one thing a person wants to happen once. It owns the request key.
@@ -52,9 +53,9 @@ export function resumeIntent(stored: IntentState | undefined): IntentState {
   return stored.phase.at === 'SENDING' ? { ...stored, phase: { at: 'UNKNOWN', checked: false } } : stored
 }
 
-export function createIntentStore(key?: string): IntentStore {
-  if (!key) return createStore(freshIntent())
-  const persistence: Persistence<IntentState> = { key, version: 1, area: 'session', accepts: isIntent }
+export function createIntentStore(name?: string): IntentStore {
+  if (!name) return createStore(freshIntent())
+  const persistence = workspaceSlot(name, isIntent)
   return createStore(resumeIntent(readPersisted(persistence)), (value) => writePersisted(persistence, value))
 }
 

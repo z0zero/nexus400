@@ -62,7 +62,7 @@ export function writePersisted<T>({ key, version, area }: Persistence<T>, value:
   }
 }
 
-export function clearPersisted(area: 'local' | 'session', key: string): void {
+export function clearPersisted({ area, key }: Pick<Persistence<unknown>, 'area' | 'key'>): void {
   try {
     storageOf(area)?.removeItem(key)
   } catch {
