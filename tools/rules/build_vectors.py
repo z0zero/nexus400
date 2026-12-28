@@ -21,7 +21,10 @@ D = Decimal
 # Exact products reach 59 digits. The remaining digits keep quotients far beyond 12 decimals.
 PRECISION = 120
 
-SCALES = {"IDR": 0, "USD": 2, "SGD": 2, "EUR": 2}
+# The rules hold these scales as constants, the seed fills table CURRENCY from the same catalogue. A new currency
+# gets a vector here, which fails until the rule knows it.
+CURRENCIES = json.loads((ROOT / "contracts" / "catalog" / "currencies.json").read_text(encoding="utf-8"))["currencies"]
+SCALES = {currency["code"]: currency["postingScale"] for currency in CURRENCIES}
 TIERS = [("0.00", "0.500000"), ("10000000.00", "1.500000"), ("100000000.00", "2.250000")]
 # A fixed calendar for the tests. It is not the operational calendar of contracts/catalog.
 HOLIDAYS = [
@@ -186,8 +189,7 @@ LEAP_LOAN = ("3000000.00", "12", 3, "2027-11-30", 0)
 
 # One tuple per vector: identifier suffix, then the inputs in the order of RULES.
 CASES = {
-    "postingScale": [("idr", "IDR"), ("usd", "USD"), ("sgd", "SGD"), ("eur", "EUR"), ("unknown", "JPY"),
-                     ("longer-than-a-code", "USDX")],
+    "postingScale": [*((code.lower(), code) for code in SCALES), ("unknown", "JPY"), ("longer-than-a-code", "USDX")],
     "round": [
         ("idr-tie-up-from-zero", "0.5", 0), ("idr-tie-odd", "1.5", 0), ("idr-tie-even", "2.5", 0),
         ("idr-just-below-tie", "2.499999999999", 0), ("idr-no-double-rounding", "0.499999999999999999999999", 0),

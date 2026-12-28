@@ -23,6 +23,9 @@ dcl-pr sendProgramMessage extpgm('QMHSNDPM');
   errorCode        char(8) options(*varsize);
 end-pr;
 
+// The rules use no SQL, so the scales are constants here and rows of table CURRENCY for the views and
+// the account data. Both follow contracts/catalog/currencies.json: the seed is generated from it, and
+// the rule vectors compare this list with it. A new currency goes into the catalogue and in here.
 dcl-proc nxPostingScale export;
   dcl-pi *n int(10);
     currency varchar(64) const;
