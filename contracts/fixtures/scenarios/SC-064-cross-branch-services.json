@@ -1,0 +1,75 @@
+{
+ "id": "SC-064-cross-branch-services",
+ "title": "A customer of another branch is served, an account of another branch is not",
+ "description": "A customer of 001 opens an account at 003. A teller of 001 places 8000000 of a customer of 002: 15000000 - 8000000 = 7000000, and the deposit belongs to 002, so 001 may neither break nor change it. An open till is reported before the scale of the amount.",
+ "seed": "core",
+ "tags": ["accounts", "branch-scope", "term-deposit", "till"],
+ "steps": [
+  {
+   "id": "open-other-branch",
+   "actor": "CSR31",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc064-open-other-branch",
+   "payload": {"cifNo": "0010000001", "productCode": "SAV-REG", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "open",
+   "actor": "CSR31",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc064-open",
+   "payload": {"cifNo": "0010000001", "productCode": "SAV-REG", "branch": "003", "currency": "IDR"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "update-other-branch",
+   "actor": "CSR31",
+   "channel": "TELLER",
+   "operation": "CIF_UPDATE",
+   "requestKey": "sc064-update-other-branch",
+   "payload": {"cifNo": "0010000001", "name": "Synthetic Name"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "place",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_OPEN",
+   "requestKey": "sc064-place",
+   "payload": {"fromAccountNo": "002400000001", "productCode": "TD-01M", "amount": "8000000.00", "instruction": "PAYOUT"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "break-other-branch",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TD_BREAK",
+   "requestKey": "sc064-break-other-branch",
+   "payload": {"accountNo": "${place.result.accountNo}", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "instruction-other-branch",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "TD_INSTRUCTION",
+   "requestKey": "sc064-instruction-other-branch",
+   "payload": {"accountNo": "${place.result.accountNo}", "instruction": "ROLLOVER_ALL"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "instruction",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "TD_INSTRUCTION",
+   "requestKey": "sc064-instruction",
+   "payload": {"accountNo": "${place.result.accountNo}", "instruction": "ROLLOVER_ALL"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {"id": "till-before-scale", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc064-till-before-scale", "payload": {"amount": "100.50"}, "expect": {"status": "REJECTED", "error": "TILL_ALREADY_OPEN"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc064-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"002400000001": "7000000.00", "002500000001": "8000000.00", "003400000002": "0.00"}, "gl": {"002/2030/IDR": "-8000000.00", "001/1900/IDR": "0.00"}, "journalCount": 1}
+}

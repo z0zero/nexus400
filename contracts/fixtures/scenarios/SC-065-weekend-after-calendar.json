@@ -1,0 +1,38 @@
+{
+ "id": "SC-065-weekend-after-calendar",
+ "title": "After the last listed year only weekends are excluded",
+ "description": "2027-12-31 is a Friday and the last date of the calendar. 2028-01-01 is a Saturday, the next business day is Monday 2028-01-03, so three days accrue. The accounts have been quiet for more than 360 days and pay no monthly fee. 12500000 x 1.5 x 3 / 36500 = 1541, tax 308, deposit interest 27603 - 5521: 12500000 + 1233 + 22082 = 12523315. 001 pays 3542 of savings and 27603 of deposit interest, a loss of 31145. A step that does not belong to the batch is reported before the date and the sequence.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2027-12-31"},
+ "tags": ["calendar", "batch", "year-end", "validation"],
+ "steps": [
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc065-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "step-before-sequence",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc065-step-before-sequence",
+   "payload": {"kind": "EOY", "businessDate": "2027-12-31", "failAtStep": "MONTHLY_FEE"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {"id": "eoy-early", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc065-eoy-early", "payload": {"kind": "EOY", "businessDate": "2027-12-31"}, "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc065-eod", "payload": {"kind": "EOD", "businessDate": "2027-12-31"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc065-eom", "payload": {"kind": "EOM", "businessDate": "2027-12-31"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eoy", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc065-eoy", "payload": {"kind": "EOY", "businessDate": "2027-12-31"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "step-before-date",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc065-step-before-date",
+   "payload": {"kind": "SOD", "businessDate": "2028-01-01", "failAtStep": "MONTHLY_FEE"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {"id": "saturday", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc065-saturday", "payload": {"kind": "SOD", "businessDate": "2028-01-01"}, "expect": {"status": "REJECTED", "error": "NOT_BUSINESS_DAY"}},
+  {"id": "sunday", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc065-sunday", "payload": {"kind": "SOD", "businessDate": "2028-01-02"}, "expect": {"status": "REJECTED", "error": "NOT_BUSINESS_DAY"}},
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc065-sod", "payload": {"kind": "SOD", "businessDate": "2028-01-03"}, "expect": {"status": "COMPLETED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc065-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "12523315.00"}, "gl": {"001/3020/IDR": "31145.00", "001/4010/IDR": "0.00"}}
+}

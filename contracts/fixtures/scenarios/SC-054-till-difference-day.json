@@ -1,0 +1,38 @@
+{
+ "id": "SC-054-till-difference-day",
+ "title": "Small till differences of one day add up",
+ "description": "TELLER01 is short 60000, over 40000 and short 1. The first two reach exactly 100000 and post, the third makes 100001 and waits. After that an exact closing still posts. HEADTLR02 is short exactly 1000000 and then over 1, which waits. The next business day starts at zero, so a shortage of 100000 posts. Shortage 60000 + 1 + 1000000 + 100000 = 1160001, overage 40001. Vault 2010000000 - 1160001 + 40001 = 2008880000.",
+ "seed": "core",
+ "tags": ["till", "cash", "maker-checker", "authority", "batch"],
+ "steps": [
+  {"id": "short", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc054-short", "payload": {"countedAmount": "99940000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "open-two", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc054-open-two", "payload": {"amount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "over", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc054-over", "payload": {"countedAmount": "1040000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "open-three", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc054-open-three", "payload": {"amount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "one-more", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc054-one-more", "payload": {"countedAmount": "999999.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "one-more-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc054-one-more-approve", "payload": {"approvalId": "${one-more.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "open-four", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc054-open-four", "payload": {"amount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "exact", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc054-exact", "payload": {"countedAmount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "head-open", "actor": "HEADTLR02", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc054-head-open", "payload": {"amount": "5000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "head-short", "actor": "HEADTLR02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc054-head-short", "payload": {"countedAmount": "4000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "head-open-two", "actor": "HEADTLR02", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc054-head-open-two", "payload": {"amount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "head-over", "actor": "HEADTLR02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc054-head-over", "payload": {"countedAmount": "1000001.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "head-over-self",
+   "actor": "HEADTLR02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc054-head-over-self",
+   "payload": {"approvalId": "${head-over.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {"id": "head-over-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc054-head-over-approve", "payload": {"approvalId": "${head-over.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc054-eod", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc054-eom", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc054-sod", "payload": {"kind": "SOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {"id": "next-day-open", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc054-next-day-open", "payload": {"amount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "next-day-short", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc054-next-day-short", "payload": {"countedAmount": "900000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc054-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"gl": {"001/1010/IDR": "2008880000.00", "001/1020/IDR": "0.00", "001/5030/IDR": "1160001.00", "001/4040/IDR": "-40001.00"}}
+}

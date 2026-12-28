@@ -1,0 +1,181 @@
+{
+ "id": "SC-055-vault-in-manual-journals",
+ "title": "Manual journals and their reversals respect the vault cash",
+ "description": "The vault of 001 holds 1910000000 IDR and 1000 USD. The net credit per branch and currency counts, so the debit of 002 does not help. The whole vault may be taken, but not while a till holds 1000000 of it. 500000000 are brought in from 1110; while a till holds 2000000000 only 410000000 are left and the entry cannot be reversed. In the end every amount is back.",
+ "seed": "core",
+ "tags": ["gl", "cash", "reversal", "maker-checker"],
+ "steps": [
+  {
+   "id": "above-vault",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc055-above-vault",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "1010", "currency": "IDR", "drCr": "C", "amount": "1910000001.00"}, {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "D", "amount": "1910000001.00"}]},
+   "expect": {"status": "REJECTED", "error": "VAULT_INSUFFICIENT_CASH"}
+  },
+  {
+   "id": "scale-first",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc055-scale-first",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "1010", "currency": "IDR", "drCr": "C", "amount": "1910000001.50"}, {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "D", "amount": "1910000001.50"}]},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_SCALE"}
+  },
+  {
+   "id": "balance-first",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc055-balance-first",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "1010", "currency": "IDR", "drCr": "C", "amount": "1910000001.00"}, {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "D", "amount": "1.00"}]},
+   "expect": {"status": "REJECTED", "error": "UNBALANCED_JOURNAL"}
+  },
+  {
+   "id": "other-branch",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc055-other-branch",
+   "payload": {
+    "narrative": "Manual entry",
+    "lines": [
+     {"branch": "001", "gl": "1010", "currency": "IDR", "drCr": "C", "amount": "1910000001.00"},
+     {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "D", "amount": "1910000001.00"},
+     {"branch": "002", "gl": "1010", "currency": "IDR", "drCr": "D", "amount": "1.00"},
+     {"branch": "002", "gl": "2990", "currency": "IDR", "drCr": "C", "amount": "1.00"}
+    ]
+   },
+   "expect": {"status": "REJECTED", "error": "VAULT_INSUFFICIENT_CASH"}
+  },
+  {
+   "id": "usd-above",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc055-usd-above",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "1010", "currency": "USD", "drCr": "C", "amount": "1000.01"}, {"branch": "001", "gl": "2990", "currency": "USD", "drCr": "D", "amount": "1000.01"}]},
+   "expect": {"status": "REJECTED", "error": "VAULT_INSUFFICIENT_CASH"}
+  },
+  {
+   "id": "usd-all",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc055-usd-all",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "1010", "currency": "USD", "drCr": "C", "amount": "1000.00"}, {"branch": "001", "gl": "2990", "currency": "USD", "drCr": "D", "amount": "1000.00"}]},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "usd-all-reject",
+   "actor": "FINANCE02",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc055-usd-all-reject",
+   "payload": {"approvalId": "${usd-all.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "net-all",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc055-net-all",
+   "payload": {
+    "narrative": "Manual entry",
+    "lines": [
+     {"branch": "001", "gl": "1010", "currency": "IDR", "drCr": "C", "amount": "1910000001.00"},
+     {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "D", "amount": "1910000001.00"},
+     {"branch": "001", "gl": "1010", "currency": "IDR", "drCr": "D", "amount": "1.00"},
+     {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "C", "amount": "1.00"}
+    ]
+   },
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "net-all-reject",
+   "actor": "FINANCE02",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc055-net-all-reject",
+   "payload": {"approvalId": "${net-all.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "all",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc055-all",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "1010", "currency": "IDR", "drCr": "C", "amount": "1910000000.00"}, {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "D", "amount": "1910000000.00"}]},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "till-open", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc055-till-open", "payload": {"amount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "all-too-late",
+   "actor": "FINANCE02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc055-all-too-late",
+   "payload": {"approvalId": "${all.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "VAULT_INSUFFICIENT_CASH"}
+  },
+  {"id": "till-close", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc055-till-close", "payload": {"countedAmount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "all-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc055-all-approve", "payload": {"approvalId": "${all.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "empty-vault", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc055-empty-vault", "payload": {"amount": "1.00"}, "expect": {"status": "REJECTED", "error": "VAULT_INSUFFICIENT_CASH"}},
+  {
+   "id": "all-reversal",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc055-all-reversal",
+   "payload": {"reference": "${all-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "all-reversal-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc055-all-reversal-approve", "payload": {"approvalId": "${all-reversal.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "bring-in",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc055-bring-in",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "1010", "currency": "IDR", "drCr": "D", "amount": "500000000.00"}, {"branch": "000", "gl": "1110", "currency": "IDR", "drCr": "C", "amount": "500000000.00"}]},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "bring-in-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc055-bring-in-approve", "payload": {"approvalId": "${bring-in.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "bring-in-reversal",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc055-bring-in-reversal",
+   "payload": {"reference": "${bring-in-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "large-till", "actor": "HEADTLR01", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc055-large-till", "payload": {"amount": "2000000000.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "large-till-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc055-large-till-approve", "payload": {"approvalId": "${large-till.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "reversal-request-short",
+   "actor": "FINANCE02",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc055-reversal-request-short",
+   "payload": {"reference": "${bring-in-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "VAULT_INSUFFICIENT_CASH"}
+  },
+  {
+   "id": "reversal-approve-short",
+   "actor": "FINANCE02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc055-reversal-approve-short",
+   "payload": {"approvalId": "${bring-in-reversal.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "VAULT_INSUFFICIENT_CASH"}
+  },
+  {"id": "large-till-close", "actor": "HEADTLR01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc055-large-till-close", "payload": {"countedAmount": "2000000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "reversal-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc055-reversal-approve", "payload": {"approvalId": "${bring-in-reversal.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc055-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"gl": {"001/1010/IDR": "1910000000.00", "001/1010/USD": "1000.00", "001/1020/IDR": "100000000.00", "000/1110/IDR": "20000000000.00", "001/2990/IDR": "0.00"}, "journalCount": 8}
+}

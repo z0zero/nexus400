@@ -21,7 +21,8 @@
   {"id": "close-over", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
   {"id": "close-over-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J6"},
   {"id": "open-at-authority", "status": "POSTED", "error": null, "replayed": false, "journal": "J7"},
-  {"id": "close-at-authority", "status": "POSTED", "error": null, "replayed": false, "journal": "J8"},
+  {"id": "close-at-authority", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
+  {"id": "close-at-authority-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J8"},
   {"id": "close-rest", "status": "POSTED", "error": null, "replayed": false, "journal": "J9"},
   {"id": "close-small", "status": "POSTED", "error": null, "replayed": false, "journal": "J10"},
   {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
