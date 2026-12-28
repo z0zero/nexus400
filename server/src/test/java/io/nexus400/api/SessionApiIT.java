@@ -9,12 +9,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SandboxTest
 class SessionApiIT {
 
     @Autowired
     private Api api;
+    @Autowired
+    private JdbcClient jdbc;
 
     @Test
     void aSignedInUserLearnsRoleAndPermissions() {
@@ -23,6 +26,18 @@ class SessionApiIT {
         Api.Answer me = api.get("TELLER01", "/api/v1/auth/me").expect(200);
         assertThat(me.body()).isEqualTo(session.body().required("user"));
         assertThat(me.body().required("permissions").toString()).contains("transfer:post").doesNotContain("approval:decide");
+    }
+
+    @Test
+    void aNewRoleAppliesAtTheNextSignIn() {
+        api.token("CSR21");
+        jdbc.sql("update app_user set role_code = 'AUDITOR' where user_id = 'CSR21'").update();
+        try {
+            assertThat(api.get("CSR21", "/api/v1/auth/me").expect(200).text("/role")).isEqualTo("CUSTOMER_SERVICE");
+            assertThat(api.login("CSR21", Api.PASSWORD).expect(200).text("/user/role")).isEqualTo("AUDITOR");
+        } finally {
+            jdbc.sql("update app_user set role_code = 'CUSTOMER_SERVICE' where user_id = 'CSR21'").update();
+        }
     }
 
     @Test

@@ -22,6 +22,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SandboxTest
 class ConcurrencyIT {
@@ -30,6 +31,8 @@ class ConcurrencyIT {
 
     @Autowired
     private Bank bank;
+    @Autowired
+    private JdbcClient jdbc;
 
     @BeforeEach
     void reset() {
@@ -82,6 +85,57 @@ class ConcurrencyIT {
         assertThat(results.stream().map(CommandResult::reference).filter(Objects::nonNull)).doesNotHaveDuplicates().isNotEmpty();
         assertThat(total(accounts)).isEqualByComparingTo(before);
         bank.assertReconciled();
+    }
+
+    /** Everything that can meet at an account at once, a closing included. */
+    @Test
+    void mixedServicesOnTheSameAccountsKeepTheBooksInOrder() throws Exception {
+        List<String> cashiers = bank.openAllTills();
+        List<String> accounts = List.of("001400000001", "001400000003", SARI);
+        List<CommandResult> results = Together.run(16, seed -> {
+            Random random = new Random(seed);
+            return Stream.generate(() -> {
+                String account = accounts.get(random.nextInt(3));
+                String other = accounts.get(random.nextInt(3));
+                String amount = String.valueOf(1 + random.nextInt(90_000));
+                String cashier = cashiers.get(seed % 4);
+                return switch (seed == 0 ? 9 : random.nextInt(5)) {
+                    case 0 -> bank.execute(cashier, Operation.CASH_DEPOSIT, Map.of("accountNo", account, "amount", amount));
+                    case 1 -> bank.execute(cashier, Operation.CASH_WITHDRAWAL, Map.of("accountNo", account, "amount", amount));
+                    case 2 -> bank.execute("CSR01", Operation.HOLD_PLACE, Map.of("accountNo", account, "amount", amount, "reason", "Dispute"));
+                    case 9 -> closed("001400000003", SARI);
+                    default -> bank.transfer(account, other, amount);
+                };
+            }).limit(15).toList();
+        }).stream().flatMap(List::stream).toList();
+
+        assertThat(results).noneMatch(result -> result.status() == CommandStatus.FAILED);
+        assertThat(jdbc.sql("""
+                        select count(*)
+                        from (select balance_after - lag(balance_after) over (partition by account_no order by journal_no, line_no)
+                                         - case dr_cr when 'C' then amount else -amount end as gap
+                              from journal_line where account_no is not null and gl_code <> '1200') steps
+                        where gap <> 0
+                        """).query(Long.class).single()).as("balances follow the journal numbers").isZero();
+        bank.assertReconciled();
+    }
+
+    private CommandResult closed(String accountNo, String payoutAccountNo) {
+        CommandResult request = bank.execute("CSR01", Operation.ACCOUNT_CLOSE,
+                Map.of("accountNo", accountNo, "payoutAccountNo", payoutAccountNo, "reason", "Moving"));
+        return request.approvalId() == null ? request : bank.approve("BRMGR01", request);
+    }
+
+    @Test
+    void aJournalIsReversedOnceHoweverManyApprovalsArriveTogether() throws Exception {
+        String reference = bank.transfer("001400000001", "001400000002", "100000.00").reference();
+        List<CommandResult> requests = Stream.generate(() -> bank.execute(TELLER, Operation.REVERSAL,
+                Map.of("reference", reference, "reason", "Wrong account"))).limit(8).toList();
+        List<CommandResult> results = Together.run(8, number -> bank.approve("HEADTLR01", requests.get(number)));
+        assertThat(results.stream().filter(result -> result.status() == CommandStatus.POSTED)).hasSize(1);
+        assertThat(results.stream().filter(result -> result.error() != null)).hasSize(7)
+                .allSatisfy(result -> assertThat(result.error().code()).isEqualTo(ErrorCode.ALREADY_REVERSED));
+        assertThat(bank.ledger("001400000001")).isEqualTo("12500000.00");
     }
 
     private BigDecimal total(List<String> accounts) {

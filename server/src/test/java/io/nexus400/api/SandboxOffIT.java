@@ -2,10 +2,20 @@ package io.nexus400.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.nexus400.core.catalog.Catalog;
+import io.nexus400.core.command.BankingEngine;
+import io.nexus400.core.command.Channel;
+import io.nexus400.core.command.CommandRequest;
+import io.nexus400.core.command.CommandResult;
+import io.nexus400.core.command.Operation;
+import io.nexus400.core.command.UserContext;
+import io.nexus400.core.error.ErrorCode;
 import io.nexus400.core.identity.StaffDirectory;
 import io.nexus400.sandbox.SandboxControl;
 import io.nexus400.support.Api;
+import io.nexus400.support.Bank;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +27,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.json.JsonMapper;
 
 /** The default configuration on an empty database: no demo users, no demo data and no way to erase a ledger. */
 @SpringBootTest
@@ -42,6 +53,21 @@ class SandboxOffIT {
     private JdbcClient jdbc;
     @Autowired
     private Api api;
+    @Autowired
+    private BankingEngine engine;
+    @Autowired
+    private Catalog catalog;
+    @Autowired
+    private JsonMapper mapper;
+
+    @Test
+    void aBatchCannotBeToldToFail() {
+        UserContext operator = new UserContext("OPER01", "Operator", catalog.role("OPERATOR"), "000");
+        CommandResult refused = engine.execute(new CommandRequest(Operation.BATCH_RUN, Channel.TELLER, operator, Bank.newKey(),
+                mapper.valueToTree(Map.of("kind", "EOD", "businessDate", "2026-01-30", "failAtStep", "CLOSE_DAY")), "test"));
+        Bank.assertRefused(refused, ErrorCode.VALIDATION_FAILED);
+        assertThat(refused.error().field()).isEqualTo("failAtStep");
+    }
 
     @Test
     void nothingOfTheSandboxExists() {
