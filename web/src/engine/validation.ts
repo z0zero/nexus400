@@ -123,7 +123,7 @@ function amounts(fields: readonly Field[], clean: Clean, prefix: string): void {
 }
 
 function isCommandAmount(value: unknown, zeroAllowed: boolean): boolean {
-  if (typeof value !== 'string' || value.length > 40) return false
+  if (typeof value !== 'string') return false
   const decimal = parseDecimal(value)
   if (!decimal || value.startsWith('-')) return false
   if (decimal.units === 0n) return zeroAllowed

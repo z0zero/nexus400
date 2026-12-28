@@ -20,7 +20,7 @@ export interface ScenarioStep {
   readonly payload: Readonly<Record<string, unknown>>
   readonly repeat?: number
   readonly distinctKeys?: boolean
-  /** Sandbox fault for this command only. */
+  /** Sandbox fault for this command only, so a repeated step cannot have one. */
   readonly fault?: FaultPoint
   readonly expect: ScenarioExpectation
 }
@@ -58,6 +58,7 @@ export function runScenario(engine: SimulationEngine, scenario: Scenario): Scena
   return scenario.steps.map((step) => {
     const payload = resolve(step.payload, byStep) as Readonly<Record<string, unknown>>
     const journalsBefore = engine.state.journals.length
+    if (step.fault && step.repeat !== undefined) throw new RangeError(`Step ${step.id} combines fault and repeat`)
     const results = Array.from({ length: step.repeat ?? 1 }, (_, position) => {
       if (step.fault) engine.setFault(step.fault)
       const result = engine.execute({
