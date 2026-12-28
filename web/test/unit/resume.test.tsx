@@ -23,6 +23,7 @@ describe('a page that was reloaded before the answer came', () => {
     await after.user.click(await screen.findByRole('button', { name: 'Place hold' }))
     const dialog = within(await screen.findByRole('dialog'))
     expect(await dialog.findByText(key)).toBeInTheDocument()
+    expect(dialog.getByText('You sent this request before the page was loaded again. A retry repeats it unchanged.')).toBeInTheDocument()
     expect(dialog.queryByRole('textbox')).not.toBeInTheDocument()
     expect(dialog.queryByRole('button', { name: 'Place hold' })).not.toBeInTheDocument()
     await after.user.click(dialog.getByRole('button', { name: 'Check status' }))

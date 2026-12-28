@@ -101,7 +101,7 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
         }}
       >
         {intro && <div className={styles.intro}>{intro}</div>}
-        {!intent.resumed && children}
+        {intent.resumed ? <p>{t('resumed')}</p> : children}
       </form>
       {effect && !intent.resumed && <div className={styles.effect}>{effect}</div>}
       {submit !== undefined && !intent.resumed && (

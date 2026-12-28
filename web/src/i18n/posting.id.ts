@@ -30,6 +30,7 @@ export const posting = dictionary(en, {
 
   'own.title': 'Anda memiliki {count} permintaan yang menunggu persetujuan',
   'own.body': 'Belum ada yang berubah sebelum orang kedua memutuskan. Jangan masukkan lagi.',
+  'resumed': 'Permintaan ini Anda kirim sebelum halaman dimuat ulang. Percobaan ulang mengirimnya tanpa perubahan.',
   'asked': 'Permintaan sejenis sudah menunggu persetujuan:',
 
   'reason': 'Alasan',

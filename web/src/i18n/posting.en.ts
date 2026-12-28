@@ -28,6 +28,7 @@ export default {
 
   'own.title': 'You have {count} {count|request|requests} waiting for approval',
   'own.body': 'Nothing changes before a second person decides. Do not enter it again.',
+  'resumed': 'You sent this request before the page was loaded again. A retry repeats it unchanged.',
   'asked': 'A request of this kind already waits for approval:',
 
   'reason': 'Reason',
