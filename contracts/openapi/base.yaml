@@ -16,15 +16,18 @@ info:
     One contract for both execution modes. `contracts/SPEC.md` is normative for behaviour and this document for
     the HTTP surface. All customers, accounts, rails and rates are synthetic.
 
-    **Money and rates** are decimal strings, never JSON numbers. Responses always carry two decimals.
+    **Money and rates** are decimal strings, never JSON numbers. Responses always carry two decimals for amounts
+    and six for rates.
 
     **Commands** are `POST /api/v1/commands/{path}` with an `Idempotency-Key`. Every outcome uses the
     `CommandResult` envelope: 200 for `POSTED` and `COMPLETED`, 202 for `PENDING_APPROVAL`, 4xx for `REJECTED`
     and 5xx for `FAILED`. A replay returns the stored outcome with its original HTTP status and `replayed: true`.
+    `error.field` names the request field to correct. `error.detail` and the other properties described as an
+    explanation are for a person: their wording may differ between engines and no client decides on them.
 
     **Queries** return HTTP 200 or an `ErrorResponse`. Collections use the envelope `items`, `page`, `size`,
-    `total`. Every property listed as required is always present; a missing value is `null`. Clients ignore
-    properties they do not know. Reads are not limited to the user's branch: `branch` is a filter.
+    `total`. Every property listed as required is always present; a missing value is `null`. A list with one entry
+    per currency starts with IDR and goes on ascending by code. Clients ignore properties they do not know. Reads are not limited to the user's branch: `branch` is a filter.
 
     **Extensions.** `x-permission` is the permission from `catalog/roles.json` a caller needs, `public` for no
     token or `authenticated` for any valid token. `x-permission-alternatives` lists permissions that also grant
@@ -871,7 +874,7 @@ components:
         correlationId: { type: string }
     CommandDetail:
       type: object
-      description: Operation-specific result fields. `x-result` on each command names the ones it returns. `riskFlags` can accompany any posting.
+      description: Operation-specific result fields. `x-result` on each command names exactly the ones it returns; without any, `result` is null. `riskFlags` can accompany any posting. An approval returns the fields of the approved operation too, and a failed batch run its run and steps.
       additionalProperties: true
       required: []
       properties:
@@ -894,8 +897,8 @@ components:
             properties:
               step: { $ref: "#/components/schemas/BatchStepName" }
               status: { $ref: "#/components/schemas/BatchStepStatus" }
-              itemCount: { type: integer, minimum: 0 }
-              journalCount: { type: integer, minimum: 0 }
+              itemCount: { type: integer, minimum: 0, description: Records handled }
+              journalCount: { type: integer, minimum: 0, description: Journals posted }
         checks:
           type: array
           items:
@@ -1040,9 +1043,9 @@ components:
           x-view: V_CUSTOMER
           x-derived: [deposits, loansOutstandingIdr]
           properties:
-            email: { type: string }
-            phone: { type: string }
-            deposits: { type: array, description: Ledger balance of deposit accounts per currency, items: { $ref: "#/components/schemas/CurrencyAmount" } }
+            email: { type: [string, "null"] }
+            phone: { type: [string, "null"] }
+            deposits: { type: array, description: "Ledger balance per currency of the savings, giro and term deposit accounts that are not closed", items: { $ref: "#/components/schemas/CurrencyAmount" } }
             loansOutstandingIdr: { $ref: "#/components/schemas/Money" }
     Account:
       type: object
@@ -1094,8 +1097,8 @@ components:
         currency: { $ref: "#/components/schemas/CurrencyCode" }
         from: { $ref: "#/components/schemas/BusinessDate" }
         to: { $ref: "#/components/schemas/BusinessDate" }
-        opening: { $ref: "#/components/schemas/Money", description: Ledger balance before the first line }
-        closing: { $ref: "#/components/schemas/Money", description: Ledger balance after the last line }
+        opening: { $ref: "#/components/schemas/Money", description: Sum of all lines with an earlier business date }
+        closing: { $ref: "#/components/schemas/Money", description: Opening plus the lines of the range }
         totals: { $ref: "#/components/schemas/Totals" }
         lines: { type: array, items: { $ref: "#/components/schemas/StatementLine" } }
     StatementLine:
@@ -1109,10 +1112,10 @@ components:
         businessDate: { $ref: "#/components/schemas/BusinessDate" }
         postedAt: { $ref: "#/components/schemas/Timestamp" }
         channel: { $ref: "#/components/schemas/ChannelCode" }
-        narrative: { type: [string, "null"] }
+        narrative: { type: [string, "null"], description: "Text of the request by SPEC.md section 3, null for a journal without one" }
         drCr: { $ref: "#/components/schemas/DebitCredit" }
         amount: { $ref: "#/components/schemas/Money" }
-        balanceAfter: { $ref: "#/components/schemas/Money", description: Ledger balance after this line }
+        balanceAfter: { $ref: "#/components/schemas/Money", description: Opening plus the lines up to this one }
     Hold:
       type: object
       x-view: V_HOLD
@@ -1143,7 +1146,7 @@ components:
         channel: { $ref: "#/components/schemas/ChannelCode" }
         maker: { $ref: "#/components/schemas/UserId" }
         checker: { oneOf: [{ $ref: "#/components/schemas/UserId" }, { type: "null" }] }
-        narrative: { type: [string, "null"] }
+        narrative: { type: [string, "null"], description: "Text of the request by SPEC.md section 3, null for a journal without one" }
         status: { $ref: "#/components/schemas/JournalStatus" }
         reversalOf: { oneOf: [{ $ref: "#/components/schemas/JournalReference" }, { type: "null" }], description: The journal this one reverses }
         reversedBy: { oneOf: [{ $ref: "#/components/schemas/JournalReference" }, { type: "null" }], description: The journal that reverses this one }
@@ -1165,7 +1168,7 @@ components:
             orderId: { oneOf: [{ $ref: "#/components/schemas/OrderId" }, { type: "null" }], description: Payment order the journal belongs to }
             reversible: { type: boolean, description: The transaction code allows a reversal and none exists. The command checks the remaining rules. }
             lines: { type: array, items: { $ref: "#/components/schemas/JournalLine" } }
-            events: { type: array, description: Timeline in ascending order, items: { $ref: "#/components/schemas/JournalEvent" } }
+            events: { type: array, description: Timeline in ascending order by the rules of SPEC.md section 4, items: { $ref: "#/components/schemas/JournalEvent" } }
             riskFlags:
               description: "null for a user without risk:read. The result of a command names only the identifiers of its flags."
               oneOf: [{ type: array, items: { $ref: "#/components/schemas/RiskFlag" } }, { type: "null" }]
@@ -1189,9 +1192,9 @@ components:
       properties:
         at: { $ref: "#/components/schemas/Timestamp" }
         type: { type: string, enum: [REQUESTED, APPROVED, POSTED, ORDER_SENT, ORDER_SETTLED, ORDER_REJECTED, ORDER_IN_DOUBT, RISK_FLAGGED, REVERSED] }
-        user: { oneOf: [{ $ref: "#/components/schemas/UserId" }, { type: "null" }] }
+        user: { oneOf: [{ $ref: "#/components/schemas/UserId" }, { type: "null" }], description: "User behind the event, null for the adapter, the engine and a risk flag" }
         reference: { type: [string, "null"], description: "Identifier of the approval, order, flag or journal behind the event" }
-        detail: { type: [string, "null"] }
+        detail: { type: [string, "null"], description: "The rule of RISK_FLAGGED, null for a user without risk:read. An explanation in every other event." }
     Approval:
       type: object
       x-view: V_APPROVAL
@@ -1199,7 +1202,7 @@ components:
       properties:
         approvalId: { $ref: "#/components/schemas/ApprovalId" }
         operation: { $ref: "#/components/schemas/OperationCode" }
-        summary: { type: string }
+        summary: { type: string, description: Explanation of the request }
         channel: { $ref: "#/components/schemas/ChannelCode" }
         originBranch: { $ref: "#/components/schemas/BranchCode" }
         maker: { $ref: "#/components/schemas/UserId" }
@@ -1211,7 +1214,7 @@ components:
         businessDate: { $ref: "#/components/schemas/BusinessDate" }
         requestedAt: { $ref: "#/components/schemas/Timestamp" }
         decidedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
-        decisionReason: { type: [string, "null"] }
+        decisionReason: { type: [string, "null"], description: "Reason given with a rejection, null otherwise" }
         reference: { oneOf: [{ $ref: "#/components/schemas/JournalReference" }, { type: "null" }], description: Journal posted on approval }
     ApprovalPage: { allOf: [{ $ref: "#/components/schemas/Page" }, { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Approval" } } } }] }
     ApprovalDetail:
@@ -1222,8 +1225,8 @@ components:
           x-columns: { payload: payload_json }
           x-derived: [payload, approverRoles]
           properties:
-            payload: { type: object, description: Payload of the stored command. Its shape is the request schema of `operation`., additionalProperties: true }
-            approverRoles: { type: array, items: { $ref: "#/components/schemas/RoleCode" } }
+            payload: { type: object, description: Payload of the stored command. Its shape is the request schema of `operation`. Amounts have two decimals., additionalProperties: true }
+            approverRoles: { type: array, description: Roles that may decide in the order of `catalog/operations.json`, items: { $ref: "#/components/schemas/RoleCode" } }
 
     # Cash, term deposits and loans
     Till:
@@ -1356,7 +1359,7 @@ components:
         maker: { $ref: "#/components/schemas/UserId", description: User who made the order and so can neither request nor approve its resolution }
         createdAt: { $ref: "#/components/schemas/Timestamp" }
         resolvedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
-        adapterMessage: { type: [string, "null"], description: "Answer of the adapter, also one that came too late to be applied" }
+        adapterMessage: { type: [string, "null"], description: "Explanation of what the adapter reported, also when that was a timeout or came too late to be applied. null before the adapter reported." }
     PaymentOrderPage: { allOf: [{ $ref: "#/components/schemas/Page" }, { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/PaymentOrder" } } } }] }
     VirtualAccount:
       type: object
@@ -1476,8 +1479,8 @@ components:
             currency: { $ref: "#/components/schemas/CurrencyCode" }
             from: { $ref: "#/components/schemas/BusinessDate" }
             to: { $ref: "#/components/schemas/BusinessDate" }
-            opening: { $ref: "#/components/schemas/Money", description: Debit minus credit before the range }
-            closing: { $ref: "#/components/schemas/Money", description: Debit minus credit at the end of the range }
+            opening: { $ref: "#/components/schemas/Money", description: Debit minus credit of all lines with an earlier business date }
+            closing: { $ref: "#/components/schemas/Money", description: Opening plus the lines of the range }
             totals: { $ref: "#/components/schemas/Totals" }
             items: { type: array, items: { $ref: "#/components/schemas/GlLedgerLine" } }
     GlLedgerLine:
@@ -1493,7 +1496,7 @@ components:
         postedAt: { $ref: "#/components/schemas/Timestamp" }
         branch: { $ref: "#/components/schemas/BranchCode" }
         accountNo: { oneOf: [{ $ref: "#/components/schemas/AccountNo" }, { type: "null" }] }
-        narrative: { type: [string, "null"] }
+        narrative: { type: [string, "null"], description: "Text of the request by SPEC.md section 3, null for a journal without one" }
         drCr: { $ref: "#/components/schemas/DebitCredit" }
         amount: { $ref: "#/components/schemas/Money" }
         balance: { $ref: "#/components/schemas/Money", description: "Balance after this line, debit minus credit" }
@@ -1626,7 +1629,7 @@ components:
         completedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
         durationMs: { type: [integer, "null"], format: int64, minimum: 0 }
         attemptCount: { type: integer, minimum: 1 }
-        errorDetail: { type: [string, "null"] }
+        errorDetail: { type: [string, "null"], description: Explanation of a failure }
     BatchRunPage: { allOf: [{ $ref: "#/components/schemas/Page" }, { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/BatchRun" } } } }] }
     BatchRunDetail:
       allOf:
@@ -1643,13 +1646,13 @@ components:
         stepNo: { type: integer, minimum: 1 }
         step: { $ref: "#/components/schemas/BatchStepName" }
         status: { $ref: "#/components/schemas/BatchStepStatus" }
-        itemCount: { type: integer, minimum: 0, description: Items processed }
+        itemCount: { type: integer, minimum: 0, description: "Records handled, also when they led to no journal. SPEC.md section 8 names them for each step." }
         journalCount: { type: integer, minimum: 0, description: Journals posted }
         attemptCount: { type: integer, minimum: 0 }
         startedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
         completedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
         durationMs: { type: [integer, "null"], format: int64, minimum: 0 }
-        errorDetail: { type: [string, "null"] }
+        errorDetail: { type: [string, "null"], description: Explanation of a failure }
     ReconRun:
       type: object
       x-view: V_RECON_RUN
@@ -1672,7 +1675,7 @@ components:
         check: { $ref: "#/components/schemas/CheckCode" }
         result: { $ref: "#/components/schemas/CheckResult" }
         difference: { $ref: "#/components/schemas/Money", description: Absolute difference }
-        detail: { type: [string, "null"] }
+        detail: { type: [string, "null"], description: Explanation }
     Exception:
       type: object
       x-view: V_EXCEPTION
@@ -1684,13 +1687,13 @@ components:
         branch: { oneOf: [{ $ref: "#/components/schemas/BranchCode" }, { type: "null" }] }
         amount: { oneOf: [{ $ref: "#/components/schemas/Money" }, { type: "null" }] }
         currency: { oneOf: [{ $ref: "#/components/schemas/CurrencyCode" }, { type: "null" }] }
-        sourceRef: { type: [string, "null"], description: "Journal, order or reconciliation run behind the exception" }
-        detail: { type: string }
+        sourceRef: { type: [string, "null"], description: "Closing journal of a CASH_DIFFERENCE, order of a RAIL exception, reconciliation run of a failed check" }
+        detail: { type: string, description: Explanation }
         status: { $ref: "#/components/schemas/ExceptionStatus" }
         openedAt: { $ref: "#/components/schemas/Timestamp" }
         resolvedBy: { oneOf: [{ $ref: "#/components/schemas/UserId" }, { type: "null" }] }
         resolvedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
-        resolutionNote: { type: [string, "null"] }
+        resolutionNote: { type: [string, "null"], description: "Note of EXCEPTION_RESOLVE, null when the resolution of the order closed the exception" }
     ExceptionPage: { allOf: [{ $ref: "#/components/schemas/Page" }, { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Exception" } } } }] }
     RiskFlag:
       type: object
@@ -1702,10 +1705,10 @@ components:
         reference: { $ref: "#/components/schemas/JournalReference" }
         accountNo: { oneOf: [{ $ref: "#/components/schemas/AccountNo" }, { type: "null" }] }
         cifNo: { oneOf: [{ $ref: "#/components/schemas/CifNo" }, { type: "null" }] }
-        amount: { $ref: "#/components/schemas/Money", description: Amount in IDR that met the rule }
+        amount: { $ref: "#/components/schemas/Money", description: "Cash of the journal for R01, total of the business date for R02, debits of the account in the journal and in its currency for R03 to R05" }
         businessDate: { $ref: "#/components/schemas/BusinessDate" }
         status: { $ref: "#/components/schemas/RiskFlagStatus" }
-        detail: { type: string }
+        detail: { type: string, description: Explanation }
         createdAt: { $ref: "#/components/schemas/Timestamp" }
         disposedBy: { oneOf: [{ $ref: "#/components/schemas/UserId" }, { type: "null" }] }
         disposedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
@@ -1855,7 +1858,7 @@ components:
             x-optional: [min, max, updatedBy, updatedAt]
             properties:
               key: { type: string }
-              value: { type: string }
+              value: { type: string, description: "Six decimals for RATE, two for MONEY_IDR, none for INTEGER" }
               type: { type: string, enum: [RATE, MONEY_IDR, INTEGER] }
               min: { type: [integer, "null"], description: Smallest value of an `INTEGER` }
               max: { type: [integer, "null"], description: Largest value of an `INTEGER` }

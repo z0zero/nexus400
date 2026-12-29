@@ -1521,7 +1521,9 @@
     "IDEMPOTENCY_KEY_REUSED"
    ],
    "mentions": [
-    "OUTCOME_UNKNOWN"
+    "NATIVE_UNAVAILABLE",
+    "OUTCOME_UNKNOWN",
+    "INTERNAL_ERROR"
    ],
    "operations": [],
    "signs": [],

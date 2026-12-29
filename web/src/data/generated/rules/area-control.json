@@ -19,7 +19,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 107,
+     "line": 121,
      "before": "",
      "text": "**Channel limits.** A rule matches channel and currency, exact operation before `*`. `LIMIT_TXN_EXCEEDED`, then `LIMIT_DAILY_EXCEEDED` where usage is the sum of customer debits (fees excluded) for the account, channel and business date. Reversals do not restore usage. On `WEB`, `MOBILE` and `ATM` a currency without a matching rule gives `LIMIT_TXN_EXCEEDED`. Staff channels have no limits.",
      "after": ""
@@ -132,7 +132,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 90,
+     "line": 104,
      "before": "",
      "text": "7. Approval policy: `ALWAYS`, or `OVER_AUTHORITY` when the amount is above the maker role's authority for the currency. A role without an authority entry has zero authority. The request is stored as `PENDING_APPROVAL`; no funds are reserved.",
      "after": ""
@@ -140,8 +140,8 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 113,
-     "before": "**Maker-checker.** `APPROVE` checks: approval exists (`APPROVAL_NOT_FOUND`), is pending (`APPROVAL_NOT_PENDING`), checker is not the maker (`SELF_APPROVAL_FORBIDDEN`), checker role is listed for the operation (`AUTHORITY_INSUFFICIENT`), branch scope matches the request's origin branch (`BRANCH_SCOPE`), checker authority covers the amount when the request has one (`AUTHORITY_INSUFFICIENT`). Then checks 5 and 6 run again and the effect is posted with maker and checker. If they fail, the approval stays pending and the error is returned. If the second run gives a higher amount than the request, the checker's authority must cover that amount too (`AUTHORITY_INSUFFICIENT`). The second run and the effect use the maker, channel, origin branch, till and request key of the request. The journal adds the checker; the audit record of `APPROVE` carries the checker's channel and key. The till is the session that was open when the request was made; a till opened later does not replace it. The user who made a payment order cannot approve its resolution either (`SELF_APPROVAL_FORBIDDEN`). The checks for the maker, the order maker and the till owner come before role, branch and authority. The approve result carries the effect's status, reference and result. `REJECT` uses the same checks except authority amount and gives `COMPLETED`. ",
+     "line": 127,
+     "before": "**Maker-checker.** `APPROVE` checks: approval exists (`APPROVAL_NOT_FOUND`), is pending (`APPROVAL_NOT_PENDING`), checker is not the maker (`SELF_APPROVAL_FORBIDDEN`), checker role is listed for the operation (`AUTHORITY_INSUFFICIENT`), branch scope matches the request's origin branch (`BRANCH_SCOPE`), checker authority covers the amount when the request has one (`AUTHORITY_INSUFFICIENT`). Then checks 5 and 6 run again and the effect is posted with maker and checker. If they fail, the approval stays pending and the error is returned. If the second run gives a higher amount than the request, the checker's authority must cover that amount too (`AUTHORITY_INSUFFICIENT`). The second run and the effect use the maker, channel, origin branch, till and request key of the request. The journal adds the checker; the audit record of `APPROVE` carries the checker's channel and key. The till is the session that was open when the request was made; a till opened later does not replace it. The user who made a payment order cannot approve its resolution either (`SELF_APPROVAL_FORBIDDEN`). The checks for the maker, the order maker and the till owner come before role, branch and authority. The approve result carries the effect's status, reference and result fields. The approval is decided before its journal is posted. Its `decisionReason` is the reason given in REJECT and null in every other case, expiry included. `REJECT` uses the same checks except authority amount and gives `COMPLETED`. ",
      "text": "Request amounts used for authority: payload amount, payroll total of line amounts without fees, loan principal, FX deal IDR amount, total debited for loan repayment and payoff, the opening amount of a till, the payout total of an account closing, the item amount when a suspense item is credited to an account, and for a reversal the debits outside GL 1900 in the currency of the first debit line; none for hold release, FX rates, order resolution, the return of a suspense item, the reversal of a `GLJ`, account status, term deposit break, GL journal and parameters.",
      "after": ""
     }
@@ -232,9 +232,9 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 113,
+     "line": 127,
      "before": "",
-     "text": "**Maker-checker.** `APPROVE` checks: approval exists (`APPROVAL_NOT_FOUND`), is pending (`APPROVAL_NOT_PENDING`), checker is not the maker (`SELF_APPROVAL_FORBIDDEN`), checker role is listed for the operation (`AUTHORITY_INSUFFICIENT`), branch scope matches the request's origin branch (`BRANCH_SCOPE`), checker authority covers the amount when the request has one (`AUTHORITY_INSUFFICIENT`). Then checks 5 and 6 run again and the effect is posted with maker and checker. If they fail, the approval stays pending and the error is returned. If the second run gives a higher amount than the request, the checker's authority must cover that amount too (`AUTHORITY_INSUFFICIENT`). The second run and the effect use the maker, channel, origin branch, till and request key of the request. The journal adds the checker; the audit record of `APPROVE` carries the checker's channel and key. The till is the session that was open when the request was made; a till opened later does not replace it. The user who made a payment order cannot approve its resolution either (`SELF_APPROVAL_FORBIDDEN`). The checks for the maker, the order maker and the till owner come before role, branch and authority. The approve result carries the effect's status, reference and result. `REJECT` uses the same checks except authority amount and gives `COMPLETED`. Request amounts used for authority: payload amount, payroll total of line amounts without fees, loan principal, FX deal IDR amount, total debited for loan repayment and payoff, the opening amount of a till, the payout total of an account closing, the item amount when a suspense item is credited to an account, and for a reversal the debits outside GL 1900 in the currency of the first debit line; none for hold release, FX rates, order resolution, the return of a suspense item, the reversal of a `GLJ`, account status, term deposit break, GL journal and parameters.",
+     "text": "**Maker-checker.** `APPROVE` checks: approval exists (`APPROVAL_NOT_FOUND`), is pending (`APPROVAL_NOT_PENDING`), checker is not the maker (`SELF_APPROVAL_FORBIDDEN`), checker role is listed for the operation (`AUTHORITY_INSUFFICIENT`), branch scope matches the request's origin branch (`BRANCH_SCOPE`), checker authority covers the amount when the request has one (`AUTHORITY_INSUFFICIENT`). Then checks 5 and 6 run again and the effect is posted with maker and checker. If they fail, the approval stays pending and the error is returned. If the second run gives a higher amount than the request, the checker's authority must cover that amount too (`AUTHORITY_INSUFFICIENT`). The second run and the effect use the maker, channel, origin branch, till and request key of the request. The journal adds the checker; the audit record of `APPROVE` carries the checker's channel and key. The till is the session that was open when the request was made; a till opened later does not replace it. The user who made a payment order cannot approve its resolution either (`SELF_APPROVAL_FORBIDDEN`). The checks for the maker, the order maker and the till owner come before role, branch and authority. The approve result carries the effect's status, reference and result fields. The approval is decided before its journal is posted. Its `decisionReason` is the reason given in REJECT and null in every other case, expiry included. `REJECT` uses the same checks except authority amount and gives `COMPLETED`. Request amounts used for authority: payload amount, payroll total of line amounts without fees, loan principal, FX deal IDR amount, total debited for loan repayment and payoff, the opening amount of a till, the payout total of an account closing, the item amount when a suspense item is credited to an account, and for a reversal the debits outside GL 1900 in the currency of the first debit line; none for hold release, FX rates, order resolution, the return of a suspense item, the reversal of a `GLJ`, account status, term deposit break, GL journal and parameters.",
      "after": ""
     }
    ],
@@ -336,10 +336,10 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 113,
+     "line": 127,
      "before": "**Maker-checker.** `APPROVE` checks: approval exists (`APPROVAL_NOT_FOUND`), is pending (`APPROVAL_NOT_PENDING`), checker is not the maker (`SELF_APPROVAL_FORBIDDEN`), checker role is listed for the operation (`AUTHORITY_INSUFFICIENT`), branch scope matches the request's origin branch (`BRANCH_SCOPE`), checker authority covers the amount when the request has one (`AUTHORITY_INSUFFICIENT`). ",
      "text": "Then checks 5 and 6 run again and the effect is posted with maker and checker. If they fail, the approval stays pending and the error is returned. If the second run gives a higher amount than the request, the checker's authority must cover that amount too (`AUTHORITY_INSUFFICIENT`). The second run and the effect use the maker, channel, origin branch, till and request key of the request. The journal adds the checker; the audit record of `APPROVE` carries the checker's channel and key. The till is the session that was open when the request was made; a till opened later does not replace it.",
-     "after": " The user who made a payment order cannot approve its resolution either (`SELF_APPROVAL_FORBIDDEN`). The checks for the maker, the order maker and the till owner come before role, branch and authority. The approve result carries the effect's status, reference and result. `REJECT` uses the same checks except authority amount and gives `COMPLETED`. Request amounts used for authority: payload amount, payroll total of line amounts without fees, loan principal, FX deal IDR amount, total debited for loan repayment and payoff, the opening amount of a till, the payout total of an account closing, the item amount when a suspense item is credited to an account, and for a reversal the debits outside GL 1900 in the currency of the first debit line; none for hold release, FX rates, order resolution, the return of a suspense item, the reversal of a `GLJ`, account status, term deposit break, GL journal and parameters."
+     "after": " The user who made a payment order cannot approve its resolution either (`SELF_APPROVAL_FORBIDDEN`). The checks for the maker, the order maker and the till owner come before role, branch and authority. The approve result carries the effect's status, reference and result fields. The approval is decided before its journal is posted. Its `decisionReason` is the reason given in REJECT and null in every other case, expiry included. `REJECT` uses the same checks except authority amount and gives `COMPLETED`. Request amounts used for authority: payload amount, payroll total of line amounts without fees, loan principal, FX deal IDR amount, total debited for loan repayment and payoff, the opening amount of a till, the payout total of an account closing, the item amount when a suspense item is credited to an account, and for a reversal the debits outside GL 1900 in the currency of the first debit line; none for hold release, FX rates, order resolution, the return of a suspense item, the reversal of a `GLJ`, account status, term deposit break, GL journal and parameters."
     }
    ],
    "code": {
@@ -443,7 +443,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 189,
+     "line": 205,
      "before": "",
      "text": "EXPIRE_APPROVALS sets every pending approval to `EXPIRED`.",
      "after": ""
@@ -515,8 +515,8 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 128,
-     "before": "**TILL_OPEN / TILL_CLOSE.** One open till per user. Open: `TILL_ALREADY_OPEN`, scale, then enough vault cash in the branch (GL 1010 IDR), otherwise `VAULT_INSUFFICIENT_CASH`. Close: a `tellerId` other than the acting user names that user's till and needs the permission `till:supervise` (`FORBIDDEN`); then `TILL_NOT_OPEN`, `BRANCH_SCOPE` for a till of another branch, scale. Tills are IDR only. Expected cash is opening plus cash in minus cash out. A difference posts shortage or overage and opens a `CASH_DIFFERENCE` exception. ",
+     "line": 144,
+     "before": "**TILL_OPEN / TILL_CLOSE.** One open till per user. Open: `TILL_ALREADY_OPEN`, scale, then enough vault cash in the branch (GL 1010 IDR), otherwise `VAULT_INSUFFICIENT_CASH`. Close: a `tellerId` other than the acting user names that user's till and needs the permission `till:supervise` (`FORBIDDEN`); then `TILL_NOT_OPEN`, `BRANCH_SCOPE` for a till of another branch, scale. Tills are IDR only. Expected cash is opening plus cash in minus cash out. A difference posts shortage or overage and opens a `CASH_DIFFERENCE` exception, whose source is that journal. ",
      "text": "Approval of a closing does not use the posting authority: it is needed when the absolute differences of the till owner's sessions on the business date, this one included, exceed `tillDifferenceAuthority` of the maker's role in `catalog/limits.json` (no entry means zero), or when `tellerId` names another user. A closing without a difference never needs approval. The owner of the till cannot decide its closing (`SELF_APPROVAL_FORBIDDEN`). The absolute difference of this closing alone is the request amount, and the checker needs that posting authority.",
      "after": " The user who requested the closing is recorded as the one who closed the till."
     }
@@ -625,15 +625,15 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 128,
+     "line": 144,
      "before": "**TILL_OPEN / TILL_CLOSE.** ",
      "text": "One open till per user. Open: `TILL_ALREADY_OPEN`, scale, then enough vault cash in the branch (GL 1010 IDR), otherwise `VAULT_INSUFFICIENT_CASH`.",
-     "after": " Close: a `tellerId` other than the acting user names that user's till and needs the permission `till:supervise` (`FORBIDDEN`); then `TILL_NOT_OPEN`, `BRANCH_SCOPE` for a till of another branch, scale. Tills are IDR only. Expected cash is opening plus cash in minus cash out. A difference posts shortage or overage and opens a `CASH_DIFFERENCE` exception. Approval of a closing does not use the posting authority: it is needed when the absolute differences of the till owner's sessions on the business date, this one included, exceed `tillDifferenceAuthority` of the maker's role in `catalog/limits.json` (no entry means zero), or when `tellerId` names another user. A closing without a difference never needs approval. The owner of the till cannot decide its closing (`SELF_APPROVAL_FORBIDDEN`). The absolute difference of this closing alone is the request amount, and the checker needs that posting authority. The user who requested the closing is recorded as the one who closed the till."
+     "after": " Close: a `tellerId` other than the acting user names that user's till and needs the permission `till:supervise` (`FORBIDDEN`); then `TILL_NOT_OPEN`, `BRANCH_SCOPE` for a till of another branch, scale. Tills are IDR only. Expected cash is opening plus cash in minus cash out. A difference posts shortage or overage and opens a `CASH_DIFFERENCE` exception, whose source is that journal. Approval of a closing does not use the posting authority: it is needed when the absolute differences of the till owner's sessions on the business date, this one included, exceed `tillDifferenceAuthority` of the maker's role in `catalog/limits.json` (no entry means zero), or when `tellerId` names another user. A closing without a difference never needs approval. The owner of the till cannot decide its closing (`SELF_APPROVAL_FORBIDDEN`). The absolute difference of this closing alone is the request amount, and the checker needs that posting authority. The user who requested the closing is recorded as the one who closed the till."
     },
     {
      "section": "4",
      "title": "Command processing",
-     "line": 100,
+     "line": 114,
      "before": "",
      "text": "Unique constraints allow one reversal per journal and one open till per user. A violation gives `ALREADY_REVERSED` or `TILL_ALREADY_OPEN`.",
      "after": ""
@@ -713,7 +713,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 153,
+     "line": 169,
      "before": "",
      "text": "**PARAMETER_UPDATE.** Known key and a value valid for its type (`VALIDATION_FAILED`): `RATE` is a plain decimal from 0 to 100 with at most 6 decimals, `INTEGER` is 1 to 9 digits within the `min` and `max` of the parameter, `MONEY_IDR` is a plain decimal of at most `999999999999.99` that fits the IDR posting scale. Applies on approval.",
      "after": ""

@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url'
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { NormalisedState, Scenario } from '@/engine'
-import { canonicalOutcome, compareOutcomes, differences, outcomeOf, unmet, type Json } from '@/pages/parity/compare'
-import { mutate, MUTATIONS } from '@/pages/parity/mutations'
+import { canonicalOutcome, compareOutcomes, differences, outcomeOf, unmet, type Json, type Outcome } from '@/pages/parity/compare'
+import { mutate, type Mutation, MUTATIONS } from '@/pages/parity/mutations'
 import { type Schema, violations } from './schema'
 
 const contracts = fileURLToPath(new URL('../../../contracts/', import.meta.url))
@@ -15,6 +15,19 @@ const expectedOf = (id: string) => read<NormalisedState>(`fixtures/expected/${id
 const scenarioOf = (id: string) => read<Scenario>(`fixtures/scenarios/${id}.json`)
 const schema = read<Schema>('schema/normalised-state.schema.json')
 const monthEnd = 'SC-012-month-end'
+
+const refused = ({ steps }: Outcome) => steps.some(({ error }) => typeof error === 'string')
+const posted = ({ journals }: Outcome) => journals.length > 0
+/** Which documents have a value of that kind to change. */
+const HOLDS: Readonly<Record<Mutation, (outcome: Outcome) => boolean>> = {
+  balance: () => true,
+  amount: posted,
+  side: posted,
+  error: refused,
+  field: refused,
+  status: ({ steps }) => steps.some(({ status }) => status !== undefined),
+  items: ({ batches }) => batches.length > 0,
+}
 
 describe('one changed value', () => {
   it.each(MUTATIONS)('is found in every scenario that has one: %s', (mutation) => {
@@ -27,8 +40,8 @@ describe('one changed value', () => {
       expect(canonicalOutcome(result.outcome)).not.toBe(canonicalOutcome(expected))
       return [id]
     })
-    // Every scenario has accounts. Scenarios without a journal, a refusal or a single step have nothing to change there.
-    expect(changed.length).toBeGreaterThan(mutation === 'balance' ? ids.length - 1 : 30)
+    expect(changed).toEqual(ids.filter((id) => HOLDS[mutation](outcomeOf(expectedOf(id)))))
+    expect(changed.length).toBeGreaterThan(20)
   })
 
   it('leaves the document it was given as it is', () => {

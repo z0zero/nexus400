@@ -18,31 +18,34 @@ def prepare(bank, command):
     require(not is_completed(bank, kind, day), "BATCH_ALREADY_COMPLETED")
     if run is None:
         expected = bank.calendar.next(bank.today) if kind == "SOD" else bank.today
-        require(day == expected and bank.calendar.is_business_day(day), "NOT_BUSINESS_DAY")
+        require(day == expected and bank.calendar.is_business_day(day), "NOT_BUSINESS_DAY", "businessDate")
         require(predecessors_done(bank, kind, day), "BATCH_SEQUENCE")
-        run = Record(id=None, kind=kind, date=day, done=[], status="NEW")
-    if kind == "EOD" and "PRECHECK" not in run.done and fault != "PRECHECK":
+        steps = [Record(name=name, status="PENDING", items=0, journals=0) for name, _ in STEPS[kind]]
+        run = Record(id=None, kind=kind, date=day, steps=steps, attempts=0, status="NEW")
+    if kind == "EOD" and run.steps[0].status != "COMPLETED" and fault != "PRECHECK":
         require(all(t.status == "CLOSED" for t in bank.tills), "TILLS_STILL_OPEN")
 
     def apply():
         run.id = run.id or bank.new_id("BR")
+        run.attempts += 1
         bank.batch_runs[kind, day] = run
-        for name, step in STEPS[kind]:
-            if name in run.done:
-                continue
-            if name == fault:
-                run.status = "FAILED"
-                return outcome(run, "FAILED", "BATCH_STEP_FAILED")
-            step(bank, run)
-            run.done.append(name)
+        for step in [s for s in run.steps if s.status != "COMPLETED"]:
+            if step.name == fault:
+                run.status = step.status = "FAILED"
+                return outcome(run, "BATCH_STEP_FAILED")
+            posted = len(bank.journals)
+            step.items = dict(STEPS[kind])[step.name](bank, run)
+            step.journals, step.status = len(bank.journals) - posted, "COMPLETED"
         run.status = "COMPLETED"
-        return outcome(run, "COMPLETED", None)
+        return outcome(run, None)
     return apply
 
 
-def outcome(run, status, error):
-    return {"status": status, "reference": None, "error": error,
-            "result": {"runId": run.id, "runStatus": run.status, "steps": list(run.done)}}
+def outcome(run, error):
+    """The run and its answer belong to the date the command names, also while the bank is still on the day before."""
+    steps = [{"step": s.name, "status": s.status, "itemCount": s.items, "journalCount": s.journals} for s in run.steps]
+    return {"status": run.status, "reference": None, "error": error, "businessDate": str(run.date),
+            "result": {"runId": run.id, "runStatus": run.status, "steps": steps}}
 
 
 def is_completed(bank, kind, day):
@@ -69,30 +72,36 @@ def transactional(bank, *statuses):
 
 
 # ---- end of day ------------------------------------------------------------------------------------
+# Every step returns the number of records it handled, whether or not they led to a journal.
 
 def eod_precheck(bank, run):
     """The day leaves OPEN, and an order still without an answer becomes doubtful."""
     bank.day_state = "CLOSING"
-    for order in bank.orders.values():
-        if order.status == "SENT":
-            order.status = "IN_DOUBT"
-            bank.open_exception("RAIL_TIMEOUT", order.id)
+    unanswered = [order for order in bank.orders.values() if order.status == "SENT"]
+    for order in unanswered:
+        order.status = "IN_DOUBT"
+        bank.open_exception("RAIL_TIMEOUT", order.id)
+    return 1 + len(unanswered)
 
 
 def expire_approvals(bank, run):
-    for approval in bank.approvals.values():
-        if approval.status == "PENDING":
-            approval.status = "EXPIRED"
+    pending = [approval for approval in bank.approvals.values() if approval.status == "PENDING"]
+    for approval in pending:
+        approval.status = "EXPIRED"
+    return len(pending)
 
 
 def loan_autodebit(bank, run):
     from .operations import collect_instalment, instalment_total
+    collected = 0
     for _, loan in sorted(bank.loans.items()):
         for row in [r for r in loan.instalments if r.status == "DUE"]:
             source, total = bank.accounts[loan.settlement], instalment_total(bank, loan, row)
             if source.status != "ACTIVE" or source.restriction in ("DEBIT", "ALL") or bank.available(source) < total:
                 break  # a later instalment is never paid before an earlier one
             collect_instalment(bank, BATCH, loan, row, source)
+            collected += 1
+    return collected
 
 
 def set_accrual(account, accrued):
@@ -113,42 +122,48 @@ def post_accruals(bank, code, expense_gl, deltas):
 def savings_accrual(bank, run):
     days = (bank.calendar.next(bank.today) - bank.today).days
     deltas = defaultdict(lambda: ZERO)
-    for account in transactional(bank, "ACTIVE", "INACTIVE", "DORMANT"):
-        if account.ledger > 0:
-            tiers = bank.products[account.product]["rateTiers"]
-            rate = max((D(t["minBalance"]), D(t["rate"])) for t in tiers if D(t["minBalance"]) <= account.ledger)[1]
-            interest = half_up(simple_interest(account.ledger, rate, days), 6)
-            deltas[account.branch, account.currency] += set_accrual(account, account.accrued + interest)
+    earning = [a for a in transactional(bank, "ACTIVE", "INACTIVE", "DORMANT") if a.ledger > 0]
+    for account in earning:
+        tiers = bank.products[account.product]["rateTiers"]
+        rate = max((D(t["minBalance"]), D(t["rate"])) for t in tiers if D(t["minBalance"]) <= account.ledger)[1]
+        interest = half_up(simple_interest(account.ledger, rate, days), 6)
+        deltas[account.branch, account.currency] += set_accrual(account, account.accrued + interest)
     post_accruals(bank, "ACS", "5010", deltas)
+    return len(earning)
 
 
 def td_accrual(bank, run):
     deltas = defaultdict(lambda: ZERO)
-    for number, deposit in sorted(bank.deposits.items()):
-        if deposit.status == "ACTIVE":
-            account = bank.accounts[number]
-            elapsed = (min(bank.calendar.next(bank.today), deposit.maturity) - deposit.start).days
-            accrued = half_up(simple_interest(deposit.principal, deposit.rate, elapsed), 6)
-            deltas[account.branch, account.currency] += set_accrual(account, accrued)
+    active = [deposit for _, deposit in sorted(bank.deposits.items()) if deposit.status == "ACTIVE"]
+    for deposit in active:
+        account = bank.accounts[deposit.no]
+        elapsed = (min(bank.calendar.next(bank.today), deposit.maturity) - deposit.start).days
+        accrued = half_up(simple_interest(deposit.principal, deposit.rate, elapsed), 6)
+        deltas[account.branch, account.currency] += set_accrual(account, accrued)
     post_accruals(bank, "ACT", "5020", deltas)
+    return len(active)
 
 
 def dormancy(bank, run):
     """The last customer transaction date is day 1, so the business date itself has the number of days between plus one."""
+    changed = 0
     for account in transactional(bank, "ACTIVE", "INACTIVE"):
-        product, day_number = bank.products[account.product], (bank.today - account.last_activity).days + 1
+        product, day_number, before = bank.products[account.product], (bank.today - account.last_activity).days + 1, account.status
         if day_number > product["dormantAfterDays"]:
             account.status = "DORMANT"
         elif day_number > product["inactiveAfterDays"]:
             account.status = "INACTIVE"
+        changed += account.status != before
+    return changed
 
 
 def reconcile(bank, run):
-    bank.reconcile()
+    return len(bank.reconcile())
 
 
 def gl_snapshot(bank, run):
-    bank.gl_snapshots[run.kind, run.date] = {k: v for k, v in bank.gl.items() if v}
+    snapshot = bank.gl_snapshots[run.kind, run.date] = {k: v for k, v in bank.gl.items() if v}
+    return len(snapshot)
 
 
 def sealed_text(previous, records):
@@ -158,38 +173,46 @@ def sealed_text(previous, records):
 
 def audit_seal(bank, run):
     previous = bank.audit_seals[-1][1] if bank.audit_seals else ""
-    text = sealed_text(previous, bank.audit[bank.sealed_records:])
+    records = bank.audit[bank.sealed_records:]
     bank.sealed_records = len(bank.audit)
-    bank.audit_seals.append((run.date, hashlib.sha256(text.encode()).hexdigest()))
+    bank.audit_seals.append((run.date, hashlib.sha256(sealed_text(previous, records).encode()).hexdigest()))
+    return len(records)
 
 
 def close_day(bank, run):
     bank.day_state = "CLOSED"
+    return 1
 
 
 # ---- end of month and year -------------------------------------------------------------------------
 
 def period_precheck(bank, run):
     """The predecessor and period checks already ran before the step."""
+    return 1
 
 
 def interest_capitalisation(bank, run):
-    for account in transactional(bank, "ACTIVE", "INACTIVE", "DORMANT"):
+    earning = [a for a in transactional(bank, "ACTIVE", "INACTIVE", "DORMANT") if a.accrued]
+    for account in earning:
         gross = account.posted
         tax = bank.interest_tax(gross, account.currency, account.ledger)
         bank.post(BATCH, "INC", [
             bank.gl_line("D", "2100", gross, account.branch, account.currency), bank.account_line("C", account, gross),
             bank.account_line("D", account, tax), bank.gl_line("C", "2200", tax, account.branch, account.currency)])
         account.accrued = account.posted = ZERO
+    return len(earning)
 
 
 def monthly_fee(bank, run):
-    for account in transactional(bank, "ACTIVE"):
+    charged = [a for a in transactional(bank, "ACTIVE") if D(bank.products[a.product]["monthlyFee"])]
+    for account in charged:
         fee = min(D(bank.products[account.product]["monthlyFee"]), max(bank.available(account), ZERO))
         bank.post(BATCH, "FEE", [bank.account_line("D", account, fee), bank.gl_line("C", "4010", fee, account.branch, account.currency)])
+    return len(charged)
 
 
 def pl_close(bank, run):
+    closed = 0
     books = sorted({(branch, currency) for (branch, _, currency), value in bank.gl.items() if value})
     for branch, currency in books:
         lines, net = [], ZERO
@@ -199,22 +222,24 @@ def pl_close(bank, run):
                 if info["class"] == wanted and balance:
                     lines.append(bank.gl_line("C" if balance > 0 else "D", gl, abs(balance), branch, currency))
                     net += balance
+        closed += len(lines)
         if net:
             lines.append(bank.gl_line("D" if net > 0 else "C", "3020", abs(net), branch, currency))
         bank.post(BATCH, "YEC", lines)
+    return closed
 
 
 # ---- start of day ----------------------------------------------------------------------------------
 
 def roll_date(bank, run):
     bank.today, bank.day_state = run.date, "OPENING"
+    return 1
 
 
 def td_maturity(bank, run):
-    for number, deposit in sorted(bank.deposits.items()):
-        if deposit.status != "ACTIVE" or deposit.maturity > bank.today:
-            continue
-        account, linked = bank.accounts[number], bank.accounts[deposit.linked]
+    matured = [d for _, d in sorted(bank.deposits.items()) if d.status == "ACTIVE" and d.maturity <= bank.today]
+    for deposit in matured:
+        account, linked = bank.accounts[deposit.no], bank.accounts[deposit.linked]
         gross, tax = account.posted, bank.interest_tax(account.posted, "IDR", deposit.principal)
         target = account if deposit.instruction == "ROLLOVER_ALL" else linked
         lines = [bank.gl_line("D", "2100", gross, account.branch), bank.account_line("C", target, gross),
@@ -231,18 +256,23 @@ def td_maturity(bank, run):
         product = bank.products[account.product]
         deposit.rate, deposit.start = D(product["rate"]), deposit.maturity
         deposit.maturity = plus_months(deposit.start, product["termMonths"])
+    return len(matured)
 
 
 def loan_due(bank, run):
+    fallen_due = 0
     for number, loan in sorted(bank.loans.items()):
         for row in loan.instalments:
             if row.status == "SCHEDULED" and row.due <= bank.today:
                 row.status, row.recognised = "DUE", bank.today
                 bank.post(BATCH, "LNI", [bank.gl_line("D", "1210", row.interest, number[:3]), bank.gl_line("C", "4020", row.interest, number[:3])])
+                fallen_due += 1
+    return fallen_due
 
 
 def open_day(bank, run):
     bank.day_state = "OPEN"
+    return 1
 
 
 STEPS = {

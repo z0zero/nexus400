@@ -9,8 +9,8 @@ import { readJson, Refusal } from '../../evidence/record.mjs';
 import { record, summaryOf, verdictOf } from '../run.mjs';
 
 const contract = (id, provenance = 'REFERENCE') => ({ scenario: readJson(`contracts/fixtures/scenarios/${id}.json`), expected: readJson(`contracts/fixtures/expected/${id}.json`), provenance });
-/** Has a refusal, journals and single steps, so that every change has something to change. */
-const RULES = contract('SC-006-request-key-rules');
+/** Has a refusal, journals, single steps and batch runs, so that every change has something to change. */
+const PERIODS = contract('SC-027-period-restart');
 const from = (provenance, { engine: _, ...rest }) => ({ ...rest, engine: { provenance, name: 'test' } });
 
 const temporary = (work) => {
@@ -20,7 +20,7 @@ const temporary = (work) => {
 
 describe('the verdict on one scenario', () => {
   it('is a match for the expected document and keeps only its digest', () => {
-    const result = verdictOf(RULES, { document: from('REFERENCE', RULES.expected), findings: [] });
+    const result = verdictOf(PERIODS, { document: from('REFERENCE', PERIODS.expected), findings: [] });
     assert.equal(result.verdict, 'MATCH');
     assert.equal(result.actual, result.expected);
     assert.equal(result.document, undefined);
@@ -28,34 +28,34 @@ describe('the verdict on one scenario', () => {
 
   for (const mutation of MUTATIONS) {
     it(`finds a changed ${mutation} and keeps the document`, () => {
-      const { outcome, path: where } = mutate(RULES.expected, mutation);
-      const result = verdictOf(RULES, { document: from('REFERENCE', outcome), findings: [] });
+      const { outcome, path: where } = mutate(PERIODS.expected, mutation);
+      const result = verdictOf(PERIODS, { document: from('REFERENCE', outcome), findings: [] });
       assert.equal(result.verdict, 'DIFFERS');
       assert.notEqual(result.actual, result.expected);
       assert.deepEqual(result.differences.map((item) => item.path), [where]);
-      assert.equal(result.document.scenario, RULES.scenario.id);
+      assert.equal(result.document.scenario, PERIODS.scenario.id);
     });
   }
 
   it('is no match when the engine itself found something wrong', () => {
-    const result = verdictOf(RULES, { document: from('REFERENCE', RULES.expected), findings: ['two audit records for one command'] });
+    const result = verdictOf(PERIODS, { document: from('REFERENCE', PERIODS.expected), findings: ['two audit records for one command'] });
     assert.equal(result.verdict, 'DIFFERS');
     assert.deepEqual(result.findings, ['two audit records for one command']);
   });
 
   it('is pending without a document, and different when the run stopped', () => {
-    assert.equal(verdictOf(RULES).verdict, 'PENDING');
-    assert.equal(verdictOf(RULES, { pending: 'away' }).reason, 'away');
-    assert.equal(verdictOf(RULES, { failed: 'stopped in step 2' }).verdict, 'DIFFERS');
+    assert.equal(verdictOf(PERIODS).verdict, 'PENDING');
+    assert.equal(verdictOf(PERIODS, { pending: 'away' }).reason, 'away');
+    assert.equal(verdictOf(PERIODS, { failed: 'stopped in step 2' }).verdict, 'DIFFERS');
   });
 
   it('refuses the document of another engine', () => {
-    const native = { ...RULES, provenance: ENGINES.native.provenance };
-    assert.throws(() => verdictOf(native, { document: from('REFERENCE', RULES.expected), findings: [] }), Refusal);
-    const { engine: _, ...unnamed } = RULES.expected;
+    const native = { ...PERIODS, provenance: ENGINES.native.provenance };
+    assert.throws(() => verdictOf(native, { document: from('REFERENCE', PERIODS.expected), findings: [] }), Refusal);
+    const { engine: _, ...unnamed } = PERIODS.expected;
     assert.throws(() => verdictOf(native, { document: unnamed, findings: [] }), Refusal);
-    const standIn = { ...RULES, provenance: ENGINES['stand-in'].provenance };
-    assert.throws(() => verdictOf(standIn, { document: from('NATIVE', RULES.expected), findings: [] }), Refusal);
+    const standIn = { ...PERIODS, provenance: ENGINES['stand-in'].provenance };
+    assert.throws(() => verdictOf(standIn, { document: from('NATIVE', PERIODS.expected), findings: [] }), Refusal);
     assert.equal(verdictOf(standIn, { document: unnamed, findings: [] }).verdict, 'MATCH');
   });
 

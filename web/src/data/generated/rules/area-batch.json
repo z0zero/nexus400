@@ -12,7 +12,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 187,
+     "line": 203,
      "before": "",
      "text": "Sequence for business date D: EOD(D), then EOM(D) when D is the last business day of its month, then EOY(D) when it is the last of its year, then SOD(next business date).",
      "after": ""
@@ -20,7 +20,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 188,
+     "line": 204,
      "before": "",
      "text": "EOD, EOM and EOY take the current business date. SOD takes the next business date. Not a business day, or not the expected date: `NOT_BUSINESS_DAY`. Predecessor missing, or EOM and EOY on a date that is not a period end: `BATCH_SEQUENCE`. Completed already: `BATCH_ALREADY_COMPLETED`. These checks run in this order: completed, resume, valid date, sequence. Resume: an unfinished run of the same kind and date continues and skips the date and sequence checks. One run exists per kind and business date; a restart keeps its identifier and raises its attempt count. The predecessor of EOD is an open day: any state other than `OPEN` gives `BATCH_SEQUENCE` unless an unfinished EOD run for the date exists.",
      "after": ""
@@ -123,7 +123,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 178,
+     "line": 194,
      "before": "Bank-wide day state: business date plus `OPEN`, `CLOSING`, `CLOSED` or `OPENING`. ",
      "text": "A business day is not a weekend and not listed in `catalog/calendar.json`. After the last covered date only weekends are excluded. The wall clock never decides a business date.",
      "after": ""
@@ -208,7 +208,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 191,
+     "line": 208,
      "before": "",
      "text": "EOD PRECHECK requires all tills closed (`TILLS_STILL_OPEN`; the command is rejected and the day stays open) and moves the day to `CLOSING`. CLOSE_DAY moves it to `CLOSED`. ROLL_DATE sets the new date with `OPENING`; OPEN_DAY sets `OPEN`.",
      "after": ""
@@ -289,7 +289,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 182,
+     "line": 198,
      "before": "",
      "text": "",
      "after": "",
@@ -301,7 +301,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 183,
+     "line": 199,
      "before": "",
      "text": "",
      "after": "",
@@ -313,7 +313,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 184,
+     "line": 200,
      "before": "",
      "text": "",
      "after": "",
@@ -325,7 +325,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 185,
+     "line": 201,
      "before": "",
      "text": "",
      "after": "",
@@ -401,7 +401,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 193,
+     "line": 210,
      "before": "",
      "text": "A failed step gives `FAILED` with `BATCH_STEP_FAILED`. A restart skips completed steps and resumes at the failed one. Effects, their markers and the step record commit together, so a repeat never posts twice. SAVINGS_ACCRUAL, TD_ACCRUAL and PL_CLOSE commit per branch and currency: all accounts of the group with their single journal. Markers: accrual per account and date; capitalisation and monthly fee per account and month; instalment state; maturity cycle; year-end close per branch, currency and year. The idempotency record of `BATCH_RUN` is written when the run completes.",
      "after": ""
@@ -409,7 +409,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 188,
+     "line": 204,
      "before": "EOD, EOM and EOY take the current business date. SOD takes the next business date. Not a business day, or not the expected date: `NOT_BUSINESS_DAY`. Predecessor missing, or EOM and EOY on a date that is not a period end: `BATCH_SEQUENCE`. Completed already: `BATCH_ALREADY_COMPLETED`. These checks run in this order: completed, resume, valid date, sequence. ",
      "text": "Resume: an unfinished run of the same kind and date continues and skips the date and sequence checks. One run exists per kind and business date; a restart keeps its identifier and raises its attempt count.",
      "after": " The predecessor of EOD is an open day: any state other than `OPEN` gives `BATCH_SEQUENCE` unless an unfinished EOD run for the date exists."
@@ -417,7 +417,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 194,
+     "line": 211,
      "before": "",
      "text": "`failAtStep` is a sandbox fault: the named step fails before its own work commits. It is refused with `VALIDATION_FAILED` in check 3 when the step does not belong to the kind or the sandbox controls are off.",
      "after": ""
@@ -509,7 +509,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 192,
+     "line": 209,
      "before": "",
      "text": "One batch command executes at a time. It holds an exclusive run lock across all step commits (session advisory lock on PostgreSQL, object lock on IBM i). Another `BATCH_RUN` meanwhile, a duplicate included, gives `BATCH_SEQUENCE`. A run left `RUNNING` by a stopped process no longer holds the lock and is resumed.",
      "after": ""
@@ -573,9 +573,9 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 196,
+     "line": 213,
      "before": "",
-     "text": "GL_SNAPSHOT stores the closing balance per date, batch kind, branch, GL and currency. AUDIT_SEAL stores a SHA-256 over all audit records not yet covered by a seal, in ascending order, chained to the previous seal. The sealed text is the previous digest (empty for the first seal), a line feed, and then one line per record: compact JSON of the `V_AUDIT` columns in lower case, keys sorted, null values omitted, numbers and dates as on the wire, flags as `\"Y\"` or `\"N\"`, every line but the last ended by a line feed. The text is UTF-8 and escapes only what JSON requires. A seal is verified by the engine that wrote it: the records hold clock times, so digests are not compared between engines. Records written after the step belong to the next seal.",
+     "text": "GL_SNAPSHOT stores the closing balance per date, batch kind, branch, GL and currency. A balance of zero is not stored. AUDIT_SEAL stores a SHA-256 over all audit records not yet covered by a seal, in ascending order, chained to the previous seal. The sealed text is the previous digest (empty for the first seal), a line feed, and then one line per record: compact JSON of the `V_AUDIT` columns in lower case, keys sorted, null values omitted, numbers and dates as on the wire, flags as `\"Y\"` or `\"N\"`, every line but the last ended by a line feed. The text is UTF-8 and escapes only what JSON requires. A seal is verified by the engine that wrote it: the records hold clock times, so digests are not compared between engines. Records written after the step belong to the next seal.",
      "after": ""
     }
    ],
@@ -629,8 +629,8 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 196,
-     "before": "GL_SNAPSHOT stores the closing balance per date, batch kind, branch, GL and currency. ",
+     "line": 213,
+     "before": "GL_SNAPSHOT stores the closing balance per date, batch kind, branch, GL and currency. A balance of zero is not stored. ",
      "text": "AUDIT_SEAL stores a SHA-256 over all audit records not yet covered by a seal, in ascending order, chained to the previous seal. The sealed text is the previous digest (empty for the first seal), a line feed, and then one line per record: compact JSON of the `V_AUDIT` columns in lower case, keys sorted, null values omitted, numbers and dates as on the wire, flags as `\"Y\"` or `\"N\"`, every line but the last ended by a line feed. The text is UTF-8 and escapes only what JSON requires. A seal is verified by the engine that wrote it: the records hold clock times, so digests are not compared between engines. Records written after the step belong to the next seal.",
      "after": ""
     }

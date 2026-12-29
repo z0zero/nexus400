@@ -1,7 +1,7 @@
 {
  "id": "SC-027-period-restart",
  "title": "Month end and start of day resume after a failure",
- "description": "Same arithmetic as SC-012 up to the start of 2026-02-02: 12491233 + 22082 = 12513315, 7790257 before collection, instalment interest 120000 receivable.",
+ "description": "Same arithmetic as SC-012 up to the start of 2026-02-02: 12491233 + 22082 = 12513315, 7790257 before collection, instalment interest 120000 receivable. A failed start of day carries the date it opens, a refused command the date of the bank, a replay the date of the stored result.",
  "seed": "core",
  "tags": ["batch", "recovery", "loan", "term-deposit"],
  "steps": [
@@ -35,6 +35,24 @@
    "expect": {"status": "REJECTED", "error": "BATCH_SEQUENCE"}
   },
   {"id": "eom-resumes", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc027-eom-resumes", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "sod-fails-before-roll",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc027-sod-fails-before-roll",
+   "payload": {"kind": "SOD", "businessDate": "2026-02-02", "failAtStep": "PRECHECK"},
+   "expect": {"status": "FAILED", "error": "BATCH_STEP_FAILED"}
+  },
+  {
+   "id": "transfer-before-roll",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc027-transfer-before-roll",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
   {
    "id": "sod-fails",
    "actor": "OPER01",
@@ -71,6 +89,15 @@
    "requestKey": "sc027-sod-done",
    "payload": {"kind": "SOD", "businessDate": "2026-02-02"},
    "expect": {"status": "REJECTED", "error": "BATCH_ALREADY_COMPLETED"}
+  },
+  {
+   "id": "eom-replayed-next-day",
+   "actor": "OPER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc027-eom-resumes",
+   "payload": {"kind": "EOM", "businessDate": "2026-01-30"},
+   "expect": {"status": "COMPLETED", "replayed": true}
   },
   {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc027-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
  ],

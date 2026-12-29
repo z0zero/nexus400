@@ -25,7 +25,7 @@
     { "id": "POST-TIL", "area": "posting", "spec": ["3: | TIL |"], "codes": ["TIL"], "operations": ["TILL_OPEN"],
       "rpg": ["ops/nxcash#nxTillOpen"], "java": ["reference/cash/TillOpenHandler#prepare"], "ts": ["handlers/cash#cashHandlers.TILL_OPEN"],
       "scenarios": ["SC-009", "SC-039"], "example": { "scenario": "SC-009", "steps": ["open"], "journal": "open" } },
-    { "id": "POST-TIC", "area": "posting", "spec": ["3: | TIC |", "5: Expected cash is … exception."], "codes": ["TIC"], "operations": ["TILL_CLOSE"],
+    { "id": "POST-TIC", "area": "posting", "spec": ["3: | TIC |", "5: Expected cash is … that journal."], "codes": ["TIC"], "operations": ["TILL_CLOSE"],
       "rpg": ["ops/nxcash#nxTillClose"], "java": ["reference/cash/TillCloseHandler#close", "reference/cash/Till#expected"], "ts": ["handlers/cash#closeTill", "tills#expectedCash"],
       "scenarios": ["SC-009", "SC-039", "SC-040", "SC-054"], "example": { "scenario": "SC-009", "steps": ["open", "deposit", "withdraw", "other-branch-account", "close-short"], "journal": "close-short", "work": [["2000000 + 750000 + 100000 - 500000", "2350000"], ["2350000 - 2345000", "5000"]] } },
     { "id": "POST-DEP", "area": "posting", "spec": ["3: | DEP |", "5: **CASH_DEPOSIT"], "codes": ["DEP"], "operations": ["CASH_DEPOSIT"],

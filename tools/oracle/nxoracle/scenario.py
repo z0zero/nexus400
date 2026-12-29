@@ -55,8 +55,9 @@ class Run:
         self._compare(step["id"], "status", expected.get("status"), result["status"])
         self._compare(step["id"], "error", expected.get("error"), result["error"])
         self._compare(step["id"], "replayed", expected.get("replayed", False), result["replayed"])
-        return {"id": step["id"], "status": result["status"], "error": result["error"], "replayed": result["replayed"],
-                "journal": self.labels.get(result["reference"])}
+        return {"id": step["id"], "status": result["status"], "error": result["error"], "field": result["field"],
+                "replayed": result["replayed"], "businessDate": result["businessDate"],
+                "auditDate": self.bank.audit[-1]["business_date"], "journal": self.labels.get(result["reference"]), "result": sorted(result["result"]) or None}
 
     def _resolve(self, value):
         if isinstance(value, dict):
@@ -84,7 +85,7 @@ class Run:
     def _journal(self, journal, label):
         order = sorted(journal.lines, key=lambda e: (e.branch, e.gl, e.account or "", e.currency, e.side, e.amount))
         return {"label": label, "txnCode": journal.code, "businessDate": str(journal.date), "originBranch": journal.origin,
-                "reversalOf": self.labels.get(journal.reversal_of, journal.reversal_of),
+                "narrative": journal.narrative, "reversalOf": self.labels.get(journal.reversal_of, journal.reversal_of),
                 "lines": [{"branch": e.branch, "gl": e.gl, "accountNo": e.account, "currency": e.currency, "drCr": e.side,
                            "amount": text(e.amount)} for e in order]}
 
@@ -99,12 +100,13 @@ class Run:
             "gl": {"/".join(key): text(value) for key, value in sorted(bank.gl.items()) if value},
             "termDeposits": changed(bank.deposits, seed.deposits, deposit_view),
             "loans": changed(bank.loans, seed.loans, loan_view),
+            "batches": [batch_view(run) for run in bank.batch_runs.values()],
             "openItems": {
                 "approvals": sorted(a.command.operation for a in bank.approvals.values() if a.status == "PENDING"),
                 "exceptions": sorted(e.type for e in bank.exceptions.values() if e.status == "OPEN"),
                 "suspense": sorted(f"{text(s.amount)}:{s.reason}" for s in bank.suspense.values() if s.status == "OPEN"),
                 "orders": sorted(f"{o.rail}:{text(o.amount)}:{o.status}" for o in bank.orders.values()),
-                "riskFlags": sorted(f.rule for f in bank.risk_flags.values() if f.status == "OPEN"),
+                "riskFlags": sorted(f"{f.rule}:{text(f.amount)}" for f in bank.risk_flags.values() if f.status == "OPEN"),
                 "holds": sorted(f"{h.account}:{text(h.amount)}" for h in bank.holds.values() if h.status == "ACTIVE"),
                 "tills": sorted(f"{t.user}:{text(bank.expected_cash(t))}" for t in bank.tills if t.status == "OPEN")},
             "day": {"businessDate": str(bank.today), "state": bank.day_state}}
@@ -137,6 +139,11 @@ def count_key(result):
 def changed(current, seeded, view):
     views = {number: view(item) for number, item in sorted(current.items())}
     return [v for number, v in views.items() if number not in seeded or v != view(seeded[number])]
+
+
+def batch_view(run):
+    return {"kind": run.kind, "businessDate": str(run.date), "status": run.status, "attempts": run.attempts,
+            "steps": [f"{s.name}:{s.status}:{s.items}:{s.journals}" for s in run.steps]}
 
 
 def deposit_view(t):

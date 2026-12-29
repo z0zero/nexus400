@@ -186,7 +186,7 @@ function Mutate({ actual, chosen, onChoose }: { actual: Document; chosen: Mutati
   )
 }
 
-const PART_OF: Readonly<Record<Mutation, Part>> = { balance: 'balances', amount: 'journals', side: 'journals', error: 'steps', status: 'steps' }
+const PART_OF: Readonly<Record<Mutation, Part>> = { balance: 'balances', amount: 'journals', side: 'journals', error: 'steps', field: 'steps', status: 'steps', items: 'batches' }
 const TONES: Readonly<Record<Result, Tone | undefined>> = { MATCH: 'ok', PASSED: 'ok', DIFFERS: 'fail', FAILED: 'fail', PENDING: 'wait', ERROR: 'unknown', none: undefined, notRun: undefined }
 
 function ScenarioView({ contract, evidence }: { contract: Contract; evidence: Evidence }) {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ScenarioStep } from '@/engine'
+import { batch } from '@/i18n/batch.id'
 import { useLanguage, useT } from '@/i18n/core'
 import { parity } from '@/i18n/parity.id'
 import { useNames } from '@/i18n/useNames'
@@ -44,6 +45,7 @@ function StepDialog({ step, onClose }: { step: ScenarioStep; onClose: () => void
 /** What a row is about, in the words of the bank. */
 function Subject({ row, steps, onStep }: { row: Row; steps: readonly ScenarioStep[]; onStep: (step: ScenarioStep) => void }) {
   const t = useT(parity)
+  const batchWord = useT(batch)
   const name = useNames()
   const { kind, id } = row.subject
   const at = steps.findIndex((step) => step.id === id)
@@ -76,10 +78,12 @@ function Subject({ row, steps, onStep }: { row: Row; steps: readonly ScenarioSte
         {row.field !== 'ledger' && <span className={styles.detail}>{row.field === 'line' ? place : t(`field.${row.field}` as 'field.status')}</span>}
       </>
     )
+  if (kind === 'journal') return t(`field.${row.field}` as 'field.narrative')
+  if (kind === 'batch') return row.field === 'status' || row.field === 'attempts' ? t(`field.${row.field}`) : batchWord(`step.${row.field}` as 'step.PRECHECK')
   return kind === 'day' ? t(`day.${row.field}` as 'day.state') : t(`open.${id}` as 'open.tills')
 }
 
-/** The heading of a group: the head of a journal, or the deposit or loan. */
+/** The heading of a group: the head of a journal, the deposit or loan, or the batch run. */
 function useGroup(): (group: string) => string {
   const t = useT(parity)
   const name = useNames()
@@ -87,6 +91,7 @@ function useGroup(): (group: string) => string {
   return (group) => {
     const [first = '', second = '', date = '', branch = '', reversed = ''] = group.split('|')
     if (first === 'deposit' || first === 'loan') return t(`group.${first}`, { account: formatAccountNo(second) })
+    if (first === 'batch') return t('group.batch', { name: name('batch', second), date: formatDate(date, language) })
     const head = t('journal.group', { label: first, name: name('txn', second), date: formatDate(date, language), branch: name('branch', branch) })
     return reversed ? `${head}, ${t('journal.reverses', { label: reversed })}` : head
   }
@@ -208,7 +213,7 @@ function Rows({ part, rows, steps, compared }: RowsProps) {
   )
 }
 
-const EMPTY: Readonly<Record<Part, 'journals' | 'products' | 'other'>> = { steps: 'other', journals: 'journals', balances: 'other', ledger: 'other', products: 'products', open: 'other' }
+const EMPTY: Readonly<Record<Part, 'journals' | 'products' | 'batches' | 'other'>> = { steps: 'other', journals: 'journals', balances: 'other', ledger: 'other', products: 'products', batches: 'batches', open: 'other' }
 
 /** The normalised document, part by part, with what is expected beside what an engine gave. */
 export function Comparison({ expected, actual, steps }: { expected: Outcome; actual: Outcome | undefined; steps: readonly ScenarioStep[] }) {

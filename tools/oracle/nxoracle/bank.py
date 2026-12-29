@@ -13,15 +13,30 @@ INTERBRANCH = "1900"
 TRANSACTIONAL = ("SAVINGS", "GIRO")
 CASH_CODES = ("DEP", "WDL")
 VAULT = "1010"
+NARRATIVE_FIELDS = {
+    "CASH_DEPOSIT": "narrative", "CASH_WITHDRAWAL": "narrative", "TRANSFER_INTERNAL": "narrative", "GL_JOURNAL": "narrative",
+    "REVERSAL": "reason", "ACCOUNT_CLOSE": "reason", "TD_BREAK": "reason", "PAYROLL_BATCH": "batchName",
+    "ATM_WITHDRAWAL": "terminalId", "BILL_PAYMENT": "billReference", "VA_PAYMENT": "vaNo", "QRIS_PAYMENT": "merchantId",
+    "EXTERNAL_TRANSFER": "beneficiaryName", "INCOMING_CREDIT": "senderName"}
 
 
 class Rejected(Exception):
-    """A failed check. The argument is the error symbol."""
+    """A failed check: the error symbol and the request field to correct, or None when no single field is to blame."""
+
+    def __init__(self, symbol, field=None):
+        super().__init__(symbol)
+        self.field = field
 
 
-def require(condition, symbol):
+def require(condition, symbol, field=None):
     if not condition:
-        raise Rejected(symbol)
+        raise Rejected(symbol, field)
+
+
+def narrative_of(context):
+    """The one text of the request that a journal repeats. A batch and every other operation have none."""
+    field = NARRATIVE_FIELDS.get(getattr(context, "operation", None))
+    return context.payload.get(field) if field else None
 
 
 def compact_json(value):
@@ -96,7 +111,7 @@ class Bank:
             lines = [Line(e["branch"], e["gl"], e["accountNo"], e["currency"], e["drCr"], D(e["amount"])) for e in j["lines"]]
             self._store(Record(reference=j["reference"], code=j["txnCode"], date=day(j["businessDate"]),
                                origin=j["originBranch"], maker=j["maker"], checker=j["checker"], channel=j["channel"],
-                               reversal_of=None, till=None, lines=lines))
+                               reversal_of=None, till=None, lines=lines, narrative=j["narrative"]))
         for a in seed["accounts"]:
             assert self.accounts[a["accountNo"]].ledger == D(a["ledgerBalance"]), a["accountNo"]
         self.next_reference = seed["nextReferenceNumber"]
@@ -187,8 +202,11 @@ class Bank:
         branch = HEAD_OFFICE if self.gl_accounts[gl]["centralised"] else branch
         return Line(branch, gl, None, currency, side, D(amount))
 
-    def post(self, context, code, lines, reversal_of=None, till=None):
-        """Complete the lines, persist the journal and return its reference, or None when nothing remains."""
+    def post(self, context, code, lines, reversal_of=None, till=None, continues=None):
+        """Complete the lines, persist the journal and return its reference, or None when nothing remains.
+
+        continues is an earlier journal of the same payment, whose narrative this one repeats.
+        """
         lines = [entry for entry in lines if entry.amount != 0]
         if not lines:
             return None
@@ -198,7 +216,8 @@ class Bank:
         reference = f"NX{self.next_reference}"
         self.next_reference += 1
         journal = Record(reference=reference, code=code, date=self.today, origin=context.origin, maker=context.maker,
-                         checker=context.checker, channel=context.channel, reversal_of=reversal_of, till=till, lines=lines)
+                         checker=context.checker, channel=context.channel, reversal_of=reversal_of, till=till, lines=lines,
+                         narrative=self.by_reference[continues].narrative if continues else narrative_of(context))
         self._store(journal)
         if self.txn_codes[code]["customerInitiated"]:
             for entry in lines:
@@ -243,27 +262,27 @@ class Bank:
 
     def _raise_risk_flags(self, journal):
         todays = [j for j in self.journals if j.date == self.today and self.txn_codes[j.code]["customerInitiated"]]
-        rules = set()
+        met = {}
         if journal.code in CASH_CODES:
             threshold = self.parameter("risk.largeCash.idr")
             customer, amount = self._cash(journal)
             totals = [a for c, a in (self._cash(j) for j in todays if j.code == journal.code) if c == customer]
             if amount >= threshold:
-                rules.add("R01_LARGE_CASH")
+                met["R01_LARGE_CASH"] = amount
             elif sum(totals) >= threshold and max(totals) < threshold:
-                rules.add("R02_STRUCTURING")
+                met["R02_STRUCTURING"] = sum(totals)
         for number, amount in self._debits(journal).items():
             account = self.accounts[number]
             idr = amount if account.currency == "IDR" else ZERO
             if sum(number in self._debits(j) for j in todays) >= self.parameter("risk.velocity.count"):
-                rules.add("R03_VELOCITY")
+                met["R03_VELOCITY"] = amount
             if account.reactivated == self.today and idr >= self.parameter("risk.reactivated.idr"):
-                rules.add("R04_REACTIVATED")
+                met["R04_REACTIVATED"] = amount
             if self.customers[account.cif].risk == "HIGH" and idr >= self.parameter("risk.highRiskCif.idr"):
-                rules.add("R05_HIGH_RISK_CIF")
-        for rule in sorted(rules):
+                met["R05_HIGH_RISK_CIF"] = amount
+        for rule, amount in sorted(met.items()):
             number = self.new_id("RF")
-            self.risk_flags[number] = Record(id=number, rule=rule, reference=journal.reference, status="OPEN")
+            self.risk_flags[number] = Record(id=number, rule=rule, reference=journal.reference, amount=amount, status="OPEN")
 
     def _cash(self, journal):
         entry = next(e for e in journal.lines if e.account)

@@ -14,7 +14,7 @@
     {
      "section": "3",
      "title": "Journals",
-     "line": 33,
+     "line": 34,
      "before": "",
      "text": "For each currency, debits equal credits. For each branch and currency, debits equal credits after inter-branch lines. An engine must refuse to persist anything else (`UNBALANCED_JOURNAL`). The check per currency runs on the business lines before inter-branch lines are appended, because those lines would hide a one-sided journal. The check per branch and currency runs on the completed journal.",
      "after": ""
@@ -82,7 +82,7 @@
     {
      "section": "3",
      "title": "Journals",
-     "line": 35,
+     "line": 36,
      "before": "",
      "text": "Inter-branch lines: after the business lines, for each branch ascending and currency ascending where `net = debits - credits` is not zero, append GL `1900` at that branch, `C net` when net is positive, `D |net|` when negative.",
      "after": ""
@@ -168,7 +168,7 @@
     {
      "section": "3",
      "title": "Journals",
-     "line": 34,
+     "line": 35,
      "before": "",
      "text": "Centralised GL codes (`centralised: true`) always post at branch `000`. Account lines post at the account's branch. Till and vault lines post at the till's branch. Fee, tax, interest payable and interest income or expense lines post at the branch of the account they relate to.",
      "after": ""
@@ -271,7 +271,7 @@
     {
      "section": "3",
      "title": "Journals",
-     "line": 36,
+     "line": 37,
      "before": "",
      "text": "A line with a zero amount is omitted. A journal with no lines is not created and the command result is `COMPLETED` without a reference.",
      "after": ""
@@ -336,7 +336,7 @@
     {
      "section": "3",
      "title": "Journals",
-     "line": 37,
+     "line": 38,
      "before": "",
      "text": "Posted journals and lines are immutable at database level. Correction is only by a compensating reversal. The status `REVERSED` is derived from the existence of a reversal.",
      "after": ""
@@ -413,7 +413,7 @@
     {
      "section": "3",
      "title": "Journals",
-     "line": 38,
+     "line": 39,
      "before": "Header: reference, transaction code, business date, value date (equals business date), origin branch, channel, maker, checker, narrative, request key, `reversalOf`, posted-at timestamp. ",
      "text": "Origin branch is the maker's branch for branch-scoped users. For bank-scoped and channel makers it is the branch of the account the command names as the one to debit (`fromAccountNo`, or `accountNo` of an ATM withdrawal, an account closing or a deposit break). Commands that name no such account, including REVERSAL, ORDER_RESOLVE, INCOMING_CREDIT and SUSPENSE_RESOLVE, use `000`. Batch journals use maker `BATCH`, channel `BATCH` and origin `000`.",
      "after": " The journal amount shown in lists is the total of its debits in the currency of the first line, inter-branch lines left out."
@@ -468,7 +468,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 111,
+     "line": 125,
      "before": "",
      "text": "**Last customer activity.** Every account line of a journal whose code is `customerInitiated` sets that account's last customer transaction date to the business date.",
      "after": ""

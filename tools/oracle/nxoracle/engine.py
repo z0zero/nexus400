@@ -16,6 +16,7 @@ LENGTH_LIMITS = {"text": 140, "ref": 64}
 TEXT_KINDS = ("text", "ref")
 WHITESPACE = " \t\n\r"
 CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+FIELD_NAME = re.compile(r"[A-Za-z0-9]{1,40}")
 MAX_LINES = 500
 STAFF_CHANNELS = ("TELLER", "5250")
 STORED = ("POSTED", "COMPLETED", "PENDING_APPROVAL")
@@ -31,8 +32,8 @@ class Oracle:
         arguments = (operation, actor, channel, key, payload)
         self.bank.fault = fault
         if fault in ROLLED_BACK and self._reaches(fault, arguments):
-            result = {"status": "FAILED", "reference": None, "approvalId": None, "error": "FAULT_INJECTED", "replayed": False,
-                      "result": {}, "operation": operation, "effectOperation": operation}
+            result = {**refusal("FAILED", Rejected("FAULT_INJECTED")), "approvalId": None, "replayed": False,
+                      "businessDate": str(self.bank.today), "operation": operation, "effectOperation": operation}
         else:
             result = self._run(*arguments)
         self._record(*arguments, result)
@@ -47,12 +48,15 @@ class Oracle:
         return result["status"] in STORED and not result["replayed"]
 
     def _record(self, operation, actor, channel, key, payload, result):
-        """Audit record with the columns of V_AUDIT. The oracle has no clock, so occurred_at and execution_ms are missing."""
+        """Audit record with the columns of V_AUDIT. The oracle has no clock, so occurred_at and execution_ms are missing.
+
+        A replay is recorded on the day it arrives, not on the day of the stored result.
+        """
         bank, user, number = self.bank, self.bank.users.get(actor), len(self.bank.audit) + 1
         bank.audit.append({
-            "audit_no": number, "business_date": str(bank.today), "user_id": actor, "role_code": user and user.role,
-            "branch_code": user and user.branch, "channel": channel if channel in bank.channels else "NONE", "operation": operation, "request_key": key,
-            "outcome": result["status"], "replayed": "Y" if result["replayed"] else "N", "error_code": result["error"],
+            "audit_no": number, "business_date": str(bank.today) if result["replayed"] else result["businessDate"], "user_id": actor, "role_code": user and user.role,
+            "branch_code": user and user.branch, "channel": channel if channel in bank.channels else "NONE", "operation": operation,
+            "request_key": key if is_request_key(key) else None, "outcome": result["status"], "replayed": "Y" if result["replayed"] else "N", "error_code": result["error"],
             "reference": result["reference"], "approval_id": result["approvalId"], "correlation_id": f"oracle-{number}",
             "payload_digest": hashlib.sha256(compact_json(without_nulls(payload)).encode()).hexdigest()})
 
@@ -66,22 +70,23 @@ class Oracle:
             rules = bank.operations[operation]
             command.payload = payload = trimmed(rules["payload"], payload)
             require(user and rules["permission"] in bank.roles[user.role]["permissions"], "FORBIDDEN")
-            require(isinstance(key, str) and REQUEST_KEY.fullmatch(key), "IDEMPOTENCY_KEY_REQUIRED")
+            require(is_request_key(key), "IDEMPOTENCY_KEY_REQUIRED", "requestKey")
             service = bank.roles[user.role].get("service", False)
-            require(channel in (rules.get("serviceChannels", ()) if service else STAFF_CHANNELS), "VALIDATION_FAILED")
+            require(channel in (rules.get("serviceChannels", ()) if service else STAFF_CHANNELS), "VALIDATION_FAILED", "channel")
             check_shape(rules["payload"], payload)
             print_ = fingerprint(command, rules["payload"])
             if key in bank.idempotency:
                 stored_print, stored = bank.idempotency[key]
-                require(stored_print == print_, "IDEMPOTENCY_KEY_REUSED")
+                require(stored_print == print_, "IDEMPOTENCY_KEY_REUSED", "requestKey")
                 return {**stored, "replayed": True}
             if operation in ("APPROVE", "REJECT"):
                 spent, result = self._decide(command)
             else:
                 result = self._submit(command)
         except Rejected as failure:
-            result = {"status": "REJECTED", "reference": None, "error": str(failure), "result": {}}
-        result = {"approvalId": None, "replayed": False, **result, "operation": operation, "effectOperation": spent}
+            result = refusal("REJECTED", failure)
+        result = {"approvalId": None, "field": None, "replayed": False, "businessDate": str(bank.today), **result,
+                  "operation": operation, "effectOperation": spent}
         if result["status"] in STORED:
             bank.idempotency[key] = (print_, result)
         return result
@@ -134,18 +139,18 @@ class Oracle:
     def _decide(self, command):
         bank, checker = self.bank, command.user
         approval = bank.approvals.get(command.payload["approvalId"])
-        require(approval, "APPROVAL_NOT_FOUND")
-        require(approval.status == "PENDING", "APPROVAL_NOT_PENDING")
+        require(approval, "APPROVAL_NOT_FOUND", "approvalId")
+        require(approval.status == "PENDING", "APPROVAL_NOT_PENDING", "approvalId")
         request = approval.command
-        require(checker.id not in self._involved(request), "SELF_APPROVAL_FORBIDDEN")
-        require(self._may_decide(checker.role, request), "AUTHORITY_INSUFFICIENT")
-        require(bank.roles[checker.role]["scope"] == "BANK" or checker.branch == request.origin, "BRANCH_SCOPE")
+        require(checker.id not in self._involved(request), "SELF_APPROVAL_FORBIDDEN", "approvalId")
+        require(self._may_decide(checker.role, request), "AUTHORITY_INSUFFICIENT", "approvalId")
+        require(bank.roles[checker.role]["scope"] == "BANK" or checker.branch == request.origin, "BRANCH_SCOPE", "approvalId")
         if command.operation == "REJECT":
             approval.status = "REJECTED"
             return request.operation, {"status": "COMPLETED", "reference": None, "error": None, "result": {"approvalStatus": "REJECTED"}}
-        require(self._within_authority(checker.role, approval), "AUTHORITY_INSUFFICIENT")
+        require(self._within_authority(checker.role, approval), "AUTHORITY_INSUFFICIENT", "approvalId")
         plan = self._check(request)
-        require(self._within_authority(checker.role, plan), "AUTHORITY_INSUFFICIENT")
+        require(self._within_authority(checker.role, plan), "AUTHORITY_INSUFFICIENT", "approvalId")
         request.checker = checker.id
         outcome = self._apply(plan)
         approval.status = "APPROVED"
@@ -153,7 +158,15 @@ class Oracle:
         return request.operation, outcome
 
 
+def refusal(status, failure):
+    return {"status": status, "reference": None, "error": str(failure), "field": failure.field, "result": {}}
+
+
 # ---- payload shape and fingerprint -----------------------------------------------------------------
+
+def is_request_key(key):
+    return isinstance(key, str) and REQUEST_KEY.fullmatch(key) is not None
+
 
 def split_fields(text):
     """Split 'a:x,b:enum(p,q)' on the commas outside parentheses."""
@@ -186,46 +199,53 @@ def without_nulls(value):
 
 
 def check_shape(spec, payload):
-    """Required fields, types, enumerations and dates first, then every amount."""
+    """Unknown fields first, then the fields in the order of the catalogue, then every amount."""
     amounts = []
-    require(set(payload) <= set(spec), "VALIDATION_FAILED")
-    for name, kind in spec.items():
-        value, optional, kind = payload.get(name), kind.endswith("?"), kind.rstrip("?")
-        if value is None:
-            require(optional, "VALIDATION_FAILED")
-        else:
-            check_value(name, kind, value, amounts)
-    for name, value in amounts:
-        require(isinstance(value, str) and PLAIN_DECIMAL.fullmatch(value), "AMOUNT_INVALID")
-        require(D(value) <= MAX_AMOUNT and (D(value) > 0 or name == "countedAmount"), "AMOUNT_INVALID")
+    check_fields(spec, payload, "", amounts)
+    for path, value in amounts:
+        require(isinstance(value, str) and PLAIN_DECIMAL.fullmatch(value), "AMOUNT_INVALID", path)
+        require(D(value) <= MAX_AMOUNT and (D(value) > 0 or path == "countedAmount"), "AMOUNT_INVALID", path)
     if "kind" in spec:
         fault = payload.get("failAtStep")
-        require(fault is None or fault in dict(batch.STEPS[payload["kind"]]), "VALIDATION_FAILED")
+        require(fault is None or fault in dict(batch.STEPS[payload["kind"]]), "VALIDATION_FAILED", "failAtStep")
 
 
-def check_value(name, kind, value, amounts):
+def check_fields(spec, record, prefix, amounts):
+    for name in record:
+        require(name in spec, "VALIDATION_FAILED", prefix + name if FIELD_NAME.fullmatch(name) else None)
+    for name, kind in spec.items():
+        value, optional, path = record.get(name), kind.endswith("?"), prefix + name
+        if value is None:
+            require(optional, "VALIDATION_FAILED", path)
+        else:
+            check_value(path, kind.rstrip("?"), value, amounts)
+
+
+def check_value(path, kind, value, amounts):
     if kind.startswith("list("):
-        require(isinstance(value, list) and 0 < len(value) <= MAX_LINES, "VALIDATION_FAILED")
+        require(isinstance(value, list) and 0 < len(value) <= MAX_LINES, "VALIDATION_FAILED", path)
         fields = dict(field.split(":", 1) for field in split_fields(kind[5:-1]))
-        for entry in value:
-            require(isinstance(entry, dict) and set(entry) <= set(fields), "VALIDATION_FAILED")
-            for field, field_kind in fields.items():
-                require(entry.get(field) is not None, "VALIDATION_FAILED")
-                check_value(field, field_kind, entry[field], amounts)
+        for index, entry in enumerate(value):
+            require(isinstance(entry, dict), "VALIDATION_FAILED", f"{path}[{index}]")
+            check_fields(fields, entry, f"{path}[{index}].", amounts)
     elif kind == "int":
-        require(type(value) is int, "VALIDATION_FAILED")
+        require(type(value) is int, "VALIDATION_FAILED", path)
     elif kind == "money":
-        amounts.append((name, value))
+        amounts.append((path, value))
     else:
-        require(isinstance(value, str) and len(value) <= LENGTH_LIMITS.get(kind, 64), "VALIDATION_FAILED")
-        require(kind not in TEXT_KINDS or not CONTROL.search(value), "VALIDATION_FAILED")
+        require(isinstance(value, str) and len(value) <= LENGTH_LIMITS.get(kind, 64), "VALIDATION_FAILED", path)
+        require(kind not in TEXT_KINDS or not CONTROL.search(value), "VALIDATION_FAILED", path)
         if kind == "date":
-            try:
-                require(str(date.fromisoformat(value)) == value, "VALIDATION_FAILED")
-            except ValueError:
-                raise Rejected("VALIDATION_FAILED") from None
+            require(is_date(value), "VALIDATION_FAILED", path)
         elif kind.startswith("enum("):
-            require(value in kind[5:-1].split(","), "VALIDATION_FAILED")
+            require(value in kind[5:-1].split(","), "VALIDATION_FAILED", path)
+
+
+def is_date(value):
+    try:
+        return str(date.fromisoformat(value)) == value
+    except ValueError:
+        return False
 
 
 def fingerprint(command, spec):

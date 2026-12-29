@@ -14,6 +14,7 @@ import io.nexus400.sandbox.SandboxControl;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -24,6 +25,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Drives the active engine through a scenario and records the normalised outcome. It knows no engine by name.
@@ -60,6 +62,10 @@ class ScenarioRunner {
     record Run(NormalisedState document, List<String> problems) {
     }
 
+    /** What a step left behind: its answers and the date of the last audit record. */
+    private record Answer(List<CommandResult> results, String auditDate) {
+    }
+
     Run run(Scenario scenario) {
         SandboxControl sandbox = sandboxes.getIfAvailable();
         if (sandbox == null) {
@@ -67,7 +73,7 @@ class ScenarioRunner {
         }
         long lastSeeded = sandbox.reset(scenario.seedOverrides()).lastJournalNo();
         Placeholders placeholders = new Placeholders();
-        List<List<CommandResult>> outcomes = new ArrayList<>();
+        List<Answer> answers = new ArrayList<>();
         List<JournalLabels.Group> repeated = new ArrayList<>();
         for (Step step : scenario.steps()) {
             long before = step.repeat() == null ? 0 : states.lastJournalNo();
@@ -76,13 +82,13 @@ class ScenarioRunner {
                 repeated.add(new JournalLabels.Group(before + 1, states.lastJournalNo()));
             }
             placeholders.remember(step.id(), mapper.valueToTree(results.getLast()));
-            outcomes.add(results);
+            answers.add(new Answer(results, states.lastAuditDate()));
         }
         List<PostedJournal> journals = states.journalsAfter(lastSeeded);
         JournalLabels labels = JournalLabels.assign(journals, repeated);
         List<NormalisedState.Step> steps = new ArrayList<>();
-        for (int index = 0; index < outcomes.size(); index++) {
-            steps.add(describe(scenario.steps().get(index), outcomes.get(index), labels));
+        for (int index = 0; index < answers.size(); index++) {
+            steps.add(describe(scenario.steps().get(index), answers.get(index), labels));
         }
         NormalisedState document = states.read(scenario.id(), steps, journals, labels);
         List<String> problems = new ArrayList<>(ScenarioChecks.problems(scenario, document));
@@ -124,14 +130,21 @@ class ScenarioRunner {
         }
     }
 
-    private static NormalisedState.Step describe(Step step, List<CommandResult> results, JournalLabels labels) {
+    private static NormalisedState.Step describe(Step step, Answer answer, JournalLabels labels) {
         if (step.repeat() == null) {
-            CommandResult result = results.getFirst();
-            return new Outcome(step.id(), result.status().name(), error(result), result.replayed(), labels.of(result.reference()));
+            CommandResult result = answer.results().getFirst();
+            return new Outcome(step.id(), result.status().name(), error(result), result.error() == null ? null : result.error().field(),
+                    result.replayed(), Objects.toString(result.businessDate(), null), answer.auditDate(),
+                    labels.of(result.reference()), fieldNames(result.result()));
         }
         Map<String, Integer> counts = new TreeMap<>();
-        results.forEach(result -> counts.merge(countKey(result), 1, Integer::sum));
+        answer.results().forEach(result -> counts.merge(countKey(result), 1, Integer::sum));
         return new Counts(step.id(), counts);
+    }
+
+    /** Null without a result. An empty result is something else and stays visible as an empty list. */
+    private static List<String> fieldNames(ObjectNode result) {
+        return result == null ? null : result.propertyNames().stream().sorted().toList();
     }
 
     private static String countKey(CommandResult result) {
