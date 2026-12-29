@@ -166,6 +166,10 @@ describe('the report pages', () => {
     expect(headings).toContain('Total income')
     expect(headings).not.toContain('Income')
     expect(headings).toContain('Expenses')
+    window.location.hash = '/reports/balance-sheet'
+    // No equity account in dollars, but the result of the year still belongs under the heading.
+    const dollars = await screen.findByRole('table', { name: 'Liabilities and equity, USD' })
+    expect(within(dollars).getByRole('rowheader', { name: 'Equity' })).toBeInTheDocument()
   })
 
   it('say why a date has no journal', async () => {
