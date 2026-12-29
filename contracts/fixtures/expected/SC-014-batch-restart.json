@@ -2,11 +2,41 @@
  "scenario": "SC-014-batch-restart",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["tillDifference"]},
-  {"id": "unknown-step", "status": "REJECTED", "error": "VALIDATION_FAILED", "field": "failAtStep", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "eod-fails", "status": "FAILED", "error": "BATCH_STEP_FAILED", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "transfer-while-closing", "status": "REJECTED", "error": "BUSINESS_DAY_CLOSED", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "eom-too-early", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": ["tillDifference"]},
+  {
+   "id": "unknown-step",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "failAtStep",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "eod-fails",
+   "status": "FAILED",
+   "error": "BATCH_STEP_FAILED",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "transfer-while-closing",
+   "status": "REJECTED",
+   "error": "BUSINESS_DAY_CLOSED",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "eom-too-early", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
   {
    "id": "eod-fails-later",
    "status": "FAILED",
@@ -14,12 +44,33 @@
    "field": null,
    "replayed": false,
    "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
    "journal": null,
    "result": ["runId", "runStatus", "steps"]
   },
-  {"id": "eod-resumes", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "eod-done", "status": "REJECTED", "error": "BATCH_ALREADY_COMPLETED", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
+  {
+   "id": "eod-resumes",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "eod-done",
+   "status": "REJECTED",
+   "error": "BATCH_ALREADY_COMPLETED",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

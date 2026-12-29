@@ -2,16 +2,86 @@
  "scenario": "SC-029-holiday-calendar",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-13", "journal": "J1", "result": ["tillDifference"]},
-  {"id": "eod-weekend", "status": "REJECTED", "error": "NOT_BUSINESS_DAY", "field": "businessDate", "replayed": false, "businessDate": "2026-02-13", "journal": null, "result": null},
-  {"id": "eod-other-day", "status": "REJECTED", "error": "NOT_BUSINESS_DAY", "field": "businessDate", "replayed": false, "businessDate": "2026-02-13", "journal": null, "result": null},
-  {"id": "eod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-13", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "eom-inside-month", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2026-02-13", "journal": null, "result": null},
-  {"id": "eoy-inside-year", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2026-02-13", "journal": null, "result": null},
-  {"id": "sod-on-leave-day", "status": "REJECTED", "error": "NOT_BUSINESS_DAY", "field": "businessDate", "replayed": false, "businessDate": "2026-02-13", "journal": null, "result": null},
-  {"id": "sod-skipping-a-day", "status": "REJECTED", "error": "NOT_BUSINESS_DAY", "field": "businessDate", "replayed": false, "businessDate": "2026-02-13", "journal": null, "result": null},
-  {"id": "sod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-18", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-18", "journal": null, "result": ["checks"]}
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-13", "auditDate": "2026-02-13", "journal": "J1", "result": ["tillDifference"]},
+  {
+   "id": "eod-weekend",
+   "status": "REJECTED",
+   "error": "NOT_BUSINESS_DAY",
+   "field": "businessDate",
+   "replayed": false,
+   "businessDate": "2026-02-13",
+   "auditDate": "2026-02-13",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "eod-other-day",
+   "status": "REJECTED",
+   "error": "NOT_BUSINESS_DAY",
+   "field": "businessDate",
+   "replayed": false,
+   "businessDate": "2026-02-13",
+   "auditDate": "2026-02-13",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "eod",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-13",
+   "auditDate": "2026-02-13",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "eom-inside-month",
+   "status": "REJECTED",
+   "error": "BATCH_SEQUENCE",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-13",
+   "auditDate": "2026-02-13",
+   "journal": null,
+   "result": null
+  },
+  {"id": "eoy-inside-year", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2026-02-13", "auditDate": "2026-02-13", "journal": null, "result": null},
+  {
+   "id": "sod-on-leave-day",
+   "status": "REJECTED",
+   "error": "NOT_BUSINESS_DAY",
+   "field": "businessDate",
+   "replayed": false,
+   "businessDate": "2026-02-13",
+   "auditDate": "2026-02-13",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "sod-skipping-a-day",
+   "status": "REJECTED",
+   "error": "NOT_BUSINESS_DAY",
+   "field": "businessDate",
+   "replayed": false,
+   "businessDate": "2026-02-13",
+   "auditDate": "2026-02-13",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "sod",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-18",
+   "auditDate": "2026-02-18",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-18", "auditDate": "2026-02-18", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

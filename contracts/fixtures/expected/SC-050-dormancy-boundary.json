@@ -2,14 +2,74 @@
  "scenario": "SC-050-dormancy-boundary",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2030-01-07", "journal": "J1", "result": ["tillDifference"]},
-  {"id": "eod-day-1800", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2030-01-07", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-0108", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2030-01-08", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "inactive", "status": "REJECTED", "error": "ACCOUNT_INACTIVE", "field": "fromAccountNo", "replayed": false, "businessDate": "2030-01-08", "journal": null, "result": null},
-  {"id": "eod-day-1801", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2030-01-08", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-0109", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2030-01-09", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "dormant", "status": "REJECTED", "error": "ACCOUNT_DORMANT", "field": "fromAccountNo", "replayed": false, "businessDate": "2030-01-09", "journal": null, "result": null},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2030-01-09", "journal": null, "result": ["checks"]}
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2030-01-07", "auditDate": "2030-01-07", "journal": "J1", "result": ["tillDifference"]},
+  {
+   "id": "eod-day-1800",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2030-01-07",
+   "auditDate": "2030-01-07",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-0108",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2030-01-08",
+   "auditDate": "2030-01-08",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "inactive",
+   "status": "REJECTED",
+   "error": "ACCOUNT_INACTIVE",
+   "field": "fromAccountNo",
+   "replayed": false,
+   "businessDate": "2030-01-08",
+   "auditDate": "2030-01-08",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "eod-day-1801",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2030-01-08",
+   "auditDate": "2030-01-08",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-0109",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2030-01-09",
+   "auditDate": "2030-01-09",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "dormant",
+   "status": "REJECTED",
+   "error": "ACCOUNT_DORMANT",
+   "field": "fromAccountNo",
+   "replayed": false,
+   "businessDate": "2030-01-09",
+   "auditDate": "2030-01-09",
+   "journal": null,
+   "result": null
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2030-01-09", "auditDate": "2030-01-09", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

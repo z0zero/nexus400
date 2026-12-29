@@ -2,11 +2,51 @@
  "scenario": "SC-019-outgoing-rails",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "accepted", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["orderId", "orderStatus"]},
-  {"id": "rejected", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J3", "result": ["orderId", "orderStatus"]},
-  {"id": "timeout-one", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J5", "result": ["exceptionId", "orderId", "orderStatus"]},
-  {"id": "timeout-two", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J6", "result": ["exceptionId", "orderId", "orderStatus"]},
-  {"id": "resolve-settled", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "accepted",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J1",
+   "result": ["orderId", "orderStatus"]
+  },
+  {
+   "id": "rejected",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J3",
+   "result": ["orderId", "orderStatus"]
+  },
+  {
+   "id": "timeout-one",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J5",
+   "result": ["exceptionId", "orderId", "orderStatus"]
+  },
+  {
+   "id": "timeout-two",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J6",
+   "result": ["exceptionId", "orderId", "orderStatus"]
+  },
+  {"id": "resolve-settled", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
   {
    "id": "resolve-settled-approve",
    "status": "POSTED",
@@ -14,11 +54,22 @@
    "field": null,
    "replayed": false,
    "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
    "journal": "J7",
    "result": ["approvalStatus", "orderId", "orderStatus"]
   },
-  {"id": "resolve-again", "status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT", "field": "orderId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "resolve-rejected", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "resolve-again",
+   "status": "REJECTED",
+   "error": "ORDER_NOT_IN_DOUBT",
+   "field": "orderId",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "resolve-rejected", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
   {
    "id": "resolve-rejected-approve",
    "status": "POSTED",
@@ -26,13 +77,44 @@
    "field": null,
    "replayed": false,
    "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
    "journal": "J8",
    "result": ["approvalStatus", "orderId", "orderStatus"]
   },
-  {"id": "resolve-unknown", "status": "REJECTED", "error": "ORDER_NOT_FOUND", "field": "orderId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "rtgs-below-minimum", "status": "REJECTED", "error": "RAIL_AMOUNT_RANGE", "field": "amount", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "bifast-above-maximum", "status": "REJECTED", "error": "RAIL_AMOUNT_RANGE", "field": "amount", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "rtgs-minimum", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "resolve-unknown",
+   "status": "REJECTED",
+   "error": "ORDER_NOT_FOUND",
+   "field": "orderId",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "rtgs-below-minimum",
+   "status": "REJECTED",
+   "error": "RAIL_AMOUNT_RANGE",
+   "field": "amount",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "bifast-above-maximum",
+   "status": "REJECTED",
+   "error": "RAIL_AMOUNT_RANGE",
+   "field": "amount",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "rtgs-minimum", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
   {
    "id": "rtgs-approve",
    "status": "POSTED",
@@ -40,13 +122,44 @@
    "field": null,
    "replayed": false,
    "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
    "journal": "J9",
    "result": ["approvalStatus", "orderId", "orderStatus", "riskFlags"]
   },
-  {"id": "fee-not-covered", "status": "REJECTED", "error": "INSUFFICIENT_FUNDS", "field": "amount", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "timeout-open", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J11", "result": ["exceptionId", "orderId", "orderStatus"]},
-  {"id": "reverse-rail-order", "status": "REJECTED", "error": "NOT_REVERSIBLE", "field": "reference", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
+  {
+   "id": "fee-not-covered",
+   "status": "REJECTED",
+   "error": "INSUFFICIENT_FUNDS",
+   "field": "amount",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "timeout-open",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J11",
+   "result": ["exceptionId", "orderId", "orderStatus"]
+  },
+  {
+   "id": "reverse-rail-order",
+   "status": "REJECTED",
+   "error": "NOT_REVERSIBLE",
+   "field": "reference",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

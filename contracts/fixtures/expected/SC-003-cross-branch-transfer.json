@@ -2,13 +2,43 @@
  "scenario": "SC-003-cross-branch-transfer",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "bandung-jakarta", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": null},
-  {"id": "jakarta-surabaya", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J2", "result": null},
-  {"id": "other-branch-maker", "status": "REJECTED", "error": "BRANCH_SCOPE", "field": "reference", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "reversal-request", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "other-branch-checker", "status": "REJECTED", "error": "BRANCH_SCOPE", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "reversal-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J3", "result": ["approvalStatus"]},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
+  {"id": "bandung-jakarta", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": null},
+  {"id": "jakarta-surabaya", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J2", "result": null},
+  {
+   "id": "other-branch-maker",
+   "status": "REJECTED",
+   "error": "BRANCH_SCOPE",
+   "field": "reference",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "reversal-request", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "other-branch-checker",
+   "status": "REJECTED",
+   "error": "BRANCH_SCOPE",
+   "field": "approvalId",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "reversal-approve",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J3",
+   "result": ["approvalStatus"]
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

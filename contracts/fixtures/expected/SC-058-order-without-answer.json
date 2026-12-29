@@ -2,11 +2,41 @@
  "scenario": "SC-058-order-without-answer",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "sent", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["orderId", "orderStatus"]},
-  {"id": "sent-replay", "status": "POSTED", "error": null, "field": null, "replayed": true, "businessDate": "2026-01-30", "journal": "J1", "result": ["orderId", "orderStatus"]},
-  {"id": "sent-other", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J2", "result": ["orderId", "orderStatus"]},
-  {"id": "close-blocked", "status": "REJECTED", "error": "BALANCE_NOT_ZERO", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "large", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "sent", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": ["orderId", "orderStatus"]},
+  {
+   "id": "sent-replay",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": true,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J1",
+   "result": ["orderId", "orderStatus"]
+  },
+  {
+   "id": "sent-other",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J2",
+   "result": ["orderId", "orderStatus"]
+  },
+  {
+   "id": "close-blocked",
+   "status": "REJECTED",
+   "error": "BALANCE_NOT_ZERO",
+   "field": "accountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "large", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
   {
    "id": "large-approve",
    "status": "POSTED",
@@ -14,16 +44,47 @@
    "field": null,
    "replayed": false,
    "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
    "journal": "J3",
    "result": ["approvalStatus", "orderId", "orderStatus", "riskFlags"]
   },
-  {"id": "reconcile-sent", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]},
-  {"id": "settle", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "settle-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J4", "result": ["approvalStatus", "orderId", "orderStatus"]},
-  {"id": "settle-again", "status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT", "field": "orderId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "refund", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "refund-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J5", "result": ["approvalStatus", "orderId", "orderStatus"]},
-  {"id": "settle-large", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "reconcile-sent", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["checks"]},
+  {"id": "settle", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "settle-approve",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J4",
+   "result": ["approvalStatus", "orderId", "orderStatus"]
+  },
+  {
+   "id": "settle-again",
+   "status": "REJECTED",
+   "error": "ORDER_NOT_IN_DOUBT",
+   "field": "orderId",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "refund", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "refund-approve",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J5",
+   "result": ["approvalStatus", "orderId", "orderStatus"]
+  },
+  {"id": "settle-large", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
   {
    "id": "settle-large-approve",
    "status": "POSTED",
@@ -31,11 +92,22 @@
    "field": null,
    "replayed": false,
    "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
    "journal": "J6",
    "result": ["approvalStatus", "orderId", "orderStatus"]
   },
-  {"id": "left-sent", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J7", "result": ["orderId", "orderStatus"]},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
+  {
+   "id": "left-sent",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J7",
+   "result": ["orderId", "orderStatus"]
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

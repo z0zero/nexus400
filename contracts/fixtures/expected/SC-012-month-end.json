@@ -2,12 +2,52 @@
  "scenario": "SC-012-month-end",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["tillDifference"]},
-  {"id": "eod-january", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "eom-january", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-february", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "eod-february", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["checks"]}
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": ["tillDifference"]},
+  {
+   "id": "eod-january",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "eom-january",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-february",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "eod-february",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "auditDate": "2026-02-02", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

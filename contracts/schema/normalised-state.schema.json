@@ -30,6 +30,7 @@
           "field": { "type": ["string", "null"], "description": "Request field to correct" },
           "replayed": { "type": "boolean" },
           "businessDate": { "type": "string", "description": "Business date of the envelope" },
+          "auditDate": { "type": "string", "description": "Business date of the audit record" },
           "journal": { "type": ["string", "null"], "description": "Label of the journal named by the result reference" },
           "result": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Names of the result fields, sorted. null when the envelope has no result" },
           "counts": { "type": "object", "additionalProperties": { "type": "integer" }, "description": "Only in a repeated step, which has no other field than its id" }

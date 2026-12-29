@@ -2,11 +2,51 @@
  "scenario": "SC-033-fx-rate-age",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "three-days-old", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": "J1", "result": ["idrAmount", "rate"]},
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": "J2", "result": ["tillDifference"]},
-  {"id": "eod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "four-days-old", "status": "REJECTED", "error": "FX_RATE_UNAVAILABLE", "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": null, "result": null}
+  {
+   "id": "three-days-old",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": "J1",
+   "result": ["idrAmount", "rate"]
+  },
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "auditDate": "2026-02-02", "journal": "J2", "result": ["tillDifference"]},
+  {
+   "id": "eod",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-03",
+   "auditDate": "2026-02-03",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "four-days-old",
+   "status": "REJECTED",
+   "error": "FX_RATE_UNAVAILABLE",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-03",
+   "auditDate": "2026-02-03",
+   "journal": null,
+   "result": null
+  }
  ],
  "journals": [
   {

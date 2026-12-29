@@ -2,17 +2,97 @@
  "scenario": "SC-065-weekend-after-calendar",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2027-12-31", "journal": "J1", "result": ["tillDifference"]},
-  {"id": "step-before-sequence", "status": "REJECTED", "error": "VALIDATION_FAILED", "field": "failAtStep", "replayed": false, "businessDate": "2027-12-31", "journal": null, "result": null},
-  {"id": "eoy-early", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2027-12-31", "journal": null, "result": null},
-  {"id": "eod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2027-12-31", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "eom", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2027-12-31", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "eoy", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2027-12-31", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "step-before-date", "status": "REJECTED", "error": "VALIDATION_FAILED", "field": "failAtStep", "replayed": false, "businessDate": "2027-12-31", "journal": null, "result": null},
-  {"id": "saturday", "status": "REJECTED", "error": "NOT_BUSINESS_DAY", "field": "businessDate", "replayed": false, "businessDate": "2027-12-31", "journal": null, "result": null},
-  {"id": "sunday", "status": "REJECTED", "error": "NOT_BUSINESS_DAY", "field": "businessDate", "replayed": false, "businessDate": "2027-12-31", "journal": null, "result": null},
-  {"id": "sod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2028-01-03", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2028-01-03", "journal": null, "result": ["checks"]}
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2027-12-31", "auditDate": "2027-12-31", "journal": "J1", "result": ["tillDifference"]},
+  {
+   "id": "step-before-sequence",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "failAtStep",
+   "replayed": false,
+   "businessDate": "2027-12-31",
+   "auditDate": "2027-12-31",
+   "journal": null,
+   "result": null
+  },
+  {"id": "eoy-early", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2027-12-31", "auditDate": "2027-12-31", "journal": null, "result": null},
+  {
+   "id": "eod",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2027-12-31",
+   "auditDate": "2027-12-31",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "eom",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2027-12-31",
+   "auditDate": "2027-12-31",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "eoy",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2027-12-31",
+   "auditDate": "2027-12-31",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "step-before-date",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "failAtStep",
+   "replayed": false,
+   "businessDate": "2027-12-31",
+   "auditDate": "2027-12-31",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "saturday",
+   "status": "REJECTED",
+   "error": "NOT_BUSINESS_DAY",
+   "field": "businessDate",
+   "replayed": false,
+   "businessDate": "2027-12-31",
+   "auditDate": "2027-12-31",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "sunday",
+   "status": "REJECTED",
+   "error": "NOT_BUSINESS_DAY",
+   "field": "businessDate",
+   "replayed": false,
+   "businessDate": "2027-12-31",
+   "auditDate": "2027-12-31",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "sod",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2028-01-03",
+   "auditDate": "2028-01-03",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2028-01-03", "auditDate": "2028-01-03", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

@@ -2,14 +2,54 @@
  "scenario": "SC-042-manual-journal-reversal",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "entry", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "entry-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["approvalStatus"]},
-  {"id": "by-teller", "status": "REJECTED", "error": "FORBIDDEN", "field": "reference", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "by-back-office", "status": "REJECTED", "error": "FORBIDDEN", "field": "reference", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "finance-on-transfer", "status": "REJECTED", "error": "FORBIDDEN", "field": "reference", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "finance-on-till-code", "status": "REJECTED", "error": "NOT_REVERSIBLE", "field": "reference", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "reversal", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "reversal-back-office", "status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "entry", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "entry-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": ["approvalStatus"]},
+  {"id": "by-teller", "status": "REJECTED", "error": "FORBIDDEN", "field": "reference", "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "by-back-office",
+   "status": "REJECTED",
+   "error": "FORBIDDEN",
+   "field": "reference",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "finance-on-transfer",
+   "status": "REJECTED",
+   "error": "FORBIDDEN",
+   "field": "reference",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "finance-on-till-code",
+   "status": "REJECTED",
+   "error": "NOT_REVERSIBLE",
+   "field": "reference",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "reversal", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "reversal-back-office",
+   "status": "REJECTED",
+   "error": "AUTHORITY_INSUFFICIENT",
+   "field": "approvalId",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
   {
    "id": "reversal-back-office-reject",
    "status": "REJECTED",
@@ -17,15 +57,66 @@
    "field": "approvalId",
    "replayed": false,
    "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
    "journal": null,
    "result": null
   },
-  {"id": "reversal-manager", "status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "reversal-self", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "reversal-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J2", "result": ["approvalStatus"]},
-  {"id": "already-reversed", "status": "REJECTED", "error": "ALREADY_REVERSED", "field": "reference", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "transfer-reversal", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "transfer-reversal-finance", "status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "reversal-manager",
+   "status": "REJECTED",
+   "error": "AUTHORITY_INSUFFICIENT",
+   "field": "approvalId",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "reversal-self",
+   "status": "REJECTED",
+   "error": "SELF_APPROVAL_FORBIDDEN",
+   "field": "approvalId",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "reversal-approve",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J2",
+   "result": ["approvalStatus"]
+  },
+  {
+   "id": "already-reversed",
+   "status": "REJECTED",
+   "error": "ALREADY_REVERSED",
+   "field": "reference",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "transfer-reversal", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "transfer-reversal-finance",
+   "status": "REJECTED",
+   "error": "AUTHORITY_INSUFFICIENT",
+   "field": "approvalId",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
   {
    "id": "transfer-reversal-finance-reject",
    "status": "REJECTED",
@@ -33,11 +124,22 @@
    "field": "approvalId",
    "replayed": false,
    "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
    "journal": null,
    "result": null
   },
-  {"id": "transfer-reversal-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J3", "result": ["approvalStatus"]},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
+  {
+   "id": "transfer-reversal-approve",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J3",
+   "result": ["approvalStatus"]
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

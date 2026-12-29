@@ -2,12 +2,52 @@
  "scenario": "SC-027-period-restart",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["tillDifference"]},
-  {"id": "eod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-before-eom", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "eom-fails", "status": "FAILED", "error": "BATCH_STEP_FAILED", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-after-failure", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "eom-resumes", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": ["tillDifference"]},
+  {
+   "id": "eod",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {"id": "sod-before-eom", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "eom-fails",
+   "status": "FAILED",
+   "error": "BATCH_STEP_FAILED",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-after-failure",
+   "status": "REJECTED",
+   "error": "BATCH_SEQUENCE",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "eom-resumes",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
   {
    "id": "sod-fails-before-roll",
    "status": "FAILED",
@@ -15,17 +55,88 @@
    "field": null,
    "replayed": false,
    "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
    "journal": null,
    "result": ["runId", "runStatus", "steps"]
   },
-  {"id": "transfer-before-roll", "status": "REJECTED", "error": "BUSINESS_DAY_CLOSED", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "sod-fails", "status": "FAILED", "error": "BATCH_STEP_FAILED", "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "transfer-while-opening", "status": "REJECTED", "error": "BUSINESS_DAY_CLOSED", "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": null},
-  {"id": "eod-while-opening", "status": "REJECTED", "error": "BATCH_SEQUENCE", "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": null},
-  {"id": "sod-resumes", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-done", "status": "REJECTED", "error": "BATCH_ALREADY_COMPLETED", "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": null},
-  {"id": "eom-replayed-next-day", "status": "COMPLETED", "error": null, "field": null, "replayed": true, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["checks"]}
+  {
+   "id": "transfer-before-roll",
+   "status": "REJECTED",
+   "error": "BUSINESS_DAY_CLOSED",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "sod-fails",
+   "status": "FAILED",
+   "error": "BATCH_STEP_FAILED",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "transfer-while-opening",
+   "status": "REJECTED",
+   "error": "BUSINESS_DAY_CLOSED",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "eod-while-opening",
+   "status": "REJECTED",
+   "error": "BATCH_SEQUENCE",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "sod-resumes",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-done",
+   "status": "REJECTED",
+   "error": "BATCH_ALREADY_COMPLETED",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "eom-replayed-next-day",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": true,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "auditDate": "2026-02-02", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

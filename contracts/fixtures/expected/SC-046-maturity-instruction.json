@@ -2,18 +2,88 @@
  "scenario": "SC-046-maturity-instruction",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "unknown", "status": "REJECTED", "error": "ACCOUNT_NOT_FOUND", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "savings-account", "status": "REJECTED", "error": "TD_NOT_ACTIVE", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "bad-instruction", "status": "REJECTED", "error": "VALIDATION_FAILED", "field": "instruction", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "by-loan-officer", "status": "REJECTED", "error": "FORBIDDEN", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "to-rollover-all", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["accountNo"]},
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["tillDifference"]},
-  {"id": "eod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "eom", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "to-payout", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["accountNo"]},
-  {"id": "sod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "after-maturity", "status": "REJECTED", "error": "TD_NOT_ACTIVE", "field": "accountNo", "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": null},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["checks"]}
+  {
+   "id": "unknown",
+   "status": "REJECTED",
+   "error": "ACCOUNT_NOT_FOUND",
+   "field": "accountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "savings-account",
+   "status": "REJECTED",
+   "error": "TD_NOT_ACTIVE",
+   "field": "accountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "bad-instruction",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "instruction",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "by-loan-officer", "status": "REJECTED", "error": "FORBIDDEN", "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "to-rollover-all", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["accountNo"]},
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": ["tillDifference"]},
+  {
+   "id": "eod",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "eom",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {"id": "to-payout", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["accountNo"]},
+  {
+   "id": "sod",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "after-maturity",
+   "status": "REJECTED",
+   "error": "TD_NOT_ACTIVE",
+   "field": "accountNo",
+   "replayed": false,
+   "businessDate": "2026-02-02",
+   "auditDate": "2026-02-02",
+   "journal": null,
+   "result": null
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "auditDate": "2026-02-02", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

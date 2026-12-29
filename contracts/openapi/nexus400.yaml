@@ -11522,6 +11522,9 @@ components:
               businessDate:
                 type: string
                 description: Business date of the envelope
+              auditDate:
+                type: string
+                description: Business date of the audit record
               journal:
                 type:
                   - string

@@ -2,17 +2,97 @@
  "scenario": "SC-067-text-handling",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "padded", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": null},
-  {"id": "same-without-padding", "status": "POSTED", "error": null, "field": null, "replayed": true, "businessDate": "2026-01-30", "journal": "J1", "result": null},
-  {"id": "other-inner-space", "status": "REJECTED", "error": "IDEMPOTENCY_KEY_REUSED", "field": "requestKey", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "tab-inside", "status": "REJECTED", "error": "VALIDATION_FAILED", "field": "narrative", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "delete-character", "status": "REJECTED", "error": "VALIDATION_FAILED", "field": "narrative", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "c1-control", "status": "REJECTED", "error": "VALIDATION_FAILED", "field": "narrative", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "line-feed-in-number", "status": "REJECTED", "error": "VALIDATION_FAILED", "field": "fromAccountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "padded-amount", "status": "REJECTED", "error": "AMOUNT_INVALID", "field": "amount", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "whitespace-only-account", "status": "REJECTED", "error": "VALIDATION_FAILED", "field": "fromAccountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "longest-text", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J2", "result": null},
-  {"id": "longest-text-outside-the-basic-plane", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J3", "result": null},
+  {"id": "padded", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": null},
+  {"id": "same-without-padding", "status": "POSTED", "error": null, "field": null, "replayed": true, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": null},
+  {
+   "id": "other-inner-space",
+   "status": "REJECTED",
+   "error": "IDEMPOTENCY_KEY_REUSED",
+   "field": "requestKey",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "tab-inside",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "narrative",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "delete-character",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "narrative",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "c1-control",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "narrative",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "line-feed-in-number",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "fromAccountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "padded-amount",
+   "status": "REJECTED",
+   "error": "AMOUNT_INVALID",
+   "field": "amount",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "whitespace-only-account",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "fromAccountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "longest-text", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J2", "result": null},
+  {
+   "id": "longest-text-outside-the-basic-plane",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J3",
+   "result": null
+  },
   {
    "id": "one-too-long-outside-the-basic-plane",
    "status": "REJECTED",
@@ -20,11 +100,22 @@
    "field": "narrative",
    "replayed": false,
    "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
    "journal": null,
    "result": null
   },
-  {"id": "one-too-long", "status": "REJECTED", "error": "VALIDATION_FAILED", "field": "narrative", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "padded-journal-line", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null}
+  {
+   "id": "one-too-long",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "narrative",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "padded-journal-line", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null}
  ],
  "journals": [
   {

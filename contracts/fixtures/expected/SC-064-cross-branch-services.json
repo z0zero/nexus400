@@ -2,15 +2,65 @@
  "scenario": "SC-064-cross-branch-services",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "open-other-branch", "status": "REJECTED", "error": "BRANCH_SCOPE", "field": "branch", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "open", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["accountNo"]},
-  {"id": "update-other-branch", "status": "REJECTED", "error": "BRANCH_SCOPE", "field": "cifNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "place", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["accountNo"]},
-  {"id": "break-other-branch", "status": "REJECTED", "error": "BRANCH_SCOPE", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "instruction-other-branch", "status": "REJECTED", "error": "BRANCH_SCOPE", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "instruction", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["accountNo"]},
-  {"id": "till-before-scale", "status": "REJECTED", "error": "TILL_ALREADY_OPEN", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
+  {
+   "id": "open-other-branch",
+   "status": "REJECTED",
+   "error": "BRANCH_SCOPE",
+   "field": "branch",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "open", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["accountNo"]},
+  {
+   "id": "update-other-branch",
+   "status": "REJECTED",
+   "error": "BRANCH_SCOPE",
+   "field": "cifNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "place", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": ["accountNo"]},
+  {
+   "id": "break-other-branch",
+   "status": "REJECTED",
+   "error": "BRANCH_SCOPE",
+   "field": "accountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "instruction-other-branch",
+   "status": "REJECTED",
+   "error": "BRANCH_SCOPE",
+   "field": "accountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "instruction", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["accountNo"]},
+  {
+   "id": "till-before-scale",
+   "status": "REJECTED",
+   "error": "TILL_ALREADY_OPEN",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

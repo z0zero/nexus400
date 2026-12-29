@@ -2,19 +2,99 @@
  "scenario": "SC-048-instalment-order",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "drain", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-26", "journal": "J1", "result": null},
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-26", "journal": "J2", "result": ["tillDifference"]},
-  {"id": "eod-0226", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-26", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-0227", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-27", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "eod-0227", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-27", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "eom", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-27", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-0302", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "second-only", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-02", "journal": "J45", "result": null},
-  {"id": "eod-0302", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-0303", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-03", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "both", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-03", "journal": "J52", "result": null},
-  {"id": "eod-0303", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-03", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-03", "journal": null, "result": ["checks"]}
+  {"id": "drain", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-26", "auditDate": "2026-02-26", "journal": "J1", "result": null},
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-26", "auditDate": "2026-02-26", "journal": "J2", "result": ["tillDifference"]},
+  {
+   "id": "eod-0226",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-26",
+   "auditDate": "2026-02-26",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-0227",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-27",
+   "auditDate": "2026-02-27",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "eod-0227",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-27",
+   "auditDate": "2026-02-27",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "eom",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-02-27",
+   "auditDate": "2026-02-27",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-0302",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-03-02",
+   "auditDate": "2026-03-02",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {"id": "second-only", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-02", "auditDate": "2026-03-02", "journal": "J45", "result": null},
+  {
+   "id": "eod-0302",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-03-02",
+   "auditDate": "2026-03-02",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-0303",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-03-03",
+   "auditDate": "2026-03-03",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {"id": "both", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-03", "auditDate": "2026-03-03", "journal": "J52", "result": null},
+  {
+   "id": "eod-0303",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-03-03",
+   "auditDate": "2026-03-03",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-03", "auditDate": "2026-03-03", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

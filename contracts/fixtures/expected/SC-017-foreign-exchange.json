@@ -2,17 +2,77 @@
  "scenario": "SC-017-foreign-exchange",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "sell-usd", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["idrAmount", "rate"]},
-  {"id": "buy-sgd", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J2", "result": ["idrAmount", "rate"]},
-  {"id": "sell-eur", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J3", "result": ["idrAmount", "rate"]},
-  {"id": "foreign-to-foreign", "status": "REJECTED", "error": "FX_PAIR_UNSUPPORTED", "field": "toAccountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "rupiah-to-rupiah", "status": "REJECTED", "error": "FX_PAIR_UNSUPPORTED", "field": "toAccountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "same-account", "status": "REJECTED", "error": "SAME_ACCOUNT", "field": "toAccountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "third-decimal", "status": "REJECTED", "error": "AMOUNT_SCALE", "field": "foreignAmount", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "no-funds", "status": "REJECTED", "error": "INSUFFICIENT_FUNDS", "field": "foreignAmount", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "large", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "large-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J4", "result": ["approvalStatus", "idrAmount", "rate"]},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
+  {"id": "sell-usd", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J1", "result": ["idrAmount", "rate"]},
+  {"id": "buy-sgd", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J2", "result": ["idrAmount", "rate"]},
+  {"id": "sell-eur", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": "J3", "result": ["idrAmount", "rate"]},
+  {
+   "id": "foreign-to-foreign",
+   "status": "REJECTED",
+   "error": "FX_PAIR_UNSUPPORTED",
+   "field": "toAccountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "rupiah-to-rupiah",
+   "status": "REJECTED",
+   "error": "FX_PAIR_UNSUPPORTED",
+   "field": "toAccountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "same-account",
+   "status": "REJECTED",
+   "error": "SAME_ACCOUNT",
+   "field": "toAccountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "third-decimal",
+   "status": "REJECTED",
+   "error": "AMOUNT_SCALE",
+   "field": "foreignAmount",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "no-funds",
+   "status": "REJECTED",
+   "error": "INSUFFICIENT_FUNDS",
+   "field": "foreignAmount",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "large", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "large-approve",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J4",
+   "result": ["approvalStatus", "idrAmount", "rate"]
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

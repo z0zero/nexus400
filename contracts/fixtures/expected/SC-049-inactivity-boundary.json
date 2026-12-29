@@ -2,16 +2,66 @@
  "scenario": "SC-049-inactivity-boundary",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "break", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-28", "journal": null, "result": null},
-  {"id": "break-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-28", "journal": "J1", "result": ["approvalStatus"]},
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-28", "journal": "J2", "result": ["tillDifference"]},
-  {"id": "eod-day-360", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-28", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-0129", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-29", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "active", "status": "REJECTED", "error": "INSUFFICIENT_FUNDS", "field": "amount", "replayed": false, "businessDate": "2026-01-29", "journal": null, "result": null},
-  {"id": "eod-day-361", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-29", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-0130", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "inactive", "status": "REJECTED", "error": "ACCOUNT_INACTIVE", "field": "fromAccountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
+  {"id": "break", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-28", "auditDate": "2026-01-28", "journal": null, "result": null},
+  {"id": "break-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-28", "auditDate": "2026-01-28", "journal": "J1", "result": ["approvalStatus"]},
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-28", "auditDate": "2026-01-28", "journal": "J2", "result": ["tillDifference"]},
+  {
+   "id": "eod-day-360",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-28",
+   "auditDate": "2026-01-28",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-0129",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-29",
+   "auditDate": "2026-01-29",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {"id": "active", "status": "REJECTED", "error": "INSUFFICIENT_FUNDS", "field": "amount", "replayed": false, "businessDate": "2026-01-29", "auditDate": "2026-01-29", "journal": null, "result": null},
+  {
+   "id": "eod-day-361",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-29",
+   "auditDate": "2026-01-29",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-0130",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "inactive",
+   "status": "REJECTED",
+   "error": "ACCOUNT_INACTIVE",
+   "field": "fromAccountNo",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {

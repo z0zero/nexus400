@@ -57,7 +57,7 @@ class Run:
         self._compare(step["id"], "replayed", expected.get("replayed", False), result["replayed"])
         return {"id": step["id"], "status": result["status"], "error": result["error"], "field": result["field"],
                 "replayed": result["replayed"], "businessDate": result["businessDate"],
-                "journal": self.labels.get(result["reference"]), "result": sorted(result["result"]) or None}
+                "auditDate": self.bank.audit[-1]["business_date"], "journal": self.labels.get(result["reference"]), "result": sorted(result["result"]) or None}
 
     def _resolve(self, value):
         if isinstance(value, dict):

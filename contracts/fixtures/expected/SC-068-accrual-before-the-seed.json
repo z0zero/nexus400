@@ -2,10 +2,40 @@
  "scenario": "SC-068-accrual-before-the-seed",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-28", "journal": "J1", "result": ["tillDifference"]},
-  {"id": "eod-0128", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-28", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "sod-0129", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-29", "journal": null, "result": ["runId", "runStatus", "steps"]},
-  {"id": "eod-0129", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-29", "journal": null, "result": ["runId", "runStatus", "steps"]}
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-28", "auditDate": "2026-01-28", "journal": "J1", "result": ["tillDifference"]},
+  {
+   "id": "eod-0128",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-28",
+   "auditDate": "2026-01-28",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "sod-0129",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-29",
+   "auditDate": "2026-01-29",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  },
+  {
+   "id": "eod-0129",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-29",
+   "auditDate": "2026-01-29",
+   "journal": null,
+   "result": ["runId", "runStatus", "steps"]
+  }
  ],
  "journals": [
   {
