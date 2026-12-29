@@ -679,22 +679,22 @@
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#checkStart": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
    "symbol": "checkStart",
-   "start": 204,
-   "end": 242,
+   "start": 206,
+   "end": 244,
    "text": "// Completed, resume, valid date, sequence. A run that stopped skips the last two, because the day\n// has already moved.\ndcl-proc checkStart;\n  dcl-pi *n ind;\n    ctx likeds(ctx_t) const;\n    run likeds(run_t);\n    res likeds(result_t);\n  end-pi;\n\n  dcl-ds calendar likeds(calendar_t);\n  dcl-s expected date(*iso);\n\n  if run.completed;\n    nxFail(res: NXE_BATCH_ALREADY_COMPLETED);\n    return *off;\n  endif;\n  if not loadCalendar(calendar: res);\n    return *off;\n  endif;\n  run.nextDate = nxNextBusinessDay(run.businessDate: calendar.holidays: calendar.count);\n  if not run.isNew;\n    return *on;\n  endif;\n\n  expected = ctx.businessDate;\n  if run.kind = 'SOD';\n    expected = nxNextBusinessDay(ctx.businessDate: calendar.holidays: calendar.count);\n  endif;\n  if run.businessDate <> expected\n     or not nxIsBusinessDay(run.businessDate: calendar.holidays: calendar.count);\n    nxFail(res: NXE_NOT_BUSINESS_DAY: 'businessDate');\n    return *off;\n  endif;\n  if not predecessorsDone(ctx: run.kind: calendar: res);\n    nxFail(res: NXE_BATCH_SEQUENCE);\n    return *off;\n  endif;\n  return *on;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#predecessorsDone": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
    "symbol": "predecessorsDone",
-   "start": 244,
-   "end": 272,
+   "start": 246,
+   "end": 274,
    "text": "// EOD needs an open day. EOM and EOY need a period end and the batches before them. SOD needs the\n// whole chain of the date that it leaves.\ndcl-proc predecessorsDone;\n  dcl-pi *n ind;\n    ctx      likeds(ctx_t) const;\n    kind     varchar(3) const;\n    calendar likeds(calendar_t) const;\n    res      likeds(result_t);\n  end-pi;\n\n  dcl-s earlier varchar(3);\n\n  if kind = 'EOD';\n    return ctx.dayState = 'OPEN';\n  endif;\n  if kind <> 'SOD' and not isInChain(kind: ctx.businessDate: calendar);\n    return *off;\n  endif;\n  for-each earlier in %list('EOD': 'EOM': 'EOY');\n    if earlier = kind;\n      leave;\n    endif;\n    if isInChain(earlier: ctx.businessDate: calendar)\n       and not isCompleted(earlier: ctx.businessDate: res);\n      return *off;\n    endif;\n  endfor;\n  return *on;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#nextKind": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
    "symbol": "nextKind",
-   "start": 123,
-   "end": 139,
+   "start": 125,
+   "end": 141,
    "text": "dcl-proc nextKind;\n  dcl-pi *n varchar(3);\n    day      likeds(ctx_t) const;\n    calendar likeds(calendar_t) const;\n    res      likeds(result_t);\n  end-pi;\n\n  dcl-s kind varchar(3);\n\n  for-each kind in %list('EOD': 'EOM': 'EOY');\n    if isInChain(kind: day.businessDate: calendar)\n       and not isCompleted(kind: day.businessDate: res);\n      return kind;\n    endif;\n  endfor;\n  return 'SOD';\nend-proc;"
   },
   "server/src/main/java/io/nexus400/rules/BatchSequence.java#next": {
@@ -709,7 +709,7 @@
    "symbol": "requireDue",
    "start": 93,
    "end": 105,
-   "text": "    private void requireDue(BatchKind kind, LocalDate businessDate) {\n        BusinessDay day = days.current();\n        LocalDate expected = kind == BatchKind.SOD ? CalendarRules.next(day.businessDate(), calendar) : day.businessDate();\n        if (!businessDate.equals(expected)) {\n            throw new NxException(ErrorCode.NOT_BUSINESS_DAY, \"businessDate\", \"Expected \" + expected + \".\");\n        }\n        BatchSequence.Due due = BatchSequence.next(day.businessDate(), day.state() == BusinessDay.State.OPENING,\n                runs.completedKinds(day.businessDate()), calendar);\n        boolean dayFits = day.state() == (kind == BatchKind.EOD ? BusinessDay.State.OPEN : BusinessDay.State.CLOSED);\n        if (due.kind() != kind || !dayFits) {\n            throw new NxException(ErrorCode.BATCH_SEQUENCE, \"kind\", due.kind() + \" for \" + due.businessDate() + \" is due.\");\n        }\n    }"
+   "text": "    private void requireDue(BatchKind kind, LocalDate businessDate) {\n        BusinessDay day = days.current();\n        LocalDate expected = kind == BatchKind.SOD ? CalendarRules.next(day.businessDate(), calendar) : day.businessDate();\n        if (!businessDate.equals(expected)) {\n            throw new NxException(ErrorCode.NOT_BUSINESS_DAY, \"businessDate\", \"Expected \" + expected + \".\");\n        }\n        BatchSequence.Due due = BatchSequence.next(day.businessDate(), day.state() == BusinessDay.State.OPENING,\n                runs.completedKinds(day.businessDate()), calendar);\n        boolean dayFits = day.state() == (kind == BatchKind.EOD ? BusinessDay.State.OPEN : BusinessDay.State.CLOSED);\n        if (due.kind() != kind || !dayFits) {\n            throw new NxException(ErrorCode.BATCH_SEQUENCE, null, due.kind() + \" for \" + due.businessDate() + \" is due.\");\n        }\n    }"
   },
   "web/src/engine/batch/run.ts#requiredBeforeStart": {
    "file": "web/src/engine/batch/run.ts",
@@ -854,15 +854,15 @@
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#stepsOf": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
    "symbol": "stepsOf",
-   "start": 348,
-   "end": 363,
+   "start": 350,
+   "end": 365,
    "text": "dcl-proc stepsOf;\n  dcl-pi *n varchar(150);\n    kind like(ref_t) const;\n  end-pi;\n\n  select;\n    when kind = 'SOD';\n      return SOD_STEPS;\n    when kind = 'EOD';\n      return EOD_STEPS;\n    when kind = 'EOM';\n      return EOM_STEPS;\n    other;\n      return EOY_STEPS;\n  endsl;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#perform": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
    "symbol": "perform",
-   "start": 643,
-   "end": 695,
+   "start": 641,
+   "end": 693,
    "text": "dcl-proc perform;\n  dcl-pi *n ind;\n    batch   likeds(ctx_t) const;\n    run     likeds(run_t) const;\n    name    varchar(24) const;\n    tally   likeds(tally_t);\n    failure likeds(result_t);\n  end-pi;\n\n  select;\n    when name = 'PRECHECK' and run.kind = 'EOD';\n      return nxEodPrecheck(batch: tally: failure);\n    when name = 'PRECHECK';\n      return nxPeriodPrecheck(tally: failure);\n    when name = 'EXPIRE_APPROVALS';\n      return nxExpireApprovals(tally: failure);\n    when name = 'LOAN_AUTODEBIT';\n      return nxLoanAutodebit(batch: tally: failure);\n    when name = 'SAVINGS_ACCRUAL';\n      return nxSavingsAccrual(batch: run: tally: failure);\n    when name = 'TD_ACCRUAL';\n      return nxDepositAccrual(batch: run: tally: failure);\n    when name = 'DORMANCY';\n      return nxDormancy(run: tally: failure);\n    when name = 'RECONCILE';\n      return nxReconcileStep(batch: tally: failure);\n    when name = 'GL_SNAPSHOT';\n      return nxSnapshotStep(run: tally: failure);\n    when name = 'AUDIT_SEAL';\n      return nxAuditSeal(run: tally: failure);\n    when name = 'CLOSE_DAY';\n      tally.items = 1;\n      return nxMoveDay('CLOSING': 'CLOSED': failure);\n    when name = 'INTEREST_CAPITALISATION';\n      return nxCapitalise(batch: run: tally: failure);\n    when name = 'MONTHLY_FEE';\n      return nxMonthlyFee(batch: run: tally: failure);\n    when name = 'PL_CLOSE';\n      return nxCloseProfit(batch: run: tally: failure);\n    when name = 'ROLL_DATE';\n      return nxRollDate(run: tally: failure);\n    when name = 'TD_MATURITY';\n      return nxMatureDeposits(batch: run: tally: failure);\n    when name = 'LOAN_DUE';\n      return nxLoanDue(batch: run: tally: failure);\n    when name = 'OPEN_DAY';\n      tally.items = 1;\n      return nxMoveDay('OPENING': 'OPEN': failure);\n    other;\n      nxFail(failure: NXE_INTERNAL_ERROR: '': 'Step ' + name + ' has no program.');\n      return *off;\n  endsl;\nend-proc;"
   },
   "server/src/main/java/io/nexus400/reference/batch/BatchSteps.java#of": {
@@ -882,30 +882,30 @@
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#runSteps": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
    "symbol": "runSteps",
-   "start": 489,
-   "end": 527,
-   "text": "dcl-proc runSteps;\n  dcl-pi *n ind;\n    ctx    likeds(ctx_t);\n    run    likeds(run_t) const;\n    failAt like(ref_t) const;\n    res    likeds(result_t);\n  end-pi;\n\n  dcl-ds batch likeds(ctx_t);\n  dcl-ds step likeds(step_t) inz(*likeds);\n  dcl-ds failure likeds(result_t) inz(*likeds);\n\n  // Journals of a batch belong to no user, no request key and no second person.\n  batch = ctx;\n  batch.userId = 'BATCH';\n  batch.channel = 'BATCH';\n  batch.requestKey = '';\n  batch.businessDate = run.businessDate;\n\n  for-each step.name in %split(stepsOf(run.kind));\n    step.number += 1;\n    if not readStep(run: step: res);\n      return *off;\n    endif;\n    if step.status = 'COMPLETED';\n      iter;\n    endif;\n    if not runStep(batch: run: step: failAt = step.name: failure);\n      nxRollback();\n      reportFailure(run: step: failure: res);\n      return *off;\n    endif;\n    // The envelope and the audit record show the date that is current now.\n    if step.name = 'ROLL_DATE';\n      ctx.businessDate = run.businessDate;\n    endif;\n  endfor;\n  return *on;\nend-proc;"
+   "start": 492,
+   "end": 525,
+   "text": "dcl-proc runSteps;\n  dcl-pi *n ind;\n    ctx    likeds(ctx_t) const;\n    run    likeds(run_t) const;\n    failAt like(ref_t) const;\n    res    likeds(result_t);\n  end-pi;\n\n  dcl-ds batch likeds(ctx_t);\n  dcl-ds step likeds(step_t) inz(*likeds);\n  dcl-ds failure likeds(result_t) inz(*likeds);\n\n  // Journals of a batch belong to no user, no request key and no second person.\n  batch = ctx;\n  batch.userId = 'BATCH';\n  batch.channel = 'BATCH';\n  batch.requestKey = '';\n\n  for-each step.name in %split(stepsOf(run.kind));\n    step.number += 1;\n    if not readStep(run: step: res);\n      return *off;\n    endif;\n    if step.status = 'COMPLETED';\n      iter;\n    endif;\n    if not runStep(batch: run: step: failAt = step.name: failure);\n      nxRollback();\n      reportFailure(run: step: failure: res);\n      return *off;\n    endif;\n  endfor;\n  return *on;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#runStep": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
    "symbol": "runStep",
-   "start": 552,
-   "end": 583,
+   "start": 550,
+   "end": 581,
    "text": "// Runs the transactions of one step. A transaction that meets a lock conflict is repeated, because\n// a failed run needs a person.\ndcl-proc runStep;\n  dcl-pi *n ind;\n    batch    likeds(ctx_t) const;\n    run      likeds(run_t) const;\n    step     likeds(step_t) const;\n    mustFail ind const;\n    failure  likeds(result_t);\n  end-pi;\n\n  dcl-ds tally likeds(tally_t) inz(*likeds);\n  dcl-s resumeAt like(tally.resumeAt);\n  dcl-s attempt int(10);\n\n  dow not startStep(run: step: failure);\n    if not nxMayRepeat(attempt: failure);\n      return *off;\n    endif;\n  enddo;\n  dou not tally.more;\n    attempt = 0;\n    resumeAt = tally.resumeAt;\n    dow not runPart(batch: run: step: mustFail: resumeAt: tally: failure);\n      if not nxMayRepeat(attempt: failure);\n        return *off;\n      endif;\n    enddo;\n  enddo;\n  nxLog(run.runId + ' ' + run.kind + ' ' + %char(run.businessDate) + ' completed ' + step.name);\n  return *on;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#reportFailure": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
    "symbol": "reportFailure",
-   "start": 726,
-   "end": 760,
-   "text": "// An open till refuses the command, so nothing remains of a run that did not get past it. Every\n// other failure keeps the run for a restart.\ndcl-proc reportFailure;\n  dcl-pi *n;\n    run     likeds(run_t) const;\n    step    likeds(step_t) const;\n    failure likeds(result_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds stored likeds(result_t);\n  dcl-s refused ind;\n  dcl-s attempt int(10);\n  dcl-s cause varchar(200);\n\n  refused = (failure.errorSymbol = NXE_TILLS_STILL_OPEN);\n  cause = failure.errorSymbol;\n  if failure.errorDetail <> '';\n    cause += ': ' + failure.errorDetail;\n  endif;\n  dow not recordFailure(run: step: cause: refused and run.attempt = 1: stored);\n    if not nxMayRepeat(attempt: stored);\n      nxRollback();\n      nxLog('The failure of ' + run.runId + ' could not be recorded');\n      leave;\n    endif;\n  enddo;\n  nxLog(run.runId + ' stopped at ' + step.name + ', ' + cause);\n\n  if refused;\n    nxFail(res: NXE_TILLS_STILL_OPEN);\n  else;\n    nxFail(res: NXE_BATCH_STEP_FAILED: '': run.runId + ' stopped at ' + step.name + '.');\n  endif;\nend-proc;"
+   "start": 724,
+   "end": 762,
+   "text": "// An open till refuses the command, so nothing remains of a run that did not get past it. Every\n// other failure keeps the run for a restart, and the answer shows where it stopped.\ndcl-proc reportFailure;\n  dcl-pi *n;\n    run     likeds(run_t) const;\n    step    likeds(step_t) const;\n    failure likeds(result_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds stored likeds(result_t);\n  dcl-s refused ind;\n  dcl-s attempt int(10);\n  dcl-s cause varchar(200);\n\n  refused = (failure.errorSymbol = NXE_TILLS_STILL_OPEN);\n  cause = failure.errorSymbol;\n  if failure.errorDetail <> '';\n    cause += ': ' + failure.errorDetail;\n  endif;\n  dow not recordFailure(run: step: cause: refused and run.attempt = 1: stored);\n    if not nxMayRepeat(attempt: stored);\n      nxRollback();\n      nxLog('The failure of ' + run.runId + ' could not be recorded');\n      leave;\n    endif;\n  enddo;\n  nxLog(run.runId + ' stopped at ' + step.name + ', ' + cause);\n\n  if refused;\n    nxFail(res: NXE_TILLS_STILL_OPEN);\n    return;\n  endif;\n  nxFail(res: NXE_BATCH_STEP_FAILED: '': run.runId + ' stopped at ' + step.name + '.');\n  clear stored;\n  if listSteps(run: 'FAILED': stored);\n    res.detail = stored.detail;\n  endif;\nend-proc;"
   },
   "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#run": {
    "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java",
    "symbol": "run",
    "start": 37,
    "end": 68,
-   "text": "    /** @param failAt step that has to fail before it commits, or null */\n    Effect run(BatchOrder order, List<BatchStep> steps, StepName failAt) {\n        BatchRun run = transactions.runSeparately(() -> runs.start(order.kind(), order.businessDate(), order.userId()));\n        BatchContext context = new BatchContext(run.runId(), order.kind(), order.businessDate(), order.correlationId());\n        Set<StepName> completed = runs.steps(run.runId()).stream().filter(BatchRunStore.StepRecord::completed)\n                .map(BatchRunStore.StepRecord::step).collect(Collectors.toSet());\n        for (BatchStep step : steps) {\n            if (completed.contains(step.name())) {\n                continue;\n            }\n            long started = System.nanoTime();\n            try {\n                execute(step, run, context, step.name() == failAt);\n                metrics.record(order.kind(), step.name(), StepOutcome.COMPLETED, started);\n            } catch (RuntimeException failure) {\n                String detail = step.name() + \" failed\" + (failure instanceof NxException known ? \" with \" + known.code() : \"\") + \".\";\n                StepOutcome outcome = settle(run, step.name(), failure, detail);\n                metrics.record(order.kind(), step.name(), outcome, started);\n                if (outcome == StepOutcome.REFUSED) {\n                    throw failure;\n                }\n                if (outcome == StepOutcome.FAILED) {\n                    LOG.error(\"Batch run {} stopped at {}\", run.runId(), step.name(), failure);\n                    return describe(Effect.failed(new NxException(ErrorCode.BATCH_STEP_FAILED, null, detail)), run,\n                            BatchRun.Status.FAILED);\n                }\n                LOG.warn(\"Batch run {} goes on. {} was committed, only the answer got lost.\", run.runId(), step.name(), failure);\n            }\n        }\n        runs.complete(run.runId());\n        return describe(Effect.completed(), run, BatchRun.Status.COMPLETED);\n    }"
+   "text": "    /** @param failAt step that has to fail before it commits, or null */\n    Effect run(BatchOrder order, List<BatchStep> steps, StepName failAt) {\n        BatchRun run = transactions.runSeparately(() -> runs.start(order.kind(), order.businessDate(), order.userId()));\n        BatchContext context = new BatchContext(run.runId(), order.kind(), order.businessDate(), order.correlationId());\n        Set<StepName> completed = runs.steps(run.runId()).stream().filter(BatchRunStore.StepRecord::completed)\n                .map(BatchRunStore.StepRecord::step).collect(Collectors.toSet());\n        for (BatchStep step : steps) {\n            if (completed.contains(step.name())) {\n                continue;\n            }\n            long started = System.nanoTime();\n            try {\n                execute(step, run, context, step.name() == failAt);\n                metrics.record(order.kind(), step.name(), StepOutcome.COMPLETED, started);\n            } catch (RuntimeException failure) {\n                String detail = step.name() + \" failed\" + (failure instanceof NxException known ? \" with \" + known.code() : \"\") + \".\";\n                StepOutcome outcome = settle(run, step.name(), failure, detail);\n                metrics.record(order.kind(), step.name(), outcome, started);\n                if (outcome == StepOutcome.REFUSED) {\n                    throw failure;\n                }\n                if (outcome == StepOutcome.FAILED) {\n                    LOG.error(\"Batch run {} stopped at {}\", run.runId(), step.name(), failure);\n                    return describe(Effect.failed(new NxException(ErrorCode.BATCH_STEP_FAILED, null, detail)), order, run,\n                            BatchRun.Status.FAILED);\n                }\n                LOG.warn(\"Batch run {} goes on. {} was committed, only the answer got lost.\", run.runId(), step.name(), failure);\n            }\n        }\n        runs.complete(run.runId());\n        return describe(Effect.completed(), order, run, BatchRun.Status.COMPLETED);\n    }"
   },
   "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#execute": {
    "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java",
@@ -938,16 +938,16 @@
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#holdRunLock": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
    "symbol": "holdRunLock",
-   "start": 143,
-   "end": 166,
+   "start": 145,
+   "end": 168,
    "text": "// An object lock belongs to the job and survives every commit. The system releases it when the job\n// ends, so a stopped run can be started again at once. A command that the gate repeats still holds\n// it.\ndcl-proc holdRunLock;\n  dcl-pi *n ind;\n    res likeds(result_t);\n  end-pi;\n\n  if runLockHeld;\n    return *on;\n  endif;\n  runLockName = nxOwnObject('NXBCHRUN');\n  in(e) runLock;\n  if %error();\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'Data area NXBCHRUN is missing.');\n    return *off;\n  endif;\n  if not nxRunCommand('ALCOBJ OBJ((' + runLockName + ' *DTAARA *EXCLRD)) WAIT(0)');\n    nxFail(res: NXE_BATCH_SEQUENCE: '': 'Another batch command is running.');\n    return *off;\n  endif;\n  runLockHeld = *on;\n  return *on;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#nxBatchRun": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
    "symbol": "nxBatchRun",
    "start": 57,
-   "end": 83,
-   "text": "dcl-proc nxBatchRun export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds run likeds(run_t) inz(*likeds);\n\n  if not holdRunLock(res);\n    return;\n  endif;\n  run.kind = nxRef(payload: 'kind');\n  run.businessDate = %date(nxRef(payload: 'businessDate'): *iso);\n  // The run before this one may have moved the day while this command waited for its key.\n  if not nxCheckDay(ctx: res)\n     or not findRun(run: res)\n     or not checkStart(ctx: run: res)\n     or not openRun(ctx: run: res);\n    return;\n  endif;\n  if runSteps(ctx: run: nxRef(payload: 'failAtStep'): res)\n     and completeRun(run: res)\n     and listSteps(run: res);\n    res.status = NX_COMPLETED;\n  endif;\nend-proc;"
+   "end": 85,
+   "text": "dcl-proc nxBatchRun export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds run likeds(run_t) inz(*likeds);\n\n  if not holdRunLock(res);\n    return;\n  endif;\n  run.kind = nxRef(payload: 'kind');\n  run.businessDate = %date(nxRef(payload: 'businessDate'): *iso);\n  // The run before this one may have moved the day while this command waited for its key.\n  if not nxCheckDay(ctx: res)\n     or not findRun(run: res)\n     or not checkStart(ctx: run: res)\n     or not openRun(ctx: run: res);\n    return;\n  endif;\n  // From here on the command belongs to the date that it names, also when a step fails.\n  ctx.businessDate = run.businessDate;\n  if runSteps(ctx: run: nxRef(payload: 'failAtStep'): res)\n     and completeRun(run: res)\n     and listSteps(run: 'COMPLETED': res);\n    res.status = NX_COMPLETED;\n  endif;\nend-proc;"
   },
   "server/src/main/java/io/nexus400/reference/batch/BatchRunStore.java#tryRunLock": {
    "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunStore.java",
@@ -974,8 +974,8 @@
    "file": "server/src/main/java/io/nexus400/reference/closing/GlSnapshotStep.java",
    "symbol": "run",
    "start": 24,
-   "end": 35,
-   "text": "    @Override\n    public Tally run(BatchContext context, Part part) {\n        int positions = jdbc.sql(\"\"\"\n                        insert into gl_snapshot (business_date, batch_kind, branch_code, gl_code, currency, closing_balance)\n                        select ?, ?, branch_code, gl_code, currency, sum(case dr_cr when 'D' then amount else -amount end)\n                        from journal_line\n                        group by branch_code, gl_code, currency\n                        \"\"\")\n                .params(context.businessDate(), context.kind().name())\n                .update();\n        return new Tally(positions, 0);\n    }"
+   "end": 36,
+   "text": "    @Override\n    public Tally run(BatchContext context, Part part) {\n        int positions = jdbc.sql(\"\"\"\n                        insert into gl_snapshot (business_date, batch_kind, branch_code, gl_code, currency, closing_balance)\n                        select ?, ?, branch_code, gl_code, currency, sum(case dr_cr when 'D' then amount else -amount end)\n                        from journal_line\n                        group by branch_code, gl_code, currency\n                        having sum(case dr_cr when 'D' then amount else -amount end) <> 0\n                        \"\"\")\n                .params(context.businessDate(), context.kind().name())\n                .update();\n        return new Tally(positions, 0);\n    }"
   },
   "web/src/engine/batch/steps.ts#snapshotGl": {
    "file": "web/src/engine/batch/steps.ts",

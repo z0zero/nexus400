@@ -53,11 +53,19 @@ export function tablesOf(sql) {
   });
 }
 
+/** What a later migration may do to a table without changing a list: nullability, defaults, checks and triggers. */
+const UNLISTED = /^(alter column \w+ (drop|set) (not null|default\b.*)|add constraint \w+ (check|unique|foreign key)\b.*|(disable|enable) trigger \w+)$/i;
+
+/** The first change of a table that the lists would not show, or nothing. */
+export function unreadChange(sql) {
+  return [...withoutComments(sql).matchAll(/alter table (?:only )?\w+\s+([^;]*);/gi)].flatMap(([, changes]) => entriesOf(changes)).find((change) => !UNLISTED.test(change));
+}
+
 function postgres() {
   const sources = [MIGRATIONS, SANDBOX].flatMap((directory) => readdirSync(path.join(ROOT, directory)).sort().map((file) => ({ file, sql: text(`${directory}/${file}`) })));
   for (const { file, sql } of sources) {
-    const change = /alter table (?:only )?\w+ (?!disable trigger|enable trigger).*/i.exec(withoutComments(sql));
-    if (change) throw new Error(`${file} changes a table, which this script does not read: ${change[0]}`);
+    const change = unreadChange(sql);
+    if (change) throw new Error(`${file} changes a table, which this script does not read: ${change}`);
   }
   return sources.map(({ file, sql }) => ({ file, tables: tablesOf(sql), triggers: triggersOf(sql) }));
 }

@@ -918,8 +918,8 @@
   "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxTaxOnInterest": {
    "file": "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle",
    "symbol": "nxTaxOnInterest",
-   "start": 222,
-   "end": 241,
+   "start": 220,
+   "end": 239,
    "text": "dcl-proc nxTaxOnInterest export;\n  dcl-pi *n ind;\n    gross       like(money_t) const;\n    currency    varchar(3) const;\n    taxableBase like(money_t) const;\n    tax         like(money_t);\n    res         likeds(result_t);\n  end-pi;\n\n  dcl-s ratePercent like(rate_t);\n  dcl-s exemptUpTo like(money_t);\n\n  ratePercent = %dec(nxParameterNumber('tax.interest.ratePercent': res): 9: 6);\n  exemptUpTo = %dec(nxParameterNumber('tax.interest.exemptUpTo': res): 19: 2);\n  if res.errorSymbol <> '' or res.retry;\n    return *off;\n  endif;\n  tax = nxInterestTax(gross: ratePercent: currency: taxableBase: exemptUpTo);\n  return *on;\nend-proc;"
   },
   "server/src/main/java/io/nexus400/rules/InterestTax.java#on": {

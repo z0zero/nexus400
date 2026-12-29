@@ -13,7 +13,7 @@
    "consequences": [
     "Every rule is written several times. That cost is accepted, because the disagreements it exposes are the point of a modernization project.",
     "A rule changes in the contract, the oracle and the expected documents first, then in the engines.",
-    "The oracle can be wrong too. Its totals are recomputed from journals by separate checks, and it is tested by breaking its rules one at a time."
+    "The oracle can be wrong too. Its totals are recomputed from journals by separate checks, and a rule that is broken on purpose has to change an expected document. `docs/testing.md` lists such trials."
    ],
    "title": {
     "en": "One contract, independent engines",
@@ -90,7 +90,7 @@
     "JDBC, the 5250 programs and the batch jobs all need the native rules. If each of them opened its own transaction, the boundaries would differ by caller."
    ],
    "decision": [
-    "The program NXCMD is the only owner of commit and rollback. It runs in the named activation group NXAG, and its commitment definition belongs to that group. Service programs use the activation group of their caller and never commit. The Java adapter calls the external procedure `NX_COMMAND` through JTOpen. The 5250 programs use the same gate and have no update statements of their own."
+    "The program NXCMD owns commit and rollback. It runs in the named activation group NXAG, and its commitment definition belongs to that group. Service programs use the activation group of their caller and leave the commit to it. The batch control in NXBATCH is the exception: NXCMD calls it for a batch, and it commits step by step, so that a restart finds what has been done. The Java adapter calls the external procedure `NX_COMMAND` through JTOpen. The 5250 programs use the same gate and have no update statements of their own."
    ],
    "consequences": [
     "An interruption between debit and credit leaves an open transaction, which commitment control rolls back.",
@@ -173,7 +173,7 @@
     "Decisions are made on rows read under a lock that is held until commit. All engines take locks in the order given in section 4 of the contract, accounts in ascending number. A deadlock, a lock timeout or a serialization failure rolls back the whole command and starts it again, at most the configured number of times with a short random delay. After that the command fails with `CONCURRENCY_EXHAUSTED`."
    ],
    "consequences": [
-    "The tests for the important locks were run once with the lock removed, to show that they notice.",
+    "Every important lock needs a test that fails when the lock is removed. `docs/testing.md` lists the trials with the reference engine.",
     "The rail adapter is called after the outgoing journal has committed, so no lock is held during an external call. An answer that never arrives leaves an order in doubt, which staff resolve under maker-checker."
    ],
    "title": {
@@ -284,7 +284,8 @@
     "The password of the owner is needed for a migration only, and the running server never sees it.",
     "A migration and a start are two steps. A server on a schema that is behind ends with a message that names the missing command.",
     "Whoever adds a table has to decide what the server may do with it. A test reads the real rights from PostgreSQL and fails until that is written down.",
-    "The server still posts journals and updates balances. Whoever steals its login can post and can record batch runs that never took place, but cannot change or remove what was posted.",
+    "The server still posts journals and updates balances. Whoever steals its login can post, but cannot change or remove what was posted.",
+    "The server also records its batch runs itself. Whoever steals its login can insert runs that never took place, and the bank then refuses the real ones as completed. The history of a run is only protected once it is stored. A run would need a proof that the login cannot write, and nothing in this design gives one.",
     "An administrator creates the roles. An existing database needs that once, and its next migration grants the rights.",
     "Rights on the database itself and the mark of a sandbox are not part of a dump. The script that creates the roles also sets these rights, for every new database. The server checks both when it starts, so a restore that forgot them is noticed."
    ],

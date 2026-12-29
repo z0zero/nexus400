@@ -722,10 +722,10 @@
    "code": {
     "rpg": [
      "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle#nxParmUpdate",
-     "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle#isAllowed"
+     "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle#storedForm"
     ],
     "java": [
-     "server/src/main/java/io/nexus400/rules/ParameterValues.java#require/ParameterDefinition",
+     "server/src/main/java/io/nexus400/rules/ParameterValues.java#written",
      "server/src/main/java/io/nexus400/reference/parameter/update/ParameterUpdateHandler.java#prepare"
     ],
     "ts": [
@@ -831,43 +831,43 @@
    "file": "native/ibmi/qrpglesrc/core/nxappr.sqlrpgle",
    "symbol": "nxAuthorise",
    "start": 15,
-   "end": 81,
-   "text": "dcl-proc nxAuthorise export;\n  dcl-pi *n ind;\n    ctx     likeds(ctx_t) const;\n    payload likeds(payload_t) const;\n    terms   likeds(terms_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s covered ind;\n  dcl-s approvalId like(id_t);\n  dcl-s requestedAt timestamp;\n  dcl-s withoutAmount int(5);\n\n  if ctx.approving;\n    if not coversAmount(ctx.checkerRole: terms.hasAmount: terms.amount: terms.currency: covered\n                        : res);\n      return *off;\n    endif;\n    if not covered;\n      nxFail(res: NXE_AUTHORITY_INSUFFICIENT: 'approvalId');\n    endif;\n    return covered;\n  endif;\n\n  select;\n    when ctx.approvalPolicy = 'NEVER';\n      return *on;\n    when ctx.approvalPolicy = 'OVER_AUTHORITY';\n      if not coversAmount(ctx.roleCode: terms.hasAmount: terms.amount: terms.currency: covered\n                          : res);\n        return *off;\n      endif;\n    when ctx.approvalPolicy = 'TILL_DIFFERENCE';\n      covered = not terms.unusual;\n    other;\n      // ALWAYS, and any policy that this program does not know.\n      covered = *off;\n  endsl;\n  if covered;\n    return *on;\n  endif;\n\n  approvalId = nxNextId('AP': res);\n  if approvalId = '';\n    return *off;\n  endif;\n  requestedAt = nxNow();\n  if not terms.hasAmount;\n    withoutAmount = -1;\n  endif;\n  doc_len = payload.json.length;\n  doc_data = payload.json.data;\n  exec sql\n    insert into APPROVAL\n           (approval_id, operation, channel, origin_branch, maker, policy_reason, amount,\n            currency, payload_json, summary_text, request_key, correlation_id, till_id,\n            business_date, requested_at)\n    values (:approvalId, :ctx.operation, :ctx.channel, :terms.originBranch, :ctx.userId,\n            :ctx.approvalPolicy, :terms.amount:withoutAmount, :terms.currency:withoutAmount,\n            :doc, :terms.summary, :ctx.requestKey, :ctx.correlationId,\n            nullif(:terms.tillId, ''), :ctx.businessDate, :requestedAt);\n  if nxSqlOk(sqlstate: sqlcode: 'insert approval': res);\n    res.status = NX_PENDING;\n    res.approvalId = approvalId;\n  endif;\n  return *off;\nend-proc;"
+   "end": 85,
+   "text": "dcl-proc nxAuthorise export;\n  dcl-pi *n ind;\n    ctx     likeds(ctx_t) const;\n    payload likeds(payload_t) const;\n    terms   likeds(terms_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds request likeds(jsonDoc_t);\n  dcl-s covered ind;\n  dcl-s approvalId like(id_t);\n  dcl-s requestedAt timestamp;\n  dcl-s withoutAmount int(5);\n\n  if ctx.approving;\n    if not coversAmount(ctx.checkerRole: terms.hasAmount: terms.amount: terms.currency: covered\n                        : res);\n      return *off;\n    endif;\n    if not covered;\n      nxFail(res: NXE_AUTHORITY_INSUFFICIENT: 'approvalId');\n    endif;\n    return covered;\n  endif;\n\n  select;\n    when ctx.approvalPolicy = 'NEVER';\n      return *on;\n    when ctx.approvalPolicy = 'OVER_AUTHORITY';\n      if not coversAmount(ctx.roleCode: terms.hasAmount: terms.amount: terms.currency: covered\n                          : res);\n        return *off;\n      endif;\n    when ctx.approvalPolicy = 'TILL_DIFFERENCE';\n      covered = not terms.unusual;\n    other;\n      // ALWAYS, and any policy that this program does not know.\n      covered = *off;\n  endsl;\n  if covered;\n    return *on;\n  endif;\n\n  if not nxPayloadJson(payload: *off: request: res);\n    return *off;\n  endif;\n  approvalId = nxNextId('AP': res);\n  if approvalId = '';\n    return *off;\n  endif;\n  requestedAt = nxNow();\n  if not terms.hasAmount;\n    withoutAmount = -1;\n  endif;\n  doc_len = request.length;\n  doc_data = request.data;\n  exec sql\n    insert into APPROVAL\n           (approval_id, operation, channel, origin_branch, maker, policy_reason, amount,\n            currency, payload_json, summary_text, request_key, correlation_id, till_id,\n            business_date, requested_at)\n    values (:approvalId, :ctx.operation, :ctx.channel, :terms.originBranch, :ctx.userId,\n            :ctx.approvalPolicy, :terms.amount:withoutAmount, :terms.currency:withoutAmount,\n            :doc, :terms.summary, :ctx.requestKey, :ctx.correlationId,\n            nullif(:terms.tillId, ''), :ctx.businessDate, :requestedAt);\n  if nxSqlOk(sqlstate: sqlcode: 'insert approval': res);\n    res.status = NX_PENDING;\n    res.approvalId = approvalId;\n  endif;\n  return *off;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/core/nxappr.sqlrpgle#nxAuthoriseService": {
    "file": "native/ibmi/qrpglesrc/core/nxappr.sqlrpgle",
    "symbol": "nxAuthoriseService",
-   "start": 83,
-   "end": 96,
+   "start": 87,
+   "end": 100,
    "text": "dcl-proc nxAuthoriseService export;\n  dcl-pi *n ind;\n    ctx     likeds(ctx_t) const;\n    payload likeds(payload_t) const;\n    summary varchar(200) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds terms likeds(terms_t) inz(*likeds);\n\n  terms.originBranch = nxOriginBranch(ctx: '');\n  terms.summary = summary;\n  return nxAuthorise(ctx: payload: terms: res);\nend-proc;"
   },
   "native/ibmi/qrpglesrc/core/nxappr.sqlrpgle#coversAmount": {
    "file": "native/ibmi/qrpglesrc/core/nxappr.sqlrpgle",
    "symbol": "coversAmount",
-   "start": 98,
-   "end": 129,
+   "start": 102,
+   "end": 133,
    "text": "// A role without an entry has no authority. A command without an amount needs none.\ndcl-proc coversAmount;\n  dcl-pi *n ind;\n    roleCode  varchar(20) const;\n    hasAmount ind const;\n    amount    like(money_t) const;\n    currency  varchar(3) const;\n    covered   ind;\n    res       likeds(result_t);\n  end-pi;\n\n  dcl-s authority like(money_t);\n\n  covered = *on;\n  if not hasAmount;\n    return *on;\n  endif;\n  exec sql\n    select amount\n      into :authority\n      from ROLE_AUTHORITY\n     where role_code = :roleCode\n       and currency = :currency;\n  if not nxSqlOk(sqlstate: sqlcode: 'read authority': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    authority = 0;\n  endif;\n  covered = (amount <= authority);\n  return *on;\nend-proc;"
   },
   "server/src/main/java/io/nexus400/reference/approval/ApprovalDesk.java#needsSecondPerson": {
    "file": "server/src/main/java/io/nexus400/reference/approval/ApprovalDesk.java",
    "symbol": "needsSecondPerson",
-   "start": 40,
-   "end": 47,
+   "start": 43,
+   "end": 50,
    "text": "    private boolean needsSecondPerson(OperationDefinition definition, UserContext maker, ApprovalTerms terms) {\n        return switch (definition.approval()) {\n            case NEVER -> false;\n            case ALWAYS -> true;\n            case OVER_AUTHORITY -> exceedsAuthority(terms.amount(), terms.currency(), maker);\n            case TILL_DIFFERENCE -> terms.overTillAuthority();\n        };\n    }"
   },
   "server/src/main/java/io/nexus400/reference/approval/ApprovalDesk.java#exceedsAuthority": {
    "file": "server/src/main/java/io/nexus400/reference/approval/ApprovalDesk.java",
    "symbol": "exceedsAuthority",
-   "start": 49,
-   "end": 51,
+   "start": 52,
+   "end": 54,
    "text": "    private boolean exceedsAuthority(BigDecimal amount, String currency, UserContext user) {\n        return amount.compareTo(catalog.authority(user.role(), currency)) > 0;\n    }"
   },
   "server/src/main/java/io/nexus400/reference/approval/ApprovalDesk.java#park": {
    "file": "server/src/main/java/io/nexus400/reference/approval/ApprovalDesk.java",
    "symbol": "park",
-   "start": 31,
-   "end": 38,
-   "text": "    @Override\n    public Optional<String> park(CommandContext context, OperationDefinition definition, ApprovalTerms terms, ObjectNode payload) {\n        if (!needsSecondPerson(definition, context.maker(), terms)) {\n            return Optional.empty();\n        }\n        Set<String> approvers = terms.approverRoles() == null ? catalog.approverRoles(definition.code()) : terms.approverRoles();\n        return Optional.of(store.insert(context, definition.approval(), terms, approvers, payload));\n    }"
+   "start": 34,
+   "end": 41,
+   "text": "    @Override\n    public Optional<String> park(CommandContext context, OperationDefinition definition, ApprovalTerms terms, ObjectNode payload) {\n        if (!needsSecondPerson(definition, context.maker(), terms)) {\n            return Optional.empty();\n        }\n        List<String> approvers = terms.approverRoles() == null ? catalog.approverRoles(definition.code()) : terms.approverRoles();\n        return Optional.of(store.insert(context, definition.approval(), terms, approvers, payload));\n    }"
   },
   "web/src/engine/pipeline.ts#CommandPipeline.needsApproval": {
    "file": "web/src/engine/pipeline.ts",
@@ -893,37 +893,37 @@
   "native/ibmi/qrpglesrc/core/nxappr.sqlrpgle#nxCheckDecision": {
    "file": "native/ibmi/qrpglesrc/core/nxappr.sqlrpgle",
    "symbol": "nxCheckDecision",
-   "start": 202,
-   "end": 292,
+   "start": 206,
+   "end": 296,
    "text": "dcl-proc nxCheckDecision export;\n  dcl-pi *n ind;\n    ctx           likeds(ctx_t) const;\n    approval      likeds(approval_t) const;\n    needAuthority ind const;\n    res           likeds(result_t);\n  end-pi;\n\n  dcl-s involved int(10);\n  dcl-s listed int(10);\n  dcl-s manual int(10);\n  dcl-s covered ind;\n\n  if approval.status <> 'PENDING';\n    nxFail(res: NXE_APPROVAL_NOT_PENDING: 'approvalId');\n    return *off;\n  endif;\n  exec sql\n    select count(*)\n      into :involved\n      from APPROVAL a\n     where a.approval_id = :approval.approvalId\n       and (a.maker = :ctx.userId\n            or (a.operation = 'TILL_CLOSE'\n                and exists (select 1\n                              from TILL t\n                             where t.till_id = a.till_id\n                               and t.user_id = :ctx.userId))\n            or (a.operation = 'ORDER_RESOLVE'\n                and exists (select 1\n                              from PAYMENT_ORDER o\n                              join JOURNAL j on j.journal_no = o.journal_no\n                             where o.order_id = json_value(a.payload_json, 'lax $.orderId'\n                                                           returning varchar(64))\n                               and j.maker = :ctx.userId)));\n  if not nxSqlOk(sqlstate: sqlcode: 'read involved users': res);\n    return *off;\n  endif;\n  if involved > 0;\n    nxFail(res: NXE_SELF_APPROVAL_FORBIDDEN: 'approvalId');\n    return *off;\n  endif;\n\n  exec sql\n    select count(*)\n      into :listed\n      from OPERATION_APPROVER\n     where operation = :approval.operation\n       and role_code = :ctx.roleCode;\n  if not nxSqlOk(sqlstate: sqlcode: 'read approver roles': res);\n    return *off;\n  endif;\n  // The list names every role that may decide on some reversal. FINANCE decides on manual\n  // journals only, and nobody else does.\n  if listed > 0 and approval.operation = 'REVERSAL';\n    exec sql\n      select count(*)\n        into :manual\n        from APPROVAL a\n        join JOURNAL j on j.reference = json_value(a.payload_json, 'lax $.reference'\n                                                   returning varchar(64))\n       where a.approval_id = :approval.approvalId\n         and j.txn_code = 'GLJ';\n    if not nxSqlOk(sqlstate: sqlcode: 'read journal to reverse': res);\n      return *off;\n    endif;\n    if (manual > 0) <> (ctx.roleCode = 'FINANCE');\n      listed = 0;\n    endif;\n  endif;\n  if listed = 0;\n    nxFail(res: NXE_AUTHORITY_INSUFFICIENT: 'approvalId');\n    return *off;\n  endif;\n  if not ctx.bankScope and ctx.branchCode <> approval.originBranch;\n    nxFail(res: NXE_BRANCH_SCOPE: 'approvalId');\n    return *off;\n  endif;\n\n  if needAuthority;\n    if not coversAmount(ctx.roleCode: approval.hasAmount: approval.amount: approval.currency\n                        : covered: res);\n      return *off;\n    endif;\n    if not covered;\n      nxFail(res: NXE_AUTHORITY_INSUFFICIENT: 'approvalId');\n      return *off;\n    endif;\n  endif;\n  return *on;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/ops/nxdecide.rpgle#nxApprove": {
    "file": "native/ibmi/qrpglesrc/ops/nxdecide.rpgle",
    "symbol": "nxApprove",
    "start": 11,
-   "end": 54,
-   "text": "dcl-proc nxApprove export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds approval likeds(approval_t);\n  dcl-ds effect likeds(ctx_t);\n  dcl-ds request likeds(payload_t);\n\n  if not nxLoadApproval(nxRef(payload: 'approvalId'): *on: approval: res)\n     or not nxCheckDecision(ctx: approval: *on: res);\n    return;\n  endif;\n\n  // The effect belongs to the maker and to the request, so the journal can be traced to both. The\n  // audit record of the approval itself keeps the checker and the checker's request key.\n  effect = ctx;\n  effect.channel = approval.channel;\n  effect.requestKey = approval.requestKey;\n  effect.correlationId = approval.correlationId;\n  effect.checker = ctx.userId;\n  effect.checkerRole = ctx.roleCode;\n  effect.originBranch = approval.originBranch;\n  effect.tillId = approval.tillId;\n  effect.approvalId = approval.approvalId;\n  effect.approving = *on;\n  if not nxSetActor(effect: approval.maker: res)\n     or not nxSetOperation(effect: approval.operation: res)\n     or not nxCheckDay(effect: res)\n     or not nxParsePayload(approval.operation: approval.payload: request: res);\n    return;\n  endif;\n\n  nxDispatch(effect: request: res);\n  if res.errorSymbol <> '' or res.retry;\n    return;\n  endif;\n  if nxStoreDecision(ctx: approval.approvalId: 'APPROVED': '': res.reference: res);\n    res.approvalId = approval.approvalId;\n    nxAddDetail(res: 'approvalStatus': 'APPROVED');\n  endif;\nend-proc;"
+   "end": 57,
+   "text": "dcl-proc nxApprove export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds approval likeds(approval_t);\n  dcl-ds effect likeds(ctx_t);\n  dcl-ds request likeds(payload_t);\n  dcl-s decidedAt timestamp;\n\n  if not nxLoadApproval(nxRef(payload: 'approvalId'): *on: approval: res)\n     or not nxCheckDecision(ctx: approval: *on: res);\n    return;\n  endif;\n\n  // The effect belongs to the maker and to the request, so the journal can be traced to both. The\n  // audit record of the approval itself keeps the checker and the checker's request key.\n  effect = ctx;\n  effect.channel = approval.channel;\n  effect.requestKey = approval.requestKey;\n  effect.correlationId = approval.correlationId;\n  effect.checker = ctx.userId;\n  effect.checkerRole = ctx.roleCode;\n  effect.originBranch = approval.originBranch;\n  effect.tillId = approval.tillId;\n  effect.approvalId = approval.approvalId;\n  effect.approving = *on;\n  if not nxSetActor(effect: approval.maker: res)\n     or not nxSetOperation(effect: approval.operation: res)\n     or not nxCheckDay(effect: res)\n     or not nxParsePayload(approval.operation: approval.payload: request: res);\n    return;\n  endif;\n\n  // Read before the posting, because the approval is decided before its journal is posted.\n  decidedAt = nxNow();\n  nxDispatch(effect: request: res);\n  if res.errorSymbol <> '' or res.retry;\n    return;\n  endif;\n  if nxStoreDecision(ctx: approval.approvalId: 'APPROVED': decidedAt: '': res.reference: res);\n    res.approvalId = approval.approvalId;\n    nxAddDetail(res: 'approvalStatus': 'APPROVED');\n  endif;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/ops/nxdecide.rpgle#nxReject": {
    "file": "native/ibmi/qrpglesrc/ops/nxdecide.rpgle",
    "symbol": "nxReject",
-   "start": 56,
-   "end": 74,
-   "text": "dcl-proc nxReject export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds approval likeds(approval_t);\n\n  if not nxLoadApproval(nxRef(payload: 'approvalId'): *off: approval: res)\n     or not nxCheckDecision(ctx: approval: *off: res);\n    return;\n  endif;\n  if nxStoreDecision(ctx: approval.approvalId: 'REJECTED': nxText(payload: 'reason'): '': res);\n    res.status = NX_COMPLETED;\n    res.approvalId = approval.approvalId;\n    nxAddDetail(res: 'approvalStatus': 'REJECTED');\n  endif;\nend-proc;"
+   "start": 59,
+   "end": 78,
+   "text": "dcl-proc nxReject export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds approval likeds(approval_t);\n\n  if not nxLoadApproval(nxRef(payload: 'approvalId'): *off: approval: res)\n     or not nxCheckDecision(ctx: approval: *off: res);\n    return;\n  endif;\n  if nxStoreDecision(ctx: approval.approvalId: 'REJECTED': nxNow(): nxText(payload: 'reason'): ''\n                     : res);\n    res.status = NX_COMPLETED;\n    res.approvalId = approval.approvalId;\n    nxAddDetail(res: 'approvalStatus': 'REJECTED');\n  endif;\nend-proc;"
   },
   "server/src/main/java/io/nexus400/reference/approval/ApprovalDesk.java#claim": {
    "file": "server/src/main/java/io/nexus400/reference/approval/ApprovalDesk.java",
    "symbol": "claim",
-   "start": 53,
-   "end": 71,
-   "text": "    /** Locks a pending request that this checker may decide, checking in contract order. */\n    ApprovalRequest claim(String approvalId, UserContext checker) {\n        ApprovalRequest request = store.lock(approvalId)\n                .orElseThrow(() -> NxException.onField(ErrorCode.APPROVAL_NOT_FOUND, \"approvalId\"));\n        if (request.status() != Status.PENDING) {\n            throw new NxException(ErrorCode.APPROVAL_NOT_PENDING, \"approvalId\", \"Status is \" + request.status() + \".\");\n        }\n        if (request.maker().equals(checker.userId()) || checker.userId().equals(request.barredChecker())) {\n            throw new NxException(ErrorCode.SELF_APPROVAL_FORBIDDEN);\n        }\n        if (!request.approvers().contains(checker.role().code())) {\n            throw new NxException(ErrorCode.AUTHORITY_INSUFFICIENT, null,\n                    checker.role().code() + \" does not decide this \" + request.operation() + \".\");\n        }\n        if (!checker.mayActFor(request.originBranch())) {\n            throw new NxException(ErrorCode.BRANCH_SCOPE, null, \"Origin branch is \" + request.originBranch() + \".\");\n        }\n        return request;\n    }"
+   "start": 56,
+   "end": 74,
+   "text": "    /** Locks a pending request that this checker may decide, checking in contract order. */\n    ApprovalRequest claim(String approvalId, UserContext checker) {\n        ApprovalRequest request = store.lock(approvalId)\n                .orElseThrow(() -> NxException.onField(ErrorCode.APPROVAL_NOT_FOUND, FIELD));\n        if (request.status() != Status.PENDING) {\n            throw new NxException(ErrorCode.APPROVAL_NOT_PENDING, FIELD, \"Status is \" + request.status() + \".\");\n        }\n        if (request.maker().equals(checker.userId()) || checker.userId().equals(request.barredChecker())) {\n            throw NxException.onField(ErrorCode.SELF_APPROVAL_FORBIDDEN, FIELD);\n        }\n        if (!request.approvers().contains(checker.role().code())) {\n            throw new NxException(ErrorCode.AUTHORITY_INSUFFICIENT, FIELD,\n                    checker.role().code() + \" does not decide this \" + request.operation() + \".\");\n        }\n        if (!checker.mayActFor(request.originBranch())) {\n            throw new NxException(ErrorCode.BRANCH_SCOPE, FIELD, \"Origin branch is \" + request.originBranch() + \".\");\n        }\n        return request;\n    }"
   },
   "server/src/main/java/io/nexus400/reference/approval/ApprovalDesk.java#requireAuthority": {
    "file": "server/src/main/java/io/nexus400/reference/approval/ApprovalDesk.java",
    "symbol": "requireAuthority",
-   "start": 73,
-   "end": 78,
-   "text": "    /** @param amount null when the operation has no amount to compare */\n    void requireAuthority(BigDecimal amount, String currency, UserContext checker) {\n        if (amount != null && exceedsAuthority(amount, currency, checker)) {\n            throw new NxException(ErrorCode.AUTHORITY_INSUFFICIENT, null, \"The amount is \" + Money.text(amount) + \" \" + currency + \".\");\n        }\n    }"
+   "start": 76,
+   "end": 81,
+   "text": "    /** @param amount null when the operation has no amount to compare */\n    void requireAuthority(BigDecimal amount, String currency, UserContext checker) {\n        if (amount != null && exceedsAuthority(amount, currency, checker)) {\n            throw new NxException(ErrorCode.AUTHORITY_INSUFFICIENT, FIELD, \"The amount is \" + Money.text(amount) + \" \" + currency + \".\");\n        }\n    }"
   },
   "server/src/main/java/io/nexus400/reference/approval/ApproveHandler.java#prepare": {
    "file": "server/src/main/java/io/nexus400/reference/approval/ApproveHandler.java",
@@ -970,8 +970,8 @@
   "native/ibmi/qrpglesrc/core/nxappr.sqlrpgle#nxExpireApproval": {
    "file": "native/ibmi/qrpglesrc/core/nxappr.sqlrpgle",
    "symbol": "nxExpireApproval",
-   "start": 318,
-   "end": 350,
+   "start": 320,
+   "end": 352,
    "text": "dcl-proc nxExpireApproval export;\n  dcl-pi *n ind;\n    approvalId like(id_t) const;\n    expired    ind;\n    res        likeds(result_t);\n  end-pi;\n\n  dcl-s status varchar(8);\n  dcl-s decidedAt timestamp;\n\n  expired = *off;\n  exec sql\n    select status\n      into :status\n      from APPROVAL\n     where approval_id = :approvalId\n      with rs use and keep exclusive locks;\n  if not nxSqlOk(sqlstate: sqlcode: 'lock approval to expire': res);\n    return *off;\n  endif;\n  if sqlcode = 100 or status <> 'PENDING';\n    return *on;\n  endif;\n\n  decidedAt = nxNow();\n  exec sql\n    update APPROVAL\n       set status = 'EXPIRED',\n           decided_at = :decidedAt\n     where approval_id = :approvalId;\n  expired = nxSqlOk(sqlstate: sqlcode: 'expire approval': res);\n  return expired;\nend-proc;"
   },
   "server/src/main/java/io/nexus400/reference/approval/ExpireApprovalsStep.java#run": {
@@ -991,22 +991,22 @@
   "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle#nxTillClose": {
    "file": "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle",
    "symbol": "nxTillClose",
-   "start": 282,
-   "end": 380,
-   "text": "dcl-proc nxTillClose export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds till likeds(till_t);\n  dcl-ds draft likeds(draft_t);\n  dcl-ds terms likeds(terms_t) inz(*likeds);\n  dcl-ds finding likeds(exception_t) inz(*likeds);\n  dcl-s ownerId like(ref_t);\n  dcl-s counted like(money_t);\n  dcl-s difference like(money_t);\n  dcl-s closedAt timestamp;\n  dcl-s exceptionId like(id_t);\n  dcl-s journalNo int(20);\n\n  ownerId = nxRef(payload: 'tellerId');\n  if ownerId = '';\n    ownerId = ctx.userId;\n  endif;\n  if ownerId <> ctx.userId and not nxHasPermission(ctx: 'till:supervise': res);\n    if not res.retry;\n      nxFail(res: NXE_FORBIDDEN: 'tellerId');\n    endif;\n    return;\n  endif;\n  if not lockUserTill(ctx: ownerId: till: res);\n    return;\n  endif;\n  if not ctx.bankScope and till.branchCode <> ctx.branchCode;\n    nxFail(res: NXE_BRANCH_SCOPE: 'tellerId');\n    return;\n  endif;\n  if not nxCheckScale(payload: 'countedAmount': nxPostingScale(NX_IDR): res);\n    return;\n  endif;\n  counted = nxAmount(payload: 'countedAmount');\n  difference = counted - till.expected;\n\n  terms.hasAmount = *on;\n  terms.amount = %abs(difference);\n  terms.currency = till.currency;\n  terms.originBranch = nxOriginBranch(ctx: '');\n  terms.tillId = till.tillId;\n  terms.summary = 'Closing of till ' + till.tillId + ' of ' + till.userId + ', difference '\n                + nxMoneyText(difference) + ' ' + till.currency;\n  if not isUnusual(ctx: till: difference: terms.unusual: res)\n     or not nxAuthorise(ctx: payload: terms: res);\n    return;\n  endif;\n\n  closedAt = nxNow();\n  exec sql\n    update TILL\n       set status = 'CLOSED',\n           counted_amount = :counted,\n           closed_at = :closedAt,\n           closed_on = :ctx.businessDate,\n           closed_by = :ctx.userId\n     where till_id = :till.tillId;\n  if not nxSqlOk(sqlstate: sqlcode: 'close till': res);\n    return;\n  endif;\n\n  nxDraftOpen(draft: 'TIC': terms.originBranch: '');\n  draft.tillId = till.tillId;\n  nxDraftGl(draft: till.branchCode: NX_GL_VAULT: till.currency: NX_DEBIT: counted);\n  if difference < 0;\n    nxDraftGl(draft: till.branchCode: NX_GL_SHORTAGE: till.currency: NX_DEBIT: -difference);\n  endif;\n  nxDraftGl(draft: till.branchCode: NX_GL_TELLER_CASH: till.currency: NX_CREDIT: till.expected);\n  if difference > 0;\n    nxDraftGl(draft: till.branchCode: NX_GL_OVERAGE: till.currency: NX_CREDIT: difference);\n  endif;\n  journalNo = nxPost(ctx: draft: res);\n  if res.errorSymbol <> '' or res.retry;\n    return;\n  endif;\n\n  nxAddDetail(res: 'tillDifference': nxMoneyText(difference));\n  if difference <> 0;\n    finding.exceptionType = 'CASH_DIFFERENCE';\n    finding.businessDate = ctx.businessDate;\n    finding.branchCode = till.branchCode;\n    finding.amount = %abs(difference);\n    finding.currency = till.currency;\n    finding.sourceRef = res.reference;\n    finding.detail = 'Counted ' + nxMoneyText(counted) + ', expected '\n                   + nxMoneyText(till.expected) + '.';\n    finding.uniqueMarker = 'CASH_DIFFERENCE:' + till.tillId;\n    exceptionId = nxOpenException(finding: res);\n    if exceptionId = '';\n      return;\n    endif;\n    nxAddDetail(res: 'exceptionId': exceptionId);\n  endif;\nend-proc;"
+   "start": 284,
+   "end": 384,
+   "text": "dcl-proc nxTillClose export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds till likeds(till_t);\n  dcl-ds draft likeds(draft_t);\n  dcl-ds terms likeds(terms_t) inz(*likeds);\n  dcl-ds finding likeds(exception_t) inz(*likeds);\n  dcl-s ownerId like(ref_t);\n  dcl-s ownerField varchar(40);\n  dcl-s counted like(money_t);\n  dcl-s difference like(money_t);\n  dcl-s closedAt timestamp;\n  dcl-s exceptionId like(id_t);\n  dcl-s journalNo int(20);\n\n  ownerId = ctx.userId;\n  if nxHas(payload: 'tellerId');\n    ownerId = nxRef(payload: 'tellerId');\n    ownerField = 'tellerId';\n  endif;\n  if ownerId <> ctx.userId and not nxHasPermission(ctx: 'till:supervise': res);\n    if not res.retry;\n      nxFail(res: NXE_FORBIDDEN: 'tellerId');\n    endif;\n    return;\n  endif;\n  if not lockUserTill(ctx: ownerId: ownerField: till: res);\n    return;\n  endif;\n  if not ctx.bankScope and till.branchCode <> ctx.branchCode;\n    nxFail(res: NXE_BRANCH_SCOPE: 'tellerId');\n    return;\n  endif;\n  if not nxCheckScale(payload: 'countedAmount': nxPostingScale(NX_IDR): res);\n    return;\n  endif;\n  counted = nxAmount(payload: 'countedAmount');\n  difference = counted - till.expected;\n\n  terms.hasAmount = *on;\n  terms.amount = %abs(difference);\n  terms.currency = till.currency;\n  terms.originBranch = nxOriginBranch(ctx: '');\n  terms.tillId = till.tillId;\n  terms.summary = 'Closing of till ' + till.tillId + ' of ' + till.userId + ', difference '\n                + nxMoneyText(difference) + ' ' + till.currency;\n  if not isUnusual(ctx: till: difference: terms.unusual: res)\n     or not nxAuthorise(ctx: payload: terms: res);\n    return;\n  endif;\n\n  closedAt = nxNow();\n  exec sql\n    update TILL\n       set status = 'CLOSED',\n           counted_amount = :counted,\n           closed_at = :closedAt,\n           closed_on = :ctx.businessDate,\n           closed_by = :ctx.userId\n     where till_id = :till.tillId;\n  if not nxSqlOk(sqlstate: sqlcode: 'close till': res);\n    return;\n  endif;\n\n  nxDraftOpen(draft: 'TIC': terms.originBranch: '');\n  draft.tillId = till.tillId;\n  nxDraftGl(draft: till.branchCode: NX_GL_VAULT: till.currency: NX_DEBIT: counted);\n  if difference < 0;\n    nxDraftGl(draft: till.branchCode: NX_GL_SHORTAGE: till.currency: NX_DEBIT: -difference);\n  endif;\n  nxDraftGl(draft: till.branchCode: NX_GL_TELLER_CASH: till.currency: NX_CREDIT: till.expected);\n  if difference > 0;\n    nxDraftGl(draft: till.branchCode: NX_GL_OVERAGE: till.currency: NX_CREDIT: difference);\n  endif;\n  journalNo = nxPost(ctx: draft: res);\n  if res.errorSymbol <> '' or res.retry;\n    return;\n  endif;\n\n  nxAddDetail(res: 'tillDifference': nxMoneyText(difference));\n  if difference <> 0;\n    finding.exceptionType = 'CASH_DIFFERENCE';\n    finding.businessDate = ctx.businessDate;\n    finding.branchCode = till.branchCode;\n    finding.amount = %abs(difference);\n    finding.currency = till.currency;\n    finding.sourceRef = res.reference;\n    finding.detail = 'Counted ' + nxMoneyText(counted) + ', expected '\n                   + nxMoneyText(till.expected) + '.';\n    finding.uniqueMarker = 'CASH_DIFFERENCE:' + till.tillId;\n    exceptionId = nxOpenException(finding: res);\n    if exceptionId = '';\n      return;\n    endif;\n    nxAddDetail(res: 'exceptionId': exceptionId);\n  endif;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle#isUnusual": {
    "file": "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle",
    "symbol": "isUnusual",
-   "start": 382,
-   "end": 422,
+   "start": 386,
+   "end": 426,
    "text": "// Whether closing the till needs a second person. The differences of all sessions that the owner\n// closed on the business date count together, so splitting a loss over sessions does not hide it.\ndcl-proc isUnusual;\n  dcl-pi *n ind;\n    ctx        likeds(ctx_t) const;\n    till       likeds(till_t) const;\n    difference like(money_t) const;\n    unusual    ind;\n    res        likeds(result_t);\n  end-pi;\n\n  dcl-s earlier like(money_t);\n  dcl-s allowed like(money_t);\n\n  unusual = (difference <> 0 and till.userId <> ctx.userId);\n  if difference = 0 or unusual;\n    return *on;\n  endif;\n  exec sql\n    select coalesce(sum(abs(counted_amount - (opening_amount + cash_in - cash_out))), 0)\n      into :earlier\n      from TILL\n     where user_id = :till.userId\n       and closed_on = :ctx.businessDate;\n  if not nxSqlOk(sqlstate: sqlcode: 'read till differences': res);\n    return *off;\n  endif;\n  exec sql\n    select amount\n      into :allowed\n      from TILL_DIFFERENCE_AUTHORITY\n     where role_code = :ctx.roleCode;\n  if not nxSqlOk(sqlstate: sqlcode: 'read difference authority': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    allowed = 0;\n  endif;\n  unusual = (earlier + %abs(difference) > allowed);\n  return *on;\nend-proc;"
   },
   "server/src/main/java/io/nexus400/reference/cash/TillCloseHandler.java#needsSecondPerson": {
    "file": "server/src/main/java/io/nexus400/reference/cash/TillCloseHandler.java",
    "symbol": "needsSecondPerson",
-   "start": 78,
-   "end": 84,
+   "start": 80,
+   "end": 86,
    "text": "    private boolean needsSecondPerson(UserContext closer, Till till, BigDecimal difference) {\n        if (difference.signum() == 0) {\n            return false;\n        }\n        BigDecimal ofTheDay = tills.differences(till.userId(), till.businessDate()).add(difference);\n        return !till.userId().equals(closer.userId()) || ofTheDay.compareTo(catalog.tillDifferenceAuthority(closer.role())) > 0;\n    }"
   },
   "server/src/main/java/io/nexus400/reference/engine/ApprovalTerms.java#overTillAuthority": {
@@ -1040,8 +1040,8 @@
   "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle#nxTillOpen": {
    "file": "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle",
    "symbol": "nxTillOpen",
-   "start": 214,
-   "end": 280,
+   "start": 216,
+   "end": 282,
    "text": "dcl-proc nxTillOpen export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds draft likeds(draft_t);\n  dcl-ds terms likeds(terms_t) inz(*likeds);\n  dcl-s amount like(money_t);\n  dcl-s openCount int(10);\n  dcl-s tillId like(id_t);\n  dcl-s openedAt timestamp;\n  dcl-s journalNo int(20);\n\n  exec sql\n    select count(*)\n      into :openCount\n      from TILL\n     where user_id = :ctx.userId\n       and status = 'OPEN';\n  if not nxSqlOk(sqlstate: sqlcode: 'read open tills': res);\n    return;\n  endif;\n  if openCount > 0;\n    nxFail(res: NXE_TILL_ALREADY_OPEN);\n    return;\n  endif;\n  if not nxCheckScale(payload: 'amount': nxPostingScale(NX_IDR): res);\n    return;\n  endif;\n\n  amount = nxAmount(payload: 'amount');\n  terms.originBranch = nxOriginBranch(ctx: '');\n  nxDraftOpen(draft: 'TIL': terms.originBranch: '');\n  nxDraftGl(draft: ctx.branchCode: NX_GL_TELLER_CASH: NX_IDR: NX_DEBIT: amount);\n  nxDraftGl(draft: ctx.branchCode: NX_GL_VAULT: NX_IDR: NX_CREDIT: amount);\n  if not nxCheckVault(draft: 'amount': res);\n    return;\n  endif;\n\n  terms.hasAmount = *on;\n  terms.amount = amount;\n  terms.currency = NX_IDR;\n  terms.summary = 'Opening of a till in branch ' + ctx.branchCode + ' with ' + nxMoneyText(amount)\n                + ' ' + NX_IDR;\n  if not nxAuthorise(ctx: payload: terms: res);\n    return;\n  endif;\n\n  tillId = nxNextId('TL': res);\n  if tillId = '';\n    return;\n  endif;\n  openedAt = nxNow();\n  // Index TILLOPEN refuses a second open till when two requests pass the check above together.\n  exec sql\n    insert into TILL\n           (till_id, user_id, branch_code, business_date, currency, opening_amount, opened_at)\n    values (:tillId, :ctx.userId, :ctx.branchCode, :ctx.businessDate, 'IDR', :amount, :openedAt);\n  if not nxSqlOk(sqlstate: sqlcode: 'insert till': res);\n    return;\n  endif;\n\n  draft.tillId = tillId;\n  journalNo = nxPost(ctx: draft: res);\nend-proc;"
   },
   "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle#nxCheckVault": {
@@ -1083,29 +1083,29 @@
    "file": "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle",
    "symbol": "nxParmUpdate",
    "start": 26,
-   "end": 61,
-   "text": "dcl-proc nxParmUpdate export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds parameter likeds(parameter_t);\n  dcl-s value varchar(140);\n  dcl-s changedAt timestamp;\n\n  value = nxText(payload: 'value');\n  if not readParameter(nxRef(payload: 'key'): parameter: res);\n    return;\n  endif;\n  if not isAllowed(parameter: value);\n    nxFail(res: NXE_VALIDATION_FAILED: 'value': 'The value is not valid for this parameter.');\n    return;\n  endif;\n\n  if not nxAuthoriseService(ctx: payload: 'Parameter ' + parameter.name + ' from '\n                            + parameter.value + ' to ' + value: res);\n    return;\n  endif;\n\n  changedAt = nxNow();\n  exec sql\n    update BANK_PARAMETER\n       set parameter_value = :value,\n           updated_by = :ctx.userId,\n           updated_at = :changedAt\n     where parameter_key = :parameter.name;\n  if nxSqlOk(sqlstate: sqlcode: 'update parameter': res);\n    res.status = NX_COMPLETED;\n  endif;\nend-proc;"
+   "end": 63,
+   "text": "dcl-proc nxParmUpdate export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds parameter likeds(parameter_t);\n  dcl-s wanted varchar(140);\n  dcl-s value varchar(140);\n  dcl-s changedAt timestamp;\n\n  wanted = nxText(payload: 'value');\n  if not readParameter(nxRef(payload: 'key'): parameter: res);\n    return;\n  endif;\n  value = storedForm(parameter: wanted);\n  if value = '';\n    nxFail(res: NXE_VALIDATION_FAILED: 'value': 'The value is not valid for this parameter.');\n    return;\n  endif;\n\n  if not nxAuthoriseService(ctx: payload: 'Parameter ' + parameter.name + ' from '\n                            + parameter.value + ' to ' + value: res);\n    return;\n  endif;\n\n  changedAt = nxNow();\n  exec sql\n    update BANK_PARAMETER\n       set parameter_value = :value,\n           updated_by = :ctx.userId,\n           updated_at = :changedAt\n     where parameter_key = :parameter.name;\n  if nxSqlOk(sqlstate: sqlcode: 'update parameter': res);\n    res.status = NX_COMPLETED;\n  endif;\nend-proc;"
   },
-  "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle#isAllowed": {
+  "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle#storedForm": {
    "file": "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle",
-   "symbol": "isAllowed",
-   "start": 90,
-   "end": 122,
-   "text": "dcl-proc isAllowed;\n  dcl-pi *n ind;\n    parameter likeds(parameter_t) const;\n    value     varchar(140) const;\n  end-pi;\n\n  dcl-s rate like(fxRate_t);\n  dcl-s amount like(money_t);\n  dcl-s decimals int(10);\n\n  select;\n    when parameter.kind = 'RATE';\n      if not nxReadRate(value: rate);\n        return *off;\n      endif;\n      return (rate <= MAX_PERCENT);\n\n    when parameter.kind = 'MONEY_IDR';\n      if not nxReadAmount(value: *on: amount: decimals);\n        return *off;\n      endif;\n      return (decimals <= nxPostingScale(NX_IDR));\n\n    when parameter.kind = 'INTEGER';\n      if %len(value) > MAX_INTEGER_SIZE or %check(DIGITS: value) > 0;\n        return *off;\n      endif;\n      return (%int(value) >= parameter.minimum and %int(value) <= parameter.maximum);\n\n    other;\n      return *off;\n  endsl;\nend-proc;"
+   "symbol": "storedForm",
+   "start": 92,
+   "end": 121,
+   "text": "// The value in the one form of its type, or empty text when it is not allowed.\ndcl-proc storedForm;\n  dcl-pi *n varchar(140);\n    parameter likeds(parameter_t) const;\n    value     varchar(140) const;\n  end-pi;\n\n  dcl-s rate like(fxRate_t);\n  dcl-s amount like(money_t);\n  dcl-s decimals int(10);\n\n  select;\n    when parameter.kind = 'RATE';\n      if nxReadRate(value: rate) and rate <= MAX_PERCENT;\n        return %char(rate);\n      endif;\n\n    when parameter.kind = 'MONEY_IDR';\n      if nxReadAmount(value: *on: amount: decimals) and decimals <= nxPostingScale(NX_IDR);\n        return nxMoneyText(amount);\n      endif;\n\n    when parameter.kind = 'INTEGER';\n      if %len(value) <= MAX_INTEGER_SIZE and %check(DIGITS: value) = 0\n         and %int(value) >= parameter.minimum and %int(value) <= parameter.maximum;\n        return %char(%int(value));\n      endif;\n  endsl;\n  return '';\nend-proc;"
   },
-  "server/src/main/java/io/nexus400/rules/ParameterValues.java#require/ParameterDefinition": {
+  "server/src/main/java/io/nexus400/rules/ParameterValues.java#written": {
    "file": "server/src/main/java/io/nexus400/rules/ParameterValues.java",
-   "symbol": "require",
-   "start": 21,
-   "end": 35,
-   "text": "    /**\n     * Refuses a value that does not fit the type and range of the parameter.\n     *\n     * @param base the currency of money parameters\n     * @param maxAmount the largest amount any command may carry\n     */\n    public static void require(ParameterDefinition parameter, String value, Currency base, BigDecimal maxAmount) {\n        switch (parameter.type()) {\n            case RATE -> require(isRate(value), \"Expected a percentage from 0 to 100 with at most 6 decimals.\");\n            case INTEGER -> require(isInteger(value, parameter.min(), parameter.max()),\n                    \"Expected a whole number from \" + parameter.min() + \" to \" + parameter.max() + \".\");\n            case MONEY_IDR -> require(isAmount(value, base, maxAmount),\n                    \"Expected an amount in \" + base.code() + \" that can be posted, at most \" + Money.text(maxAmount) + \".\");\n        }\n    }"
+   "symbol": "written",
+   "start": 23,
+   "end": 38,
+   "text": "    /**\n     * Returns the value in the written form of its type, which does not depend on how it was entered.\n     *\n     * @param base the currency of money parameters\n     * @param maxAmount the largest amount any command may carry\n     * @throws NxException when the value does not fit the type and range of the parameter\n     */\n    public static String written(ParameterDefinition parameter, String value, Currency base, BigDecimal maxAmount) {\n        return switch (parameter.type()) {\n            case RATE -> accepted(rate(value), \"Expected a percentage from 0 to 100 with at most 6 decimals.\");\n            case INTEGER -> accepted(integer(value, parameter.min(), parameter.max()),\n                    \"Expected a whole number from \" + parameter.min() + \" to \" + parameter.max() + \".\");\n            case MONEY_IDR -> accepted(amount(value, base, maxAmount),\n                    \"Expected an amount in \" + base.code() + \" that can be posted, at most \" + Money.text(maxAmount) + \".\");\n        };\n    }"
   },
   "server/src/main/java/io/nexus400/reference/parameter/update/ParameterUpdateHandler.java#prepare": {
    "file": "server/src/main/java/io/nexus400/reference/parameter/update/ParameterUpdateHandler.java",
    "symbol": "prepare",
    "start": 44,
    "end": 54,
-   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        ParameterDefinition parameter = parameters.find(payload.key())\n                .orElseThrow(() -> NxException.invalid(\"key\", \"There is no such parameter.\"));\n        ParameterValues.require(parameter, payload.value(), catalog.baseCurrency(), catalog.maxCommandAmount());\n        String summary = \"Set \" + payload.key() + \" to \" + payload.value();\n        return new Prepared(ApprovalTerms.withoutAmount(context.originBranch(null), summary), () -> {\n            parameters.change(payload.key(), payload.value(), context.maker().userId());\n            return Effect.completed();\n        });\n    }"
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        ParameterDefinition parameter = parameters.find(payload.key())\n                .orElseThrow(() -> NxException.invalid(\"key\", \"There is no such parameter.\"));\n        String value = ParameterValues.written(parameter, payload.value(), catalog.baseCurrency(), catalog.maxCommandAmount());\n        String summary = \"Set \" + payload.key() + \" to \" + value;\n        return new Prepared(ApprovalTerms.withoutAmount(context.originBranch(null), summary), () -> {\n            parameters.change(payload.key(), value, context.maker().userId());\n            return Effect.completed();\n        });\n    }"
   },
   "web/src/engine/handlers/control.ts#controlHandlers.PARAMETER_UPDATE": {
    "file": "web/src/engine/handlers/control.ts",

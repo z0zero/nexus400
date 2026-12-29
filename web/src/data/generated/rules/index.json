@@ -2464,8 +2464,8 @@
    "signs": [],
    "symbols": [
     "nxParmUpdate",
-    "isAllowed",
-    "require",
+    "storedForm",
+    "written",
     "prepare",
     "controlHandlers.PARAMETER_UPDATE"
    ],

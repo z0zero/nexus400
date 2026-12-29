@@ -339,8 +339,8 @@
    "file": "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java",
    "symbol": "terms",
    "start": 137,
-   "end": 147,
-   "text": "    /** Finance decides on manual journals and on nothing else. A manual journal has no amount that authorities could cover. */\n    private ApprovalTerms terms(PostedJournal original, String origin) {\n        JournalAmount amount = JournalAmount.of(original.lines());\n        String summary = \"Reversal of \" + original.reference() + \" (\" + Money.text(amount.amount()) + \" \" + amount.currency() + \")\";\n        if (isManual(original)) {\n            return ApprovalTerms.withoutAmount(origin, summary).decidedBy(Set.of(FINANCE));\n        }\n        Set<String> approvers = catalog.approverRoles(operation().name()).stream().filter(role -> !FINANCE.equals(role))\n                .collect(Collectors.toSet());\n        return new ApprovalTerms(origin, amount.amount(), amount.currency(), summary).decidedBy(approvers);\n    }"
+   "end": 146,
+   "text": "    /** Finance decides on manual journals and on nothing else. A manual journal has no amount that authorities could cover. */\n    private ApprovalTerms terms(PostedJournal original, String origin) {\n        JournalAmount amount = JournalAmount.of(original.lines());\n        String summary = \"Reversal of \" + original.reference() + \" (\" + Money.text(amount.amount()) + \" \" + amount.currency() + \")\";\n        if (isManual(original)) {\n            return ApprovalTerms.withoutAmount(origin, summary).decidedBy(List.of(FINANCE));\n        }\n        List<String> approvers = catalog.approverRoles(operation().name()).stream().filter(role -> !FINANCE.equals(role)).toList();\n        return new ApprovalTerms(origin, amount.amount(), amount.currency(), summary).decidedBy(approvers);\n    }"
   },
   "web/src/engine/handlers/reversal.ts#reversalAuthority": {
    "file": "web/src/engine/handlers/reversal.ts",

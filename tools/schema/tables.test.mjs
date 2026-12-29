@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { entriesOf, tablesOf, withLists } from './tables.mjs';
+import { entriesOf, tablesOf, unreadChange, withLists } from './tables.mjs';
 
 test('a column list is split outside of parentheses', () => {
   assert.deepEqual(entriesOf('a numeric(19, 2) check (a in (1, 2)),\n  b date'), ['a numeric(19, 2) check (a in (1, 2))', 'b date']);
@@ -22,6 +22,17 @@ test('both dialects give the same names, types and keys', () => {
   assert.deepEqual([postgres.key, db2.key], [['account_no'], ['account_no']]);
   assert.deepEqual([postgres.columns.get('rate'), db2.columns.get('rate')], ['numeric(9,6)', 'decimal(9,6)']);
   assert.deepEqual([postgres.name, db2.name, db2.systemName], ['loan', 'loan', 'LOANX']);
+});
+
+test('a later change of a table is accepted only when no list shows it', () => {
+  assert.equal(unreadChange(`alter table customer
+    alter column email drop not null,
+    alter column email drop default,
+    add constraint email_not_empty check (email <> '' and length(email) in (1, 2));
+alter table journal disable trigger journal_no_truncate;`), undefined);
+  assert.equal(unreadChange('alter table a add constraint b check (c > 0); alter table a alter column c drop not null, add column d date;'), 'add column d date');
+  assert.equal(unreadChange('alter table a add constraint a_key primary key (b);'), 'add constraint a_key primary key (b)');
+  assert.equal(unreadChange('alter table a alter column b type numeric(19, 6);'), 'alter column b type numeric(19, 6)');
 });
 
 test('a list is replaced between its marks and nothing else is touched', () => {

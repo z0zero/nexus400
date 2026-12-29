@@ -228,7 +228,7 @@
       "rpg": ["ops/nxcash#nxTillOpen", "ops/nxcash#nxCheckVault"], "java": ["reference/cash/Vault#requireCash/BigDecimal", "sql:V3__commands#till_one_open_per_user"], "ts": ["vault#requireVaultCash", "handlers/cash#cashHandlers.TILL_OPEN"],
       "scenarios": ["SC-009", "SC-039", "SC-055"], "example": { "scenario": "SC-039", "steps": ["vault-short", "whole-vault", "open-small", "whole-vault-approve"] } },
     { "id": "CTL-PARAMETER", "area": "control", "spec": ["5: **PARAMETER_UPDATE.**"], "operations": ["PARAMETER_UPDATE"],
-      "rpg": ["ops/nxparm#nxParmUpdate", "ops/nxparm#isAllowed"], "java": ["rules/ParameterValues#require/ParameterDefinition", "reference/parameter/update/ParameterUpdateHandler#prepare"], "ts": ["handlers/control#controlHandlers.PARAMETER_UPDATE"],
+      "rpg": ["ops/nxparm#nxParmUpdate", "ops/nxparm#storedForm"], "java": ["rules/ParameterValues#written", "reference/parameter/update/ParameterUpdateHandler#prepare"], "ts": ["handlers/control#controlHandlers.PARAMETER_UPDATE"],
       "scenarios": ["SC-024", "SC-035", "SC-062"], "example": { "scenario": "SC-024", "steps": ["finance-changes", "unknown-key", "tax-rate", "self-approval", "tax-rate-approve"] } },
 
     { "id": "INT-ROUNDING", "area": "interest", "spec": ["1: `round(x)` is HALF_UP", "1: `simpleInterest(balance", "1: Each currency has a posting scale"], "errors": ["AMOUNT_SCALE"],
