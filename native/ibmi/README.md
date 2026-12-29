@@ -59,10 +59,15 @@ Copy the repository to the IFS and work in a PASE shell in directory `native/ibm
 and 1208 are both right as the tag of the stream files. `build.sh -n <step>` prints the CL commands without running them, on
 any system.
 
-The profile that builds needs the right to create libraries. Starting and ending a subsystem takes *JOBCTL. Step 3 needs
-*ALLOBJ and *SECADM and gives every object to `NXOWNER`. From then on `reset`, `test`, `testclean`, `diag` and `clean` need a
-profile with *ALLOBJ, or one of the group `NXOWNER`. `build` needs both special authorities or that group, because `CHGPGM`
-asks for them before it changes how a program adopts authority.
+The profile that builds needs the right to create libraries, and *USE authority to the commands `CRTJOBD` and `CRTSBSD`, which
+IBM ships with public authority *EXCLUDE. *ALLOBJ covers both. Otherwise an administrator grants them, for example with
+`GRTOBJAUT OBJ(QSYS/CRTJOBD) OBJTYPE(*CMD) USER(BUILDER) AUT(*USE)`. **On a shared system where nobody does that, this build
+cannot run**, not even with `DATA=*NO`: step 2 ends with `Build stopped while creating the subsystem`, before any table exists.
+Step 1 needs neither command.
+
+Starting and ending a subsystem takes *JOBCTL. Step 3 needs *ALLOBJ and *SECADM and gives every object to `NXOWNER`. From then
+on `reset`, `test`, `testclean`, `diag` and `clean` need a profile with *ALLOBJ, or one of the group `NXOWNER`. `build` needs
+both special authorities or that group, because `CHGPGM` asks for them before it changes how a program adopts authority.
 
 1. **Prove the toolchain:** `build/build.sh spike`. It compiles the smallest program that uses the SQL precompiler, commits
    one row and rolls one back. Expected: `NXSPIKE passed: one row committed, one row rolled back`. Stop here if it fails.

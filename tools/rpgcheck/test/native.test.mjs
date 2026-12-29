@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseCl } from '../src/cl/parser.mjs';
@@ -140,4 +140,24 @@ test('the build can be repeated after a stop at any command of the subsystem ste
     assert.deepEqual([...system].sort(), [...complete].sort(), `repeated after a stop at change ${refused + 1}`);
   }
   assert.ok(runStep(step, complete), 'repeated after a complete build');
+});
+
+/**
+ * restricted-commands.txt is Table 153 of the IBM i 7.5 Security reference (SC41-5302), appendix "Commands shipped with public
+ * authority *EXCLUDE". A profile without *ALLOBJ cannot run them until somebody grants it.
+ */
+test('the README names every command of the build that IBM ships with public authority *EXCLUDE', () => {
+  const read = (...file) => readFileSync(path.join(...file), 'utf8');
+  const restricted = new Set(read(import.meta.dirname, 'restricted-commands.txt').trim().split('\n'));
+  assert.ok(restricted.size > 500);
+  const names = (commands) => commands.flatMap((c) => [c.name, ...names(c.parms.flatMap((p) => (p.command ? [p.command] : [])))]);
+  const sources = readdirSync(path.join(NATIVE, 'qclsrc'));
+  const used = new Set([
+    ...sources.flatMap((f) => names(parseCl(read(NATIVE, 'qclsrc', f), f, new Diagnostics()).commands)),
+    ...[...read(NATIVE, 'build/build.sh').matchAll(/^\s*cl "([A-Z]+) /gm)].map((m) => m[1]),
+  ]);
+  const found = [...used].filter((c) => restricted.has(c));
+  assert.ok(found.length);
+  const section = /^## First run on a real system$([\s\S]*?)^## /m.exec(read(NATIVE, 'README.md'))[1];
+  assert.deepEqual(found.filter((c) => !section.includes(`\`${c}\``)), []);
 });
