@@ -3,14 +3,15 @@
  "profile": "demo",
  "evidenceClass": "REFERENCE",
  "passed": true,
- "startedAt": "2026-12-29T08:34:31+00:00",
- "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+ "startedAt": "2026-12-29T11:59:40+00:00",
+ "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
  "digests": {
-  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
-  "sources": "218052c187b1c850c36200150914425a8fb4db009e6e3b24d83387baff75dceb"
+  "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+  "sources": "7ca5d4af1ffc3c56e04123c650f9b75080218bcd668781e2570e7b2ca7530591"
  },
  "sources": [
   "tools/datagen",
+  "tools/evidence/data.mjs",
   "server",
   "deploy",
   "contracts"
@@ -24,21 +25,21 @@
   "java": "21.0.13.1",
   "database": "postgres (PostgreSQL) 17.12"
  },
- "finishedAt": "2026-12-29T08:34:52+00:00",
+ "finishedAt": "2026-12-29T12:00:04+00:00",
  "loadAverage": {
   "before": [
-   2.46,
-   5.37,
-   6.45
+   7.32,
+   4.69,
+   3.66
   ],
   "after": [
-   2.71,
-   5.23,
-   6.38
+   5.96,
+   4.57,
+   3.65
   ]
  },
- "command": "node tools/evidence/data.mjs demo",
- "trialCommand": "python3 tools/datagen/trial.py demo",
+ "command": "node tools/evidence/data.mjs demo --batches",
+ "trialCommand": "python3 tools/datagen/trial.py demo --batches",
  "size": {
   "customers": 100,
   "accounts": 150,
@@ -63,32 +64,46 @@
   "load": {
    "seconds": {
     "remove": 0.03,
-    "copy": 1.51,
+    "copy": 1.43,
     "constraints": 0.13,
     "analyze": 0.08,
-    "validate": 0.1,
+    "validate": 0.14,
     "commit": 0,
-    "vacuum": 0.04
+    "vacuum": 0.06
    },
    "peakMiB": 25,
    "databaseBytes": 16414387
   },
-  "databasePeakMiB": 119,
+  "databasePeakMiB": 115,
   "reconcileSeconds": [
-   0.097,
-   0.035,
-   0.051
+   0.111,
+   0.041,
+   0.042
   ],
   "querySeconds": {
-   "overview": 0.081,
-   "customers": 0.042,
-   "statement": 0.029,
-   "journals": 0.041,
-   "trial balance": 0.033,
-   "balance sheet": 0.034,
-   "income statement": 0.023,
-   "payment orders": 0.027,
-   "approvals": 0.025
+   "overview": 0.113,
+   "customers": 0.04,
+   "statement": 0.039,
+   "journals": 0.035,
+   "trial balance": 0.031,
+   "balance sheet": 0.033,
+   "income statement": 0.022,
+   "payment orders": 0.037,
+   "approvals": 0.028
+  },
+  "batches": {
+   "EOD": {
+    "seconds": 0.407,
+    "journals": 12
+   },
+   "EOM": {
+    "seconds": 1.01,
+    "journals": 213
+   },
+   "SOD": {
+    "seconds": 0.079,
+    "journals": 4
+   }
   }
  }
 }
