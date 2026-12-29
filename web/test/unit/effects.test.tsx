@@ -5,7 +5,7 @@ import type { Operation, PayloadOf } from '@/data/contract'
 import { createSimClient } from '@/data/sim-client'
 import { languageStore } from '@/i18n/core'
 import { openApp } from '../support/app'
-import { must } from '../support/history'
+import { closeDays, must } from '../support/history'
 
 const DINA = '001400000001'
 const RAKA = '001400000002'
@@ -21,8 +21,16 @@ interface Case<O extends Operation = Operation> {
 }
 const request = <O extends Operation>(operation: O, maker: string, checker: string, payload: PayloadOf<O>, before?: Case['before']): Case => ({ operation, maker, checker, payload, before }) as Case
 const as = (client: BankClient, userId: string) => client.demo!.actAs(userId)
+/** Asks, and lets the branch manager agree. Ends as the default teller. */
+const approved = async <O extends Operation>(client: BankClient, maker: string, operation: O, payload: PayloadOf<O>) => {
+  as(client, maker)
+  const { approvalId } = await must(client, operation, payload)
+  as(client, 'BRMGR01')
+  await must(client, 'APPROVE', { approvalId: approvalId! })
+  as(client, 'TELLER01')
+}
 
-/** Every operation that can wait for a second person, with a request that does. A repayment above an authority needs a month of batches and is left out. */
+/** Every operation that can wait for a second person, with a request that does. */
 const CASES: readonly Case[] = [
   request('ACCOUNT_RESTRICT', 'CSR01', 'BRMGR01', { accountNo: DINA, restriction: 'DEBIT', reason: 'Card lost' }),
   request('ACCOUNT_REACTIVATE', 'CSR01', 'HEADTLR01', { accountNo: '001400000006', reason: 'Identified' }),
@@ -53,11 +61,14 @@ const CASES: readonly Case[] = [
   request('TD_OPEN', 'TELLER01', 'HEADTLR01', { fromAccountNo: BAHARI, productCode: 'TD-03M', amount: OVER, instruction: 'ROLLOVER_ALL' }),
   request('TD_BREAK', 'TELLER01', 'HEADTLR01', { accountNo: '001500000001', reason: 'Hospital bill' }),
   request('LOAN_ORIGINATE', 'LOANOFC01', 'BRMGR01', { cifNo: '0010000001', productCode: 'LN-ANN', principal: '24000000.00', termMonths: 12, settlementAccountNo: DINA }),
+  request('LOAN_REPAY', 'TELLER01', 'HEADTLR01', { loanAccountNo: '001700000002', fromAccountNo: BAHARI }, async (client) => {
+    await approved(client, 'LOANOFC01', 'LOAN_ORIGINATE', { cifNo: '0010000001', productCode: 'LN-ANN', principal: '500000000.00', termMonths: 3, settlementAccountNo: DINA })
+    // The money leaves the account the bank collects from, so the end of day finds too little for the first instalment.
+    await approved(client, 'TELLER01', 'TRANSFER_INTERNAL', { fromAccountNo: DINA, toAccountNo: BAHARI, amount: '490000000.00' })
+    while ((await client.read('loans/{accountNo}', { accountNo: '001700000002' })).instalments[0]!.status === 'SCHEDULED') await closeDays(client, 1)
+  }),
   request('LOAN_PAYOFF', 'TELLER01', 'HEADTLR01', { loanAccountNo: '001700000002', fromAccountNo: BAHARI }, async (client) => {
-    as(client, 'LOANOFC01')
-    const { approvalId } = await must(client, 'LOAN_ORIGINATE', { cifNo: '0010000001', productCode: 'LN-ANN', principal: OVER, termMonths: 12, settlementAccountNo: DINA })
-    as(client, 'BRMGR01')
-    await must(client, 'APPROVE', { approvalId: approvalId! })
+    await approved(client, 'LOANOFC01', 'LOAN_ORIGINATE', { cifNo: '0010000001', productCode: 'LN-ANN', principal: OVER, termMonths: 12, settlementAccountNo: DINA })
   }),
   request('FX_DEAL', 'TELLER01', 'HEADTLR01', { fromAccountNo: '002420000001', toAccountNo: '002400000001', foreignAmount: '4000.00' }),
   request('FX_RATE_SET', 'FINANCE01', 'FINANCE02', { currency: 'USD', rateDate: '2026-01-30', buy: '16700.000000', mid: '16800.000000', sell: '16900.000000' }),
