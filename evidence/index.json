@@ -850,13 +850,14 @@
   },
   {
    "path": "evidence/quality/browser-quality.json",
-   "bytes": 3178,
-   "sha256": "2d24f459544072037d96913bab81b5df0a0650603a9d579e1ea85d239db2d949",
+   "bytes": 3582,
+   "sha256": "6543423c60c02d532b37f5ded5a00c97269d050b417b4852bd5a22d6d7274ce1",
    "evidence": "browser-quality",
    "evidenceClass": "SIMULATION",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T02:44:35.020Z",
-   "commit": "76bfc60e740519972952a4c6dc62df4ebc1b74ba"
+   "finishedAt": "2026-12-29T09:03:26+00:00",
+   "commit": "ab3afc3e710a76853f32b2f637b320659fa8c71e",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/reference/benchmark-transfers.json",
@@ -894,13 +895,13 @@
   {
    "path": "evidence/tests/browser.json",
    "bytes": 874,
-   "sha256": "6c9db10685888e0e9e60a457bd8db5ef3644a9b5d85018654839ba28aa7bfabe",
+   "sha256": "3345e098ed97eb9c231709aeb48438fb68bd19483442f70261265bdb371a83ae",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T02:20:32+00:00",
-   "commit": "56172ecf77706f6a0cf012cf5a42c622ce773e5d",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T09:12:12+00:00",
+   "commit": "ab3afc3e710a76853f32b2f637b320659fa8c71e",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/tests/data.json",
@@ -971,13 +972,13 @@
   {
    "path": "evidence/tests/web.json",
    "bytes": 856,
-   "sha256": "4e16ace6449b6e3a93b2c900cfe5660779e72204427cfff3088f4f7fe2901b60",
+   "sha256": "6229f260d3b69d9a2209ca4666a17a4aba2e550fbebb1326c485a49f982c7194",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T02:12:55+00:00",
-   "commit": "56172ecf77706f6a0cf012cf5a42c622ce773e5d",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T09:04:12+00:00",
+   "commit": "ab3afc3e710a76853f32b2f637b320659fa8c71e",
+   "contract": "CURRENT"
   }
  ]
 }

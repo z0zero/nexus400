@@ -1,9 +1,29 @@
 {
   "evidence": "browser-quality",
   "passed": true,
-  "startedAt": "2026-12-29T02:21:22.799Z",
-  "finishedAt": "2026-12-29T02:44:35.020Z",
-  "commit": "76bfc60e740519972952a4c6dc62df4ebc1b74ba",
+  "startedAt": "2026-12-29T08:40:59+00:00",
+  "commit": "ab3afc3e710a76853f32b2f637b320659fa8c71e",
+  "digests": {
+    "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
+    "sources": "8115512f5a2a43e81b622180f177f0fe3f81a88c5a6a6a1962de8326633c2692"
+  },
+  "sources": [
+    "web/src",
+    "web/e2e",
+    "web/public",
+    "web/index.html",
+    "web/playwright.config.ts",
+    "web/playwright.quality.config.ts",
+    "web/package-lock.json",
+    "contracts"
+  ],
+  "environment": {
+    "processors": 4,
+    "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "memoryMiB": 16087,
+    "system": "Linux 6.18.44-fc-v5796"
+  },
+  "finishedAt": "2026-12-29T09:03:26+00:00",
   "uncommittedChanges": false,
   "executionMode": "SIMULATION",
   "command": "npm run quality",
@@ -12,22 +32,16 @@
     "playwright": "1.63.0",
     "node": "22.24.0"
   },
-  "hardware": {
-    "processors": 4,
-    "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
-    "memoryMiB": 16087,
-    "kernel": "6.18.44-fc-v5796"
-  },
   "loadAverage": {
     "before": [
-      3.52,
-      4.26,
-      3.63
+      4.72,
+      5.01,
+      5.8
     ],
     "after": [
-      2.32,
-      2.86,
-      3.17
+      2.03,
+      2.74,
+      3.67
     ]
   },
   "matrix": {
@@ -47,63 +61,63 @@
       "id"
     ]
   },
-  "states": 526,
+  "states": 527,
   "addresses": 123,
   "looks": 37,
-  "visits": 10271,
+  "visits": 10291,
   "checks": [
     {
       "check": "no page scrolls sideways, and no table on a desktop",
-      "visits": 10271,
+      "visits": 10291,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "no text or value is cut off",
-      "visits": 10271,
+      "visits": 10291,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "no text lies on another",
-      "visits": 10271,
+      "visits": 10291,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "the message line hides nothing at the end of a page and leaves a low window to the work",
-      "visits": 10271,
+      "visits": 10291,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "controls are at least 24 pixels wide and high, 44 for a finger",
-      "visits": 10271,
+      "visits": 10291,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "axe finds nothing serious or critical",
-      "visits": 10271,
+      "visits": 10291,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "axe finds nothing moderate or minor",
-      "visits": 10271,
+      "visits": 10291,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "no error in the browser console",
-      "visits": 10271,
+      "visits": 10291,
       "expected": 0,
       "actual": 0,
       "passed": true
@@ -138,14 +152,14 @@
     },
     {
       "check": "no finding is left out above",
-      "visits": 10271,
+      "visits": 10291,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "every state was reached",
-      "visits": 10271,
+      "visits": 10291,
       "expected": 0,
       "actual": 0,
       "passed": true
