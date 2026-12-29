@@ -5,13 +5,14 @@ import index from '@/data/generated/rules/index.json'
 import { translate } from '@/i18n/core'
 import { errorEntry } from '@/i18n/errors'
 import { rules } from '@/i18n/rules.id'
+import { scenarios } from '@/i18n/scenarios.id'
 import { formatDecimal } from '@/lib/money'
 import { writeTerms } from '@/pages/rules/Example'
 import { highlight, languageOf } from '@/pages/rules/highlight'
 import { findRules } from '@/pages/rules/search'
 import { openApp, setWidth } from '../support/app'
 
-const { rules: heads, areas, scenarios } = index as RuleIndex
+const { rules: heads, areas } = index as RuleIndex
 const parts = import.meta.glob<{ default: RuleArea }>('../../src/data/generated/rules/area-*.json', { eager: true })
 const pages = import.meta.glob<string>('../../src/{pages,ui}/**/*.{ts,tsx}', { eager: true, query: '?raw', import: 'default' })
 const areaOf = (area: string) => Object.entries(parts).find(([file]) => file.endsWith(`area-${area}.json`))![1].default
@@ -48,7 +49,7 @@ describe('index', () => {
       expect(areas).toContain(area)
       const { rules: bodies, sources } = areaOf(area)
       const body = bodies[id]!
-      expect(proofs.filter((proof) => !scenarios[proof])).toEqual([])
+      expect(proofs.filter((proof) => !(proof in scenarios.en))).toEqual([])
       for (const engine of ['rpg', 'java', 'ts'] as const) expect(body.code[engine].filter((key) => !sources[key])).toEqual([])
       // An engine without code of its own has to say why.
       for (const engine of ['rpg', 'java', 'ts'] as const) if (body.code[engine].length === 0) expect([id, engine, Boolean(body.notes.en?.[engine])]).toEqual([id, engine, true])

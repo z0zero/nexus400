@@ -42,6 +42,7 @@ export const lab = dictionary(en, {
   'evidence.MODEL.ready': 'Belum ada. Model ini belum dijalankan di tab ini.',
   'evidence.MODEL.seen': 'Model di halaman ini menentukan siapa yang menunggu dan siapa yang mengulang. Jurnal dan saldo di atas berasal dari mesin di tab ini. Aturannya terlihat, tetapi ini bukan bukti tentang basis data.',
   'evidence.scenario': 'Skenario bersama {scenario} menghasilkan dokumen yang diharapkan.',
+  'evidence.compare': 'Lihat perbandingannya',
   'evidence.withdrawals': '{count} penarikan berjalan pada saat yang sama. {posted} dibayar, {refused} ditolak, dan saldo berakhir di nol.',
   'evidence.requests': '{count} permintaan yang sama berjalan pada saat yang sama. {posted} dibukukan, {replayed} mendapat hasil yang tersimpan.',
   'evidence.kill': 'Server dimatikan paksa di tengah {count} transfer. Klien mengirim ulang {repeated} di antaranya dengan kunci yang sama, dan setiap transfer dibukukan satu kali.',

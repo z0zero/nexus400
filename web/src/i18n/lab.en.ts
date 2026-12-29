@@ -39,6 +39,7 @@ export default {
   'evidence.MODEL.ready': 'Nothing yet. The model has not run in this tab.',
   'evidence.MODEL.seen': 'A model on this page decides who waits and who starts over. The journals and balances above come from the engine in this tab. It shows the rule and proves nothing about a database.',
   'evidence.scenario': 'Shared scenario {scenario} gave the expected documents.',
+  'evidence.compare': 'See the comparison',
   'evidence.withdrawals': '{count} withdrawals were under way at the same moment. {posted} were paid, {refused} were refused, and the balance ended at zero.',
   'evidence.requests': '{count} identical requests were under way at the same moment. {posted} was posted, {replayed} returned the stored result.',
   'evidence.kill': 'The server was killed during {count} transfers. The clients repeated {repeated} of them with the same key, and every transfer was posted once.',

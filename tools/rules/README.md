@@ -6,7 +6,7 @@ rule explorer and the architecture page of the web read the result.
 | File | Content |
 | --- | --- |
 | `index/links.json` | Declared by hand: paragraph of the specification, symbols, scenarios, example of each rule, and the rules of each decision |
-| `index/texts.en.json`, `index/texts.id.json` | The words of each rule and decision, and the scenario titles |
+| `index/texts.en.json`, `index/texts.id.json` | The words of each rule and decision. The titles of the scenarios are in `web/src/i18n/scenarios.*.ts` |
 | `symbols.mjs`, `spec.mjs`, `formula.mjs`, `example.mjs`, `decision.mjs` | Find a declaration, find a paragraph, work out a formula, read a scenario, read a record of `docs/adr` |
 | `build-index.mjs` | Writes `web/src/data/generated`, so the static site needs no repository |
 

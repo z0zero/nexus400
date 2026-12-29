@@ -75,7 +75,7 @@ export default {
   'messages': 'Messages',
   'messages.note': 'What the bank answers when the rule says no',
   'example': 'Example',
-  'example.note': 'Figures of the contract scenario {scenario}',
+  'example.note': 'Figures of the contract scenario',
   'example.steps': 'What is asked and answered',
   'example.repeat': '{count} requests',
   'example.count': '{count} times',

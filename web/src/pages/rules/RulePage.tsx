@@ -22,7 +22,7 @@ function RuleSheet({ rule, index, developer }: { rule: RuleHead; index: RuleInde
       <Ready query={query}>
         {(area) => {
           const body = area.rules[rule.id]
-          return body && (developer ? <DeveloperView key={rule.id} body={body} area={area} /> : <BankerView rule={rule} body={body} index={index} />)
+          return body && (developer ? <DeveloperView key={rule.id} body={body} area={area} /> : <BankerView rule={rule} body={body} />)
         }}
       </Ready>
       <Section title={t('more')}>

@@ -176,20 +176,13 @@ export function buildIndex(files) {
     };
   });
 
-  const titles = Object.fromEntries(scenarioFiles.map((name) => {
-    const id = name.slice(0, 6);
-    const title = texts.id.scenarios[id];
-    if (!title) problems.add(`${id} has no title in id`);
-    return [id, { en: json(`${FIXTURES}/scenarios/${name}`).title, id: title }];
-  }));
-
   const decisions = decisionsOf(files, links, texts, problems);
 
   if (problems.found.length > 0) throw new Error(`The rule index cannot be built:\n${problems.found.map((text) => `  ${text}`).join("\n")}`);
 
   const home = (field) => Object.fromEntries(links.rules.flatMap((rule) => [rule[field] ?? []].flat().map((value) => [value, rule.id])));
   return new Map([
-    ["index.json", { areas: links.areas, rules: list, scenarios: titles }],
+    ["index.json", { areas: links.areas, rules: list }],
     ["links.json", { codes: home("codes"), errors: home("errors"), checks: home("check"), flags: home("flag") }],
     ["decisions.json", { decisions }],
     ...links.areas.map((area) => [`area-${area}.json`, details[area]]),

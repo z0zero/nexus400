@@ -27,7 +27,7 @@ import { mutate, MUTATIONS, type Mutation } from './mutations'
 import { Outcome, type Result } from './Outcome'
 import styles from './Parity.module.css'
 import { count, Recorded } from './Record'
-import { areaOf, readContract, type Contract } from './scenarios'
+import { areaOf, fullOf, readContract, type Contract } from './scenarios'
 import { liveVerdict, titleKey } from './ScenariosView'
 import { Unavailable } from './Unavailable'
 import { useLoaded } from './useLoaded'
@@ -287,6 +287,6 @@ function Loader({ id }: { id: string }) {
 }
 
 export default function ScenarioPage({ params }: PageProps) {
-  const id = params.scenario ?? ''
+  const id = fullOf(params.scenario ?? '')
   return <Loader key={id} id={id} />
 }

@@ -10,6 +10,9 @@ export interface Contract {
   expected: NormalisedState
 }
 
+/** The whole name of a scenario. Other pages link to it by its number, such as SC-012. */
+export const fullOf = (id: string): string => Object.keys(scenarios).map((path) => path.slice(path.lastIndexOf('/') + 1, -'.json'.length)).find((name) => name === id || shortOf(name) === id) ?? id
+
 /** The scenario and its expected document, or nothing when the contract has none of this name. */
 export async function readContract(id: string): Promise<Contract | undefined> {
   const [scenario, document] = await Promise.all([scenarios[`${FIXTURES}/scenarios/${id}.json`]?.(), expected[`${FIXTURES}/expected/${id}.json`]?.()])

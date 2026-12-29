@@ -78,7 +78,7 @@ export const rules = dictionary(en, {
   'messages': 'Pesan',
   'messages.note': 'Jawaban bank ketika aturan ini menolak',
   'example': 'Contoh',
-  'example.note': 'Angka dari skenario kontrak {scenario}',
+  'example.note': 'Angka dari skenario kontrak',
   'example.steps': 'Yang diminta dan jawabannya',
   'example.repeat': '{count} permintaan',
   'example.count': '{count} kali',

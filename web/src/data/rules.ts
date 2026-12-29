@@ -30,7 +30,6 @@ export interface RuleHead {
 export interface RuleIndex {
   areas: readonly string[]
   rules: readonly RuleHead[]
-  scenarios: Readonly<Record<string, TextRef>>
 }
 
 export interface Passage {
