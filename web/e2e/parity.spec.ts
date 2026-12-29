@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { common } from '../src/i18n/common.id'
 import { parity } from '../src/i18n/parity.id'
@@ -89,6 +90,9 @@ test('measurements stand beside their date, commit and limits', async ({ bank, p
   await show(page, say(parity, 'benchmark'))
   await page.getByRole('button', { name: say(parity, 'record') }).nth(2).click()
   await expect(page.getByRole('dialog').getByText('python3 tools/evidence/benchmark.py')).toBeVisible()
+  const { observed } = JSON.parse(readFileSync(new URL('../../evidence/reference/benchmark-transfers.json', import.meta.url), 'utf8')) as { observed: { processorsBusyBeforeTheRun: number } }
+  const share = (observed.processorsBusyBeforeTheRun * 100).toFixed(1).replace('.', ',')
+  await expect(page.getByRole('dialog').getByText(say(parity, 'benchmark.limits.busy', { share }))).toBeVisible()
   await bank.inspect('measured-record')
   await page.getByRole('dialog').getByRole('button', { name: say(common, 'close') }).click()
   await page.getByRole('button', { name: say(parity, 'checks.show') }).first().click()
@@ -97,6 +101,7 @@ test('measurements stand beside their date, commit and limits', async ({ bank, p
 
   await page.getByRole('tab', { name: say(parity, 'view.files') }).click()
   await expect(page.getByText(say(parity, 'files.other'), { exact: true })).toHaveCount(0)
+  await expect(page.getByText(say(parity, 'result.PENDING'), { exact: true })).toBeVisible()
   await bank.inspect('files')
 })
 

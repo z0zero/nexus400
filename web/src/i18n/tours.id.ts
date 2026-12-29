@@ -18,7 +18,6 @@ export const tours = dictionary(en, {
   'resume': 'Lanjutkan',
   'leave': 'Keluar',
   'expand': 'Tampilkan langkah',
-  'collapse': 'Ciutkan langkah',
   'paused': '{tour} dijeda di langkah {step} dari {count}.',
   'left': 'Tur berakhir. Yang sudah Anda bukukan tetap ada di sandbox ini.',
 

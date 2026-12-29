@@ -62,7 +62,6 @@ export function formatScaled(value: bigint, scale: number): string {
 export const parseMoney = (text: string): Minor => parseScaled(text, STORAGE_SCALE)
 export const formatMoney = (value: Minor): string => formatScaled(value, STORAGE_SCALE)
 export const parseRate = (text: string): bigint => parseScaled(text, RATE_SCALE)
-export const formatRate = (value: bigint): string => formatScaled(value, RATE_SCALE)
 export const parseAccrual = (text: string): bigint => parseScaled(text, ACCRUAL_SCALE)
 export const formatAccrual = (value: bigint): string => formatScaled(value, ACCRUAL_SCALE)
 

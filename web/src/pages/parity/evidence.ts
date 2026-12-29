@@ -106,7 +106,8 @@ export interface Level {
 }
 
 export interface Benchmark extends Checked {
-  observed: { fundedAccounts: number; warmUpSeconds: number; levels: readonly Level[] }
+  /** The share is that of other work, measured for five seconds before the run. */
+  observed: { processorsBusyBeforeTheRun: number; fundedAccounts: number; warmUpSeconds: number; levels: readonly Level[] }
 }
 
 export interface DataProfile extends Heading {

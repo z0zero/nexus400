@@ -149,7 +149,7 @@ export default {
   'benchmark.p95': '95%, ms',
   'benchmark.p99': '99%, ms',
   'benchmark.max': 'Slowest, ms',
-  'benchmark.limits.busy': 'Other work ran on the machine: the load average was {before} before and {after} after the run, on {processors} processors.',
+  'benchmark.limits.busy': 'Just before the run, other work took {share}% of the processor time.',
   'benchmark.limits.shared': 'The clients take processor time from the server. Every level ran once, in this order.',
   'benchmark.limits.loop': 'A slow answer delays the next request, so the higher percentiles look better than for customers who arrive on their own.',
   'benchmark.limits.scope': 'One short run on one machine says nothing about other hardware, a network, a large history or an IBM i.',
@@ -170,7 +170,7 @@ export default {
   'data.reconcile': 'Reconcile, s',
   'data.size': 'Database, MiB',
   'data.missing': 'Not recorded yet. This command records it:',
-  'data.limits': 'One run on a machine with other work on it. Reconciliation is the slowest of three. The times are no statement about an IBM i.',
+  'data.limits': 'One run on one machine. Reconciliation is the slowest of three. The times are no statement about an IBM i.',
 
   'tests': 'Tests',
   'tests.note': 'Counted by the report of each suite',

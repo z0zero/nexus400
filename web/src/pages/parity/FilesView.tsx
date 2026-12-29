@@ -40,7 +40,8 @@ export function FilesView({ evidence }: { evidence: Evidence }) {
           <span className={styles.small}>{entry.sha256}</span>
         </>
       ),
-      brief: ({ intact }) => <StatusWord code={intact === undefined ? 'INACTIVE' : intact ? 'PASS' : 'FAIL'} word={t(intact === undefined ? 'files.unread' : intact ? 'files.same' : 'files.other')} />,
+      // The notice above counts the digests. A row of a phone has one status, and that is the result unless the file has changed.
+      brief: ({ entry, intact }) => (intact === false || !entry.result ? <StatusWord code={intact ? 'PASS' : intact === undefined ? 'INACTIVE' : 'FAIL'} word={t(intact ? 'files.same' : intact === undefined ? 'files.unread' : 'files.other')} /> : <Outcome result={entry.result as Result} />),
     },
   ]
   return (

@@ -15,7 +15,6 @@ export default {
   'resume': 'Resume',
   'leave': 'Leave',
   'expand': 'Show step',
-  'collapse': 'Hide step',
   'paused': '{tour} is paused at step {step} of {count}.',
   'left': 'The tour has ended. What you posted stays in this sandbox.',
 

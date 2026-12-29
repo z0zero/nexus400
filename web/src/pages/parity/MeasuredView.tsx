@@ -203,8 +203,8 @@ function Speed({ evidence }: { evidence: Evidence }) {
     time('p99'),
     time('max'),
   ]
-  const limits = ({ loadAverage, hardware }: Document) => [
-    ...(loadAverage ? [t('benchmark.limits.busy', { before: measured(loadAverage.before[0]!), after: measured(loadAverage.after[0]!), processors: hardware?.processors ?? '' })] : []),
+  const limits = ({ observed }: Benchmark) => [
+    t('benchmark.limits.busy', { share: measured(Math.round(observed.processorsBusyBeforeTheRun * 1000) / 10, 1) }),
     t('benchmark.limits.shared'),
     t('benchmark.limits.loop'),
     t('benchmark.limits.scope'),

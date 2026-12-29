@@ -799,8 +799,8 @@
   "web/src/engine/money.ts#roundToPosting": {
    "file": "web/src/engine/money.ts",
    "symbol": "roundToPosting",
-   "start": 69,
-   "end": 72,
+   "start": 68,
+   "end": 71,
    "text": "/** Rounds an exact fraction to a currency's posting scale and returns storage units. */\nexport function roundToPosting(numerator: bigint, denominator: bigint, postingScale: number): Minor {\n  return divideHalfUp(numerator * pow10(postingScale), denominator) * pow10(STORAGE_SCALE - postingScale)\n}"
   },
   "web/src/engine/rules/interest.ts#simpleInterest": {

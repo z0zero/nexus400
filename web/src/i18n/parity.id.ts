@@ -152,7 +152,7 @@ export const parity = dictionary(en, {
   'benchmark.p95': '95%, ms',
   'benchmark.p99': '99%, ms',
   'benchmark.max': 'Paling lambat, ms',
-  'benchmark.limits.busy': 'Ada pekerjaan lain di komputer itu: beban rata-ratanya {before} sebelum dan {after} sesudah pengukuran, pada {processors} prosesor.',
+  'benchmark.limits.busy': 'Tepat sebelum pengukuran, pekerjaan lain memakai {share}% waktu prosesor.',
   'benchmark.limits.shared': 'Klien memakai waktu prosesor yang juga dibutuhkan server. Setiap tingkat berjalan satu kali, menurut urutan ini.',
   'benchmark.limits.loop': 'Jawaban yang lambat menunda permintaan berikutnya. Karena itu persentil tinggi tampak lebih baik daripada untuk nasabah yang datang sendiri-sendiri.',
   'benchmark.limits.scope': 'Satu pengukuran singkat di satu komputer tidak berlaku untuk perangkat lain, jaringan, riwayat yang besar, atau IBM i.',
@@ -173,7 +173,7 @@ export const parity = dictionary(en, {
   'data.reconcile': 'Rekonsiliasi, dtk',
   'data.size': 'Basis data, MiB',
   'data.missing': 'Belum direkam. Perintah ini merekamnya:',
-  'data.limits': 'Satu kali jalan di komputer yang juga mengerjakan hal lain. Angka rekonsiliasi adalah yang paling lambat dari tiga. Waktunya tidak berlaku untuk IBM i.',
+  'data.limits': 'Satu kali jalan di satu komputer. Angka rekonsiliasi adalah yang paling lambat dari tiga. Waktunya tidak berlaku untuk IBM i.',
 
   'tests': 'Pengujian',
   'tests.note': 'Dihitung dari laporan setiap rangkaian',
