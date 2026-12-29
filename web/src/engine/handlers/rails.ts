@@ -8,6 +8,7 @@ import { findJournal, onAccount, onGl } from '../journal'
 import { checkLimits, recordUsage } from '../limits'
 import { type Minor, formatMoney, parseMoney } from '../money'
 import { isUnresolved, leaveInDoubt } from '../orders'
+import { recordOf } from '../state'
 import type { Account, EngineState, Journal, PaymentOrder } from '../types'
 import { postingAmount } from '../validation'
 import { requireRailRange } from './payments'
@@ -17,7 +18,7 @@ import { amountText, originFor, postRequired, posted } from './shared'
 type Outcome = 'SETTLED' | 'REJECTED'
 
 function orderById(state: EngineState, orderId: string): PaymentOrder {
-  return state.orders[orderId] ?? reject('ORDER_NOT_FOUND', { field: 'orderId', detail: orderId })
+  return recordOf(state.orders, orderId) ?? reject('ORDER_NOT_FOUND', { field: 'orderId', detail: orderId })
 }
 
 function journalOf(state: EngineState, reference: string | null): Journal {
@@ -181,7 +182,7 @@ export const railHandlers: HandlerTable = {
   },
 
   SUSPENSE_RESOLVE: (context, payload) => {
-    const item = context.state.suspense[payload.suspenseId]
+    const item = recordOf(context.state.suspense, payload.suspenseId)
     if (!item || item.status !== 'OPEN') return reject('SUSPENSE_NOT_OPEN', { field: 'suspenseId', detail: payload.suspenseId })
     const crediting = payload.action === 'CREDIT_ACCOUNT'
     if (crediting && payload.accountNo === undefined) reject('VALIDATION_FAILED', { field: 'accountNo', detail: 'is required for CREDIT_ACCOUNT' })

@@ -9,6 +9,7 @@ import { collectInstalment, collectionAmount, oldestDue, payOffLoan } from '../l
 import { formatMoney, parseMoney, parseRate } from '../money'
 import { percentOf } from '../rules/interest'
 import { instalmentPlan, payoffQuote } from '../rules/loans'
+import { recordOf } from '../state'
 import { breakDeposit } from '../term-deposits'
 import type { Account, Loan, TermDeposit } from '../types'
 import { postingAmount } from '../validation'
@@ -16,7 +17,7 @@ import { amountText, completed, isBranchScoped, originFor, postRequired, posted,
 
 function requireActiveLoan(context: CommandContext, accountNo: string): Loan {
   requireAccount(context.state, accountNo, 'loanAccountNo')
-  const loan = context.state.loans[accountNo]
+  const loan = recordOf(context.state.loans, accountNo)
   if (!loan || loan.status !== 'ACTIVE') return reject('LOAN_NOT_ACTIVE', { field: 'loanAccountNo', detail: accountNo })
   return loan
 }
@@ -79,7 +80,7 @@ export const productHandlers: HandlerTable = {
 
   LOAN_ORIGINATE: (context, payload) => {
     const { state, work, user } = context
-    const customer = state.customers[payload.cifNo] ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })
+    const customer = recordOf(state.customers, payload.cifNo) ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })
     if (customer.status !== 'ACTIVE') reject('CUSTOMER_INACTIVE', { field: 'cifNo', detail: payload.cifNo })
     const item = products.get(payload.productCode)
     if (!item || item.kind !== 'LOAN') return reject('PRODUCT_NOT_ELIGIBLE', { field: 'productCode', detail: payload.productCode })

@@ -6,6 +6,7 @@ import { openException } from '../exceptions'
 import { onAccount, onGl, postJournal } from '../journal'
 import { checkLimits, recordUsage } from '../limits'
 import { type Minor, absolute, formatMoney } from '../money'
+import { recordOf } from '../state'
 import { differencesOfDay, expectedCash, moveCash, openTillOf } from '../tills'
 import type { Till } from '../types'
 import { postingAmount } from '../validation'
@@ -15,7 +16,7 @@ import { amountText, postRequired, posted, requireBranch } from './shared'
 /** The till of an approved request, or the one its user has open now. Without a teller in the request no field is to blame. */
 function requireTill({ state, user, tillId }: CommandContext, tellerId?: string): Till {
   const owner = tellerId ?? user.userId
-  const till = tillId === null ? openTillOf(state, owner) : state.tills[tillId]
+  const till = tillId === null ? openTillOf(state, owner) : recordOf(state.tills, tillId)
   return till?.status === 'OPEN' ? till : reject('TILL_NOT_OPEN', { detail: owner, ...(tellerId === undefined ? {} : { field: 'tellerId' }) })
 }
 

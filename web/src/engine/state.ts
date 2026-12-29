@@ -17,6 +17,9 @@ function index<T>(items: readonly T[], key: (item: T) => string): Dictionary<T> 
   return Object.fromEntries(items.map((item) => [key(item), item]))
 }
 
+/** The record under a number that somebody typed. A plain lookup would also find what every object inherits, such as `constructor`. */
+export const recordOf = <T>(records: Dictionary<T>, key: string): T | undefined => (Object.hasOwn(records, key) ? records[key] : undefined)
+
 /** Loans grow with debits, deposits with credits. */
 export function signedForAccount(controlGl: string, drCr: string, amount: Minor): Minor {
   return (controlGl === '1200') === (drCr === 'D') ? amount : -amount

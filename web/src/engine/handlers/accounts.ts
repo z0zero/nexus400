@@ -8,6 +8,7 @@ import { onAccount, onGl, postJournal } from '../journal'
 import { formatMoney, parseMoney } from '../money'
 import { isUnresolved } from '../orders'
 import { interestTax } from '../rules/interest'
+import { recordOf } from '../state'
 import type { Account, EngineState } from '../types'
 import { postingAmount } from '../validation'
 import { completed, originFor, requireBranch } from './shared'
@@ -69,7 +70,7 @@ function closeAccount(context: CommandContext, account: Account, payout: Account
 export const accountHandlers: HandlerTable = {
   ACCOUNT_OPEN: (context, payload) => {
     const { state } = context
-    const customer = state.customers[payload.cifNo] ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })
+    const customer = recordOf(state.customers, payload.cifNo) ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })
     if (customer.status !== 'ACTIVE') reject('CUSTOMER_INACTIVE', { field: 'cifNo', detail: payload.cifNo })
     if (payload.branch !== context.user.branch) reject('BRANCH_SCOPE', { field: 'branch', detail: payload.branch })
     const item = products.get(payload.productCode)
@@ -132,7 +133,7 @@ export const accountHandlers: HandlerTable = {
   },
 
   HOLD_RELEASE: (context, payload) => {
-    const hold = context.state.holds[payload.holdId]
+    const hold = recordOf(context.state.holds, payload.holdId)
     if (!hold || hold.status !== 'ACTIVE') return reject('HOLD_NOT_FOUND', { field: 'holdId', detail: payload.holdId })
     requireBranch(context, accountByNo(context.state, hold.accountNo).branch, 'holdId')
     return completed(originFor(context), `Release hold ${hold.holdId}`, () => {
@@ -154,7 +155,7 @@ export const accountHandlers: HandlerTable = {
   },
 
   VA_CLOSE: (context, payload) => {
-    const item = context.state.virtualAccounts[payload.vaNo]
+    const item = recordOf(context.state.virtualAccounts, payload.vaNo)
     if (!item || item.status !== 'ACTIVE') return reject('VA_NOT_FOUND', { field: 'vaNo', detail: payload.vaNo })
     requireBranch(context, accountByNo(context.state, item.accountNo).branch, 'vaNo')
     return completed(originFor(context), `Close virtual account ${item.vaNo}`, () => {

@@ -6,6 +6,7 @@ import { quoteDeal } from '../fx'
 import { type DraftLine, onAccount, onGl } from '../journal'
 import { checkLimits, recordUsage } from '../limits'
 import { formatMoney, sum } from '../money'
+import { recordOf } from '../state'
 import type { Account } from '../types'
 import { postingAmount } from '../validation'
 import { amountText, originFor, postRequired, posted } from './shared'
@@ -56,7 +57,7 @@ export const transferHandlers: HandlerTable = {
   },
 
   VA_PAYMENT: (context, payload) => {
-    const target = context.state.virtualAccounts[payload.vaNo]
+    const target = recordOf(context.state.virtualAccounts, payload.vaNo)
     if (!target || target.status !== 'ACTIVE') return reject('VA_NOT_FOUND', { field: 'vaNo', detail: payload.vaNo })
     const [from, to] = requirePair(context.state, payload.fromAccountNo, target.accountNo, 'vaNo')
     return transfer(context, from, to, {

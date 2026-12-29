@@ -6,6 +6,7 @@ import { type DraftLine, onGl } from '../journal'
 import { formatScaled, parseDecimal, parseScaled } from '../money'
 import type { GlJournalLine, Payloads } from '../payloads'
 import { runReconciliation } from '../reconcile'
+import { recordOf } from '../state'
 import type { FxRate, Parameter } from '../types'
 import { postingAmount } from '../validation'
 import { requireVaultCash } from '../vault'
@@ -106,7 +107,7 @@ export const controlHandlers: HandlerTable = {
     }),
 
   EXCEPTION_RESOLVE: (context, payload) => {
-    const item = context.state.exceptions[payload.exceptionId]
+    const item = recordOf(context.state.exceptions, payload.exceptionId)
     if (!item || item.status !== 'OPEN') return reject('EXCEPTION_NOT_OPEN', { field: 'exceptionId', detail: payload.exceptionId })
     return completed(originFor(context), `Resolve exception ${item.exceptionId}`, () => {
       const { by, at, note } = decide(context, payload.note)
@@ -115,7 +116,7 @@ export const controlHandlers: HandlerTable = {
   },
 
   RISK_DISPOSITION: (context, payload) => {
-    const flag = context.state.riskFlags[payload.flagId]
+    const flag = recordOf(context.state.riskFlags, payload.flagId)
     if (!flag || flag.status !== 'OPEN') return reject('RISK_FLAG_NOT_OPEN', { field: 'flagId', detail: payload.flagId })
     return completed(originFor(context), `Disposition of ${flag.flagId}: ${payload.disposition}`, () => {
       const { by, at, note } = decide(context, payload.note)
@@ -124,7 +125,7 @@ export const controlHandlers: HandlerTable = {
   },
 
   PARAMETER_UPDATE: (context, payload) => {
-    const parameter = context.state.parameters[payload.key]
+    const parameter = recordOf(context.state.parameters, payload.key)
     if (!parameter) return reject('VALIDATION_FAILED', { field: 'key', detail: 'unknown parameter' })
     const value = parameterValue(parameter, payload.value)
     return completed(originFor(context), `Change ${parameter.key} from ${parameter.value} to ${value}`, () => {

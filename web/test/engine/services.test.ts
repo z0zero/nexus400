@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import type { SimulationEngine } from '@/engine'
+import type { OperationCode, SimulationEngine } from '@/engine'
 import { formatMoney, parseMoney } from '@/engine/money'
 import type { EngineState } from '@/engine/types'
 import { approve, balance, batch, createEngine, outcome, run } from './helpers'
@@ -184,5 +184,33 @@ describe('dormancy', () => {
     run(engine, 'TELLER01', 'TILL_CLOSE', { countedAmount: '100000000' })
     expect(outcome(batch(engine, 'EOD', '2026-01-30'))).toBe('COMPLETED')
     expect(engine.state.accounts['002400000002']?.status).toBe(expected)
+  })
+})
+
+describe('a number that every object of the language knows', () => {
+  const NAMES = ['constructor', 'toString', '__proto__']
+  const CASES: readonly [string, OperationCode, (id: string) => object, string][] = [
+    ['TELLER01', 'TRANSFER_INTERNAL', (id) => ({ fromAccountNo: id, toAccountNo: RAKA, amount: '1000' }), 'ACCOUNT_NOT_FOUND'],
+    ['TELLER01', 'CASH_DEPOSIT', (id) => ({ accountNo: id, amount: '1000' }), 'ACCOUNT_NOT_FOUND'],
+    ['TELLER01', 'LOAN_REPAY', (id) => ({ loanAccountNo: id, fromAccountNo: DINA }), 'ACCOUNT_NOT_FOUND'],
+    ['TELLER01', 'LOAN_PAYOFF', (id) => ({ loanAccountNo: id, fromAccountNo: DINA }), 'ACCOUNT_NOT_FOUND'],
+    ['TELLER01', 'VA_PAYMENT', (id) => ({ vaNo: id, fromAccountNo: RAKA, amount: '1000' }), 'VA_NOT_FOUND'],
+    ['TELLER01', 'BILL_PAYMENT', (id) => ({ fromAccountNo: DINA, billerCode: id, billReference: 'SYN-1', amount: '1000' }), 'BILLER_NOT_FOUND'],
+    ['TELLER01', 'QRIS_PAYMENT', (id) => ({ fromAccountNo: DINA, merchantId: id, amount: '1000' }), 'MERCHANT_NOT_FOUND'],
+    ['CSR01', 'VA_OPEN', (id) => ({ accountNo: id, name: 'Invoices' }), 'ACCOUNT_NOT_FOUND'],
+    ['CSR01', 'VA_CLOSE', (id) => ({ vaNo: id }), 'VA_NOT_FOUND'],
+    ['CSR01', 'HOLD_RELEASE', (id) => ({ holdId: id }), 'HOLD_NOT_FOUND'],
+    ['CSR01', 'CIF_UPDATE', (id) => ({ cifNo: id, email: 'a@example.invalid' }), 'CUSTOMER_NOT_FOUND'],
+    ['HEADTLR01', 'APPROVE', (id) => ({ approvalId: id }), 'APPROVAL_NOT_FOUND'],
+    ['HEADTLR01', 'TILL_CLOSE', (id) => ({ countedAmount: '0', tellerId: id }), 'TILL_NOT_OPEN'],
+    ['BACKOFC01', 'ORDER_RESOLVE', (id) => ({ orderId: id, outcome: 'SETTLED' }), 'ORDER_NOT_FOUND'],
+    ['BACKOFC01', 'RISK_DISPOSITION', (id) => ({ flagId: id, disposition: 'CLEARED', note: reason }), 'RISK_FLAG_NOT_OPEN'],
+    ['BACKOFC01', 'SUSPENSE_RESOLVE', (id) => ({ suspenseId: id, action: 'RETURN' }), 'SUSPENSE_NOT_OPEN'],
+    ['BACKOFC01', 'EXCEPTION_RESOLVE', (id) => ({ exceptionId: id, note: reason }), 'EXCEPTION_NOT_OPEN'],
+    ['ADMIN01', 'PARAMETER_UPDATE', (id) => ({ key: id, value: '1', reason }), 'VALIDATION_FAILED'],
+  ]
+  it.each(CASES)('%s finds nothing with %s', (user, operation, payload, symbol) => {
+    const engine = createEngine()
+    for (const id of NAMES) expect([id, outcome(run(engine, user, operation, payload(id) as never))]).toEqual([id, symbol])
   })
 })

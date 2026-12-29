@@ -2,7 +2,7 @@
 import { glAccounts, txnCodes } from '../catalog'
 import { findJournal } from '../journal'
 import { type Minor, formatMoney, parseMoney, sum } from '../money'
-import { signedForAccount } from '../state'
+import { recordOf, signedForAccount } from '../state'
 import type { EngineState, Journal, PaymentOrder } from '../types'
 import { type JournalLineRow, type JournalRow, journalLineRow, journalRow, riskFlagRow } from './rows'
 
@@ -158,7 +158,7 @@ export interface Statement {
  * posting, which is another one when a sandbox moved the date of its seed.
  */
 export function statement(state: EngineState, accountNo: string, range: { from?: string; to?: string } = {}): Statement | null {
-  if (!state.accounts[accountNo]) return null
+  if (!recordOf(state.accounts, accountNo)) return null
   const to = range.to ?? state.day.businessDate
   const from = range.from ?? `${to.slice(0, 7)}-01`
   const own = state.journals.flatMap((journal) => journal.lines.flatMap((line, position) => (line.accountNo === accountNo ? [{ journal, line, position, amount: parseMoney(line.amount) }] : [])))

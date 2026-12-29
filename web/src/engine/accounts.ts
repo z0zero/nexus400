@@ -3,6 +3,7 @@ import { type Product, product } from './catalog'
 import type { CommandContext } from './context'
 import { reject } from './errors'
 import { type Minor, parseMoney } from './money'
+import { recordOf } from './state'
 import type { Account, EngineState } from './types'
 
 export const productOf = (account: Account): Product => product(account.productCode)
@@ -19,7 +20,7 @@ export function ledger(account: Account): Minor {
 
 /** The current record. Use after postings, because an earlier reference may be stale in meaning. */
 export function accountByNo(state: EngineState, accountNo: string): Account {
-  const account = state.accounts[accountNo]
+  const account = recordOf(state.accounts, accountNo)
   if (!account) throw new RangeError(`Account ${accountNo} is missing`)
   return account
 }
@@ -42,7 +43,7 @@ export function availableBalance(state: EngineState, account: Account): Minor {
 }
 
 export function requireAccount(state: EngineState, accountNo: string, field = 'accountNo'): Account {
-  return state.accounts[accountNo] ?? reject('ACCOUNT_NOT_FOUND', { field, detail: accountNo })
+  return recordOf(state.accounts, accountNo) ?? reject('ACCOUNT_NOT_FOUND', { field, detail: accountNo })
 }
 
 function requireUsable(account: Account, blocking: 'DEBIT' | 'CREDIT', field: string): void {

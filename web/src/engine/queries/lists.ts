@@ -2,6 +2,7 @@
 import { currencies } from '../catalog'
 import { formatMoney } from '../money'
 import { payoffQuote } from '../rules/loans'
+import { recordOf } from '../state'
 import { maturityProjection } from '../term-deposits'
 import type { CommandResult, CommandStatus, EngineState } from '../types'
 import {
@@ -42,7 +43,7 @@ export function customers(state: EngineState, filter: { query?: string; branch?:
 }
 
 export function customer(state: EngineState, cifNo: string): CustomerRow | null {
-  const found = state.customers[cifNo]
+  const found = recordOf(state.customers, cifNo)
   return found ? customerRow(found, accountCounts(state).get(cifNo) ?? 0) : null
 }
 
@@ -67,7 +68,7 @@ export function accounts(state: EngineState, filter: AccountFilter = {}): Accoun
 }
 
 export function account(state: EngineState, accountNo: string): AccountRow | null {
-  const found = state.accounts[accountNo]
+  const found = recordOf(state.accounts, accountNo)
   return found ? accountRow(state, found) : null
 }
 
@@ -80,7 +81,7 @@ export const approvals = (state: EngineState, filter: { status?: string; maker?:
     .map(approvalRow)
 
 export function approval(state: EngineState, approvalId: string) {
-  const found = state.approvals[approvalId]
+  const found = recordOf(state.approvals, approvalId)
   return found ? approvalRow(found) : null
 }
 
@@ -88,7 +89,7 @@ export const requests = (state: EngineState) => Object.entries(state.requests).m
 
 /** The stored result for the user who submitted it, marked as replayed. Null for anyone else. */
 export function requestResult(state: EngineState, requestKey: string, userId: string): CommandResult | null {
-  const stored = Object.hasOwn(state.requests, requestKey) ? state.requests[requestKey] : undefined
+  const stored = recordOf(state.requests, requestKey)
   return stored && stored.userId === userId ? { ...stored.result, replayed: true } : null
 }
 
@@ -105,7 +106,7 @@ export const termDeposits = (state: EngineState, filter: { status?: string } = {
     .map((item) => termDepositRow(state, item))
 
 export function termDeposit(state: EngineState, accountNo: string) {
-  const found = state.termDeposits[accountNo]
+  const found = recordOf(state.termDeposits, accountNo)
   if (!found) return null
   const { gross, tax, net } = maturityProjection(state, found)
   return {
@@ -119,7 +120,7 @@ export const loans = (state: EngineState, filter: { status?: string } = {}) =>
   sortedValues(state.loans).filter((item) => matches(filter.status, item.status)).map((item) => loanRow(state, item))
 
 export function loan(state: EngineState, accountNo: string) {
-  const found = state.loans[accountNo]
+  const found = recordOf(state.loans, accountNo)
   const booked = state.accounts[accountNo]
   if (!found || !booked) return null
   const { businessDate } = state.day
@@ -174,7 +175,7 @@ export function glSnapshots(state: EngineState, filter: { businessDate?: string;
 export const batchRuns = (state: EngineState) => newestFirst(state.batchRuns).map(batchRunRow)
 
 export function batchRun(state: EngineState, runId: string) {
-  const found = state.batchRuns[runId]
+  const found = recordOf(state.batchRuns, runId)
   return found ? { run: batchRunRow(found), steps: found.steps.map((step) => batchStepRow(runId, step)) } : null
 }
 

@@ -5,6 +5,7 @@ import { reject } from '../errors'
 import { onAccount, onGl } from '../journal'
 import { checkLimits, recordUsage } from '../limits'
 import { type Minor, formatMoney } from '../money'
+import { recordOf } from '../state'
 import type { Account } from '../types'
 import { postingAmount } from '../validation'
 import { amountText, originFor, postRequired, posted } from './shared'
@@ -63,7 +64,7 @@ export const paymentHandlers: HandlerTable = {
   },
 
   BILL_PAYMENT: (context, payload) => {
-    const biller = context.state.billers[payload.billerCode] ?? reject('BILLER_NOT_FOUND', { field: 'billerCode', detail: payload.billerCode })
+    const biller = recordOf(context.state.billers, payload.billerCode) ?? reject('BILLER_NOT_FOUND', { field: 'billerCode', detail: payload.billerCode })
     const from = requireDebitAccount(context.state, payload.fromAccountNo)
     requireCurrency(from, BASE_CURRENCY)
     return pay(context, from, postingAmount(payload.amount, BASE_CURRENCY), {
@@ -73,7 +74,7 @@ export const paymentHandlers: HandlerTable = {
   },
 
   QRIS_PAYMENT: (context, payload) => {
-    const merchant = context.state.merchants[payload.merchantId] ?? reject('MERCHANT_NOT_FOUND', { field: 'merchantId', detail: payload.merchantId })
+    const merchant = recordOf(context.state.merchants, payload.merchantId) ?? reject('MERCHANT_NOT_FOUND', { field: 'merchantId', detail: payload.merchantId })
     const from = requireDebitAccount(context.state, payload.fromAccountNo)
     requireCurrency(from, BASE_CURRENCY)
     const amount = postingAmount(payload.amount, BASE_CURRENCY)

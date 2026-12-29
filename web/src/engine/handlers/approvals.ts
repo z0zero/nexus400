@@ -4,6 +4,7 @@ import type { CommandContext, HandlerTable } from '../context'
 import { reject } from '../errors'
 import { findJournal } from '../journal'
 import { type Minor, formatMoney, parseMoney } from '../money'
+import { recordOf } from '../state'
 import type { Approval, EngineState } from '../types'
 import { prepareOperation } from './index'
 import { completed, isBranchScoped, isFinance, isManualJournal } from './shared'
@@ -21,12 +22,12 @@ function requireAuthority(context: CommandContext, amount: Minor, currency: stri
 
 /** Someone other than the maker of the request who may not decide it either: the maker of the order or the owner of the till. */
 function concernedUser(state: EngineState, { operation, payload, tillId }: Approval): string | undefined {
-  if (operation === 'ORDER_RESOLVE') return state.orders[String(payload.orderId)]?.maker
+  if (operation === 'ORDER_RESOLVE') return recordOf(state.orders, String(payload.orderId))?.maker
   return operation === 'TILL_CLOSE' && tillId !== null ? state.tills[tillId]?.userId : undefined
 }
 
 function requireDecidable(context: CommandContext, approvalId: string): Approval {
-  const approval = context.state.approvals[approvalId] ?? reject('APPROVAL_NOT_FOUND', { field: 'approvalId', detail: approvalId })
+  const approval = recordOf(context.state.approvals, approvalId) ?? reject('APPROVAL_NOT_FOUND', { field: 'approvalId', detail: approvalId })
   if (approval.status !== 'PENDING') reject('APPROVAL_NOT_PENDING', { field: 'approvalId', detail: approval.status })
   const checker = context.user
   if (approval.maker === checker.userId) reject('SELF_APPROVAL_FORBIDDEN', { field: 'approvalId' })

@@ -8,6 +8,7 @@ import { prepareOperation } from './handlers'
 import { formatMoney } from './money'
 import type { Payloads } from './payloads'
 import { sha256 } from './sha256'
+import { recordOf } from './state'
 import type { CommandRequest, CommandResult, CommandStatus, EngineState, FaultPoint, User } from './types'
 import { UnitOfWork } from './unit-of-work'
 import { canonicalJson, isReadable, validatePayload } from './validation'
@@ -34,7 +35,7 @@ const STAFF_CHANNELS: ReadonlySet<string> = new Set(['TELLER', '5250'])
 
 /** The simulation has no login: an active seeded user stands for a valid session. */
 function requireUser(state: EngineState, userId: string): User {
-  const user = Object.hasOwn(state.users, userId) ? state.users[userId] : undefined
+  const user = recordOf(state.users, userId)
   return user?.status === 'ACTIVE' ? user : reject('UNAUTHENTICATED')
 }
 
@@ -94,7 +95,7 @@ export class CommandPipeline {
     if (definition.code === 'BATCH_RUN') requireKnownStep(payload as unknown as Payloads['BATCH_RUN'])
 
     const fingerprint = sha256([definition.code, user.userId, request.channel, canonicalJson(payload)].join('\n'))
-    const stored = Object.hasOwn(state.requests, requestKey) ? state.requests[requestKey] : undefined
+    const stored = recordOf(state.requests, requestKey)
     if (stored) {
       if (stored.fingerprint !== fingerprint) reject('IDEMPOTENCY_KEY_REUSED', { field: 'requestKey' })
       const replay = { ...stored.result, replayed: true }
@@ -211,7 +212,7 @@ export class CommandPipeline {
 
   /** A replay is recorded with its own correlation identifier, on the day it arrives, and with the status of the stored result. */
   private audit(request: CommandRequest, result: CommandResult, correlationId: string, startedAt: number): void {
-    const user = Object.hasOwn(this.state.users, request.userId) ? this.state.users[request.userId] : undefined
+    const user = recordOf(this.state.users, request.userId)
     const executionMs = Math.max(Math.round(this.services.clock() - startedAt), 0)
     appendAudit(this.state, this.work, {
       occurredAt: this.now(),
