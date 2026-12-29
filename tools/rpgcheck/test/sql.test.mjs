@@ -5,6 +5,7 @@ import path from 'node:path';
 import { brokenSnippets, check, show, withTree } from './helpers.mjs';
 import { Diagnostics } from '../src/diag.mjs';
 import { Project } from '../src/project.mjs';
+import { SqlParser } from '../src/sql/parser.mjs';
 
 const BRANCH = `create or replace table BRANCH (
   code char(3) not null,
@@ -61,20 +62,20 @@ dcl-proc balance;
     return;
   endif;
 
-  exec sql declare rows cursor for
+  exec sql declare found cursor for
     select name, balance
       from V_ACCOUNT v
       join BRANCH b on b.name = v.brname
      order by balance desc;
-  exec sql open rows;
+  exec sql open found;
   dow sqlcode = 0;
-    exec sql fetch next from rows into :row;
+    exec sql fetch next from found into :row;
     if sqlcode <> 0;
       leave;
     endif;
     total += row.amount;
   enddo;
-  exec sql close rows;
+  exec sql close found;
 
   exec sql
     update ACCOUNT
@@ -102,21 +103,21 @@ brokenSnippets('embedded SQL', { files, target: 'src/balance.pgm.sqlrpgle', conf
   ['decimals lost in the host variable', '    amount packed(19: 2);\n  end-ds;', '    amount packed(19: 0);\n  end-ds;', 'SQL-TRUNC', { cascade: true, line: 8 }],
   ['SELECT INTO without a test of SQLCODE', '  if sqlcode <> 0;\n    return;\n  endif;\n  if closedNull', '  if closedNull', 'SQL-STATUS', { line: -6 }],
   ['SELECT INTO that ignores a missing row', '  if sqlcode <> 0;\n    return;\n  endif;\n  if closedNull', '  if sqlcode < 0;\n    return;\n  endif;\n  if closedNull', 'SQL-NOTFOUND', { line: -6 }],
-  ['cursor that is not declared', 'exec sql open rows;', 'exec sql open lines;', 'SQL-CURSOR', { cascade: true }],
-  ['cursor that is never closed', '  exec sql close rows;\n', '', 'SQL-CURSOR', { in: 'src/balance.pgm.sqlrpgle' }],
+  ['cursor that is not declared', 'exec sql open found;', 'exec sql open lines;', 'SQL-CURSOR', { cascade: true }],
+  ['cursor that is never closed', '  exec sql close found;\n', '', 'SQL-CURSOR', { in: 'src/balance.pgm.sqlrpgle' }],
   ['UPDATE without WHERE', '     where account_no = :accountNo;\n  if sqlcode <> 0;\n    total', '    ;\n  if sqlcode <> 0;\n    total', 'SQL-NOWHERE', { line: -2 }],
   ['NULL stored in a NOT NULL column', 'closed_on = null', 'branch = null', 'SQL-NOTNULL'],
   ['value outside the check constraint', 'closed_on = null', "status = 'OPEN'", 'SQL-DOMAIN'],
   ['literal longer than the column', 'closed_on = null', "branch = 'BDG1'", 'SQL-LENGTH'],
   ['comparison with NULL', 'where a.account_no = :accountNo;', 'where a.closed_on = null;', 'SQL-NULLCMP', { cascade: true }],
   ['SET OPTION with another isolation level', 'commit = *cs', 'commit = *none', 'SQL-OPTION'],
-  ['COMMIT outside the transaction owner', '  exec sql close rows;', '  exec sql close rows;\n  exec sql commit;', 'TXN-OWNER', { line: 1, also: ['SQL-STATUS'] }],
+  ['COMMIT outside the transaction owner', '  exec sql close found;', '  exec sql close found;\n  exec sql commit;', 'TXN-OWNER', { line: 1, also: ['SQL-STATUS'] }],
   ['keyword that the precompiler rejects next to SQLTYPE', 'dcl-s closedNull int(5);', 'dcl-s closedNull int(5);\n  dcl-s note sqltype(clob: 1000) inz;', 'RPG-KEYWORD', { line: 1, also: ['RPG-UNUSED'] }],
   ['function that Db2 for i does not have', 'select b.name, a.balance, a.closed_on', 'select b.name, date_trunc(a.balance), a.closed_on', 'SQL-FUNCTION', { cascade: true }],
   ['statement form of another database product', '       set balance = :total, closed_on = null', '       set balance = :total::numeric, closed_on = null', 'SQL-SYNTAX', { cascade: true }],
   ['SQL syntax error', 'order by balance desc', 'order balance desc', 'SQL-SYNTAX', { cascade: true }],
   ['SQLSTATE of another database product', '    total = -1;', "    if sqlstate = '40001';\n      total = -1;\n    endif;", 'SQL-STATE', { line: 0 }],
-  ['source line beyond column 100', '  exec sql close rows;', `  exec sql${' '.repeat(90)}close rows;`, 'SQL-LINELEN'],
+  ['source line beyond column 100', '  exec sql close found;', `  exec sql${' '.repeat(90)}close found;`, 'SQL-LINELEN'],
 ]);
 
 brokenSnippets('table DDL', { files, target: 'sql/account.table', config }, [
@@ -135,11 +136,11 @@ brokenSnippets('view DDL', { files, target: 'sql/v_account.view', config }, [
 ]);
 
 test('a sequence and an identity column say whether they cache and keep the order', () => {
-  const log = (options) => `create or replace table LOG (\n  id bigint not null generated always as identity${options},\n  constraint LOG_PK primary key (id)\n);\n`;
+  const log = (options) => `create or replace table LOGROW (\n  id bigint not null generated always as identity${options},\n  constraint LOGROW_PK primary key (id)\n);\n`;
   const found = (tree) => check(tree).map((d) => `${d.rule} ${d.line} ${d.message}`);
-  assert.deepEqual(found({ 'sql/log.table': log(' (start with 1 no cache order)'), 'sql/next.sqlseq': 'create sequence NEXT as bigint start with 1 cache 20 no order;\n' }), []);
-  assert.deepEqual(found({ 'sql/log.table': log(' (start with 1 no cache)') }), ['SQL-SEQUENCE 2 Identity column id does not say whether it uses ORDER']);
-  assert.equal(found({ 'sql/log.table': log(''), 'sql/next.sqlseq': 'create sequence NEXT as bigint start with 1;\n' }).length, 4);
+  assert.deepEqual(found({ 'sql/logrow.table': log(' (start with 1 no cache order)'), 'sql/next.sqlseq': 'create sequence NEXT as bigint start with 1 cache 20 no order;\n' }), []);
+  assert.deepEqual(found({ 'sql/logrow.table': log(' (start with 1 no cache)') }), ['SQL-SEQUENCE 2 Identity column id does not say whether it uses ORDER']);
+  assert.equal(found({ 'sql/logrow.table': log(''), 'sql/next.sqlseq': 'create sequence NEXT as bigint start with 1;\n' }).length, 4);
 });
 
 test('a row to lock is not searched by a column that a program changes', () => {
@@ -270,4 +271,22 @@ end-proc;
   const withRows = (rowProcedures) => check(shared, { config: { ...config, statusProcedures: ['rowRead'], rowProcedures } });
   assert.equal(show(withRows(['rowRead'])), '');
   assert.deepEqual(withRows([]).map((d) => d.rule), ['SQL-NOTFOUND']);
+});
+
+test('a name without quotes is no reserved word of Db2 for i', () => {
+  const names = (sql) => {
+    const diags = new Diagnostics();
+    new SqlParser(sql, { file: 'x.sql' }, diags).script();
+    return diags.items.map((d) => `${d.rule} ${d.message.split(' ')[0]}`);
+  };
+  const found = (word) => [`SQL-RESERVED ${word}`];
+  assert.deepEqual(names('create view V as select code as label from BRANCH;'), found('label'));
+  assert.deepEqual(names('create view V as select code label from BRANCH;'), found('label'));
+  assert.deepEqual(names('create view V as select b.code from BRANCH as user;'), found('user'));
+  assert.deepEqual(names('create view V as with DATA as (select code from BRANCH) select code from DATA;'), [...found('DATA'), ...found('DATA')]);
+  assert.deepEqual(names('create view V (position) as select code from BRANCH;'), found('position'));
+  assert.deepEqual(names('create table T (comment varchar(10));'), found('comment'));
+  assert.deepEqual(names('create sequence PARTITION as bigint;'), found('PARTITION'));
+  // Quoted, a data type, or ID, which the examples of IBM use as the name of a column.
+  assert.deepEqual(names('create table T (id integer not null, "LABEL" date, made_at timestamp);'), []);
 });
