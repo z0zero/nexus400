@@ -256,6 +256,8 @@ jobs:
       - run: node --test 'tools/docs/*.test.mjs'
       - name: Links, named files and the labels of the documents
         run: node tools/docs/check.mjs
+      - name: The table of the data profiles comes from the evidence
+        run: node tools/docs/data-cost.mjs --check
 
   licences:
     name: Licences and secrets
@@ -282,6 +284,11 @@ jobs:
       - run: node --test 'tools/quality/*.test.mjs'
       - run: mvn --batch-mode --no-transfer-progress --file server/pom.xml org.codehaus.mojo:license-maven-plugin:2.7.1:add-third-party
       - run: node tools/quality/licences.mjs server/target/generated-sources/license/THIRD-PARTY.txt
+      - run: >
+          mvn --batch-mode --no-transfer-progress --file server/pom.xml org.codehaus.mojo:license-maven-plugin:2.7.1:add-third-party
+          -Dlicense.excludedScopes=test,provided -Dlicense.thirdPartyFilename=SHIPPED.txt
+      - name: The notices name what a build contains
+        run: node tools/docs/notices.mjs --check server/target/generated-sources/license/SHIPPED.txt
       # Go checks both tools against its public checksum database.
       - run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --config tools/quality/gitleaks.toml --redact --no-banner .
       - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
