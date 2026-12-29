@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import seed from '@contracts/fixtures/seed-core.json'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
 import { LANGUAGES, languageStore } from '@/i18n/core'
 import { lab } from '@/i18n/lab.id'
@@ -11,10 +11,11 @@ import { tours } from '@/i18n/tours.id'
 import { advance, isOver, placeOf } from '@/pages/tours/advance'
 import { TOUR_IDS, tourStore, type Progress, type TourId } from '@/pages/tours/progress'
 import { linesOf, sourceOf, SOURCES } from '@/pages/tours/sources'
-import { FIRST_DAY, stepsOf, TOURS, type Step } from '@/pages/tours/steps'
+import { FIRST_DAY, pageOf, stepsOf, TOURS, type Step } from '@/pages/tours/steps'
 import { timeOf, type Measure } from '@/pages/tours/time'
 import times from '@/pages/tours/times.json'
 import { openApp } from '../support/app'
+import { must } from '../support/history'
 
 type Language = (typeof LANGUAGES)[number]
 
@@ -141,6 +142,44 @@ describe('a guided tour', () => {
     await user.click(screen.getByRole('button', { name: 'Reset now' }))
     await waitFor(() => expect(tourStore.get()).toBeNull())
     expect(await screen.findByRole('button', { name: 'Start: Quick tour' })).toBeInTheDocument()
+  })
+})
+
+describe('the control the guide points at', () => {
+  // Nothing has a size in jsdom, and the guide points only at what is on the screen.
+  beforeEach(() => void vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([new DOMRect(0, 0, 100, 24)] as unknown as DOMRectList))
+  afterEach(() => {
+    vi.restoreAllMocks()
+    tourStore.set(null)
+  })
+  const marked = () => document.querySelectorAll('[data-tour-target]')
+  const steps = TOUR_IDS.flatMap((tour) => stepsOf(tour).filter(({ target }) => target).map((step) => [tour, step.id, step] as const))
+
+  it.each(steps)('belongs to the page and the person of the step: %s, %s', async (tour, id, step) => {
+    const client = createSimClient()
+    const { reference } = await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '500000.00' })
+    const facts = { reference: reference!, approval: 'AP1', day: FIRST_DAY }
+    if (id === 'decide') await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: '003410000001', toAccountNo: '001400000001', amount: '75000000.00' })
+    // A page of no step, with a command in the same place as the pages of the steps, and somebody who may use it.
+    client.demo!.actAs('BACKOFC01')
+    tourStore.set({ tour, step: id, status: 'RUNNING', since: reference!, facts, done: {} })
+    const { user } = openApp(`/journal/${reference}`, client)
+    expect(await screen.findByRole('button', { name: /Request reversal/ })).toHaveAttribute('data-look', 'primary')
+    const guide = within(await screen.findByRole('region', { name: 'Guide' }))
+    // The guide has looked at the page once more after everything on it was there.
+    await new Promise((done) => setTimeout(done, 200))
+    expect(marked()).toHaveLength(0)
+    await user.keyboard('{F1}')
+    expect(guide.getByRole('heading')).toHaveFocus()
+    await user.keyboard('{F1}')
+    expect(guide.getByRole('heading')).toHaveFocus()
+
+    await user.click(guide.getByRole('button', { name: /^(Act as|Open the page)/ }))
+    expect(window.location.hash).toBe(`#${pageOf(step, facts)}`)
+    // The option and the entry of the 5250 path come after its sign-on.
+    if (tour === 'ibmi' && id !== 'signon') return
+    await waitFor(() => expect(marked()).toHaveLength(1))
+    expect(screen.queryByRole('button', { name: /Request reversal/ })).toBeNull()
   })
 })
 
