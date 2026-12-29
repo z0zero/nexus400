@@ -88,7 +88,8 @@ describe('pages', () => {
     const { title, rules, consequences } = decisions.find(({ number }) => number === '0007')!
     await user.click(await screen.findByRole('link', { name: title.en }))
     expect(await screen.findByRole('heading', { level: 1, name: title.en })).toBeInTheDocument()
-    expect(screen.getByText(consequences[0]!)).toBeInTheDocument()
+    // The page sets names between backticks as code.
+    expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toContain(consequences[0]!.replaceAll('`', ''))
     const name = index.rules.find(({ id }) => id === rules[0])!.title.en
     expect(await screen.findByRole('link', { name })).toHaveAttribute('href', `#/rules/${rules[0]}`)
   })
