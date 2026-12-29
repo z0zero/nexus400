@@ -78,10 +78,10 @@ export function useDesk<Draft extends object>(shared: WorkDesk<Draft>, sender?: 
   const [desk] = useState(() => {
     const { at } = shared.intent.get().phase
     if (at === 'DONE') {
-      shared.intent.set(freshIntent())
-      shared.draft.set(shared.empty)
+      shared.intent.set(freshIntent(), queueMicrotask)
+      shared.draft.set(shared.empty, queueMicrotask)
     }
-    if (at === 'REVIEW') shared.intent.set((intent) => ({ ...intent, phase: { at: 'DRAFT' } }))
+    if (at === 'REVIEW') shared.intent.set((intent) => ({ ...intent, phase: { at: 'DRAFT' } }), queueMicrotask)
     return shared
   })
   const draft = useStore(desk.draft)

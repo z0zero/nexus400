@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react'
 
 export interface Store<T> {
   get(): T
-  set(next: T | ((previous: T) => T)): void
+  /** The state changes at once. A component that sets it while it renders passes queueMicrotask, so that other components hear of it afterwards. */
+  set(next: T | ((previous: T) => T), announce?: (tell: () => void) => void): void
   subscribe(listener: () => void): () => void
 }
 
@@ -12,12 +13,14 @@ export function createStore<T>(initial: T, onChange?: (value: T) => void): Store
   const listeners = new Set<() => void>()
   return {
     get: () => value,
-    set(next) {
+    set(next, announce = (tell) => tell()) {
       const resolved = typeof next === 'function' ? (next as (previous: T) => T)(value) : next
       if (Object.is(resolved, value)) return
       value = resolved
       onChange?.(value)
-      for (const listener of [...listeners]) listener()
+      announce(() => {
+        for (const listener of [...listeners]) listener()
+      })
     },
     subscribe(listener) {
       listeners.add(listener)
