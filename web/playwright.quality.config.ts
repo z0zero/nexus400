@@ -6,7 +6,7 @@ type Project = NonNullable<PlaywrightTestConfig<Look>['projects']>[number]
 
 /**
  * The complete visual and accessibility run. Every state that a browser test inspects, and every route, is shown at 320, 390, 768,
- * 1280 and 1440 pixels in both themes, once per language. It takes a good part of an hour, so npm run e2e leaves it out.
+ * 1280 and 1440 pixels in both themes, once per language. It takes about half an hour, so npm run e2e leaves it out.
  */
 const languages: Project[] = (['en', 'id'] as const).flatMap((language): Project[] => [
   // widths and print check a layout themselves. visual compares stored pictures and has a run of its own.
