@@ -43,6 +43,8 @@ const FUNCTIONS = {
   VARCHAR_FORMAT: (w, f) => (f.args[0].type?.b === 'TIMESTAMP' && f.args[1]?.v === 'YYYY-MM-DD HH24:MI:SS.NNNNNN' ? `to_char(${w.expr(f.args[0])}, 'YYYY-MM-DD HH24:MI:SS.US')::bpchar` : null),
   // 1 for the first of January of the year 1.
   DAYS: (w, f) => (f.args[0].type?.b === 'DATE' ? `((${w.expr(f.args[0])}) - date '0001-01-01' + 1)` : null),
+  // Monday is 1 in both.
+  DAYOFWEEK_ISO: (w, f) => (f.args[0].type?.b === 'DATE' ? `extract(isodow from ${w.expr(f.args[0])})::integer` : null),
   DATE: (w, f) => `(${w.expr(f.args[0])})::date`,
   MIN: (w, f) => (isChar(f.args[0].type) ? null : `min(${w.args(f)})`),
   MAX: (w, f) => (isChar(f.args[0].type) ? null : `max(${w.args(f)})`),
@@ -76,6 +78,9 @@ export class PostgresWriter extends Writer {
     if (f.t === 'join' && f.kind === 'EXCEPTION') this.fail('EXCEPTION JOIN is outside the interpreted subset', f.pos);
     return super.relation(f, nested);
   }
+
+  /** A row of one value has parentheses here too. */
+  rows(rows, table, cols) { return table ? super.rows(rows, table, cols) : this.list(rows, (r) => `(${this.list(r, (e) => this.expr(e))})`); }
 
   column(e) {
     const parts = e.parts.map((p) => this.id(p));
