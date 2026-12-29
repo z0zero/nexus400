@@ -40,11 +40,17 @@ export class Refusal extends Error {}
 
 const JAR = 'server/target/nexus400-server.jar';
 
-/** The built server. One that is older than its sources is none: the evidence would name files that did not run. */
+/**
+ * The built server. One that is older than its sources is none: the evidence would name files that did not run. A file that was removed
+ * has no time of its own, but the directory it was in has.
+ */
 export function builtServer(root = ROOT) {
   const time = (file) => statSync(path.join(root, file), { throwIfNoEntry: false })?.mtimeMs;
   const built = time(JAR);
-  const newer = tracked(['server/pom.xml', 'server/src/main', 'contracts'], root).find((file) => time(file) > built);
+  const parts = ['server/src/main', 'contracts'];
+  const files = tracked(['server/pom.xml', ...parts], root);
+  const directories = new Set(files.flatMap((file) => file.split('/').map((_, index, names) => names.slice(0, index).join('/'))).filter((directory) => parts.some((part) => `${directory}/`.startsWith(`${part}/`))));
+  const newer = [...files, ...directories].find((file) => time(file) > built);
   if (built && !newer) return JAR;
   throw new Refusal(`${built ? `${JAR} is older than ${newer}` : `${JAR} does not exist`}. Build it with: mvn -f server/pom.xml -B package -DskipTests`);
 }

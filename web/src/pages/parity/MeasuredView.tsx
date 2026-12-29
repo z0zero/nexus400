@@ -244,7 +244,7 @@ function FileDialog({ title, file, command, limits, onClose }: { title: string; 
 
 const seconds = (value: number) => measured(Math.round(value * 100) / 100, 2)
 const PROFILES = ['demo', 'small', 'medium', 'large', 'stress'] as const
-/** Stress has no size of its own. These are the ones it was recorded with. */
+/** Stress has no size of its own. This one is suggested while nothing is recorded. */
 const STRESS = ' --customers=20000 --accounts=30000 --transactions=300000'
 
 function Banks({ evidence }: { evidence: Evidence }) {

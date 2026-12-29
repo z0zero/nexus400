@@ -53,7 +53,10 @@ describe('the built server', () => {
 
   it('is refused when it is missing or older than its sources', () => {
     put('server/pom.xml', 100);
+    put('server/src/main/resources/V1.sql', 100);
+    put('server/src/main/resources/V2.sql', 100);
     put('contracts/SPEC.md', 100);
+    for (const directory of ['server/src/main', 'server/src/main/resources', 'contracts']) utimesSync(path.join(root, directory), 100, 100);
     output('git', ['init', '--quiet'], { cwd: root });
     output('git', ['add', '.'], { cwd: root });
     assert.throws(() => builtServer(root), /does not exist/);
@@ -61,5 +64,35 @@ describe('the built server', () => {
     assert.equal(builtServer(root), 'server/target/nexus400-server.jar');
     put('contracts/SPEC.md', 300);
     assert.throws(() => builtServer(root), /is older than contracts\/SPEC\.md/);
+    put('contracts/SPEC.md', 100);
+    assert.equal(builtServer(root), 'server/target/nexus400-server.jar');
+    // The jar still holds the migration that is gone.
+    output('git', ['rm', '--quiet', '--cached', 'server/src/main/resources/V2.sql'], { cwd: root });
+    rmSync(path.join(root, 'server/src/main/resources/V2.sql'));
+    assert.throws(() => builtServer(root), /is older than server\/src\/main\/resources\./);
+  });
+});
+
+describe('the suite on the server', () => {
+  it('records nothing from a sandbox that it did not build', () => {
+    const { before } = SUITES['web-server'];
+    const bin = mkdtempSync(path.join(os.tmpdir(), 'nexus400-bin-'));
+    const { PATH, E2E_COMPOSE_PROJECT } = process.env;
+    const docker = (answer) => writeFileSync(path.join(bin, 'docker'), `#!/bin/sh\necho '${answer}'\n`, { mode: 0o755 });
+    try {
+      delete process.env.E2E_COMPOSE_PROJECT;
+      process.env.PATH = `${bin}${path.delimiter}${PATH}`;
+      docker('');
+      before();
+      docker('0123456789ab');
+      assert.throws(before, /nexus400-e2e exists already/);
+      process.env.E2E_COMPOSE_PROJECT = 'other';
+      assert.throws(before, /Unset E2E_COMPOSE_PROJECT/);
+    } finally {
+      process.env.PATH = PATH;
+      if (E2E_COMPOSE_PROJECT === undefined) delete process.env.E2E_COMPOSE_PROJECT;
+      else process.env.E2E_COMPOSE_PROJECT = E2E_COMPOSE_PROJECT;
+      rmSync(bin, { recursive: true, force: true });
+    }
   });
 });

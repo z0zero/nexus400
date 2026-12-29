@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { heading, now, Refusal, ROOT, run, save } from './record.mjs';
+import { heading, now, output, Refusal, ROOT, run, save } from './record.mjs';
 
 const counts = (tests, failed, skipped) => ({ tests, passed: tests - failed - skipped, failed, skipped });
 
@@ -44,6 +44,13 @@ const inBrowser = (config, file, sources) => {
   return { directory: 'web', command: ['npx', 'playwright', 'test', '--config', config, '--trace', 'off'], sources, stale: [written], read: () => fromPlaywright(JSON.parse(readFileSync(path.join(ROOT, written), 'utf8'))) };
 };
 
+/** The suite uses a sandbox that it finds, whatever that was built from. A result needs the one that the suite builds from this commit. */
+const ownSandbox = () => {
+  if (process.env.E2E_COMPOSE_PROJECT) throw new Refusal('Unset E2E_COMPOSE_PROJECT first: only the suite itself knows what its sandbox was built from.');
+  const project = 'nexus400-e2e';
+  if (output('docker', ['compose', '--project-name', project, 'ps', '--all', '--quiet'])) throw new Refusal(`Project ${project} exists already. Remove it, or wait until its run has finished.`);
+};
+
 /** The application shows sources of the other parts, and its suites read what serves it. */
 const APPLICATION = ['web', 'server/src/main/java/io/nexus400/reference/engine', 'server/src/test/java/io/nexus400/reference/DeadlockIT.java', 'native/ibmi', 'deploy/web', 'tools/site', 'vercel.json', 'contracts'];
 const CHECKER = ['tools/rpgcheck', 'tools/rules/vectors.json', 'native/ibmi', 'server/src/test/resources/db2-for-i-reserved-words.txt', 'contracts'];
@@ -52,7 +59,7 @@ const CHECKER = ['tools/rpgcheck', 'tools/rules/vectors.json', 'native/ibmi', 's
 export const SUITES = {
   web: { directory: 'web', command: ['npx', 'vitest', 'run', '--reporter=json', '--outputFile=FILE'], sources: APPLICATION, read: report(fromVitest) },
   browser: inBrowser('playwright.config.ts', 'e2e-report.json', APPLICATION),
-  'web-server': inBrowser('playwright.server.config.ts', 'e2e-server-report.json', [...APPLICATION, 'server', 'deploy', 'compose.yaml']),
+  'web-server': { ...inBrowser('playwright.server.config.ts', 'e2e-server-report.json', [...APPLICATION, 'server', 'deploy', 'compose.yaml']), before: ownSandbox },
   site: inBrowser('playwright.site.config.ts', 'site-report.json', APPLICATION),
   server: { directory: 'server', command: ['mvn', '-B', 'verify'], sources: ['server', 'native/ibmi/qsqlsrc', 'deploy', 'contracts'], stale: ['server/target/surefire-reports', 'server/target/failsafe-reports'], read: () => fromMaven(['surefire', 'failsafe'].flatMap((name) => mavenReports(path.join(ROOT, `server/target/${name}-reports`)))) },
   oracle: { directory: 'tools/oracle', command: ['python3', '-B', '-m', 'unittest'], sources: ['tools/oracle', 'contracts'], read: ({ text }) => fromUnittest(text) },
@@ -66,7 +73,8 @@ export const SUITES = {
 const writeIndex = () => run('node', ['tools/evidence/index.mjs']);
 
 function record(name) {
-  const { directory, command, sources, read, stale = [] } = SUITES[name];
+  const { directory, command, sources, read, stale = [], before } = SUITES[name];
+  before?.();
   const start = heading(sources);
   const temporary = mkdtempSync(path.join(os.tmpdir(), 'nexus400-tests-'));
   const file = path.join(temporary, 'report.json');
