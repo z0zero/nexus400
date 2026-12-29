@@ -51,7 +51,7 @@ const FUNCTIONS = {
   HASH_SHA256: (w, f) => (w.ccsid(f.args[0]) === 1208 ? `sha256(convert_to(${w.raw(f.args[0])}, 'UTF8'))` : null),
   JSON_OBJECT: (w, f) => w.jsonObject(f),
   JSON_QUERY: (w, f) => w.jsonFunction(f, 'json_query', f.returning),
-  JSON_VALUE: (w, f) => (f.returning?.b === 'INTEGER' ? `db2.json_integer(${w.jsonArgs(f)}, ${w.jsonOn(f.on)})` : w.jsonFunction(f, 'json_value', f.returning)),
+  JSON_VALUE: (w, f) => (f.returning?.b === 'INTEGER' ? `db2.json_integer(${w.jsonArgs(f)}, ${w.jsonOn(f.on, 'json_integer')})` : w.jsonFunction(f, 'json_value', f.returning)),
 };
 
 export class PostgresWriter extends Writer {
@@ -214,8 +214,9 @@ export class PostgresWriter extends Writer {
     return null;
   }
 
-  jsonOn(on, empty = on.EMPTY ?? 'NULL', error = on.ERROR ?? 'NULL') {
-    for (const x of [empty, error]) if (!['NULL', 'ERROR'].includes(x)) this.fail('Only NULL and ERROR are interpreted in ON EMPTY and ON ERROR', x.pos);
+  jsonOn(on, name, otherwise = 'NULL') {
+    const [empty, error] = [on.EMPTY ?? 'NULL', on.ERROR ?? otherwise];
+    if (!['NULL', 'ERROR'].includes(empty) || !['NULL', 'ERROR', ...(name === 'json_query' ? ['EMPTY ARRAY', 'EMPTY OBJECT'] : [])].includes(error)) this.fail('This form of ON EMPTY or ON ERROR is outside the interpreted subset', empty.pos ?? error.pos);
     return `'${empty}', '${error}'`;
   }
 
@@ -226,7 +227,7 @@ export class PostgresWriter extends Writer {
 
   jsonFunction(f, name, type) {
     if (!type || !isChar(type)) this.fail(`${f.name} needs RETURNING with a character type or INTEGER in the interpreted subset`, f.pos);
-    return `db2.${name}(${this.jsonArgs(f)}, ${type.len}, ${this.jsonOn(f.on)})${isLob(type) ? '::text' : ''}`;
+    return `db2.${name}(${this.jsonArgs(f)}, ${type.len}, ${this.jsonOn(f.on, name)})${isLob(type) ? '::text' : ''}`;
   }
 
   /** The members as written, without blanks between them. Numbers and nested JSON stay as they are. */
@@ -254,7 +255,9 @@ export class PostgresWriter extends Writer {
       const name = this.quote(c.u);
       if (c.ordinality) return `t.n as ${name}`;
       if (!isChar(c.type) || isLob(c.type)) this.fail(`JSON_TABLE column ${c.name} has a type outside the interpreted subset`, c.pos);
-      return `db2.${c.json ? 'json_query' : 'json_value'}(t.item::text, ${this.string(c.path ?? `$.${c.name}`)}, ${c.type.len}, ${this.jsonOn(c.on)}) as ${name}`;
+      const read = c.json ? 'json_query' : 'json_value';
+      // Without an ON ERROR clause of its own a column fails when the table does.
+      return `db2.${read}(t.item::text, ${this.string(c.path ?? `$.${c.name}`)}, ${c.type.len}, ${this.jsonOn(c.on, read, f.on.ERROR === 'ERROR' ? 'ERROR' : 'NULL')}) as ${name}`;
     });
     return `(select ${columns} from db2.json_rows(${this.raw(f.doc)}, ${this.string(f.path)}, '${f.on.ERROR ?? 'EMPTY'}') as t)`;
   }

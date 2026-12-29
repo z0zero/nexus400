@@ -105,6 +105,22 @@ test('a value that is cut for the program is a warning, cut decimals are none', 
   assert.equal(run('packed(9: 0)', '  dcl-s whole packed(9: 0);', "  exec sql select amount into :whole from ITEM where code = 'a';\n  return whole;"), '10');
 });
 
+test('a JSON column that cannot be read follows its ON ERROR clause, or that of the table', () => {
+  const read = (raw, text) => run('varchar(100)', '  dcl-s doc varchar(200) inz(\'{"lines":[{"a":"0123456789"},{"a":[]},{}]}\');\n  dcl-s found varchar(80);', `  exec sql
+    select listagg(coalesce(raw, '-') concat '/' concat coalesce(text, '-'), ' ')
+           within group (order by row_no)
+      into :found
+      from json_table(:doc, 'lax $.lines[*]' columns (
+             row_no for ordinality,
+             raw varchar(8) format json path 'lax $.a' ${raw},
+             text varchar(8) path 'lax $.a' ${text}) error on error) as entry;
+  return found + ' ' + sqlstate;`);
+  assert.equal(read('empty object on error', 'null on error'), '{}/- []/- -/- 00000');
+  assert.equal(read('empty array on error', 'null on error'), '[]/- []/- -/- 00000');
+  assert.equal(read('', 'null on error'), ' 22001');
+  assert.equal(read('null on error', ''), ' 22001');
+});
+
 test('a failed statement leaves the transaction open, a rollback undoes it', () => {
   const n = '  dcl-s n int(10);';
   const count = 'select count(*) into :n from ITEM';
