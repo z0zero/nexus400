@@ -1,9 +1,9 @@
 {
   "evidence": "browser-quality",
   "passed": true,
-  "startedAt": "2026-12-28T23:38:01.393Z",
-  "finishedAt": "2026-12-28T23:57:52.680Z",
-  "commit": "87a2cef4fdb04f8e0a3c0348f1cf80b3f5e780f1",
+  "startedAt": "2026-12-29T01:45:01.006Z",
+  "finishedAt": "2026-12-29T02:06:24.846Z",
+  "commit": "0df8533c99978a92e4784a811b71c7dba3d2cc3e",
   "uncommittedChanges": false,
   "executionMode": "SIMULATION",
   "command": "npm run quality",
@@ -20,14 +20,14 @@
   },
   "loadAverage": {
     "before": [
-      8.13,
-      8.63,
-      10.07
+      2.43,
+      3.23,
+      3.6
     ],
     "after": [
-      2.83,
-      4.29,
-      7.61
+      1.9,
+      2.48,
+      2.93
     ]
   },
   "matrix": {
@@ -47,105 +47,105 @@
       "id"
     ]
   },
-  "states": 439,
-  "addresses": 105,
+  "states": 526,
+  "addresses": 123,
   "looks": 37,
-  "visits": 8546,
+  "visits": 10271,
   "checks": [
     {
       "check": "no page scrolls sideways, and no table on a desktop",
-      "visits": 8546,
+      "visits": 10271,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "no text or value is cut off",
-      "visits": 8546,
+      "visits": 10271,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "no text lies on another",
-      "visits": 8546,
+      "visits": 10271,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "the message line hides nothing at the end of a page and leaves a low window to the work",
-      "visits": 8546,
+      "visits": 10271,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "controls are at least 24 pixels wide and high, 44 for a finger",
-      "visits": 8546,
+      "visits": 10271,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "axe finds nothing serious or critical",
-      "visits": 8546,
+      "visits": 10271,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "axe finds nothing moderate or minor",
-      "visits": 8546,
+      "visits": 10271,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "no error in the browser console",
-      "visits": 8546,
+      "visits": 10271,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "the keyboard focus is visible and not covered",
-      "visits": 234,
+      "visits": 249,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "nothing moves when reduced motion is asked for",
-      "visits": 156,
+      "visits": 166,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "forced colours are in force",
-      "visits": 156,
+      "visits": 166,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "paper shows no controls and cuts no table",
-      "visits": 156,
+      "visits": 166,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "no finding is left out above",
-      "visits": 8546,
+      "visits": 10271,
       "expected": 0,
       "actual": 0,
       "passed": true
     },
     {
       "check": "every state was reached",
-      "visits": 8546,
+      "visits": 10271,
       "expected": 0,
       "actual": 0,
       "passed": true

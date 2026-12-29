@@ -827,13 +827,13 @@
   },
   {
    "path": "evidence/quality/browser-quality.json",
-   "bytes": 3168,
-   "sha256": "591b235fd0835aa9560d8066fb42fb0b92e065d2499121462076d64361ff318b",
+   "bytes": 3176,
+   "sha256": "8e31bf23f4c1cbd5b7e019c3544f4c1a24818db36b31e1dcf2b209327d26e49b",
    "evidence": "browser-quality",
    "evidenceClass": "SIMULATION",
    "result": "PASSED",
-   "finishedAt": "2026-12-28T23:57:52.680Z",
-   "commit": "87a2cef4fdb04f8e0a3c0348f1cf80b3f5e780f1"
+   "finishedAt": "2026-12-29T02:06:24.846Z",
+   "commit": "0df8533c99978a92e4784a811b71c7dba3d2cc3e"
   },
   {
    "path": "evidence/reference/benchmark-transfers.json",
