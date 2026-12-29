@@ -28,7 +28,7 @@ export function Page({ title, code, sub, tools, children }: PageProps) {
           {(code || sub) && (
             <p className={styles.sub}>
               {code && <span className={styles.code}>{code}</span>}
-              {sub && <span>{sub}</span>}
+              {sub && <span>{typeof sub === 'string' ? wholeNumbers(sub) : sub}</span>}
             </p>
           )}
         </div>

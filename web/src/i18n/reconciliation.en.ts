@@ -139,6 +139,7 @@ export default {
   'runs.note': 'Choose a run to see its checks',
   'runs.latest': 'Show the latest run',
   'run.old': 'Earlier run',
+  'run.latest': 'Latest run',
   'message.missing': 'There is no run {id}. This is the latest one.',
   'message.old': 'Run {id} of {time}, not the latest one.',
 } as const

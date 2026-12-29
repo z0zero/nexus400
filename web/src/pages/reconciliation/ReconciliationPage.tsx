@@ -152,7 +152,7 @@ export default function ReconciliationPage() {
           {() =>
             shown ? (
               <>
-                <Section title={old ? t('run.old') : t('result')} note={shown.reconId} actions={old && <Button onClick={() => setFilters({ run: undefined })}>{t('runs.latest')}</Button>}>
+                <Section title={t(old ? 'run.old' : 'run.latest')} note={shown.reconId} actions={old && <Button onClick={() => setFilters({ run: undefined })}>{t('runs.latest')}</Button>}>
                   <Facts
                     items={[
                       { label: t('result'), value: <StatusWord code={shown.result} word={t(`result.${shown.result}`, { count: countOf(shown) })} /> },
