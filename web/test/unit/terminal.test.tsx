@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
 import { fit, readEntry } from '@/pages/terminal/screens'
@@ -26,6 +26,21 @@ describe('entries', () => {
     expect([readEntry('4711'), readEntry('NX'), readEntry('')]).toEqual([undefined, undefined, undefined])
   })
   it('cuts text to its field', () => expect([fit('Reversal', 4), fit('Ok', 4)]).toEqual(['Reve', 'Ok']))
+})
+
+describe('the second line of a transfer', () => {
+  it.each([
+    ['SIMULATION', 'Browser simulation'],
+    ['REFERENCE', 'Java reference'],
+    ['NATIVE', 'Native IBM i'],
+  ] as const)('names the engine %s and the business date', async (mode, name) => {
+    const { client, choose } = await start()
+    act(() => client.engine.set(mode))
+    await choose('1')
+    const screen = within(await panel('NXTRF01'))
+    expect(screen.getByText(name)).toBeInTheDocument()
+    expect(screen.getByText('30 Jan 2026')).toBeInTheDocument()
+  })
 })
 
 describe('the keyboard', () => {
