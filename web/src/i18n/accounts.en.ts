@@ -146,6 +146,7 @@ export default {
   'entry.type': 'Type',
   'entry.part.interest': 'Interest before tax',
   'entry.part.tax': 'Tax on interest',
+  'entry.part.fee': 'Fee',
   'entry.part.principal': 'Principal',
   'entry.amount': 'Amount, {currency}',
   'entry.balance': 'Balance',

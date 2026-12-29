@@ -63,6 +63,11 @@
     color: var(--ink-3);
   }
 
+  /* The words of the button stand under the heading of their column, not its padding. */
+  .inCell {
+    margin-inline: -8px;
+  }
+
   .choice {
     padding: 12px;
   }

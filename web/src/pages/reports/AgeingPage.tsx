@@ -32,13 +32,19 @@ function InCurrency({ amount, currency }: { amount: Decimal; currency: string })
   )
 }
 
+/** An item of today has no age yet. It carries the name of its age group instead. */
+function Age({ days }: { days: number }) {
+  const t = useT(reports)
+  return <strong className="nowrap">{days === 0 ? t('ageing.bucket.TODAY') : t('ageing.days', { count: days })}</strong>
+}
+
 function Suspense({ rows, today }: { rows: readonly SuspenseItem[]; today: string }) {
   const t = useT(reports)
   const text = useText()
   const language = useLanguage()
   const { can } = useSession()
   const columns: readonly Column<SuspenseItem>[] = [
-    { id: 'age', header: t('ageing.age'), slot: 'status', cell: (row) => <strong className="nowrap">{t('ageing.days', { count: ageOf(row.businessDate, today) })}</strong> },
+    { id: 'age', header: t('ageing.age'), slot: 'status', cell: (row) => <Age days={ageOf(row.businessDate, today)} /> },
     { id: 'item', header: t('ageing.item'), slot: 'metaEnd', cell: ({ suspenseId }) => <span className="mono nowrap">{suspenseId}</span> },
     { id: 'opened', header: t('ageing.opened'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> },
     { id: 'from', header: t('ageing.from'), slot: 'primary', cell: ({ senderName }) => senderName },
@@ -60,7 +66,7 @@ function Exceptions({ rows, today }: { rows: readonly ExceptionItem[]; today: st
   const language = useLanguage()
   const detailOf = useDetail()
   const columns: readonly Column<ExceptionItem>[] = [
-    { id: 'age', header: t('ageing.age'), slot: 'status', cell: (row) => <strong className="nowrap">{t('ageing.days', { count: ageOf(row.businessDate, today) })}</strong> },
+    { id: 'age', header: t('ageing.age'), slot: 'status', cell: (row) => <Age days={ageOf(row.businessDate, today)} /> },
     { id: 'item', header: t('ageing.item'), slot: 'metaEnd', cell: ({ exceptionId }) => <Identifier value={exceptionId} to={`/reconciliation?exception=${exceptionId}`} /> },
     { id: 'opened', header: t('ageing.opened'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDate(row.businessDate, language)}</span> },
     { id: 'type', header: t('ageing.type'), slot: 'primary', cell: ({ type }) => check(`check.${type}`) },
@@ -92,10 +98,10 @@ export default function AgeingPage() {
   const oldest = Math.max(0, ...[...suspense, ...exceptions].map((item) => ageOf(item.businessDate, today)))
   const count = suspense.length + exceptions.length
 
-  usePageMessage(query.data && day && (count === 0 ? { text: t('ageing.message.none'), tone: 'ok' } : { text: t('ageing.message', { suspense: suspense.length, exceptions: exceptions.length, days: oldest }), tone: 'wait' }))
+  usePageMessage(query.data && day && (count === 0 ? { text: t('ageing.message.none'), tone: 'ok' } : { text: t(oldest === 0 ? 'ageing.message.today' : 'ageing.message', { suspense: suspense.length, exceptions: exceptions.length, days: oldest }), tone: 'wait' }))
 
   const columns: readonly Column<AgeRow>[] = [
-    { id: 'bucket', header: t('ageing.age'), slot: 'primary', cell: ({ bucket }) => <span className="nowrap">{t(`ageing.bucket.${bucket}`)}</span> },
+    { id: 'bucket', header: t('ageing.age'), slot: 'primary', cell: ({ bucket }) => t(`ageing.bucket.${bucket}`) },
     { id: 'suspense', header: t('ageing.suspense'), align: 'end', cell: (row) => row.suspense },
     { id: 'exceptions', header: t('ageing.exceptions'), align: 'end', cell: (row) => row.exceptions },
     { id: 'amount', header: t('ageing.suspense.amount'), align: 'end', slot: 'amount', cell: ({ amount }) => formatMoney(amount, 'IDR') },

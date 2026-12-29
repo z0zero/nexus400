@@ -37,7 +37,7 @@ function Checks({ run, onOpen }: { run: Run; onOpen: (check: Check) => void }) {
     { id: 'rule', header: t('col.rule'), slot: 'meta', cell: ({ check, detail }) => (detail ? `${t(`rule.${check}`)}. ${detailOf(detail)}` : t(`rule.${check}`)) },
     { id: 'difference', header: t('col.difference'), slot: 'amount', align: 'end', cell: ({ difference }) => formatMoney(difference, 'IDR') },
     { id: 'result', header: t('col.result'), slot: 'status', cell: ({ result }) => <StatusWord code={result} /> },
-    { id: 'open', header: t('col.sides'), slot: 'action', cell: (check) => <Button look="quiet" aria-label={t('open.check', { check: t(`check.${check.check}`) })} onClick={() => onOpen(check)}>{t('open')}</Button> },
+    { id: 'open', header: t('col.sides'), slot: 'action', cell: (check) => <Button look="quiet" className={styles.inCell} aria-label={t('open.check', { check: t(`check.${check.check}`) })} onClick={() => onOpen(check)}>{t('open')}</Button> },
   ]
   return (
     <Section title={t('checks')} note={t('checks.note', { passed: run.checks.length - failed(run), total: run.checks.length })} flush>

@@ -7,6 +7,7 @@ import { errorText } from '@/i18n/errors'
 import { openApp } from '../support/app'
 import { closeDays, endDay, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
+import { whole } from '../support/whole'
 
 const TAX = { ratePercent: '20.000000', exemptUpTo: '7500000.00' }
 const DINA = '001400000001'
@@ -252,7 +253,7 @@ describe('deposit pages', () => {
 
   it('believes a reference in the address only when the deposit carries it', async () => {
     openApp(`/deposits/${DEPOSIT}?reference=NX99999`, client)
-    expect(await screen.findByText(/^Matures on 2 Feb 2026, in 3 days\./)).toBeInTheDocument()
+    expect(await screen.findByText(whole(/^Matures on 2 Feb 2026, in 3 days\./))).toBeInTheDocument()
     expect(screen.queryByText(/NX99999/)).not.toBeInTheDocument()
   })
 

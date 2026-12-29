@@ -52,7 +52,8 @@ export function JournalTable({ rows, timeOnly, onOpen, currentKey }: JournalTabl
         </>
       ),
     },
-    { id: 'status', header: t('col.status'), slot: 'status', cell: (row) => <StatusWord code={row.status} /> },
+    // On a phone every row would end with the same word, so only a journal that no longer counts says it.
+    { id: 'status', header: t('col.status'), slot: 'status', brief: (row) => row.status !== 'POSTED' && <StatusWord code={row.status} />, cell: (row) => <StatusWord code={row.status} /> },
   ]
   return <LedgerTable caption={t('entries')} columns={columns} rows={rows} rowKey={(row) => row.reference} rowName={(row) => row.reference} onOpen={onOpen} currentKey={currentKey} />
 }

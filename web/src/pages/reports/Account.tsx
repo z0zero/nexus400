@@ -40,7 +40,7 @@ export function Account({ caption, heading, currency, groups, total, scope }: Ac
       <tbody>
         {groups.map(({ title, rows, extra, total: sum }) => (
           <Fragment key={title}>
-            {groups.length > 1 && (
+            {groups.length > 1 && rows.length > 0 && (
               <tr className={styles.groupHead}>
                 <th scope="rowgroup" colSpan={2}>
                   {title}

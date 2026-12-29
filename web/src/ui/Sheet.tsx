@@ -65,7 +65,7 @@ export function Section({ title, note, actions, flush, children }: SectionProps)
     <section className={styles.section} aria-labelledby={id}>
       <div className={styles.stub}>
         <h2 id={id}>{title}</h2>
-        {note && <p className={styles.note}>{note}</p>}
+        {note && <p className={styles.note}>{typeof note === 'string' ? wholeNumbers(note) : note}</p>}
         {actions && <div className={styles.stubActions} data-print="hide">{actions}</div>}
       </div>
       <div className={cx(styles.body, flush && styles.flush)}>

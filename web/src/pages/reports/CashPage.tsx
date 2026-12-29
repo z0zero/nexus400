@@ -30,11 +30,10 @@ function Cash({ rows, currency, date }: { rows: readonly CashRow[]; currency: st
     can('gl:read') && !isZero(value) ? <a href={href(ledgerPath(gl, { currency, branch, from: yearStart(date), to: date }))}>{money(value)}</a> : money(value)
   const columns = useKeyColumns<CashRow>(
     [
-      { id: 'branch', header: t('branch.column'), width: '26%', cell: ({ branch }) => name('branch', branch) },
-      { id: 'vault', header: t('cash.vault'), align: 'end', width: '20%', cell: (row) => figure('1010', row, row.vault) },
-      { id: 'tellers', header: t('cash.tellers'), align: 'end', width: '20%', cell: (row) => figure('1020', row, row.tellers) },
-      { id: 'total', header: t('cash.total'), align: 'end', width: '20%', cell: ({ total }) => <strong>{money(total)}</strong> },
-      { id: 'tills', header: t('cash.openTills'), align: 'end', cell: ({ openTills }) => openTills },
+      { id: 'branch', header: t('branch.column'), width: '31%', cell: ({ branch }) => name('branch', branch) },
+      { id: 'vault', header: t('cash.vault'), align: 'end', width: '23%', cell: (row) => figure('1010', row, row.vault) },
+      { id: 'tellers', header: t('cash.tellers'), align: 'end', width: '23%', cell: (row) => figure('1020', row, row.tellers) },
+      { id: 'total', header: t('cash.total'), align: 'end', width: '23%', cell: ({ total }) => <strong>{money(total)}</strong> },
     ],
     ['total'],
   )
@@ -48,7 +47,7 @@ function Cash({ rows, currency, date }: { rows: readonly CashRow[]; currency: st
           rowKey={({ branch }) => branch}
           rowName={({ branch }) => name('branch', branch)}
           tabular
-          footer={<TotalRow label={t('total')} columns={columns} totals={{ vault: money(add(...rows.map(({ vault }) => vault))), tellers: money(add(...rows.map(({ tellers }) => tellers))), total: money(add(...rows.map(({ total }) => total))), tills: rows.reduce((sum, { openTills }) => sum + openTills, 0) }} />}
+          footer={<TotalRow label={t('total')} columns={columns} totals={{ vault: money(add(...rows.map(({ vault }) => vault))), tellers: money(add(...rows.map(({ tellers }) => tellers))), total: money(add(...rows.map(({ total }) => total))) }} />}
         />
       </div>
     </Section>

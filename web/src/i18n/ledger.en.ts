@@ -69,6 +69,7 @@ export default {
   'line.debit': 'Debit',
   'line.credit': 'Credit',
   'line.balance': 'Balance',
+  'line.balanceIs': 'Balance {amount}',
   'line.amount': 'Amount',
   'rule': 'Manual journals',
   'rule.open': 'Finance may post to this account by hand. A second finance officer approves.',

@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { openApp } from '../support/app'
+import { whole } from '../support/whole'
 import { createSimClient } from '@/data/sim-client'
 
 const openLedger = async (path: string) => {
@@ -30,7 +31,7 @@ describe('filters of the books', () => {
     expect(location.hash).toContain('from=2026-01-05')
     fireEvent.blur(from)
     expect(from).toHaveValue('2026-01-05')
-    expect(await screen.findByText('Choose a date up to 20 Jan 2026. The page still shows 5 Jan 2026.')).toBeVisible()
+    expect(await screen.findByText(whole('Choose a date up to 20 Jan 2026. The page still shows 5 Jan 2026.'))).toBeVisible()
   })
 
   it('goes back to the default when the date is emptied', async () => {
@@ -50,7 +51,7 @@ describe('filters of the books', () => {
   ])('shows the default for what the books cannot answer in %s', async (path, heading, scope) => {
     await openLedger(path)
     await screen.findByRole('heading', { name: heading })
-    expect(await screen.findByText(scope)).toBeVisible()
+    expect(await screen.findByText(whole(scope))).toBeVisible()
   })
 
   it('claims no balanced books on a date without books', async () => {

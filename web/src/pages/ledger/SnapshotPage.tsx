@@ -12,16 +12,18 @@ import type { CsvRow } from '@/lib/csv'
 import { usePageMessage } from '@/lib/dock'
 import { formatDate } from '@/lib/format'
 import { add, fromMinor, isZero, subtract, type Decimal } from '@/lib/money'
+import { NARROW, useMedia } from '@/lib/useMedia'
 import { Button } from '@/ui/Button'
 import { ExportActions } from '@/ui/ExportActions'
 import { FilterBar } from '@/ui/FilterBar'
-import { TotalRow, useKeyColumns } from '@/ui/keyColumns'
+import { TotalRow } from '@/ui/keyColumns'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
 import { BranchFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Segments } from '@/ui/Tabs'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { useScopeFilters } from '@/ui/useScopeFilters'
+import { wholeNumbers } from '@/ui/wholeNumbers'
 import { GlCell } from './GlCell'
 import { Sided } from './Sided'
 import styles from './Ledger.module.css'
@@ -58,22 +60,35 @@ function Stored({ rows, currency, batch, ledgerOf }: StoredProps) {
   const name = useNames()
   const language = useLanguage()
   const date = rows[0]?.businessDate ?? ''
-  const columns = useKeyColumns<Snapshot>(
-    [
-      { id: 'gl', header: t('col.gl'), cell: ({ gl, branch }) => <GlCell gl={gl} scope={ledgerOf ? { currency, branch, to: date } : undefined} /> },
-      { id: 'branch', header: word('scope.branch'), cell: ({ branch }) => <span className="nowrap">{name('branch', branch)}</span> },
-      { id: 'stored', header: t('snapshots.col.stored'), align: 'end', cell: ({ closingBalance }) => <Sided value={closingBalance} currency={currency} /> },
-      ...(ledgerOf
-        ? ([
-            { id: 'ledger', header: t('snapshots.col.ledger'), align: 'end', cell: (row) => <Sided value={ledgerOf(row)} currency={currency} /> },
-            { id: 'change', header: t('snapshots.col.change'), align: 'end', cell: (row) => <Sided value={subtract(ledgerOf(row), row.closingBalance)} currency={currency} /> },
-          ] satisfies Column<Snapshot>[])
-        : []),
-    ],
-    ['stored'],
-  )
+  const narrow = useMedia(NARROW)
+  const branchOf = ({ branch }: Snapshot) => <span className="nowrap">{name('branch', branch)}</span>
+  const gl = ({ gl: code, branch }: Snapshot) => <GlCell gl={code} scope={ledgerOf ? { currency, branch, to: date } : undefined} />
+  const stored = ({ closingBalance }: Snapshot) => <Sided value={closingBalance} currency={currency} />
+  const change = (row: Snapshot) => {
+    const posted = ledgerOf ? subtract(ledgerOf(row), row.closingBalance) : '0.00'
+    return isZero(posted) ? undefined : <Sided value={posted} currency={currency} />
+  }
+  // A phone has room for one column of amounts. What moved since stands under what was stored, and the GL leads to the ledger.
+  const phone: readonly Column<Snapshot>[] = [
+    { id: 'gl', header: t('col.gl'), cell: (row) => <>{gl(row)}<span className="help">{branchOf(row)}</span></> },
+    { id: 'stored', header: t('snapshots.col.stored'), align: 'end', cell: (row) => <>{stored(row)}{change(row) && <div className="help">{t('snapshots.col.change')} {change(row)}</div>}</> },
+  ]
+  // The tables of all currencies have the same widths, so their figures stand under each other.
+  const figure = ledgerOf ? '17%' : '24%'
+  const desk: readonly Column<Snapshot>[] = [
+    { id: 'gl', header: t('col.gl'), cell: gl },
+    { id: 'branch', header: word('scope.branch'), width: '18%', cell: branchOf },
+    { id: 'stored', header: t('snapshots.col.stored'), align: 'end', width: figure, cell: stored },
+    ...(ledgerOf
+      ? ([
+          { id: 'ledger', header: t('snapshots.col.ledger'), align: 'end', width: figure, cell: (row) => <Sided value={ledgerOf(row)} currency={currency} /> },
+          { id: 'change', header: t('snapshots.col.change'), align: 'end', width: figure, cell: change },
+        ] satisfies Column<Snapshot>[])
+      : []),
+  ]
+  const columns = narrow ? phone : desk
   return (
-    <Section title={currency} note={<>{batch}, {formatDate(date, language)}<br />{t('snapshots.count', { count: rows.length })}</>} flush>
+    <Section title={currency} note={<>{wholeNumbers(`${batch}, ${formatDate(date, language)}`)}<br />{t('snapshots.count', { count: rows.length })}</>} flush>
       <div className={styles.trial}>
         <LedgerTable
           caption={t('snapshots.table', { currency })}

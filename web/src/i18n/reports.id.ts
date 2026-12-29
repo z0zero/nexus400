@@ -123,6 +123,7 @@ export const reports = dictionary(en, {
   'ageing': 'Umur pos terbuka',
   'ageing.message.none': 'Tidak ada pos suspense atau pengecualian yang terbuka.',
   'ageing.message': '{suspense} pos suspense dan {exceptions} pengecualian terbuka. Yang terlama berumur {days} hari.',
+  'ageing.message.today': '{suspense} pos suspense dan {exceptions} pengecualian terbuka, semuanya sejak hari ini.',
   'ageing.file': 'pos-terbuka',
   'ageing.sub': 'Hari kalender sejak dibuka sampai {date}',
   'ageing.table': 'Pos terbuka menurut umur',

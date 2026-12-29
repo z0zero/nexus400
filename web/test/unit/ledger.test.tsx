@@ -166,4 +166,44 @@ describe('the ledger pages', () => {
     expect(await screen.findByRole('table', { name: 'Stored balances in IDR' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getAllByText(/2026/).length).toBeGreaterThan(0))
   })
+
+  it('mark only the stored balances that moved since, on a phone too', async () => {
+    const client = createSimClient()
+    await closeDays(client, 1)
+    client.demo!.actAs('FINANCE01')
+    const row = async (name: RegExp) => within(await screen.findByRole('table', { name: 'Stored balances in IDR' })).getByRole('row', { name })
+    const desk = openApp('/ledger/snapshots', client)
+    expect(within(await row(/^1010 Vault cash\s*Bandung/)).getAllByRole('cell').at(-1)).toBeEmptyDOMElement()
+    const moved = within(await row(/^2100 Interest payable\s*Bandung/)).getAllByRole('cell').at(-1)!.textContent
+    expect(moved).toMatch(/^[\d.]+ D$/)
+    desk.unmount()
+    setWidth(390)
+    openApp('/ledger/snapshots', client)
+    expect(await row(/^1010 Vault cash\s*Bandung/)).not.toHaveTextContent('Posted since')
+    expect(await row(/^2100 Interest payable\s*Bandung/)).toHaveTextContent(`Posted since ${moved}`)
+  })
+
+  it('say on a phone whose line it is and what balance it left', async () => {
+    setWidth(390)
+    openApp('/ledger/2010?branch=001', finance())
+    const [first] = within(await screen.findByRole('list', { name: 'Lines' })).getAllByRole('button')
+    expect(first).toHaveTextContent(/Balance [\d.]+ C/)
+    await waitFor(() => expect(first).toHaveTextContent(/\d{3}-\d{3}-\d{6}/))
+  })
+})
+
+describe('the journal on a phone', () => {
+  it('names the status only where a journal no longer counts', async () => {
+    setWidth(390)
+    const client = createSimClient()
+    const { approvalId } = await must(client, 'REVERSAL', { reference: 'NX40018', reason: 'Wrong beneficiary' })
+    client.demo!.actAs('HEADTLR01')
+    await must(client, 'APPROVE', { approvalId: approvalId! })
+    openApp('/journal', client)
+    const rows = within(await screen.findByRole('list', { name: 'Journals' })).getAllByRole('button')
+    expect(rows.filter(({ textContent }) => textContent?.includes('Posted'))).toEqual([])
+    const reversed = rows.filter(({ textContent }) => textContent?.includes('Reversed'))
+    expect(reversed).toHaveLength(1)
+    expect(reversed[0]).toHaveTextContent('NX40018')
+  })
 })

@@ -120,6 +120,7 @@ export default {
   'ageing': 'Ageing of open items',
   'ageing.message.none': 'No suspense item and no exception is open.',
   'ageing.message': '{suspense} suspense {suspense|item|items} and {exceptions} {exceptions|exception|exceptions} open. The oldest is {days} {days|day|days} old.',
+  'ageing.message.today': '{suspense} suspense {suspense|item|items} and {exceptions} {exceptions|exception|exceptions} open, all since today.',
   'ageing.file': 'open-items',
   'ageing.sub': 'Calendar days from opening to {date}',
   'ageing.table': 'Open items by age',

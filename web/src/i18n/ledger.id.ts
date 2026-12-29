@@ -72,6 +72,7 @@ export const ledger = dictionary(en, {
   'line.debit': 'Debit',
   'line.credit': 'Kredit',
   'line.balance': 'Saldo',
+  'line.balanceIs': 'Saldo {amount}',
   'line.amount': 'Jumlah',
   'rule': 'Jurnal manual',
   'rule.open': 'Bagian keuangan boleh membukukan ke akun ini secara manual. Petugas keuangan kedua menyetujuinya.',

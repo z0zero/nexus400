@@ -62,6 +62,11 @@
 
   /* The sheet can be narrow in a wide window, beside the menu of a tablet, a 5250 panel or in a side dialog. Then the title stands above, so the last column of a table stays in sight. */
   @container sheet (max-width: 960px) {
+    /* The title and its table start at one line. */
+    .sheet > * {
+      --pad: 12px;
+    }
+
     .section {
       display: block;
     }
