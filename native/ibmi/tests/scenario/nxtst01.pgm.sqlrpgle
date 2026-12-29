@@ -85,7 +85,7 @@ dcl-proc startOver;
   if not nxSqlOk(sqlstate: sqlcode: 'delete old facts': res);
     tstFail('Old facts could not be deleted');
   endif;
-  // The gate runs in another activation group and would wait for the rows changed here.
+  // The jobs of a fan-out would wait for these rows, and the rollback before it would restore them.
   if not nxCommit(res);
     tstFail('The preparation could not be committed');
   endif;
