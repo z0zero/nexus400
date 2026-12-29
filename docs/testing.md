@@ -147,7 +147,7 @@ reference engine, and 40 integration tests ran against it.
 | Balance check of a journal in the database | LedgerGuardIT: an unbalanced journal |
 | Protection of posted journals in the database | LedgerGuardIT: changing and deleting a journal |
 
-These trials are not automated. Repeat the one that fits when you change a lock.
+For the three rows about a reset only ResetUnderLoadIT ran. These trials are not automated. Repeat the one that fits when you change a lock.
 
 ### Try one yourself
 
