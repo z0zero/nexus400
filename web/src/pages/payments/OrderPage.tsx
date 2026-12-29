@@ -100,8 +100,8 @@ function OrderSheet({ order, children }: { order: PaymentOrder; children?: React
   return (
     <Sheet>
       <Section title={t('order')} note={<StatusWord code={order.status} />} actions={<ProvenanceTag mode={mode ?? 'PENDING'} />}>
-        <p className={styles.orderId} data-order-status={order.status}>
-          {order.orderId}
+        <p className={styles.sum} data-order-status={order.status}>
+          {rp(order.amount)}
         </p>
         <p className={styles.meaning}>{t(`order.meaning.${order.status}`, { amount: rp(order.amount), fee: rp(order.fee), total: rp(add(order.amount, order.fee)) })}</p>
       </Section>
