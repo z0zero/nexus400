@@ -78,10 +78,10 @@ export function DeniedState({ permissions }: { permissions: readonly string[] })
 }
 
 /** reading: a page could not load. Otherwise a command stayed in this browser and the entries are kept. */
-export function OfflineState({ onRetry, reading }: { onRetry?: () => void; reading?: boolean }) {
+export function OfflineState({ onRetry, reading, kept }: { onRetry?: () => void; reading?: boolean; kept?: boolean }) {
   const t = useT(common)
   return (
-    <Notice tone="wait" title={t('offline.title')} takeFocus actions={onRetry && <Button onClick={onRetry}>{t('tryAgain')}</Button>}>
+    <Notice tone="wait" title={t('offline.title')} takeFocus={!kept} actions={onRetry && <Button onClick={onRetry}>{t('tryAgain')}</Button>}>
       <p>{t(reading ? 'offline.reading' : 'offline.body')}</p>
     </Notice>
   )
@@ -153,8 +153,8 @@ export function OutcomeUnknownState({ requestKey, checked, unreachable, refusal,
   )
 }
 
-export function failureView(failure: ClientFailure, permission: string | undefined, retry: () => void): ReactNode {
-  if (failure.kind === 'OFFLINE') return <OfflineState onRetry={retry} reading />
+export function failureView(failure: ClientFailure, permission: string | undefined, retry: () => void, kept = false): ReactNode {
+  if (failure.kind === 'OFFLINE') return <OfflineState onRetry={retry} reading kept={kept} />
   if (failure.kind === 'DENIED') return <DeniedState permissions={permission ? [permission] : []} />
   return <RetryableFailure symbol={failure.symbol} onRetry={retry} />
 }
@@ -180,7 +180,7 @@ export function Ready<T>({ query, permission, missing, children }: ReadyProps<T>
   if (data === undefined) return <LoadingState />
   return (
     <>
-      {failure && failureView(failure, permission, () => void reload())}
+      {failure && failureView(failure, permission, () => void reload(), true)}
       {children(data)}
     </>
   )

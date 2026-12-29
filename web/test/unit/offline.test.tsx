@@ -54,3 +54,22 @@ it('keeps the note of a risk decision until the network is back', async () => {
   expect((await screen.findAllByText('Contract seen')).length).toBeGreaterThan(0)
   expect(screen.queryByRole('radio')).toBeNull()
 })
+
+it('leaves the focus with a lost answer when the page cannot be read again either', async () => {
+  const bank = createSimClient()
+  await bank.demo!.senderAs().command('TRANSFER_INTERNAL', { fromAccountNo: '003410000001', toAccountNo: '003400000001', amount: '100000000.00' }, { requestKey: 'offline-high-risk', channel: 'MOBILE' })
+  bank.demo!.actAs('BACKOFC01')
+  const client: BankClient = {
+    ...bank,
+    command: async () => {
+      bank.demo!.setNetwork('OFFLINE')
+      return { kind: 'UNKNOWN' }
+    },
+  }
+  const { user } = openApp('/risk/RF1', client)
+  await user.click(await screen.findByRole('radio', { name: /Clear/ }))
+  await user.type(screen.getByRole('textbox', { name: 'Reason' }), 'Contract seen')
+  await user.keyboard('{Enter}')
+  expect(await offline()).toBeInTheDocument()
+  expect(screen.getByRole('group', { name: 'No reply from the server' })).toHaveFocus()
+})

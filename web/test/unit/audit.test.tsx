@@ -120,3 +120,10 @@ it('finds what the synthetic channels sent', async () => {
   await waitFor(() => expect(table.getAllByRole('row')).toHaveLength(1 + 1))
   expect(table.getByText('ATM withdrawal')).toBeInTheDocument()
 })
+
+it.each([['/audit', 'No command has been sent yet.'], ['/audit?user=TELLER02', 'No record matches these filters.']])('says in the message line of %s too that there is nothing to choose', async (path, text) => {
+  const client = createSimClient()
+  client.demo!.actAs('AUDITOR01')
+  openApp(path, client)
+  expect(await screen.findByText(text)).toBeInTheDocument()
+})

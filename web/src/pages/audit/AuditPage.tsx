@@ -49,10 +49,9 @@ export default function AuditPage() {
     { from: filters.date, to: filters.date, user: filters.user, operation: filters.operation, outcome: filters.outcome, page, size: SIZE } as ParamsOf<'audit'>,
     { keepPrevious: true },
   )
-  usePageMessage(query.data?.total ? { text: t('message') } : undefined)
-
   const change = (next: Readonly<Record<string, string | undefined>>) => setFilters({ page: undefined, ...next })
   const active = FILTERS.filter((filter) => filters[filter]).length
+  usePageMessage(query.data && { text: query.data.total ? t('message') : `${t(active ? 'empty.title' : 'none.title')}.` })
   const dates = [...new Set([day?.businessDate, ...(seals?.items ?? []).map(({ businessDate }) => businessDate)].filter((date) => date !== undefined))]
 
   const compact = useMedia(COMPACT)
