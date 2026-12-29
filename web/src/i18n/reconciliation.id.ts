@@ -125,6 +125,8 @@ export const reconciliation = dictionary(en, {
   'exc.effect': 'Penyelesaian mencatat nama dan alasan Anda tanpa membukukan apa pun. Betulkan pembukuan lebih dahulu.',
   'exc.done': 'Pengecualian {id} selesai.',
   'exc.open.order': 'Buka perintah pembayaran',
+  'exc.open.journal': 'Buka jurnal',
+  'exc.byOrder': 'Ditutup bersama perintah pembayarannya',
   'exc.open.run': 'Buka rekonsiliasi {id}',
   'meaning.check': 'Satu pemeriksaan rekonsiliasi menemukan selisih. Satu pengecualian dibuka per pemeriksaan dan tanggal pembukuan.',
   'meaning.CASH_DIFFERENCE': 'Kas yang dihitung saat laci ditutup tidak sama dengan kas seharusnya. Selisihnya sudah dibukukan ke GL 5030 atau GL 4040.',
@@ -140,6 +142,7 @@ export const reconciliation = dictionary(en, {
   'runs.note': 'Pilih satu untuk melihat hasilnya',
   'runs.latest': 'Tampilkan yang terbaru',
   'run.old': 'Rekonsiliasi terdahulu',
+  'run.latest': 'Rekonsiliasi terbaru',
   'message.missing': 'Rekonsiliasi {id} tidak ada. Yang tampil adalah rekonsiliasi terbaru.',
   'message.old': 'Rekonsiliasi {id} dari {time}, bukan yang terbaru.',
 })

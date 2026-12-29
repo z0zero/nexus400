@@ -562,15 +562,15 @@
   "web/src/engine/journal.ts#assertPostable": {
    "file": "web/src/engine/journal.ts",
    "symbol": "assertPostable",
-   "start": 67,
-   "end": 80,
+   "start": 68,
+   "end": 81,
    "text": "/** Refuses completed lines that are malformed or do not balance per branch and currency. */\nexport function assertPostable(state: EngineState, lines: readonly DraftLine[]): void {\n  for (const line of lines) {\n    const gl = glAccounts.get(line.gl)\n    const account = line.accountNo === null ? null : state.accounts[line.accountNo]\n    const matches = line.accountNo === null ? gl?.control !== true\n      : account !== undefined && account !== null && controlGl(account) === line.gl && account.branch === line.branch && account.currency === line.currency\n    const placed = gl !== undefined && branches.has(line.branch) && (!gl.centralised || line.branch === HEAD_OFFICE)\n    if (!matches || !placed || line.amount <= 0n || !fitsPostingScale(line.amount, postingScale(line.currency))) {\n      throw new RangeError(`Malformed journal line ${line.branch}/${line.gl}/${line.accountNo ?? '-'} ${formatMoney(line.amount)}`)\n    }\n  }\n  if (lines.length < 2 || isUnbalanced(lines, (line) => `${line.branch}/${line.currency}`)) reject('UNBALANCED_JOURNAL')\n}"
   },
   "web/src/engine/journal.ts#assertBusinessBalance": {
    "file": "web/src/engine/journal.ts",
    "symbol": "assertBusinessBalance",
-   "start": 62,
-   "end": 65,
+   "start": 63,
+   "end": 66,
    "text": "/** Checked before inter-branch lines are added, because those would hide a one-sided journal. */\nexport function assertBusinessBalance(lines: readonly DraftLine[]): void {\n  if (isUnbalanced(lines, (line) => line.currency)) reject('UNBALANCED_JOURNAL')\n}"
   },
   "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#addPosition": {
@@ -590,15 +590,15 @@
   "web/src/engine/journal.ts#withInterBranchLines": {
    "file": "web/src/engine/journal.ts",
    "symbol": "withInterBranchLines",
-   "start": 47,
-   "end": 58,
+   "start": 48,
+   "end": 59,
    "text": "/** Appends GL 1900 lines for every branch and currency whose business lines do not net to zero. */\nexport function withInterBranchLines(lines: readonly DraftLine[]): DraftLine[] {\n  const net = netBy(lines, (line) => `${line.branch}/${line.currency}`)\n  const extra: DraftLine[] = []\n  for (const key of [...net.keys()].sort()) {\n    const difference = net.get(key) ?? 0n\n    if (difference === 0n) continue\n    const [branch = '', currency = ''] = key.split('/')\n    extra.push({ branch, gl: INTER_BRANCH_GL, accountNo: null, currency, drCr: difference > 0n ? 'C' : 'D', amount: absolute(difference) })\n  }\n  return [...lines, ...extra]\n}"
   },
   "web/src/engine/journal.ts#netBy": {
    "file": "web/src/engine/journal.ts",
    "symbol": "netBy",
-   "start": 41,
-   "end": 45,
+   "start": 42,
+   "end": 46,
    "text": "function netBy(lines: readonly DraftLine[], key: (line: DraftLine) => string): Map<string, Minor> {\n  const net = new Map<string, Minor>()\n  for (const line of lines) net.set(key(line), (net.get(key(line)) ?? 0n) + signed(line, line.amount))\n  return net\n}"
   },
   "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#nxDraftGl": {
@@ -632,15 +632,15 @@
   "web/src/engine/journal.ts#onGl": {
    "file": "web/src/engine/journal.ts",
    "symbol": "onGl",
-   "start": 34,
-   "end": 37,
+   "start": 35,
+   "end": 38,
    "text": "/** A line on a GL. Centralised GL codes always post at head office. */\nexport function onGl(branch: string, gl: string, currency: string, drCr: DrCr, amount: Minor): DraftLine {\n  return { branch: glAccounts.get(gl)?.centralised ? HEAD_OFFICE : branch, gl, accountNo: null, currency, drCr, amount }\n}"
   },
   "web/src/engine/journal.ts#onAccount": {
    "file": "web/src/engine/journal.ts",
    "symbol": "onAccount",
-   "start": 29,
-   "end": 32,
+   "start": 30,
+   "end": 33,
    "text": "/** A line on a customer account, always at the account's branch and control GL. */\nexport function onAccount(account: Account, drCr: DrCr, amount: Minor): DraftLine {\n  return { branch: account.branch, gl: controlGl(account), accountNo: account.accountNo, currency: account.currency, drCr, amount }\n}"
   },
   "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#addLine": {
@@ -674,9 +674,9 @@
   "web/src/engine/journal.ts#postJournal": {
    "file": "web/src/engine/journal.ts",
    "symbol": "postJournal",
-   "start": 95,
-   "end": 140,
-   "text": "/** Posts the draft in the current unit of work. Returns null when every line amount is zero. */\nexport function postJournal(context: CommandContext, draft: JournalDraft): Journal | null {\n  const business = draft.lines.filter((line) => line.amount !== 0n)\n  if (business.length === 0) return null\n  assertBusinessBalance(business)\n  const lines = withInterBranchLines(business)\n  assertPostable(context.state, lines)\n\n  const { state, work } = context\n  const code = txnCodes.get(draft.txnCode)\n  if (!code) throw new RangeError(`Unknown transaction code ${draft.txnCode}`)\n  const no = state.sequences.journal + 1\n  work.patch(state.sequences, { journal: no })\n  let debitApplied = false\n  const posted = lines.map((line) => {\n    const result = applyLine(context, line, code.customerInitiated)\n    if (!debitApplied && line.drCr === 'D') {\n      debitApplied = true\n      context.fault('AFTER_DEBIT')\n    }\n    return result\n  })\n  const journal: Journal = {\n    no,\n    reference: `NX${no}`,\n    txnCode: draft.txnCode,\n    businessDate: state.day.businessDate,\n    valueDate: state.day.businessDate,\n    originBranch: draft.originBranch,\n    channel: context.channel,\n    maker: context.user.userId,\n    checker: context.checker,\n    narrative: draft.narrative ?? code.name,\n    requestKey: context.requestKey,\n    reversalOf: draft.reversalOf ?? null,\n    approvalId: context.approvalId,\n    correlationId: context.correlationId,\n    tillId: draft.tillId ?? null,\n    postedAt: context.now(),\n    lines: Object.freeze(posted.map((line) => Object.freeze(line))),\n  }\n  work.append(state.journals, Object.freeze(journal))\n  if (draft.reversalOf !== undefined) work.put(state.reversals, draft.reversalOf, journal.reference)\n  if (code.customerInitiated) raiseRiskFlags(context, journal)\n  return journal\n}"
+   "start": 96,
+   "end": 141,
+   "text": "/** Posts the draft in the current unit of work. Returns null when every line amount is zero. */\nexport function postJournal(context: CommandContext, draft: JournalDraft): Journal | null {\n  const business = draft.lines.filter((line) => line.amount !== 0n)\n  if (business.length === 0) return null\n  assertBusinessBalance(business)\n  const lines = withInterBranchLines(business)\n  assertPostable(context.state, lines)\n\n  const { state, work } = context\n  const code = txnCodes.get(draft.txnCode)\n  if (!code) throw new RangeError(`Unknown transaction code ${draft.txnCode}`)\n  const no = state.sequences.journal + 1\n  work.patch(state.sequences, { journal: no })\n  let debitApplied = false\n  const posted = lines.map((line) => {\n    const result = applyLine(context, line, code.customerInitiated)\n    if (!debitApplied && line.drCr === 'D') {\n      debitApplied = true\n      context.fault('AFTER_DEBIT')\n    }\n    return result\n  })\n  const journal: Journal = {\n    no,\n    reference: `NX${no}`,\n    txnCode: draft.txnCode,\n    businessDate: state.day.businessDate,\n    valueDate: state.day.businessDate,\n    originBranch: draft.originBranch,\n    channel: context.channel,\n    maker: context.user.userId,\n    checker: context.checker,\n    narrative: draft.narrative ?? null,\n    requestKey: context.requestKey,\n    reversalOf: draft.reversalOf ?? null,\n    approvalId: context.approvalId,\n    correlationId: context.correlationId,\n    tillId: draft.tillId ?? null,\n    postedAt: context.now(),\n    lines: Object.freeze(posted.map((line) => Object.freeze(line))),\n  }\n  work.append(state.journals, Object.freeze(journal))\n  if (draft.reversalOf !== undefined) work.put(state.reversals, draft.reversalOf, journal.reference)\n  if (code.customerInitiated) raiseRiskFlags(context, journal)\n  return journal\n}"
   },
   "native/ibmi/qsqlsrc/jrnlnochg.sqltrg#JRNLNOCHG": {
    "file": "native/ibmi/qsqlsrc/jrnlnochg.sqltrg",
@@ -711,7 +711,7 @@
    "symbol": "postReversal",
    "start": 19,
    "end": 25,
-   "text": "/** Posts a compensating journal. Inter-branch lines are swapped too, so no new ones are needed. */\nexport function postReversal(context: CommandContext, original: Journal, originBranch: string, narrative: string): Journal {\n  return postRequired(context, {\n    txnCode: 'REV', originBranch, narrative, reversalOf: original.reference, lines: reversedLines(original),\n    ...(original.tillId === null ? {} : { tillId: original.tillId }),\n  })\n}"
+   "text": "/** Posts a compensating journal. Inter-branch lines are swapped too, so no new ones are needed. */\nexport function postReversal(context: CommandContext, original: Journal, originBranch: string, narrative: string | null): Journal {\n  return postRequired(context, {\n    txnCode: 'REV', originBranch, narrative, reversalOf: original.reference, lines: reversedLines(original),\n    ...(original.tillId === null ? {} : { tillId: original.tillId }),\n  })\n}"
   },
   "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#nxOriginBranch": {
    "file": "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle",
@@ -730,8 +730,8 @@
   "web/src/engine/handlers/shared.ts#originFor": {
    "file": "web/src/engine/handlers/shared.ts",
    "symbol": "originFor",
-   "start": 20,
-   "end": 27,
+   "start": 23,
+   "end": 30,
    "text": "/**\n * Maker's branch for branch-scoped users. Other makers use the branch of the account the command\n * names as the one to debit, and head office when it names none.\n */\nexport function originFor(context: CommandContext, namedDebit?: Account): string {\n  if (isBranchScoped(context.user)) return context.user.branch\n  return namedDebit?.branch ?? HEAD_OFFICE\n}"
   },
   "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#applyBalances": {
@@ -751,8 +751,8 @@
   "web/src/engine/journal.ts#applyLine": {
    "file": "web/src/engine/journal.ts",
    "symbol": "applyLine",
-   "start": 82,
-   "end": 93,
+   "start": 83,
+   "end": 94,
    "text": "function applyLine(context: CommandContext, line: DraftLine, customerInitiated: boolean): JournalLine {\n  const posted = { branch: line.branch, gl: line.gl, accountNo: line.accountNo, currency: line.currency, drCr: line.drCr, amount: formatMoney(line.amount) }\n  if (line.accountNo === null) return { ...posted, balanceAfter: null }\n  const account = accountByNo(context.state, line.accountNo)\n  const after = parseMoney(account.ledgerBalance) + signedForAccount(line.gl, line.drCr, line.amount)\n  if (after < 0n) throw new RangeError(`Account ${account.accountNo} would fall below zero`)\n  context.work.patch(account, {\n    ledgerBalance: formatMoney(after),\n    ...(customerInitiated ? { lastCustomerTxnOn: context.state.day.businessDate } : {}),\n  })\n  return { ...posted, balanceAfter: formatMoney(after) }\n}"
   }
  }

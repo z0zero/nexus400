@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { balanceIn, closingOf, GL_ACCOUNTS, ledgerPath, readBranchBooks } from '@/data/books'
 import { readAll } from '@/data/collect'
 import { createSimClient } from '@/data/sim-client'
-import { checkEntry, closedReason, emptyLine, entryLines, fieldOf, payloadLines, totalsOf, type EntryLineDraft } from '@/pages/ledger/rules'
+import { checkEntry, closedReason, emptyLine, entryLines, fieldOf, payloadLines, proofRows, totalsOf, type EntryLineDraft } from '@/pages/ledger/rules'
 import { openApp, setWidth } from '../support/app'
 import { closeDays, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
@@ -109,6 +109,25 @@ describe('a manual journal', () => {
   })
 })
 
+describe('the proof', () => {
+  it('counts the branches that balance and names the ones that do not', async () => {
+    const client = finance()
+    const read = (branch?: string) => client.read('gl/trial-balance', { businessDate: undefined, branch })
+    const [book, bandung, jakarta] = [await read(), await read('001'), await read('002')]
+    const off = { ...jakarta, balanced: false, totals: jakarta.totals.map((total) => (total.currency === 'IDR' ? { ...total, difference: '100.00' } : total)) }
+    const shown = proofRows(book, [bandung, off]).map(({ total, branch, checked, balanced }) => [total.currency, branch, checked, balanced])
+    expect(shown.slice(0, 3)).toEqual([['IDR', null, 2, 1], ['IDR', '002', 0, 0], ['USD', null, 2, 2]])
+    expect(proofRows(bandung, []).every(({ checked }) => checked === 0)).toBe(true)
+  })
+
+  it('has one row for each currency', async () => {
+    openApp('/ledger', finance())
+    const table = await screen.findByRole('table', { name: 'Debits against credits per currency' })
+    expect(await within(table).findByText('Balanced, 4 of 4 branches')).toBeInTheDocument()
+    expect(within(table).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0]!.textContent)).toEqual(['IDR', 'USD', 'SGD', 'EUR'])
+  })
+})
+
 describe('the ledger pages', () => {
   it('open the lines of an account from the trial balance', async () => {
     const client = finance()
@@ -146,5 +165,45 @@ describe('the ledger pages', () => {
     await openApp('/ledger/snapshots', client)
     expect(await screen.findByRole('table', { name: 'Stored balances in IDR' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getAllByText(/2026/).length).toBeGreaterThan(0))
+  })
+
+  it('mark only the stored balances that moved since, on a phone too', async () => {
+    const client = createSimClient()
+    await closeDays(client, 1)
+    client.demo!.actAs('FINANCE01')
+    const row = async (name: RegExp) => within(await screen.findByRole('table', { name: 'Stored balances in IDR' })).getByRole('row', { name })
+    const desk = openApp('/ledger/snapshots', client)
+    expect(within(await row(/^1010 Vault cash\s*Bandung/)).getAllByRole('cell').at(-1)).toBeEmptyDOMElement()
+    const moved = within(await row(/^2100 Interest payable\s*Bandung/)).getAllByRole('cell').at(-1)!.textContent
+    expect(moved).toMatch(/^[\d.]+ D$/)
+    desk.unmount()
+    setWidth(390)
+    openApp('/ledger/snapshots', client)
+    expect(await row(/^1010 Vault cash\s*Bandung/)).not.toHaveTextContent('Posted since')
+    expect(await row(/^2100 Interest payable\s*Bandung/)).toHaveTextContent(`Posted since ${moved}`)
+  })
+
+  it('say on a phone whose line it is and what balance it left', async () => {
+    setWidth(390)
+    openApp('/ledger/2010?branch=001', finance())
+    const [first] = within(await screen.findByRole('list', { name: 'Lines' })).getAllByRole('button')
+    expect(first).toHaveTextContent(/Balance [\d.]+ C/)
+    await waitFor(() => expect(first).toHaveTextContent(/\d{3}-\d{3}-\d{6}/))
+  })
+})
+
+describe('the journal on a phone', () => {
+  it('names the status only where a journal no longer counts', async () => {
+    setWidth(390)
+    const client = createSimClient()
+    const { approvalId } = await must(client, 'REVERSAL', { reference: 'NX40018', reason: 'Wrong beneficiary' })
+    client.demo!.actAs('HEADTLR01')
+    await must(client, 'APPROVE', { approvalId: approvalId! })
+    openApp('/journal', client)
+    const rows = within(await screen.findByRole('list', { name: 'Journals' })).getAllByRole('button')
+    expect(rows.filter(({ textContent }) => textContent?.includes('Posted'))).toEqual([])
+    const reversed = rows.filter(({ textContent }) => textContent?.includes('Reversed'))
+    expect(reversed).toHaveLength(1)
+    expect(reversed[0]).toHaveTextContent('NX40018')
   })
 })

@@ -97,10 +97,40 @@ describe('simulation client', () => {
       client.demo!.actAs(userId)
       return client.read('journals/{reference}', { reference: 'NX40019' })
     }
-    expect((await seenBy('AUDITOR01')).riskFlags).toMatchObject([{ reference: 'NX40019', status: 'OPEN' }])
+    const flagIn = ({ events }: Awaited<ReturnType<typeof seenBy>>) => events.find(({ type }) => type === 'RISK_FLAGGED')
+    const auditor = await seenBy('AUDITOR01')
+    expect(auditor.riskFlags).toMatchObject([{ reference: 'NX40019', status: 'OPEN' }])
+    expect(flagIn(auditor)?.detail).toBe('R05_HIGH_RISK_CIF')
     const teller = await seenBy('TELLER31')
     expect(teller.riskFlags).toBeNull()
-    expect(teller.events.map(({ type }) => type)).toContain('RISK_FLAGGED')
+    // That it was flagged is no secret, by which rule is.
+    expect(flagIn(teller)).toMatchObject({ reference: 'RF1', detail: null })
+  })
+
+  it('refuses a period that ends before it begins, and a statement of more than 366 days', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('AUDITOR01')
+    const statement = (from: string, to: string) => client.read('accounts/{accountNo}/statement', { accountNo: '001400000001', from, to })
+    const refused = { kind: 'REFUSED', symbol: 'VALIDATION_FAILED' }
+    expect(await statement('2025-01-30', '2026-01-30')).toMatchObject({ from: '2025-01-30', to: '2026-01-30' })
+    await expect(statement('2025-01-29', '2026-01-30')).rejects.toMatchObject(refused)
+    const inverted = { from: '2026-01-30', to: '2026-01-29' }
+    await expect(statement(inverted.from, inverted.to)).rejects.toMatchObject(refused)
+    await expect(client.read('gl/ledger/{gl}', { gl: '2010', ...inverted })).rejects.toMatchObject(refused)
+    await expect(client.read('reports/income-statement', inverted)).rejects.toMatchObject(refused)
+    await expect(client.read('fx/rates/history', inverted)).rejects.toMatchObject(refused)
+  })
+
+  it('leaves a currency out of the deposits of a customer when its accounts are closed', async () => {
+    const client = createSimClient()
+    const currencies = async () => (await client.read('customers/{cifNo}', { cifNo: '0010000001' })).deposits.map(({ currency }) => currency)
+    expect(await currencies()).toEqual(['IDR', 'USD'])
+    await must(client, 'FX_DEAL', { fromAccountNo: '001420000001', toAccountNo: '001400000001', foreignAmount: (await client.read('accounts/{accountNo}', { accountNo: '001420000001' })).availableBalance })
+    client.demo!.actAs('CSR01')
+    const { approvalId } = await must(client, 'ACCOUNT_CLOSE', { accountNo: '001420000001', reason: 'Not used' })
+    client.demo!.actAs('BRMGR01')
+    await must(client, 'APPROVE', { approvalId: approvalId! })
+    expect(await currencies()).toEqual(['IDR'])
   })
 
   it('says so when the browser cannot save the sandbox, and recovers with a reset', async () => {

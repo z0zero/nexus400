@@ -728,9 +728,9 @@
   "web/src/engine/batch/run.ts#admit": {
    "file": "web/src/engine/batch/run.ts",
    "symbol": "admit",
-   "start": 51,
-   "end": 63,
-   "text": "/** Completed already, resume, valid date, sequence, then the open tills that keep the day open. */\nfunction admit(context: CommandContext, { kind, businessDate }: BatchPayload): BatchRun | null {\n  const { state } = context\n  const earlier = findRun(state, kind, businessDate)\n  if (earlier?.status === 'COMPLETED') reject('BATCH_ALREADY_COMPLETED', { field: 'businessDate', detail: `${kind} ${businessDate}` })\n  // An unfinished run resumes: a start of day may already have rolled the date.\n  if (earlier) return earlier\n  const expected = kind === 'SOD' ? nextBusinessDay(state.day.businessDate) : state.day.businessDate\n  if (!isBusinessDay(businessDate) || businessDate !== expected) reject('NOT_BUSINESS_DAY', { field: 'businessDate', detail: `expected ${expected}` })\n  if (!isInSequence(state, kind)) reject('BATCH_SEQUENCE', { field: 'kind', detail: `${kind} ${businessDate}` })\n  if (kind === 'EOD' && openTills(state).length > 0) reject('TILLS_STILL_OPEN', { detail: openTills(state).map((till) => till.userId).join(', ') })\n  return null\n}"
+   "start": 63,
+   "end": 72,
+   "text": "/** Completed already, resume, valid date, sequence, then the open tills that keep the day open. */\nfunction admit(context: CommandContext, { kind, businessDate, failAtStep }: BatchPayload): BatchRun | null {\n  const { state } = context\n  const earlier = findRun(state, kind, businessDate)\n  if (earlier?.status === 'COMPLETED') reject('BATCH_ALREADY_COMPLETED', { detail: `${kind} ${businessDate}` })\n  // An unfinished run resumes: a start of day may already have rolled the date.\n  if (!earlier) requireDue(state, kind, businessDate)\n  if (kind === 'EOD' && failAtStep !== 'PRECHECK' && earlier?.steps[0]?.status !== 'COMPLETED') requireClosedTills(state)\n  return earlier\n}"
   },
   "native/ibmi/qrpglesrc/rules/nxcalr.rpgle#nxIsBusinessDay": {
    "file": "native/ibmi/qrpglesrc/rules/nxcalr.rpgle",
@@ -833,15 +833,15 @@
   "web/src/engine/batch/steps.ts#precheckEndOfDay": {
    "file": "web/src/engine/batch/steps.ts",
    "symbol": "precheckEndOfDay",
-   "start": 26,
-   "end": 30,
-   "text": "/** The open tills were checked when the run was admitted. */\nconst precheckEndOfDay: StepWork = (context) => {\n  leaveUnansweredOrdersInDoubt(context)\n  return setDay(context, 'CLOSING')\n}"
+   "start": 27,
+   "end": 31,
+   "text": "/** The open tills were checked when the run was admitted. */\nconst precheckEndOfDay: StepWork = (context) => {\n  const unanswered = leaveUnansweredOrdersInDoubt(context)\n  return setDay(context, 'CLOSING') + unanswered\n}"
   },
   "web/src/engine/batch/steps.ts#setDay": {
    "file": "web/src/engine/batch/steps.ts",
    "symbol": "setDay",
-   "start": 21,
-   "end": 24,
+   "start": 22,
+   "end": 25,
    "text": "function setDay(context: CommandContext, state: 'CLOSING' | 'CLOSED' | 'OPEN'): number {\n  context.work.patch(context.state.day, { state })\n  return 1\n}"
   },
   "web/src/engine/batch/steps.ts#rollDate": {
@@ -877,7 +877,7 @@
    "symbol": "batchSteps",
    "start": 222,
    "end": 239,
-   "text": "/** Steps per batch kind in execution order. */\nexport const batchSteps: Readonly<Record<BatchKind, readonly (readonly [string, StepWork])[]>> = {\n  EOD: [\n    ['PRECHECK', precheckEndOfDay],\n    ['EXPIRE_APPROVALS', expireApprovals],\n    ['LOAN_AUTODEBIT', collectDueInstalments],\n    ['SAVINGS_ACCRUAL', accrueSavings],\n    ['TD_ACCRUAL', accrueDeposits],\n    ['DORMANCY', markIdleAccounts],\n    ['RECONCILE', reconcile],\n    ['GL_SNAPSHOT', snapshotGl('EOD')],\n    ['AUDIT_SEAL', (context) => sealAudit(context.state, context.work, context.now())],\n    ['CLOSE_DAY', (context) => setDay(context, 'CLOSED')],\n  ],\n  EOM: [['PRECHECK', nothing], ['INTEREST_CAPITALISATION', capitaliseInterest], ['MONTHLY_FEE', chargeMonthlyFee], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOM')]],\n  EOY: [['PRECHECK', nothing], ['PL_CLOSE', closeProfitAndLoss], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOY')]],\n  SOD: [['PRECHECK', nothing], ['ROLL_DATE', rollDate], ['TD_MATURITY', matureDeposits], ['LOAN_DUE', recogniseInstalments], ['OPEN_DAY', (context) => setDay(context, 'OPEN')]],\n}"
+   "text": "/** Steps per batch kind in execution order. */\nexport const batchSteps: Readonly<Record<BatchKind, readonly (readonly [string, StepWork])[]>> = {\n  EOD: [\n    ['PRECHECK', precheckEndOfDay],\n    ['EXPIRE_APPROVALS', expireApprovals],\n    ['LOAN_AUTODEBIT', collectDueInstalments],\n    ['SAVINGS_ACCRUAL', accrueSavings],\n    ['TD_ACCRUAL', accrueDeposits],\n    ['DORMANCY', markIdleAccounts],\n    ['RECONCILE', reconcile],\n    ['GL_SNAPSHOT', snapshotGl('EOD')],\n    ['AUDIT_SEAL', (context) => sealAudit(context.state, context.work, context.now())],\n    ['CLOSE_DAY', (context) => setDay(context, 'CLOSED')],\n  ],\n  EOM: [['PRECHECK', precheckPeriod], ['INTEREST_CAPITALISATION', capitaliseInterest], ['MONTHLY_FEE', chargeMonthlyFee], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOM')]],\n  EOY: [['PRECHECK', precheckPeriod], ['PL_CLOSE', closeProfitAndLoss], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOY')]],\n  SOD: [['PRECHECK', precheckPeriod], ['ROLL_DATE', rollDate], ['TD_MATURITY', matureDeposits], ['LOAN_DUE', recogniseInstalments], ['OPEN_DAY', (context) => setDay(context, 'OPEN')]],\n}"
   },
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#runSteps": {
    "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
@@ -924,15 +924,15 @@
   "web/src/engine/batch/run.ts#runBatch": {
    "file": "web/src/engine/batch/run.ts",
    "symbol": "runBatch",
-   "start": 113,
-   "end": 139,
-   "text": "/** Commits on its own after every step. The caller records the command outcome afterwards. */\nexport function runBatch(context: CommandContext, payload: BatchPayload): BatchOutcome {\n  const { state, work, user } = context\n  const run = admit(context, payload) ?? newRun(context, payload.kind, payload.businessDate)\n  work.patch(run, { status: 'RUNNING', attemptCount: run.attemptCount + 1, errorDetail: null })\n  work.commit()\n\n  const batchContext: CommandContext = { ...context, user: { ...user, userId: 'BATCH', role: 'OPERATOR' }, channel: 'BATCH', requestKey: null, checker: null, approvalId: null, tillId: null }\n  let failed: string | null = null\n  for (const [position, [name, stepWork]] of batchSteps[payload.kind].entries()) {\n    const step = run.steps[position] as BatchStep\n    if (step.status === 'COMPLETED') continue\n    const reason = runStep(batchContext, run, step, stepWork, payload.failAtStep)\n    if (reason === null) continue\n    failed = name\n    break\n  }\n  if (failed === null) {\n    work.patch(run, { status: 'COMPLETED', completedAt: context.now() })\n    work.commit()\n  }\n  const steps = run.steps.map(({ name, status, itemCount, journalCount, attemptCount }) => ({ step: name, status, itemCount, journalCount, attemptCount }))\n  return {\n    error: failed === null ? null : new EngineError('BATCH_STEP_FAILED', { detail: failed }),\n    result: { runId: run.runId, runStatus: run.status, businessDate: state.day.businessDate, dayState: state.day.state, steps },\n  }\n}"
+   "start": 122,
+   "end": 148,
+   "text": "/** Commits on its own after every step. The caller records the command outcome afterwards. */\nexport function runBatch(context: CommandContext, payload: BatchPayload): BatchOutcome {\n  const { work, user } = context\n  const run = admit(context, payload) ?? newRun(context, payload.kind, payload.businessDate)\n  work.patch(run, { status: 'RUNNING', attemptCount: run.attemptCount + 1, errorDetail: null })\n  work.commit()\n\n  const batchContext: CommandContext = { ...context, user: { ...user, userId: 'BATCH', role: 'OPERATOR' }, channel: 'BATCH', requestKey: null, checker: null, approvalId: null, tillId: null }\n  let failed: string | null = null\n  for (const [position, [name, stepWork]] of batchSteps[payload.kind].entries()) {\n    const step = run.steps[position] as BatchStep\n    if (step.status === 'COMPLETED') continue\n    const reason = runStep(batchContext, run, step, stepWork, payload.failAtStep)\n    if (reason === null) continue\n    failed = name\n    break\n  }\n  if (failed === null) {\n    work.patch(run, { status: 'COMPLETED', completedAt: context.now() })\n    work.commit()\n  }\n  const steps = run.steps.map(({ name, status, itemCount, journalCount }) => ({ step: name, status, itemCount, journalCount }))\n  return {\n    error: failed === null ? null : new EngineError('BATCH_STEP_FAILED', { detail: failed }),\n    result: { runId: run.runId, runStatus: run.status, steps },\n  }\n}"
   },
   "web/src/engine/batch/run.ts#runStep": {
    "file": "web/src/engine/batch/run.ts",
    "symbol": "runStep",
-   "start": 83,
-   "end": 106,
+   "start": 92,
+   "end": 115,
    "text": "/** Runs one step in its own unit of work. Returns the reason when it failed. */\nfunction runStep(context: CommandContext, run: BatchRun, step: BatchStep, work: StepWork, failAtStep: string | undefined): string | null {\n  const { state } = context\n  const attemptCount = step.attemptCount + 1\n  const startedAt = context.now()\n  const journalsBefore = state.journals.length\n  try {\n    if (step.name === failAtStep) throw new EngineError('FAULT_INJECTED', { detail: `Requested failure at ${step.name}` })\n    const itemCount = work(context)\n    patchStep(context, run, step.number, {\n      status: 'COMPLETED', itemCount, journalCount: state.journals.length - journalsBefore, attemptCount, startedAt, completedAt: context.now(), errorDetail: null,\n    })\n    context.fault('BEFORE_COMMIT')\n    context.work.commit()\n    return null\n  } catch (error) {\n    context.work.rollback()\n    const reason = error instanceof EngineError ? `${error.symbol}${error.detail ? `: ${error.detail}` : ''}` : String(error)\n    patchStep(context, run, step.number, { status: 'FAILED', attemptCount, startedAt, completedAt: null, errorDetail: reason })\n    context.work.patch(run, { status: 'FAILED', errorDetail: `${step.name}: ${reason}` })\n    context.work.commit()\n    return reason\n  }\n}"
   },
   "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#holdRunLock": {
@@ -980,15 +980,15 @@
   "web/src/engine/batch/steps.ts#snapshotGl": {
    "file": "web/src/engine/batch/steps.ts",
    "symbol": "snapshotGl",
-   "start": 117,
-   "end": 122,
+   "start": 118,
+   "end": 123,
    "text": "const snapshotGl = (kind: BatchKind): StepWork => (context) => {\n  const { state, work } = context\n  const balances = [...glBalances(state)].filter(([, balance]) => balance !== 0n).sort(([a], [b]) => (a < b ? -1 : 1))\n  work.put(state.glSnapshots, `${state.day.businessDate}/${kind}`, Object.fromEntries(balances.map(([key, balance]) => [key, formatMoney(balance)])))\n  return balances.length\n}"
   },
   "web/src/engine/journal.ts#glBalances": {
    "file": "web/src/engine/journal.ts",
    "symbol": "glBalances",
-   "start": 168,
-   "end": 178,
+   "start": 169,
+   "end": 179,
    "text": "/** Balance per branch/gl/currency as debit minus credit, computed from every posted line. */\nexport function glBalances(state: EngineState): Map<string, Minor> {\n  const balances = new Map<string, Minor>()\n  for (const journal of state.journals) {\n    for (const line of journal.lines) {\n      const key = `${line.branch}/${line.gl}/${line.currency}`\n      balances.set(key, (balances.get(key) ?? 0n) + signed(line, parseMoney(line.amount)))\n    }\n  }\n  return balances\n}"
   },
   "native/ibmi/qrpglesrc/batch/nxbseal.sqlrpgle#nxAuditSeal": {

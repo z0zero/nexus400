@@ -35,7 +35,7 @@ interface LedgerTableProps<Row> {
   canOpen?: (row: Row) => boolean
   currentKey?: string
   footer?: ReactNode
-  /** Keeps a wide ledger as a table on small screens, with the first column frozen. */
+  /** Keeps a wide ledger as a table on small screens. Its first column stays in place when the others scroll. */
   tabular?: boolean
 }
 
@@ -54,7 +54,7 @@ function Table<Row>({ caption, columns, rows, rowKey, onOpen, canOpen, currentKe
   return (
     <>
       <div ref={frame} className={styles.frame} {...(scrolls ? { role: 'group', tabIndex: 0, 'aria-label': caption, 'aria-describedby': hint } : {})}>
-        <table className={cx(styles.table, tabular && styles.sticky)}>
+        <table className={cx(styles.table, tabular && styles.wide, tabular && scrolls && styles.frozen)}>
           <caption className="visually-hidden">{caption}</caption>
           <thead>
             <tr>

@@ -20,27 +20,29 @@ function orderById(state: EngineState, orderId: string): PaymentOrder {
   return state.orders[orderId] ?? reject('ORDER_NOT_FOUND', { field: 'orderId', detail: orderId })
 }
 
-function journalOf(state: EngineState, order: PaymentOrder, reference: string | null): Journal {
+function journalOf(state: EngineState, reference: string | null): Journal {
   const journal = reference === null ? undefined : findJournal(state, reference)
-  if (!journal) throw new RangeError(`Order ${order.orderId} has no journal ${String(reference)}`)
+  if (!journal) throw new RangeError(`Journal ${String(reference)} is missing`)
   return journal
 }
 
-/** Settles the order against the rail or reverses the outgoing journal, after its settlement if there is one. */
-function finishOrder(context: CommandContext, orderId: string, outcome: Outcome, originBranch: string, message: string): Journal {
-  const order = orderById(context.state, orderId)
-  const original = journalOf(context.state, order, order.reference)
+/**
+ * Settles the order against the rail or reverses the outgoing journal, after its settlement if there is one. Every journal repeats
+ * the narrative of the outgoing one, and all are posted before the order gets its final status.
+ */
+function finishOrder(context: CommandContext, order: PaymentOrder, outcome: Outcome, originBranch: string): Journal {
+  const original = journalOf(context.state, order.reference)
   if (outcome === 'REJECTED' && order.status === 'SETTLED') {
-    postReversal(context, journalOf(context.state, order, order.settlementReference), originBranch, `Settlement withdrawn: ${orderId}`)
+    postReversal(context, journalOf(context.state, order.settlementReference), originBranch, original.narrative)
   }
   const amount = parseMoney(order.amount)
   const journal = outcome === 'SETTLED'
     ? postRequired(context, {
-        txnCode: 'EXS', originBranch, narrative: `Settlement of ${orderId}`,
+        txnCode: 'EXS', originBranch, narrative: original.narrative,
         lines: [onGl(HEAD_OFFICE, '2310', BASE_CURRENCY, 'D', amount), onGl(HEAD_OFFICE, rail(order.rail).settlementGl, BASE_CURRENCY, 'C', amount)],
       })
-    : postReversal(context, original, originBranch, `Rejected by rail: ${orderId}`)
-  context.work.patch(order, { status: outcome, settlementReference: journal.reference, resolvedAt: context.now(), adapterMessage: message })
+    : postReversal(context, original, originBranch, original.narrative)
+  context.work.patch(order, { status: outcome, settlementReference: journal.reference, resolvedAt: context.now() })
   return journal
 }
 
@@ -52,9 +54,14 @@ function finishOrder(context: CommandContext, orderId: string, outcome: Outcome,
 function deliver(context: CommandContext, orderId: string, originBranch: string): Record<string, unknown> {
   context.fault('AFTER_OUTGOING_COMMIT')
   const order = orderById(context.state, orderId)
-  if (order.toAccountNo.endsWith('888')) return { exceptionId: leaveInDoubt(context, order, 'No answer before the timeout'), orderStatus: order.status }
-  const outcome = order.toAccountNo.endsWith('999') ? 'REJECTED' : 'SETTLED'
-  finishOrder(context, orderId, outcome, originBranch, outcome === 'REJECTED' ? 'Rejected by the destination bank' : 'Accepted')
+  const answered = (adapterMessage: string) => context.work.patch(order, { adapterMessage })
+  if (order.toAccountNo.endsWith('888')) {
+    answered('No answer before the timeout')
+    return { exceptionId: leaveInDoubt(context, order), orderStatus: order.status }
+  }
+  const rejected = order.toAccountNo.endsWith('999')
+  answered(rejected ? 'Rejected by the destination bank' : 'Accepted')
+  finishOrder(context, order, rejected ? 'REJECTED' : 'SETTLED', originBranch)
   return { orderStatus: order.status }
 }
 
@@ -106,7 +113,7 @@ export const railHandlers: HandlerTable = {
       authority: { amount, currency: BASE_CURRENCY },
       post: () => {
         const journal = postRequired(context, {
-          txnCode: 'EXO', originBranch, narrative: `${rail(payload.rail).name} to ${payload.toBank} ${payload.toAccountNo} ${payload.beneficiaryName}`,
+          txnCode: 'EXO', originBranch, narrative: payload.beneficiaryName,
           lines: [
             onAccount(from, 'D', amount),
             onGl(HEAD_OFFICE, '2310', BASE_CURRENCY, 'C', amount),
@@ -119,7 +126,7 @@ export const railHandlers: HandlerTable = {
         const orderId = createOrder(context, {
           rail: payload.rail, accountNo: from.accountNo, toBank, toAccountNo, beneficiaryName, amount: formatMoney(amount), fee: formatMoney(charge), reference: journal.reference,
         })
-        return { journal, result: { orderId, orderStatus: 'SENT', fee: formatMoney(charge) }, afterCommit: () => deliver(context, orderId, originBranch) }
+        return { journal, result: { orderId, orderStatus: 'SENT' }, afterCommit: () => deliver(context, orderId, originBranch) }
       },
     }
   },
@@ -130,15 +137,15 @@ export const railHandlers: HandlerTable = {
     // The rail rejected an order that people had settled: the only way back from SETTLED.
     const contradicted = payload.outcome === 'REJECTED' && order.status === 'SETTLED' && hasOpenException(context.state, 'RAIL_MISMATCH', order.orderId)
     if (!isUnresolved(order) && !contradicted) reject('ORDER_NOT_IN_DOUBT', { field: 'orderId', detail: order.status })
-    if (payload.outcome === 'REJECTED') requireOpenAccounts(context.state, journalOf(context.state, order, order.reference), 'orderId')
+    if (payload.outcome === 'REJECTED') requireOpenAccounts(context.state, journalOf(context.state, order.reference), 'orderId')
     const originBranch = originFor(context)
     return {
       originBranch,
       summary: `Resolve ${order.orderId} as ${payload.outcome}`,
       authority: null,
       post: () => {
-        const journal = finishOrder(context, order.orderId, payload.outcome, originBranch, `Resolved by ${context.user.userId} as ${payload.outcome}`)
-        resolveExceptions(context, contradicted ? 'RAIL_MISMATCH' : 'RAIL_TIMEOUT', order.orderId, `Order resolved as ${payload.outcome}`)
+        const journal = finishOrder(context, order, payload.outcome, originBranch)
+        resolveExceptions(context, contradicted ? 'RAIL_MISMATCH' : 'RAIL_TIMEOUT', order.orderId)
         return posted(journal, { orderId: order.orderId, orderStatus: payload.outcome })
       },
     }
@@ -149,13 +156,13 @@ export const railHandlers: HandlerTable = {
     const amount = postingAmount(payload.amount, BASE_CURRENCY)
     const target = incomingTarget(state, payload.toAccountNo)
     const { settlementGl, name } = rail(payload.rail)
-    const narrative = `${name} from ${payload.senderBank} ${payload.senderName}`
+    const narrative = payload.senderName
     return {
       originBranch: originFor(context),
       summary: `Incoming ${name} ${amountText(amount, BASE_CURRENCY)} for ${payload.toAccountNo}`,
       authority: null,
       post: () => {
-        if ('account' in target) return posted(creditIncoming(context, target.account, settlementGl, amount, narrative), { creditedAccountNo: target.account.accountNo })
+        if ('account' in target) return posted(creditIncoming(context, target.account, settlementGl, amount, narrative))
         const journal = postRequired(context, {
           txnCode: 'SUS', originBranch: originFor(context), narrative,
           lines: [onGl(HEAD_OFFICE, settlementGl, BASE_CURRENCY, 'D', amount), onGl(HEAD_OFFICE, '2300', BASE_CURRENCY, 'C', amount)],
@@ -168,7 +175,7 @@ export const railHandlers: HandlerTable = {
           senderBank: payload.senderBank, senderName: payload.senderName, status: 'OPEN', reference: journal.reference, resolutionReference: null,
           businessDate: state.day.businessDate, createdAt: context.now(), resolvedAt: null,
         })
-        return posted(journal, { suspenseId, reason: target.reason })
+        return posted(journal, { suspenseId })
       },
     }
   },
@@ -188,14 +195,14 @@ export const railHandlers: HandlerTable = {
       authority: account ? { amount, currency: item.currency } : null,
       post: () => {
         const journal = postRequired(context, {
-          txnCode: 'SUR', originBranch, narrative: `Suspense ${item.suspenseId} ${account ? 'credited' : 'returned'}`,
+          txnCode: 'SUR', originBranch, narrative: journalOf(context.state, item.reference).narrative,
           lines: [
             onGl(HEAD_OFFICE, '2300', item.currency, 'D', amount),
             account ? onAccount(account, 'C', amount) : onGl(HEAD_OFFICE, rail(item.rail).settlementGl, item.currency, 'C', amount),
           ],
         })
         context.work.patch(item, { status: 'RESOLVED', resolutionReference: journal.reference, resolvedAt: context.now() })
-        return posted(journal, { suspenseId: item.suspenseId })
+        return posted(journal)
       },
     }
   },

@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useStore } from '@/lib/store'
 import { useBank } from './context'
 import { useSession } from './session'
 import type { CommandSender } from './client'
 import type { CommandChannel, Operation, PayloadOf } from './contract'
-import { checkIntent, createIntentStore, createOutcomeStore, freshIntent, isOpen, retryIntent, sendIntent, type IntentPhase, type IntentState, type IntentStore } from './intent'
+import { checkIntent, createIntentStore, freshIntent, isOpen, retryIntent, sendIntent, type IntentPhase, type IntentState, type IntentStore } from './intent'
+import { attend, outcomeStore } from './outcomes'
 
 export interface IntentControls extends IntentState {
   /** True while the outcome is open: sending, or sent without a definitive answer. Fields must stay locked. */
@@ -54,7 +55,9 @@ export function useIntent(shared?: IntentStore, sender?: CommandSender): IntentC
  */
 export function useRecordIntent(operation: Operation, record = ''): IntentControls {
   const { user } = useSession()
-  const [store] = useState(() => createOutcomeStore(`${operation}.${user?.userId ?? ''}.${record}`))
+  const userId = user?.userId ?? ''
+  const [store] = useState(() => outcomeStore({ userId, operation, record }))
+  useEffect(() => attend(store), [store])
   const [earlier] = useState(() => (isOpen(store.get()) ? store.get().requestKey : undefined))
   const intent = useIntent(store)
   return { ...intent, resumed: intent.locked && intent.requestKey === earlier }

@@ -81,24 +81,27 @@
     font-weight: 700;
   }
 
-  .sticky th:first-child,
-  .sticky td:first-child {
-    position: sticky;
-    left: 0;
+  .wide th:first-child,
+  .wide td:first-child {
     background: inherit;
   }
 
-  .sticky thead th:first-child {
+  .frozen :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+  }
+
+  .wide thead th:first-child {
     background: var(--head);
   }
 
   /* A wide ledger rather breaks a header than scrolls. */
-  .sticky thead .end {
+  .wide thead .end {
     white-space: normal;
   }
 
-  .sticky tbody tr,
-  .sticky tfoot tr {
+  .wide tbody tr,
+  .wide tfoot tr {
     background: var(--sheet);
   }
 
@@ -133,6 +136,10 @@
     .table td {
       height: auto;
       padding: 3px 6px;
+    }
+
+    .table :is(th, td):first-child {
+      padding-inline-start: 12px;
     }
 
     .table tfoot {

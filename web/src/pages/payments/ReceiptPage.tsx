@@ -34,29 +34,22 @@ function sumsOf({ amount, lines }: JournalDetail): { paid: Decimal; fee: Decimal
   return { paid: subtract(amount, fee), fee }
 }
 
-/** Names of billers and merchants stand in their registers. The journal keeps the code and the reference in its description. */
+/** What was paid, from the one text of the request that the journal keeps. The name of a merchant stands in its register. */
 function useAbout(): (journal: JournalDetail) => readonly (Fact | false)[] {
   const t = useT(words)
-  const billers = useRead('payments/billers', { size: 200 }).data?.items ?? []
   const merchants = useRead('payments/merchants', { size: 200 }).data?.items ?? []
   return ({ txnCode, narrative, lines }) => {
-    const text = narrative ?? ''
     if (txnCode === 'VAP') {
-      // The simulation adds the name of the virtual account, the server writes its number only.
-      const [, vaNo = '', name = ''] = /^(?:Virtual account|Payment to) (\d+) ?(.*)$/.exec(text) ?? []
       const to = lines.find(({ accountNo, drCr }) => accountNo !== null && drCr === 'C')?.accountNo
-      return [{ label: t('virtual'), value: <>{name} <span className="mono">{vaNo}</span></> }, Boolean(to) && { label: t('receiver'), value: <><AccountName accountNo={to!} fallback="" /> <Identifier value={to!} /></> }]
+      return [{ label: t('virtual'), value: <span className="mono">{narrative}</span> }, Boolean(to) && { label: t('receiver'), value: <><AccountName accountNo={to!} fallback="" /> <Identifier value={to!} /></> }]
     }
-    if (txnCode === 'BIL') {
-      const [code = '', ...reference] = text.split(/,? /)
-      return [{ label: t('biller'), value: billers.find(({ billerCode }) => billerCode === code)?.name ?? code }, { label: t('reference'), value: <span className="mono">{reference.join(' ')}</span> }]
-    }
+    if (txnCode === 'BIL') return [{ label: t('reference'), value: <span className="mono">{narrative}</span> }]
     if (txnCode === 'QRP') {
-      const merchant = merchants.find(({ merchantId }) => text.includes(merchantId))
-      return [{ label: t('merchant'), value: merchant ? `${merchant.name}, ${merchant.city}` : text }]
+      const merchant = merchants.find(({ merchantId }) => merchantId === narrative)
+      return [{ label: t('merchant'), value: merchant ? `${merchant.name}, ${merchant.city}` : narrative }]
     }
     return [
-      { label: t('payroll.batch'), value: text.replace(/^Payroll /, '') },
+      { label: t('payroll.batch'), value: narrative },
       { label: t('payroll.lines'), value: lines.filter(({ accountNo, drCr }) => accountNo !== null && drCr === 'C').length },
     ]
   }

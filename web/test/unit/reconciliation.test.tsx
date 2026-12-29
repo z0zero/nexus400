@@ -123,6 +123,25 @@ describe('the reconciliation page', () => {
     expect(await screen.findByText('Balance corrected by support')).toBeInTheDocument()
   })
 
+  it('leads from a cash difference to its journal, and explains an exception without a reason', async () => {
+    const client = createSimClient()
+    await must(client, 'EXTERNAL_TRANSFER', { rail: 'BIFAST', fromAccountNo: '001400000001', toBank: 'BANK-B', toAccountNo: '7700888', beneficiaryName: 'Synthetic Person', amount: '100000.00' })
+    const closing = await must(client, 'TILL_CLOSE', { countedAmount: '99897500.00' })
+    client.demo!.actAs('HEADTLR01')
+    const { reference } = await must(client, 'APPROVE', { approvalId: closing.approvalId! })
+    client.demo!.actAs('BACKOFC01')
+    const { approvalId } = await must(client, 'ORDER_RESOLVE', { orderId: 'PO1', outcome: 'SETTLED' })
+    client.demo!.actAs('BACKOFC02')
+    await must(client, 'APPROVE', { approvalId: approvalId! })
+
+    openApp('/reconciliation?exception=EX2', client)
+    const difference = await screen.findByRole('dialog', { name: 'Exception EX2' })
+    expect(within(difference).getByRole('link', { name: 'Open journal' })).toHaveAttribute('href', `#/journal/${reference}`)
+    window.location.hash = '/reconciliation?exception=EX1&exceptions=resolved'
+    const order = await screen.findByRole('dialog', { name: 'Exception EX1' })
+    expect(within(order).getByText('Closed with its payment order')).toBeInTheDocument()
+  })
+
   it('opens an exception and an old run with the keyboard and returns to them', async () => {
     const client = createSimClient(altered('001400000001', '12500007.00'))
     client.demo!.actAs('BACKOFC01')

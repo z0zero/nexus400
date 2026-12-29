@@ -21,6 +21,7 @@ export interface JournalDraft {
   readonly txnCode: string
   readonly originBranch: string
   readonly lines: readonly DraftLine[]
+  /** One text of the request. Journals that no request words have none. */
   readonly narrative?: string | null
   readonly reversalOf?: string
   readonly tillId?: string
@@ -124,7 +125,7 @@ export function postJournal(context: CommandContext, draft: JournalDraft): Journ
     channel: context.channel,
     maker: context.user.userId,
     checker: context.checker,
-    narrative: draft.narrative ?? code.name,
+    narrative: draft.narrative ?? null,
     requestKey: context.requestKey,
     reversalOf: draft.reversalOf ?? null,
     approvalId: context.approvalId,

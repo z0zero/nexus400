@@ -19,14 +19,13 @@ export function usableRate(state: EngineState, currency: string): FxRate | null 
 
 export interface FxQuote {
   readonly rate: string
-  readonly rateDate: string
   readonly idr: Minor
 }
 
 /** The customer sells foreign currency at the bank's buy rate and buys it at the sell rate. */
 export function quoteDeal(state: EngineState, currency: string, customerSells: boolean, foreign: Minor): FxQuote {
-  const usable = usableRate(state, currency) ?? reject('FX_RATE_UNAVAILABLE', { field: 'foreignAmount', detail: currency })
+  const usable = usableRate(state, currency) ?? reject('FX_RATE_UNAVAILABLE', { detail: currency })
   const rate = customerSells ? usable.buy : usable.sell
   const idr = roundToPosting(foreign * parseRate(rate), pow10(STORAGE_SCALE + 6), postingScale(BASE_CURRENCY))
-  return { rate, rateDate: usable.rateDate, idr }
+  return { rate, idr }
 }

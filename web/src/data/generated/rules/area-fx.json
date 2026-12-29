@@ -333,8 +333,8 @@
    "file": "web/src/engine/handlers/control.ts",
    "symbol": "controlHandlers.FX_RATE_SET",
    "start": 93,
-   "end": 101,
-   "text": "  FX_RATE_SET: (context, payload) => {\n    const rate = quotedRate(context, payload)\n    return completed(originFor(context), `${rate.currency} rate for ${rate.rateDate}: ${rate.buy} / ${rate.mid} / ${rate.sell}`, () => {\n      const known = context.state.fxRates.find((item) => item.currency === rate.currency && item.rateDate === rate.rateDate)\n      if (known) context.work.patch(known, rate)\n      else context.work.append(context.state.fxRates, rate)\n      return { ...rate }\n    })\n  },"
+   "end": 100,
+   "text": "  FX_RATE_SET: (context, payload) => {\n    const rate = quotedRate(context, payload)\n    return completed(originFor(context), `${rate.currency} rate for ${rate.rateDate}: ${rate.buy} / ${rate.mid} / ${rate.sell}`, () => {\n      const known = context.state.fxRates.find((item) => item.currency === rate.currency && item.rateDate === rate.rateDate)\n      if (known) context.work.patch(known, rate)\n      else context.work.append(context.state.fxRates, rate)\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/rules/nxfxr.rpgle#nxFxConvert": {
    "file": "native/ibmi/qrpglesrc/rules/nxfxr.rpgle",
@@ -367,9 +367,9 @@
   "web/src/engine/fx.ts#quoteDeal": {
    "file": "web/src/engine/fx.ts",
    "symbol": "quoteDeal",
-   "start": 26,
-   "end": 32,
-   "text": "/** The customer sells foreign currency at the bank's buy rate and buys it at the sell rate. */\nexport function quoteDeal(state: EngineState, currency: string, customerSells: boolean, foreign: Minor): FxQuote {\n  const usable = usableRate(state, currency) ?? reject('FX_RATE_UNAVAILABLE', { field: 'foreignAmount', detail: currency })\n  const rate = customerSells ? usable.buy : usable.sell\n  const idr = roundToPosting(foreign * parseRate(rate), pow10(STORAGE_SCALE + 6), postingScale(BASE_CURRENCY))\n  return { rate, rateDate: usable.rateDate, idr }\n}"
+   "start": 25,
+   "end": 31,
+   "text": "/** The customer sells foreign currency at the bank's buy rate and buys it at the sell rate. */\nexport function quoteDeal(state: EngineState, currency: string, customerSells: boolean, foreign: Minor): FxQuote {\n  const usable = usableRate(state, currency) ?? reject('FX_RATE_UNAVAILABLE', { detail: currency })\n  const rate = customerSells ? usable.buy : usable.sell\n  const idr = roundToPosting(foreign * parseRate(rate), pow10(STORAGE_SCALE + 6), postingScale(BASE_CURRENCY))\n  return { rate, idr }\n}"
   }
  }
 }

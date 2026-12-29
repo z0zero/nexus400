@@ -29,6 +29,11 @@ export default {
   'own.title': 'You have {count} {count|request|requests} waiting for approval',
   'own.body': 'Nothing changes before a second person decides. Do not enter it again.',
   'resumed': 'You sent this request before the page was loaded again. A retry repeats it unchanged.',
+  'open.title': '{count} {count|request has|requests have} no answer yet',
+  'open.body': 'The page was left before the bank answered. Find out what became of it before you do it again.',
+  'open.show': 'Show request: {request}',
+  'open.sent': 'You sent this request earlier. A retry repeats it unchanged.',
+  'open.done': '{request} is done.',
   'asked': 'A request of this kind already waits for approval:',
 
   'reason': 'Reason',

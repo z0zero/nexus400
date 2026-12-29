@@ -904,9 +904,9 @@
   "web/src/engine/batch/steps.ts#capitaliseInterest": {
    "file": "web/src/engine/batch/steps.ts",
    "symbol": "capitaliseInterest",
-   "start": 124,
-   "end": 140,
-   "text": "const capitaliseInterest: StepWork = (context) => {\n  const { state, work } = context\n  let count = 0\n  for (const account of accountsAscending(state)) {\n    if (!isTransactional(account) || account.status === 'CLOSED') continue\n    const { branch, currency } = account\n    const gross = parseMoney(account.accruedPosted)\n    const tax = interestTax(state, gross, currency, ledger(account))\n    postJournal(context, {\n      txnCode: 'INC', originBranch: HEAD_OFFICE,\n      lines: [onGl(branch, '2100', currency, 'D', gross), onAccount(account, 'C', gross), onAccount(account, 'D', tax), onGl(branch, '2200', currency, 'C', tax)],\n    })\n    work.patch(account, { accruedInterest: '0.000000', accruedPosted: '0.00' })\n    if (gross !== 0n) count += 1\n  }\n  return count\n}"
+   "start": 125,
+   "end": 139,
+   "text": "const capitaliseInterest: StepWork = (context) => {\n  const { state, work } = context\n  const earning = accountsAscending(state).filter((account) => isTransactional(account) && account.status !== 'CLOSED' && parseAccrual(account.accruedInterest) !== 0n)\n  for (const account of earning) {\n    const { branch, currency } = account\n    const gross = parseMoney(account.accruedPosted)\n    const tax = interestTax(state, gross, currency, ledger(account))\n    postJournal(context, {\n      txnCode: 'INC', originBranch: HEAD_OFFICE,\n      lines: [onGl(branch, '2100', currency, 'D', gross), onAccount(account, 'C', gross), onAccount(account, 'D', tax), onGl(branch, '2200', currency, 'C', tax)],\n    })\n    work.patch(account, { accruedInterest: '0.000000', accruedPosted: '0.00' })\n  }\n  return earning.length\n}"
   },
   "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxInterestTax": {
    "file": "native/ibmi/qrpglesrc/rules/nxintr.rpgle",
@@ -967,9 +967,9 @@
   "web/src/engine/batch/steps.ts#chargeMonthlyFee": {
    "file": "web/src/engine/batch/steps.ts",
    "symbol": "chargeMonthlyFee",
-   "start": 142,
-   "end": 155,
-   "text": "const chargeMonthlyFee: StepWork = (context) => {\n  const { state } = context\n  let count = 0\n  for (const account of accountsAscending(state)) {\n    if (!isTransactional(account) || account.status !== 'ACTIVE') continue\n    const available = availableBalance(state, account)\n    const charge = minimum(parseMoney(productOf(account).monthlyFee ?? '0.00'), available > 0n ? available : 0n)\n    const journal = postJournal(context, {\n      txnCode: 'FEE', originBranch: HEAD_OFFICE, lines: [onAccount(account, 'D', charge), onGl(account.branch, '4010', account.currency, 'C', charge)],\n    })\n    if (journal) count += 1\n  }\n  return count\n}"
+   "start": 141,
+   "end": 153,
+   "text": "const chargeMonthlyFee: StepWork = (context) => {\n  const { state } = context\n  const monthlyFee = (account: Account): Minor => parseMoney(productOf(account).monthlyFee ?? '0.00')\n  const liable = accountsAscending(state).filter((account) => isTransactional(account) && account.status === 'ACTIVE' && monthlyFee(account) !== 0n)\n  for (const account of liable) {\n    const available = availableBalance(state, account)\n    const charge = minimum(monthlyFee(account), available > 0n ? available : 0n)\n    postJournal(context, {\n      txnCode: 'FEE', originBranch: HEAD_OFFICE, lines: [onAccount(account, 'D', charge), onGl(account.branch, '4010', account.currency, 'C', charge)],\n    })\n  }\n  return liable.length\n}"
   },
   "native/ibmi/qrpglesrc/core/nxlimit.sqlrpgle#nxFee": {
    "file": "native/ibmi/qrpglesrc/core/nxlimit.sqlrpgle",

@@ -37,7 +37,7 @@ function Checks({ run, onOpen }: { run: Run; onOpen: (check: Check) => void }) {
     { id: 'rule', header: t('col.rule'), slot: 'meta', cell: ({ check, detail }) => (detail ? `${t(`rule.${check}`)}. ${detailOf(detail)}` : t(`rule.${check}`)) },
     { id: 'difference', header: t('col.difference'), slot: 'amount', align: 'end', cell: ({ difference }) => formatMoney(difference, 'IDR') },
     { id: 'result', header: t('col.result'), slot: 'status', cell: ({ result }) => <StatusWord code={result} /> },
-    { id: 'open', header: t('col.sides'), slot: 'action', cell: (check) => <Button look="quiet" aria-label={t('open.check', { check: t(`check.${check.check}`) })} onClick={() => onOpen(check)}>{t('open')}</Button> },
+    { id: 'open', header: t('col.sides'), slot: 'action', cell: (check) => <Button look="quiet" className={styles.inCell} aria-label={t('open.check', { check: t(`check.${check.check}`) })} onClick={() => onOpen(check)}>{t('open')}</Button> },
   ]
   return (
     <Section title={t('checks')} note={t('checks.note', { passed: run.checks.length - failed(run), total: run.checks.length })} flush>
@@ -55,7 +55,7 @@ function Exceptions({ status, page, onStatus, onPage, onOpen }: { status: Except
     { id: 'opened', header: t('exc.opened'), slot: 'meta', cell: (row) => <span className="nowrap">{formatDateTime(row.openedAt, language)}</span> },
     { id: 'id', header: t('exc.id'), slot: 'metaEnd', cell: (row) => <Pick className="mono nowrap" onClick={() => onOpen(row)}>{row.exceptionId}</Pick> },
     { id: 'type', header: t('exc.type'), slot: 'primary', cell: (row) => t(`check.${row.type}`) },
-    { id: 'detail', header: status === 'OPEN' ? t('exc.detail') : t('exc.note'), cell: (row) => (status === 'OPEN' ? detailOf(row.detail, row.sourceRef) : row.resolutionNote) },
+    { id: 'detail', header: status === 'OPEN' ? t('exc.detail') : t('exc.note'), cell: (row) => (status === 'OPEN' ? detailOf(row.detail, row.sourceRef) : (row.resolutionNote ?? t('exc.byOrder'))) },
     { id: 'amount', header: t('exc.amount'), slot: 'amount', align: 'end', cell: ({ amount, currency }) => amount !== null && <><Money value={amount} currency={currency ?? 'IDR'} /> <span className="help">{currency ?? 'IDR'}</span></> },
     { id: 'status', header: t('exc.status'), slot: 'status', cell: (row) => <StatusWord code={row.status} /> },
   ]
@@ -152,7 +152,7 @@ export default function ReconciliationPage() {
           {() =>
             shown ? (
               <>
-                <Section title={old ? t('run.old') : t('result')} note={shown.reconId} actions={old && <Button onClick={() => setFilters({ run: undefined })}>{t('runs.latest')}</Button>}>
+                <Section title={t(old ? 'run.old' : 'run.latest')} note={shown.reconId} actions={old && <Button onClick={() => setFilters({ run: undefined })}>{t('runs.latest')}</Button>}>
                   <Facts
                     items={[
                       { label: t('result'), value: <StatusWord code={shown.result} word={t(`result.${shown.result}`, { count: countOf(shown) })} /> },

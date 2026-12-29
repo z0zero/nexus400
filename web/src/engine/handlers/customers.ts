@@ -1,17 +1,15 @@
-import { branches } from '../catalog'
 import type { CommandContext, HandlerTable } from '../context'
 import { nextNumber } from '../accounts'
 import { reject } from '../errors'
 import { completed } from './shared'
 
-function requireOwnBranch(context: CommandContext, branch: string): void {
-  if (branch !== context.user.branch) reject('BRANCH_SCOPE', { field: 'branch', detail: branch })
-  if (!branches.has(branch)) reject('VALIDATION_FAILED', { field: 'branch', detail: 'unknown branch' })
+function requireOwnBranch(context: CommandContext, branch: string, field: string): void {
+  if (branch !== context.user.branch) reject('BRANCH_SCOPE', { field, detail: branch })
 }
 
 export const customerHandlers: HandlerTable = {
   CIF_CREATE: (context, payload) => {
-    requireOwnBranch(context, payload.branch)
+    requireOwnBranch(context, payload.branch, 'branch')
     return completed(context.user.branch, `Customer file for ${payload.name}`, () => {
       const cifNo = nextNumber(context, payload.branch, 7)
       context.work.put(context.state.customers, cifNo, {
@@ -21,8 +19,8 @@ export const customerHandlers: HandlerTable = {
         type: payload.type,
         riskRating: payload.riskRating,
         status: 'ACTIVE',
-        email: payload.email ?? `cif${cifNo}@example.invalid`,
-        phone: payload.phone ?? `SYN-${cifNo}`,
+        email: payload.email ?? null,
+        phone: payload.phone ?? null,
         openedOn: context.state.day.businessDate,
       })
       return { cifNo }
@@ -31,7 +29,7 @@ export const customerHandlers: HandlerTable = {
 
   CIF_UPDATE: (context, payload) => {
     const customer = context.state.customers[payload.cifNo] ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })
-    requireOwnBranch(context, customer.branch)
+    requireOwnBranch(context, customer.branch, 'cifNo')
     const open = Object.values(context.state.accounts).find((account) => account.cifNo === customer.cifNo && account.status !== 'CLOSED')
     if (payload.status === 'INACTIVE' && open) reject('CUSTOMER_HAS_ACCOUNTS', { field: 'status', detail: open.accountNo })
     return completed(context.user.branch, `Update of customer file ${payload.cifNo}`, () => {

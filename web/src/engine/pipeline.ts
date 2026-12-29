@@ -21,6 +21,8 @@ export interface PipelineServices {
 
 interface Outcome {
   readonly status: CommandStatus
+  /** Date the answer belongs to, unless it is the current one of the bank. */
+  readonly businessDate?: string
   readonly reference?: string | null
   readonly approvalId?: string | null
   readonly error?: EngineError | null
@@ -41,9 +43,13 @@ function requirePermission(user: User, request: CommandRequest): OperationDefini
   return roles.get(user.role)?.permissions.includes(definition.permission) ? definition : reject('FORBIDDEN', { detail: definition.permission })
 }
 
-function requireKey(requestKey: string | null | undefined): string {
-  if (typeof requestKey !== 'string' || !REQUEST_KEY.test(requestKey)) return reject('IDEMPOTENCY_KEY_REQUIRED', { field: 'requestKey' })
-  return requestKey
+/** Null for a missing or malformed key, so that no answer and no record repeats one. */
+function usableKey({ requestKey }: CommandRequest): string | null {
+  return typeof requestKey === 'string' && REQUEST_KEY.test(requestKey) ? requestKey : null
+}
+
+function requireKey(request: CommandRequest): string {
+  return usableKey(request) ?? reject('IDEMPOTENCY_KEY_REQUIRED', { field: 'requestKey' })
 }
 
 function requireChannel(user: User, definition: OperationDefinition, channel: string): void {
@@ -53,8 +59,15 @@ function requireChannel(user: User, definition: OperationDefinition, channel: st
 
 export class CommandPipeline {
   private readonly work = new UnitOfWork()
+  private lastInstant = 0
 
   constructor(private readonly state: EngineState, private readonly services: PipelineServices) {}
+
+  /** Strictly ascending, because the order of events is read from their times and a clock can stand still between two of them. */
+  private now(): string {
+    this.lastInstant = Math.max(this.services.clock(), this.lastInstant + 1)
+    return new Date(this.lastInstant).toISOString()
+  }
 
   execute(request: CommandRequest): CommandResult {
     const startedAt = this.services.clock()
@@ -75,7 +88,7 @@ export class CommandPipeline {
     const { state, work, services } = this
     const user = requireUser(state, request.userId)
     const definition = requirePermission(user, request)
-    const requestKey = requireKey(request.requestKey)
+    const requestKey = requireKey(request)
     requireChannel(user, definition, request.channel)
     const payload = validatePayload(definition.code, definition.payload, request.payload)
     if (definition.code === 'BATCH_RUN') requireKnownStep(payload as unknown as Payloads['BATCH_RUN'])
@@ -93,7 +106,7 @@ export class CommandPipeline {
 
     const context: CommandContext = {
       state, work, user, requestKey, correlationId, operation: definition.code, channel: request.channel, checker: null, approvalId: null, tillId: null,
-      now: () => new Date(services.clock()).toISOString(), fault: services.fault,
+      now: () => this.now(), fault: services.fault,
     }
     const finish = (outcome: Outcome): CommandResult => {
       const result = this.envelope(request, correlationId, outcome)
@@ -107,8 +120,9 @@ export class CommandPipeline {
     }
 
     if (definition.code === 'BATCH_RUN') {
-      const { error, result } = runBatch(context, payload as unknown as Payloads['BATCH_RUN'])
-      const envelope = finish({ status: error ? 'FAILED' : 'COMPLETED', error, result })
+      const order = payload as unknown as Payloads['BATCH_RUN']
+      const { error, result } = runBatch(context, order)
+      const envelope = finish({ status: error ? 'FAILED' : 'COMPLETED', businessDate: order.businessDate, error, result })
       work.commit()
       return envelope
     }
@@ -119,7 +133,7 @@ export class CommandPipeline {
     const { state, work, services } = this
     if (this.needsApproval(context.user, definition, prepared)) {
       const approvalId = this.storeApproval(context, definition, prepared, payload)
-      const pending = finish({ status: 'PENDING_APPROVAL', approvalId, result: { approvalStatus: 'PENDING', summary: prepared.summary } })
+      const pending = finish({ status: 'PENDING_APPROVAL', approvalId })
       services.fault('BEFORE_COMMIT')
       work.commit()
       return pending
@@ -182,10 +196,10 @@ export class CommandPipeline {
     return {
       status: outcome.status,
       operation: request.operation,
-      requestKey: request.requestKey ?? null,
+      requestKey: usableKey(request),
       reference: outcome.reference ?? null,
       approvalId: outcome.approvalId ?? null,
-      businessDate: this.state.day.businessDate,
+      businessDate: outcome.businessDate ?? this.state.day.businessDate,
       executionMode: 'SIMULATION',
       replayed: false,
       correlationId,
@@ -195,19 +209,19 @@ export class CommandPipeline {
     }
   }
 
-  /** A replay is recorded with its own correlation identifier and the status of the stored result. */
+  /** A replay is recorded with its own correlation identifier, on the day it arrives, and with the status of the stored result. */
   private audit(request: CommandRequest, result: CommandResult, correlationId: string, startedAt: number): void {
     const user = Object.hasOwn(this.state.users, request.userId) ? this.state.users[request.userId] : undefined
-    const finishedAt = this.services.clock()
+    const executionMs = Math.max(Math.round(this.services.clock() - startedAt), 0)
     appendAudit(this.state, this.work, {
-      occurredAt: new Date(finishedAt).toISOString(),
-      businessDate: result.businessDate,
+      occurredAt: this.now(),
+      businessDate: result.replayed ? this.state.day.businessDate : result.businessDate,
       userId: request.userId,
       role: user?.role ?? 'UNKNOWN',
       branch: user?.branch ?? '000',
       channel: channels.has(request.channel) ? request.channel : 'NONE',
       operation: request.operation,
-      requestKey: request.requestKey ?? null,
+      requestKey: usableKey(request),
       outcome: result.status,
       errorCode: result.error?.code ?? null,
       reference: result.reference,
@@ -215,7 +229,7 @@ export class CommandPipeline {
       replayed: result.replayed,
       correlationId,
       payloadDigest: sha256(canonicalJson(request.payload ?? {})),
-      executionMs: Math.max(Math.round(finishedAt - startedAt), 0),
+      executionMs,
     })
   }
 }

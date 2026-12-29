@@ -187,6 +187,17 @@ describe('parts of an interest journal', () => {
     expect(named).toEqual(withheld)
   })
 
+  it('names the fee under a payment, which has the type of the payment', async () => {
+    const client = createSimClient()
+    client.demo!.actAs('TELLER01')
+    await must(client, 'BILL_PAYMENT', { fromAccountNo: DINA, billerCode: 'PWR01', billReference: 'SYN-2026-01', amount: '350000.00' })
+    await must(client, 'EXTERNAL_TRANSFER', { fromAccountNo: DINA, rail: 'BIFAST', toBank: 'BANK-A', toAccountNo: '123456789012', beneficiaryName: 'Rina', amount: '100000.00' })
+    await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: DINA, toAccountNo: RAKA, amount: '100000.00' })
+    expect(await parts(client, DINA, 'BIL')).toEqual(['D 350000.00 undefined', 'D 2500.00 fee'])
+    expect(await parts(client, DINA, 'EXO')).toEqual(['D 100000.00 undefined', 'D 2500.00 fee'])
+    expect((await parts(client, DINA, 'TRF')).filter((part) => part.endsWith('fee'))).toEqual([])
+  })
+
   it('tells tax from payout when an account closes', () => {
     const line = (lineNo: number, drCr: 'D' | 'C') => ({ reference: 'NX1', lineNo, drCr, txnCode: 'CLS' }) as Statement['lines'][number]
     const lines = [line(2, 'C'), line(3, 'D'), line(5, 'D')]

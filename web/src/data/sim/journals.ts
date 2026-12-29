@@ -1,6 +1,6 @@
 import * as queries from '@/engine/queries'
 import { permissionsOf } from '../catalog'
-import type { Journal, JournalDetail, JournalLine } from '../contract'
+import type { Journal, JournalDetail, JournalEvent, JournalLine } from '../contract'
 import { riskFlagShape } from './control'
 import { needs, type SimReads } from './reads'
 import { found, pageOfRecords, shapeOf, toRecord } from './shape'
@@ -36,12 +36,16 @@ const lineShape = shapeOf<JournalLine>({
   balanceAfter: 'balance_after',
 })
 
+/** That a journal was flagged is open to everyone who reads it. By which rule is not. */
+const withoutRule = (event: JournalEvent): JournalEvent => (event.type === 'RISK_FLAGGED' ? { ...event, detail: null } : event)
+
 export const journalReads: SimReads<'journals' | 'journals/{reference}'> = {
   journals: { access: needs('journal:read'), run: ({ state }, { page, size, ...filter }) => pageOfRecords(journalShape, queries.journals(state, filter), { page, size }) },
   'journals/{reference}': {
     access: needs('journal:read'),
     run: ({ state, user }, { reference }) => {
-      const { journal, lines, riskFlags, ...rest } = found(queries.journalDetail(state, reference), 'JOURNAL_NOT_FOUND')
+      const { journal, lines, events, riskFlags, ...rest } = found(queries.journalDetail(state, reference), 'JOURNAL_NOT_FOUND')
+      const seesRisk = permissionsOf(user.role).includes('risk:read')
       return {
         ...toRecord(journalShape, journal),
         requestKey: journal.request_key,
@@ -49,7 +53,8 @@ export const journalReads: SimReads<'journals' | 'journals/{reference}'> = {
         correlationId: journal.correlation_id,
         ...rest,
         lines: lines.map((line) => toRecord(lineShape, line)),
-        riskFlags: permissionsOf(user.role).includes('risk:read') ? riskFlags.map((flag) => toRecord(riskFlagShape, flag)) : null,
+        events: seesRisk ? events : events.map(withoutRule),
+        riskFlags: seesRisk ? riskFlags.map((flag) => toRecord(riskFlagShape, flag)) : null,
       } as JournalDetail
     },
   },

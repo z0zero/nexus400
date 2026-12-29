@@ -224,9 +224,7 @@ test('a visitor speaks for the adapters, and suspense finds its owner', async ({
     await bank.inspect('incoming-denied')
     await bank.actAs('BACKOFC01')
     await bank.settled()
-    // The journal says it in English. The list shows the sender and the rail, so nothing is left to translate.
-    await expect(page.getByText('Synthetic Bank Synthetic Sender', { exact: true })).toBeVisible()
-    await expect(page.getByText(/BI-FAST from/)).toHaveCount(0)
+    await expect(page.getByRole('region', { name: say(payments, 'incoming.credited') }).getByText('Synthetic Sender', { exact: true })).toBeVisible()
     await bank.inspect('incoming')
     await rowOf(page, bank, /Synthetic Sender/).click()
     await page.getByRole('radio', { name: new RegExp(say(payments, 'suspense.CREDIT_ACCOUNT')) }).check()

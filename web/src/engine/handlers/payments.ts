@@ -16,7 +16,6 @@ interface Payment {
   readonly summary: string
   readonly narrative: string
   readonly needsAuthority: boolean
-  readonly result: Record<string, unknown>
 }
 
 /** D from amount, C settlement GL, D from fee, C 4010 fee. */
@@ -42,7 +41,7 @@ function pay(context: CommandContext, from: Account, amount: Minor, about: Payme
         ],
       })
       recordUsage(context, from, amount)
-      return posted(journal, { fee: formatMoney(about.charge), ...about.result })
+      return posted(journal)
     },
   }
 }
@@ -59,7 +58,7 @@ export const paymentHandlers: HandlerTable = {
     requireCurrency(from, BASE_CURRENCY, 'accountNo')
     return pay(context, from, postingAmount(payload.amount, BASE_CURRENCY), {
       txnCode: 'ATM', settlementGl: '1030', charge: fee('ATM_WITHDRAWAL', BASE_CURRENCY), summary: `ATM withdrawal at ${payload.terminalId}`,
-      narrative: `ATM ${payload.terminalId}`, needsAuthority: false, result: { terminalId: payload.terminalId },
+      narrative: payload.terminalId, needsAuthority: false,
     })
   },
 
@@ -69,7 +68,7 @@ export const paymentHandlers: HandlerTable = {
     requireCurrency(from, BASE_CURRENCY)
     return pay(context, from, postingAmount(payload.amount, BASE_CURRENCY), {
       txnCode: 'BIL', settlementGl: '2400', charge: fee('BILL_PAYMENT', BASE_CURRENCY), summary: `Bill payment to ${biller.name}`,
-      narrative: `${biller.billerCode} ${payload.billReference}`, needsAuthority: true, result: { billerCode: biller.billerCode, billReference: payload.billReference },
+      narrative: payload.billReference, needsAuthority: true,
     })
   },
 
@@ -81,7 +80,7 @@ export const paymentHandlers: HandlerTable = {
     requireRailRange('QRIS', amount)
     return pay(context, from, amount, {
       txnCode: 'QRP', settlementGl: rail('QRIS').settlementGl, charge: rail('QRIS').fee, summary: `QRIS payment to ${merchant.name}`,
-      narrative: `QRIS ${merchant.merchantId} ${merchant.name}`, needsAuthority: false, result: { merchantId: merchant.merchantId },
+      narrative: payload.merchantId, needsAuthority: false,
     })
   },
 }

@@ -87,6 +87,19 @@ describe('a problem that compares two fields', () => {
     expect(screen.queryByText(/The notes add up to Rp900\.000/)).toBeNull()
   })
 
+  it('goes when the account that gives the currency is corrected', async () => {
+    const { user } = openApp('/transfer')
+    await waitFor(() => expect(field('transfer-web-from')).toBeInTheDocument())
+    await user.type(field('transfer-web-from'), '001-400-000001')
+    await user.type(field('transfer-web-to'), '001-400-000002')
+    await user.type(field('transfer-web-amount'), '100,50')
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(field('transfer-web-amount')).toHaveAttribute('aria-invalid', 'true'))
+    await user.clear(field('transfer-web-from'))
+    await user.type(field('transfer-web-from'), '001-420-000001')
+    expect(field('transfer-web-amount')).not.toHaveAttribute('aria-invalid')
+  })
+
   it('names the other field on every form that compares two', async () => {
     const client = createSimClient()
     const read = (accountNo: string) => client.read('accounts/{accountNo}', { accountNo })
@@ -97,10 +110,12 @@ describe('a problem that compares two fields', () => {
     const transfer = { from: DINA, to: DINA, amount: '900000000', narrative: '' }
     expect(against(checkTransfer(transfer, dina, dina))).toEqual([['to', ['from']], ['amount', ['from']]])
     expect(against(checkTransfer({ ...transfer, amount: '1' }, dina, dollars))).toEqual([['to', ['from']]])
+    expect(against(checkTransfer({ ...transfer, to: '001400000002', amount: '100,50' }, dina, raka))).toEqual([['amount', ['from']]])
     const placement = { from: DINA, product: 'TD-01M', instruction: 'PAYOUT' }
     expect(against(checkPlacement({ ...placement, amount: '1' }, dina))).toEqual([['amount', ['product']]])
     expect(against(checkPlacement({ ...placement, amount: '900000000' }, dina))).toEqual([['amount', ['from']]])
     expect(against(checkDeal({ from: '001420000001', to: DINA, amount: '9000' }, dollars, dina, usd))).toEqual([['amount', ['from', 'to']]])
+    expect(against(checkDeal({ from: '001420000001', to: '', amount: '10' }, dollars, undefined, usd))).toEqual([['to', ['from']]])
     expect(against(checkRate({ currency: 'USD', rateDate: '', buy: '9', mid: '8', sell: '7' }, '2026-01-30'))).toEqual([['buy', ['mid']], ['sell', ['mid']]])
     // A field that is wrong by itself waits for its own correction.
     expect(against(checkTransfer({ ...transfer, to: '001400000002', amount: '' }, dina, raka))).toEqual([['amount', undefined]])

@@ -38,9 +38,14 @@
     color: var(--fail);
   }
 
-  .orderId {
+  .orderId,
+  .sum {
     font: 650 30px/38px var(--mono);
     letter-spacing: -0.5px;
+  }
+
+  .sum {
+    font-family: var(--text);
   }
 
   .meaning {
@@ -103,7 +108,8 @@
   }
 
   @media (max-width: 420px) {
-    .orderId {
+    .orderId,
+    .sum {
       font-size: 24px;
       line-height: 32px;
     }

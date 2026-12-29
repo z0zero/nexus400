@@ -48,18 +48,27 @@ export function requireKnownStep({ kind, failAtStep }: BatchPayload): void {
   if (failAtStep !== undefined && !batchStepNames(kind).includes(failAtStep)) reject('VALIDATION_FAILED', { field: 'failAtStep', detail: `${failAtStep} is not a step of ${kind}` })
 }
 
-/** Completed already, resume, valid date, sequence, then the open tills that keep the day open. */
-function admit(context: CommandContext, { kind, businessDate }: BatchPayload): BatchRun | null {
-  const { state } = context
-  const earlier = findRun(state, kind, businessDate)
-  if (earlier?.status === 'COMPLETED') reject('BATCH_ALREADY_COMPLETED', { field: 'businessDate', detail: `${kind} ${businessDate}` })
-  // An unfinished run resumes: a start of day may already have rolled the date.
-  if (earlier) return earlier
+function requireDue(state: EngineState, kind: BatchKind, businessDate: string): void {
   const expected = kind === 'SOD' ? nextBusinessDay(state.day.businessDate) : state.day.businessDate
   if (!isBusinessDay(businessDate) || businessDate !== expected) reject('NOT_BUSINESS_DAY', { field: 'businessDate', detail: `expected ${expected}` })
-  if (!isInSequence(state, kind)) reject('BATCH_SEQUENCE', { field: 'kind', detail: `${kind} ${businessDate}` })
-  if (kind === 'EOD' && openTills(state).length > 0) reject('TILLS_STILL_OPEN', { detail: openTills(state).map((till) => till.userId).join(', ') })
-  return null
+  if (!isInSequence(state, kind)) reject('BATCH_SEQUENCE', { detail: `${kind} ${businessDate}` })
+}
+
+/** Part of the end-of-day precheck. It refuses the command, so the day stays open and no step is recorded as failed. */
+function requireClosedTills(state: EngineState): void {
+  const open = openTills(state)
+  if (open.length > 0) reject('TILLS_STILL_OPEN', { detail: open.map((till) => till.userId).join(', ') })
+}
+
+/** Completed already, resume, valid date, sequence, then the open tills that keep the day open. */
+function admit(context: CommandContext, { kind, businessDate, failAtStep }: BatchPayload): BatchRun | null {
+  const { state } = context
+  const earlier = findRun(state, kind, businessDate)
+  if (earlier?.status === 'COMPLETED') reject('BATCH_ALREADY_COMPLETED', { detail: `${kind} ${businessDate}` })
+  // An unfinished run resumes: a start of day may already have rolled the date.
+  if (!earlier) requireDue(state, kind, businessDate)
+  if (kind === 'EOD' && failAtStep !== 'PRECHECK' && earlier?.steps[0]?.status !== 'COMPLETED') requireClosedTills(state)
+  return earlier
 }
 
 function newRun(context: CommandContext, kind: BatchKind, businessDate: string): BatchRun {
@@ -112,7 +121,7 @@ export interface BatchOutcome {
 
 /** Commits on its own after every step. The caller records the command outcome afterwards. */
 export function runBatch(context: CommandContext, payload: BatchPayload): BatchOutcome {
-  const { state, work, user } = context
+  const { work, user } = context
   const run = admit(context, payload) ?? newRun(context, payload.kind, payload.businessDate)
   work.patch(run, { status: 'RUNNING', attemptCount: run.attemptCount + 1, errorDetail: null })
   work.commit()
@@ -131,9 +140,9 @@ export function runBatch(context: CommandContext, payload: BatchPayload): BatchO
     work.patch(run, { status: 'COMPLETED', completedAt: context.now() })
     work.commit()
   }
-  const steps = run.steps.map(({ name, status, itemCount, journalCount, attemptCount }) => ({ step: name, status, itemCount, journalCount, attemptCount }))
+  const steps = run.steps.map(({ name, status, itemCount, journalCount }) => ({ step: name, status, itemCount, journalCount }))
   return {
     error: failed === null ? null : new EngineError('BATCH_STEP_FAILED', { detail: failed }),
-    result: { runId: run.runId, runStatus: run.status, businessDate: state.day.businessDate, dayState: state.day.state, steps },
+    result: { runId: run.runId, runStatus: run.status, steps },
   }
 }

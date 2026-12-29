@@ -1,4 +1,5 @@
 import products from '@contracts/catalog/products.json'
+import { MAX_STATEMENT_DAYS } from '@/data/books'
 import type { DataOf } from '@/data/contract'
 import { addDays, addMonths, daysBetween, isIsoDate } from '@/lib/dates'
 
@@ -24,13 +25,18 @@ export function movementsOf(statement: Pick<Statement, 'productCode' | 'opening'
   return [{ label: 'opening', value: opening }, { ...up, sign: '+' }, { ...down, sign: '\u2212' }]
 }
 
-export type Part = 'interest' | 'tax' | 'principal'
+export type Part = 'interest' | 'tax' | 'principal' | 'fee'
+
+/** These journals take the fee of the bank from the paying account as their last line. */
+const WITH_FEE: ReadonlySet<string> = new Set(['ATM', 'TRF', 'BIL', 'PAY', 'EXO', 'LND'])
 
 /**
  * Which part of its journal an entry is. The bank credits interest in full and debits the tax on it in the same
- * journal, so both entries carry the same type and the tax would look like a correction or a hidden fee.
+ * journal, so both entries carry the same type and the tax would look like a correction or a hidden fee. A fee
+ * stands under its payment and would look like a second one.
  */
 export function partOf({ lines }: Pick<Statement, 'lines'>, { txnCode, drCr, lineNo, reference }: Statement['lines'][number]): Part | undefined {
+  if (WITH_FEE.has(txnCode)) return drCr === 'D' && lines.some((line) => line.reference === reference && line.lineNo < lineNo) ? 'fee' : undefined
   if (txnCode !== 'INC' && txnCode !== 'CLS' && txnCode !== 'TDM') return undefined
   const others = lines.filter((line) => line.reference === reference && line.lineNo !== lineNo)
   const debits = others.filter((line) => line.drCr === 'D')
@@ -52,14 +58,11 @@ export interface Range {
 
 export type RangeProblem = 'FORMAT' | 'ORDER' | 'FUTURE' | 'LENGTH'
 
-/** Calendar days one statement may cover, both ends included, after the contract. */
-export const MAX_DAYS = 366
-
 export function rangeProblem({ from, to }: Range, businessDate: string): RangeProblem | undefined {
   if (!isIsoDate(from) || !isIsoDate(to)) return 'FORMAT'
   if (to > businessDate) return 'FUTURE'
   if (from > to) return 'ORDER'
-  return daysBetween(from, to) + 1 > MAX_DAYS ? 'LENGTH' : undefined
+  return daysBetween(from, to) + 1 > MAX_STATEMENT_DAYS ? 'LENGTH' : undefined
 }
 
 export const PERIODS = ['MONTH', 'LAST_MONTH', 'QUARTER'] as const

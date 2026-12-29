@@ -60,7 +60,7 @@ export const approvalHandlers: HandlerTable = {
         const decidedAt = context.now()
         const effect = prepared.post()
         context.work.patch(approval, { status: 'APPROVED', checker: context.user.userId, decidedAt, reference: effect.journal?.reference ?? null })
-        return { ...effect, result: { ...effect.result, approvalStatus: 'APPROVED', approvedOperation: approval.operation } }
+        return { ...effect, result: { ...effect.result, approvalStatus: 'APPROVED' } }
       },
     }
   },
@@ -69,7 +69,7 @@ export const approvalHandlers: HandlerTable = {
     const approval = requireDecidable(context, payload.approvalId)
     return completed(approval.originBranch, `Reject ${approval.approvalId}`, () => {
       context.work.patch(approval, { status: 'REJECTED', checker: context.user.userId, decidedAt: context.now(), decisionReason: payload.reason })
-      return { approvalStatus: 'REJECTED', rejectedOperation: approval.operation }
+      return { approvalStatus: 'REJECTED' }
     })
   },
 }

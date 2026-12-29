@@ -5,7 +5,7 @@ import { fx } from '@/i18n/fx.id'
 import { daysBetween, isIsoDate } from '@/lib/dates'
 import { fromScaled, pow10, toMoney, toScaled } from '@/lib/exact'
 import { compare, formatDecimal, formatMoneyWithSymbol, subtract, type Decimal } from '@/lib/money'
-import { accountProblem, amountOf, amountProblem, isTransactional, messageOf, obstacleOf, problemsOf, type Problem } from '@/ui/posting/checks'
+import { accountProblem, amountFinding, amountOf, isTransactional, messageOf, obstacleOf, problemsOf, type Problem } from '@/ui/posting/checks'
 import { completeJournal, HEAD_OFFICE, onAccount, onGl, type PostingLine } from '@/ui/posting/lines'
 
 type Currency = Schemas['CurrencyCode']
@@ -93,8 +93,8 @@ export function checkDeal(draft: DealDraft, from: Account | undefined, to: Accou
   const deal = from && to && !source && amount && rate?.usable ? dealOf(rate, isForeign(from.currency), amount) : undefined
   return problemsOf<DealField>([
     ['from', source],
-    ['to', source || to ? undefined : fx.ref('error.to.empty')],
-    ['amount', amountProblem(draft.amount, currency)],
+    ['to', source || to ? undefined : fx.ref('error.to.empty'), ['from']],
+    amountFinding(draft.amount, currency, ['from', 'to']),
     ['amount', from && to && !source && !rate?.usable ? errorText('FX_RATE_UNAVAILABLE') : undefined, ['from', 'to']],
     ['amount', deal && from && compare(from.availableBalance, deal.selling ? deal.foreign : deal.idr) < 0 ? messageOf(fx, 'error.funds', { amount: formatMoneyWithSymbol(from.availableBalance, from.currency) }) : undefined, ['from', 'to']],
   ])

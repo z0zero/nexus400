@@ -16,7 +16,6 @@ interface Transfer {
   readonly amountText: string
   readonly summary: string
   readonly narrative?: string
-  readonly result?: Record<string, unknown>
 }
 
 function transfer(context: CommandContext, from: Account, to: Account, about: Transfer): Prepared {
@@ -43,7 +42,7 @@ function transfer(context: CommandContext, from: Account, to: Account, about: Tr
         ],
       })
       recordUsage(context, from, amount)
-      return posted(journal, { fee: formatMoney(charge), ...about.result })
+      return posted(journal)
     },
   }
 }
@@ -62,7 +61,7 @@ export const transferHandlers: HandlerTable = {
     const [from, to] = requirePair(context.state, payload.fromAccountNo, target.accountNo, 'vaNo')
     return transfer(context, from, to, {
       txnCode: 'VAP', feeCode: null, amountText: payload.amount, summary: `Virtual account payment ${target.vaNo}`,
-      narrative: `Virtual account ${target.vaNo} ${target.name}`, result: { vaNo: target.vaNo },
+      narrative: payload.vaNo,
     })
   },
 
@@ -79,7 +78,7 @@ export const transferHandlers: HandlerTable = {
     })
     const total = sum(credits.map((credit) => credit.amount))
     const charge = fee('PAYROLL_LINE', from.currency) * BigInt(credits.length)
-    requireFunds(state, from, total + charge)
+    requireFunds(state, from, total + charge, 'fromAccountNo')
     const originBranch = originFor(context, from)
     return {
       originBranch,
@@ -92,9 +91,9 @@ export const transferHandlers: HandlerTable = {
           onAccount(from, 'D', charge),
           onGl(from.branch, '4010', from.currency, 'C', charge),
         ]
-        const journal = postRequired(context, { txnCode: 'PAY', originBranch, narrative: `Payroll ${payload.batchName}`, lines })
+        const journal = postRequired(context, { txnCode: 'PAY', originBranch, narrative: payload.batchName, lines })
         recordUsage(context, from, total)
-        return posted(journal, { lineCount: credits.length, total: formatMoney(total), fee: formatMoney(charge) })
+        return posted(journal)
       },
     }
   },
@@ -118,8 +117,8 @@ export const transferHandlers: HandlerTable = {
         const lines = selling
           ? [onAccount(from, 'D', foreign), onGl(branch, '1300', currency, 'C', foreign), onGl(branch, '1310', BASE_CURRENCY, 'D', quote.idr), onAccount(to, 'C', quote.idr)]
           : [onAccount(from, 'D', quote.idr), onGl(branch, '1310', BASE_CURRENCY, 'C', quote.idr), onGl(branch, '1300', currency, 'D', foreign), onAccount(to, 'C', foreign)]
-        const journal = postRequired(context, { txnCode: 'FXD', originBranch, lines, narrative: `Customer ${selling ? 'sells' : 'buys'} ${currency} at ${quote.rate}` })
-        return posted(journal, { rate: quote.rate, rateDate: quote.rateDate, idrAmount: formatMoney(quote.idr) })
+        const journal = postRequired(context, { txnCode: 'FXD', originBranch, lines })
+        return posted(journal, { rate: quote.rate, idrAmount: formatMoney(quote.idr) })
       },
     }
   },

@@ -149,6 +149,7 @@ export const accounts = dictionary(en, {
   'entry.type': 'Jenis',
   'entry.part.interest': 'Bunga sebelum pajak',
   'entry.part.tax': 'Pajak bunga',
+  'entry.part.fee': 'Biaya',
   'entry.part.principal': 'Pokok',
   'entry.amount': 'Jumlah, {currency}',
   'entry.balance': 'Saldo',

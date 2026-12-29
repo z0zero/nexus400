@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { byCurrency, ledgerPath, readBranchBooks, yearStart, type TrialBalance } from '@/data/books'
 import { useCollected } from '@/data/collect'
 import { useRead } from '@/data/query'
@@ -12,7 +11,7 @@ import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatDate } from '@/lib/format'
 import { formatMoney, isZero, subtract, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
-import { NARROW, useMedia } from '@/lib/useMedia'
+import { COMPACT, NARROW, PAPER, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { ExportActions } from '@/ui/ExportActions'
 import { FilterBar } from '@/ui/FilterBar'
@@ -25,6 +24,7 @@ import { EmptyState, Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { useScopeFilters } from '@/ui/useScopeFilters'
 import { GlCell } from './GlCell'
+import { proofRows, type ProofRow } from './rules'
 import { Sided } from './Sided'
 import styles from './Ledger.module.css'
 
@@ -33,33 +33,25 @@ const REQUESTS = ['GL_JOURNAL'] as const
 type Row = TrialBalance['rows'][number]
 type Total = TrialBalance['totals'][number]
 
-interface ProofRow {
-  total: Total
-  branch: string | null
-}
-
-/** Currency by currency, and inside each currency the bank before its branches. */
-function proofRows(books: readonly TrialBalance[]): ProofRow[] {
-  return books.flatMap(({ branch, totals }) => totals.map((total) => ({ total, branch }))).toSorted((left, right) => byCurrency(left.total.currency, right.total.currency) || (left.branch ?? '').localeCompare(right.branch ?? ''))
-}
-
-function Proof({ books, date }: { books: readonly TrialBalance[]; date: string }) {
+function Proof({ book, branches, date }: { book: TrialBalance; branches: readonly TrialBalance[]; date: string }) {
   const t = useT(ledger)
   const name = useNames()
   const language = useLanguage()
-  const where = ({ branch }: ProofRow) => (branch ? name('branch', branch) : t('proof.bank'))
+  const nameOf = ({ total, branch }: ProofRow) => (branch ? `${total.currency}, ${name('branch', branch)}` : total.currency)
+  const wordOf = ({ total, balanced, checked }: ProofRow) => {
+    if (!isZero(total.difference)) return t('proof.off')
+    return checked ? t('proof.ok.branches', { balanced, count: checked }) : t('proof.ok')
+  }
   const columns: readonly Column<ProofRow>[] = [
-    { id: 'where', header: t('proof.where'), slot: 'primary', cell: (row) => (row.branch ? where(row) : <strong>{where(row)}</strong>) },
-    { id: 'currency', header: t('proof.currency'), slot: 'meta', cell: ({ total }) => total.currency },
-    { id: 'debit', header: t('proof.debit'), align: 'end', slot: 'amount', cell: ({ total }) => formatMoney(total.closingDebit, total.currency) },
-    { id: 'credit', header: t('proof.credit'), align: 'end', slot: 'metaEnd', cell: ({ total }) => formatMoney(total.closingCredit, total.currency) },
+    { id: 'currency', header: t('proof.currency'), slot: 'primary', cell: nameOf },
+    { id: 'debit', header: t('proof.debit'), align: 'end', slot: 'amount', cell: ({ total }) => formatMoney(total.closingDebit, total.currency), brief: ({ total }) => <Sided value={total.closingDebit} currency={total.currency} /> },
+    { id: 'credit', header: t('proof.credit'), align: 'end', slot: 'metaEnd', cell: ({ total }) => formatMoney(total.closingCredit, total.currency), brief: ({ total }) => <Sided value={subtract('0.00', total.closingCredit)} currency={total.currency} /> },
     { id: 'difference', header: t('proof.difference'), align: 'end', cell: ({ total }) => <strong>{formatMoney(total.difference, total.currency)}</strong> },
-    { id: 'state', header: t('proof.state'), slot: 'status', cell: ({ total }) => <StatusWord code={isZero(total.difference) ? 'PASS' : 'FAIL'} word={t(isZero(total.difference) ? 'proof.ok' : 'proof.off')} /> },
+    { id: 'state', header: t('proof.state'), slot: 'status', cell: (row) => <StatusWord code={isZero(row.total.difference) && row.balanced === row.checked ? 'PASS' : 'FAIL'} word={wordOf(row)} /> },
   ]
   return (
     <Section title={t('proof')} note={t('proof.note', { date: formatDate(date, language) })} flush>
-      <LedgerTable caption={t('proof.table')} columns={columns} rows={proofRows(books)} rowKey={({ total, branch }) => `${total.currency}-${branch}`} rowName={(row) => `${where(row)}, ${row.total.currency}`} />
-      {books.length > 1 && <p className={styles.help}>{t('proof.note.bank')}</p>}
+      <LedgerTable caption={t('proof.table')} columns={columns} rows={proofRows(book, branches)} rowKey={nameOf} rowName={nameOf} />
     </Section>
   )
 }
@@ -67,10 +59,12 @@ function Proof({ books, date }: { books: readonly TrialBalance[]; date: string }
 function Trial({ rows, total, branch, date }: { rows: readonly Row[]; total: Total; branch: string | undefined; date: string }) {
   const t = useT(ledger)
   const narrow = useMedia(NARROW)
+  const compact = useMedia(COMPACT)
+  const paper = useMedia(PAPER)
   const { currency } = total
   const money = (value: Decimal) => (isZero(value) ? '' : formatMoney(value, currency))
   const scope = { currency, branch, from: yearStart(date), to: date }
-  const balances: readonly Column<Row>[] = narrow
+  const balances: readonly Column<Row>[] = narrow || (compact && !paper)
     ? [{ id: 'closing', header: t('col.closing'), align: 'end', cell: (row) => <Sided value={subtract(row.closingDebit, row.closingCredit)} currency={currency} /> }]
     : [
         { id: 'closingDebit', header: t('col.closingDebit'), align: 'end', width: '14%', cell: ({ closingDebit }) => money(closingDebit) },
@@ -81,7 +75,7 @@ function Trial({ rows, total, branch, date }: { rows: readonly Row[]; total: Tot
     { id: 'debit', header: t('col.debit'), align: 'end', width: '14%', cell: ({ debitTotal }) => money(debitTotal) },
     { id: 'credit', header: t('col.credit'), align: 'end', width: '14%', cell: ({ creditTotal }) => money(creditTotal) },
   ]
-  // A phone shows the closing balance and its side without scrolling. The two totals then stand above each other.
+  // Where two closing columns find no room beside the padding of a screen, one shows the balance with its side, and the two totals stand above each other. A phone has it first.
   const columns: readonly Column<Row>[] = [{ id: 'gl', header: t('col.gl'), width: '30%', cell: ({ gl }) => <GlCell gl={gl} scope={scope} /> }, ...(narrow ? [...balances, ...movements] : [...movements, ...balances])]
   const [closingDebit, closingCredit] = [formatMoney(total.closingDebit, currency), formatMoney(total.closingCredit, currency)]
   const totals = {
@@ -119,8 +113,8 @@ export default function LedgerPage() {
   const query = useRead('gl/trial-balance', { businessDate, branch }, { keepPrevious: true })
   const perBranch = useCollected('branch books', { businessDate }, readBranchBooks, !branch)
   const data = query.data
-  const proof = useMemo(() => (data ? (branch ? [data] : [...(perBranch.data ?? []), data]) : []), [branch, data, perBranch.data])
-  const balanced = proof.every((book) => book.balanced)
+  const branches = (!branch && perBranch.data) || []
+  const balanced = data?.balanced && branches.every((book) => book.balanced)
 
   usePageMessage(data && data.rows.length > 0 ? (balanced ? { text: branch ? t('message.balanced.branch', { branch: name('branch', branch) }) : t('message.balanced'), tone: 'ok' } : { text: t('message.unbalanced'), tone: 'fail' }) : undefined)
   usePrimaryAction(can('gl:post') ? { label: t('entry.new'), run: () => navigate('/ledger/entry') } : undefined)
@@ -156,7 +150,7 @@ export default function LedgerPage() {
               <EmptyState title={t('trial.empty')}>{t('trial.emptyBody')}</EmptyState>
             ) : (
               <>
-                <Proof books={proof} date={book.businessDate} />
+                <Proof book={book} branches={branches} date={book.businessDate} />
                 {book.totals.toSorted((left, right) => byCurrency(left.currency, right.currency)).map((total) => (
                   <Trial key={total.currency} rows={rowsOf(book, total.currency)} total={total} branch={branch} date={book.businessDate} />
                 ))}

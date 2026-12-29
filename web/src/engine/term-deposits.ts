@@ -18,14 +18,14 @@ export function depositAccrual(account: Account, deposit: TermDeposit, nextBusin
 }
 
 /** Early break: accrued interest is forfeited and the principal returns to the linked account. */
-export function breakDeposit(context: CommandContext, deposit: TermDeposit, originBranch: string): Journal | null {
+export function breakDeposit(context: CommandContext, deposit: TermDeposit, originBranch: string, reason: string): Journal | null {
   const { state, work } = context
   const account = accountByNo(state, deposit.accountNo)
   const linked = accountByNo(state, deposit.linkedAccountNo)
   const accrued = parseMoney(account.accruedPosted)
   const principal = ledger(account)
   const journal = postJournal(context, {
-    txnCode: 'TDB', originBranch,
+    txnCode: 'TDB', originBranch, narrative: reason,
     lines: [
       onGl(account.branch, '2100', account.currency, 'D', accrued),
       onGl(account.branch, '5020', account.currency, 'C', accrued),
@@ -63,7 +63,7 @@ export function matureDeposit(context: CommandContext, deposit: TermDeposit): Jo
   const destination = deposit.instruction === 'ROLLOVER_ALL' ? account : linked
   const paysOut = deposit.instruction === 'PAYOUT'
   const journal = postJournal(context, {
-    txnCode: 'TDM', originBranch: '000', narrative: `Term deposit maturity ${deposit.maturityDate}`,
+    txnCode: 'TDM', originBranch: '000',
     lines: [
       onGl(branch, '2100', currency, 'D', gross),
       onAccount(destination, 'C', gross),

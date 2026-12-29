@@ -6,47 +6,27 @@ import { closeDays, must } from '../support/history'
 
 const DINA = '001400000001'
 const RAKA = '001400000002'
-const id = (txnCode: string, narrative: string | null, reversalOf?: string) => remarkIn('id', { txnCode, narrative, reversalOf })
+const id = (txnCode: string, narrative: string | null) => remarkIn('id', { txnCode, narrative })
 
-describe('descriptions the bank writes itself', () => {
+describe('descriptions of journals', () => {
   it.each([
     ['OPN', 'Opening position 001 USD', 'Posisi awal Bandung, USD'],
     ['OPN', 'Opening loan principal', 'Saldo awal pokok pinjaman'],
-    ['PAY', 'Payroll January at 5', 'Penggajian January at 5'],
-    ['FXD', 'Customer sells USD at 16725.000000', 'Nasabah menjual USD dengan kurs 16.725,00'],
-    ['EXO', 'BI-FAST to BANK-B 1234567890 Synthetic Person', 'BI-FAST ke BANK-B 1234567890 Synthetic Person'],
-    ['EXI', 'RTGS from BANK-C Synthetic Sender', 'RTGS dari BANK-C Synthetic Sender'],
-    ['SUR', 'Suspense SP1 returned', 'Suspense SP1 dikembalikan'],
-    ['REV', 'Rejected by rail: EX1', 'Ditolak jaringan: EX1'],
-    ['REV', 'Return of PO4', 'Ditolak jaringan: PO4'],
-    ['REV', 'Return of money', 'Return of money'],
-    ['SUR', 'Credit of SP1', 'Suspense SP1 dikreditkan'],
-    ['SUR', 'Return of SP1', 'Suspense SP1 dikembalikan'],
-    ['VAP', 'Payment to 88001000000001', 'Virtual account 88001000000001'],
-    ['LNI', 'Instalment 2 of 001700000001 due 2026-02-28', 'Angsuran 2 dari 001-700-000001, jatuh tempo 28 Feb 2026'],
-    ['TDM', 'Term deposit maturity 2026-02-02', 'Deposito jatuh tempo 2 Feb 2026'],
     ['ACT', 'Term deposit accrual to 2026-01-30', 'Akrual bunga sampai 30 Jan 2026'],
-    ['YEC', 'Year-end closing 2026', 'Tutup buku akhir tahun 2026'],
-  ])('reads %s "%s" in Indonesian', (txnCode, narrative, expected) => expect(id(txnCode, narrative)).toBe(expected))
+  ])('reads %s "%s" of the seed in Indonesian', (txnCode, narrative, expected) => expect(id(txnCode, narrative)).toBe(expected))
 
   it('says nothing twice: a description that repeats the type is left out', () => {
-    expect(id('TIC', 'Till close')).toBe('')
+    expect(id('TIL', 'Till open')).toBe('')
     expect(id('TRF', 'Internal transfer')).toBe('')
     expect(id('TRF', null)).toBe('')
   })
 
-  it('never changes what a person typed, even when it reads like a sentence of the bank', () => {
-    expect(id('TRF', 'Payroll January')).toBe('Payroll January')
-    expect(id('GLJ', 'Settlement of EX1')).toBe('Settlement of EX1')
+  it('never changes what a person typed, even when it reads like a sentence of the seed', () => {
     expect(id('DEP', 'Opening term deposit')).toBe('Opening term deposit')
+    expect(id('REV', 'Return of money')).toBe('Return of money')
   })
 
-  it('keeps the reason of a reversal as it was typed', () => {
-    expect(id('REV', 'Reversal of NX40018: Wrong receiver')).toBe('Pembalikan NX40018: Wrong receiver')
-    expect(id('REV', 'Reversal of NX40018: Wrong receiver', 'NX40018')).toBe('Wrong receiver')
-  })
-
-  it('leaves no English sentence of the engine on an Indonesian page', async () => {
+  it('leaves no English sentence of the bank on an Indonesian page', async () => {
     const client = createSimClient()
     const as = (userId: string) => client.demo!.actAs(userId)
     const order = async () => (await must(client, 'EXTERNAL_TRANSFER', { rail: 'BIFAST', fromAccountNo: DINA, toBank: 'BANK-B', toAccountNo: '1234567888', beneficiaryName: 'Synthetic Person', amount: '100000.00' })).result!.orderId!
@@ -70,7 +50,8 @@ describe('descriptions the bank writes itself', () => {
     const journals = await readAll(client, 'journals', {})
     const seen = new Set(journals.map(({ txnCode }) => txnCode))
     for (const code of ['OPN', 'EXO', 'EXS', 'EXI', 'SUS', 'REV', 'FXD', 'TDM', 'LNI', 'ACS', 'ACT']) expect(seen).toContain(code)
-    const english = journals.map((journal) => remarkIn('id', journal)).filter((text) => /\b(from|to|of|at|due|opening|interest|accrual|settlement|rejected|withdrawn|reversal|sells|buys|maturity|instalment|customer|account no)\b/i.test(text))
-    expect([...new Set(english)]).toEqual([])
+    // Only the names that the requests carried are left, and those of the seed in Indonesian.
+    const words = new Set(journals.map((journal) => remarkIn('id', journal)))
+    expect([...words].filter((text) => !/^(Posisi|Saldo|Akrual) /.test(text)).sort()).toEqual(['', 'Synthetic Person', 'Synthetic Sender'])
   })
 })

@@ -49,6 +49,19 @@ it('promises no posting for a change that touches no account', async () => {
   expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
 })
 
+it('promises no posting for an account that closes with nothing to pay out', async () => {
+  const client = createSimClient()
+  client.demo!.actAs('CSR01')
+  const opened = await must(client, 'ACCOUNT_OPEN', { cifNo: '0010000001', productCode: 'SAV-REG', branch: '001', currency: 'IDR' })
+  const { approvalId } = await must(client, 'ACCOUNT_CLOSE', { accountNo: opened.result!.accountNo!, reason: 'Opened twice' })
+  client.demo!.actAs('BRMGR01')
+  const { user } = openApp(`/approvals/${approvalId}`, client)
+  expect(await screen.findByText('Awaiting approval. Nothing has changed yet.')).toBeInTheDocument()
+  expect(screen.queryByRole('table', { name: /^Entries/ })).toBeNull()
+  await user.click(await screen.findByRole('button', { name: 'Approve' }))
+  expect(await screen.findByText('Approved. The change is in force.')).toBeInTheDocument()
+})
+
 it('calls a request neither pending nor unposted while nobody knows what became of the decision', async () => {
   const client = createSimClient()
   const { approvalId } = await must(client, 'REVERSAL', { reference: 'NX40018', reason: 'Wrong beneficiary' })

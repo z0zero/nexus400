@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findRoute, MENU, ROUTES } from '@/app/routes'
+import { purposes } from '@/i18n/purposes.id'
 
 const fromPath = (path: string) => path.replace(/:\w+/g, 'X1')
 
@@ -19,6 +20,11 @@ describe('route registry', () => {
     expect(findRoute('/nowhere')).toBeUndefined()
     // A lone percent sign is no valid escape and must not take the whole window down.
     expect(findRoute('/journal/%')?.params).toEqual({ reference: '%' })
+  })
+
+  it('knows a purpose for exactly the pages that a role can be refused', () => {
+    const restricted = ROUTES.filter(({ permissions }) => permissions.length > 0).map(({ code }) => code)
+    expect(Object.keys(purposes.en).sort()).toEqual(restricted.sort())
   })
 
   it('loads every page', async () => {

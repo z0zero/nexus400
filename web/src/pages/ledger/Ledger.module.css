@@ -64,6 +64,11 @@
     border-bottom: 1px solid var(--rule);
   }
 
+  /* Amounts never break, but the words beside this one may. */
+  .since {
+    white-space: normal;
+  }
+
   .trial tfoot td {
     text-align: end;
     white-space: nowrap;

@@ -1,7 +1,7 @@
 import limits from '@contracts/catalog/limits.json'
 import operations from '@contracts/catalog/operations.json'
 import roles from '@contracts/catalog/roles.json'
-import { compare, type Decimal } from '@/lib/money'
+import { compare, isZero, type Decimal } from '@/lib/money'
 
 /** Read-only lookups in the shared catalogue. Screens never repeat a limit or a permission by hand. */
 export const permissionsOf = (role: string): readonly string[] => roles.roles.find(({ code }) => code === role)?.permissions ?? []
@@ -20,8 +20,9 @@ export const approverRolesOf = (operation: string): readonly string[] => (operat
 export const approversFor = (operation: string, amount?: Decimal | null, currency = 'IDR'): readonly string[] =>
   approverRolesOf(operation).filter((role) => !amount || compare(authorityOf(role, currency), amount) >= 0)
 export const operationOf = (code: string) => operations.operations.find((operation) => operation.code === code)
-/** False for a change that touches no account, such as a restriction, a rate or a parameter. */
-export const postsJournal = (operation: string): boolean => (operationOf(operation)?.txnCodes.length ?? 0) > 0
+/** False for a request that writes no journal: a change such as a restriction or a rate, and the closing of an account that has nothing to pay out. */
+export const postsJournal = ({ operation, amount }: { operation: string; amount: Decimal | null }): boolean =>
+  (operationOf(operation)?.txnCodes.length ?? 0) > 0 && (amount === null || !isZero(amount))
 export const feeOf = (code: string, currency: string): Decimal => limits.fees.find((fee) => fee.code === code && fee.currency === currency)?.amount ?? '0.00'
 
 /** Sum of till differences per business day that a role may close without a second person. */

@@ -45,7 +45,6 @@ const rp = (amount: Decimal) => formatMoneyWithSymbol(amount, 'IDR')
 
 function ItemSheet({ item, children }: { item: SuspenseItem; children?: React.ReactNode }) {
   const t = useT(words)
-  const p = useT(posting)
   const text = useText()
   const language = useLanguage()
   const { can } = useSession()
@@ -55,14 +54,13 @@ function ItemSheet({ item, children }: { item: SuspenseItem; children?: React.Re
   return (
     <Sheet>
       <Section title={t('suspense.item')} note={<StatusWord code={item.status} />}>
-        <p className={styles.orderId}>{item.suspenseId}</p>
-        <p className={styles.meaning}>{t(item.status === 'OPEN' ? 'suspense.meaning.OPEN' : 'suspense.meaning.RESOLVED', { amount: rp(item.amount) })}</p>
+        <p className={styles.sum}>{rp(item.amount)}</p>
+        <p className={styles.meaning}>{t(item.status === 'OPEN' ? 'suspense.meaning.OPEN' : 'suspense.meaning.RESOLVED')}</p>
       </Section>
       <Section title={t('order.details')}>
         <Facts
           layout="pairs"
           items={[
-            { label: p('amount'), value: <strong>{rp(item.amount)}</strong> },
             { label: t('suspense.sender'), value: `${item.senderName}, ${item.senderBank}` },
             { label: t('suspense.to'), value: <Identifier value={item.toAccountNo} /> },
             { label: t('suspense.reason'), value: text(errorText(item.reason)) },

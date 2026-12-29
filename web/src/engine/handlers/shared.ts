@@ -5,6 +5,9 @@ import { type Minor, formatMoney } from '../money'
 import { type JournalDraft, postJournal } from '../journal'
 import type { Account, Journal, User } from '../types'
 
+/** Result fields that the contract names for the operation. */
+type Result = Readonly<Record<string, unknown>>
+
 export function isBranchScoped(user: User): boolean {
   return roles.get(user.role)?.scope === 'BRANCH'
 }
@@ -30,9 +33,9 @@ export function amountText(amount: Minor, currency: string): string {
   return `${currency} ${formatMoney(amount)}`
 }
 
-/** A change without a journal and without an authority amount. */
-export function completed(originBranch: string, summary: string, change: () => Record<string, unknown>): Prepared {
-  return { originBranch, summary, authority: null, post: () => ({ journal: null, result: change() }) }
+/** A change without a journal and without an authority amount. It answers with the result fields of the contract, if there are any. */
+export function completed(originBranch: string, summary: string, change: () => Result | void): Prepared {
+  return { originBranch, summary, authority: null, post: () => ({ journal: null, result: change() ?? null }) }
 }
 
 /** An effect that must produce a journal, because its amount is known to be positive. */
@@ -42,6 +45,6 @@ export function postRequired(context: CommandContext, draft: JournalDraft): Jour
   return journal
 }
 
-export function posted(journal: Journal, result: Record<string, unknown> | null = null): Effect {
+export function posted(journal: Journal, result: Result | null = null): Effect {
   return { journal, result }
 }

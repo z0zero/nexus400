@@ -70,8 +70,8 @@ export default function RegisterPage() {
           { label: t('profile.type'), value: name('customerType', type) },
           { label: t('branch'), value: `${name('branch', branch)} ${branch}` },
           { label: t('profile.risk'), value: name('risk', riskRating) },
-          { label: t('profile.email'), value: draft.email || t('new.invented') },
-          { label: t('profile.phone'), value: draft.phone || t('new.invented') },
+          { label: t('profile.email'), value: draft.email || t('edit.blank') },
+          { label: t('profile.phone'), value: draft.phone || t('edit.blank') },
           risk,
         ],
       }}

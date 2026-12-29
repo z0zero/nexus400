@@ -36,7 +36,7 @@ export function TransactionView({ transaction }: { transaction: JournalDetail })
   const rule = ruleOf({ code: transaction.txnCode })
   return (
     <Sheet>
-      <Section title={t('summary')} note={reference}>
+      <Section title={t('summary')}>
         <Facts
           items={[
             { label: `${t('amount')}, ${currency}`, value: <strong className={styles.lead}><Money value={amount} currency={currency} /></strong> },

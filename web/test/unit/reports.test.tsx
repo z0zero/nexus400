@@ -149,6 +149,29 @@ describe('the report pages', () => {
     expect(await blobs[2]!.text()).toMatch(/IDR,Net result,,Net result,-?\d+\.00\r\n/)
   })
 
+  it('say today for an item that has no age yet', async () => {
+    const client = createSimClient()
+    await must(client, 'TILL_CLOSE', { countedAmount: '99950000.00' })
+    client.demo!.actAs('FINANCE01')
+    openApp('/reports/ageing', client)
+    const items = await screen.findByRole('table', { name: 'Exceptions' })
+    expect(within(items).getAllByRole('row')[1]).toHaveTextContent(/^Today/)
+    expect(await screen.findByText('0 suspense items and 1 exception open, all since today.')).toBeInTheDocument()
+  })
+
+  it('show no heading for income that a currency does not have', async () => {
+    openApp('/reports/income-statement', as('FINANCE01'))
+    const table = await screen.findByRole('table', { name: 'Income statement, IDR' })
+    const headings = within(table).getAllByRole('rowheader').map(({ textContent }) => textContent)
+    expect(headings).toContain('Total income')
+    expect(headings).not.toContain('Income')
+    expect(headings).toContain('Expenses')
+    window.location.hash = '/reports/balance-sheet'
+    // No equity account in dollars, but the result of the year still belongs under the heading.
+    const dollars = await screen.findByRole('table', { name: 'Liabilities and equity, USD' })
+    expect(within(dollars).getByRole('rowheader', { name: 'Equity' })).toBeInTheDocument()
+  })
+
   it('say why a date has no journal', async () => {
     openApp('/reports/day?date=2026-01-25', as('FINANCE01'))
     expect(await screen.findByText('The bank is closed on this date. Choose a business day.')).toBeVisible()

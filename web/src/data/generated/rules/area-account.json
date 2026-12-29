@@ -1144,8 +1144,8 @@
   "web/src/engine/handlers/shared.ts#requireBranch": {
    "file": "web/src/engine/handlers/shared.ts",
    "symbol": "requireBranch",
-   "start": 15,
-   "end": 18,
+   "start": 18,
+   "end": 21,
    "text": "/** Account services belong to the branch of the account. Payments and inquiries do not. */\nexport function requireBranch(context: CommandContext, branch: string, field: string): void {\n  if (isBranchScoped(context.user) && branch !== context.user.branch) reject('BRANCH_SCOPE', { field, detail: branch })\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxhold.sqlrpgle#nxHoldPlace": {
@@ -1179,15 +1179,15 @@
   "web/src/engine/handlers/accounts.ts#accountHandlers.HOLD_PLACE": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "accountHandlers.HOLD_PLACE",
-   "start": 117,
-   "end": 133,
+   "start": 116,
+   "end": 132,
    "text": "  HOLD_PLACE: (context, payload) => {\n    const { state, work } = context\n    const account = requireServedAccount(context, payload.accountNo)\n    checkDebit(account, 'accountNo', true)\n    const amount = postingAmount(payload.amount, account.currency)\n    if (availableBalance(state, account) < amount) reject('INSUFFICIENT_FUNDS', { field: 'amount', detail: account.accountNo })\n    return completed(originFor(context), `Hold ${account.currency} ${formatMoney(amount)} on ${displayAccount(account.accountNo)}`, () => {\n      const number = state.sequences.hold + 1\n      const holdId = `HD${number}`\n      work.patch(state.sequences, { hold: number })\n      work.put(state.holds, holdId, {\n        holdId, accountNo: account.accountNo, amount: formatMoney(amount), reason: payload.reason, status: 'ACTIVE',\n        placedBy: context.user.userId, placedAt: context.now(), releasedBy: null, releasedAt: null,\n      })\n      return { holdId }\n    })\n  },"
   },
   "web/src/engine/handlers/accounts.ts#accountHandlers.HOLD_RELEASE": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "accountHandlers.HOLD_RELEASE",
-   "start": 135,
-   "end": 143,
+   "start": 134,
+   "end": 142,
    "text": "  HOLD_RELEASE: (context, payload) => {\n    const hold = context.state.holds[payload.holdId]\n    if (!hold || hold.status !== 'ACTIVE') return reject('HOLD_NOT_FOUND', { field: 'holdId', detail: payload.holdId })\n    requireBranch(context, accountByNo(context.state, hold.accountNo).branch, 'holdId')\n    return completed(originFor(context), `Release hold ${hold.holdId}`, () => {\n      context.work.patch(hold, { status: 'RELEASED', releasedBy: context.user.userId, releasedAt: context.now() })\n      return { holdId: hold.holdId }\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#nxDormancy": {
@@ -1221,8 +1221,8 @@
   "web/src/engine/batch/steps.ts#markIdleAccounts": {
    "file": "web/src/engine/batch/steps.ts",
    "symbol": "markIdleAccounts",
-   "start": 101,
-   "end": 115,
+   "start": 102,
+   "end": 116,
    "text": "const markIdleAccounts: StepWork = (context) => {\n  const { state, work } = context\n  let changed = 0\n  for (const account of accountsAscending(state)) {\n    if (!isTransactional(account) || (account.status !== 'ACTIVE' && account.status !== 'INACTIVE')) continue\n    const { dormantAfterDays = Infinity, inactiveAfterDays = Infinity } = productOf(account)\n    // The date of the last customer transaction is day 1.\n    const dayNumber = daysBetween(account.lastCustomerTxnOn ?? account.openedOn, state.day.businessDate) + 1\n    const status = dayNumber > dormantAfterDays ? 'DORMANT' : dayNumber > inactiveAfterDays ? 'INACTIVE' : account.status\n    if (status === account.status) continue\n    work.patch(account, { status })\n    changed += 1\n  }\n  return changed\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxAcctRestrict": {
@@ -1256,16 +1256,16 @@
   "web/src/engine/handlers/accounts.ts#accountHandlers.ACCOUNT_RESTRICT": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "accountHandlers.ACCOUNT_RESTRICT",
-   "start": 81,
+   "start": 82,
    "end": 87,
-   "text": "  ACCOUNT_RESTRICT: (context, payload) => {\n    const account = requireOpenDeposit(context, payload.accountNo)\n    return completed(originFor(context), `Set restriction ${payload.restriction} on ${displayAccount(account.accountNo)}`, () => {\n      context.work.patch(account, { restriction: payload.restriction })\n      return { accountNo: account.accountNo, restriction: payload.restriction }\n    })\n  },"
+   "text": "  ACCOUNT_RESTRICT: (context, payload) => {\n    const account = requireOpenDeposit(context, payload.accountNo)\n    return completed(originFor(context), `Set restriction ${payload.restriction} on ${displayAccount(account.accountNo)}`, () => {\n      context.work.patch(account, { restriction: payload.restriction })\n    })\n  },"
   },
   "web/src/engine/handlers/accounts.ts#accountHandlers.ACCOUNT_REACTIVATE": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "accountHandlers.ACCOUNT_REACTIVATE",
    "start": 89,
-   "end": 97,
-   "text": "  ACCOUNT_REACTIVATE: (context, payload) => {\n    const account = requireOpenDeposit(context, payload.accountNo)\n    if (account.status === 'ACTIVE') reject('VALIDATION_FAILED', { field: 'accountNo', detail: 'the account is already active' })\n    return completed(originFor(context), `Reactivate ${displayAccount(account.accountNo)}`, () => {\n      const today = context.state.day.businessDate\n      context.work.patch(account, { status: 'ACTIVE', lastCustomerTxnOn: today, reactivatedOn: today })\n      return { accountNo: account.accountNo }\n    })\n  },"
+   "end": 96,
+   "text": "  ACCOUNT_REACTIVATE: (context, payload) => {\n    const account = requireOpenDeposit(context, payload.accountNo)\n    if (account.status === 'ACTIVE') reject('VALIDATION_FAILED', { field: 'accountNo', detail: 'the account is already active' })\n    return completed(originFor(context), `Reactivate ${displayAccount(account.accountNo)}`, () => {\n      const today = context.state.day.businessDate\n      context.work.patch(account, { status: 'ACTIVE', lastCustomerTxnOn: today, reactivatedOn: today })\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxopen.sqlrpgle#nxAcctOpen": {
    "file": "native/ibmi/qrpglesrc/ops/nxopen.sqlrpgle",
@@ -1347,9 +1347,9 @@
   "web/src/engine/handlers/customers.ts#customerHandlers.CIF_UPDATE": {
    "file": "web/src/engine/handlers/customers.ts",
    "symbol": "customerHandlers.CIF_UPDATE",
-   "start": 32,
-   "end": 48,
-   "text": "  CIF_UPDATE: (context, payload) => {\n    const customer = context.state.customers[payload.cifNo] ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })\n    requireOwnBranch(context, customer.branch)\n    const open = Object.values(context.state.accounts).find((account) => account.cifNo === customer.cifNo && account.status !== 'CLOSED')\n    if (payload.status === 'INACTIVE' && open) reject('CUSTOMER_HAS_ACCOUNTS', { field: 'status', detail: open.accountNo })\n    return completed(context.user.branch, `Update of customer file ${payload.cifNo}`, () => {\n      const { name, riskRating, email, phone, status } = payload\n      context.work.patch(customer, {\n        ...(name === undefined ? {} : { name }),\n        ...(riskRating === undefined ? {} : { riskRating }),\n        ...(email === undefined ? {} : { email }),\n        ...(phone === undefined ? {} : { phone }),\n        ...(status === undefined ? {} : { status }),\n      })\n      return { cifNo: payload.cifNo }\n    })\n  },"
+   "start": 30,
+   "end": 46,
+   "text": "  CIF_UPDATE: (context, payload) => {\n    const customer = context.state.customers[payload.cifNo] ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })\n    requireOwnBranch(context, customer.branch, 'cifNo')\n    const open = Object.values(context.state.accounts).find((account) => account.cifNo === customer.cifNo && account.status !== 'CLOSED')\n    if (payload.status === 'INACTIVE' && open) reject('CUSTOMER_HAS_ACCOUNTS', { field: 'status', detail: open.accountNo })\n    return completed(context.user.branch, `Update of customer file ${payload.cifNo}`, () => {\n      const { name, riskRating, email, phone, status } = payload\n      context.work.patch(customer, {\n        ...(name === undefined ? {} : { name }),\n        ...(riskRating === undefined ? {} : { riskRating }),\n        ...(email === undefined ? {} : { email }),\n        ...(phone === undefined ? {} : { phone }),\n        ...(status === undefined ? {} : { status }),\n      })\n      return { cifNo: payload.cifNo }\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxAcctClose": {
    "file": "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle",
@@ -1397,8 +1397,8 @@
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "closeAccount",
    "start": 47,
-   "end": 66,
-   "text": "function closeAccount(context: CommandContext, account: Account, payout: Account | null): ReturnType<typeof postJournal> {\n  const gross = parseMoney(account.accruedPosted)\n  const tax = interestTax(context.state, gross, account.currency, ledger(account))\n  const total = ledger(account) + gross - tax\n  const { branch, currency } = account\n  const journal = postJournal(context, {\n    txnCode: 'CLS',\n    originBranch: originFor(context),\n    lines: [\n      onGl(branch, '2100', currency, 'D', gross),\n      onAccount(account, 'C', gross),\n      onAccount(account, 'D', tax),\n      onGl(branch, '2200', currency, 'C', tax),\n      onAccount(account, 'D', total),\n      ...(payout ? [onAccount(payout, 'C', total)] : []),\n    ],\n  })\n  context.work.patch(account, { status: 'CLOSED', closedOn: context.state.day.businessDate, accruedInterest: '0.000000', accruedPosted: '0.00' })\n  return journal\n}"
+   "end": 67,
+   "text": "function closeAccount(context: CommandContext, account: Account, payout: Account | null, reason: string): ReturnType<typeof postJournal> {\n  const gross = parseMoney(account.accruedPosted)\n  const tax = interestTax(context.state, gross, account.currency, ledger(account))\n  const total = ledger(account) + gross - tax\n  const { branch, currency } = account\n  const journal = postJournal(context, {\n    txnCode: 'CLS',\n    originBranch: originFor(context),\n    narrative: reason,\n    lines: [\n      onGl(branch, '2100', currency, 'D', gross),\n      onAccount(account, 'C', gross),\n      onAccount(account, 'D', tax),\n      onGl(branch, '2200', currency, 'C', tax),\n      onAccount(account, 'D', total),\n      ...(payout ? [onAccount(payout, 'C', total)] : []),\n    ],\n  })\n  context.work.patch(account, { status: 'CLOSED', closedOn: context.state.day.businessDate, accruedInterest: '0.000000', accruedPosted: '0.00' })\n  return journal\n}"
   }
  }
 }

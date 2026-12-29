@@ -28,6 +28,7 @@ import { BranchFilter, CurrencyFilter, DateFilter } from '@/ui/ScopeFilter'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { useScopeFilters } from '@/ui/useScopeFilters'
+import { wholeNumbers } from '@/ui/wholeNumbers'
 import { closedReason } from './rules'
 import { useSided } from './Sided'
 import styles from './Ledger.module.css'
@@ -43,26 +44,39 @@ function Lines({ rows, currency, showBranch }: { rows: readonly Line[]; currency
   const narrow = useMedia(NARROW)
   const drawer = useMedia(DRAWER)
   const remark = useRemark()
-  const what = (line: Line) => (
-    <span className={styles.what}>
-      <span>{name('txn', line.txnCode)}</span>
-      {line.accountNo ? <span className="help"><AccountName accountNo={line.accountNo} fallback="" /> <span className="nowrap">{formatAccountNo(line.accountNo)}</span></span> : remark(line) && <span className="help">{remark(line)}</span>}
-      {showBranch && drawer && <span className="help">{name('branch', line.branch)}</span>}
-    </span>
-  )
-  const columns: readonly Column<Line>[] = [
-    { id: 'date', header: t('line.date'), slot: 'meta', cell: (line) => <span className="nowrap">{formatDate(line.businessDate, language)}, {formatTime(line.postedAt)}</span> },
-    { id: 'reference', header: t('line.reference'), slot: 'metaEnd', cell: ({ reference }) => <Identifier value={reference} to={`/journal/${reference}`} /> },
-    { id: 'what', header: t('line.what'), slot: 'primary', cell: (line) => (narrow ? name('txn', line.txnCode) : what(line)) },
-    ...(showBranch && (narrow || !drawer) ? ([{ id: 'branch', header: t('line.branch'), slot: 'status', cell: ({ branch }) => <span className="nowrap">{name('branch', branch)}</span> }] satisfies Column<Line>[]) : []),
-    ...(narrow
-      ? ([{ id: 'amount', header: t('line.amount'), slot: 'amount', cell: ({ drCr, amount }) => sided(drCr === 'D' ? amount : subtract('0.00', amount), currency) }] satisfies Column<Line>[])
-      : ([
-          { id: 'debit', header: t('line.debit'), align: 'end', cell: ({ drCr, amount }) => drCr === 'D' && formatMoney(amount, currency) },
-          { id: 'credit', header: t('line.credit'), align: 'end', cell: ({ drCr, amount }) => drCr === 'C' && formatMoney(amount, currency) },
-        ] satisfies Column<Line>[])),
+  const type = (line: Line) => name('txn', line.txnCode)
+  const about = (line: Line) => (line.accountNo ? <><AccountName accountNo={line.accountNo} fallback="" /> <span className="nowrap">{formatAccountNo(line.accountNo)}</span></> : remark(line))
+  const branchOf = ({ branch }: Line) => <span className="nowrap">{name('branch', branch)}</span>
+  const reference: Column<Line> = { id: 'reference', header: t('line.reference'), slot: 'meta', cell: (line) => <Identifier value={line.reference} to={`/journal/${line.reference}`} /> }
+  // A row leads to its journal, so on a phone the row itself has to say whose line it is and what it left behind.
+  const receipt: readonly Column<Line>[] = [
+    { id: 'what', header: t('line.what'), slot: 'primary', cell: type },
+    { id: 'amount', header: t('line.amount'), slot: 'amount', cell: ({ drCr, amount }) => sided(drCr === 'D' ? amount : subtract('0.00', amount), currency) },
+    { id: 'date', header: t('line.date'), slot: 'meta', cell: ({ businessDate }) => <span className="nowrap">{formatDate(businessDate, language)}</span> },
+    reference,
+    { id: 'balance', header: t('line.balance'), slot: 'metaEnd', cell: ({ balance }) => <span className="nowrap">{t('line.balanceIs', { amount: sided(balance, currency) })}</span> },
+    { id: 'about', header: t('line.account'), slot: 'status', cell: (line) => <span className="help">{about(line)}{showBranch && <> {branchOf(line)}</>}</span> },
+  ]
+  const table: readonly Column<Line>[] = [
+    { id: 'date', header: t('line.date'), cell: (line) => <span className="nowrap">{formatDate(line.businessDate, language)}, {formatTime(line.postedAt)}</span> },
+    reference,
+    {
+      id: 'what',
+      header: t('line.what'),
+      cell: (line) => (
+        <span className={styles.what}>
+          <span>{type(line)}</span>
+          {about(line) && <span className="help">{about(line)}</span>}
+          {showBranch && drawer && <span className="help">{branchOf(line)}</span>}
+        </span>
+      ),
+    },
+    ...(showBranch && !drawer ? [{ id: 'branch', header: t('line.branch'), cell: branchOf }] : []),
+    { id: 'debit', header: t('line.debit'), align: 'end', cell: ({ drCr, amount }) => drCr === 'D' && formatMoney(amount, currency) },
+    { id: 'credit', header: t('line.credit'), align: 'end', cell: ({ drCr, amount }) => drCr === 'C' && formatMoney(amount, currency) },
     { id: 'balance', header: t('line.balance'), align: 'end', cell: ({ balance }) => sided(balance, currency) },
   ]
+  const columns = narrow ? receipt : table
   return <LedgerTable caption={t('lines')} columns={columns} rows={rows} rowKey={({ reference, lineNo }) => `${reference}-${lineNo}`} rowName={({ reference }) => reference} onOpen={({ reference }) => navigate(`/journal/${reference}`)} />
 }
 
@@ -122,7 +136,7 @@ export default function AccountPage({ params: { gl = '' } }: PageProps) {
         >
           {(book) => (
             <>
-              <Section title={t('movement')} note={<>{from === to ? range.to : t('movement.note', range)}{filters.branch && <><br />{name('branch', filters.branch)}</>}</>}>
+              <Section title={t('movement')} note={<>{wholeNumbers(from === to ? range.to : t('movement.note', range))}{filters.branch && <><br />{name('branch', filters.branch)}</>}</>}>
                 <Position
                   currency={currency}
                   terms={
