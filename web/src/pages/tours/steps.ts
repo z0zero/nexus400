@@ -223,8 +223,8 @@ export const TOURS: Readonly<Record<TourId, readonly Step[]>> = {
   ],
   ibmi: [
     { id: 'signon', page: '/terminal', user: TELLER, target: ['#session-sign-on [type=submit]'], clicks: 2, check: ({ shows }) => (shows('#session-sign-on') || !shows('main form, #session-menu') ? undefined : {}) },
-    { id: 'option', page: '/terminal', user: TELLER, target: ['#session-option'], clicks: 1, fields: 1, check: ({ path, shows }) => (path === '/terminal' && shows('#transfer-5250-from') ? {} : undefined) },
-    { id: 'post', page: '/terminal', user: TELLER, target: [...transferFields('5250'), '#transfer-5250 [type=submit]'], clicks: 2, fields: 3, check: posted({ channel: '5250' }), fill: typed(ACCOUNTS.dina, ACCOUNTS.raka, SMALL) },
+    { id: 'option', page: '/terminal', user: TELLER, target: ['#session-option', '#session-sign-on [type=submit]'], clicks: 1, fields: 1, check: ({ path, shows }) => (path === '/terminal' && shows('#transfer-5250-from') ? {} : undefined) },
+    { id: 'post', page: '/terminal', user: TELLER, target: [...transferFields('5250'), '#transfer-5250 [type=submit]', '#session-option', '#session-sign-on [type=submit]'], clicks: 2, fields: 3, check: posted({ channel: '5250' }), fill: typed(ACCOUNTS.dina, ACCOUNTS.raka, SMALL) },
     source('display'),
     source('program'),
     source('gate'),

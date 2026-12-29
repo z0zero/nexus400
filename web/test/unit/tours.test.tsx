@@ -176,8 +176,7 @@ describe('the control the guide points at', () => {
 
     await user.click(guide.getByRole('button', { name: /^(Act as|Open the page)/ }))
     expect(window.location.hash).toBe(`#${pageOf(step, facts)}`)
-    // The option and the entry of the 5250 path come after its sign-on.
-    if (tour === 'ibmi' && id !== 'signon') return
+    // The option and the entry of the 5250 path come after its sign-on, so there the guide points at the sign-on again.
     await waitFor(() => expect(marked()).toHaveLength(1))
     expect(screen.queryByRole('button', { name: /Request reversal/ })).toBeNull()
   })
