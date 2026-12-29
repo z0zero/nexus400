@@ -182,7 +182,7 @@ query layer for both modes. [schema.md](schema.md#views-as-the-shared-surface) d
 | Rights in the database | The server cannot change or delete a posted journal or an audit record. [schema.md](schema.md#what-protects-the-books) has the details, [ADR 0011](adr/0011-server-without-ownership.md) the reasons. |
 | Audit | Every outcome of a command leaves a record, refusals included. The end of day seals the records with a chain of digests. |
 
-What is missing is just as important. The server speaks plain HTTP and does not count failed sign-ins, so a proxy has to add TLS and a
+Some barriers are missing. The server speaks plain HTTP and does not count failed sign-ins, so a proxy has to add TLS and a
 limit. All staff of the sandbox share one published password. There is no password change, no second factor and no
 administration of users. On an IBM i the user of a 5250 session comes from the signed-on profile. The simulation has roles to
 try out, but a page that runs in the visitor's browser protects nothing.
