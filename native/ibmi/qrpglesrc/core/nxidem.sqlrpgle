@@ -22,14 +22,18 @@ dcl-proc nxClaimRequest export;
     res     likeds(result_t);
   end-pi;
 
+  dcl-ds canonical likeds(jsonDoc_t);
   dcl-s bucket int(10);
   dcl-s scope varchar(60) ccsid(*utf8);
   dcl-s fingerprint char(64);
   dcl-s known char(64);
 
+  if not nxPayloadJson(payload: *on: canonical: res);
+    return *off;
+  endif;
   scope = ctx.operation + '|' + ctx.userId + '|' + ctx.channel + '|';
-  doc_len = payload.json.length;
-  doc_data = payload.json.data;
+  doc_len = canonical.length;
+  doc_data = canonical.data;
   exec sql set :fingerprint = lower(hex(hash_sha256(:scope concat :doc)));
   if not nxSqlOk(sqlstate: sqlcode: 'compute fingerprint': res);
     return *off;

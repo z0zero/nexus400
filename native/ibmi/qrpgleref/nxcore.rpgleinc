@@ -181,8 +181,8 @@ end-pr;
 
 // ---------------------------------------------------------------- NXJSON
 
-// Checks a payload against OPERATION_FIELD and returns fields, rows and canonical text.
-// VALIDATION_FAILED for the shape, then AMOUNT_INVALID for amounts.
+// Checks a payload against OPERATION_FIELD and returns its fields and rows. VALIDATION_FAILED for
+// unknown fields and then for the others in the order of the catalogue. AMOUNT_INVALID comes last.
 dcl-pr nxParsePayload ind;
   operation varchar(24) const;
   document  likeds(jsonDoc_t) const;
@@ -249,6 +249,22 @@ end-pr;
 // Plain decimal with two decimals and a leading digit, such as 250000.00.
 dcl-pr nxMoneyText varchar(24);
   amount like(money_t) const;
+end-pr;
+
+// Field of the error envelope for a column of the list, such as lines[0].amount. rowNo counts from
+// one, the index in the name from zero.
+dcl-pr nxLineField varchar(40);
+  rowNo  int(10) const;
+  column varchar(20) const;
+end-pr;
+
+// Writes a payload as JSON. With asSent the amounts keep every decimal, so that the fingerprint
+// tells 10.005 from 10.01. Otherwise they have two decimals, as in every answer.
+dcl-pr nxPayloadJson ind;
+  payload likeds(payload_t) const;
+  asSent  ind const;
+  json    likeds(jsonDoc_t);
+  res     likeds(result_t);
 end-pr;
 
 // SHA-256 over the payload as received, with sorted keys and without null values. Blank when the

@@ -116,9 +116,9 @@ def table_name(filename):
 
 
 def field_rows(operation, parent, fields):
-    """One row per payload field, with list(...) columns as rows below their parent."""
+    """One row per payload field, with list(...) columns as rows below their parent. Numbers follow the catalogue."""
     rows = []
-    for name in sorted(fields):
+    for number, name in enumerate(fields, 1):
         kind, optional = fields[name].removesuffix("?"), fields[name].endswith("?")
         arguments = re.fullmatch(r"(enum|list)\((.*)\)", kind)
         allowed, columns = "", {}
@@ -128,7 +128,7 @@ def field_rows(operation, parent, fields):
             kind = "LIST"
             columns = dict(part.split(":", 1) for part in re.split(r",(?![^(]*\))", arguments.group(2)))
         zero = (operation, name) in ZERO_ALLOWED
-        rows.append([operation, parent, name, kind.upper(), flag(not optional), flag(zero), allowed])
+        rows.append([operation, parent, name, num(number), kind.upper(), flag(not optional), flag(zero), allowed])
         rows += field_rows(operation, name, columns)
     return rows
 
@@ -167,7 +167,7 @@ def catalog_sql():
                [[o["code"], o["permission"], flag(o["financial"]), o["approval"], o["rpg"]]
                 for o in operations["operations"]]),
         insert("OPERATION_FIELD",
-               ["operation", "parent_name", "field_name", "field_kind", "required", "zero_allowed", "allowed_values"],
+               ["operation", "parent_name", "field_name", "field_no", "field_kind", "required", "zero_allowed", "allowed_values"],
                [row for o in operations["operations"] for row in field_rows(o["code"], "", o["payload"])]),
         insert("OPERATION_CHANNEL", ["operation", "channel"],
                [[o["code"], channel] for o in operations["operations"] for channel in o.get("serviceChannels", [])]),

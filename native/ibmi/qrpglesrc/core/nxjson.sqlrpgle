@@ -9,10 +9,14 @@ ctl-opt nomain
 /include 'qrpgleref/nxcore.rpgleinc'
 
 dcl-c DIGITS        '0123456789';
+dcl-c LETTERS       'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+// Whitespace of a JSON text in the forms that need no byte of it.
+dcl-c BLANK_ESCAPES '\t \n \r \u0020 \u0009 \u000A \u000a \u000D \u000d';
+// Columns of both lists, sorted.
+dcl-c COLUMN_NAMES  'accountNo amount branch currency drCr gl';
 dcl-c MAX_REF       64;
 dcl-c MAX_TEXT      140;
 dcl-c MAX_INT       9;
-dcl-c MAX_NAMES     16;
 dcl-c MAX_BLANK_VALUE 1000;
 dcl-c MAX_WHOLE     12;
 dcl-c MAX_CENTS     '99';
@@ -36,18 +40,10 @@ dcl-ds specList_t qualified template inz;
   item  likeds(spec_t) dim(NX_MAX_FIELDS);
 end-ds;
 
-dcl-ds nameList_t qualified template inz;
-  count    int(10);
-  overflow ind;
-  item     varchar(64) dim(MAX_NAMES);
-  // The value is null or a blank string, so the member counts as missing.
-  missing  ind dim(MAX_NAMES);
-end-ds;
-
 // Work area for the one document that is being parsed. LOB host variables cannot be parameters.
 dcl-s doc sqltype(clob: 131072) ccsid(*utf8);
-// Shape errors of the whole payload come before amount errors, so the first invalid amount waits
-// here.
+// Shape errors of the whole payload come before amount errors, so the field of the first invalid
+// amount waits here.
 dcl-s invalidAmount varchar(40);
 // The whitespace of the contract: space, tab, line feed and carriage return in UTF-8. Every other
 // control character is refused, also at the edge of a text. They are set as bytes, because a
@@ -68,7 +64,6 @@ dcl-proc nxParsePayload export;
   end-pi;
 
   dcl-ds specs likeds(specList_t) inz(*likeds);
-  dcl-ds columns likeds(specList_t) inz(*likeds);
   dcl-s isObject int(10);
 
   clear payload;
@@ -97,16 +92,12 @@ dcl-proc nxParsePayload export;
 
   monitor;
     if not readSpecs(operation: '': specs: res)
-       or not readFields(document: specs: payload: res)
-       or not readRows(operation: specs: columns: payload: res);
+       or not checkNames(document.data: document.length: specs: '': res)
+       or not readFields(operation: specs: payload: res);
       return *off;
     endif;
     if invalidAmount <> '';
       nxFail(res: NXE_AMOUNT_INVALID: invalidAmount);
-      return *off;
-    endif;
-    if not buildCanonical(specs: columns: payload);
-      nxFail(res: NXE_VALIDATION_FAILED: '': 'The payload is too long.');
       return *off;
     endif;
   on-error *program;
@@ -174,6 +165,7 @@ dcl-proc nxPayloadDigest export;
   return digest;
 end-proc;
 
+// The fields of an operation, or the columns of its list, in the order of the catalogue.
 dcl-proc readSpecs;
   dcl-pi *n ind;
     operation varchar(24) const;
@@ -193,7 +185,7 @@ dcl-proc readSpecs;
       from OPERATION_FIELD
      where operation = :operation
        and parent_name = :parent
-     order by field_name;
+     order by field_no;
   exec sql open specCursor;
   if not nxSqlOk(sqlstate: sqlcode: 'open payload fields': res);
     return *off;
@@ -221,41 +213,34 @@ end-proc;
 
 dcl-proc readFields;
   dcl-pi *n ind;
-    document likeds(jsonDoc_t) const;
-    specs    likeds(specList_t) const;
-    payload  likeds(payload_t);
-    res      likeds(result_t);
+    operation varchar(24) const;
+    specs     likeds(specList_t) const;
+    payload   likeds(payload_t);
+    res       likeds(result_t);
   end-pi;
 
-  dcl-ds names likeds(nameList_t);
   dcl-s path varchar(80);
   dcl-s raw like(raw_t);
   dcl-s text like(raw_t);
   dcl-s index int(10);
 
-  names = memberNames(document.data: document.length);
-  if not checkNames(names: specs: '': res);
-    return *off;
-  endif;
-
   for index = 1 to specs.count;
     if specs.item(index).kind = 'LIST';
+      if not readRows(operation: specs.item(index): payload: res);
+        return *off;
+      endif;
       iter;
     endif;
     path = 'lax $.' + specs.item(index).name;
     // The raw text keeps the quotes of a string, which tells "5" from 5. A value that does not fit
-    // is an error here, never a missing field.
+    // must not look like a missing one, so it becomes an empty object, which no field accepts.
     exec sql
       select coalesce(json_query(:doc, :path returning varchar(2000) ccsid 1208
-                                 null on empty error on error), ''),
+                                 null on empty empty object on error), ''),
              coalesce(json_value(:doc, :path returning varchar(2000) ccsid 1208
                                  null on empty null on error), '')
         into :raw, :text
         from SYSIBM.SYSDUMMY1;
-    if isDataException(sqlstate);
-      nxFail(res: NXE_VALIDATION_FAILED: specs.item(index).name: 'The value is too long.');
-      return *off;
-    endif;
     if not nxSqlOk(sqlstate: sqlcode: 'read payload field': res);
       return *off;
     endif;
@@ -266,33 +251,105 @@ dcl-proc readFields;
   return *on;
 end-proc;
 
+// Refuses the first member that no spec names. SQL offers no way to list the members of an object,
+// so its well-formed text is walked. Nested members are left out. A member whose value is null or
+// blank counts as missing.
 dcl-proc checkNames;
   dcl-pi *n ind;
-    names  likeds(nameList_t) const;
+    data   char(NX_JSON_MAX) ccsid(*utf8) const options(*varsize);
+    length int(10) const;
     specs  likeds(specList_t) const;
-    prefix varchar(16) const;
+    prefix varchar(12) const;
     res    likeds(result_t);
   end-pi;
 
-  dcl-s index int(10);
+  dcl-s quote char(1) ccsid(*utf8) inz('"');
+  dcl-s escape char(1) ccsid(*utf8) inz('\');
+  dcl-s comma char(1) ccsid(*utf8) inz(',');
+  dcl-s colon char(1) ccsid(*utf8) inz(':');
+  dcl-s openers varchar(2) ccsid(*utf8) inz('{[');
+  dcl-s closers varchar(2) ccsid(*utf8) inz('}]');
+  dcl-s this char(1) ccsid(*utf8);
+  dcl-s name varchar(40);
+  dcl-s position int(10);
+  dcl-s start int(10);
+  // Zero until the name of the current member has been read.
+  dcl-s valueStart int(10);
+  dcl-s depth int(10);
+  dcl-s inString ind;
 
-  if names.overflow;
-    nxFail(res: NXE_VALIDATION_FAILED: prefix: 'Too many fields.');
-    return *off;
-  endif;
-  for index = 1 to names.count;
-    if not names.missing(index) and findSpec(specs: names.item(index)) = 0;
-      nxFail(res: NXE_VALIDATION_FAILED: prefix: 'Unknown field.');
-      return *off;
-    endif;
+  for position = 1 to length;
+    this = %subst(data: position: 1);
+    select;
+      when inString and this = escape;
+        position += 1;
+      when inString and this = quote;
+        inString = *off;
+        if depth = 1 and valueStart = 0;
+          name = memberName(data: start: position - start);
+        endif;
+      when inString;
+        iter;
+      when this = quote;
+        inString = *on;
+        start = position + 1;
+      when %scan(this: openers) > 0;
+        depth += 1;
+      when depth > 1 and %scan(this: closers) > 0;
+        depth -= 1;
+      when depth = 1 and this = colon;
+        valueStart = position + 1;
+      when depth = 1 and valueStart > 0 and (this = comma or %scan(this: closers) > 0);
+        if findSpec(specs: name) = 0
+           and not isMissing(data: valueStart: position - valueStart);
+          refuseMember(prefix: name: res);
+          return *off;
+        endif;
+        valueStart = 0;
+    endsl;
   endfor;
   return *on;
+end-proc;
+
+// Empty text for a name that cannot be the one of a field: only 1 to 40 letters and digits can. A
+// name that is written with escapes is not decoded, so it is refused too.
+dcl-proc memberName;
+  dcl-pi *n varchar(40);
+    data   char(NX_JSON_MAX) ccsid(*utf8) const options(*varsize);
+    start  int(10) const;
+    length int(10) const;
+  end-pi;
+
+  dcl-s name varchar(40);
+
+  if length < 1 or length > %len(name: *max);
+    return '';
+  endif;
+  name = %subst(data: start: length);
+  if %check(LETTERS + DIGITS: name) > 0;
+    return '';
+  endif;
+  return name;
+end-proc;
+
+dcl-proc refuseMember;
+  dcl-pi *n;
+    prefix varchar(12) const;
+    name   varchar(40) const;
+    res    likeds(result_t);
+  end-pi;
+
+  if name = '';
+    nxFail(res: NXE_VALIDATION_FAILED: '': 'Unknown field.');
+  else;
+    nxFail(res: NXE_VALIDATION_FAILED: prefix + name: 'Unknown field.');
+  endif;
 end-proc;
 
 dcl-proc findSpec;
   dcl-pi *n int(10);
     specs likeds(specList_t) const;
-    name  varchar(64) const;
+    name  varchar(40) const;
   end-pi;
 
   dcl-s index int(10);
@@ -305,78 +362,7 @@ dcl-proc findSpec;
   return 0;
 end-proc;
 
-// Names of the members of a well-formed JSON object, without nested members. SQL offers no way
-// to list them, and unknown fields must be refused. A name with an escape is returned as '?',
-// which no field uses. A name counts as missing when its value is null or blank.
-dcl-proc memberNames;
-  dcl-pi *n likeds(nameList_t);
-    data   char(NX_JSON_MAX) ccsid(*utf8) const options(*varsize);
-    length int(10) const;
-  end-pi;
-
-  dcl-ds names likeds(nameList_t) inz(*likeds);
-  dcl-s quote char(1) ccsid(*utf8) inz('"');
-  dcl-s escape char(1) ccsid(*utf8) inz('\');
-  dcl-s comma char(1) ccsid(*utf8) inz(',');
-  dcl-s colon char(1) ccsid(*utf8) inz(':');
-  dcl-s openers varchar(2) ccsid(*utf8) inz('{[');
-  dcl-s closers varchar(2) ccsid(*utf8) inz('}]');
-  dcl-s this char(1) ccsid(*utf8);
-  dcl-s position int(10);
-  dcl-s start int(10);
-  dcl-s valueStart int(10);
-  dcl-s depth int(10);
-  dcl-s inString ind;
-  dcl-s escaped ind;
-  dcl-s expectName ind inz(*on);
-
-  for position = 1 to length;
-    this = %subst(data: position: 1);
-    if inString;
-      if this = escape;
-        escaped = *on;
-        position += 1;
-      elseif this = quote;
-        inString = *off;
-        if depth = 1 and expectName;
-          if names.count = MAX_NAMES;
-            names.overflow = *on;
-            return names;
-          endif;
-          names.count += 1;
-          if escaped or position - start > MAX_REF or position = start;
-            names.item(names.count) = '?';
-          else;
-            names.item(names.count) = %subst(data: start: position - start);
-          endif;
-        endif;
-      endif;
-    else;
-      select;
-        when this = quote;
-          inString = *on;
-          escaped = *off;
-          start = position + 1;
-        when %scan(this: openers) > 0;
-          depth += 1;
-        when %scan(this: closers) > 0;
-          depth -= 1;
-          if depth = 0 and names.count > 0;
-            names.missing(names.count) = isMissing(data: valueStart: position - valueStart);
-          endif;
-        when depth = 1 and this = comma;
-          expectName = *on;
-          names.missing(names.count) = isMissing(data: valueStart: position - valueStart);
-        when depth = 1 and this = colon;
-          expectName = *off;
-          valueStart = position + 1;
-      endsl;
-    endif;
-  endfor;
-  return names;
-end-proc;
-
-// *on for null and for a string of blanks.
+// *on for null and for a string of whitespace, which can be written with escapes.
 dcl-proc isMissing;
   dcl-pi *n ind;
     data   char(NX_JSON_MAX) ccsid(*utf8) const options(*varsize);
@@ -385,6 +371,7 @@ dcl-proc isMissing;
   end-pi;
 
   dcl-s raw like(raw_t);
+  dcl-s escape varchar(6) ccsid(*utf8);
 
   if length < 1 or length > MAX_BLANK_VALUE;
     return *off;
@@ -396,7 +383,11 @@ dcl-proc isMissing;
   if not isString(raw);
     return *off;
   endif;
-  return (strip(%subst(raw: 2: %len(raw) - 2)) = '');
+  raw = %subst(raw: 2: %len(raw) - 2);
+  for-each escape in %split(BLANK_ESCAPES);
+    raw = %scanrpl(escape: ' ': raw);
+  endfor;
+  return (strip(raw) = '');
 end-proc;
 
 dcl-proc strip;
@@ -430,16 +421,34 @@ dcl-proc addField;
   field.name = spec.name;
   field.kind = spec.kind;
   if spec.kind = 'MONEY';
-    field.value = takeAmount(spec: raw: text: field.amount: field.decimals);
+    field.value = takeAmount(spec.name: spec.zero: raw: text: field.amount: field.decimals);
   elseif checkValue(spec: raw: text);
     field.value = strip(text);
   else;
     nxFail(res: NXE_VALIDATION_FAILED: spec.name: 'The value is not valid for this field.');
     return *off;
   endif;
-  payload.fieldCount += 1;
-  payload.fields(payload.fieldCount) = field;
+  insertField(payload: field);
   return *on;
+end-proc;
+
+// Keeps the fields sorted by name, so that equal requests give equal JSON text.
+dcl-proc insertField;
+  dcl-pi *n;
+    payload likeds(payload_t);
+    field   likeds(field_t) const;
+  end-pi;
+
+  dcl-s place int(10);
+
+  payload.fieldCount += 1;
+  for place = payload.fieldCount downto 2;
+    if payload.fields(place - 1).name < field.name;
+      leave;
+    endif;
+    payload.fields(place) = payload.fields(place - 1);
+  endfor;
+  payload.fields(place) = field;
 end-proc;
 
 dcl-proc isAbsent;
@@ -501,29 +510,30 @@ dcl-proc checkValue;
   endsl;
 end-proc;
 
-// Stores a valid amount and returns its canonical text, or remembers the first invalid one. A JSON
-// number is invalid, not missing.
+// Stores a valid amount and returns its canonical text, or remembers the field of the first invalid
+// one. A JSON number is invalid, not missing.
 dcl-proc takeAmount;
   dcl-pi *n varchar(140);
-    spec     likeds(spec_t) const;
-    raw      like(raw_t) const;
-    text     like(raw_t) const;
-    amount   like(money_t);
-    decimals int(10);
+    field       varchar(40) const;
+    zeroAllowed ind const;
+    raw         like(raw_t) const;
+    text        like(raw_t) const;
+    amount      like(money_t);
+    decimals    int(10);
   end-pi;
 
   dcl-s sent varchar(560);
 
   if isString(raw) and isPrintable(text: MAX_TEXT);
     sent = text;
-    if nxReadAmount(sent: spec.zero: amount: decimals);
+    if nxReadAmount(sent: zeroAllowed: amount: decimals);
       return plainAmount(sent);
     endif;
   endif;
   amount = 0;
   decimals = 0;
   if invalidAmount = '';
-    invalidAmount = spec.name;
+    invalidAmount = field;
   endif;
   return '';
 end-proc;
@@ -687,18 +697,18 @@ dcl-proc isIsoDate;
   return (not %error());
 end-proc;
 
-// Reads the only list a payload can have. Both lists of the catalogue are named "lines".
+// Reads the only list that a payload can have. Both lists of the catalogue are named "lines".
 dcl-proc readRows;
   dcl-pi *n ind;
     operation varchar(24) const;
-    specs     likeds(specList_t) const;
-    columns   likeds(specList_t);
+    list      likeds(spec_t) const;
     payload   likeds(payload_t);
     res       likeds(result_t);
   end-pi;
 
-  dcl-s listIndex int(10);
-  dcl-s isArray int(10);
+  dcl-ds columns likeds(specList_t) inz(*likeds);
+  dcl-ds field likeds(field_t) inz(*likeds);
+  dcl-ds row likeds(row_t);
   dcl-s item varchar(8000) ccsid(*utf8);
   dcl-s rawAccount like(raw_t);
   dcl-s rawBranch like(raw_t);
@@ -712,17 +722,97 @@ dcl-proc readRows;
   dcl-s textCurrency like(raw_t);
   dcl-s textSide like(raw_t);
   dcl-s textAmount like(raw_t);
-  dcl-ds names likeds(nameList_t);
-  dcl-ds row likeds(row_t);
+  dcl-s rowNo int(10);
 
-  for listIndex = 1 to specs.count;
-    if specs.item(listIndex).kind = 'LIST';
+  if not checkList(res) or not readSpecs(operation: list.name: columns: res);
+    return *off;
+  endif;
+
+  // As in readFields, a value that does not fit becomes an empty object. A line becomes an empty
+  // array, because a line has to be an object.
+  exec sql declare rowCursor cursor for
+    select coalesce(item, ''),
+           coalesce(account_raw, ''), coalesce(branch_raw, ''), coalesce(gl_raw, ''),
+           coalesce(currency_raw, ''), coalesce(side_raw, ''), coalesce(amount_raw, ''),
+           coalesce(account_text, ''), coalesce(branch_text, ''), coalesce(gl_text, ''),
+           coalesce(currency_text, ''), coalesce(side_text, ''), coalesce(amount_text, '')
+      from json_table(:doc, 'lax $.lines[*]'
+             columns (
+               row_no for ordinality,
+               item          varchar(8000) ccsid 1208 format json path 'lax $'
+                             empty array on error,
+               account_raw   varchar(2000) ccsid 1208 format json path 'lax $.accountNo'
+                             empty object on error,
+               branch_raw    varchar(2000) ccsid 1208 format json path 'lax $.branch'
+                             empty object on error,
+               gl_raw        varchar(2000) ccsid 1208 format json path 'lax $.gl'
+                             empty object on error,
+               currency_raw  varchar(2000) ccsid 1208 format json path 'lax $.currency'
+                             empty object on error,
+               side_raw      varchar(2000) ccsid 1208 format json path 'lax $.drCr'
+                             empty object on error,
+               amount_raw    varchar(2000) ccsid 1208 format json path 'lax $.amount'
+                             empty object on error,
+               account_text  varchar(2000) ccsid 1208 path 'lax $.accountNo' null on error,
+               branch_text   varchar(2000) ccsid 1208 path 'lax $.branch' null on error,
+               gl_text       varchar(2000) ccsid 1208 path 'lax $.gl' null on error,
+               currency_text varchar(2000) ccsid 1208 path 'lax $.currency' null on error,
+               side_text     varchar(2000) ccsid 1208 path 'lax $.drCr' null on error,
+               amount_text   varchar(2000) ccsid 1208 path 'lax $.amount' null on error
+             )
+             error on error) as entry
+     order by row_no;
+  exec sql open rowCursor;
+  if not nxSqlOk(sqlstate: sqlcode: 'open payload rows': res);
+    return *off;
+  endif;
+
+  dow res.errorSymbol = '';
+    exec sql
+      fetch next from rowCursor
+       into :item, :rawAccount, :rawBranch, :rawGl, :rawCurrency, :rawSide, :rawAmount,
+            :textAccount, :textBranch, :textGl, :textCurrency, :textSide, :textAmount;
+    if not nxRowRead(sqlcode);
       leave;
     endif;
-  endfor;
-  if listIndex > specs.count;
-    return *on;
+    rowNo += 1;
+    clear row;
+    if %scan('{': item) <> 1;
+      nxFail(res: NXE_VALIDATION_FAILED: lineElement(rowNo): 'Each line must be an object.');
+    // In the order of the catalogue. A list has either the account or the GL columns.
+    elseif checkNames(item: %len(item): columns: lineElement(rowNo) + '.': res)
+       and setColumn(columns: 'accountNo': rowNo: rawAccount: textAccount: row: res)
+       and setColumn(columns: 'branch': rowNo: rawBranch: textBranch: row: res)
+       and setColumn(columns: 'gl': rowNo: rawGl: textGl: row: res)
+       and setColumn(columns: 'currency': rowNo: rawCurrency: textCurrency: row: res)
+       and setColumn(columns: 'drCr': rowNo: rawSide: textSide: row: res)
+       and setColumn(columns: 'amount': rowNo: rawAmount: textAmount: row: res);
+      payload.rows(rowNo) = row;
+    endif;
+  enddo;
+  if res.errorSymbol = '' and not nxSqlOk(sqlstate: sqlcode: 'fetch payload rows': res);
+    return *off;
   endif;
+  exec sql close rowCursor;
+  if res.errorSymbol <> '';
+    return *off;
+  endif;
+
+  payload.rowCount = rowNo;
+  field.name = list.name;
+  field.kind = list.kind;
+  insertField(payload: field);
+  return *on;
+end-proc;
+
+// The list itself comes before its lines: an array of 1 to 500 elements.
+dcl-proc checkList;
+  dcl-pi *n ind;
+    res likeds(result_t);
+  end-pi;
+
+  dcl-s isArray int(10);
+  dcl-s elements int(10);
 
   exec sql
     select count(*)
@@ -737,110 +827,56 @@ dcl-proc readRows;
     nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'Expected a list.');
     return *off;
   endif;
-  if not readSpecs(operation: specs.item(listIndex).name: columns: res);
-    return *off;
-  endif;
 
-  exec sql declare rowCursor cursor for
-    select coalesce(item, ''),
-           coalesce(account_raw, ''), coalesce(branch_raw, ''), coalesce(gl_raw, ''),
-           coalesce(currency_raw, ''), coalesce(side_raw, ''), coalesce(amount_raw, ''),
-           coalesce(account_text, ''), coalesce(branch_text, ''), coalesce(gl_text, ''),
-           coalesce(currency_text, ''), coalesce(side_text, ''), coalesce(amount_text, '')
-      from json_table(:doc, 'lax $.lines[*]'
-             columns (
-               row_no for ordinality,
-               item          varchar(8000) ccsid 1208 format json path 'lax $',
-               account_raw   varchar(2000) ccsid 1208 format json path 'lax $.accountNo',
-               branch_raw    varchar(2000) ccsid 1208 format json path 'lax $.branch',
-               gl_raw        varchar(2000) ccsid 1208 format json path 'lax $.gl',
-               currency_raw  varchar(2000) ccsid 1208 format json path 'lax $.currency',
-               side_raw      varchar(2000) ccsid 1208 format json path 'lax $.drCr',
-               amount_raw    varchar(2000) ccsid 1208 format json path 'lax $.amount',
-               account_text  varchar(2000) ccsid 1208 path 'lax $.accountNo',
-               branch_text   varchar(2000) ccsid 1208 path 'lax $.branch',
-               gl_text       varchar(2000) ccsid 1208 path 'lax $.gl',
-               currency_text varchar(2000) ccsid 1208 path 'lax $.currency',
-               side_text     varchar(2000) ccsid 1208 path 'lax $.drCr',
-               amount_text   varchar(2000) ccsid 1208 path 'lax $.amount'
-             )
-             error on error) as entry
-     order by row_no;
-  exec sql open rowCursor;
-  if not nxSqlOk(sqlstate: sqlcode: 'open payload rows': res);
+  exec sql
+    select count(*)
+      into :elements
+      from json_table(:doc, 'lax $.lines[*]' columns (row_no for ordinality)
+             error on error) as entry;
+  if not nxSqlOk(sqlstate: sqlcode: 'count payload rows': res);
     return *off;
   endif;
-
-  dow *on;
-    exec sql
-      fetch next from rowCursor
-       into :item, :rawAccount, :rawBranch, :rawGl, :rawCurrency, :rawSide, :rawAmount,
-            :textAccount, :textBranch, :textGl, :textCurrency, :textSide, :textAmount;
-    if not nxRowRead(sqlcode);
-      leave;
-    endif;
-    if payload.rowCount = NX_MAX_ROWS or %len(item) < 2;
-      nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'Too many lines or an invalid line.');
-      leave;
-    endif;
-    if %subst(item: 1: 1) <> '{';
-      nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'Each line must be an object.');
-      leave;
-    endif;
-    names = memberNames(item: %len(item));
-    clear row;
-    if not checkNames(names: columns: 'lines': res)
-       or not setColumn(columns: 'accountNo': rawAccount: textAccount: row: res)
-       or not setColumn(columns: 'branch': rawBranch: textBranch: row: res)
-       or not setColumn(columns: 'gl': rawGl: textGl: row: res)
-       or not setColumn(columns: 'currency': rawCurrency: textCurrency: row: res)
-       or not setColumn(columns: 'drCr': rawSide: textSide: row: res)
-       or not setColumn(columns: 'amount': rawAmount: textAmount: row: res);
-      leave;
-    endif;
-    payload.rowCount += 1;
-    payload.rows(payload.rowCount) = row;
-  enddo;
-  if res.errorSymbol = '' and not nxSqlOk(sqlstate: sqlcode: 'fetch payload rows': res);
+  if elements = 0 or elements > NX_MAX_ROWS;
+    nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'Expected 1 to 500 lines.');
     return *off;
   endif;
-  exec sql close rowCursor;
-  if payload.rowCount = 0;
-    nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'The list is empty.');
-  endif;
-  return (res.errorSymbol = '');
+  return *on;
 end-proc;
 
 // Checks one column of a list element and stores it. Columns of the other list type are skipped.
 dcl-proc setColumn;
   dcl-pi *n ind;
     columns likeds(specList_t) const;
-    name    varchar(40) const;
+    name    varchar(20) const;
+    rowNo   int(10) const;
     raw     like(raw_t) const;
     text    like(raw_t) const;
     row     likeds(row_t);
     res     likeds(result_t);
   end-pi;
 
+  dcl-s field varchar(40);
   dcl-s index int(10);
 
   index = findSpec(columns: name);
   if index = 0;
     return *on;
   endif;
+  field = nxLineField(rowNo: name);
   if isAbsent(raw: text);
     if columns.item(index).required;
-      nxFail(res: NXE_VALIDATION_FAILED: 'lines.' + name: 'Required.');
+      nxFail(res: NXE_VALIDATION_FAILED: field: 'Required.');
       return *off;
     endif;
     return *on;
   endif;
   if columns.item(index).kind = 'MONEY';
-    row.amountText = takeAmount(columns.item(index): raw: text: row.amount: row.decimals);
+    row.amountText = takeAmount(field: columns.item(index).zero: raw: text: row.amount
+                                : row.decimals);
     return *on;
   endif;
   if not checkValue(columns.item(index): raw: text);
-    nxFail(res: NXE_VALIDATION_FAILED: 'lines.' + name: 'The value is not valid for this field.');
+    nxFail(res: NXE_VALIDATION_FAILED: field: 'The value is not valid for this field.');
     return *off;
   endif;
 
@@ -859,90 +895,108 @@ dcl-proc setColumn;
   return *on;
 end-proc;
 
-// Writes the fields in the order of specs, which is sorted by name. The text feeds the fingerprint
-// and the stored approval, so equal requests must give equal text.
-dcl-proc buildCanonical;
+dcl-proc nxLineField export;
+  dcl-pi *n varchar(40);
+    rowNo  int(10) const;
+    column varchar(20) const;
+  end-pi;
+
+  return lineElement(rowNo) + '.' + column;
+end-proc;
+
+dcl-proc lineElement;
+  dcl-pi *n varchar(11);
+    rowNo int(10) const;
+  end-pi;
+
+  return 'lines[' + %char(rowNo - 1) + ']';
+end-proc;
+
+dcl-proc nxPayloadJson export;
   dcl-pi *n ind;
-    specs   likeds(specList_t) const;
-    columns likeds(specList_t) const;
-    payload likeds(payload_t);
+    payload likeds(payload_t) const;
+    asSent  ind const;
+    json    likeds(jsonDoc_t);
+    res     likeds(result_t);
   end-pi;
 
   dcl-s index int(10);
-  dcl-s position int(10);
   dcl-s separator varchar(1);
+  dcl-s fits ind;
 
-  payload.json.length = 0;
-  if not append(payload.json: '{');
+  json.length = 0;
+  fits = append(json: '{');
+  for index = 1 to payload.fieldCount;
+    fits = fits and append(json: separator + '"' + payload.fields(index).name + '":');
+    if payload.fields(index).kind = 'LIST';
+      fits = fits and appendRows(payload: asSent: json);
+    else;
+      fits = fits and append(json: fieldJson(payload.fields(index): asSent));
+    endif;
+    separator = ',';
+  endfor;
+  if not fits or not append(json: '}');
+    nxFail(res: NXE_VALIDATION_FAILED: '': 'The payload is too long.');
     return *off;
   endif;
-  for index = 1 to specs.count;
-    if specs.item(index).kind = 'LIST';
-      if not append(payload.json: separator + '"' + specs.item(index).name + '":')
-         or not appendRows(columns: payload);
-        return *off;
-      endif;
-      separator = ',';
-      iter;
-    endif;
-    position = fieldIndex(payload: specs.item(index).name);
-    if position > 0;
-      if not append(payload.json: separator + '"' + specs.item(index).name + '":')
-         or not append(payload.json: fieldJson(payload.fields(position)));
-        return *off;
-      endif;
-      separator = ',';
-    endif;
-  endfor;
-  return append(payload.json: '}');
+  return *on;
 end-proc;
 
 dcl-proc fieldJson;
   dcl-pi *n varchar(1200) ccsid(*utf8);
-    field likeds(field_t) const;
+    field  likeds(field_t) const;
+    asSent ind const;
   end-pi;
 
-  if field.kind = 'INT';
-    return field.value;
-  endif;
-  return nxJsonString(field.value);
+  select;
+    when field.kind = 'INT';
+      return field.value;
+    when field.kind = 'MONEY' and not asSent;
+      return nxJsonString(nxMoneyText(field.amount));
+    other;
+      return nxJsonString(field.value);
+  endsl;
 end-proc;
 
 dcl-proc appendRows;
   dcl-pi *n ind;
-    columns likeds(specList_t) const;
-    payload likeds(payload_t);
+    payload likeds(payload_t) const;
+    asSent  ind const;
+    json    likeds(jsonDoc_t);
   end-pi;
 
   dcl-ds row likeds(row_t);
   dcl-s rowNo int(10);
-  dcl-s index int(10);
-  dcl-s opening varchar(2);
+  dcl-s name varchar(9);
+  dcl-s value like(text_t);
+  dcl-s opening varchar(2) inz('[{');
   dcl-s separator varchar(1);
 
-  opening = '[';
   for rowNo = 1 to payload.rowCount;
     row = payload.rows(rowNo);
-    if not append(payload.json: opening + '{');
+    if not asSent;
+      row.amountText = nxMoneyText(row.amount);
+    endif;
+    if not append(json: opening);
       return *off;
     endif;
-    opening = ',';
+    opening = ',{';
     separator = '';
-    for index = 1 to columns.count;
-      if not append(payload.json: separator + '"' + columns.item(index).name + '":')
-         or not append(payload.json: nxJsonString(columnValue(row: columns.item(index).name)));
+    for-each name in %split(COLUMN_NAMES);
+      value = columnValue(row: name);
+      if value = '';
+        iter;
+      endif;
+      if not append(json: separator + '"' + name + '":' + nxJsonString(value));
         return *off;
       endif;
       separator = ',';
     endfor;
-    if not append(payload.json: '}');
+    if not append(json: '}');
       return *off;
     endif;
   endfor;
-  if payload.rowCount = 0;
-    return append(payload.json: '[]');
-  endif;
-  return append(payload.json: ']');
+  return append(json: ']');
 end-proc;
 
 dcl-proc columnValue;

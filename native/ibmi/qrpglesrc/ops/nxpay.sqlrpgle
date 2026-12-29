@@ -309,11 +309,9 @@ dcl-proc draftCredits;
   dcl-s rowNo int(10);
 
   for rowNo = 1 to payload.rowCount;
-    if not nxLoadAccount(payload.rows(rowNo).accountNo: 'lines.accountNo': credited: res)
-       or not checkLine(payload.rows(rowNo): payer: credited: res);
-      if res.errorDetail = '';
-        res.errorDetail = 'Line ' + %char(rowNo) + '.';
-      endif;
+    if not nxLoadAccount(payload.rows(rowNo).accountNo: nxLineField(rowNo: 'accountNo'): credited
+                         : res)
+       or not checkLine(payload.rows(rowNo): rowNo: payer: credited: res);
       return *off;
     endif;
     nxDraftAccount(draft: credited: NX_CREDIT: payload.rows(rowNo).amount);
@@ -324,24 +322,28 @@ end-proc;
 dcl-proc checkLine;
   dcl-pi *n ind;
     line     likeds(row_t) const;
+    rowNo    int(10) const;
     payer    likeds(account_t) const;
     credited likeds(account_t) const;
     res      likeds(result_t);
   end-pi;
 
+  dcl-s field varchar(40);
+
+  field = nxLineField(rowNo: 'accountNo');
   if credited.accountNo = payer.accountNo;
-    nxFail(res: NXE_SAME_ACCOUNT: 'lines.accountNo');
+    nxFail(res: NXE_SAME_ACCOUNT: field);
     return *off;
   endif;
-  if not nxCheckCredit(credited: 'lines.accountNo': res);
+  if not nxCheckCredit(credited: field: res);
     return *off;
   endif;
   if credited.currency <> payer.currency;
-    nxFail(res: NXE_CURRENCY_MISMATCH: 'lines.accountNo');
+    nxFail(res: NXE_CURRENCY_MISMATCH: field);
     return *off;
   endif;
   if line.decimals > payer.postingScale;
-    nxFail(res: NXE_AMOUNT_SCALE: 'lines.amount');
+    nxFail(res: NXE_AMOUNT_SCALE: nxLineField(rowNo: 'amount'));
     return *off;
   endif;
   return *on;
