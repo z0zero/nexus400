@@ -45,6 +45,7 @@ export default {
   'message.draft': 'Not posted. Fill in the form, then press Enter to review.',
   'message.review': 'Check the request. Nothing is posted yet.',
   'message.sending': 'Sending. Do not enter it again.',
+  'message.answered': 'The bank has answered. The figures are being read again.',
   'message.unknown': 'No reply. The request may have posted.',
   'message.unknownChecked': 'No posting found for this request yet. Retry with the same key.',
   'message.offline': 'Not sent. There is no connection.',

@@ -35,7 +35,9 @@ export function DecisionForm({ flagId, intent }: { flagId: string; intent: Inten
     const text = note.read()
     if (text) settle(await intent.send('RISK_DISPOSITION', { flagId, disposition: decision, note: text }))
   }
-  usePrimaryAction(intent.phase.at === 'UNKNOWN' ? undefined : { label: t('decision.record'), form: FORM, busy: intent.phase.at === 'SENDING' })
+  /** Recorded, but the page still shows the flag as it was. */
+  const done = intent.phase.at === 'DONE'
+  usePrimaryAction(intent.phase.at === 'UNKNOWN' ? undefined : { label: t('decision.record'), form: FORM, busy: intent.phase.at === 'SENDING' || done })
   return (
     <>
       <IntentOutcome intent={intent} onSettled={settle} />
@@ -52,7 +54,7 @@ export function DecisionForm({ flagId, intent }: { flagId: string; intent: Inten
           <Choice
             id={CHOICE}
             label={t('decision.choose')}
-            readOnly={intent.locked}
+            readOnly={intent.locked || done}
             value={decision}
             error={missing ? t('decision.choose.empty') : undefined}
             onChange={(next) => {
@@ -61,7 +63,7 @@ export function DecisionForm({ flagId, intent }: { flagId: string; intent: Inten
             }}
             options={DECISIONS.map((option) => ({ value: option, label: t(`decision.${option}`), detail: t(`decision.${option}.hint`) }))}
           />
-          <ReasonField id={NOTE} reason={note} readOnly={intent.locked} hint={t('decision.note.hint')} />
+          <ReasonField id={NOTE} reason={note} readOnly={intent.locked || done} hint={t('decision.note.hint')} />
           <p>{t('decision.once')}</p>
           <EnterButton />
         </form>

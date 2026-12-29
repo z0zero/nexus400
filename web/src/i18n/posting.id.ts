@@ -47,6 +47,7 @@ export const posting = dictionary(en, {
   'message.draft': 'Belum dibukukan. Isi formulir, lalu tekan Enter untuk memeriksa.',
   'message.review': 'Periksa permintaannya. Belum ada yang dibukukan.',
   'message.sending': 'Sedang dikirim. Jangan memasukkannya lagi.',
+  'message.answered': 'Bank sudah menjawab. Angka sedang dibaca ulang.',
   'message.unknown': 'Tidak ada balasan. Permintaan mungkin sudah dibukukan.',
   'message.unknownChecked': 'Belum ada pembukuan untuk permintaan ini. Coba lagi dengan kunci yang sama.',
   'message.offline': 'Tidak terkirim. Tidak ada koneksi.',

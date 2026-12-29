@@ -10,7 +10,7 @@ import { attend, outcomeStore } from './outcomes'
 export interface IntentControls extends IntentState {
   /** True while the outcome is open: sending, or sent without a definitive answer. Fields must stay locked. */
   locked: boolean
-  /** True while the open request is older than the fields on the screen, which then know nothing about it. */
+  /** True while the request on the way, or just answered, is older than the fields on the screen, which then know nothing about it. */
   resumed?: boolean
   send: <O extends Operation>(operation: O, payload: PayloadOf<O>, channel?: CommandChannel) => Promise<IntentPhase>
   retry: () => Promise<IntentPhase>
@@ -73,5 +73,5 @@ export function useRecordIntent(operation: Operation, record = ''): IntentContro
   useEffect(() => attend(store), [store])
   const [earlier] = useState(() => (isOpen(store.get()) ? store.get().requestKey : undefined))
   const intent = useIntent(store)
-  return { ...intent, resumed: intent.locked && intent.requestKey === earlier }
+  return { ...intent, resumed: (intent.locked || intent.phase.at === 'DONE') && intent.requestKey === earlier }
 }

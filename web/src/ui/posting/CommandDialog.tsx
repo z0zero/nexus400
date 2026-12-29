@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react'
+import { useBank } from '@/data/context'
 import type { CommandResult, Operation, PayloadOf } from '@/data/contract'
 import type { IntentPhase } from '@/data/intent'
 import type { IntentControls } from '@/data/useIntent'
@@ -48,16 +49,21 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
   const word = useT(common)
   const form = useId()
   const policy = usePolicy(operation, amount)
+  const { cache } = useBank()
   const [checking, setChecking] = useState(false)
-  const cancelled = useRef(false)
+  const gone = useRef(false)
   useEffect(() => {
-    cancelled.current = false
-    return () => void (cancelled.current = true)
+    gone.current = false
+    return () => void (gone.current = true)
   }, [])
   const sending = intent.phase.at === 'SENDING'
   const unknown = intent.phase.at === 'UNKNOWN'
-  /** The bank has done it. The pages are read again before the dialog closes, and nothing may be sent from it any more. */
+  /**
+   * The bank has done it. The pages are read again before the dialog closes. Until then they show the old figures, and whoever got
+   * away would find the work undone and do it a second time.
+   */
   const done = intent.phase.at === 'DONE'
+  const held = intent.locked || done
 
   const settle = (phase: IntentPhase, sent: PayloadOf<O>) => {
     onAnswer?.(phase)
@@ -67,13 +73,24 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
     onClose()
     onPosted?.(phase.result, sent)
   }
+  // The answer goes to the dialog that sent the request. One that was opened again in the meantime has to see to its own end.
+  const adopted = useRef(sending)
+  const adopt = useEffectEvent(async () => {
+    await cache.refresh()
+    if (!gone.current) settle(intent.phase, intent.sent?.payload as PayloadOf<O>)
+  })
+  useEffect(() => {
+    if (!adopted.current || sending) return
+    adopted.current = false
+    if (done) void adopt()
+  }, [sending, done])
   const send = async () => {
-    if (submit === undefined || checking || done || intent.locked) return
+    if (submit === undefined || checking || held) return
     setChecking(true)
     try {
       const ready = await payload()
       // The figures are read again first. Whoever closes the dialog meanwhile has sent nothing.
-      if (ready && !cancelled.current) settle(await intent.send(operation, ready), ready)
+      if (ready && !gone.current) settle(await intent.send(operation, ready), ready)
     } finally {
       setChecking(false)
     }
@@ -82,7 +99,7 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
     <Dialog
       title={title}
       onClose={onClose}
-      locked={intent.locked}
+      locked={held}
       size={size}
       flush
       footer={
@@ -93,7 +110,7 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
                 {policy.needsApproval ? t('submit') : submit}
               </Button>
             )}
-            {!intent.locked && <Button onClick={onClose}>{word(submit === undefined ? 'close' : 'cancel')}</Button>}
+            {!held && <Button onClick={onClose}>{word(submit === undefined ? 'close' : 'cancel')}</Button>}
           </ButtonRow>
         )
       }
@@ -118,7 +135,7 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
         </div>
       )}
       <p className="visually-hidden" role="status">
-        {sending ? t('message.sending') : ''}
+        {sending ? t('message.sending') : done ? t('message.answered') : ''}
       </p>
     </Dialog>
   )

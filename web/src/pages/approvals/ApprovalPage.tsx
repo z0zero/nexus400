@@ -82,6 +82,7 @@ function useMessage(approval: ApprovalDetail | undefined, phase: IntentPhase, pe
   if (approval && phase.at === 'UNKNOWN') return { text: p(phase.checked ? 'message.unknownChecked' : 'message.unknown'), tone: 'unknown' }
   switch (approval?.status) {
     case 'PENDING':
+      if (phase.at === 'SENDING' || phase.at === 'DONE') return { text: p(phase.at === 'SENDING' ? 'message.sending' : 'message.answered'), tone: 'wait' }
       return { text: t(posts ? 'message.pending' : 'message.pending.change'), tone: 'wait' }
     case 'APPROVED':
       if (checker) return { text: approval.reference ? t('message.approved.by', { name: checker, reference: approval.reference }) : t('message.approved.change.by', { name: checker }), tone: 'ok' }

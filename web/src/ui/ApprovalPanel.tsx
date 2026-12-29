@@ -36,6 +36,9 @@ export function ApprovalPanel({ approvalId, intent, obstacle, note, deciders, po
   const [rejecting, setRejecting] = useState(false)
   const reason = useReason(REASON)
   const sending = intent.phase.at === 'SENDING'
+  /** Decided, but the page still shows the request as it was. */
+  const done = intent.phase.at === 'DONE'
+  const busy = sending || done
   const settle = (phase: IntentPhase) => {
     // Somebody else was faster. The request is decided all the same, and the page shows by whom.
     if (phase.at === 'DONE' || (phase.at === 'REJECTED' && phase.error.symbol === 'APPROVAL_NOT_PENDING')) onDecided?.(phase)
@@ -66,28 +69,28 @@ export function ApprovalPanel({ approvalId, intent, obstacle, note, deciders, po
             void reject()
           }}
         >
-          <ReasonField id={REASON} reason={reason} readOnly={intent.locked} label={t('reject.reason')} hint={t('reject.reason.hint')} autoFocus />
+          <ReasonField id={REASON} reason={reason} readOnly={intent.locked || done} label={t('reject.reason')} hint={t('reject.reason.hint')} autoFocus />
           <ButtonRow>
-            <Button type="submit" look="primary" busy={sending}>
+            <Button type="submit" look="primary" busy={busy}>
               {t('reject.send')}
             </Button>
-            {!intent.locked && <Button onClick={() => setRejecting(false)}>{word('cancel')}</Button>}
+            {!intent.locked && !done && <Button onClick={() => setRejecting(false)}>{word('cancel')}</Button>}
           </ButtonRow>
         </form>
       ) : (
         intent.phase.at !== 'UNKNOWN' && (
           <ButtonRow>
-            <Button look="primary" busy={sending} onClick={() => void intent.send('APPROVE', { approvalId }).then(settle)}>
+            <Button look="primary" busy={busy} onClick={() => void intent.send('APPROVE', { approvalId }).then(settle)}>
               {t(posts ? 'approve' : 'approve.change')}
             </Button>
-            <Button aria-disabled={sending || undefined} onClick={() => !sending && setRejecting(true)}>
+            <Button aria-disabled={busy || undefined} onClick={() => !busy && setRejecting(true)}>
               {t('reject')}
             </Button>
           </ButtonRow>
         )
       )}
       <p className="visually-hidden" role="status">
-        {sending ? p('message.sending') : ''}
+        {sending ? p('message.sending') : done ? p('message.answered') : ''}
       </p>
     </>
   )
