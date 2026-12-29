@@ -113,7 +113,8 @@ export default function FlagPage({ params }: PageProps) {
   const { query, flag } = useFlag(id)
   const intent = useRecordIntent('RISK_DISPOSITION', id)
   const { at } = intent.phase
-  const waiting = flag?.status === 'OPEN' && (at === 'SENDING' ? 'message.sending' : at === 'DONE' && 'message.answered')
+  const unread = query.failure !== undefined && !query.fetching
+  const waiting = flag?.status === 'OPEN' && (at === 'SENDING' ? 'message.sending' : at === 'DONE' && (unread ? 'message.unread' : 'message.answered'))
   usePageMessage(flag && (at === 'UNKNOWN' ? { text: word('unknown.title'), tone: 'unknown' } : waiting ? { text: p(waiting), tone: 'wait' } : { text: t(MESSAGE[flag.status]), tone: flag.status === 'OPEN' ? 'wait' : 'ok' }))
   return (
     <Page title={t('flag', { id })} code="NXRSK02" sub={flag && t('flag.sub', { rule: t(`rule.${flag.rule}`), date: formatDate(flag.businessDate, language) })}>

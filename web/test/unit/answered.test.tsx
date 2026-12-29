@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { BankClient } from '@/data/client'
+import { ClientFailure, type BankClient } from '@/data/client'
 import { createSimClient } from '@/data/sim-client'
 import { openApp } from '../support/app'
 import { must } from '../support/history'
@@ -136,4 +136,48 @@ it.each([
   await moment()
   expect(sent).toEqual(['HOLD_PLACE'])
   expect((await bank.read('accounts/{accountNo}/holds', { accountNo: '001400000001' })).items).toHaveLength(1)
+})
+
+/** The command arrived, but the line is down for the reads after it. */
+describe('when the new figures cannot be read', () => {
+  const UNREAD = 'The bank has answered, but the new figures could not be read. Refresh to see them.'
+  function downAfterCommand(bank: BankClient) {
+    let down = false
+    const client: BankClient = {
+      ...bank,
+      read: (resource, params, signal) => (down ? Promise.reject(new ClientFailure('NO_REPLY')) : bank.read(resource, params, signal)),
+      command: async (operation, payload, options) => { const outcome = await bank.command(operation, payload, options); down = true; return outcome },
+    }
+    return { client, up: () => (down = false) }
+  }
+
+  it('the page of a request says so and does not claim to read', async () => {
+    const bank = createSimClient()
+    const { reference } = await must(bank, 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '500000.00' })
+    const { approvalId } = await must(bank, 'REVERSAL', { reference: reference!, reason: 'Entered twice' })
+    bank.demo!.actAs('HEADTLR01')
+    const { client, up } = downAfterCommand(bank)
+    const { user } = openApp(`/approvals/${approvalId}`, client)
+    await user.click(await screen.findByRole('button', { name: 'Approve and post' }))
+    expect((await screen.findAllByText(UNREAD)).length).toBeGreaterThan(0)
+    expect(screen.queryByText(ANSWERED)).toBeNull()
+    up()
+    await user.keyboard('{F5}')
+    expect(await screen.findByText(/^Approved and posted\./)).toBeInTheDocument()
+  })
+
+  it('the page of a risk flag says so too', async () => {
+    const bank = createSimClient()
+    await bank.demo!.senderAs('SVCCHNL').command('TRANSFER_INTERNAL', { fromAccountNo: '003410000001', toAccountNo: '003400000001', amount: '100000000.00' }, { requestKey: 'answered-2', channel: 'MOBILE' })
+    bank.demo!.actAs('BACKOFC01')
+    const { client, up } = downAfterCommand(bank)
+    const { user } = openApp('/risk/RF1', client)
+    await user.click(await screen.findByRole('radio', { name: /Escalate/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Reason' }), 'No contract behind it')
+    await user.click(screen.getByRole('button', { name: /Record decision/ }))
+    expect(await screen.findByText(UNREAD)).toBeInTheDocument()
+    up()
+    await user.keyboard('{F5}')
+    await waitFor(() => expect(screen.queryByText(UNREAD)).toBeNull())
+  })
 })

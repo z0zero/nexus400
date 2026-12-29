@@ -28,7 +28,7 @@ import { StatusWord } from '@/ui/StatusWord'
 import { decidersOf, obstacleFor } from './deciders'
 import { Effect } from './Effect'
 
-function Decision({ approval, intent }: { approval: ApprovalDetail; intent: IntentControls }) {
+function Decision({ approval, intent, unread }: { approval: ApprovalDetail; intent: IntentControls; unread: boolean }) {
   const t = useT(approvals)
   const name = useNames()
   const { user, users } = useSession()
@@ -56,6 +56,7 @@ function Decision({ approval, intent }: { approval: ApprovalDetail; intent: Inte
           note={approval.operation === 'ORDER_RESOLVE' && !order ? t('orderUnread') : undefined}
           deciders={decidersOf(users, approval, order?.maker)}
           posts={postsJournal(approval)}
+          unread={unread}
           onDecided={() => focusTitle()}
         />
       )}
@@ -73,7 +74,7 @@ function PostedEntries({ reference }: { reference: string }) {
   )
 }
 
-function useMessage(approval: ApprovalDetail | undefined, phase: IntentPhase, person: (userId: string | null) => string): Message | undefined {
+function useMessage(approval: ApprovalDetail | undefined, phase: IntentPhase, unread: boolean, person: (userId: string | null) => string): Message | undefined {
   const t = useT(approvals)
   const p = useT(posting)
   const { user } = useSession()
@@ -82,7 +83,8 @@ function useMessage(approval: ApprovalDetail | undefined, phase: IntentPhase, pe
   if (approval && phase.at === 'UNKNOWN') return { text: p(phase.checked ? 'message.unknownChecked' : 'message.unknown'), tone: 'unknown' }
   switch (approval?.status) {
     case 'PENDING':
-      if (phase.at === 'SENDING' || phase.at === 'DONE') return { text: p(phase.at === 'SENDING' ? 'message.sending' : 'message.answered'), tone: 'wait' }
+      if (phase.at === 'SENDING') return { text: p('message.sending'), tone: 'wait' }
+      if (phase.at === 'DONE') return { text: p(unread ? 'message.unread' : 'message.answered'), tone: 'wait' }
       return { text: t(posts ? 'message.pending' : 'message.pending.change'), tone: 'wait' }
     case 'APPROVED':
       if (checker) return { text: approval.reference ? t('message.approved.by', { name: checker, reference: approval.reference }) : t('message.approved.change.by', { name: checker }), tone: 'ok' }
@@ -107,7 +109,8 @@ export default function ApprovalPage({ params }: PageProps) {
   const approval = query.data
   const person = (userId: string | null) => users.find((user) => user.userId === userId)?.name ?? userId ?? ''
   const intent = useRecordIntent('APPROVE', id)
-  usePageMessage(useMessage(approval, intent.phase, person))
+  const unread = query.failure !== undefined && !query.fetching
+  usePageMessage(useMessage(approval, intent.phase, unread, person))
   return (
     <Page title={t('request', { id })} code="NXAPR02" sub={approval && t('request.sub', { operation: name('op', approval.operation), branch: name('branch', approval.originBranch) })}>
       <Ready
@@ -140,7 +143,7 @@ export default function ApprovalPage({ params }: PageProps) {
               />
             </Section>
             {data.reference && can('journal:read') ? <PostedEntries reference={data.reference} /> : <Effect approval={data} />}
-            {(data.status === 'PENDING' || intent.locked) && <Decision approval={data} intent={intent} />}
+            {(data.status === 'PENDING' || intent.locked) && <Decision approval={data} intent={intent} unread={unread} />}
           </Sheet>
         )}
       </Ready>

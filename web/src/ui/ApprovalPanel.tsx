@@ -23,13 +23,15 @@ interface ApprovalPanelProps {
   deciders: readonly ActingUser[]
   /** False for a request that writes no journal, so that the button promises none. */
   posts?: boolean
+  /** The books could not be read after the last answer. */
+  unread?: boolean
   onDecided?: (phase: IntentPhase) => void
 }
 
 const REASON = 'rejection-reason'
 
 /** Approve or reject with one request key per decision. The maker sees who can decide instead of dead buttons. */
-export function ApprovalPanel({ approvalId, intent, obstacle, note, deciders, posts = true, onDecided }: ApprovalPanelProps) {
+export function ApprovalPanel({ approvalId, intent, obstacle, note, deciders, posts = true, unread = false, onDecided }: ApprovalPanelProps) {
   const t = useT(approvals)
   const word = useT(common)
   const p = useT(posting)
@@ -90,7 +92,7 @@ export function ApprovalPanel({ approvalId, intent, obstacle, note, deciders, po
         )
       )}
       <p className="visually-hidden" role="status">
-        {sending ? p('message.sending') : done ? p('message.answered') : ''}
+        {sending ? p('message.sending') : done ? p(unread ? 'message.unread' : 'message.answered') : ''}
       </p>
     </>
   )
