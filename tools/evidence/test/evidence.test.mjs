@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { claimOf, contradictions } from '../index.mjs';
+import { claimOf, contradictions, untraceable } from '../index.mjs';
+import { contractDigest, digestOf, output, ROOT } from '../record.mjs';
 import { fromMaven, fromPlaywright, fromTap, fromUnittest, fromVitest } from '../tests.mjs';
 
 const A = 'a'.repeat(64);
@@ -49,6 +50,24 @@ describe('an evidence file that contradicts itself', () => {
 it('takes class and result from the file', () => {
   assert.deepEqual(claimOf({ evidence: 'recovery', executionMode: 'REFERENCE', passed: false, commit: 'c', finishedAt: 't' }), { evidence: 'recovery', evidenceClass: 'REFERENCE', result: 'FAILED', finishedAt: 't', commit: 'c' });
   assert.equal(claimOf({ summary: 1 }), null);
+});
+
+describe('an evidence file that does not say what it tested', () => {
+  const whole = { evidence: 'recovery', sources: ['server'], digests: { contracts: A, sources: B } };
+
+  it('is a problem, because nobody can tell when it is out of date', () => {
+    assert.deepEqual(untraceable(whole), []);
+    for (const part of [{ sources: undefined }, { sources: [] }, { digests: undefined }, { digests: { contracts: A } }, { digests: { sources: B } }]) assert.deepEqual(untraceable({ ...whole, ...part }), ['it does not say with which files it was made'], JSON.stringify(part));
+  });
+
+  it('is not written by the scripts of the reference mode, which count like the other tools', () => {
+    const paths = ['deploy', 'compose.yaml', 'contracts/catalog'];
+    const code = `import json, sys; sys.path.insert(0, 'tools/evidence'); import evidence; print(json.dumps([evidence.digest_of(${JSON.stringify(paths)}), evidence.tested(${JSON.stringify(paths)})]))`;
+    const [digest, tested] = JSON.parse(output('python3', ['-B', '-c', code], { cwd: ROOT }));
+    assert.equal(digest, digestOf(paths));
+    assert.deepEqual(tested, { digests: { contracts: contractDigest(), sources: digest }, sources: paths });
+    assert.deepEqual(untraceable(tested), []);
+  });
 });
 
 describe('the numbers of a test report', () => {

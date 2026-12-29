@@ -1,4 +1,5 @@
 """The result file of a run. Everything in it is read from the system or counted by the script, never typed."""
+import hashlib
 import json
 import os
 import platform
@@ -7,7 +8,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sandbox import ROOT, output
+from sandbox import ROOT, TESTED, output
 
 DIRECTORY = ROOT / 'evidence' / 'reference'
 TOTALS = {'journals whose debits and credits differ': """
@@ -31,6 +32,18 @@ def load():
     return [round(value, 2) for value in os.getloadavg()]
 
 
+def digest_of(paths):
+    """One digest over names and contents of the files that git tracks below the paths, the same as digestOf in record.mjs."""
+    files = sorted(name for name in output('git', 'ls-files', '-z', '--', *paths).split('\0') if name and (ROOT / name).is_file())
+    lines = (f'{hashlib.sha256((ROOT / name).read_bytes()).hexdigest()}  {name}\n' for name in files)
+    return hashlib.sha256(''.join(lines).encode()).hexdigest()
+
+
+def tested(paths):
+    """What a run is about. As soon as one of these files changes, index.mjs asks for another run."""
+    return {'digests': {'contracts': digest_of(['contracts']), 'sources': digest_of(paths)}, 'sources': list(paths)}
+
+
 def hardware():
     memory = re.search(r'MemTotal:\s+(\d+) kB', Path('/proc/meminfo').read_text())
     processor = re.search(r'model name\s*:\s*(.+)', Path('/proc/cpuinfo').read_text())
@@ -45,6 +58,7 @@ class Evidence:
         self.bank = bank
         self.checks = []
         self.observed = {}
+        self.tested = tested(TESTED)
         self.started = now()
         self.load_before = load()
 
@@ -76,7 +90,7 @@ class Evidence:
         passed = all(entry['passed'] for entry in self.checks)
         document = {
             'evidence': self.name, 'passed': passed, 'startedAt': self.started, 'finishedAt': now(), 'commit': self.bank.commit,
-            'executionMode': info['executionMode'], 'command': ' '.join(['python3', f'tools/evidence/{Path(sys.argv[0]).name}', *sys.argv[1:]]),
+            **self.tested, 'executionMode': info['executionMode'], 'command': ' '.join(['python3', f'tools/evidence/{Path(sys.argv[0]).name}', *sys.argv[1:]]),
             'versions': self.versions(info), 'hardware': hardware(),
             'loadAverage': {'before': self.load_before, 'after': load()},
             'checks': self.checks, 'observed': self.observed}

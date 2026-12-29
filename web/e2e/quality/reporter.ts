@@ -1,13 +1,15 @@
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { cpus, loadavg, release, totalmem } from 'node:os'
+import { loadavg } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import type { FullConfig, FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter'
+import { heading, now, output } from '../../../tools/evidence/record.mjs'
 import { LANGUAGES, THEMES, WIDTHS } from './looks'
 import { ATTACHMENT, DRAFT, type Visit } from './matrix'
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url))
-const git = (...args: string[]) => execFileSync('git', args, { cwd: at('.'), encoding: 'utf8' }).trim()
+
+/** What the pictures depend on. The run is out of date as soon as one of these files changes. */
+const SOURCES = ['web/src', 'web/e2e', 'web/public', 'web/index.html', 'web/playwright.config.ts', 'web/playwright.quality.config.ts', 'web/package-lock.json', 'contracts']
 
 /** What is counted, and the rules that belong to it. A rule that nothing names makes the last line of the result fail. */
 const CHECKS: readonly [statement: string, rule: RegExp, looks: RegExp][] = [
@@ -30,7 +32,8 @@ const count = (actual: number) => ({ expected: 0, actual, passed: actual === 0 }
 
 /** Adds up what the workers saw and writes one small file. It is evidence when it is copied to evidence/quality. */
 export default class QualityReporter implements Reporter {
-  private readonly started = new Date()
+  /** Read before the run, because it takes half an hour and somebody may go on working. */
+  private readonly tested = heading(SOURCES, { commit: output('git', ['rev-parse', 'HEAD']) })
   private readonly loadBefore = loadavg()
   private readonly visits: Visit[] = []
   private readonly broken: string[] = []
@@ -66,14 +69,12 @@ export default class QualityReporter implements Reporter {
     const document = {
       evidence: 'browser-quality',
       passed: !DRAFT && result.status === 'passed' && checks.every(({ passed }) => passed),
-      startedAt: this.started.toISOString(),
-      finishedAt: new Date().toISOString(),
-      commit: git('rev-parse', 'HEAD'),
-      uncommittedChanges: git('status', '--porcelain', '--', '../../src', '../../e2e', '../../public', '../../index.html', '../../../contracts') !== '',
+      ...this.tested,
+      finishedAt: now(),
+      uncommittedChanges: output('git', ['status', '--porcelain', '--', ...SOURCES]) !== '',
       executionMode: 'SIMULATION',
       command: DRAFT ? 'npm run quality with QUALITY_DRAFT, layout only' : 'npm run quality',
       versions: { browser: this.browser, playwright: this.config.version, node: process.versions.node },
-      hardware: { processors: cpus().length, model: cpus()[0]?.model ?? '', memoryMiB: Math.round(totalmem() / 1048576), kernel: release() },
       loadAverage: { before: this.loadBefore, after: loadavg() },
       matrix: { widths: WIDTHS, themes: THEMES, languages: LANGUAGES },
       states: states.size,
