@@ -180,7 +180,7 @@ A reset brings back the small bank.
 | Pages in a browser | `npm run e2e --prefix web` | Chromium, port 4410 |
 | Built site | `npm run e2e:site --prefix web` | Chromium, port 4420 |
 | Pages on the server | `npm run e2e:server --prefix web` | Chromium, Docker, port 4420 |
-| Every page in every look | `npm run quality --prefix web` | Chromium, about an hour |
+| Every page in every look | `npm run quality --prefix web` | Chromium. The recorded run took 23 minutes, see `startedAt` and `finishedAt` in [browser-quality.json](../evidence/quality/browser-quality.json) |
 | Contracts | `npm ci --prefix tools/contracts`, `npm run validate --prefix tools/contracts`, `npm test --prefix tools/contracts` | Node.js |
 | Oracle | `python3 tools/oracle/run.py --all --check`, `cd tools/oracle && python3 -B -m unittest` | Python |
 | Data generator | `cd tools/datagen && python3 -B -m unittest` | Python |
