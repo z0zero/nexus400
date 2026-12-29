@@ -23,8 +23,7 @@ public final class LostConnection {
             if (cause instanceof CannotCreateTransactionException) {
                 return false;
             }
-            // The commit or the rollback failed. After a broken commit Spring tries a rollback, and its failure replaces the first one.
-            if (cause instanceof TransactionSystemException || isBroken(cause)) {
+            if (isBroken(cause)) {
                 return true;
             }
         }
@@ -41,8 +40,12 @@ public final class LostConnection {
         return false;
     }
 
+    /**
+     * A failed commit or rollback counts as well. When the connection breaks inside the transaction, Spring tries a rollback, and its
+     * failure, which carries no SQLSTATE of a connection, replaces the first one.
+     */
     private static boolean isBroken(Throwable cause) {
-        return cause instanceof SQLException sql && sql.getSQLState() != null
+        return cause instanceof TransactionSystemException || cause instanceof SQLException sql && sql.getSQLState() != null
                 && (sql.getSQLState().startsWith(CONNECTION_CLASS) || sql.getSQLState().startsWith(TERMINATED_CLASS));
     }
 }

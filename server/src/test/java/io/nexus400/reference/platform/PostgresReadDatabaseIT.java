@@ -3,6 +3,7 @@ package io.nexus400.reference.platform;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.zaxxer.hikari.HikariDataSource;
+import io.nexus400.query.ReadDatabase;
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
 import io.nexus400.support.Database;
@@ -12,6 +13,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,8 @@ class PostgresReadDatabaseIT {
     private Bank bank;
     @Autowired
     private Api api;
+    @Autowired
+    private ReadDatabase reads;
     @Autowired
     private HikariDataSource pool;
     @Autowired
@@ -78,6 +82,19 @@ class PostgresReadDatabaseIT {
     void aQueryIsAskedAgainWhenItsConnectionDied() throws SQLException {
         endEverySession();
         assertThat(api.get(Bank.TELLER, ACCOUNT, ACCOUNT_NO).expect(200).text("/accountNo")).isEqualTo(ACCOUNT_NO);
+    }
+
+    @Test
+    void aQueryIsAskedAgainWhenItsConnectionDiesOnTheWay() {
+        AtomicInteger asked = new AtomicInteger();
+        int accounts = reads.read(jdbc -> {
+            if (asked.incrementAndGet() == 1) {
+                jdbc.sql("select pg_terminate_backend(pg_backend_pid())").query(Boolean.class).optional();
+            }
+            return jdbc.sql("select count(*) from account where account_no = '" + ACCOUNT_NO + "'").query(Integer.class).single();
+        });
+        assertThat(accounts).isOne();
+        assertThat(asked).hasValue(2);
     }
 
     @Test
