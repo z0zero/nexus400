@@ -231,7 +231,7 @@ jobs:
         run: tools/native-check.sh --so tools/quality/sourceorbit/node_modules/.bin/so
 
   indexes:
-    name: Rule index and evidence index
+    name: Rule index, evidence index and documents
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -253,6 +253,9 @@ jobs:
       - run: node --test 'tools/parity/test/*.test.mjs' 'tools/evidence/test/*.test.mjs'
       - name: The evidence index is current and no file contradicts itself
         run: node tools/evidence/index.mjs --check
+      - run: node --test 'tools/docs/*.test.mjs'
+      - name: Links, named files and the labels of the documents
+        run: node tools/docs/check.mjs
 
   licences:
     name: Licences and secrets
