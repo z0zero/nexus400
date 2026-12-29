@@ -89,16 +89,9 @@ The same profile and seed value give byte-identical files on every machine and o
 only from `random.Random.random()`, seeded per purpose with SHA-256. Amounts are integers, and no result depends on hashing, locale,
 time zone, or clock. The tests compare every installed Python version in two environments, and `trial.py` compares two complete runs.
 
-SHA-256 of `manifest.json` for seed value 400, which covers the digests of all files:
-
-| Profile | SHA-256 |
-| --- | --- |
-| demo | `f70b7112849a952699f51ab0c3d1d0fd12ab70cd82ec3f80e7d8421a2414a1f4` |
-| small | `5d094213a4a1704399b96df498dd3a34f68e7a3bd964f28218143a5e41b6cbc0` |
-| medium | `0fdf1d97e2dce3be0462af721a1d77c29654dcef852e202346d91576218f1060` |
-| large | `07170dcdd1ad2730448c735b4698367b99ee5e28cb13c14ec1bc900417f1965e` |
-
-A change of the contract files changes these values.
+The SHA-256 of `manifest.json` covers the digests of all files. The one for seed value 400 is recorded as `manifestSha256` in
+`evidence/data/demo.json`, `small.json` and `medium.json`, together with the commit that it belongs to.
+`sha256sum out/demo/manifest.json` prints yours. A change of the contract files changes the value.
 
 ## Verification
 
