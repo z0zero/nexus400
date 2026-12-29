@@ -64,9 +64,17 @@ export class Bank {
     await this.page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${key}\\b`) }).click()
   }
 
+  /**
+   * The button of the person at work, found by what it does, the last sentence of its label. The strip has it only once the bank
+   * has named that person, but its other buttons before.
+   */
+  protected personButton(label: string) {
+    return this.page.getByRole('region', { name: this.say(nav, 'strip.label') }).getByRole('button', { name: label.split('. ').at(-1) })
+  }
+
   /** Switches the demo user, for work that needs a second person. */
   async actAs(userId: string): Promise<void> {
-    await this.page.getByRole('region', { name: this.say(nav, 'strip.label') }).getByRole('button').first().click()
+    await this.personButton(this.say(nav, 'strip.user')).click()
     await this.page.getByRole('dialog').getByRole('button', { name: new RegExp(`\\b${userId}\\b`) }).click()
     await expect(this.page.getByRole('dialog')).toHaveCount(0)
   }

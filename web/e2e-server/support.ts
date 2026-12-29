@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { expect, test as base, type Page } from '@playwright/test'
 import { Bank, prepare, type Look, type Say } from '../e2e/support'
 import { translate } from '../src/i18n/core'
-import { nav } from '../src/i18n/nav.id'
 import { server } from '../src/i18n/server.id'
 import { transfer } from '../src/i18n/transfer.id'
 import { reset } from './bank'
@@ -24,7 +23,7 @@ export class ServerBank extends Bank {
   }
 
   async openSession(): Promise<void> {
-    await this.page.getByRole('region', { name: this.say(nav, 'strip.label') }).locator('button[aria-haspopup=dialog]').first().click()
+    await this.personButton(this.say(server, 'open')).click()
     await expect(this.page.getByRole('dialog', { name: this.say(server, 'session') })).toBeVisible()
   }
 
