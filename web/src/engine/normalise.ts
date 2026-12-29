@@ -125,13 +125,11 @@ function loanRows(state: EngineState): NormalisedState['loans'] {
   }))
 }
 
-/** Batch runs in the order in which they first started. */
+/** Batch runs in the order in which they first started, which is the order in which the state got them. */
 function batchRows(state: EngineState): NormalisedState['batches'] {
-  return Object.values(state.batchRuns)
-    .sort((a, b) => ascending(a.startedAt, b.startedAt) || ascending(a.runId, b.runId))
-    .map(({ kind, businessDate, status, attemptCount, steps }) => ({
-      kind, businessDate, status, attempts: attemptCount, steps: steps.map((step) => [step.name, step.status, step.itemCount, step.journalCount].join(':')),
-    }))
+  return Object.values(state.batchRuns).map(({ kind, businessDate, status, attemptCount, steps }) => ({
+    kind, businessDate, status, attempts: attemptCount, steps: steps.map((step) => [step.name, step.status, step.itemCount, step.journalCount].join(':')),
+  }))
 }
 
 /** Rows that are new or differ from the seed. */
