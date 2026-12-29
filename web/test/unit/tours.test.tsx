@@ -180,6 +180,18 @@ describe('the control the guide points at', () => {
     await waitFor(() => expect(marked()).toHaveLength(1))
     expect(screen.queryByRole('button', { name: /Request reversal/ })).toBeNull()
   })
+
+  it('puts no words of its step into the dialog of another page', async () => {
+    const client = createSimClient()
+    const { reference } = await must(client, 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '500000.00' })
+    client.demo!.actAs('BACKOFC01')
+    tourStore.set({ tour: 'quick', step: 'post', status: 'RUNNING', since: reference!, facts: {}, done: {} })
+    const { user } = openApp(`/journal/${reference}`, client)
+    await user.click(await screen.findByRole('button', { name: /Request reversal/ }))
+    const dialog = await screen.findByRole('dialog')
+    await new Promise((done) => setTimeout(done, 200))
+    expect(dialog).not.toHaveTextContent(tours.en['quick.post.title'])
+  })
 })
 
 describe('the first page', () => {

@@ -237,7 +237,7 @@ function Running({ progress }: { progress: Progress }) {
       <p className="visually-hidden" role="status">
         {[done, t('place', { step: shown + 1, count: steps.length }) + '.', `${title}.`, body].filter(Boolean).join(' ')}
       </p>
-      {scene.slot && (
+      {scene.slot && !stranger && !elsewhere && (
         <InDialog slot={scene.slot} title={title} body={body} show={show}>
           {step.target && !over && <ShowMe marked={scene.marked} show={show} look="quiet" />}
         </InDialog>
