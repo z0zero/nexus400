@@ -32,6 +32,9 @@ describe('the licences of the packages in the pages', () => {
     expect(text).toMatch(/^react 19\.\S+\nreact-dom 19\.\S+\nscheduler \S+\n\nMIT License\n/)
     expect(text.match(/Copyright \(c\) Meta Platforms/g)).toHaveLength(1)
     expect(text).toContain('The above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.')
+    // Vite adds code of its own under this name. What its command contains is not in the pages.
+    expect(text).toMatch(/\nvite \d\S+\n\n# Vite core license\n/)
+    expect(text).not.toContain('Bundled dependencies')
     // The fonts have a file of their own.
     expect(text).not.toContain('Open Font License')
   })
@@ -46,6 +49,12 @@ describe('the licences of the packages in the pages', () => {
     const without = check()
     expect([without.status, without.stderr.trim().split('\n')]).toEqual([1, ['react', 'react-dom', 'scheduler'].map((name) => `The licence of ${name} is not in licenses/.`)])
     writeFileSync(join(site, NOTICES), noticesOf(inPages))
+    expect(check()).toMatchObject({ status: 0, stderr: '' })
+    mkdirSync(join(site, 'assets'))
+    writeFileSync(join(site, 'assets/index-12345678.js'), 'new Event("vite:preloadError")')
+    writeFileSync(join(site, 'sw.js'), 'const FILES = ["./assets/index-12345678.js"]')
+    expect(check().stderr.trim()).toBe('The licence of vite is not in licenses/.')
+    writeFileSync(join(site, NOTICES), noticesOf([...inPages, '\0vite/preload-helper.js']))
     expect(check()).toMatchObject({ status: 0, stderr: '' })
   })
 })
