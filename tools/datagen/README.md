@@ -89,8 +89,8 @@ The same profile and seed value give byte-identical files on every machine and o
 only from `random.Random.random()`, seeded per purpose with SHA-256. Amounts are integers, and no result depends on hashing, locale,
 time zone, or clock. The tests compare every installed Python version in two environments, and `trial.py` compares two complete runs.
 
-The SHA-256 of `manifest.json` covers the digests of all files. The one for seed value 400 is recorded as `manifestSha256` in
-`evidence/data/demo.json`, `small.json` and `medium.json`, together with the commit that it belongs to.
+The SHA-256 of `manifest.json` covers the digests of all files. The one for seed value 400 is recorded as `manifestSha256` in the
+files of `evidence/data`, together with the commit that it belongs to.
 `sha256sum out/demo/manifest.json` prints yours. A change of the contract files changes the value.
 
 ## Verification
@@ -114,8 +114,8 @@ The test of the Db2 mapping needs `native/ibmi/qsqlsrc`. When it lies elsewhere,
 
 The next batches also ran on the reference server itself, on 28 December 2026 with the server of `feat/reference-engine` at commit
 `ba9bc4c`. After `EOD`, `EOM`, and `SOD` all balances of `demo` and `small` and all 229 and 2,194 new journals were equal to those of
-the oracle, line for line. On `medium` the three batches completed and `RECONCILE` passed, without a comparison with the oracle. On
-`large` they have not been run.
+the oracle, line for line. On `medium` and `large` the three batches complete and `RECONCILE` passes, as `evidence/data` shows, without
+a comparison with the oracle.
 
 ## Loading into PostgreSQL
 
@@ -202,49 +202,25 @@ from step 2.
 
 ## Measurements
 
-Measured on 28 December 2026 on a virtual machine with 4 CPUs (Intel Xeon, 2.10 GHz), 15 GB of memory, and no swap, under Linux 6.18
-with Python 3.13 and Java 21. PostgreSQL 17.12 ran in a container with 2 GB of memory and default settings. The schema came from the
-migrations of the server, which are the same at the commits `deeaec8` (first trial) and `ba9bc4c` (second trial).
-
-**The times are not a benchmark.** Other builds and tests ran on the machine at the same time, with a load average between 4 and 13.
-`demo`, `small`, and `medium` ran twice, and the table gives both values where they differ. `large` ran once.
-
-| | demo | small | medium | large |
-| --- | ---: | ---: | ---: | ---: |
-| Generate, fastest and slowest run | 0.3 to 0.5 s | 0.7 to 1.1 s | 6.9 to 9.8 s | 80.1 to 89.6 s |
-| Peak memory of the generator | 25 MiB | 28 MiB | 54 MiB | 277 MiB |
-| CSV files | 1.8 MB | 9.4 MB | 85 MB | 849 MB |
-| Verify the files | 0.3 to 0.4 s | 1.2 to 1.3 s | 9.9 to 23.9 s | 109.6 s |
-| Peak memory of the verifier | 21 MiB | 24 MiB | 54 MiB | 373 MiB |
-| Load: `COPY` with triggers and foreign keys | 2.3 to 3.4 s | 10.2 to 12.9 s | 71.0 to 119.8 s | 780.9 s |
-| Load: balance check of every journal | 0.2 to 0.3 s | 0.9 to 1.2 s | 11.3 to 11.8 s | 339.1 s |
-| Load: validation with SQL | 0.1 to 0.2 s | 0.5 to 0.7 s | 3.8 to 4.0 s | 33.5 s |
-| Peak memory of the loader and of `psql`, the larger one | 25 MiB | 25 MiB | 25 MiB | 25 MiB |
-| Peak memory of the database container, page cache included | 118 MiB | 191 MiB | 867 MiB | 2,048 MiB (its limit) |
-| Database | 16 MB | 38 MB | 245 MB | 2,229 MB |
-| `RECONCILE` over REST, first of three calls | 0.2 s | 0.3 to 0.5 s | 1.2 to 6.5 s | 5.1 s |
-| `RECONCILE` over REST, third call | 0.1 s | 0.2 s | 1.2 to 1.5 s | 4.5 s |
-| `EOD` for 30 January | 0.9 s | 1.9 s | 4.5 s | not run |
-| `EOM` for 30 January | 2.2 s, 213 journals | 16.7 s, 2,171 journals | 68.3 s, 21,659 journals | not run |
-| `SOD` for 2 February | 0.2 s | 0.2 s | 0.4 s | not run |
-
-All eight checks of `RECONCILE` passed for every profile, and again after the batches where these ran. The commands, from the root of
-the repository:
+`evidence/data` holds one file per profile with machine, commit, load of the machine and every measured time: generating twice,
+verifying, each part of the load, `RECONCILE`, nine read queries, and the next three batches. The table in `docs/setup.md` is made from
+these files. To measure on another machine, from the root of the repository:
 
 ```
-mvn -f server package -DskipTests
+mvn -f server/pom.xml -B package -DskipTests
 python3 tools/datagen/trial.py demo --batches   # then small and medium
-python3 tools/datagen/trial.py large
+python3 tools/datagen/trial.py large --batches  # more than half an hour on 4 CPUs
 ```
 
 `trial.py` generates twice and compares, verifies, starts its own container on a random port, applies the migrations, starts the
-server once, loads, starts the server again, calls `RECONCILE` and nine read queries, and prints all measurements. With `--batches` it
+server once, loads, starts the server again, calls `RECONCILE` and the read queries, and prints all measurements. With `--batches` it
 also closes 30 January and opens 2 February. It removes the container and the files at the end. `stress` takes the same three sizes as
 the generator. `node tools/evidence/data.mjs` runs it and keeps the result in `evidence/data`.
 
-One `stress` run with 30,000 customers, 40,000 accounts, and 240,000 transactions took 20.3 s and 98 MiB for 220 MB of files, and
-27.7 s to verify. As a rule of thumb, the files need 400 bytes per transaction, 2,100 per account, and 1,700 per customer. The database
-needs up to three times as much, and its write-ahead log comes on top during the load.
+**The times are not a benchmark.** Each profile was loaded once, on a machine that ran the generator, the server and the database together.
+
+As a rule of thumb, the files need 400 bytes per transaction, 2,100 per account, and 1,700 per customer. The database needs up to three
+times as much, and its write-ahead log comes on top during the load.
 
 ## Limits
 
