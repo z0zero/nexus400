@@ -20,10 +20,20 @@ describe('a page the role cannot open', () => {
     expect(await screen.findByLabelText('Full name')).toBeInTheDocument()
   })
 
+  it('says what the page is for', async () => {
+    const { client } = openApp('/ledger')
+    expect(await screen.findByRole('heading', { name: 'Your role cannot open this page' })).toBeInTheDocument()
+    expect(screen.getByText('Shows the balance of every ledger account and proves that debits equal credits.')).toBeInTheDocument()
+    act(() => client.demo!.actAs('FINANCE01'))
+    expect(await screen.findByRole('table', { name: 'GL accounts in IDR' })).toBeInTheDocument()
+    expect(screen.queryByText('Shows the balance of every ledger account and proves that debits equal credits.')).toBeNull()
+  })
+
   it('says it in Indonesian without a permission code', async () => {
     languageStore.set('id')
     openApp('/customers/new')
     expect(await screen.findByRole('heading', { name: 'Peran Anda tidak dapat membuka halaman ini' })).toBeInTheDocument()
+    expect(screen.getByText('Membuat berkas nasabah baru, yang diperlukan untuk setiap rekening.')).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/\b[a-z]+:[a-z]+\b/)
   })
 })

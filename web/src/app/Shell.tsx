@@ -15,7 +15,7 @@ import { Dialog } from '@/ui/Dialog'
 import { Dock } from '@/ui/Dock'
 import { Icon } from '@/ui/icons'
 import { Page, Sheet } from '@/ui/Sheet'
-import { DeniedState, EmptyState, failureView, LoadingState } from '@/ui/States'
+import { EmptyState, failureView, LoadingState } from '@/ui/States'
 import { isAllowed, type PageProps, type PageRoute } from './area'
 import { ErrorBoundary } from './ErrorBoundary'
 import { EngineNotice } from './EngineNotice'
@@ -32,6 +32,8 @@ import { UserSwitch } from './UserSwitch'
 import styles from './Shell.module.css'
 
 type Layer = 'goto' | 'user' | 'settings' | 'menu'
+
+const DeniedPage = lazy(() => import('./DeniedPage'))
 
 const pages = new Map<PageRoute, LazyExoticComponent<ComponentType<PageProps>>>()
 
@@ -71,18 +73,6 @@ function useArrival(path: string, title: string): void {
   }, [path])
 }
 
-function DeniedPage({ route, title }: { route: PageRoute; title: string }) {
-  const t = useT(common)
-  usePageMessage({ text: t('denied.title'), tone: 'wait' })
-  return (
-    <Page title={title} code={route.code}>
-      <Sheet>
-        <DeniedState permissions={route.permissions} />
-      </Sheet>
-    </Page>
-  )
-}
-
 /** Before the user is known there is nothing to allow or deny. */
 function UnknownUserPage({ route, title }: { route: PageRoute; title: string }) {
   const t = useT(common)
@@ -115,13 +105,12 @@ function CurrentPage({ path }: { path: string }) {
   }
   const { route, params } = found
   if (!user) return <UnknownUserPage route={route} title={title} />
-  if (!isAllowed(route, can)) return <DeniedPage route={route} title={title} />
   const Current = pageOf(route)
   return (
     <ErrorBoundary key={`${path}|${user.userId}`}>
       <Suspense fallback={<LoadingState />}>
         {/* eslint-disable-next-line react-hooks/static-components -- cached per route in `pages`, so its state survives */}
-        <Current params={params} />
+        {isAllowed(route, can) ? <Current params={params} /> : <DeniedPage route={route} title={title} />}
       </Suspense>
     </ErrorBoundary>
   )
