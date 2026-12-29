@@ -1,17 +1,16 @@
 #!/usr/bin/env node
 /** Runs tools/datagen/trial.py for a data profile and writes its measurements to evidence/data/PROFILE.json. */
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { heading, now, output, Refusal, ROOT, run, save, versionOf } from './record.mjs';
+import { builtServer, heading, now, output, Refusal, ROOT, run, save, versionOf } from './record.mjs';
 
 const PROFILES = ['demo', 'small', 'medium', 'large', 'stress'];
-const SOURCES = ['tools/datagen', 'server', 'deploy', 'contracts'];
+export const SOURCES = ['tools/datagen', 'tools/evidence/data.mjs', 'server', 'deploy', 'contracts'];
 /** The sizes that the profile is defined with, or those given for stress. The tests of the generator prove that its files have them. */
 const SIZE = 'import json, sys; from nxdatagen.profiles import profile; p = profile(sys.argv[1], sizes=[int(size) for size in sys.argv[2:]] or None); print(json.dumps({"customers": p.customers, "accounts": p.accounts, "transactions": p.transactions}))';
 const SIZED = /^--(customers|accounts|transactions)=\d+$/;
-const JAR = 'server/target/nexus400-server.jar';
 
 /** The three sizes of a stress run in the order of the generator. Every other profile has fixed ones. */
 const sizesIn = (options) => (options.some((option) => SIZED.test(option)) ? ['customers', 'accounts', 'transactions'].map((name) => options.find((option) => option.startsWith(`--${name}=`))?.split('=')[1]) : []);
@@ -29,7 +28,7 @@ const load = () => os.loadavg().map((value) => Math.round(value * 100) / 100);
 function record(profile, options) {
   const start = heading(SOURCES);
   const before = load();
-  if (!existsSync(path.join(ROOT, JAR))) throw new Refusal(`${JAR} does not exist. Build it with: mvn -f server/pom.xml -B package -DskipTests`);
+  builtServer();
   const directory = mkdtempSync(path.join(os.tmpdir(), 'nexus400-data-'));
   const report = path.join(directory, 'report.json');
   try {

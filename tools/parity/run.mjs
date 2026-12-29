@@ -22,7 +22,7 @@ Exit codes: 0 every scenario of every engine matches, 1 a scenario differs, 2 wr
 `;
 
 /** The comparison is part of what is tested. */
-const COMPARISON = ['contracts', 'tools/parity/run.mjs', 'tools/parity/engines.mjs', 'web/src/pages/parity/compare.ts'];
+export const COMPARISON = ['contracts', 'tools/parity/run.mjs', 'tools/parity/engines.mjs', 'web/src/pages/parity/compare.ts'];
 
 const textOf = ({ path: where, expected, actual }) => `${where}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`;
 

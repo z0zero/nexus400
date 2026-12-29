@@ -7,7 +7,7 @@
 import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { output, readJson, Refusal, ROOT, run, versionOf } from '../evidence/record.mjs';
+import { builtServer, output, readJson, Refusal, ROOT, run, versionOf } from '../evidence/record.mjs';
 import { findBin } from '../rpgrun/src/pg/server.mjs';
 
 /** The directory that a server fills in a parity run: one document per scenario and a summary with its own verdicts. */
@@ -74,16 +74,15 @@ function reference({ commit }) {
 }
 
 const NATIVE_SETTINGS = ['NEXUS_NATIVE_HOST', 'NEXUS_NATIVE_USER'];
-const JAR = 'server/target/nexus400-server.jar';
 
 /** Needs the settings of server/docs/native-mode.md. The documents and the log of the run stay in evidence/native, unedited. */
 function native({ commit, evidence, beside }) {
-  if (!existsSync(path.join(ROOT, JAR))) throw new Refusal(`${JAR} does not exist. Build it with: mvn -f server/pom.xml -B package -DskipTests`);
+  const jar = builtServer();
   const directory = path.join(beside ?? path.join(evidence, 'native', new Date().toISOString().replace(/[-:]|\.\d+/g, '')), 'parity');
   if (existsSync(directory)) throw new Refusal(`${directory} exists already. The documents of a run are never replaced.`);
   mkdirSync(directory, { recursive: true });
   writeFileSync(path.join(directory, 'commit.txt'), `${commit}\n`);
-  const args = ['-jar', JAR, '--spring.profiles.active=sandbox', '--nexus.engine=native', '--server.port=0', '--management.server.port=0', '--nexus.native.maximum-pool-size=32'];
+  const args = ['-jar', jar, '--spring.profiles.active=sandbox', '--nexus.engine=native', '--server.port=0', '--management.server.port=0', '--nexus.native.maximum-pool-size=32'];
   const log = openSync(path.join(directory, 'server.log'), 'w');
   try { run('java', [...args, `--nexus.parity.output-dir=${directory}`], { stdio: ['ignore', log, log] }); } finally { closeSync(log); }
   return { command: `java ${args.join(' ')} --nexus.parity.output-dir=DIRECTORY`, environment: { java: versionOf('java', '--version') }, ...nativeDocuments(directory) };
@@ -121,12 +120,12 @@ export const scenarioNames = () => output('git', ['ls-files', '--', 'contracts/f
 /**
  * provenance: what the documents of the engine have to say about themselves. The stand-in has none, so that nothing can take
  * its documents for those of an engine of the contract.
- * sources: what is tested. It has to be committed.
+ * sources: everything that the run reads besides the comparison. It has to be committed, and a change makes the evidence old.
  */
 export const ENGINES = {
-  oracle: { evidenceClass: 'ORACLE', provenance: 'ORACLE', sources: ['tools/oracle'], run: oracle },
-  simulation: { evidenceClass: 'SIMULATION', provenance: 'SIMULATION', sources: ['web/src/engine', 'web/test/parity', 'web/package-lock.json'], run: simulation },
+  oracle: { evidenceClass: 'ORACLE', provenance: 'ORACLE', sources: ['tools/oracle', 'tools/parity/oracle.py'], run: oracle },
+  simulation: { evidenceClass: 'SIMULATION', provenance: 'SIMULATION', sources: ['web/src/engine', 'web/src/pages/parity/mutations.ts', 'web/test/parity', 'web/test/support', 'web/vite.config.ts', 'web/vite.notices.ts', 'web/public/licenses', 'web/vitest.parity.config.ts', 'web/package.json', 'web/package-lock.json'], run: simulation },
   reference: { evidenceClass: 'REFERENCE', provenance: 'REFERENCE', sources: ['server', 'deploy', 'compose.yaml'], run: reference },
-  'stand-in': { evidenceClass: 'INTERPRETED_STAND_IN', provenance: undefined, sources: ['native/ibmi', 'tools/rpgrun', 'tools/rpgcheck'], run: standIn },
+  'stand-in': { evidenceClass: 'INTERPRETED_STAND_IN', provenance: undefined, sources: ['native/ibmi', 'tools/rpgrun', 'tools/rpgcheck', 'tools/rules/vectors.json', 'server/src/test/resources/db2-for-i-reserved-words.txt'], run: standIn },
   native: { evidenceClass: 'NATIVE', provenance: 'NATIVE', sources: ['native/ibmi', 'server'], run: native, missing: () => NATIVE_SETTINGS.filter((name) => !process.env[name]) },
 };

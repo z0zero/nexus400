@@ -3,13 +3,14 @@ import { loadavg } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import type { FullConfig, FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter'
 import { heading, now, output } from '../../../tools/evidence/record.mjs'
+import { SUITES } from '../../../tools/evidence/tests.mjs'
 import { LANGUAGES, THEMES, WIDTHS } from './looks'
 import { ATTACHMENT, DRAFT, type Visit } from './matrix'
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 /** What the pictures depend on. The run is out of date as soon as one of these files changes. */
-const SOURCES = ['web/src', 'web/e2e', 'web/public', 'web/index.html', 'web/playwright.config.ts', 'web/playwright.quality.config.ts', 'web/package-lock.json', 'contracts']
+const SOURCES = SUITES.browser.sources
 
 /** What is counted, and the rules that belong to it. A rule that nothing names makes the last line of the result fail. */
 const CHECKS: readonly [statement: string, rule: RegExp, looks: RegExp][] = [

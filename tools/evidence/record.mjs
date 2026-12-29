@@ -38,6 +38,17 @@ export function commitOf(paths) {
 /** A run that must not start or must not be recorded. */
 export class Refusal extends Error {}
 
+const JAR = 'server/target/nexus400-server.jar';
+
+/** The built server. One that is older than its sources is none: the evidence would name files that did not run. */
+export function builtServer(root = ROOT) {
+  const time = (file) => statSync(path.join(root, file), { throwIfNoEntry: false })?.mtimeMs;
+  const built = time(JAR);
+  const newer = tracked(['server/pom.xml', 'server/src/main', 'contracts'], root).find((file) => time(file) > built);
+  if (built && !newer) return JAR;
+  throw new Refusal(`${built ? `${JAR} is older than ${newer}` : `${JAR} does not exist`}. Build it with: mvn -f server/pom.xml -B package -DskipTests`);
+}
+
 export function hardware() {
   const [processor] = os.cpus();
   return { processors: os.cpus().length, model: processor?.model ?? os.machine(), memoryMiB: Math.floor(os.totalmem() / 2 ** 20), system: `${os.type()} ${os.release()}` };

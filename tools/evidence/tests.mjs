@@ -38,16 +38,20 @@ const mavenReports = (directory) => (existsSync(directory) ? readdirSync(directo
 const nodeTest = ['node', '--test', '--test-reporter=tap'];
 const report = (parse) => ({ file }) => parse(JSON.parse(readFileSync(file, 'utf8')));
 
-/** `FILE` in a command stands for the report that the suite writes. */
+/** The application shows sources of the other parts, and its suites read what serves it. */
+const APPLICATION = ['web', 'server/src/main/java/io/nexus400/reference/engine', 'server/src/test/java/io/nexus400/reference/DeadlockIT.java', 'native/ibmi', 'deploy/web', 'tools/site', 'vercel.json', 'contracts'];
+const CHECKER = ['tools/rpgcheck', 'tools/rules/vectors.json', 'native/ibmi', 'server/src/test/resources/db2-for-i-reserved-words.txt', 'contracts'];
+
+/** `FILE` in a command stands for the report that the suite writes. `sources` is everything a suite reads: a change there makes its evidence old. */
 export const SUITES = {
-  web: { directory: 'web', command: ['npx', 'vitest', 'run', '--reporter=json', '--outputFile=FILE'], sources: ['web/src', 'web/test', 'web/package-lock.json', 'contracts'], read: report(fromVitest) },
-  browser: { directory: 'web', command: ['npx', 'playwright', 'test', '--trace', 'off'], sources: ['web/src', 'web/e2e', 'web/playwright.config.ts', 'web/package-lock.json', 'contracts'], read: () => fromPlaywright(JSON.parse(readFileSync(path.join(ROOT, 'web/test-results/e2e-report.json'), 'utf8'))), stale: ['web/test-results/e2e-report.json'] },
-  server: { directory: 'server', command: ['mvn', '-B', 'verify'], sources: ['server', 'contracts'], stale: ['server/target/surefire-reports', 'server/target/failsafe-reports'], read: () => fromMaven(['surefire', 'failsafe'].flatMap((name) => mavenReports(path.join(ROOT, `server/target/${name}-reports`)))) },
+  web: { directory: 'web', command: ['npx', 'vitest', 'run', '--reporter=json', '--outputFile=FILE'], sources: APPLICATION, read: report(fromVitest) },
+  browser: { directory: 'web', command: ['npx', 'playwright', 'test', '--trace', 'off'], sources: APPLICATION, read: () => fromPlaywright(JSON.parse(readFileSync(path.join(ROOT, 'web/test-results/e2e-report.json'), 'utf8'))), stale: ['web/test-results/e2e-report.json'] },
+  server: { directory: 'server', command: ['mvn', '-B', 'verify'], sources: ['server', 'native/ibmi/qsqlsrc', 'deploy', 'contracts'], stale: ['server/target/surefire-reports', 'server/target/failsafe-reports'], read: () => fromMaven(['surefire', 'failsafe'].flatMap((name) => mavenReports(path.join(ROOT, `server/target/${name}-reports`)))) },
   oracle: { directory: 'tools/oracle', command: ['python3', '-B', '-m', 'unittest'], sources: ['tools/oracle', 'contracts'], read: ({ text }) => fromUnittest(text) },
   data: { directory: 'tools/datagen', command: ['python3', '-B', '-m', 'unittest'], sources: ['tools/datagen', 'tools/oracle', 'native/ibmi/qsqlsrc', 'contracts'], read: ({ text }) => fromUnittest(text) },
-  'rpg-checker': { directory: 'tools/rpgcheck', command: nodeTest, sources: ['tools/rpgcheck', 'native/ibmi'], read: ({ text }) => fromTap(text) },
-  'rpg-stand-in': { directory: 'tools/rpgrun', command: nodeTest, sources: ['tools/rpgrun', 'tools/rpgcheck', 'native/ibmi', 'contracts'], read: ({ text }) => fromTap(text) },
-  parity: { directory: 'tools/parity', command: [...nodeTest, 'test/*.test.mjs', '../evidence/test/*.test.mjs'], sources: ['tools/parity', 'tools/evidence', 'web/src/pages/parity', 'contracts'], read: ({ text }) => fromTap(text) },
+  'rpg-checker': { directory: 'tools/rpgcheck', command: nodeTest, sources: CHECKER, read: ({ text }) => fromTap(text) },
+  'rpg-stand-in': { directory: 'tools/rpgrun', command: nodeTest, sources: ['tools/rpgrun', ...CHECKER], read: ({ text }) => fromTap(text) },
+  parity: { directory: 'tools/parity', command: [...nodeTest, 'test/*.test.mjs', '../evidence/test/*.test.mjs'], sources: ['parity', 'evidence', 'datagen', 'oracle', 'rpgcheck', 'rpgrun', 'rules/vectors.json', 'site'].map((tool) => `tools/${tool}`).concat('web', 'server', 'native/ibmi', 'deploy', 'compose.yaml', 'vercel.json', 'contracts'), read: ({ text }) => fromTap(text) },
 };
 
 /** The web application shows the evidence, and its suites compare every file with the index. So the index is written before and after a suite. */
