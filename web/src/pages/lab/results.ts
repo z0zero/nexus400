@@ -8,6 +8,7 @@ type Result = Observation | 'ERROR'
 const results = createStore<Partial<Record<ExperimentId, Result>>>({})
 
 export const useResults = () => useStore(results)
+export const resultOf = (id: ExperimentId): Result | undefined => results.get()[id]
 
 async function carryOut({ id, run }: Experiment): Promise<void> {
   const result = await run().catch((): Result => 'ERROR')

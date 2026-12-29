@@ -1,7 +1,11 @@
+import { existsSync } from 'node:fs'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
+import { DEADLOCK_TEST } from '@/pages/lab/Evidence'
 import { ALL, experimentOf, EXPERIMENT_IDS, type ExperimentId, type Observation } from '@/pages/lab/experiments'
+import { LockTable } from '@/pages/lab/locks'
+import { recordedRuns } from '@/pages/lab/recorded'
 import { openApp } from '../support/app'
 
 const observe = (id: ExperimentId) => experimentOf(id)!.run()
@@ -46,6 +50,26 @@ describe('what the engine answers', () => {
     // 12500000 * 1.50 % * 3 days / 365 = 1541.09, posted in whole rupiah.
     expect(row(seen, 'interest')).toEqual(['0.00', '1541.00', '1541.00', '1541.00'])
     expect(row(seen, 'journals').slice(2)).toEqual(['27', '27'])
+    expect(seen.held).toBe(true)
+  })
+
+  it('starts a transfer over after a deadlock, and gives up after three attempts', async () => {
+    const seen = await observe('deadlock')
+    expect(answers(seen)).toEqual(['DEADLOCK', 'POSTED', 'FAILED CONCURRENCY_EXHAUSTED'])
+    // retry.maxAttempts of the catalogue is 3.
+    expect(seen.steps[2]!.count).toBe(3)
+    expect(row(seen, 'balance', 'Dina Laras')).toEqual(['12500000.00', '12500000.00', '11500000.00', '11500000.00'])
+    expect(row(seen, 'balance', 'Raka Putra')).toEqual(['7800000.00', '7800000.00', '8800000.00', '8800000.00'])
+    expect(row(seen, 'journals')).toEqual(['18', '18', '19', '19'])
+    expect(seen.held).toBe(true)
+  })
+
+  it('posts nothing to a closed day, and the same request to the next one', async () => {
+    const seen = await observe('closed-day')
+    expect(answers(seen)).toEqual(['COMPLETED', 'REJECTED BUSINESS_DAY_CLOSED', 'COMPLETED', 'COMPLETED', 'POSTED'])
+    // Month end of scenario SC-012: 12500000 + 1541 interest - 308 tax - 10000 fee = 12491233, and 27603 - 5521 of the matured deposit = 12513315.
+    expect(row(seen, 'balance', 'Dina Laras')).toEqual(['12500000.00', '12500000.00', '12513315.00', '11513315.00'])
+    expect(row(seen, 'posted')).toEqual(['2026-01-30', '2026-01-30', '2026-02-02', '2026-02-02'])
     expect(seen.held).toBe(true)
   })
 
@@ -118,15 +142,69 @@ it('lists every experiment once', () => {
   expect(ALL.map(({ id }) => id).toSorted()).toEqual([...EXPERIMENT_IDS].toSorted())
 })
 
+describe('the lock model', () => {
+  it('sees a circle, and only a circle', () => {
+    const locks = new LockTable()
+    expect(locks.request('one', 'A')).toBe('GRANTED')
+    expect(locks.request('two', 'B')).toBe('GRANTED')
+    expect(locks.request('three', 'A')).toBe('WAITS')
+    expect(locks.request('one', 'B')).toBe('WAITS')
+    expect(locks.request('two', 'A')).toBe('DEADLOCK')
+    locks.release('two')
+    expect(locks.request('one', 'B')).toBe('GRANTED')
+  })
+
+  it('closes a circle through a third program', () => {
+    const locks = new LockTable()
+    for (const [program, record] of [['one', 'A'], ['two', 'B'], ['three', 'C']] as const) locks.request(program, record)
+    expect(locks.request('one', 'B')).toBe('WAITS')
+    expect(locks.request('two', 'C')).toBe('WAITS')
+    expect(locks.request('three', 'A')).toBe('DEADLOCK')
+  })
+
+  it('never blocks two transfers that lock in ascending order', () => {
+    const locks = new LockTable()
+    expect(locks.request('there', 'A')).toBe('GRANTED')
+    expect(locks.request('back', 'A')).toBe('WAITS')
+    expect(locks.request('there', 'B')).toBe('GRANTED')
+  })
+})
+
+describe('the evidence', () => {
+  it('names a recorded run of the reference for every experiment but the two without one', () => {
+    const missing = ALL.filter((experiment) => recordedRuns(experiment).length === 0).map(({ id }) => id)
+    expect(missing).toEqual(['deadlock', 'seal'])
+    expect(existsSync(`../${DEADLOCK_TEST}`)).toBe(true)
+  })
+
+  it('reads every figure from the file it names', () => {
+    for (const { file, commit, finishedAt, passed, values } of ALL.flatMap(recordedRuns)) {
+      expect(existsSync(`../${file}`)).toBe(true)
+      expect(commit).toMatch(/^[0-9a-f]{40}$/)
+      expect(finishedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+      expect(passed).toBe(true)
+      expect(Object.values(values).every((value) => value !== undefined)).toBe(true)
+    }
+  })
+
+  it('shows what each engine has seen, and that nothing ran on an IBM i', async () => {
+    openApp('/lab/withdrawals')
+    const evidence = within(await screen.findByRole('region', { name: 'Evidence' }))
+    expect(evidence.getByText(/100 withdrawals were under way at the same moment. 10 were paid, 90 were refused/)).toBeTruthy()
+    expect(evidence.getAllByText(/^Recorded on .*, commit [0-9a-f]{7}, PostgreSQL .* processors, /)).toHaveLength(2)
+    expect(evidence.getByText('Nothing has run on an IBM i yet.')).toBeTruthy()
+  })
+})
+
 describe('the pages', () => {
   it('runs all experiments and leaves the bank of the visitor alone', async () => {
     const client = createSimClient()
     const before = JSON.stringify(await client.read('accounts/{accountNo}', { accountNo: '001400000001' }))
     openApp('/lab', client)
-    expect(await screen.findAllByText('Not run yet')).toHaveLength(10)
-    fireEvent.click(await screen.findByRole('button', { name: /Run all 10 experiments/ }))
-    await waitFor(() => expect(screen.getAllByText('Rule held')).toHaveLength(10))
-    expect(screen.getByText('The rule held in 10 of 10 experiments.')).toBeTruthy()
+    expect(await screen.findAllByText('Not run yet')).toHaveLength(12)
+    fireEvent.click(await screen.findByRole('button', { name: /Run all 12 experiments/ }))
+    await waitFor(() => expect(screen.getAllByText('Rule held')).toHaveLength(12))
+    expect(screen.getByText('The rule held in 12 of 12 experiments.')).toBeTruthy()
     expect(JSON.stringify(await client.read('accounts/{accountNo}', { accountNo: '001400000001' }))).toBe(before)
   })
 

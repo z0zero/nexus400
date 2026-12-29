@@ -94,7 +94,8 @@ function useReset(onReset: (() => void) | undefined): void {
  */
 export function Panel({ id, code, title, message, enter, onEnter, inhibited: busy = false, onReset, onActivate, confirms = false, children }: PanelProps) {
   const t = useT(terminal)
-  const keys = usePageKeys()
+  // F1 belongs to the guided tour around the screen, not to the display file.
+  const keys = usePageKeys().filter(({ key }) => key !== 'F1')
   const { user } = useSession()
   const inhibited = busy || onReset !== undefined
   useReset(onReset)

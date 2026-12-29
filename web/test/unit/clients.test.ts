@@ -102,6 +102,35 @@ describe('simulation client', () => {
     await client.demo!.reset()
     expect(client.demo!.storage.get()).toBe('SAVED')
   })
+
+  it('says so when the browser gives this site no storage at all, and works without', async () => {
+    const refused = vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError')
+    })
+    try {
+      const client = createSimClient()
+      expect(client.demo!.storage.get()).toBe('BLOCKED')
+      expect(await client.command('TRANSFER_INTERNAL', TRANSFER, options('key-00000005'))).toMatchObject({ result: { status: 'POSTED' } })
+      await client.demo!.reset()
+      expect(client.demo!.storage.get()).toBe('BLOCKED')
+    } finally {
+      refused.mockRestore()
+    }
+  })
+
+  it.each([
+    ['another engine', JSON.stringify({ version: 1, value: JSON.stringify({ format: 'nexus400-simulation-1', state: {} }) })],
+    ['another layout', JSON.stringify({ version: 0, value: 'x' })],
+    ['a damaged entry', '{"version":1,"val'],
+  ])('drops the bank of %s with its drafts, and says so until it is read', async (_, stored) => {
+    sessionStorage.setItem('nexus400.snapshot', stored)
+    sessionStorage.setItem('nexus400.work.transfer.TELLER01', '{}')
+    const client = createSimClient()
+    expect(client.demo!.dropped.get()).toBe(true)
+    expect(sessionStorage.getItem('nexus400.work.transfer.TELLER01')).toBeNull()
+    expect((await client.read('system/business-day', {})).businessDate).toBe('2026-01-30')
+    expect(createSimClient().demo!.dropped.get()).toBe(false)
+  })
 })
 
 describe('HTTP client', () => {

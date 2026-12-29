@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { useDockMessage, usePrimary } from '@/lib/dock'
@@ -76,9 +76,11 @@ export function KeyBar() {
   )
 }
 
-export function Dock() {
+/** What stands above the message line, such as the step of a tour, moves with the height of the dock. */
+export function Dock({ children }: { children?: ReactNode }) {
   return (
     <footer className={styles.dock} data-print="hide">
+      {children}
       <MessageLine />
       <KeyBar />
     </footer>

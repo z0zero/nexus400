@@ -24,6 +24,7 @@ import { findRoute, optionOf } from './routes'
 import { SettingsDialog } from './Settings'
 import { StatusLine } from './StatusLine'
 import { StorageNotice } from './StorageNotice'
+import { TourGuide } from './TourGuide'
 import { UserSwitch } from './UserSwitch'
 import styles from './Shell.module.css'
 
@@ -183,7 +184,9 @@ export function Shell() {
           <CurrentPage path={path} />
         </main>
       </div>
-      <Dock />
+      <Dock>
+        <TourGuide />
+      </Dock>
       {layer === 'goto' && <GoTo onClose={close} />}
       {layer === 'user' && <UserSwitch onClose={close} />}
       {layer === 'settings' && <SettingsDialog onClose={close} />}

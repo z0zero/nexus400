@@ -6,7 +6,7 @@
   }
 
   html {
-    scroll-padding: 16px 0 calc(var(--dock) + 24px);
+    scroll-padding: 16px 0 calc(var(--dock) + var(--guide, 0px) + 24px);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }

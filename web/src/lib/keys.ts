@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { createStore, useStore } from './store'
 
-export const FUNCTION_KEYS = ['F3', 'F4', 'F5', 'F6', 'F8', 'F9', 'F12'] as const
+export const FUNCTION_KEYS = ['F1', 'F3', 'F4', 'F5', 'F6', 'F8', 'F9', 'F12'] as const
 export type FunctionKey = (typeof FUNCTION_KEYS)[number]
 
 export interface KeyAction {

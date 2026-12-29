@@ -26,7 +26,7 @@ export function Steps({ id, steps, values }: { id: ExperimentId; steps: readonly
               <p className={styles.by}>{by ? (users.find(({ userId }) => userId === by)?.name ?? by) : t('step.copy')}</p>
             </div>
             <div>
-              <StatusWord code={answer} word={check ? t(answer === 'PASS' ? 'seal.intact' : 'seal.broken') : undefined} />
+              <StatusWord code={answer === 'DEADLOCK' ? 'FAILED' : answer} word={answer === 'DEADLOCK' ? t('step.deadlock') : check ? t(answer === 'PASS' ? 'seal.intact' : 'seal.broken') : undefined} />
               {error && (
                 <p className={styles.detail}>
                   <span className={styles.code}>{error.code}</span> {error[language]}

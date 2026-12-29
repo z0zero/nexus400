@@ -1,5 +1,6 @@
 import { SimulationEngine, snapshotUsage } from '@/engine'
-import { createStore, persistentStore, clearPersisted, readPersisted, writePersisted, type Persistence } from '@/lib/store'
+import { createStore, persistentStore, clearPersisted, isStored, readPersisted, storageWorks, writePersisted, type Persistence } from '@/lib/store'
+import { resetWorkspace } from '@/lib/workspace'
 import { permissionsOf } from './catalog'
 import { ClientFailure, type ActingUser, type BankClient, type CommandSender, type NetworkCondition, type OutsideChange, type StorageState } from './client'
 import type { CommandResult, DataOf, ParamsOf, Resource } from './contract'
@@ -22,16 +23,20 @@ const snapshotSlot = session('snapshot', isText)
 /** Only the normalised state of a scenario run is missing: it belongs to the parity runner, not to a screen. */
 const reads: SimReads<Exclude<Resource, 'sandbox/state'>> = { ...systemReads, ...customerReads, ...journalReads, ...controlReads, ...productReads, ...ledgerReads }
 
-/** Continues where this tab left off. A snapshot of another engine version is dropped, not repaired. */
-function openEngine(engine: SimulationEngine): SimulationEngine {
-  const stored = readPersisted(snapshotSlot)
-  if (stored === undefined) return engine
+/**
+ * Continues where this tab left off. A snapshot of another engine version is dropped, not repaired, and with it the drafts
+ * and request keys that belonged to its books. Returns whether that happened.
+ */
+function openEngine(engine: SimulationEngine): boolean {
+  if (!isStored(snapshotSlot)) return false
   try {
-    engine.restore(stored)
+    engine.restore(readPersisted(snapshotSlot) ?? '')
+    return false
   } catch {
     clearPersisted(snapshotSlot)
+    resetWorkspace()
+    return true
   }
-  return engine
 }
 
 /**
@@ -39,19 +44,20 @@ function openEngine(engine: SimulationEngine): SimulationEngine {
  * Without keep it lives only as long as the page that made it and never touches the bank of the tab.
  */
 export function createSimClient(engine: SimulationEngine = SimulationEngine.fromCoreSeed(), { keep = true }: { keep?: boolean } = {}): BankClient {
-  if (keep) openEngine(engine)
+  const dropped = createStore(keep && openEngine(engine))
   const open = <T>(persistence: Persistence<T>, initial: T) => (keep ? persistentStore(persistence, initial) : createStore(initial))
   const acting = open(session('user', isText), DEFAULT_USER)
   const network = open(
     session('network', (value): value is NetworkCondition => NETWORK.includes(value as NetworkCondition)),
     'NORMAL',
   )
-  const storage = createStore<StorageState>('SAVED')
+  const blocked = keep && !storageWorks('session')
+  const storage = createStore<StorageState>(blocked ? 'BLOCKED' : 'SAVED')
   const listeners = new Set<(change: OutsideChange) => void>()
   const announce = (change: OutsideChange) => listeners.forEach((listener) => listener(change))
 
   const save = () => {
-    if (!keep) return
+    if (!keep || blocked) return
     const snapshot = engine.snapshot()
     const saved = writePersisted(snapshotSlot, snapshot)
     storage.set(saved ? (snapshotUsage(snapshot).nearlyFull ? 'NEARLY_FULL' : 'SAVED') : 'FAILED')
@@ -106,6 +112,7 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
 
     demo: {
       storage,
+      dropped,
       users: () => Object.values(engine.state.users).filter(({ role, status }) => role !== SERVICE_ROLE && status === 'ACTIVE'),
       actAs(userId) {
         acting.set(userId)
@@ -115,7 +122,8 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
       async reset() {
         engine.reset()
         if (keep) clearPersisted(snapshotSlot)
-        storage.set('SAVED')
+        storage.set(blocked ? 'BLOCKED' : 'SAVED')
+        dropped.set(false)
         network.set('NORMAL')
         acting.set(DEFAULT_USER)
         announce('SESSION')

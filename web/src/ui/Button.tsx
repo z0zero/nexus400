@@ -13,6 +13,7 @@ export function Button({ look = 'plain', busy = false, iconOnly = false, classNa
   return (
     <button
       type={type}
+      data-look={look === 'primary' ? look : undefined}
       className={cx(lookClass(look), iconOnly && styles.iconOnly, className)}
       aria-busy={busy || undefined}
       aria-disabled={busy || undefined}

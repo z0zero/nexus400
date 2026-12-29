@@ -27,6 +27,46 @@
     font-weight: 600;
   }
 
+  .sources {
+    margin: 0;
+  }
+
+  .source {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 4px 20px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .source:first-child {
+    padding-top: 0;
+  }
+
+  .source:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .source dd {
+    max-width: 78ch;
+    margin: 0;
+  }
+
+  .runs {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .file {
+    color: var(--ink-3);
+    font: 500 13px/20px var(--mono);
+    overflow-wrap: anywhere;
+  }
+
   .steps {
     margin: 0;
     padding: 0;
@@ -148,6 +188,10 @@
   }
 
   @media (max-width: 720px) {
+    .source {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     .step {
       grid-template-columns: 24px minmax(0, 1fr);
       gap: 4px 8px;
