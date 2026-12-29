@@ -3,11 +3,8 @@ package io.nexus400.reference.batch;
 import static io.nexus400.support.Bank.assertCompleted;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.nexus400.sandbox.SandboxControl;
-import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
-import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,8 +20,6 @@ class InterestBatchIT {
 
     @Autowired
     private Bank bank;
-    @Autowired
-    private SandboxControl sandbox;
     @Autowired
     private JdbcClient jdbc;
 
@@ -99,7 +94,7 @@ class InterestBatchIT {
      */
     @Test
     void aYearEndClosesTheResultOnce() {
-        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 12, 31), true));
+        bank.startOn(YEAR_END);
         assertCompleted(bank.batch("EOD", YEAR_END));
         assertCompleted(bank.batch("EOM", YEAR_END));
         bank.batchFailingAt("RECONCILE", "EOY", YEAR_END);

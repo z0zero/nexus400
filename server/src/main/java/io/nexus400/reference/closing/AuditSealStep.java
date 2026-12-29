@@ -42,10 +42,10 @@ class AuditSealStep implements BatchStep {
         return StepName.AUDIT_SEAL;
     }
 
-    /** The table lock waits for every command that has written its record, so no lower number can appear after the seal. */
+    /** The lock on the audit log waits for every command that has written its record, so no lower number can appear after the seal. */
     @Override
     public Tally run(BatchContext context, Part part) {
-        jdbc.sql("lock table audit_log in share row exclusive mode").update();
+        jdbc.sql("select block_audit_log()").query((row, number) -> number).single();
         Seal previous = jdbc.sql("""
                         select digest, coalesce(max(last_audit_no) over (), 0) as last_audit_no
                         from audit_seal order by business_date desc limit 1

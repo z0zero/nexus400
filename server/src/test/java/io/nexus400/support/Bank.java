@@ -13,6 +13,7 @@ import io.nexus400.core.identity.StaffDirectory;
 import io.nexus400.sandbox.SandboxControl;
 import io.nexus400.sandbox.SeedOverrides;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,18 +33,26 @@ public class Bank {
     private final StaffDirectory staff;
     private final SandboxControl sandbox;
     private final JdbcClient jdbc;
+    private final Database database;
     private final JsonMapper mapper;
 
-    Bank(BankingEngine engine, StaffDirectory staff, SandboxControl sandbox, JdbcClient jdbc, JsonMapper mapper) {
+    Bank(BankingEngine engine, StaffDirectory staff, SandboxControl sandbox, JdbcClient jdbc, Database database, JsonMapper mapper) {
         this.engine = engine;
         this.staff = staff;
         this.sandbox = sandbox;
         this.jdbc = jdbc;
+        this.database = database;
         this.mapper = mapper;
     }
 
     public void reset() {
         sandbox.reset(SeedOverrides.NONE);
+    }
+
+    /** Opens the bank of the seed on another day and closes the seeded till, so that a batch can follow at once. */
+    public void startOn(String businessDate) {
+        sandbox.reset(new SeedOverrides(LocalDate.parse(businessDate)));
+        closeSeededTill();
     }
 
     public static String newKey() {
@@ -93,7 +102,7 @@ public class Bank {
 
     /** As if the process had died after the work of the step was committed, but before the step was completed. */
     public void forgetCompletionOf(String step) {
-        assertThat(jdbc.sql("""
+        assertThat(database.withoutTriggers().sql("""
                         update batch_step set status = 'RUNNING', completed_at = null
                         where step_name = ? and run_id = (select run_id from batch_run where status = 'FAILED')
                         """).param(step).update()).isEqualTo(1);

@@ -8,12 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
-import io.nexus400.sandbox.SandboxControl;
-import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,13 +29,11 @@ class LoanApiIT {
     @Autowired
     private Bank bank;
     @Autowired
-    private SandboxControl sandbox;
-    @Autowired
     private JdbcClient jdbc;
 
     @BeforeEach
     void reset() {
-        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 2, 2), true));
+        bank.startOn("2026-02-02");
     }
 
     /** The first instalment was due on 2 February, recognised on the 3rd and could not be collected then. */

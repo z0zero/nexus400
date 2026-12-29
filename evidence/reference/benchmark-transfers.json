@@ -1,9 +1,9 @@
 {
   "evidence": "benchmark-transfers",
   "passed": true,
-  "startedAt": "2026-12-28T19:58:24+00:00",
-  "finishedAt": "2026-12-28T20:00:44+00:00",
-  "commit": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+  "startedAt": "2026-12-28T23:25:29+00:00",
+  "finishedAt": "2026-12-28T23:27:50+00:00",
+  "commit": "c7206f256cebcad245c8c44d6ef62ff7696c365e",
   "executionMode": "REFERENCE",
   "command": "python3 tools/evidence/benchmark.py",
   "versions": {
@@ -22,14 +22,14 @@
   },
   "loadAverage": {
     "before": [
-      11.29,
-      11.07,
-      10.37
+      12.83,
+      13.92,
+      12.35
     ],
     "after": [
-      10.9,
-      11.44,
-      10.63
+      12.27,
+      13.43,
+      12.4
     ]
   },
   "checks": [
@@ -41,8 +41,8 @@
     },
     {
       "check": "journals of the run",
-      "expected": 27912,
-      "actual": 27912,
+      "expected": 31140,
+      "actual": 31140,
       "passed": true
     },
     {
@@ -71,14 +71,14 @@
     },
     {
       "check": "the server was built from the commit of this file",
-      "expected": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
-      "actual": "8592ecf3fc1c7b7f18a847fae04ffeeea5bd51fb",
+      "expected": "c7206f256cebcad245c8c44d6ef62ff7696c365e",
+      "actual": "c7206f256cebcad245c8c44d6ef62ff7696c365e",
       "passed": true
     }
   ],
   "observed": {
     "note": "",
-    "processorsBusyBeforeTheRun": 0.742,
+    "processorsBusyBeforeTheRun": 0.892,
     "fundedAccounts": 200,
     "warmUpSeconds": 30,
     "databaseSettings": {
@@ -92,81 +92,81 @@
         "clients": 1,
         "accounts": "spread",
         "seconds": 20,
-        "posted": 2033,
+        "posted": 2362,
         "notPosted": {},
-        "postedPerSecond": 101.7,
+        "postedPerSecond": 118.1,
         "milliseconds": {
-          "p50": 8.2,
-          "p95": 20.2,
-          "p99": 27.9,
-          "max": 59.8
+          "p50": 7.3,
+          "p95": 15.5,
+          "p99": 21.4,
+          "max": 52.7
         },
-        "processorsBusy": 0.853,
-        "processorsBusyWithTheClients": 0.01
+        "processorsBusy": 0.758,
+        "processorsBusyWithTheClients": 0.011
       },
       {
         "clients": 4,
         "accounts": "spread",
         "seconds": 20,
-        "posted": 4203,
+        "posted": 7563,
         "notPosted": {},
-        "postedPerSecond": 210.2,
+        "postedPerSecond": 378.1,
         "milliseconds": {
-          "p50": 17.1,
-          "p95": 39.0,
-          "p99": 53.2,
-          "max": 92.4
+          "p50": 9.3,
+          "p95": 20.9,
+          "p99": 30.8,
+          "max": 63.0
         },
-        "processorsBusy": 0.961,
-        "processorsBusyWithTheClients": 0.023
+        "processorsBusy": 0.916,
+        "processorsBusyWithTheClients": 0.036
       },
       {
         "clients": 8,
         "accounts": "spread",
         "seconds": 20,
-        "posted": 5076,
+        "posted": 7158,
         "notPosted": {},
-        "postedPerSecond": 253.8,
+        "postedPerSecond": 357.9,
         "milliseconds": {
-          "p50": 28.2,
-          "p95": 64.1,
-          "p99": 93.3,
-          "max": 202.9
+          "p50": 20.6,
+          "p95": 42.3,
+          "p99": 56.6,
+          "max": 100.7
         },
-        "processorsBusy": 0.98,
-        "processorsBusyWithTheClients": 0.029
+        "processorsBusy": 0.973,
+        "processorsBusyWithTheClients": 0.038
       },
       {
         "clients": 16,
         "accounts": "spread",
         "seconds": 20,
-        "posted": 7974,
+        "posted": 6671,
         "notPosted": {},
-        "postedPerSecond": 398.7,
+        "postedPerSecond": 333.6,
         "milliseconds": {
-          "p50": 34.7,
-          "p95": 86.5,
-          "p99": 120.2,
-          "max": 253.8
+          "p50": 44.9,
+          "p95": 91.0,
+          "p99": 128.2,
+          "max": 380.9
         },
-        "processorsBusy": 0.976,
-        "processorsBusyWithTheClients": 0.042
+        "processorsBusy": 0.986,
+        "processorsBusyWithTheClients": 0.037
       },
       {
         "clients": 16,
         "accounts": "one debited account",
         "seconds": 20,
-        "posted": 2600,
+        "posted": 2148,
         "notPosted": {},
-        "postedPerSecond": 130.0,
+        "postedPerSecond": 107.4,
         "milliseconds": {
-          "p50": 119.5,
-          "p95": 200.0,
-          "p99": 279.2,
-          "max": 456.4
+          "p50": 133.9,
+          "p95": 304.7,
+          "p99": 395.1,
+          "max": 717.2
         },
-        "processorsBusy": 0.522,
-        "processorsBusyWithTheClients": 0.014
+        "processorsBusy": 0.81,
+        "processorsBusyWithTheClients": 0.013
       }
     ]
   }

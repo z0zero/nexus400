@@ -10,12 +10,9 @@ import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.Operation;
 import io.nexus400.core.error.ErrorCode;
-import io.nexus400.sandbox.SandboxControl;
-import io.nexus400.sandbox.SeedOverrides;
 import io.nexus400.support.Bank;
 import io.nexus400.support.SandboxTest;
 import io.nexus400.support.Together;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,12 +39,10 @@ class LoanIT {
     private Bank bank;
     @Autowired
     private JdbcClient jdbc;
-    @Autowired
-    private SandboxControl sandbox;
 
     @BeforeEach
     void reset() {
-        sandbox.reset(new SeedOverrides(null, true));
+        bank.reset();
     }
 
     private CommandResult originate(String user, String cifNo, String product, String principal, int months, String settlement) {
@@ -64,7 +59,7 @@ class LoanIT {
      * late. No month end lies in between, so interest and fees of other accounts cannot disturb the balances.
      */
     private void openTheDayAfterAMissedInstalment() {
-        sandbox.reset(new SeedOverrides(LocalDate.of(2026, 2, 2), true));
+        bank.startOn("2026-02-02");
         jdbc.sql("update account set restriction = 'DEBIT' where account_no = ?").param(SETTLEMENT).update();
         assertCompleted(bank.batch("EOD", "2026-02-02"));
         assertCompleted(bank.batch("SOD", "2026-02-03"));

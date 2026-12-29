@@ -24,8 +24,9 @@ export PGPASSWORD=...
 python3 load_postgres.py out/small --database nexus400_sandbox --host 127.0.0.1 --port 5432 --username nexus400 --replace
 ```
 
-`--replace` is needed because the server seeds its sandbox when it starts for the first time. Stop the server before the load and
-start it again afterwards. It keeps the loaded bank.
+`nexus400` is the owner of the tables, not the login of the running server, and `PGPASSWORD` is its password. `--replace` is needed
+because the server seeds its sandbox when it starts for the first time. Stop the server before the load and start it again
+afterwards. It keeps the loaded bank.
 
 ## Profiles
 
@@ -130,8 +131,8 @@ the oracle, line for line. On `medium` the three batches completed and `RECONCIL
 It refuses to start unless all of this holds:
 
 - `--database` names the database, and the connection leads there.
-- The database is marked as a sandbox: its name contains the word `sandbox`, or its comment contains `Nexus400 sandbox`. For the
-  database of `compose.yaml`: `comment on database nexus400 is 'Nexus400 sandbox'`.
+- The database is marked as a sandbox: its name contains the word `sandbox`, or its comment contains `Nexus400 sandbox`. The
+  migrations of a sandbox write this comment. Without it `sandbox_truncate()` refuses to empty the tables.
 - More than 10,000 transactions need `--allow-large`.
 - No other session uses the database, and no server is seeding it.
 - The live schema fits `mapping/postgresql.json`. Every difference is named, for example
@@ -144,10 +145,11 @@ anything, refuses to start when a trigger or constraint is off, and compares the
 
 | Protection | Effect |
 | --- | --- |
-| `journal_line_admission` | A line is accepted only in the transaction that wrote its journal |
+| `journal_line_admission` | A line is accepted only in the transaction that wrote its journal, and none beyond the number in the journal |
 | `journal_balanced` | Every journal has its number of lines and balances per branch and currency, checked before the commit |
 | 8 append-only triggers | Update, delete, and truncate are refused on journals, lines, audit log, and seals |
-| Constraints | 117 checks, 68 foreign keys, 43 primary keys, 12 unique keys (as of migration V7) |
+| `batch_run_history`, `batch_step_history` | What a batch completed is not changed |
+| Constraints | 117 checks, 68 foreign keys, 43 primary keys, 12 unique keys (as of migration V9) |
 
 There is one exception, and it belongs to the server: with `--replace`, `sandbox_truncate()` empties the tables. It switches the four
 truncate triggers off and on again inside the same transaction, before the first row is loaded.
@@ -242,9 +244,9 @@ python3 tools/datagen/trial.py demo --batches   # then small and medium
 python3 tools/datagen/trial.py large
 ```
 
-`trial.py` generates twice and compares, verifies, starts its own container on a random port, lets the server apply its migrations,
-loads, starts the server again, calls `RECONCILE` and nine read queries, and prints all measurements. With `--batches` it also closes
-30 January and opens 2 February. It removes the container and the files at the end.
+`trial.py` generates twice and compares, verifies, starts its own container on a random port, applies the migrations, starts the
+server once, loads, starts the server again, calls `RECONCILE` and nine read queries, and prints all measurements. With `--batches` it
+also closes 30 January and opens 2 February. It removes the container and the files at the end.
 
 One `stress` run with 30,000 customers, 40,000 accounts, and 240,000 transactions took 20.3 s and 98 MiB for 220 MB of files, and
 27.7 s to verify. As a rule of thumb, the files need 400 bytes per transaction, 2,100 per account, and 1,700 per customer. The database
