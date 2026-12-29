@@ -44,7 +44,8 @@ A host that needs further compose settings, for example a proxy for the image bu
   are then already committed.
 - A planned stop of the server must let a command finish that has to wait for 12 seconds. The client gets its answer.
 - The state after the killed batches is compared with the state after the same batches without an interruption: all journals,
-  balances, accrued interest, loans, deposits and open items.
+  balances, accrued interest, loans, deposits and open items. The steps of the runs must be the same with the same counts too. Two
+  things differ and are checked by themselves: an interrupted batch has two attempts, and the audit seal covers the records of both.
 - The books are checked twice, with the reconciliation of the bank and with sums over the stored journal lines.
 
 ### Method of the benchmark
