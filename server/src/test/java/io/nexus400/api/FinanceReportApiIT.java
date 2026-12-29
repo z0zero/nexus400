@@ -15,6 +15,7 @@ import io.nexus400.support.SandboxTest;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -119,6 +120,16 @@ class FinanceReportApiIT {
         assertThat(rows(get(INCOME_STATEMENT, "from", "2026-01-30"), "/sections", "netResult")).containsExactly("400.00");
         assertThat(rows(get(INCOME_STATEMENT, "to", "2026-01-29"), "/sections", "netResult")).containsExactly("-24932.00");
         assertThat(rows(get(INCOME_STATEMENT, "branch", "002"), "/sections", "netResult")).isEmpty();
+    }
+
+    @Test
+    void aCurrencyThatMovedToNothingHasNoSection() {
+        List<Map<String, String>> lines = Stream.of("2990 EUR", "4010 SGD").flatMap(position -> Stream.of("D", "C")
+                .map(side -> Map.of("branch", "003", "gl", position.substring(0, 4), "currency", position.substring(5), "drCr", side,
+                        "amount", "5"))).toList();
+        assertPosted(bank.approve("FINANCE02", bank.execute("FINANCE01", Operation.GL_JOURNAL, Map.of("narrative", "Nothing", "lines", lines))));
+        assertThat(rows(get(BALANCE_SHEET, "branch", "003"), "/sections", "currency")).containsExactly("IDR");
+        assertThat(rows(get(INCOME_STATEMENT, "branch", "003"), "/sections", "currency")).isEmpty();
     }
 
     @ParameterizedTest

@@ -4,10 +4,13 @@ import io.nexus400.core.catalog.Catalog;
 import io.nexus400.core.catalog.GlAccount.GlClass;
 import io.nexus400.core.money.Money;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.BiFunction;
-import java.util.stream.Collectors;
 
 /** GL balances of one currency, ready to be laid out as a statement. */
 record GlBalances(Catalog catalog, List<Balance> balances) {
@@ -16,12 +19,19 @@ record GlBalances(Catalog catalog, List<Balance> balances) {
     record Balance(String gl, String currency, BigDecimal net) {
     }
 
-    /** Builds one section per currency, the base currency first. A currency is never translated into another. */
-    static <T> List<T> perCurrency(Catalog catalog, List<Balance> balances, BiFunction<String, GlBalances, T> section) {
-        String base = catalog.baseCurrency().code();
-        return balances.stream().collect(Collectors.groupingBy(Balance::currency)).entrySet().stream()
-                .sorted(Comparator.comparing(currency -> currency.getKey().equals(base) ? "" : currency.getKey()))
-                .map(currency -> section.apply(currency.getKey(), new GlBalances(catalog, currency.getValue())))
+    /**
+     * Builds one section per currency. A currency is never translated into another.
+     *
+     * @param classes what the statement lists; a currency without a row in any of them has no section
+     */
+    static <T> List<T> perCurrency(Catalog catalog, List<Balance> balances, Set<GlClass> classes,
+            BiFunction<String, GlBalances, T> section) {
+        Map<String, List<Balance>> perCurrency = new TreeMap<>(catalog.currencyOrder());
+        balances.forEach(balance -> perCurrency.computeIfAbsent(balance.currency(), currency -> new ArrayList<>()).add(balance));
+        return perCurrency.entrySet().stream()
+                .map(entry -> Map.entry(entry.getKey(), new GlBalances(catalog, entry.getValue())))
+                .filter(entry -> classes.stream().anyMatch(glClass -> !entry.getValue().rows(glClass).isEmpty()))
+                .map(entry -> section.apply(entry.getKey(), entry.getValue()))
                 .toList();
     }
 

@@ -85,9 +85,9 @@ class GlApiIT {
                 .containsExactly("IDR 2010 LIABILITY -57700000.00 4900000.00 4750000.00 0.00 57550000.00");
         assertThat(Items.rows(answer.body().required("rows"), "currency", "gl")).isSorted();
         assertThat(Items.rows(answer.body().required("totals"), "currency", "debitTotal", "creditTotal", "difference")).containsExactly(
-                "EUR 0.00 0.00 0.00", "IDR 105200000.00 105200000.00 0.00", "SGD 0.00 0.00 0.00", "USD 0.00 0.00 0.00");
-        assertThat(answer.text("/totals/1/closingDebit")).isEqualTo("101522024932.00");
-        assertThat(answer.text("/totals/1/closingCredit")).isEqualTo("101522024932.00");
+                "IDR 105200000.00 105200000.00 0.00", "EUR 0.00 0.00 0.00", "SGD 0.00 0.00 0.00", "USD 0.00 0.00 0.00");
+        assertThat(answer.text("/totals/0/closingDebit")).isEqualTo("101522024932.00");
+        assertThat(answer.text("/totals/0/closingCredit")).isEqualTo("101522024932.00");
     }
 
     @Test

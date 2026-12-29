@@ -1,6 +1,7 @@
 package io.nexus400.query.account;
 
 import io.nexus400.core.catalog.Catalog;
+import io.nexus400.core.catalog.GlAccount.GlClass;
 import io.nexus400.core.catalog.Product;
 import io.nexus400.core.money.Money;
 import io.nexus400.query.Filter;
@@ -73,7 +74,9 @@ public class AccountQueries {
         return database.read(jdbc -> summary(jdbc, accountNo).map(account -> {
             LocalDate today = CurrentBusinessDate.read(jdbc);
             StatementPeriod period = StatementPeriod.of(from, to, today);
-            return AccountStatement.of(account, period, balanceBefore(jdbc, accountNo, period.from()), lines(jdbc, accountNo, period));
+            String increase = catalog.glAccount(account.controlGl()).glClass() == GlClass.ASSET ? "D" : "C";
+            BigDecimal opening = opening(jdbc, accountNo, increase, period.from());
+            return AccountStatement.of(account, period, opening, lines(jdbc, accountNo, increase, period, opening));
         }));
     }
 
@@ -84,30 +87,41 @@ public class AccountQueries {
                 .optional();
     }
 
-    /** Journal numbers are drawn under the account lock, so the last line before the date holds the balance. */
-    private static BigDecimal balanceBefore(JdbcClient jdbc, String accountNo, LocalDate date) {
+    /**
+     * The balance stored with a line follows the order of posting. A sandbox that starts on another date posts days between those of
+     * its seed, so a statement adds up its own lines instead.
+     *
+     * @param increase the side that adds to the balance of the account
+     */
+    private static BigDecimal opening(JdbcClient jdbc, String accountNo, String increase, LocalDate from) {
         return jdbc.sql("""
-                        select balance_after from v_journal_line
-                        where account_no = ? and business_date < ?
-                        order by journal_no desc, line_no desc
-                        fetch first 1 rows only
+                        select cast(coalesce(sum(case when dr_cr = :increase then amount else -amount end), 0) as decimal(19, 2))
+                        from v_journal_line
+                        where account_no = :account and business_date < :from
                         """)
-                .params(accountNo, date)
+                .param("increase", increase)
+                .param("account", accountNo)
+                .param("from", from)
                 .query(BigDecimal.class)
-                .optional()
-                .orElse(Money.ZERO);
+                .single();
     }
 
-    private static List<AccountStatement.Line> lines(JdbcClient jdbc, String accountNo, StatementPeriod period) {
+    private static List<AccountStatement.Line> lines(JdbcClient jdbc, String accountNo, String increase, StatementPeriod period,
+            BigDecimal opening) {
         return jdbc.sql("""
                         select l.reference, l.line_no, l.txn_code, l.business_date, l.posted_at, j.channel, j.narrative, l.dr_cr, l.amount,
-                               l.balance_after
+                               cast(:opening as decimal(19, 2)) + sum(case when l.dr_cr = :increase then l.amount else -l.amount end)
+                                   over (order by l.journal_no, l.line_no rows unbounded preceding) as balance_after
                         from v_journal_line l
                                  join v_journal j on j.journal_no = l.journal_no
-                        where l.account_no = ? and l.business_date between ? and ?
+                        where l.account_no = :account and l.business_date between :from and :to
                         order by l.journal_no, l.line_no
                         """)
-                .params(accountNo, period.from(), period.to())
+                .param("opening", opening)
+                .param("increase", increase)
+                .param("account", accountNo)
+                .param("from", period.from())
+                .param("to", period.to())
                 .query(AccountStatement.Line.class)
                 .list();
     }

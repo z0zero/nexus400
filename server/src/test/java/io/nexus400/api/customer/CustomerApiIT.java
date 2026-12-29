@@ -83,6 +83,22 @@ class CustomerApiIT {
     }
 
     @Test
+    void depositsStartWithRupiah() {
+        assertCompleted(bank.execute("CSR01", Operation.ACCOUNT_OPEN,
+                Map.of("cifNo", "0010000001", "productCode", "SAV-FCY", "branch", "001", "currency", "EUR")));
+        assertThat(Items.of(api.get(TELLER, CUSTOMER, "0010000001").expect(200), "deposits", "currency")).containsExactly("IDR", "EUR", "USD");
+    }
+
+    @Test
+    void aMissingContactIsNullAndNotAnEmptyText() {
+        String cifNo = bank.execute("CSR01", Operation.CIF_CREATE, Map.of("name", "Synthetic Person", "type", "INDIVIDUAL",
+                "branch", "001", "riskRating", "LOW", "email", " ")).result().required("cifNo").stringValue();
+        Api.Answer file = api.get(TELLER, CUSTOMER, cifNo).expect(200);
+        assertThat(file.body().required("email").isNull()).isTrue();
+        assertThat(file.body().required("phone").isNull()).isTrue();
+    }
+
+    @Test
     void aClosedAccountStaysListedButIsNoDepositAnyMore() {
         CommandResult closing = bank.execute("CSR31", Operation.ACCOUNT_CLOSE,
                 Map.of("accountNo", "003400000001", "payoutAccountNo", "003410000001", "reason", "Customer request"));

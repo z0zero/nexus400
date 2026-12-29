@@ -9,8 +9,8 @@ import java.util.List;
 /**
  * What happened on an account in a period.
  *
- * @param opening ledger balance before the first line
- * @param closing ledger balance after the last line
+ * @param opening sum of all lines of earlier business dates
+ * @param closing opening plus the lines of the period
  * @param lines in posting order
  */
 public record AccountStatement(
@@ -26,7 +26,7 @@ public record AccountStatement(
         Totals totals,
         List<Line> lines) {
 
-    /** @param balanceAfter ledger balance after this line */
+    /** @param balanceAfter opening plus the lines up to this one */
     public record Line(String reference, int lineNo, String txnCode, LocalDate businessDate, LocalDateTime postedAt, String channel,
             String narrative, String drCr, BigDecimal amount, BigDecimal balanceAfter) {
     }
