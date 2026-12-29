@@ -73,7 +73,7 @@ this section again. It fails when the server behaves differently.
 
 <!-- walk: written by tools/quality/walk.py -->
 
-Recorded on 2026-12-28 21:22 UTC from commit `5a90e51fd5ea` in reference mode: PostgreSQL 17.12, server and database in containers on one machine.
+Recorded on 2026-12-29 05:47 UTC from commit `0b47fcc37935` in reference mode: PostgreSQL 17.12, server and database in containers on one machine.
 
 ### 1. The command fails
 
@@ -126,7 +126,7 @@ All lines with this correlation id:
 
 ```json
 {
-  "@timestamp": "2026-12-28T21:22:10.108684081Z",
+  "@timestamp": "2026-12-29T05:47:28.338813848Z",
   "log": {
     "level": "INFO",
     "logger": "io.nexus400.api.command.CommandService"
@@ -134,7 +134,7 @@ All lines with this correlation id:
   "process": {
     "pid": 1,
     "thread": {
-      "name": "http-nio-0.0.0.0-8080-exec-10"
+      "name": "http-nio-0.0.0.0-8080-exec-9"
     }
   },
   "service": {
@@ -150,7 +150,7 @@ All lines with this correlation id:
   "reference": null,
   "replayed": false,
   "attempts": 1,
-  "durationMs": 142,
+  "durationMs": 90,
   "ecs": {
     "version": "8.11"
   }
@@ -218,7 +218,7 @@ X-Correlation-Id: walk-second
   "correlationId": "walk-second",
   "attempts": 1,
   "error": null,
-  "result": {}
+  "result": null
 }
 ```
 
@@ -300,7 +300,7 @@ A command is answered after a few seconds. Nothing was posted, and the same key 
 }
 ```
 
-It cannot be audited, because the audit trail is in the same database. Its 2 log lines are the only trace:
+It cannot be audited, because the audit trail is in the same database. The log is the only trace. The connection pool wrote 19 lines about connections that were closed, and the engine these:
 
 ```
 ERROR ReferenceEngine: Command TRANSFER_INTERNAL could not reach the database: Could not open JDBC Connection for transaction
