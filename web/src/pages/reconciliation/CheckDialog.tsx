@@ -13,6 +13,7 @@ import { ButtonRow, LinkButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Facts } from '@/ui/Facts'
 import { LedgerTable, type Column } from '@/ui/LedgerTable'
+import { RuleLink } from '@/ui/RuleLink'
 import { Ready } from '@/ui/States'
 import { StatusWord } from '@/ui/StatusWord'
 import { MOST_ACCOUNTS, NEEDS, readSides, type Check, type CheckCode, type Run, type SideRow } from './rules'
@@ -121,7 +122,9 @@ export function CheckDialog({ run, check, onClose }: { run: Run; check: Check; o
           ]}
         />
         <h3>{t('check.what')}</h3>
-        <p>{t(`explain.${code}`)}</p>
+        <p>
+          {t(`explain.${code}`)} <RuleLink check={code} />
+        </p>
         {check.result === 'FAIL' && (
           <>
             <h3>{t('check.fix')}</h3>

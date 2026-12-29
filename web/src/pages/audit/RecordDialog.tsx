@@ -2,12 +2,13 @@ import { useSession } from '@/data/session'
 import { audit } from '@/i18n/audit.id'
 import { common } from '@/i18n/common.id'
 import { useLanguage, useT, useText } from '@/i18n/core'
-import { errorTextOfCode } from '@/i18n/errors'
+import { errorTextOfCode, symbolOfCode } from '@/i18n/errors'
 import { useNames } from '@/i18n/useNames'
 import { formatDate, formatDateTime, formatDuration } from '@/lib/format'
 import { Dialog } from '@/ui/Dialog'
 import { Facts } from '@/ui/Facts'
 import { Identifier } from '@/ui/Identifier'
+import { RuleLink } from '@/ui/RuleLink'
 import { Section, Sheet } from '@/ui/Sheet'
 import { StatusWord } from '@/ui/StatusWord'
 import styles from './Audit.module.css'
@@ -43,7 +44,7 @@ export function RecordDialog({ record, sealedOn, onClose }: { record: AuditRecor
                 wide: true,
                 value: (
                   <>
-                    {text(errorTextOfCode(record.errorCode))} <span className="mono">{record.errorCode}</span>
+                    {text(errorTextOfCode(record.errorCode))} <span className="mono">{record.errorCode}</span> <RuleLink error={symbolOfCode(record.errorCode)} />
                   </>
                 ),
               },

@@ -1,0 +1,758 @@
+{
+ "rules": {
+  "JRN-BALANCE": {
+   "why": {
+    "en": "The first check runs before inter-branch lines are added, because those lines would hide a journal that is one-sided. The database checks again on its own.",
+    "id": "Pemeriksaan pertama berjalan sebelum baris antar cabang ditambahkan, karena baris itu akan menutupi jurnal yang berat sebelah. Basis data memeriksanya sekali lagi."
+   },
+   "decisions": [
+    "0008"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "3",
+     "title": "Journals",
+     "line": 33,
+     "before": "",
+     "text": "For each currency, debits equal credits. For each branch and currency, debits equal credits after inter-branch lines. An engine must refuse to persist anything else (`UNBALANCED_JOURNAL`). The check per currency runs on the business lines before inter-branch lines are appended, because those lines would hide a one-sided journal. The check per branch and currency runs on the completed journal.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#balanceDraft",
+     "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#isBalanced",
+     "native/ibmi/qsqlsrc/jrnlcheck.sqltrg#JRNLCHECK"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#requireBalancedCurrencies",
+     "server/src/main/resources/db/migration/V4__ledger.sql#verify_journal"
+    ],
+    "ts": [
+     "web/src/engine/journal.ts#assertPostable",
+     "web/src/engine/journal.ts#assertBusinessBalance"
+    ]
+   },
+   "example": {
+    "scenario": "SC-008",
+    "steps": [
+     {
+      "id": "unbalanced",
+      "operation": "GL_JOURNAL",
+      "actor": "FINANCE01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "UNBALANCED_JOURNAL",
+      "replayed": false
+     },
+     {
+      "id": "unbalanced-by-currency",
+      "operation": "GL_JOURNAL",
+      "actor": "FINANCE01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "UNBALANCED_JOURNAL",
+      "replayed": false
+     },
+     {
+      "id": "balanced",
+      "operation": "GL_JOURNAL",
+      "actor": "FINANCE01",
+      "channel": "TELLER",
+      "status": "PENDING_APPROVAL",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "JRN-INTERBRANCH": {
+   "why": {
+    "en": "Every branch keeps books that balance by themselves. Together the inter-branch accounts net to zero.",
+    "id": "Setiap cabang punya buku yang seimbang sendiri. Jika dijumlahkan, semua rekening antar cabang menjadi nol."
+   },
+   "decisions": [
+    "0008"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "3",
+     "title": "Journals",
+     "line": 35,
+     "before": "",
+     "text": "Inter-branch lines: after the business lines, for each branch ascending and currency ascending where `net = debits - credits` is not zero, append GL `1900` at that branch, `C net` when net is positive, `D |net|` when negative.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#balanceDraft",
+     "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#addPosition"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#complete"
+    ],
+    "ts": [
+     "web/src/engine/journal.ts#withInterBranchLines",
+     "web/src/engine/journal.ts#netBy"
+    ]
+   },
+   "example": {
+    "scenario": "SC-003",
+    "steps": [
+     {
+      "id": "bandung-jakarta",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "750000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "TRF",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "750000.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2010",
+       "accountNo": "002400000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "750000.00"
+      },
+      {
+       "branch": "002",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "750000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "750000.00"
+      }
+     ]
+    }
+   }
+  },
+  "JRN-PLACE": {
+   "why": {
+    "en": "The branch that serves a customer carries the income and cost of that customer, wherever the transaction was entered.",
+    "id": "Cabang yang melayani nasabah menanggung pendapatan dan beban nasabah itu, di mana pun transaksinya dimasukkan."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "3",
+     "title": "Journals",
+     "line": 34,
+     "before": "",
+     "text": "Centralised GL codes (`centralised: true`) always post at branch `000`. Account lines post at the account's branch. Till and vault lines post at the till's branch. Fee, tax, interest payable and interest income or expense lines post at the branch of the account they relate to.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#nxDraftGl",
+     "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#nxDraftAccount"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#gl",
+     "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#account"
+    ],
+    "ts": [
+     "web/src/engine/journal.ts#onGl",
+     "web/src/engine/journal.ts#onAccount"
+    ]
+   },
+   "example": {
+    "scenario": "SC-018",
+    "steps": [
+     {
+      "id": "bill",
+      "operation": "BILL_PAYMENT",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "350000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "BIL",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2500.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "350000.00"
+      },
+      {
+       "branch": "000",
+       "gl": "2400",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "350000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4010",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2500.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "350000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "350000.00"
+      }
+     ]
+    }
+   }
+  },
+  "JRN-ZERO-LINE": {
+   "why": {
+    "en": "An empty line says nothing. Closing an empty account is still a valid command.",
+    "id": "Baris kosong tidak menyatakan apa-apa. Menutup rekening kosong tetap perintah yang sah."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "3",
+     "title": "Journals",
+     "line": 36,
+     "before": "",
+     "text": "A line with a zero amount is omitted. A journal with no lines is not created and the command result is `COMPLETED` without a reference.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#addLine",
+     "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#nxPost"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#add",
+     "server/src/main/java/io/nexus400/reference/ledger/LedgerPoster.java#post"
+    ],
+    "ts": [
+     "web/src/engine/journal.ts#postJournal"
+    ]
+   },
+   "example": {
+    "scenario": "SC-011",
+    "steps": [
+     {
+      "id": "close-empty",
+      "operation": "ACCOUNT_CLOSE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "PENDING_APPROVAL",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "close-empty-approve",
+      "operation": "APPROVE",
+      "actor": "BRMGR01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "JRN-IMMUTABLE": {
+   "why": {
+    "en": "A ledger that can be edited proves nothing. The rule holds for every program, not only for this one.",
+    "id": "Buku besar yang bisa disunting tidak membuktikan apa pun. Aturan ini berlaku untuk setiap program, bukan hanya program ini."
+   },
+   "decisions": [
+    "0008"
+   ],
+   "work": {},
+   "notes": {
+    "en": {
+     "ts": "The simulation keeps its journals in memory. It offers no function that changes one, and a correction is the same reversal."
+    },
+    "id": {
+     "ts": "Simulasi menyimpan jurnalnya di memori. Tidak ada fungsi yang mengubahnya, dan koreksinya berupa pembalikan yang sama."
+    }
+   },
+   "spec": [
+    {
+     "section": "3",
+     "title": "Journals",
+     "line": 37,
+     "before": "",
+     "text": "Posted journals and lines are immutable at database level. Correction is only by a compensating reversal. The status `REVERSED` is derived from the existence of a reversal.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qsqlsrc/jrnlnochg.sqltrg#JRNLNOCHG",
+     "native/ibmi/qsqlsrc/jrnnochg.sqltrg#JRNNOCHG"
+    ],
+    "java": [
+     "server/src/main/resources/db/migration/V4__ledger.sql#refuse_change",
+     "server/src/main/resources/db/migration/V4__ledger.sql#journal_line_append_only"
+    ],
+    "ts": [
+     "web/src/engine/handlers/reversal.ts#postReversal"
+    ]
+   },
+   "example": {
+    "scenario": "SC-025",
+    "steps": [
+     {
+      "id": "seeded-one",
+      "operation": "REVERSAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "PENDING_APPROVAL",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "seeded-one-approve",
+      "operation": "APPROVE",
+      "actor": "HEADTLR01",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "REV",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000003",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2500000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000002",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2500000.00"
+      }
+     ]
+    }
+   }
+  },
+  "JRN-ORIGIN": {
+   "why": {
+    "en": "This branch decides who may approve or reverse the journal.",
+    "id": "Cabang ini menentukan siapa yang boleh menyetujui atau membalik jurnal."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "3",
+     "title": "Journals",
+     "line": 38,
+     "before": "Header: reference, transaction code, business date, value date (equals business date), origin branch, channel, maker, checker, narrative, request key, `reversalOf`, posted-at timestamp. ",
+     "text": "Origin branch is the maker's branch for branch-scoped users. For bank-scoped and channel makers it is the branch of the account the command names as the one to debit (`fromAccountNo`, or `accountNo` of an ATM withdrawal, an account closing or a deposit break). Commands that name no such account, including REVERSAL, ORDER_RESOLVE, INCOMING_CREDIT and SUSPENSE_RESOLVE, use `000`. Batch journals use maker `BATCH`, channel `BATCH` and origin `000`.",
+     "after": " The journal amount shown in lists is the total of its debits in the currency of the first line, inter-branch lines left out."
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#nxOriginBranch"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/engine/CommandContext.java#originBranch"
+    ],
+    "ts": [
+     "web/src/engine/handlers/shared.ts#originFor"
+    ]
+   },
+   "example": {
+    "scenario": "SC-003",
+    "steps": [
+     {
+      "id": "jakarta-surabaya",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER21",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "other-branch-maker",
+      "operation": "REVERSAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BRANCH_SCOPE",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "JRN-ACTIVITY": {
+   "why": {
+    "en": "An account must not stay active only because the bank itself posts to it.",
+    "id": "Rekening tidak boleh tetap aktif hanya karena bank sendiri membukukan sesuatu di sana."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 111,
+     "before": "",
+     "text": "**Last customer activity.** Every account line of a journal whose code is `customerInitiated` sets that account's last customer transaction date to the business date.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#applyBalances"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/ledger/LedgerPoster.java#post",
+     "server/src/main/java/io/nexus400/reference/ledger/AccountStore.java#saveCustomerActivity"
+    ],
+    "ts": [
+     "web/src/engine/journal.ts#postJournal",
+     "web/src/engine/journal.ts#applyLine"
+    ]
+   },
+   "example": {
+    "scenario": "SC-049",
+    "steps": [
+     {
+      "id": "break-approve",
+      "operation": "APPROVE",
+      "actor": "HEADTLR01",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eod-day-361",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "inactive",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER21",
+      "channel": "TELLER",
+      "amount": "5000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "ACCOUNT_INACTIVE",
+      "replayed": false
+     }
+    ]
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#balanceDraft": {
+   "file": "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle",
+   "symbol": "balanceDraft",
+   "start": 142,
+   "end": 194,
+   "text": "// Proves the business lines per currency, adds the inter-branch lines and proves the result per\n// branch and currency. The first proof must come before the inter-branch lines, because they\n// would hide a one-sided journal.\ndcl-proc balanceDraft;\n  dcl-pi *n ind;\n    draft likeds(draft_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-ds totals likeds(positions_t) inz(*likeds);\n  dcl-ds positions likeds(positions_t) inz(*likeds);\n  dcl-s businessLines int(10);\n  dcl-s index int(10);\n  dcl-s side char(1);\n\n  businessLines = draft.lineCount;\n  for index = 1 to businessLines;\n    if draft.lines(index).amount < 0;\n      nxFail(res: NXE_INTERNAL_ERROR: '': 'Negative journal line.');\n      return *off;\n    endif;\n    addPosition(totals: '': draft.lines(index): draft);\n    addPosition(positions: draft.lines(index).branchCode: draft.lines(index): draft);\n  endfor;\n  if draft.overflow;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The journal has too many lines.');\n    return *off;\n  endif;\n  if not isBalanced(totals);\n    nxFail(res: NXE_UNBALANCED_JOURNAL);\n    return *off;\n  endif;\n\n  for index = 1 to positions.count;\n    if positions.item(index).net > 0;\n      side = NX_CREDIT;\n    else;\n      side = NX_DEBIT;\n    endif;\n    nxDraftGl(draft: positions.item(index).branchCode: NX_GL_INTERBRANCH:\n              positions.item(index).currency: side: %abs(positions.item(index).net));\n  endfor;\n\n  clear positions;\n  for index = 1 to draft.lineCount;\n    addPosition(positions: draft.lines(index).branchCode: draft.lines(index): draft);\n  endfor;\n  if draft.overflow or not isBalanced(positions);\n    nxFail(res: NXE_UNBALANCED_JOURNAL);\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#isBalanced": {
+   "file": "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle",
+   "symbol": "isBalanced",
+   "start": 241,
+   "end": 254,
+   "text": "dcl-proc isBalanced;\n  dcl-pi *n ind;\n    positions likeds(positions_t) const;\n  end-pi;\n\n  dcl-s index int(10);\n\n  for index = 1 to positions.count;\n    if positions.item(index).net <> 0;\n      return *off;\n    endif;\n  endfor;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qsqlsrc/jrnlcheck.sqltrg#JRNLCHECK": {
+   "file": "native/ibmi/qsqlsrc/jrnlcheck.sqltrg",
+   "symbol": "JRNLCHECK",
+   "start": 1,
+   "end": 8,
+   "text": "-- Db2 for i has no deferred constraints, so the balance rule is verified when the last announced line arrives.\n-- Balance per branch and currency implies balance per currency.\ncreate or replace trigger JRNLCHECK\n  after insert on JOURNAL_LINE\n  referencing new row as n\n  for each row mode db2row\nbegin\n  declare v_expected integer;"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#requireBalancedCurrencies": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java",
+   "symbol": "requireBalancedCurrencies",
+   "start": 123,
+   "end": 131,
+   "text": "    private void requireBalancedCurrencies() {\n        Map<String, BigDecimal> nets = new TreeMap<>();\n        lines.forEach(line -> nets.merge(line.currency(), line.signed(), BigDecimal::add));\n        nets.forEach((currency, net) -> {\n            if (net.signum() != 0) {\n                throw new NxException(ErrorCode.UNBALANCED_JOURNAL, null, currency + \" differs by \" + Money.text(net.abs()) + \".\");\n            }\n        });\n    }"
+  },
+  "server/src/main/resources/db/migration/V4__ledger.sql#verify_journal": {
+   "file": "server/src/main/resources/db/migration/V4__ledger.sql",
+   "symbol": "verify_journal",
+   "start": 85,
+   "end": 101,
+   "text": "-- Runs once per journal at commit, after all lines are present. Balance per branch and currency implies balance per currency.\ncreate function verify_journal() returns trigger language plpgsql as\n$$\nbegin\n    if (select count(*) from journal_line where journal_no = new.journal_no) <> new.line_count then\n        raise exception 'journal % does not have % lines', new.journal_no, new.line_count using errcode = 'integrity_constraint_violation';\n    end if;\n    if exists (select 1\n               from journal_line\n               where journal_no = new.journal_no\n               group by branch_code, currency\n               having sum(case dr_cr when 'D' then amount else -amount end) <> 0) then\n        raise exception 'journal % is not balanced', new.journal_no using errcode = 'integrity_constraint_violation';\n    end if;\n    return null;\nend\n$$;"
+  },
+  "web/src/engine/journal.ts#assertPostable": {
+   "file": "web/src/engine/journal.ts",
+   "symbol": "assertPostable",
+   "start": 67,
+   "end": 80,
+   "text": "/** Refuses completed lines that are malformed or do not balance per branch and currency. */\nexport function assertPostable(state: EngineState, lines: readonly DraftLine[]): void {\n  for (const line of lines) {\n    const gl = glAccounts.get(line.gl)\n    const account = line.accountNo === null ? null : state.accounts[line.accountNo]\n    const matches = line.accountNo === null ? gl?.control !== true\n      : account !== undefined && account !== null && controlGl(account) === line.gl && account.branch === line.branch && account.currency === line.currency\n    const placed = gl !== undefined && branches.has(line.branch) && (!gl.centralised || line.branch === HEAD_OFFICE)\n    if (!matches || !placed || line.amount <= 0n || !fitsPostingScale(line.amount, postingScale(line.currency))) {\n      throw new RangeError(`Malformed journal line ${line.branch}/${line.gl}/${line.accountNo ?? '-'} ${formatMoney(line.amount)}`)\n    }\n  }\n  if (lines.length < 2 || isUnbalanced(lines, (line) => `${line.branch}/${line.currency}`)) reject('UNBALANCED_JOURNAL')\n}"
+  },
+  "web/src/engine/journal.ts#assertBusinessBalance": {
+   "file": "web/src/engine/journal.ts",
+   "symbol": "assertBusinessBalance",
+   "start": 62,
+   "end": 65,
+   "text": "/** Checked before inter-branch lines are added, because those would hide a one-sided journal. */\nexport function assertBusinessBalance(lines: readonly DraftLine[]): void {\n  if (isUnbalanced(lines, (line) => line.currency)) reject('UNBALANCED_JOURNAL')\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#addPosition": {
+   "file": "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle",
+   "symbol": "addPosition",
+   "start": 196,
+   "end": 239,
+   "text": "// Adds a line to the net debit of its branch and currency. Positions stay sorted by branch, then\n// currency, which is the order of the inter-branch lines.\ndcl-proc addPosition;\n  dcl-pi *n;\n    positions  likeds(positions_t);\n    branchCode varchar(3) const;\n    line       likeds(journalLine_t) const;\n    draft      likeds(draft_t);\n  end-pi;\n\n  dcl-s index int(10);\n  dcl-s move int(10);\n  dcl-s net like(money_t);\n\n  net = line.amount;\n  if line.side = NX_CREDIT;\n    net = -line.amount;\n  endif;\n\n  for index = 1 to positions.count;\n    if positions.item(index).branchCode = branchCode\n       and positions.item(index).currency = line.currency;\n      positions.item(index).net += net;\n      return;\n    endif;\n    if positions.item(index).branchCode > branchCode\n       or (positions.item(index).branchCode = branchCode\n           and positions.item(index).currency > line.currency);\n      leave;\n    endif;\n  endfor;\n\n  if positions.count = MAX_POSITIONS;\n    draft.overflow = *on;\n    return;\n  endif;\n  for move = positions.count downto index;\n    positions.item(move + 1) = positions.item(move);\n  endfor;\n  positions.count += 1;\n  positions.item(index).branchCode = branchCode;\n  positions.item(index).currency = line.currency;\n  positions.item(index).net = net;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#complete": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java",
+   "symbol": "complete",
+   "start": 108,
+   "end": 121,
+   "text": "    /** Returns the final lines, or an empty list when nothing is to be posted. */\n    List<JournalLine> complete() {\n        requireBalancedCurrencies();\n        List<JournalLine> completed = new ArrayList<>(lines);\n        Map<Position, BigDecimal> nets = new TreeMap<>();\n        lines.forEach(line -> nets.merge(new Position(line.branch(), line.currency()), line.signed(), BigDecimal::add));\n        nets.forEach((position, net) -> {\n            if (net.signum() != 0) {\n                completed.add(new JournalLine(position.branch(), Gl.INTER_BRANCH, null, position.currency(),\n                        net.signum() > 0 ? Side.C : Side.D, net.abs(), false));\n            }\n        });\n        return List.copyOf(completed);\n    }"
+  },
+  "web/src/engine/journal.ts#withInterBranchLines": {
+   "file": "web/src/engine/journal.ts",
+   "symbol": "withInterBranchLines",
+   "start": 47,
+   "end": 58,
+   "text": "/** Appends GL 1900 lines for every branch and currency whose business lines do not net to zero. */\nexport function withInterBranchLines(lines: readonly DraftLine[]): DraftLine[] {\n  const net = netBy(lines, (line) => `${line.branch}/${line.currency}`)\n  const extra: DraftLine[] = []\n  for (const key of [...net.keys()].sort()) {\n    const difference = net.get(key) ?? 0n\n    if (difference === 0n) continue\n    const [branch = '', currency = ''] = key.split('/')\n    extra.push({ branch, gl: INTER_BRANCH_GL, accountNo: null, currency, drCr: difference > 0n ? 'C' : 'D', amount: absolute(difference) })\n  }\n  return [...lines, ...extra]\n}"
+  },
+  "web/src/engine/journal.ts#netBy": {
+   "file": "web/src/engine/journal.ts",
+   "symbol": "netBy",
+   "start": 41,
+   "end": 45,
+   "text": "function netBy(lines: readonly DraftLine[], key: (line: DraftLine) => string): Map<string, Minor> {\n  const net = new Map<string, Minor>()\n  for (const line of lines) net.set(key(line), (net.get(key(line)) ?? 0n) + signed(line, line.amount))\n  return net\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#nxDraftGl": {
+   "file": "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle",
+   "symbol": "nxDraftGl",
+   "start": 78,
+   "end": 96,
+   "text": "dcl-proc nxDraftGl export;\n  dcl-pi *n;\n    draft      likeds(draft_t);\n    branchCode varchar(3) const;\n    glCode     varchar(4) const;\n    currency   varchar(3) const;\n    side       char(1) const;\n    amount     like(money_t) const;\n  end-pi;\n\n  dcl-ds line likeds(journalLine_t) inz(*likeds);\n\n  line.branchCode = branchCode;\n  line.glCode = glCode;\n  line.currency = currency;\n  line.side = side;\n  line.amount = amount;\n  addLine(draft: line);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#nxDraftAccount": {
+   "file": "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle",
+   "symbol": "nxDraftAccount",
+   "start": 59,
+   "end": 76,
+   "text": "dcl-proc nxDraftAccount export;\n  dcl-pi *n;\n    draft   likeds(draft_t);\n    account likeds(account_t) const;\n    side    char(1) const;\n    amount  like(money_t) const;\n  end-pi;\n\n  dcl-ds line likeds(journalLine_t) inz(*likeds);\n\n  line.branchCode = account.branchCode;\n  line.glCode = account.controlGl;\n  line.accountNo = account.accountNo;\n  line.currency = account.currency;\n  line.side = side;\n  line.amount = amount;\n  addLine(draft: line);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#gl": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java",
+   "symbol": "gl",
+   "start": 86,
+   "end": 93,
+   "text": "    private JournalDraft gl(String code, String relatedBranch, String currency, Side side, BigDecimal amount) {\n        GlAccount gl = catalog.glAccount(code);\n        if (gl.control()) {\n            throw new IllegalArgumentException(\"Control GL \" + code + \" moves only through account lines\");\n        }\n        String branch = gl.centralised() ? Branch.HEAD_OFFICE : relatedBranch;\n        return add(new JournalLine(branch, code, null, currency, side, amount, false));\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#account": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java",
+   "symbol": "account",
+   "start": 82,
+   "end": 84,
+   "text": "    private JournalDraft account(Account account, Side side, BigDecimal amount, boolean fee) {\n        return add(new JournalLine(account.branch(), account.controlGl(), account.accountNo(), account.currency(), side, amount, fee));\n    }"
+  },
+  "web/src/engine/journal.ts#onGl": {
+   "file": "web/src/engine/journal.ts",
+   "symbol": "onGl",
+   "start": 34,
+   "end": 37,
+   "text": "/** A line on a GL. Centralised GL codes always post at head office. */\nexport function onGl(branch: string, gl: string, currency: string, drCr: DrCr, amount: Minor): DraftLine {\n  return { branch: glAccounts.get(gl)?.centralised ? HEAD_OFFICE : branch, gl, accountNo: null, currency, drCr, amount }\n}"
+  },
+  "web/src/engine/journal.ts#onAccount": {
+   "file": "web/src/engine/journal.ts",
+   "symbol": "onAccount",
+   "start": 29,
+   "end": 32,
+   "text": "/** A line on a customer account, always at the account's branch and control GL. */\nexport function onAccount(account: Account, drCr: DrCr, amount: Minor): DraftLine {\n  return { branch: account.branch, gl: controlGl(account), accountNo: account.accountNo, currency: account.currency, drCr, amount }\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#addLine": {
+   "file": "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle",
+   "symbol": "addLine",
+   "start": 98,
+   "end": 113,
+   "text": "dcl-proc addLine;\n  dcl-pi *n;\n    draft likeds(draft_t);\n    line  likeds(journalLine_t) const;\n  end-pi;\n\n  if line.amount = 0;\n    return;\n  endif;\n  if draft.lineCount = NX_MAX_LINES;\n    draft.overflow = *on;\n    return;\n  endif;\n  draft.lineCount += 1;\n  draft.lines(draft.lineCount) = line;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#nxPost": {
+   "file": "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle",
+   "symbol": "nxPost",
+   "start": 115,
+   "end": 140,
+   "text": "dcl-proc nxPost export;\n  dcl-pi *n int(20);\n    ctx   likeds(ctx_t) const;\n    draft likeds(draft_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s journalNo int(20);\n\n  if draft.lineCount = 0 and not draft.overflow;\n    res.status = NX_COMPLETED;\n    return 0;\n  endif;\n  if not balanceDraft(draft: res)\n     or not applyBalances(ctx: draft: res);\n    return 0;\n  endif;\n  journalNo = insertJournal(ctx: draft: res);\n  if journalNo = 0\n     or not nxAssessRisk(ctx: draft: journalNo: res);\n    return 0;\n  endif;\n  res.status = NX_POSTED;\n  res.reference = 'NX' + %char(journalNo);\n  return journalNo;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#add": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java",
+   "symbol": "add",
+   "start": 95,
+   "end": 106,
+   "text": "    private JournalDraft add(JournalLine line) {\n        if (line.amount().signum() < 0) {\n            throw new IllegalArgumentException(\"A journal line cannot be negative: \" + line);\n        }\n        if (!Money.fitsPostingScale(line.amount(), catalog.currency(line.currency()))) {\n            throw new IllegalArgumentException(\"A journal line exceeds the posting scale: \" + line);\n        }\n        if (line.amount().signum() > 0) {\n            lines.add(line);\n        }\n        return this;\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/LedgerPoster.java#post": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/LedgerPoster.java",
+   "symbol": "post",
+   "start": 47,
+   "end": 68,
+   "text": "    /** Posts the journal, or returns empty when the draft has no lines. */\n    public Optional<Posting> post(JournalHeader header, JournalDraft draft) {\n        List<JournalLine> lines = draft.complete();\n        if (lines.isEmpty()) {\n            return Optional.empty();\n        }\n        Map<String, Account> before = accounts.lock(accountNos(lines));\n        Map<String, BigDecimal> balances = new LinkedHashMap<>();\n        List<BigDecimal> balancesAfter = runningBalances(lines, before, balances);\n\n        long journalNo = journals.nextJournalNo();\n        String reference = journals.insertHeader(journalNo, header, draft, lines);\n        journals.insertLines(journalNo, header.businessDate(), lines, balancesAfter);\n        saveBalances(before, balances);\n\n        Posting posting = new Posting(journalNo, reference, draft.txnCode(), header, lines, before, List.of());\n        if (draft.txnCode().customerInitiated()) {\n            accounts.saveCustomerActivity(before.keySet(), header.businessDate());\n            limits.consume(header.channel(), header.businessDate(), posting.customerDebits());\n        }\n        return Optional.of(posting.withRiskFlags(inspector.inspect(posting)));\n    }"
+  },
+  "web/src/engine/journal.ts#postJournal": {
+   "file": "web/src/engine/journal.ts",
+   "symbol": "postJournal",
+   "start": 95,
+   "end": 140,
+   "text": "/** Posts the draft in the current unit of work. Returns null when every line amount is zero. */\nexport function postJournal(context: CommandContext, draft: JournalDraft): Journal | null {\n  const business = draft.lines.filter((line) => line.amount !== 0n)\n  if (business.length === 0) return null\n  assertBusinessBalance(business)\n  const lines = withInterBranchLines(business)\n  assertPostable(context.state, lines)\n\n  const { state, work } = context\n  const code = txnCodes.get(draft.txnCode)\n  if (!code) throw new RangeError(`Unknown transaction code ${draft.txnCode}`)\n  const no = state.sequences.journal + 1\n  work.patch(state.sequences, { journal: no })\n  let debitApplied = false\n  const posted = lines.map((line) => {\n    const result = applyLine(context, line, code.customerInitiated)\n    if (!debitApplied && line.drCr === 'D') {\n      debitApplied = true\n      context.fault('AFTER_DEBIT')\n    }\n    return result\n  })\n  const journal: Journal = {\n    no,\n    reference: `NX${no}`,\n    txnCode: draft.txnCode,\n    businessDate: state.day.businessDate,\n    valueDate: state.day.businessDate,\n    originBranch: draft.originBranch,\n    channel: context.channel,\n    maker: context.user.userId,\n    checker: context.checker,\n    narrative: draft.narrative ?? code.name,\n    requestKey: context.requestKey,\n    reversalOf: draft.reversalOf ?? null,\n    approvalId: context.approvalId,\n    correlationId: context.correlationId,\n    tillId: draft.tillId ?? null,\n    postedAt: context.now(),\n    lines: Object.freeze(posted.map((line) => Object.freeze(line))),\n  }\n  work.append(state.journals, Object.freeze(journal))\n  if (draft.reversalOf !== undefined) work.put(state.reversals, draft.reversalOf, journal.reference)\n  if (code.customerInitiated) raiseRiskFlags(context, journal)\n  return journal\n}"
+  },
+  "native/ibmi/qsqlsrc/jrnlnochg.sqltrg#JRNLNOCHG": {
+   "file": "native/ibmi/qsqlsrc/jrnlnochg.sqltrg",
+   "symbol": "JRNLNOCHG",
+   "start": 1,
+   "end": 5,
+   "text": "create or replace trigger JRNLNOCHG\n  before update or delete on JOURNAL_LINE\n  for each row mode db2row\nbegin\n  signal sqlstate '75001' set message_text = 'JOURNAL_LINE is append-only. Update and delete are refused.';"
+  },
+  "native/ibmi/qsqlsrc/jrnnochg.sqltrg#JRNNOCHG": {
+   "file": "native/ibmi/qsqlsrc/jrnnochg.sqltrg",
+   "symbol": "JRNNOCHG",
+   "start": 1,
+   "end": 5,
+   "text": "create or replace trigger JRNNOCHG\n  before update or delete on JOURNAL\n  for each row mode db2row\nbegin\n  signal sqlstate '75001' set message_text = 'JOURNAL is append-only. Update and delete are refused.';"
+  },
+  "server/src/main/resources/db/migration/V4__ledger.sql#refuse_change": {
+   "file": "server/src/main/resources/db/migration/V4__ledger.sql",
+   "symbol": "refuse_change",
+   "start": 54,
+   "end": 59,
+   "text": "create function refuse_change() returns trigger language plpgsql as\n$$\nbegin\n    raise exception '% is append-only, % refused', tg_table_name, tg_op using errcode = 'restrict_violation';\nend\n$$;"
+  },
+  "server/src/main/resources/db/migration/V4__ledger.sql#journal_line_append_only": {
+   "file": "server/src/main/resources/db/migration/V4__ledger.sql",
+   "symbol": "journal_line_append_only",
+   "start": 63,
+   "end": 63,
+   "text": "create trigger journal_line_append_only before update or delete on journal_line for each row execute function refuse_change();"
+  },
+  "web/src/engine/handlers/reversal.ts#postReversal": {
+   "file": "web/src/engine/handlers/reversal.ts",
+   "symbol": "postReversal",
+   "start": 19,
+   "end": 25,
+   "text": "/** Posts a compensating journal. Inter-branch lines are swapped too, so no new ones are needed. */\nexport function postReversal(context: CommandContext, original: Journal, originBranch: string, narrative: string): Journal {\n  return postRequired(context, {\n    txnCode: 'REV', originBranch, narrative, reversalOf: original.reference, lines: reversedLines(original),\n    ...(original.tillId === null ? {} : { tillId: original.tillId }),\n  })\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#nxOriginBranch": {
+   "file": "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle",
+   "symbol": "nxOriginBranch",
+   "start": 27,
+   "end": 43,
+   "text": "dcl-proc nxOriginBranch export;\n  dcl-pi *n varchar(3);\n    ctx         likeds(ctx_t) const;\n    debitBranch varchar(3) const;\n  end-pi;\n\n  if ctx.approving;\n    return ctx.originBranch;\n  endif;\n  if not ctx.bankScope and not ctx.serviceUser;\n    return ctx.branchCode;\n  endif;\n  if debitBranch = '';\n    return NX_CENTRAL;\n  endif;\n  return debitBranch;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/CommandContext.java#originBranch": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/CommandContext.java",
+   "symbol": "originBranch",
+   "start": 22,
+   "end": 28,
+   "text": "    /** Branch-scoped makers always originate at their own branch, bank-scoped ones at the branch of the debited account. */\n    public String originBranch(String debitedAccountBranch) {\n        if (maker.role().branchScoped()) {\n            return maker.branch();\n        }\n        return debitedAccountBranch == null ? Branch.HEAD_OFFICE : debitedAccountBranch;\n    }"
+  },
+  "web/src/engine/handlers/shared.ts#originFor": {
+   "file": "web/src/engine/handlers/shared.ts",
+   "symbol": "originFor",
+   "start": 20,
+   "end": 27,
+   "text": "/**\n * Maker's branch for branch-scoped users. Other makers use the branch of the account the command\n * names as the one to debit, and head office when it names none.\n */\nexport function originFor(context: CommandContext, namedDebit?: Account): string {\n  if (isBranchScoped(context.user)) return context.user.branch\n  return namedDebit?.branch ?? HEAD_OFFICE\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle#applyBalances": {
+   "file": "native/ibmi/qrpglesrc/core/nxjrn.sqlrpgle",
+   "symbol": "applyBalances",
+   "start": 256,
+   "end": 329,
+   "text": "// Changes the balance of every account line in posting order. The operation holds the locks.\ndcl-proc applyBalances;\n  dcl-pi *n ind;\n    ctx   likeds(ctx_t) const;\n    draft likeds(draft_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-ds line likeds(journalLine_t);\n  dcl-s initiated char(1);\n  dcl-s netDebit like(money_t);\n  dcl-s index int(10);\n  dcl-s debited ind;\n\n  exec sql\n    select customer_initiated\n      into :initiated\n      from TXN_CODE\n     where code = :draft.txnCode;\n  if not nxSqlOk(sqlstate: sqlcode: 'read transaction code': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'Unknown transaction code.');\n    return *off;\n  endif;\n\n  for index = 1 to draft.lineCount;\n    line = draft.lines(index);\n    if line.accountNo <> '';\n      netDebit = line.amount;\n      if line.side = NX_CREDIT;\n        netDebit = -line.amount;\n      endif;\n      // Loans are assets and grow with debits. Deposits are liabilities and shrink.\n      exec sql\n        update ACCOUNT a\n           set ledger_balance = ledger_balance\n                 + case (select g.gl_class from GL_ACCOUNT g where g.code = a.control_gl)\n                     when 'ASSET' then :netDebit else - :netDebit end,\n               last_customer_txn_on = case when :initiated = 'Y' then date(:ctx.businessDate)\n                                           else last_customer_txn_on end\n         where account_no = :line.accountNo;\n      if not nxSqlOk(sqlstate: sqlcode: 'update balance': res);\n        return *off;\n      endif;\n      exec sql\n        select ledger_balance\n          into :line.balanceAfter\n          from ACCOUNT\n         where account_no = :line.accountNo;\n      if not nxSqlOk(sqlstate: sqlcode: 'read new balance': res);\n        return *off;\n      endif;\n      if sqlcode = 100;\n        nxFail(res: NXE_INTERNAL_ERROR: '': 'The account is missing.');\n        return *off;\n      endif;\n      draft.lines(index).balanceAfter = line.balanceAfter;\n    endif;\n\n    if line.side = NX_DEBIT and not debited;\n      debited = *on;\n      if nxFaultAt('HOLD_AFTER_DEBIT');\n        holdJob();\n      endif;\n      if nxFaultAt('AFTER_DEBIT');\n        nxFail(res: NXE_FAULT_INJECTED);\n        return *off;\n      endif;\n    endif;\n  endfor;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/AccountStore.java#saveCustomerActivity": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/AccountStore.java",
+   "symbol": "saveCustomerActivity",
+   "start": 114,
+   "end": 117,
+   "text": "    void saveCustomerActivity(Collection<String> accountNos, LocalDate businessDate) {\n        batch.batchUpdate(\"update account set last_customer_txn_on = ? where account_no = ?\",\n                accountNos.stream().map(accountNo -> new Object[] {businessDate, accountNo}).toList());\n    }"
+  },
+  "web/src/engine/journal.ts#applyLine": {
+   "file": "web/src/engine/journal.ts",
+   "symbol": "applyLine",
+   "start": 82,
+   "end": 93,
+   "text": "function applyLine(context: CommandContext, line: DraftLine, customerInitiated: boolean): JournalLine {\n  const posted = { branch: line.branch, gl: line.gl, accountNo: line.accountNo, currency: line.currency, drCr: line.drCr, amount: formatMoney(line.amount) }\n  if (line.accountNo === null) return { ...posted, balanceAfter: null }\n  const account = accountByNo(context.state, line.accountNo)\n  const after = parseMoney(account.ledgerBalance) + signedForAccount(line.gl, line.drCr, line.amount)\n  if (after < 0n) throw new RangeError(`Account ${account.accountNo} would fall below zero`)\n  context.work.patch(account, {\n    ledgerBalance: formatMoney(after),\n    ...(customerInitiated ? { lastCustomerTxnOn: context.state.day.businessDate } : {}),\n  })\n  return { ...posted, balanceAfter: formatMoney(after) }\n}"
+  }
+ }
+}

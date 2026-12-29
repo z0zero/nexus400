@@ -70,6 +70,7 @@ export default {
   'parity': 'Parity',
   'rules': 'Rules',
   'architecture': 'Architecture',
+  'architecture.decision': 'Architecture decision',
   'lab': 'Failure lab',
   'tours': 'Guided tours',
 

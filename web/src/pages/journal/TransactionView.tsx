@@ -1,5 +1,7 @@
 import type { JournalDetail } from '@/data/contract'
+import { ruleOf } from '@/data/rules'
 import { useSession } from '@/data/session'
+import { common } from '@/i18n/common.id'
 import { useLanguage, useT } from '@/i18n/core'
 import { journal } from '@/i18n/journal.id'
 import { risk } from '@/i18n/risk.id'
@@ -23,6 +25,7 @@ import styles from './Journal.module.css'
 export function TransactionView({ transaction }: { transaction: JournalDetail }) {
   const t = useT(journal)
   const r = useT(risk)
+  const word = useT(common)
   const name = useNames()
   const language = useLanguage()
   const { mode, users } = useSession()
@@ -30,6 +33,7 @@ export function TransactionView({ transaction }: { transaction: JournalDetail })
   const person = (userId: string) => users.find((user) => user.userId === userId)?.name ?? userId
   const { difference } = totalsOf(lines)
   const remark = useRemark()(transaction)
+  const rule = ruleOf({ code: transaction.txnCode })
   return (
     <Sheet>
       <Section title={t('summary')} note={reference}>
@@ -53,6 +57,7 @@ export function TransactionView({ transaction }: { transaction: JournalDetail })
             { label: t('maker'), value: person(transaction.maker) },
             checker !== null && { label: t('checker'), value: person(checker) },
             approvalId !== null && { label: t('approval'), value: <Identifier value={approvalId} to={`/approvals/${approvalId}`} /> },
+            rule !== undefined && { label: word('rule'), value: <Identifier value={rule} to={`/rules/${rule}`} /> },
             orderId !== null && { label: t('order'), value: <Identifier value={orderId} /> },
             mode && { label: t('engine'), value: <ProvenanceTag mode={mode} /> },
             remark !== '' && { label: t('narrative'), value: remark, wide: true },

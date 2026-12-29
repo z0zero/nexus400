@@ -16,6 +16,7 @@ import { LinkButton } from '@/ui/Button'
 import { Facts } from '@/ui/Facts'
 import { Identifier } from '@/ui/Identifier'
 import { Money } from '@/ui/Money'
+import { RuleLink } from '@/ui/RuleLink'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { DecisionForm } from './DecisionForm'
@@ -39,7 +40,7 @@ function Why({ flag, evidence }: { flag: RiskFlag; evidence: readonly Journal[] 
   const counts = countsJournals(rule)
   const usesEvidence = counts || rule === 'R02_STRUCTURING'
   return (
-    <Section title={t('why')} note={t(`rule.${rule}`)}>
+    <Section title={t('why')} note={<>{t(`rule.${rule}`)} <RuleLink flag={rule} /></>}>
       {(!usesEvidence || evidence) && <p className={styles.reason}>{t(`why.${rule}`, { measured: formatMoneyWithSymbol(amount, 'IDR'), count: evidence?.length ?? 0 })}</p>}
       <Facts
         items={[

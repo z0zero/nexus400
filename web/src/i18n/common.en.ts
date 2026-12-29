@@ -126,6 +126,8 @@ export default {
   'account.none': 'No account matches.',
   'account.matches': '{count} {count|account|accounts} available.',
   'account.available': 'available {amount}',
+  'rule': 'Rule',
+  'rule.link': 'Rule {rule}',
   'denomination.note': 'Denomination',
   'denomination.count': 'Pieces',
   'denomination.amount': 'Amount',

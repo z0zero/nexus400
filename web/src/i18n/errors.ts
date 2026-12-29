@@ -21,6 +21,8 @@ export const errorText = (symbol: string): TextRef => {
   return { en, id }
 }
 
+export const symbolOfCode = (code: string): string | undefined => catalogue.errors.find((error) => error.code === code)?.symbol
+
 /** The audit trail stores the message identifier, not the symbol. */
 export function errorTextOfCode(code: string): TextRef {
   const entry = catalogue.errors.find((error) => error.code === code)

@@ -1,0 +1,1510 @@
+{
+ "rules": {
+  "CMD-CHECK-ORDER": {
+   "why": {
+    "en": "With a fixed order every engine gives the same answer to the same request, also when several things are wrong at once.",
+    "id": "Dengan urutan tetap, setiap mesin memberi jawaban yang sama untuk permintaan yang sama, juga jika beberapa hal salah sekaligus."
+   },
+   "decisions": [
+    "0001"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 82,
+     "before": "",
+     "text": "Checks run in this order and the first failure is returned. Nothing is persisted for a rejected command except an audit record.",
+     "after": ""
+    },
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 105,
+     "before": "**Common account checks.** For a debited account: exists (`ACCOUNT_NOT_FOUND`), kind (`PRODUCT_NOT_ELIGIBLE`), not closed (`ACCOUNT_CLOSED`), restriction not `DEBIT` or `ALL` (`ACCOUNT_RESTRICTED`), not inactive (`ACCOUNT_INACTIVE`), not dormant (`ACCOUNT_DORMANT`). For a credited account: exists, kind, not closed, restriction not `CREDIT` or `ALL`, not dormant (`ACCOUNT_DORMANT`). An inactive account may receive credits and stays inactive until reactivated. ",
+     "text": "With two accounts, both existence checks run first (debit, then credit), then `SAME_ACCOUNT`, then the remaining debit checks, then the remaining credit checks, then `CURRENCY_MISMATCH`, then `AMOUNT_SCALE`, then channel limits, then funds.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#runAttempt"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/engine/CommandIntake.java#accept",
+     "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java#perform"
+    ],
+    "ts": [
+     "web/src/engine/pipeline.ts#CommandPipeline.process"
+    ]
+   },
+   "example": {
+    "scenario": "SC-022",
+    "steps": [
+     {
+      "id": "permission-before-key",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "FORBIDDEN",
+      "replayed": false
+     },
+     {
+      "id": "key-before-shape",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "IDEMPOTENCY_KEY_REQUIRED",
+      "replayed": false
+     },
+     {
+      "id": "amount-before-account",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "0.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "AMOUNT_INVALID",
+      "replayed": false
+     },
+     {
+      "id": "restricted-before-target",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "ACCOUNT_RESTRICTED",
+      "replayed": false
+     },
+     {
+      "id": "currency-before-scale",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.50",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "CURRENCY_MISMATCH",
+      "replayed": false
+     },
+     {
+      "id": "scale-before-funds",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "99999999.50",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "AMOUNT_SCALE",
+      "replayed": false
+     },
+     {
+      "id": "funds-before-authority",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "60000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "CMD-IDENTITY": {
+   "why": {
+    "en": "Permission is checked before anything else, so a refusal reveals nothing about accounts.",
+    "id": "Izin diperiksa sebelum hal lain, jadi penolakan tidak membocorkan apa pun tentang rekening."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 84,
+     "before": "",
+     "text": "1. A valid session exists: `UNAUTHENTICATED`. A session carries the role it was issued with; a role change applies at the next sign-in. The user has the operation's permission: `FORBIDDEN`.",
+     "after": ""
+    },
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 86,
+     "before": "3. ",
+     "text": "Channel fits the identity (staff use `TELLER` or `5250`; the service identity uses only the `serviceChannels` of the operation in `catalog/operations.json`) and payload shape (required fields, enumerations, dates): `VALIDATION_FAILED`.",
+     "after": " Identifiers hold at most 64 and free text at most 140 characters, counted in Unicode code points after trimming, and an unknown field gives `VALIDATION_FAILED`. Whitespace here means space, tab, line feed and carriage return. It is removed around identifiers and free text, not around amounts, dates and enumerations. A control character (U+0000 to U+001F, U+007F to U+009F) that remains inside gives `VALIDATION_FAILED`, because it can change what a terminal shows. Null and blank text count as missing. Trimming and dropping happen before this check and before the fingerprint. Whole numbers are JSON numbers. Then amounts: `AMOUNT_INVALID`. Scale is checked once the currency is known, at the position given in the common account checks and in section 5: `AMOUNT_SCALE`."
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxHasPermission",
+     "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxCheckChannel"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/engine/CommandIntake.java#accept"
+    ],
+    "ts": [
+     "web/src/engine/pipeline.ts#requirePermission",
+     "web/src/engine/pipeline.ts#requireChannel"
+    ]
+   },
+   "example": {
+    "scenario": "SC-022",
+    "steps": [
+     {
+      "id": "customer-service-posts",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "FORBIDDEN",
+      "replayed": false
+     },
+     {
+      "id": "auditor-reconciles",
+      "operation": "RECONCILE",
+      "actor": "AUDITOR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "FORBIDDEN",
+      "replayed": false
+     },
+     {
+      "id": "staff-on-web",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "WEB",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "VALIDATION_FAILED",
+      "replayed": false
+     },
+     {
+      "id": "service-on-teller",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "SVCCHNL",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "VALIDATION_FAILED",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "CMD-REQUEST-KEY": {
+   "why": {
+    "en": "Only a key makes it possible to ask later what became of a request.",
+    "id": "Hanya dengan kunci orang dapat menanyakan kemudian apa yang terjadi pada sebuah permintaan."
+   },
+   "decisions": [
+    "0003"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 85,
+     "before": "",
+     "text": "2. Request key present, 8 to 64 characters of `[A-Za-z0-9._:-]`: `IDEMPOTENCY_KEY_REQUIRED`.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#isValidKey"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/engine/CommandIntake.java#accept"
+    ],
+    "ts": [
+     "web/src/engine/pipeline.ts#requireKey"
+    ]
+   },
+   "example": {
+    "scenario": "SC-006",
+    "steps": [
+     {
+      "id": "missing-key",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "IDEMPOTENCY_KEY_REQUIRED",
+      "replayed": false
+     },
+     {
+      "id": "short-key",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "IDEMPOTENCY_KEY_REQUIRED",
+      "replayed": false
+     },
+     {
+      "id": "bad-characters",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "IDEMPOTENCY_KEY_REQUIRED",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "CMD-IDEMPOTENCY": {
+   "why": {
+    "en": "Clients send twice when a reply is lost. The result is stored together with the effect, so a repeat can never post again.",
+    "id": "Klien mengirim dua kali jika jawabannya hilang. Hasil disimpan bersama pembukuannya, jadi pengulangan tidak bisa membukukan lagi."
+   },
+   "decisions": [
+    "0003"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 87,
+     "before": "",
+     "text": "4. Idempotency: a stored key with the same fingerprint returns the stored result with `replayed: true`; a different fingerprint gives `IDEMPOTENCY_KEY_REUSED`.",
+     "after": ""
+    },
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 93,
+     "before": "",
+     "text": "**Idempotency.** Fingerprint is SHA-256 over operation, user, channel and the canonical payload: keys sorted, null and blank values omitted, money without superfluous zeros and never rounded, so `100000` equals `100000.00` and `10.005` differs from `10.01`; rates and parameter values are compared as text. The record is written in the same database transaction as the effect. Concurrent duplicates wait for the first and then return its result. `POSTED`, `COMPLETED` and `PENDING_APPROVAL` results are stored. `REJECTED` and `FAILED` are not, so the same key may be retried. A read-only lookup by request key (`GET /api/v1/requests/{requestKey}`) returns the stored result to the user who submitted it, and not found otherwise, so a client that lost the response can learn the outcome without submitting again. When the server itself cannot know whether the transaction was committed, because it lost the connection to the database or to the IBM i after the work had been sent, the result is `FAILED` with `OUTCOME_UNKNOWN`. A client treats it like a lost response: it keeps the request key, looks up the stored result and may only repeat the request unchanged.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle#nxClaimRequest",
+     "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle#nxStoreResult",
+     "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle#nxPayloadDigest"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/engine/IdempotencyStore.java#find",
+     "server/src/main/java/io/nexus400/reference/engine/IdempotencyStore.java#save",
+     "server/src/main/java/io/nexus400/core/command/Fingerprint.java#of"
+    ],
+    "ts": [
+     "web/src/engine/pipeline.ts#CommandPipeline.process",
+     "web/src/engine/validation.ts#canonicalJson"
+    ]
+   },
+   "example": {
+    "scenario": "SC-006",
+    "steps": [
+     {
+      "id": "first",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "same-content",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": true
+     },
+     {
+      "id": "changed-amount",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "200000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "IDEMPOTENCY_KEY_REUSED",
+      "replayed": false
+     },
+     {
+      "id": "other-user",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER02",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "IDEMPOTENCY_KEY_REUSED",
+      "replayed": false
+     },
+     {
+      "id": "rejected",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "20000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     },
+     {
+      "id": "retry-rejected-key",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "50000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "TRF",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "100000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000002",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "100000.00"
+      }
+     ]
+    }
+   }
+  },
+  "CMD-PAYLOAD": {
+   "why": {
+    "en": "A JSON number passes through binary fractions in many programs. A text arrives exactly as it was written.",
+    "id": "Di banyak program angka JSON melewati pecahan biner. Teks tiba persis seperti yang ditulis."
+   },
+   "decisions": [
+    "0006"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "1",
+     "title": "Money, rates and rounding",
+     "line": 12,
+     "before": "",
+     "text": "A plain decimal string matches `[0-9]+(\\.[0-9]+)?`. Leading zeros are accepted and removed before the fingerprint. A missing, null or blank amount gives `VALIDATION_FAILED`. Any other value that is not a plain decimal string (a JSON number included), zero, or an amount above `999999999999.99` gives `AMOUNT_INVALID`. Clients send at most two decimals. A non-zero digit beyond the posting scale gives `AMOUNT_SCALE`. `TILL_CLOSE.countedAmount` may be zero.",
+     "after": ""
+    },
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 86,
+     "before": "3. Channel fits the identity (staff use `TELLER` or `5250`; the service identity uses only the `serviceChannels` of the operation in `catalog/operations.json`) and payload shape (required fields, enumerations, dates): `VALIDATION_FAILED`. ",
+     "text": "Identifiers hold at most 64 and free text at most 140 characters, counted in Unicode code points after trimming, and an unknown field gives `VALIDATION_FAILED`. Whitespace here means space, tab, line feed and carriage return. It is removed around identifiers and free text, not around amounts, dates and enumerations. A control character (U+0000 to U+001F, U+007F to U+009F) that remains inside gives `VALIDATION_FAILED`, because it can change what a terminal shows. Null and blank text count as missing. Trimming and dropping happen before this check and before the fingerprint.",
+     "after": " Whole numbers are JSON numbers. Then amounts: `AMOUNT_INVALID`. Scale is checked once the currency is known, at the position given in the common account checks and in section 5: `AMOUNT_SCALE`."
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle#nxParsePayload",
+     "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle#nxReadAmount",
+     "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle#isPrintable"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/core/command/PayloadValidator.java#canonical",
+     "server/src/main/java/io/nexus400/core/command/PayloadValidator.java#text",
+     "server/src/main/java/io/nexus400/core/command/PayloadValidator.java#requireAmount"
+    ],
+    "ts": [
+     "web/src/engine/validation.ts#validatePayload",
+     "web/src/engine/validation.ts#isCommandAmount",
+     "web/src/engine/validation.ts#hasControlCharacter"
+    ]
+   },
+   "example": {
+    "scenario": "SC-035",
+    "steps": [
+     {
+      "id": "unknown-field",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "VALIDATION_FAILED",
+      "replayed": false
+     },
+     {
+      "id": "narrative-too-long",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "VALIDATION_FAILED",
+      "replayed": false
+     },
+     {
+      "id": "amount-as-number",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": 100000,
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "AMOUNT_INVALID",
+      "replayed": false
+     },
+     {
+      "id": "blank-amount",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": " ",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "VALIDATION_FAILED",
+      "replayed": false
+     },
+     {
+      "id": "blank-narrative",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "CMD-OPEN-DAY": {
+   "why": {
+    "en": "Between end of day and the period-end batches the figures must stand still.",
+    "id": "Antara akhir hari dan batch akhir periode, angka-angka harus diam."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 88,
+     "before": "",
+     "text": "5. Business day is `OPEN` for operations with `financial: true`: `BUSINESS_DAY_CLOSED`. Parameter and rate changes belong to this group, so terms cannot change between end of day and the period-end batches.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxCheckDay"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java#businessDay"
+    ],
+    "ts": [
+     "web/src/engine/pipeline.ts#CommandPipeline.process"
+    ]
+   },
+   "example": {
+    "scenario": "SC-061",
+    "steps": [
+     {
+      "id": "eod",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "till-open",
+      "operation": "TILL_OPEN",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "0.50",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "BUSINESS_DAY_CLOSED",
+      "replayed": false
+     },
+     {
+      "id": "repay",
+      "operation": "LOAN_REPAY",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BUSINESS_DAY_CLOSED",
+      "replayed": false
+     },
+     {
+      "id": "hold-two",
+      "operation": "HOLD_PLACE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "amount": "200000.00",
+      "currency": "IDR",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "open",
+      "operation": "ACCOUNT_OPEN",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "CMD-ATOMIC": {
+   "why": {
+    "en": "Half a posting would be worse than none. A network cannot be rolled back, so it is never asked inside the transaction.",
+    "id": "Pembukuan separuh lebih buruk daripada tidak ada. Jaringan tidak bisa dibatalkan, jadi tidak pernah dihubungi di dalam transaksi."
+   },
+   "decisions": [
+    "0004"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 95,
+     "before": "",
+     "text": "**Atomicity.** Business change, journal, balances, limits, till, idempotency record and success audit commit together or not at all. Rail delivery is the exception: the outgoing journal commits before the synthetic adapter is called. Sandbox faults `AFTER_DEBIT` and `BEFORE_COMMIT` roll the command back and give `FAILED` with `FAULT_INJECTED`. `AFTER_OUTGOING_COMMIT` stops before the adapter call and leaves the order `SENT`; the command is `POSTED`. `BEFORE_COMMIT` also fails a command that would only store an approval request; `AFTER_DEBIT` has no effect on a command that posts nothing. Neither is used with `BATCH_RUN`, which has `failAtStep`.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#runAttempt",
+     "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#settle"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java#apply",
+     "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java#finish"
+    ],
+    "ts": [
+     "web/src/engine/pipeline.ts#CommandPipeline.execute",
+     "web/src/engine/unit-of-work.ts#UnitOfWork"
+    ]
+   },
+   "example": {
+    "scenario": "SC-057",
+    "steps": [
+     {
+      "id": "transfer-fault",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "750000.00",
+      "currency": "IDR",
+      "fault": "AFTER_DEBIT",
+      "status": "FAILED",
+      "error": "FAULT_INJECTED",
+      "replayed": false
+     },
+     {
+      "id": "transfer",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "750000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "deposit-fault",
+      "operation": "CASH_DEPOSIT",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "500000.00",
+      "currency": "IDR",
+      "fault": "BEFORE_COMMIT",
+      "status": "FAILED",
+      "error": "FAULT_INJECTED",
+      "replayed": false
+     },
+     {
+      "id": "large-fault",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER31",
+      "channel": "TELLER",
+      "amount": "60000000.00",
+      "currency": "IDR",
+      "fault": "BEFORE_COMMIT",
+      "status": "FAILED",
+      "error": "FAULT_INJECTED",
+      "replayed": false
+     },
+     {
+      "id": "hold-fault",
+      "operation": "HOLD_PLACE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "fault": "BEFORE_COMMIT",
+      "status": "FAILED",
+      "error": "FAULT_INJECTED",
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "TRF",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "750000.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2010",
+       "accountNo": "002400000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "750000.00"
+      },
+      {
+       "branch": "002",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "750000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "750000.00"
+      }
+     ]
+    }
+   }
+  },
+  "CMD-LOCK-ORDER": {
+   "why": {
+    "en": "Two commands that lock in the same order cannot wait for each other in a circle. The balance is read after the lock, so it cannot be spent twice.",
+    "id": "Dua perintah dengan urutan kunci yang sama tidak bisa saling menunggu. Saldo dibaca setelah dikunci, jadi tidak bisa dipakai dua kali."
+   },
+   "decisions": [
+    "0007"
+   ],
+   "work": {
+    "en": [
+     "Ten of the hundred withdrawals fit into the balance"
+    ],
+    "id": [
+     "Sepuluh dari seratus penarikan cukup untuk saldo itu"
+    ]
+   },
+   "notes": {
+    "en": {
+     "ts": "The simulation works on one command at a time, so it takes no locks. It shows the rule, not its behaviour under load."
+    },
+    "id": {
+     "ts": "Simulasi mengerjakan satu perintah pada satu waktu, jadi tidak mengambil kunci. Yang terlihat adalah aturannya, bukan perilakunya di bawah beban."
+    }
+   },
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 97,
+     "before": "",
+     "text": "**Concurrency.** Checks 5 to 8 read the state they decide on after taking its lock, and locks are held until commit. Lock order: request key, business day, approval, payment order or suspense item, branch vault, till, accounts ascending by account number (term deposit, loan, linked and settlement accounts included; a hold or virtual account is protected by the lock of its account and read again under it), customer (cash postings, CIF_UPDATE and every operation that opens an account), number sequence, exception or risk flag, audit. Rates and parameters are read once per attempt without a lock; a change applies to commands that read it after its commit.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxLockAccountList",
+     "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxLockCustomer",
+     "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle#lockVault"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/ledger/AccountStore.java#lock/Collection<String>",
+     "server/src/main/java/io/nexus400/reference/ledger/LedgerPoster.java#post"
+    ],
+    "ts": [
+     "web/src/engine/pipeline.ts#CommandPipeline.execute"
+    ]
+   },
+   "example": {
+    "scenario": "SC-004",
+    "steps": [
+     {
+      "id": "withdraw",
+      "operation": "CASH_WITHDRAWAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "repeat": 100,
+      "counts": {
+       "POSTED": 10,
+       "REJECTED:INSUFFICIENT_FUNDS": 90
+      }
+     }
+    ],
+    "work": [
+     {
+      "terms": [
+       "10",
+       "*",
+       "100000"
+      ],
+      "result": "1000000"
+     }
+    ]
+   }
+  },
+  "CMD-RETRY": {
+   "why": {
+    "en": "Such a conflict is no fault of the request. Without a limit, a busy hour would make every command wait for ever.",
+    "id": "Benturan seperti itu bukan kesalahan permintaan. Tanpa batas, jam sibuk membuat setiap perintah menunggu tanpa akhir."
+   },
+   "decisions": [
+    "0004",
+    "0007"
+   ],
+   "work": {},
+   "notes": {
+    "en": {
+     "ts": "No conflict can occur here, because the simulation works on one command at a time. The parameter can be changed but has no effect."
+    },
+    "id": {
+     "ts": "Benturan tidak dapat terjadi di sini, karena simulasi mengerjakan satu perintah pada satu waktu. Parameternya bisa diubah tetapi tidak berpengaruh."
+    }
+   },
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 103,
+     "before": "",
+     "text": "A deadlock, a lock wait timeout (SQLSTATE 57033 on Db2 for i, 55P03 on PostgreSQL) or a serialization failure is rolled back and retried from the start, at most `retry.maxAttempts` attempts in total with short randomised delay, then `CONCURRENCY_EXHAUSTED`.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#nxCommandGate",
+     "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxMayRepeat",
+     "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxPause"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/engine/TransactionRetry.java#runSeparately",
+     "server/src/main/java/io/nexus400/reference/engine/SqlConflicts.java#isConflict"
+    ],
+    "ts": [
+     "web/src/engine/pipeline.ts#CommandPipeline.execute"
+    ]
+   },
+   "example": {
+    "scenario": "SC-052",
+    "steps": [
+     {
+      "id": "attempts-zero",
+      "operation": "PARAMETER_UPDATE",
+      "actor": "ADMIN01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "VALIDATION_FAILED",
+      "replayed": false
+     },
+     {
+      "id": "attempts-high",
+      "operation": "PARAMETER_UPDATE",
+      "actor": "ADMIN01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "VALIDATION_FAILED",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "CMD-OUTCOME-UNKNOWN": {
+   "why": {
+    "en": "Guessing would either lose a payment or make it twice. The key turns the doubt into a question with an answer.",
+    "id": "Menebak berarti kehilangan pembayaran atau membayar dua kali. Dengan kunci itu, keraguan menjadi pertanyaan yang bisa dijawab."
+   },
+   "decisions": [
+    "0003"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 93,
+     "before": "**Idempotency.** Fingerprint is SHA-256 over operation, user, channel and the canonical payload: keys sorted, null and blank values omitted, money without superfluous zeros and never rounded, so `100000` equals `100000.00` and `10.005` differs from `10.01`; rates and parameter values are compared as text. The record is written in the same database transaction as the effect. Concurrent duplicates wait for the first and then return its result. `POSTED`, `COMPLETED` and `PENDING_APPROVAL` results are stored. `REJECTED` and `FAILED` are not, so the same key may be retried. ",
+     "text": "A read-only lookup by request key (`GET /api/v1/requests/{requestKey}`) returns the stored result to the user who submitted it, and not found otherwise, so a client that lost the response can learn the outcome without submitting again. When the server itself cannot know whether the transaction was committed, because it lost the connection to the database or to the IBM i after the work had been sent, the result is `FAILED` with `OUTCOME_UNKNOWN`. A client treats it like a lost response: it keeps the request key, looks up the stored result and may only repeat the request unchanged.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle#nxReplaceResult",
+     "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#answerReplay"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/engine/LostConnection.java#leavesOutcomeOpen",
+     "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java#problem"
+    ],
+    "ts": [
+     "web/src/engine/pipeline.ts#CommandPipeline.execute"
+    ]
+   },
+   "example": {
+    "scenario": "SC-057",
+    "steps": [
+     {
+      "id": "transfer",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "750000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "transfer-replay",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "000750000.00",
+      "currency": "IDR",
+      "fault": "BEFORE_COMMIT",
+      "status": "POSTED",
+      "error": null,
+      "replayed": true
+     }
+    ],
+    "journal": {
+     "txnCode": "TRF",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "750000.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2010",
+       "accountNo": "002400000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "750000.00"
+      },
+      {
+       "branch": "002",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "750000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "750000.00"
+      }
+     ]
+    }
+   }
+  },
+  "CMD-AUDIT": {
+   "why": {
+    "en": "Refused attempts tell an auditor as much as postings do.",
+    "id": "Bagi auditor, percobaan yang ditolak sama pentingnya dengan pembukuan."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 117,
+     "before": "",
+     "text": "**Audit.** Every command outcome adds one append-only audit record. A replay adds a record with the stored status and reference, `replayed` set and its own correlation identifier. A record holds: time, business date, user, role, branch, channel, operation, request key, outcome, error code, reference, correlation identifier and a payload digest (SHA-256 over compact UTF-8 JSON of the payload as received, keys sorted and null values omitted at every level). A command that names no channel of `catalog/channels.json` is recorded with channel `NONE`. Update and delete are refused at database level.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxaudit.sqlrpgle#nxWriteAudit",
+     "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#auditFailure",
+     "native/ibmi/qsqlsrc/audnochg.sqltrg#AUDNOCHG"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/audit/AuditTrail.java#record",
+     "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java#recordRefusal",
+     "server/src/main/resources/db/migration/V4__ledger.sql#audit_log_append_only"
+    ],
+    "ts": [
+     "web/src/engine/audit.ts#appendAudit",
+     "web/src/engine/pipeline.ts#CommandPipeline.audit"
+    ]
+   },
+   "example": {
+    "scenario": "SC-006",
+    "steps": [
+     {
+      "id": "first",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "same-content",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": true
+     },
+     {
+      "id": "rejected",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "20000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "CMD-NATIVE": {
+   "why": {
+    "en": "An answer from another engine would look like proof of something that did not run.",
+    "id": "Jawaban dari mesin lain akan tampak seperti bukti untuk sesuatu yang tidak pernah berjalan."
+   },
+   "decisions": [
+    "0002"
+   ],
+   "work": {},
+   "notes": {
+    "en": {
+     "ts": "The simulation runs in the browser. It never answers for a server."
+    },
+    "id": {
+     "ts": "Simulasi berjalan di peramban. Simulasi tidak pernah menjawab atas nama server."
+    }
+   },
+   "spec": [
+    {
+     "section": "12",
+     "title": "Execution modes",
+     "line": 248,
+     "before": "",
+     "text": "The server runs exactly one engine, chosen at startup. In native mode an unreachable or incomplete IBM i service returns `NATIVE_UNAVAILABLE` or `NATIVE_OPERATION_UNSUPPORTED`, health reports down, and no other engine is called. Every answer names the mode in the header `X-Nexus-Execution-Mode`.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxdisp.sqlrpgle#nxDispatch"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/api/web/ExecutionModeFilter.java#doFilterInternal",
+     "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java#execute"
+    ],
+    "ts": [
+     "web/src/engine/pipeline.ts#CommandPipeline.execute"
+    ]
+   },
+   "example": null
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#runAttempt": {
+   "file": "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle",
+   "symbol": "runAttempt",
+   "start": 123,
+   "end": 186,
+   "text": "// One attempt in one transaction. It leaves an error or a retry request in res and the\n// transaction open, or it commits and fills the envelope.\ndcl-proc runAttempt;\n  dcl-pi *n;\n    ctx        likeds(ctx_t);\n    request    likeds(jsonDoc_t) const;\n    res        likeds(result_t);\n    envelope   likeds(jsonDoc_t);\n    httpStatus int(10);\n  end-pi;\n\n  dcl-ds payload likeds(payload_t);\n  dcl-ds stored likeds(jsonDoc_t);\n\n  if not nxOpenContext(ctx: res);\n    return;\n  endif;\n  if ctx.requestKey = '';\n    nxFail(res: NXE_IDEMPOTENCY_KEY_REQUIRED: 'requestKey');\n    return;\n  endif;\n  if not nxCheckChannel(ctx: res)\n     or not nxParsePayload(ctx.operation: request: payload: res)\n     or not nxCheckBatchFault(payload: res)\n     or not nxClaimRequest(ctx: payload: stored: res);\n    return;\n  endif;\n  if res.replayed;\n    answerReplay(ctx: stored: res: envelope: httpStatus);\n    return;\n  endif;\n\n  if not nxCheckDay(ctx: res);\n    return;\n  endif;\n  if ctx.operation = 'BATCH_RUN';\n    nxBatchRun(ctx: payload: res);\n  else;\n    nxDispatch(ctx: payload: res);\n  endif;\n  if res.errorSymbol <> '' or res.retry;\n    return;\n  endif;\n\n  if not buildEnvelope(successReply(ctx: res): envelope: res)\n     or not nxStoreResult(ctx: envelope: res)\n     or not nxWriteAudit(ctx: res);\n    return;\n  endif;\n  if nxFaultAt('BEFORE_COMMIT');\n    nxFail(res: NXE_FAULT_INJECTED);\n    return;\n  endif;\n  if not nxCommit(res);\n    return;\n  endif;\n  httpStatus = 200;\n  if res.status = NX_PENDING;\n    httpStatus = 202;\n  endif;\n  if res.followUp and not nxFaultAt('AFTER_OUTGOING_COMMIT');\n    followUp(ctx: res: envelope);\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/CommandIntake.java#accept": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/CommandIntake.java",
+   "symbol": "accept",
+   "start": 30,
+   "end": 46,
+   "text": "    AcceptedCommand accept(CommandRequest request) {\n        OperationDefinition definition = catalog.operation(request.operation().name());\n        if (!request.user().role().permits(definition.permission())) {\n            throw new NxException(ErrorCode.FORBIDDEN, null, \"Requires \" + definition.permission() + \".\");\n        }\n        if (request.requestKey() == null || !REQUEST_KEY.matcher(request.requestKey()).matches()) {\n            throw new NxException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, \"Idempotency-Key\", \"Use 8 to 64 characters of A-Z a-z 0-9 . _ : -\");\n        }\n        if (request.channel() == null || !request.channel().fits(request.user(), definition)) {\n            throw NxException.invalid(\"X-Nexus-Channel\",\n                    request.user().role().code() + \" does not use \" + definition.code() + \" on this channel.\");\n        }\n        ObjectNode payload = validator.canonical(request.operation(), request.payload());\n        handlers.validate(request.operation(), payload);\n        String fingerprint = Fingerprint.of(request.operation(), request.user(), request.channel(), payload);\n        return new AcceptedCommand(request, definition, payload, fingerprint);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java#perform": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java",
+   "symbol": "perform",
+   "start": 45,
+   "end": 65,
+   "text": "    Outcome perform(AcceptedCommand command, int attempt, long startedNanos) {\n        CommandRequest request = command.request();\n        handlers.admit(request.operation());\n        idempotency.lock(request.requestKey());\n        Optional<CommandResult> stored = idempotency.find(command);\n        if (stored.isPresent()) {\n            CommandResult replay = stored.get().replayedFor(request.correlationId(), attempt);\n            audit.record(request, replay, elapsed(startedNanos));\n            return new Outcome(replay, null);\n        }\n\n        BusinessDay day = businessDay(command.definition());\n        Effect effect = apply(command, day.businessDate());\n        CommandResult result = result(request, effect, day.businessDate(), attempt);\n        if (result.status().stored()) {\n            idempotency.save(command, result);\n        }\n        audit.record(request, result, elapsed(startedNanos));\n        faults.hit(FaultPoint.BEFORE_COMMIT);\n        return new Outcome(result, effect.followUp());\n    }"
+  },
+  "web/src/engine/pipeline.ts#CommandPipeline.process": {
+   "file": "web/src/engine/pipeline.ts",
+   "symbol": "CommandPipeline.process",
+   "start": 74,
+   "end": 116,
+   "text": "  private process(request: CommandRequest, correlationId: string, startedAt: number): CommandResult {\n    const { state, work, services } = this\n    const user = requireUser(state, request.userId)\n    const definition = requirePermission(user, request)\n    const requestKey = requireKey(request.requestKey)\n    requireChannel(user, definition, request.channel)\n    const payload = validatePayload(definition.code, definition.payload, request.payload)\n    if (definition.code === 'BATCH_RUN') requireKnownStep(payload as unknown as Payloads['BATCH_RUN'])\n\n    const fingerprint = sha256([definition.code, user.userId, request.channel, canonicalJson(payload)].join('\\n'))\n    const stored = Object.hasOwn(state.requests, requestKey) ? state.requests[requestKey] : undefined\n    if (stored) {\n      if (stored.fingerprint !== fingerprint) reject('IDEMPOTENCY_KEY_REUSED', { field: 'requestKey' })\n      const replay = { ...stored.result, replayed: true }\n      this.audit(request, replay, correlationId, startedAt)\n      work.commit()\n      return replay\n    }\n    if (definition.financial && state.day.state !== 'OPEN') reject('BUSINESS_DAY_CLOSED', { detail: state.day.state })\n\n    const context: CommandContext = {\n      state, work, user, requestKey, correlationId, operation: definition.code, channel: request.channel, checker: null, approvalId: null, tillId: null,\n      now: () => new Date(services.clock()).toISOString(), fault: services.fault,\n    }\n    const finish = (outcome: Outcome): CommandResult => {\n      const result = this.envelope(request, correlationId, outcome)\n      if (result.status !== 'REJECTED' && result.status !== 'FAILED') {\n        work.put(state.requests, requestKey, {\n          fingerprint, result, userId: user.userId, operation: definition.code, channel: request.channel, businessDate: result.businessDate, createdAt: context.now(),\n        })\n      }\n      this.audit(request, result, correlationId, startedAt)\n      return result\n    }\n\n    if (definition.code === 'BATCH_RUN') {\n      const { error, result } = runBatch(context, payload as unknown as Payloads['BATCH_RUN'])\n      const envelope = finish({ status: error ? 'FAILED' : 'COMPLETED', error, result })\n      work.commit()\n      return envelope\n    }\n    return this.post(context, definition, prepareOperation(context, payload), payload, finish)\n  }"
+  },
+  "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxHasPermission": {
+   "file": "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle",
+   "symbol": "nxHasPermission",
+   "start": 92,
+   "end": 108,
+   "text": "dcl-proc nxHasPermission export;\n  dcl-pi *n ind;\n    ctx        likeds(ctx_t) const;\n    permission varchar(24) const;\n    res        likeds(result_t);\n  end-pi;\n\n  dcl-s allowed int(10);\n\n  exec sql\n    select count(*)\n      into :allowed\n      from ROLE_PERMISSION\n     where role_code = :ctx.roleCode\n       and permission_code = :permission;\n  return (nxSqlOk(sqlstate: sqlcode: 'read role permission': res) and allowed > 0);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxCheckChannel": {
+   "file": "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle",
+   "symbol": "nxCheckChannel",
+   "start": 110,
+   "end": 136,
+   "text": "dcl-proc nxCheckChannel export;\n  dcl-pi *n ind;\n    ctx likeds(ctx_t) const;\n    res likeds(result_t);\n  end-pi;\n\n  dcl-s listed int(10);\n\n  if ctx.serviceUser;\n    exec sql\n      select count(*)\n        into :listed\n        from OPERATION_CHANNEL\n       where operation = :ctx.operation\n         and channel = :ctx.channel;\n    if not nxSqlOk(sqlstate: sqlcode: 'read service channels': res);\n      return *off;\n    endif;\n  elseif ctx.channel = 'TELLER' or ctx.channel = '5250';\n    listed = 1;\n  endif;\n  if listed = 0;\n    nxFail(res: NXE_VALIDATION_FAILED: 'channel': 'The channel does not fit the user.');\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "web/src/engine/pipeline.ts#requirePermission": {
+   "file": "web/src/engine/pipeline.ts",
+   "symbol": "requirePermission",
+   "start": 39,
+   "end": 42,
+   "text": "function requirePermission(user: User, request: CommandRequest): OperationDefinition {\n  const definition = operations.get(request.operation) ?? reject('VALIDATION_FAILED', { field: 'operation', detail: 'unknown operation' })\n  return roles.get(user.role)?.permissions.includes(definition.permission) ? definition : reject('FORBIDDEN', { detail: definition.permission })\n}"
+  },
+  "web/src/engine/pipeline.ts#requireChannel": {
+   "file": "web/src/engine/pipeline.ts",
+   "symbol": "requireChannel",
+   "start": 49,
+   "end": 52,
+   "text": "function requireChannel(user: User, definition: OperationDefinition, channel: string): void {\n  const allowed = roles.get(user.role)?.service ? definition.serviceChannels?.includes(channel) : STAFF_CHANNELS.has(channel)\n  if (!allowed) reject('VALIDATION_FAILED', { field: 'channel', detail: `${definition.code} is not available to ${user.role} on ${channel}` })\n}"
+  },
+  "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#isValidKey": {
+   "file": "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle",
+   "symbol": "isValidKey",
+   "start": 261,
+   "end": 268,
+   "text": "dcl-proc isValidKey;\n  dcl-pi *n ind;\n    requestKey varchar(200) const;\n  end-pi;\n\n  return (%len(requestKey) >= KEY_MINIMUM and %len(requestKey) <= KEY_MAXIMUM\n          and %check(KEY_CHARACTERS: requestKey) = 0);\nend-proc;"
+  },
+  "web/src/engine/pipeline.ts#requireKey": {
+   "file": "web/src/engine/pipeline.ts",
+   "symbol": "requireKey",
+   "start": 44,
+   "end": 47,
+   "text": "function requireKey(requestKey: string | null | undefined): string {\n  if (typeof requestKey !== 'string' || !REQUEST_KEY.test(requestKey)) return reject('IDEMPOTENCY_KEY_REQUIRED', { field: 'requestKey' })\n  return requestKey\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle#nxClaimRequest": {
+   "file": "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle",
+   "symbol": "nxClaimRequest",
+   "start": 17,
+   "end": 75,
+   "text": "dcl-proc nxClaimRequest export;\n  dcl-pi *n ind;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    stored  likeds(jsonDoc_t);\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s bucket int(10);\n  dcl-s scope varchar(60) ccsid(*utf8);\n  dcl-s fingerprint char(64);\n  dcl-s known char(64);\n\n  scope = ctx.operation + '|' + ctx.userId + '|' + ctx.channel + '|';\n  doc_len = payload.json.length;\n  doc_data = payload.json.data;\n  exec sql set :fingerprint = lower(hex(hash_sha256(:scope concat :doc)));\n  if not nxSqlOk(sqlstate: sqlcode: 'compute fingerprint': res);\n    return *off;\n  endif;\n  ctx.fingerprint = fingerprint;\n\n  // Two jobs cannot lock a key that is in no table yet, so both lock the row of its bucket. The\n  // second waits for the end of the first transaction and then finds the stored result.\n  bucket = bucketOf(ctx.requestKey);\n  exec sql\n    select bucket_no\n      into :bucket\n      from REQUEST_LOCK\n     where bucket_no = :bucket\n      with rs use and keep exclusive locks;\n  if not nxSqlOk(sqlstate: sqlcode: 'lock request key': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The request lock table is not loaded.');\n    return *off;\n  endif;\n\n  exec sql\n    select fingerprint, result_json\n      into :known, :doc\n      from IDEMPOTENCY_RECORD\n     where request_key = :ctx.requestKey;\n  if not nxSqlOk(sqlstate: sqlcode: 'read request key': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    return *on;\n  endif;\n  if known <> fingerprint;\n    nxFail(res: NXE_IDEMPOTENCY_KEY_REUSED);\n    return *off;\n  endif;\n  stored.length = doc_len;\n  stored.data = doc_data;\n  res.replayed = *on;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle#nxStoreResult": {
+   "file": "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle",
+   "symbol": "nxStoreResult",
+   "start": 96,
+   "end": 115,
+   "text": "dcl-proc nxStoreResult export;\n  dcl-pi *n ind;\n    ctx      likeds(ctx_t) const;\n    envelope likeds(jsonDoc_t) const;\n    res      likeds(result_t);\n  end-pi;\n\n  dcl-s createdAt timestamp;\n\n  createdAt = nxNow();\n  doc_len = envelope.length;\n  doc_data = envelope.data;\n  exec sql\n    insert into IDEMPOTENCY_RECORD\n           (request_key, user_id, operation, channel, business_date, fingerprint, result_json,\n            created_at)\n    values (:ctx.requestKey, :ctx.userId, :ctx.operation, :ctx.channel, :ctx.businessDate,\n            :ctx.fingerprint, :doc, :createdAt);\n  return nxSqlOk(sqlstate: sqlcode: 'store result': res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle#nxPayloadDigest": {
+   "file": "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle",
+   "symbol": "nxPayloadDigest",
+   "start": 137,
+   "end": 175,
+   "text": "dcl-proc nxPayloadDigest export;\n  dcl-pi *n char(64);\n    document likeds(jsonDoc_t) const;\n  end-pi;\n\n  dcl-ds text likeds(jsonDoc_t);\n  dcl-ds bytes likeds(byteDoc_t) based(textAt);\n  dcl-s textAt pointer;\n  dcl-s isObject int(10);\n  dcl-s digest char(64);\n\n  if document.length = 0 or document.length > NX_JSON_MAX;\n    return '';\n  endif;\n  doc_len = document.length;\n  doc_data = document.data;\n  exec sql\n    select count(*)\n      into :isObject\n      from SYSIBM.SYSDUMMY1\n     where :doc is json object with unique keys;\n  if sqlcode < 0 or isObject = 0;\n    return '';\n  endif;\n\n  text = document;\n  textAt = %addr(text);\n  if not nxSortJson(bytes: bytes);\n    return '';\n  endif;\n  doc_len = text.length;\n  doc_data = text.data;\n  exec sql set :digest = lower(hex(hash_sha256(:doc)));\n  // The digest describes the audit record. A command does not fail for it.\n  if sqlcode < 0;\n    return '';\n  endif;\n  return digest;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/IdempotencyStore.java#find": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/IdempotencyStore.java",
+   "symbol": "find",
+   "start": 34,
+   "end": 46,
+   "text": "    /** Returns the stored result of the same command, or refuses when the key belongs to a different one. */\n    Optional<CommandResult> find(AcceptedCommand command) {\n        return jdbc.sql(\"select fingerprint, result from idempotency_record where request_key = ?\")\n                .param(command.request().requestKey())\n                .query(Entry.class)\n                .optional()\n                .map(entry -> {\n                    if (!entry.fingerprint().equals(command.fingerprint())) {\n                        throw new NxException(ErrorCode.IDEMPOTENCY_KEY_REUSED);\n                    }\n                    return mapper.readValue(entry.result(), CommandResult.class);\n                });\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/IdempotencyStore.java#save": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/IdempotencyStore.java",
+   "symbol": "save",
+   "start": 48,
+   "end": 56,
+   "text": "    void save(AcceptedCommand command, CommandResult result) {\n        jdbc.sql(\"\"\"\n                        insert into idempotency_record (request_key, fingerprint, user_id, operation, channel, business_date, result)\n                        values (?, ?, ?, ?, ?, ?, ?)\n                        \"\"\")\n                .params(result.requestKey(), command.fingerprint(), command.request().user().userId(), result.operation().name(),\n                        command.request().channel().code(), result.businessDate(), mapper.writeValueAsString(result))\n                .update();\n    }"
+  },
+  "server/src/main/java/io/nexus400/core/command/Fingerprint.java#of": {
+   "file": "server/src/main/java/io/nexus400/core/command/Fingerprint.java",
+   "symbol": "of",
+   "start": 16,
+   "end": 19,
+   "text": "    /** Identifies a command for idempotency: same operation, user, channel and canonical payload. */\n    public static String of(Operation operation, UserContext user, Channel channel, ObjectNode canonicalPayload) {\n        return sha256(String.join(\"\\n\", operation.name(), user.userId(), channel.code(), canonicalPayload.toString()));\n    }"
+  },
+  "web/src/engine/validation.ts#canonicalJson": {
+   "file": "web/src/engine/validation.ts",
+   "symbol": "canonicalJson",
+   "start": 190,
+   "end": 200,
+   "text": "/** JSON with sorted keys and without null or undefined members. */\nexport function canonicalJson(value: unknown): string {\n  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`\n  if (typeof value === 'object' && value !== null) {\n    const entries = Object.entries(value)\n      .filter(([, member]) => member !== null && member !== undefined)\n      .sort(([a], [b]) => (a < b ? -1 : 1))\n    return `{${entries.map(([key, member]) => `${JSON.stringify(key)}:${canonicalJson(member)}`).join(',')}}`\n  }\n  return JSON.stringify(value) ?? 'null'\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle#nxParsePayload": {
+   "file": "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle",
+   "symbol": "nxParsePayload",
+   "start": 62,
+   "end": 118,
+   "text": "dcl-proc nxParsePayload export;\n  dcl-pi *n ind;\n    operation varchar(24) const;\n    document  likeds(jsonDoc_t) const;\n    payload   likeds(payload_t);\n    res       likeds(result_t);\n  end-pi;\n\n  dcl-ds specs likeds(specList_t) inz(*likeds);\n  dcl-ds columns likeds(specList_t) inz(*likeds);\n  dcl-s isObject int(10);\n\n  clear payload;\n  invalidAmount = '';\n  setWhitespace();\n  if document.length = 0 or document.length > NX_JSON_MAX;\n    nxFail(res: NXE_VALIDATION_FAILED: '': 'The payload must be a JSON object.');\n    return *off;\n  endif;\n  doc_len = document.length;\n  doc_data = document.data;\n\n  exec sql\n    select count(*)\n      into :isObject\n      from SYSIBM.SYSDUMMY1\n     where :doc is json object with unique keys;\n  if not isDataException(sqlstate)\n     and not nxSqlOk(sqlstate: sqlcode: 'check payload document': res);\n    return *off;\n  endif;\n  if isObject = 0;\n    nxFail(res: NXE_VALIDATION_FAILED: '': 'The payload must be a JSON object.');\n    return *off;\n  endif;\n\n  monitor;\n    if not readSpecs(operation: '': specs: res)\n       or not readFields(document: specs: payload: res)\n       or not readRows(operation: specs: columns: payload: res);\n      return *off;\n    endif;\n    if invalidAmount <> '';\n      nxFail(res: NXE_AMOUNT_INVALID: invalidAmount);\n      return *off;\n    endif;\n    if not buildCanonical(specs: columns: payload);\n      nxFail(res: NXE_VALIDATION_FAILED: '': 'The payload is too long.');\n      return *off;\n    endif;\n  on-error *program;\n    nxFail(res: NXE_INTERNAL_ERROR);\n    nxLog('Unexpected status ' + %char(%status()) + ' while reading a payload');\n    return *off;\n  endmon;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle#nxReadAmount": {
+   "file": "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle",
+   "symbol": "nxReadAmount",
+   "start": 531,
+   "end": 555,
+   "text": "dcl-proc nxReadAmount export;\n  dcl-pi *n ind;\n    text        varchar(560) const;\n    zeroAllowed ind const;\n    amount      like(money_t);\n    decimals    int(10);\n  end-pi;\n\n  dcl-s whole varchar(560);\n  dcl-s fraction varchar(560);\n\n  if not splitDecimal(text: whole: fraction);\n    return *off;\n  endif;\n  fraction = %trimr(fraction: '0');\n  if %len(whole) > MAX_WHOLE or (whole = ALL_NINES and fraction > MAX_CENTS);\n    return *off;\n  endif;\n  if whole = '' and fraction = '' and not zeroAllowed;\n    return *off;\n  endif;\n  decimals = %len(fraction);\n  amount = %dec('0' + whole + '.' + %subst(fraction + '00': 1: 2): 19: 2);\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle#isPrintable": {
+   "file": "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle",
+   "symbol": "isPrintable",
+   "start": 606,
+   "end": 637,
+   "text": "// Counts code points, not bytes: in UTF-8 only the bytes 80 to BF continue a character. Control\n// characters are refused, also those from U+0080 to U+009F (bytes C2 80 to C2 9F), because they\n// would act on a 5250 screen.\ndcl-proc isPrintable;\n  dcl-pi *n ind;\n    text  like(raw_t) const;\n    limit int(10) const;\n  end-pi;\n\n  dcl-ds bytes qualified;\n    text char(2000) ccsid(*utf8) pos(1);\n    code uns(3) dim(2000) pos(1);\n  end-ds;\n  dcl-s index int(10);\n  dcl-s characters int(10);\n\n  bytes.text = text;\n  for index = 1 to %len(text);\n    if bytes.code(index) < 32 or bytes.code(index) = 127;\n      return *off;\n    endif;\n    if bytes.code(index) = 194 and index < %len(text);\n      if bytes.code(index + 1) < 160;\n        return *off;\n      endif;\n    endif;\n    if bytes.code(index) < 128 or bytes.code(index) > 191;\n      characters += 1;\n    endif;\n  endfor;\n  return (characters <= limit);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/core/command/PayloadValidator.java#canonical": {
+   "file": "server/src/main/java/io/nexus400/core/command/PayloadValidator.java",
+   "symbol": "canonical",
+   "start": 52,
+   "end": 62,
+   "text": "    public ObjectNode canonical(Operation operation, JsonNode payload) {\n        if (payload == null || !payload.isObject()) {\n            throw NxException.invalid(null, \"The payload must be a JSON object.\");\n        }\n        Map<String, JsonNode> amounts = new LinkedHashMap<>();\n        ObjectNode shaped = object(\"\", specs.get(operation), payload, amounts);\n        requireLineCount(operation, shaped);\n        Set<String> zeroAllowed = ZERO_ALLOWED.getOrDefault(operation, Set.of());\n        amounts.forEach((path, node) -> requireAmount(path, node, zeroAllowed.contains(path)));\n        return shaped;\n    }"
+  },
+  "server/src/main/java/io/nexus400/core/command/PayloadValidator.java#text": {
+   "file": "server/src/main/java/io/nexus400/core/command/PayloadValidator.java",
+   "symbol": "text",
+   "start": 140,
+   "end": 149,
+   "text": "    private static JsonNode text(String path, JsonNode value, int maxLength) {\n        if (!value.isString()) {\n            throw NxException.invalid(path, \"Expected text.\");\n        }\n        String text = trimmed(value.stringValue());\n        if (text.codePointCount(0, text.length()) > maxLength || text.chars().anyMatch(Character::isISOControl)) {\n            throw NxException.invalid(path, \"Expected at most \" + maxLength + \" printable characters.\");\n        }\n        return JsonNodeFactory.instance.stringNode(text);\n    }"
+  },
+  "server/src/main/java/io/nexus400/core/command/PayloadValidator.java#requireAmount": {
+   "file": "server/src/main/java/io/nexus400/core/command/PayloadValidator.java",
+   "symbol": "requireAmount",
+   "start": 184,
+   "end": 192,
+   "text": "    private void requireAmount(String path, JsonNode value, boolean zeroAllowed) {\n        boolean valid = Money.parsePlain(value.isString() ? value.stringValue() : null)\n                .filter(amount -> zeroAllowed || Money.isPositive(amount))\n                .filter(amount -> amount.compareTo(maxAmount) <= 0)\n                .isPresent();\n        if (!valid) {\n            throw NxException.onField(ErrorCode.AMOUNT_INVALID, path);\n        }\n    }"
+  },
+  "web/src/engine/validation.ts#validatePayload": {
+   "file": "web/src/engine/validation.ts",
+   "symbol": "validatePayload",
+   "start": 173,
+   "end": 180,
+   "text": "/** Validates shape, then amounts, and returns the payload with canonical amounts. */\nexport function validatePayload(operation: string, descriptors: Readonly<Record<string, string>>, payload: unknown): Clean {\n  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return invalid('payload', 'must be an object')\n  const fields = fieldsOf(operation, descriptors)\n  const clean = record(fields, payload as Record<string, unknown>, '', operation)\n  amounts(fields, clean, '')\n  return canonicalFields(fields, clean)\n}"
+  },
+  "web/src/engine/validation.ts#isCommandAmount": {
+   "file": "web/src/engine/validation.ts",
+   "symbol": "isCommandAmount",
+   "start": 144,
+   "end": 152,
+   "text": "function isCommandAmount(value: unknown, zeroAllowed: boolean): boolean {\n  if (typeof value !== 'string') return false\n  const decimal = parseDecimal(value)\n  if (!decimal || value.startsWith('-')) return false\n  if (decimal.units === 0n) return zeroAllowed\n  const factor = pow10(Math.max(decimal.scale - STORAGE_SCALE, 0))\n  const units = decimal.units * pow10(Math.max(STORAGE_SCALE - decimal.scale, 0))\n  return units <= maxCommandAmount * factor\n}"
+  },
+  "web/src/engine/validation.ts#hasControlCharacter": {
+   "file": "web/src/engine/validation.ts",
+   "symbol": "hasControlCharacter",
+   "start": 80,
+   "end": 80,
+   "text": "const hasControlCharacter = (text: string): boolean => Array.from(text).some((char) => char < ' ' || (char >= '\\u007f' && char <= '\\u009f'))"
+  },
+  "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxCheckDay": {
+   "file": "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle",
+   "symbol": "nxCheckDay",
+   "start": 202,
+   "end": 236,
+   "text": "dcl-proc nxCheckDay export;\n  dcl-pi *n ind;\n    ctx likeds(ctx_t);\n    res likeds(result_t);\n  end-pi;\n\n  // Commands that need an open day hold it shared until commit, so a batch step that changes the\n  // day waits for them. The others must not hold it, because a batch run changes it itself.\n  if ctx.financial;\n    exec sql\n      select business_date, day_state\n        into :ctx.businessDate, :ctx.dayState\n        from BUSINESS_DAY\n       where id = 1\n        with rs;\n  else;\n    exec sql\n      select business_date, day_state\n        into :ctx.businessDate, :ctx.dayState\n        from BUSINESS_DAY\n       where id = 1;\n  endif;\n  if not nxSqlOk(sqlstate: sqlcode: 'lock business day': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'No business day is set.');\n    return *off;\n  endif;\n  if ctx.financial and ctx.dayState <> 'OPEN';\n    nxFail(res: NXE_BUSINESS_DAY_CLOSED);\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java#businessDay": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java",
+   "symbol": "businessDay",
+   "start": 67,
+   "end": 75,
+   "text": "    /** An approval may execute a financial command, and the day has to be locked before the approval request is. */\n    private BusinessDay businessDay(OperationDefinition definition) {\n        boolean mayPost = definition.financial() || Operation.APPROVE.name().equals(definition.code());\n        BusinessDay day = mayPost ? days.hold() : days.current();\n        if (definition.financial()) {\n            day.requireOpen();\n        }\n        return day;\n    }"
+  },
+  "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#settle": {
+   "file": "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle",
+   "symbol": "settle",
+   "start": 212,
+   "end": 240,
+   "text": "// Asks the rail once and books its answer. Only the booking is repeated after a lock conflict.\ndcl-proc settle;\n  dcl-pi *n ind;\n    ctx      likeds(ctx_t) const;\n    first    likeds(result_t) const;\n    answer   likeds(railAnswer_t);\n    envelope likeds(jsonDoc_t);\n  end-pi;\n\n  dcl-ds res likeds(result_t);\n  dcl-ds updated likeds(jsonDoc_t);\n  dcl-s attempt int(10);\n\n  dou not nxMayRepeat(attempt: res);\n    res = first;\n    if answer.orderId <> '' or nxAskRail(first.reference: answer: res);\n      nxFollowUp(ctx: answer: res);\n      if res.errorSymbol = '' and not res.retry\n         and buildEnvelope(successReply(ctx: res): updated: res)\n         and nxReplaceResult(ctx: updated: res)\n         and nxCommit(res);\n        envelope = updated;\n        return *on;\n      endif;\n    endif;\n  enddo;\n  nxRollback();\n  return *off;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java#apply": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java",
+   "symbol": "apply",
+   "start": 77,
+   "end": 85,
+   "text": "    private Effect apply(AcceptedCommand command, LocalDate businessDate) {\n        CommandRequest request = command.request();\n        CommandContext context = new CommandContext(request.operation(), request.user(), null, request.channel(),\n                request.requestKey(), null, null, request.correlationId(), businessDate);\n        Prepared prepared = handlers.prepare(context, command.payload());\n        return approvals.park(context, command.definition(), prepared.terms(), command.payload())\n                .map(Effect::pendingApproval)\n                .orElseGet(prepared::post);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java#finish": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java",
+   "symbol": "finish",
+   "start": 87,
+   "end": 96,
+   "text": "    /** @param attempt number of this try; only repetitions add to the attempts of the command */\n    CommandResult finish(CommandResult firstStage, Supplier<Map<String, String>> followUp, int attempt) {\n        Map<String, String> changes = followUp.get();\n        if (changes.isEmpty()) {\n            return firstStage;\n        }\n        CommandResult result = firstStage.withChanges(changes, firstStage.attempts() + attempt - 1);\n        idempotency.replace(result);\n        return result;\n    }"
+  },
+  "web/src/engine/pipeline.ts#CommandPipeline.execute": {
+   "file": "web/src/engine/pipeline.ts",
+   "symbol": "CommandPipeline.execute",
+   "start": 59,
+   "end": 72,
+   "text": "  execute(request: CommandRequest): CommandResult {\n    const startedAt = this.services.clock()\n    const correlationId = request.correlationId ?? this.services.newCorrelationId()\n    try {\n      return this.process(request, correlationId, startedAt)\n    } catch (error) {\n      this.work.rollback()\n      const known = error instanceof EngineError ? error : new EngineError('INTERNAL_ERROR', { detail: error instanceof Error ? error.message : String(error) })\n      const result = this.envelope(request, correlationId, { status: known.status, error: known })\n      this.audit(request, result, correlationId, startedAt)\n      this.work.commit()\n      return result\n    }\n  }"
+  },
+  "web/src/engine/unit-of-work.ts#UnitOfWork": {
+   "file": "web/src/engine/unit-of-work.ts",
+   "symbol": "UnitOfWork",
+   "start": 7,
+   "end": 43,
+   "text": "export class UnitOfWork {\n  private inverses: (() => void)[] = []\n\n  patch<T extends object>(target: T, changes: Partial<Writable<T>>): void {\n    const writable = target as Record<string, unknown>\n    for (const [key, value] of Object.entries(changes)) this.assign(writable, key, value)\n  }\n\n  put<T>(target: Readonly<Record<string, T>>, key: string, value: T): void {\n    this.assign(target as Record<string, unknown>, key, value)\n  }\n\n  append<T>(target: readonly T[], item: T): void {\n    const list = target as T[]\n    list.push(item)\n    this.inverses.push(() => list.pop())\n  }\n\n  commit(): void {\n    this.inverses = []\n  }\n\n  rollback(): void {\n    for (let index = this.inverses.length - 1; index >= 0; index -= 1) this.inverses[index]?.()\n    this.inverses = []\n  }\n\n  private assign(target: Record<string, unknown>, key: string, value: unknown): void {\n    const existed = Object.hasOwn(target, key)\n    const previous = target[key]\n    this.inverses.push(() => {\n      if (existed) target[key] = previous\n      else delete target[key]\n    })\n    target[key] = value\n  }\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxLockAccountList": {
+   "file": "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle",
+   "symbol": "nxLockAccountList",
+   "start": 45,
+   "end": 64,
+   "text": "dcl-proc nxLockAccountList export;\n  dcl-pi *n ind;\n    accountNos like(ref_t) dim(NX_MAX_ACCOUNTS) const;\n    count      int(10) const;\n    res        likeds(result_t);\n  end-pi;\n\n  dcl-s ascending like(ref_t) dim(NX_MAX_ACCOUNTS);\n  dcl-s number varchar(12);\n  dcl-s index int(10);\n\n  ascending = accountNos;\n  sorta %subarr(ascending: 1: count);\n  for index = 1 to count;\n    if not lockRow(ascending(index): number: res);\n      return *off;\n    endif;\n  endfor;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxLockCustomer": {
+   "file": "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle",
+   "symbol": "nxLockCustomer",
+   "start": 188,
+   "end": 211,
+   "text": "dcl-proc nxLockCustomer export;\n  dcl-pi *n ind;\n    cifNo like(ref_t) const;\n    field varchar(40) const;\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s number varchar(10);\n\n  exec sql\n    select cif_no\n      into :number\n      from CUSTOMER\n     where cif_no = :cifNo\n      with rs use and keep exclusive locks;\n  if not nxSqlOk(sqlstate: sqlcode: 'lock customer': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_CUSTOMER_NOT_FOUND: field);\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle#lockVault": {
+   "file": "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle",
+   "symbol": "lockVault",
+   "start": 96,
+   "end": 118,
+   "text": "dcl-proc lockVault;\n  dcl-pi *n ind;\n    branchCode varchar(3) const;\n    res        likeds(result_t);\n  end-pi;\n\n  dcl-s locked varchar(3);\n\n  exec sql\n    select branch_code\n      into :locked\n      from VAULT_LOCK\n     where branch_code = :branchCode\n      with rs use and keep exclusive locks;\n  if not nxSqlOk(sqlstate: sqlcode: 'lock vault': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The branch has no vault lock.');\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/AccountStore.java#lock/Collection<String>": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/AccountStore.java",
+   "symbol": "lock",
+   "start": 42,
+   "end": 71,
+   "text": "    /**\n     * Locks the accounts in ascending order and returns those that exist, keyed by number. Repeating the call in the same\n     * transaction is harmless and returns the current balances.\n     *\n     * <p>Holds are read by a second statement on purpose: a statement that had to wait for a row lock re-reads that row only,\n     * so a hold placed by the transaction it waited for would be missed. NO KEY UPDATE still lets unrelated inserts reference\n     * the account.\n     */\n    public Map<String, Account> lock(Collection<String> accountNos) {\n        Map<String, Account> locked = new TreeMap<>();\n        if (accountNos.isEmpty()) {\n            return locked;\n        }\n        jdbc.sql(\"\"\"\n                        select a.account_no, a.cif_no, a.branch_code as branch, a.product_code, p.kind, a.control_gl, a.currency,\n                               a.status, a.restriction, a.ledger_balance as ledger, 0.00 as holds, p.min_balance,\n                               a.accrued_interest, a.accrued_posted, a.opened_on, a.last_customer_txn_on, a.reactivated_on\n                        from account a join product p on p.code = a.product_code\n                        where a.account_no in (:numbers)\n                        order by a.account_no\n                        for no key update of a\n                        \"\"\")\n                .param(\"numbers\", accountNos)\n                .query(Account.class)\n                .list()\n                .forEach(account -> locked.put(account.accountNo(), account));\n        activeHolds(accountNos).forEach(hold ->\n                locked.computeIfPresent(hold.accountNo(), (number, account) -> account.withHolds(hold.amount())));\n        return locked;\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/LedgerPoster.java#post": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/LedgerPoster.java",
+   "symbol": "post",
+   "start": 47,
+   "end": 68,
+   "text": "    /** Posts the journal, or returns empty when the draft has no lines. */\n    public Optional<Posting> post(JournalHeader header, JournalDraft draft) {\n        List<JournalLine> lines = draft.complete();\n        if (lines.isEmpty()) {\n            return Optional.empty();\n        }\n        Map<String, Account> before = accounts.lock(accountNos(lines));\n        Map<String, BigDecimal> balances = new LinkedHashMap<>();\n        List<BigDecimal> balancesAfter = runningBalances(lines, before, balances);\n\n        long journalNo = journals.nextJournalNo();\n        String reference = journals.insertHeader(journalNo, header, draft, lines);\n        journals.insertLines(journalNo, header.businessDate(), lines, balancesAfter);\n        saveBalances(before, balances);\n\n        Posting posting = new Posting(journalNo, reference, draft.txnCode(), header, lines, before, List.of());\n        if (draft.txnCode().customerInitiated()) {\n            accounts.saveCustomerActivity(before.keySet(), header.businessDate());\n            limits.consume(header.channel(), header.businessDate(), posting.customerDebits());\n        }\n        return Optional.of(posting.withRiskFlags(inspector.inspect(posting)));\n    }"
+  },
+  "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#nxCommandGate": {
+   "file": "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle",
+   "symbol": "nxCommandGate",
+   "start": 39,
+   "end": 121,
+   "text": "// The activation group of this program owns the transaction. A caller's transaction is neither\n// seen nor ended here.\ndcl-proc nxCommandGate;\n  dcl-pi *n;\n    operation   varchar(24);\n    channel     varchar(10);\n    userId      varchar(10);\n    requestKey  varchar(200);\n    correlation varchar(64);\n    language    varchar(2);\n    payload     likeds(jsonDoc_t);\n    envelope    likeds(jsonDoc_t);\n    httpStatus  int(10);\n    nulls       int(5) dim(NX_GATE_PARMS);\n  end-pi;\n\n  dcl-ds base likeds(ctx_t) inz(*likeds);\n  dcl-ds ctx likeds(ctx_t) inz(*likeds);\n  dcl-ds request likeds(jsonDoc_t) inz(*likeds);\n  dcl-ds res likeds(result_t) inz(*likeds);\n  dcl-s submittedKey varchar(200);\n  dcl-s attempt int(10);\n\n  // A null parameter has no defined content, so it is read only when its indicator allows it.\n  base.startedAt = nxNow();\n  if nulls(1) >= 0;\n    base.operation = %trim(operation);\n  endif;\n  if nulls(2) >= 0;\n    base.channel = %trim(channel);\n  endif;\n  if nulls(3) >= 0;\n    base.userId = %trim(userId);\n  endif;\n  if nulls(4) >= 0;\n    submittedKey = requestKey;\n  endif;\n  if isValidKey(submittedKey);\n    base.requestKey = submittedKey;\n  endif;\n  if nulls(5) >= 0;\n    base.correlationId = %trim(correlation);\n  endif;\n  if base.correlationId = '';\n    base.correlationId = 'NX-' + %char(%timestamp(): *iso0);\n  endif;\n  base.language = 'en';\n  if nulls(6) >= 0;\n    if %trim(language) = 'id';\n      base.language = 'id';\n    endif;\n  endif;\n  if nulls(7) >= 0;\n    request = payload;\n  endif;\n\n  monitor;\n    // Work that an earlier call left open would otherwise join this transaction.\n    nxRollback();\n    base.payloadDigest = nxPayloadDigest(request);\n    dou not nxMayRepeat(attempt: res);\n      ctx = base;\n      ctx.attempt = attempt + 1;\n      clear res;\n      runAttempt(ctx: request: res: envelope: httpStatus);\n    enddo;\n    if res.errorSymbol <> '';\n      answerFailure(ctx: res: envelope: httpStatus);\n    endif;\n  on-error *all;\n    nxLog('Unexpected status ' + %char(%status()) + ' in the command gate');\n    clear res;\n    nxFail(res: NXE_INTERNAL_ERROR);\n    answerFailure(ctx: res: envelope: httpStatus);\n  endmon;\n  nulls(OUTPUT_ENVELOPE) = 0;\n  nulls(OUTPUT_STATUS) = 0;\n\non-exit;\n  // Released before the last commit, the lock would let a second job into a run that is not yet\n  // recorded as completed.\n  nxReleaseBatch();\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxMayRepeat": {
+   "file": "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle",
+   "symbol": "nxMayRepeat",
+   "start": 537,
+   "end": 555,
+   "text": "dcl-proc nxMayRepeat export;\n  dcl-pi *n ind;\n    attempt int(10);\n    res     likeds(result_t);\n  end-pi;\n\n  if not res.retry;\n    return *off;\n  endif;\n  nxRollback();\n  attempt += 1;\n  if attempt >= nxMaxAttempts();\n    clear res;\n    nxFail(res: NXE_CONCURRENCY_EXHAUSTED);\n    return *off;\n  endif;\n  nxPause(attempt);\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxPause": {
+   "file": "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle",
+   "symbol": "nxPause",
+   "start": 524,
+   "end": 535,
+   "text": "dcl-proc nxPause export;\n  dcl-pi *n;\n    attempt int(10) const;\n  end-pi;\n\n  dcl-s delay uns(10);\n  dcl-s outcome int(10);\n\n  // The microseconds of the clock spread jobs that failed together.\n  delay = %rem(%subdt(%timestamp(): *mseconds): 100000) + %min(attempt: 8) * 50000;\n  outcome = suspend(delay);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/TransactionRetry.java#runSeparately": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/TransactionRetry.java",
+   "symbol": "runSeparately",
+   "start": 49,
+   "end": 52,
+   "text": "    /** Commits independently of the transaction the caller is in, which keeps its own locks meanwhile. */\n    public <T> T runSeparately(Supplier<T> work) {\n        return run(separateTransactions, new Attempts(), work);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/SqlConflicts.java#isConflict": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/SqlConflicts.java",
+   "symbol": "isConflict",
+   "start": 14,
+   "end": 21,
+   "text": "    static boolean isConflict(Throwable failure) {\n        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {\n            if (cause instanceof SQLException sql && sql.getSQLState() != null && RETRYABLE_STATES.contains(sql.getSQLState())) {\n                return true;\n            }\n        }\n        return false;\n    }"
+  },
+  "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle#nxReplaceResult": {
+   "file": "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle",
+   "symbol": "nxReplaceResult",
+   "start": 117,
+   "end": 131,
+   "text": "dcl-proc nxReplaceResult export;\n  dcl-pi *n ind;\n    ctx      likeds(ctx_t) const;\n    envelope likeds(jsonDoc_t) const;\n    res      likeds(result_t);\n  end-pi;\n\n  doc_len = envelope.length;\n  doc_data = envelope.data;\n  exec sql\n    update IDEMPOTENCY_RECORD\n       set result_json = :doc\n     where request_key = :ctx.requestKey;\n  return nxSqlOk(sqlstate: sqlcode: 'replace result': res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#answerReplay": {
+   "file": "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle",
+   "symbol": "answerReplay",
+   "start": 345,
+   "end": 393,
+   "text": "// Repeats the stored answer with replayed set. The audit record of the replay is the only change.\ndcl-proc answerReplay;\n  dcl-pi *n;\n    ctx        likeds(ctx_t) const;\n    stored     likeds(jsonDoc_t) const;\n    res        likeds(result_t);\n    envelope   likeds(jsonDoc_t);\n    httpStatus int(10);\n  end-pi;\n\n  dcl-ds reply likeds(reply_t) inz(*likeds);\n\n  doc_len = stored.length;\n  doc_data = stored.data;\n  exec sql\n    select coalesce(json_value(:doc, 'lax $.status' returning varchar(16)), ''),\n           coalesce(json_value(:doc, 'lax $.operation' returning varchar(24)), ''),\n           coalesce(json_value(:doc, 'lax $.requestKey' returning varchar(64)), ''),\n           coalesce(json_value(:doc, 'lax $.reference' returning varchar(20)), ''),\n           coalesce(json_value(:doc, 'lax $.approvalId' returning varchar(20)), ''),\n           coalesce(json_value(:doc, 'lax $.businessDate' returning varchar(10)), ''),\n           coalesce(json_value(:doc, 'lax $.correlationId' returning varchar(64)), ''),\n           coalesce(json_value(:doc, 'lax $.attempts' returning integer), 1),\n           coalesce(json_query(:doc, 'lax $.result' returning varchar(16500) ccsid 1208\n                               null on empty error on error), '')\n      into :reply.status, :reply.operation, :reply.requestKey, :reply.reference,\n           :reply.approvalId, :reply.businessDate, :reply.correlationId, :reply.attempts,\n           :reply.result\n      from SYSIBM.SYSDUMMY1;\n  if not nxSqlOk(sqlstate: sqlcode: 'read stored result': res);\n    return;\n  endif;\n  if reply.result = 'null';\n    reply.result = '';\n  endif;\n  reply.replayed = 'true';\n\n  res.status = reply.status;\n  res.reference = reply.reference;\n  res.approvalId = reply.approvalId;\n  if buildEnvelope(reply: envelope: res)\n     and nxWriteAudit(ctx: res)\n     and nxCommit(res);\n    httpStatus = 200;\n    if reply.status = NX_PENDING;\n      httpStatus = 202;\n    endif;\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/LostConnection.java#leavesOutcomeOpen": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/LostConnection.java",
+   "symbol": "leavesOutcomeOpen",
+   "start": 20,
+   "end": 35,
+   "text": "    static boolean leavesOutcomeOpen(Throwable failure) {\n        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {\n            if (cause instanceof CannotCreateTransactionException) {\n                return false;\n            }\n            // The commit or the rollback failed. After a broken commit Spring tries a rollback, and its failure replaces the first one.\n            if (cause instanceof TransactionSystemException) {\n                return true;\n            }\n            if (cause instanceof SQLException sql && sql.getSQLState() != null\n                    && (sql.getSQLState().startsWith(CONNECTION_CLASS) || sql.getSQLState().startsWith(TERMINATED_CLASS))) {\n                return true;\n            }\n        }\n        return false;\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java#problem": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java",
+   "symbol": "problem",
+   "start": 117,
+   "end": 123,
+   "text": "    private String problem() {\n        try {\n            return days.find().map(BusinessDay::businessDate).isPresent() ? null : \"The database is not seeded.\";\n        } catch (DataAccessException | TransactionException failure) {\n            return \"The database is not reachable.\";\n        }\n    }"
+  },
+  "native/ibmi/qrpglesrc/core/nxaudit.sqlrpgle#nxWriteAudit": {
+   "file": "native/ibmi/qrpglesrc/core/nxaudit.sqlrpgle",
+   "symbol": "nxWriteAudit",
+   "start": 13,
+   "end": 84,
+   "text": "dcl-proc nxWriteAudit export;\n  dcl-pi *n ind;\n    ctx likeds(ctx_t) const;\n    res likeds(result_t);\n  end-pi;\n\n  dcl-s outcome varchar(16);\n  dcl-s code char(7);\n  dcl-s httpStatus int(10);\n  dcl-s text like(note_t);\n  dcl-s withoutCode int(5) inz(-1);\n  dcl-s replayed char(1) inz('N');\n  dcl-s occurredAt timestamp;\n  dcl-s elapsed int(20);\n  dcl-s lockId int(5);\n  dcl-s channel like(ctx.channel);\n\n  // Held until commit. The seal of the day takes the row exclusively, so it waits for every command\n  // that has drawn an audit number.\n  exec sql\n    select id\n      into :lockId\n      from AUDIT_LOCK\n     where id = 1\n      with rs;\n  if not nxSqlOk(sqlstate: sqlcode: 'lock audit': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The audit lock table is not loaded.');\n    return *off;\n  endif;\n\n  // A refused command can name any channel. The record keeps only known ones.\n  exec sql\n    select code\n      into :channel\n      from CHANNEL\n     where code = :ctx.channel;\n  if not nxSqlOk(sqlstate: sqlcode: 'read channel': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    channel = 'NONE';\n  endif;\n\n  outcome = res.status;\n  if res.replayed;\n    replayed = 'Y';\n  elseif res.errorSymbol <> '';\n    nxErrorText(res.errorSymbol: 'en': code: httpStatus: text);\n    withoutCode = 0;\n  endif;\n  occurredAt = nxNow();\n  elapsed = %diff(occurredAt: ctx.startedAt: *mseconds);\n  elapsed = %div(elapsed: 1000);\n  // The wall clock can be set back while a command runs.\n  if elapsed < 0;\n    elapsed = 0;\n  endif;\n\n  exec sql\n    insert into AUDIT_LOG\n           (occurred_at, business_date, user_id, role_code, branch_code, channel, operation,\n            request_key, outcome, replayed, error_code, reference, approval_id,\n            correlation_id, payload_digest, execution_ms)\n    values (:occurredAt, :ctx.businessDate, :ctx.userId, :ctx.roleCode, :ctx.branchCode,\n            :channel, :ctx.operation, nullif(:ctx.requestKey, ''), :outcome,\n            :replayed, :code:withoutCode, nullif(:res.reference, ''), nullif(:res.approvalId, ''),\n            :ctx.correlationId, nullif(:ctx.payloadDigest, ''), :elapsed);\n  return nxSqlOk(sqlstate: sqlcode: 'insert audit record': res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#auditFailure": {
+   "file": "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle",
+   "symbol": "auditFailure",
+   "start": 445,
+   "end": 466,
+   "text": "// The trail has every refusal, so a lock conflict is repeated here like the command itself.\ndcl-proc auditFailure;\n  dcl-pi *n;\n    ctx         likeds(ctx_t) const;\n    status      varchar(16) const;\n    errorSymbol like(symbol_t) const;\n  end-pi;\n\n  dcl-ds res likeds(result_t) inz(*likeds);\n  dcl-s attempt int(10);\n\n  dou not nxMayRepeat(attempt: res);\n    clear res;\n    res.status = status;\n    res.errorSymbol = errorSymbol;\n    if nxWriteAudit(ctx: res) and nxCommit(res);\n      return;\n    endif;\n  enddo;\n  nxRollback();\n  nxLog('The audit record of ' + ctx.correlationId + ' could not be written');\nend-proc;"
+  },
+  "native/ibmi/qsqlsrc/audnochg.sqltrg#AUDNOCHG": {
+   "file": "native/ibmi/qsqlsrc/audnochg.sqltrg",
+   "symbol": "AUDNOCHG",
+   "start": 1,
+   "end": 5,
+   "text": "create or replace trigger AUDNOCHG\n  before update or delete on AUDIT_LOG\n  for each row mode db2row\nbegin\n  signal sqlstate '75001' set message_text = 'AUDIT_LOG is append-only. Update and delete are refused.';"
+  },
+  "server/src/main/java/io/nexus400/reference/audit/AuditTrail.java#record": {
+   "file": "server/src/main/java/io/nexus400/reference/audit/AuditTrail.java",
+   "symbol": "record",
+   "start": 31,
+   "end": 54,
+   "text": "    public void record(CommandRequest request, CommandResult result, Duration elapsed) {\n        jdbc.sql(\"\"\"\n                        insert into audit_log (business_date, user_id, role_code, branch_code, channel, operation, request_key, outcome,\n                                               replayed, error_code, reference, approval_id, correlation_id, payload_digest, execution_ms)\n                        values (:businessDate, :user, :role, :branch, :channel, :operation, :requestKey, :outcome,\n                                :replayed, :errorCode, :reference, :approvalId, :correlationId, :payloadDigest, :executionMs)\n                        \"\"\")\n                .param(\"businessDate\", result.businessDate())\n                .param(\"user\", request.user().userId())\n                .param(\"role\", request.user().role().code())\n                .param(\"branch\", request.user().branch())\n                .param(\"channel\", request.channel() == null ? NO_CHANNEL : request.channel().code())\n                .param(\"operation\", request.operation().name())\n                .param(\"requestKey\", shortened(request.requestKey()))\n                .param(\"outcome\", result.status().name())\n                .param(\"replayed\", result.replayed())\n                .param(\"errorCode\", result.error() == null ? null : catalog.error(result.error().code()).code())\n                .param(\"reference\", result.reference())\n                .param(\"approvalId\", result.approvalId())\n                .param(\"correlationId\", request.correlationId())\n                .param(\"payloadDigest\", request.payload() == null ? null : Fingerprint.ofPayload(request.payload()))\n                .param(\"executionMs\", (int) elapsed.toMillis())\n                .update();\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java#recordRefusal": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/CommandTransaction.java",
+   "symbol": "recordRefusal",
+   "start": 98,
+   "end": 100,
+   "text": "    void recordRefusal(CommandRequest request, CommandResult result, long startedNanos) {\n        audit.record(request, result, elapsed(startedNanos));\n    }"
+  },
+  "server/src/main/resources/db/migration/V4__ledger.sql#audit_log_append_only": {
+   "file": "server/src/main/resources/db/migration/V4__ledger.sql",
+   "symbol": "audit_log_append_only",
+   "start": 65,
+   "end": 65,
+   "text": "create trigger audit_log_append_only before update or delete on audit_log for each row execute function refuse_change();"
+  },
+  "web/src/engine/audit.ts#appendAudit": {
+   "file": "web/src/engine/audit.ts",
+   "symbol": "appendAudit",
+   "start": 8,
+   "end": 12,
+   "text": "export function appendAudit(state: EngineState, work: UnitOfWork, fields: Omit<AuditRecord, 'no'>): void {\n  const no = state.sequences.audit + 1\n  work.patch(state.sequences, { audit: no })\n  work.append(state.audit, Object.freeze({ no, ...fields }))\n}"
+  },
+  "web/src/engine/pipeline.ts#CommandPipeline.audit": {
+   "file": "web/src/engine/pipeline.ts",
+   "symbol": "CommandPipeline.audit",
+   "start": 198,
+   "end": 220,
+   "text": "  /** A replay is recorded with its own correlation identifier and the status of the stored result. */\n  private audit(request: CommandRequest, result: CommandResult, correlationId: string, startedAt: number): void {\n    const user = Object.hasOwn(this.state.users, request.userId) ? this.state.users[request.userId] : undefined\n    const finishedAt = this.services.clock()\n    appendAudit(this.state, this.work, {\n      occurredAt: new Date(finishedAt).toISOString(),\n      businessDate: result.businessDate,\n      userId: request.userId,\n      role: user?.role ?? 'UNKNOWN',\n      branch: user?.branch ?? '000',\n      channel: channels.has(request.channel) ? request.channel : 'NONE',\n      operation: request.operation,\n      requestKey: request.requestKey ?? null,\n      outcome: result.status,\n      errorCode: result.error?.code ?? null,\n      reference: result.reference,\n      approvalId: result.approvalId,\n      replayed: result.replayed,\n      correlationId,\n      payloadDigest: sha256(canonicalJson(request.payload ?? {})),\n      executionMs: Math.max(Math.round(finishedAt - startedAt), 0),\n    })\n  }"
+  },
+  "native/ibmi/qrpglesrc/ops/nxdisp.sqlrpgle#nxDispatch": {
+   "file": "native/ibmi/qrpglesrc/ops/nxdisp.sqlrpgle",
+   "symbol": "nxDispatch",
+   "start": 13,
+   "end": 30,
+   "text": "dcl-proc nxDispatch export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  monitor;\n    dispatch(ctx: payload: res);\n  on-error *all;\n    nxFail(res: NXE_INTERNAL_ERROR);\n    nxLog('Unexpected status ' + %char(%status()) + ' in ' + ctx.operation);\n  endmon;\n  // An operation that forgets to set an outcome must not look like a success.\n  if res.status = '' and res.errorSymbol = '' and not res.retry;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The operation gave no outcome.');\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/api/web/ExecutionModeFilter.java#doFilterInternal": {
+   "file": "server/src/main/java/io/nexus400/api/web/ExecutionModeFilter.java",
+   "symbol": "doFilterInternal",
+   "start": 31,
+   "end": 36,
+   "text": "    @Override\n    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)\n            throws ServletException, IOException {\n        response.setHeader(HEADER, mode);\n        chain.doFilter(request, response);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java#execute": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java",
+   "symbol": "execute",
+   "start": 57,
+   "end": 72,
+   "text": "    @Override\n    public CommandResult execute(CommandRequest request) {\n        long started = System.nanoTime();\n        Attempts attempts = new Attempts();\n        try {\n            AcceptedCommand command = intake.accept(request);\n            CommandTransaction.Outcome outcome = retry.run(attempts, () -> transaction.perform(command, attempts.count(), started));\n            return outcome.followUp() == null ? outcome.result() : finish(outcome);\n        } catch (NxException refusal) {\n            return refuse(request, refusal, attempts, started);\n        } catch (RuntimeException defect) {\n            LOG.error(\"Command {} failed unexpectedly\", request.operation(), defect);\n            ErrorCode code = LostConnection.leavesOutcomeOpen(defect) ? ErrorCode.OUTCOME_UNKNOWN : ErrorCode.INTERNAL_ERROR;\n            return refuse(request, new NxException(code), attempts, started);\n        }\n    }"
+  }
+ }
+}
