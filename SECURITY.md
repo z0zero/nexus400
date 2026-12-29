@@ -20,8 +20,8 @@ your own sandbox only. Synthetic data is enough. There is no reward and no promi
 Only the latest state is maintained.
 
 **These are known and need no report:** the published password of all staff, the lack of a limit for sign-ins on the REST port, plain HTTP
-on the local ports, open health and metrics on the management port, the passwords in [.env.example](.env.example), and everything a
-visitor can change in the simulation of his own browser. The complete list is in [limitations.md](docs/limitations.md#security).
+on the local ports, open health and metrics on the management port, the passwords in [.env.example](.env.example), and everything
+that visitors can change in the simulation, which runs in their own browser. The complete list is in [limitations.md](docs/limitations.md#security).
 
 ## What is protected, and how
 
@@ -42,7 +42,7 @@ visitor can change in the simulation of his own browser. The complete list is in
 - **The machine.** Whoever may use Docker or read the files of the project controls the sandbox.
 - **The network.** All ports listen on `127.0.0.1`. The REST port has neither TLS nor a limit for sign-ins nor protection against slow
   clients. Before you change its address, read [operation.md](server/docs/operation.md#network).
-- **The administrator of the database.** He can switch off triggers and compute seals again. On an IBM i the same is true for a profile with
+- **The administrator of the database**, who can switch off triggers and compute seals again. On an IBM i the same is true for a profile with
   `*ALLOBJ`.
 - **An IBM i that is not yours.** The build creates profiles and authorization lists and needs far-reaching rights. Read
   [native-operations.md](docs/native-operations.md#1-before-you-start) first.
