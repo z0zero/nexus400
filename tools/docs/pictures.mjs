@@ -57,6 +57,16 @@ try {
   await page.keyboard.press('F9')
   await page.locator('#transfer-5250-amount').waitFor()
   await save(browser, page, 'transfer-5250')
+  await page.close()
+  // Each in a tab of its own, because a page that is reached from another one puts a frame around its heading.
+  const parity = await browser.newPage(WINDOW)
+  await parity.goto(`http://127.0.0.1:${PORT}/#/parity`)
+  await parity.getByRole('button', { name: 'Native IBM i' }).waitFor()
+  await save(browser, parity, 'parity')
+  const rule = await browser.newPage(WINDOW)
+  await rule.goto(`http://127.0.0.1:${PORT}/#/rules/POST-WDL?view=developer`)
+  await rule.getByText('nxCashWithdraw', { exact: true }).waitFor()
+  await save(browser, rule, 'rule')
 } finally {
   await browser.close()
   site.kill()

@@ -24,6 +24,12 @@ The same transfer as a web form and as a 5250 screen. The second one is drawn by
 
 ![The same transfer as a green 5250 screen with the program name NXTRF01, the same accounts and amount, and the function keys at the bottom.](docs/images/transfer-5250.webp)
 
+The comparison of the engines, and one rule with its text in the contract and its code in all three.
+
+![Page Parity with a table of five engines. The calculation in Python, the simulation, the Java server and the interpreted RPG match in all scenarios. For the native IBM i it says "Native verification pending".](docs/images/parity.webp)
+
+![Page of the rule for a cash withdrawal: the sentences of the specification, tabs for RPG, Java and TypeScript, and the beginning of the RPG procedure with the note that it has not run on an IBM i yet.](docs/images/rule.webp)
+
 ## What runs and what does not
 
 | Part | Status |
@@ -37,6 +43,24 @@ The same transfer as a web form and as a 5250 screen. The second one is drawn by
 [docs/limitations.md](docs/limitations.md) names what is simplified or missing.
 
 An engine that cannot answer is never replaced by another one. The pages always show which engine answered.
+
+## Problems it solves, and how to see them
+
+The links to pages work while the simulation from the first row of [Start it](#start-it) runs. An experiment starts with the button at the bottom and
+works on a copy of the bank.
+
+| Problem | What the project does | See it yourself |
+| --- | --- | --- |
+| Three programs in three languages must follow the same rules | [One contract](docs/architecture.md#one-contract), three engines that share no code, and expected results from a fourth calculation in Python | [Parity](http://localhost:4300/#/parity) compares all scenarios in your browser, `npm run parity --prefix web` does it in the terminal |
+| The answer to a posting is lost, and nobody knows whether the money moved | The result is stored [under the request key](docs/adr/0003-commands-with-request-keys.md), together with the journal. The same key returns it and posts nothing | [Lose a reply](http://localhost:4300/#/lab/lost-reply). On PostgreSQL the server was [killed during transfers](evidence/reference/recovery.json) |
+| A batch stops in the middle | [Each step commits alone](docs/adr/0012-batch-steps-commit-alone.md) with a record of what it did. The restart skips what is done | [Stop and restart an end of day](http://localhost:4300/#/lab/restart). On PostgreSQL a test [kills the process](server/src/test/java/io/nexus400/reference/batch/KilledProcessIT.java) |
+| Many withdrawals want the same money | An engine decides on a balance only [under a lock](docs/adr/0007-lock-order-and-bounded-retry.md) that it holds until commit | [100 withdrawals](http://localhost:4300/#/lab/withdrawals), in the browser one after the other. On PostgreSQL [at the same moment](evidence/reference/contention.json): 10 paid, 90 refused |
+| Books must balance per branch and per currency | The engine checks [before it posts](docs/adr/0008-balanced-per-branch.md), and [the database checks again](docs/schema.md#what-protects-the-books) | [Try a journal that does not balance](http://localhost:4300/#/lab/unbalanced), then open the [trial balance](http://localhost:4300/#/ledger) as `FINANCE01` and choose a branch |
+| RPG has to be checked without an IBM i | [A checker](tools/rpgcheck/README.md) reads types, names and SQL, and [an interpreter](tools/rpgrun/README.md) runs the programs on PostgreSQL | `node tools/rpgcheck/cli.mjs check` and `node tools/rpgrun/cli.mjs run-scenarios SC-001` |
+
+The last row is **no proof for an IBM i**. No IBM compiler, no Db2 for i and none of its jobs and locks took part, and the interpreter was
+written by the same team as the RPG, so both can hold the same mistake. The [limits of the interpreter](tools/rpgrun/README.md#limits) name
+where a real run can differ, and [docs/native-operations.md](docs/native-operations.md) says how to find out.
 
 ## Guided paths
 
