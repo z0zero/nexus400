@@ -115,10 +115,10 @@ function compare(kinds, scenario, source, left, right) {
   }
 }
 
-async function run(bank, scenario) {
+async function run(bank, scenario, queries) {
   await bank.reset(scenario.seedOverrides);
   const envelopes = await envelopesOf(bank, scenario);
-  return { envelopes, answers: bank.read ? await answersOf(bank, scenario) : null };
+  return { envelopes, answers: queries ? await answersOf(bank, scenario) : null };
 }
 
 async function main() {
@@ -130,13 +130,15 @@ async function main() {
   if (!names.length || !engine) { console.error(USAGE); return 2; }
   const kinds = new Map();
   const banks = [await engine(), await server(args.values.server)];
+  // Numbers are compared by their rank among all answers, so both banks have to answer the same questions.
+  const queries = banks.every((bank) => bank.read);
   try {
     for (const name of names) {
       const scenario = readJson(`contracts/fixtures/scenarios/${name}.json`);
-      const [left, right] = [ranked(await run(banks[0], scenario)), ranked(await run(banks[1], scenario))];
+      const [left, right] = [ranked(await run(banks[0], scenario, queries)), ranked(await run(banks[1], scenario, queries))];
       const operation = Object.fromEntries(scenario.steps.map((step) => [step.id, step.operation]));
       for (const step of new Set([...Object.keys(left.envelopes), ...Object.keys(right.envelopes)])) compare(kinds, name, { kind: 'COMMAND', where: `${operation[step] ?? operation[step.replace(/-\d+$/, '')]} ${step}` }, left.envelopes[step], right.envelopes[step]);
-      if (left.answers) for (const query of new Set([...Object.keys(left.answers), ...Object.keys(right.answers)])) compare(kinds, name, { kind: query.split(' ')[1], where: query }, left.answers[query], right.answers[query]);
+      if (queries) for (const query of new Set([...Object.keys(left.answers), ...Object.keys(right.answers)])) compare(kinds, name, { kind: query.split(' ')[1], where: query }, left.answers[query], right.answers[query]);
       console.error(name);
     }
   } finally {
