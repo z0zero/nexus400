@@ -24,7 +24,7 @@ function slowAfterCommand(client: BankClient) {
 }
 
 describe('a finished request', () => {
-  it('is not opened again by a second Enter while the page after it still loads', async () => {
+  it('is neither called unposted nor opened again by a second Enter while the page after it still loads', async () => {
     const { slow, release } = slowAfterCommand(createSimClient())
     const { user } = openApp('/fx/deal', slow)
     const from = await screen.findByLabelText('Debit account')
@@ -35,6 +35,8 @@ describe('a finished request', () => {
     await user.type(screen.getByLabelText(/^Amount/), '100{Enter}')
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Post deal' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await screen.findByText('Sending. Do not enter it again.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Not posted/)).toBeNull()
 
     fireEvent.submit(document.getElementById('fx-deal') as HTMLFormElement)
     await Promise.resolve()

@@ -25,6 +25,7 @@ export function useWorkMessage<Draft>({ operation, intent, problems }: Work<Draf
       case 'REVIEW':
         return closed ? { text: closed, tone: 'wait' } : { text: t('message.review') }
       case 'SENDING':
+      case 'DONE': // the answer is there, and the page after it opens when the figures have been read again
         return { text: t('message.sending'), tone: 'wait' }
       case 'UNKNOWN':
         return { text: t(phase.checked ? 'message.unknownChecked' : 'message.unknown'), tone: 'unknown' }
