@@ -511,7 +511,7 @@
      "title": "Business dates and batch",
      "line": 209,
      "before": "",
-     "text": "One batch command executes at a time. It holds an exclusive run lock across all step commits (session advisory lock on PostgreSQL, object lock on IBM i). Another `BATCH_RUN` meanwhile, a duplicate included, gives `BATCH_SEQUENCE`. A run left `RUNNING` by a stopped process no longer holds the lock and is resumed.",
+     "text": "One batch command executes at a time. It holds an exclusive run lock across all step commits (an advisory lock of a transaction of its own on PostgreSQL, an object lock on IBM i). Another `BATCH_RUN` meanwhile, a duplicate included, gives `BATCH_SEQUENCE`. A run left `RUNNING` by a stopped process no longer holds the lock and is resumed.",
      "after": ""
     }
    ],
