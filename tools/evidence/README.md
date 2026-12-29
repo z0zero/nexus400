@@ -10,7 +10,7 @@ Every file also names the `sources` it was made with and a digest of them (`dige
 |---|---|
 | `node tools/evidence/index.mjs` | `evidence/index.json`. With `--check` it only compares and ends with 1 when the index is old or when a file contradicts itself or does not say what it tested. `--strict` also refuses results of an earlier version of what was tested. |
 | `node tools/evidence/tests.mjs SUITE...` | `evidence/tests/SUITE.json`: how many tests passed, failed and were skipped, from the report of the suite. Without a suite it lists them. |
-| `node tools/evidence/data.mjs PROFILE [--batches]` | `evidence/data/PROFILE.json`: a bank of `tools/datagen`, generated, verified, loaded and reconciled. Needs Docker and the packaged server. |
+| `node tools/evidence/data.mjs PROFILE [--batches]` | `evidence/data/PROFILE.json`: a bank of `tools/datagen`, generated, verified, loaded and reconciled. `stress` also takes `--customers=N --accounts=N --transactions=N`. Needs Docker and the packaged server. |
 | `node tools/parity/run.mjs ENGINE...` | `evidence/parity/ENGINE.json`, see `tools/parity/README.md` |
 | `npm run quality --prefix web` | `evidence/quality/browser-quality.json`, after its result is copied there, see `web/e2e/quality/README.md` |
 

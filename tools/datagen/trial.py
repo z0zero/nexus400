@@ -25,6 +25,7 @@ QUERIES = {"overview": "/overview", "customers": "/customers?size=50", "statemen
            "journals": "/journals?size=50", "trial balance": "/gl/trial-balance", "balance sheet": "/reports/balance-sheet",
            "income statement": "/reports/income-statement", "payment orders": "/payments/orders?size=50", "approvals": "/approvals?size=50"}
 NEXT_BATCHES = (("EOD", "2026-01-30"), ("EOM", "2026-01-30"), ("SOD", "2026-02-02"))
+SIZES = ("customers", "accounts", "transactions")
 
 
 def step(title, command, **options):
@@ -183,13 +184,18 @@ def run_batches(server, results):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("profile", choices=("demo", "small", "medium", "large"))
+    parser.add_argument("profile", choices=("demo", "small", "medium", "large", "stress"))
+    for name in SIZES:
+        parser.add_argument(f"--{name}", type=int, help="stress only")
     parser.add_argument("--jar", type=Path, default=ROOT / "server/target/nexus400-server.jar", help="the packaged reference server")
     parser.add_argument("--memory", default="2g", help="memory limit of the database container")
     parser.add_argument("--batches", action="store_true", help="also run EOD and EOM for the open date and SOD for the next one")
     parser.add_argument("--work", type=Path, default=HERE / "out", help="where the data set is written")
     parser.add_argument("--report", type=Path, help="write all measurements to this JSON file")
     options = parser.parse_args()
+    given = [f"--{name}={getattr(options, name)}" for name in SIZES if getattr(options, name) is not None]
+    if len(given) != (len(SIZES) if options.profile == "stress" else 0):
+        parser.error("stress needs --customers, --accounts and --transactions. The sizes of the other profiles are fixed")
     if not options.jar.is_file():
         raise SystemExit(f"{options.jar} does not exist. Build it with: mvn -f server package -DskipTests")
     work = options.work / f"trial-{options.profile}-{secrets.token_hex(4)}"
@@ -197,7 +203,7 @@ def main():
     python, results = [sys.executable], {"profile": options.profile, "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     try:
         for name in ("first", "second"):
-            results[f"generate {name}"] = step(f"Generate, {name} run", [*python, HERE / "generate.py", options.profile, "--out", work / name,
+            results[f"generate {name}"] = step(f"Generate, {name} run", [*python, HERE / "generate.py", options.profile, *given, "--out", work / name,
                                                                       "--quiet", "--yes"])
         first, second = ((work / name / "manifest.json").read_bytes() for name in ("first", "second"))
         if first != second:

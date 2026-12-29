@@ -239,7 +239,8 @@ python3 tools/datagen/trial.py large
 
 `trial.py` generates twice and compares, verifies, starts its own container on a random port, applies the migrations, starts the
 server once, loads, starts the server again, calls `RECONCILE` and nine read queries, and prints all measurements. With `--batches` it
-also closes 30 January and opens 2 February. It removes the container and the files at the end.
+also closes 30 January and opens 2 February. It removes the container and the files at the end. `stress` takes the same three sizes as
+the generator. `node tools/evidence/data.mjs` runs it and keeps the result in `evidence/data`.
 
 One `stress` run with 30,000 customers, 40,000 accounts, and 240,000 transactions took 20.3 s and 98 MiB for 220 MB of files, and
 27.7 s to verify. As a rule of thumb, the files need 400 bytes per transaction, 2,100 per account, and 1,700 per customer. The database

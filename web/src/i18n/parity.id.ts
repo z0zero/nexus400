@@ -164,6 +164,7 @@ export const parity = dictionary(en, {
   'data.small': 'Kecil',
   'data.medium': 'Sedang',
   'data.large': 'Besar',
+  'data.stress': 'Uji beban',
   'data.customers': 'Nasabah',
   'data.accounts': 'Rekening',
   'data.transactions': 'Transaksi',

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { accepts } from '../data.mjs';
 import { claimOf, contradictions, untraceable } from '../index.mjs';
 import { contractDigest, digestOf, output, ROOT } from '../record.mjs';
 import { fromMaven, fromPlaywright, fromTap, fromUnittest, fromVitest } from '../tests.mjs';
@@ -85,5 +86,15 @@ describe('the numbers of a test report', () => {
     assert.deepEqual(fromVitest({ numTotalTests: 10, numFailedTests: 1, numPendingTests: 2, numTodoTests: 0 }), { tests: 10, passed: 7, failed: 1, skipped: 2 });
     assert.deepEqual(fromPlaywright({ stats: { expected: 5, unexpected: 1, flaky: 1, skipped: 2 } }), { tests: 9, passed: 5, failed: 2, skipped: 2 });
     assert.deepEqual(fromMaven(['<?xml?><testsuite name="A" time="1" tests="5" errors="1" skipped="1" failures="0">', '<testsuite tests="2" errors="0" skipped="0" failures="0">']), { tests: 7, passed: 5, failed: 1, skipped: 1 });
+  });
+});
+
+describe('the data profiles', () => {
+  const sizes = ['--customers=20000', '--accounts=30000', '--transactions=300000'];
+
+  it('take all three sizes for stress and none for a fixed profile', () => {
+    assert.ok(accepts('large', []) && accepts('large', ['--batches']) && accepts('stress', sizes) && accepts('stress', ['--batches', ...sizes]));
+    assert.ok(!accepts('stress', []) && !accepts('stress', sizes.slice(1)) && !accepts('stress', [...sizes, sizes[0]]) && !accepts('stress', ['--customers=many', ...sizes.slice(1)]));
+    assert.ok(!accepts('demo', sizes) && !accepts('demo', ['--memory=1g']) && !accepts('huge', []));
   });
 });

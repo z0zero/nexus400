@@ -161,6 +161,7 @@ export default {
   'data.small': 'Small',
   'data.medium': 'Medium',
   'data.large': 'Large',
+  'data.stress': 'Stress',
   'data.customers': 'Customers',
   'data.accounts': 'Accounts',
   'data.transactions': 'Transactions',

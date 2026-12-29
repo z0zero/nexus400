@@ -243,7 +243,9 @@ function FileDialog({ title, file, command, limits, onClose }: { title: string; 
 }
 
 const seconds = (value: number) => measured(Math.round(value * 100) / 100, 2)
-const PROFILES = ['demo', 'small', 'medium', 'large'] as const
+const PROFILES = ['demo', 'small', 'medium', 'large', 'stress'] as const
+/** Stress has no size of its own. These are the ones it was recorded with. */
+const STRESS = ' --customers=20000 --accounts=30000 --transactions=300000'
 
 function Banks({ evidence }: { evidence: Evidence }) {
   const t = useT(parity)
@@ -278,7 +280,7 @@ function Banks({ evidence }: { evidence: Evidence }) {
     <Section title={t('data')} note={t('data.note')} flush>
       <LedgerTable caption={t('table', { name: t('data') })} columns={columns} rows={rows} rowKey={({ name }) => name} rowName={({ name }) => t(`data.${name}`)} onOpen={setShown} tabular />
       <p className={styles.below}>{t('data.limits')}</p>
-      {shown && <FileDialog title={`${t('data')}, ${t(`data.${shown.name}`)}`} file={shown.file} command={`node tools/evidence/data.mjs ${shown.name}`} limits={[t('data.limits')]} onClose={() => setShown(undefined)} />}
+      {shown && <FileDialog title={`${t('data')}, ${t(`data.${shown.name}`)}`} file={shown.file} command={`node tools/evidence/data.mjs ${shown.name}${shown.name === 'stress' ? STRESS : ''}`} limits={[t('data.limits')]} onClose={() => setShown(undefined)} />}
     </Section>
   )
 }

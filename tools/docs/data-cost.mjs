@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { keepBlock } from './block.mjs'
 
-const PROFILES = ['demo', 'small', 'medium', 'large']
+const PROFILES = ['demo', 'small', 'medium', 'large', 'stress']
 const at = (path) => fileURLToPath(new URL(`../../${path}`, import.meta.url))
 
 const whole = (number) => number.toLocaleString('en-US')
