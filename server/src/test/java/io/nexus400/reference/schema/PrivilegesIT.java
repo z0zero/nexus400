@@ -3,6 +3,7 @@ package io.nexus400.reference.schema;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.nexus400.core.error.ErrorCode;
 import io.nexus400.support.Bank;
 import io.nexus400.support.Database;
 import io.nexus400.support.SandboxTest;
@@ -234,6 +235,21 @@ class PrivilegesIT {
 
     private void assertPartOfTheHistory(String statement) {
         assertThatThrownBy(() -> jdbc.sql(statement).update()).as(statement).hasStackTraceContaining("has a history");
+    }
+
+    /** The limit that operation.md and ADR 0011 name. Whoever closes it has to change both. */
+    @Test
+    void anInventedRunKeepsTheRealOneFromRunning() {
+        bank.closeSeededTill();
+        Bank.assertCompleted(bank.batch("EOD", "2026-01-30"));
+        assertThat(jdbc.sql("""
+                insert into batch_run (kind, business_date, status, started_by, completed_at)
+                values ('EOM', '2026-01-30', 'COMPLETED', 'OPER01', now())
+                """).update()).isEqualTo(1);
+        Bank.assertRefused(bank.batch("EOM", "2026-01-30"), ErrorCode.BATCH_ALREADY_COMPLETED);
+        Bank.assertCompleted(bank.batch("SOD", "2026-02-02"));
+        assertThat(bank.count("monthly_fee")).as("the month ended without its work").isZero();
+        bank.assertReconciled();
     }
 
     /** The mark is the comment of the database. Without it nobody empties the bank, whatever the settings of the server say. */
