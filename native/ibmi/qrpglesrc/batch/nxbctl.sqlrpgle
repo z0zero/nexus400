@@ -75,9 +75,11 @@ dcl-proc nxBatchRun export;
      or not openRun(ctx: run: res);
     return;
   endif;
+  // From here on the command belongs to the date that it names, also when a step fails.
+  ctx.businessDate = run.businessDate;
   if runSteps(ctx: run: nxRef(payload: 'failAtStep'): res)
      and completeRun(run: res)
-     and listSteps(run: res);
+     and listSteps(run: 'COMPLETED': res);
     res.status = NX_COMPLETED;
   endif;
 end-proc;
@@ -445,8 +447,9 @@ end-proc;
 
 dcl-proc listSteps;
   dcl-pi *n ind;
-    run likeds(run_t) const;
-    res likeds(result_t);
+    run    likeds(run_t) const;
+    status varchar(9) const;
+    res    likeds(result_t);
   end-pi;
 
   dcl-ds step likeds(step_t) inz(*likeds);
@@ -465,7 +468,7 @@ dcl-proc listSteps;
     return *off;
   endif;
   nxAddDetail(res: 'runId': run.runId);
-  nxAddDetail(res: 'runStatus': 'COMPLETED');
+  nxAddDetail(res: 'runStatus': status);
   res.detail += ',"steps":[';
   dow *on;
     exec sql fetch next from stepCursor into :step.name, :step.status, :items, :journals;
@@ -488,7 +491,7 @@ end-proc;
 
 dcl-proc runSteps;
   dcl-pi *n ind;
-    ctx    likeds(ctx_t);
+    ctx    likeds(ctx_t) const;
     run    likeds(run_t) const;
     failAt like(ref_t) const;
     res    likeds(result_t);
@@ -503,7 +506,6 @@ dcl-proc runSteps;
   batch.userId = 'BATCH';
   batch.channel = 'BATCH';
   batch.requestKey = '';
-  batch.businessDate = run.businessDate;
 
   for-each step.name in %split(stepsOf(run.kind));
     step.number += 1;
@@ -517,10 +519,6 @@ dcl-proc runSteps;
       nxRollback();
       reportFailure(run: step: failure: res);
       return *off;
-    endif;
-    // The envelope and the audit record show the date that is current now.
-    if step.name = 'ROLL_DATE';
-      ctx.businessDate = run.businessDate;
     endif;
   endfor;
   return *on;
@@ -724,7 +722,7 @@ dcl-proc addProgress;
 end-proc;
 
 // An open till refuses the command, so nothing remains of a run that did not get past it. Every
-// other failure keeps the run for a restart.
+// other failure keeps the run for a restart, and the answer shows where it stopped.
 dcl-proc reportFailure;
   dcl-pi *n;
     run     likeds(run_t) const;
@@ -754,8 +752,12 @@ dcl-proc reportFailure;
 
   if refused;
     nxFail(res: NXE_TILLS_STILL_OPEN);
-  else;
-    nxFail(res: NXE_BATCH_STEP_FAILED: '': run.runId + ' stopped at ' + step.name + '.');
+    return;
+  endif;
+  nxFail(res: NXE_BATCH_STEP_FAILED: '': run.runId + ' stopped at ' + step.name + '.');
+  clear stored;
+  if listSteps(run: 'FAILED': stored);
+    res.detail = stored.detail;
   endif;
 end-proc;
 
