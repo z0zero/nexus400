@@ -83,6 +83,7 @@ shows the answers.
 | `Close every till before end of day.` (`NXB1505`) | the fresh bank has one open till, the one of `TELLER01` | Close it as `TELLER01` on page **Cash and till**. `HEADTLR01` can close it for an absent teller. The fresh till holds Rp100.000.000 |
 | `Open a till before handling cash.` (`NXB1502`) | the till is closed, or was closed a moment ago | Open it on the same page |
 | `BUSINESS_DAY_CLOSED` (`NXB1501`) | the end of day has run and the next day has not been opened | Go on with the batches as `OPER01`. At the end of a month the end of month comes first, then the start of day |
+| `The posting kept conflicting with other work.` (`NXB1203`) after **Reset sandbox data** | the reset waits for work that is running, and a batch of a large bank took too long | Wait until the batch has ended, then reset again. Nothing was deleted |
 | `The maker cannot decide on their own request or order.` (`NXB1303`) | a second person has to decide | Decide as someone else, for example `HEADTLR02` instead of `HEADTLR01` |
 
 If an answer never arrives, do not enter the work a second time. The page offers to ask for the result of the same request.
