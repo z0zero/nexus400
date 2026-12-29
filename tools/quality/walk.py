@@ -146,8 +146,10 @@ def without_database(bank, page):
     page.text('A command is answered after a few seconds. Nothing was posted, and the same key may be used again:')
     page.json(refused['error'])
     lines = log_of(bank, 'walk-no-database')
-    page.text(f'It cannot be audited, because the audit trail is in the same database. Its {len(lines)} log lines are the only trace:')
-    page.block('\n'.join(f"{line['log']['level']:<5} {line['log']['logger'].rsplit('.', 1)[-1]}: {line['message']}" for line in lines))
+    own = [line for line in lines if line['log']['logger'].startswith('io.nexus400.')]
+    page.text('It cannot be audited, because the audit trail is in the same database. The log is the only trace. The connection pool '
+              f'wrote {len(lines) - len(own)} lines about connections that were closed, and the engine these:')
+    page.block('\n'.join(f"{line['log']['level']:<5} {line['log']['logger'].rsplit('.', 1)[-1]}: {line['message']}" for line in own))
 
 
 def main():
