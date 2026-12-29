@@ -9,7 +9,6 @@ ctl-opt nomain
 /include 'qrpgleref/nxopsint.rpgleinc'
 /include 'qrpgleref/nxrules.rpgleinc'
 
-dcl-c MIN_LINES      2;
 // More than the catalogue has currencies.
 dcl-c MAX_CURRENCIES 10;
 
@@ -49,7 +48,7 @@ dcl-proc nxGlJournal export;
   endif;
 end-proc;
 
-// Number of lines, then branch and currency of every line.
+// Branch and currency of every line. The payload reader has counted the lines.
 dcl-proc checkPlaces;
   dcl-pi *n ind;
     payload likeds(payload_t) const;
@@ -60,10 +59,6 @@ dcl-proc checkPlaces;
   dcl-s known int(10);
   dcl-s index int(10);
 
-  if payload.rowCount < MIN_LINES;
-    nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'A journal needs at least two lines.');
-    return *off;
-  endif;
   for index = 1 to payload.rowCount;
     branchCode = payload.rows(index).branch;
     exec sql

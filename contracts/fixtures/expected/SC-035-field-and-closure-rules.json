@@ -58,6 +58,17 @@
    "result": null
   },
   {
+   "id": "one-line-before-its-fields",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "lines",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
    "id": "narrative-too-long",
    "status": "REJECTED",
    "error": "VALIDATION_FAILED",

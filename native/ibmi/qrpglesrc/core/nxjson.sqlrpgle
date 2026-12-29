@@ -724,7 +724,7 @@ dcl-proc readRows;
   dcl-s textAmount like(raw_t);
   dcl-s rowNo int(10);
 
-  if not checkList(res) or not readSpecs(operation: list.name: columns: res);
+  if not checkList(operation: res) or not readSpecs(operation: list.name: columns: res);
     return *off;
   endif;
 
@@ -805,14 +805,16 @@ dcl-proc readRows;
   return *on;
 end-proc;
 
-// The list itself comes before its lines: an array of 1 to 500 elements.
+// The list itself comes before its lines: an array of 1 to 500 elements, and a journal has two sides.
 dcl-proc checkList;
   dcl-pi *n ind;
-    res likeds(result_t);
+    operation varchar(24) const;
+    res       likeds(result_t);
   end-pi;
 
   dcl-s isArray int(10);
   dcl-s elements int(10);
+  dcl-s least int(10) inz(1);
 
   exec sql
     select count(*)
@@ -836,8 +838,11 @@ dcl-proc checkList;
   if not nxSqlOk(sqlstate: sqlcode: 'count payload rows': res);
     return *off;
   endif;
-  if elements = 0 or elements > NX_MAX_ROWS;
-    nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'Expected 1 to 500 lines.');
+  if operation = 'GL_JOURNAL';
+    least = 2;
+  endif;
+  if elements < least or elements > NX_MAX_ROWS;
+    nxFail(res: NXE_VALIDATION_FAILED: 'lines': 'Expected ' + %char(least) + ' to 500 lines.');
     return *off;
   endif;
   return *on;

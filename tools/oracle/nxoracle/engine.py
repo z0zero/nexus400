@@ -18,6 +18,7 @@ WHITESPACE = " \t\n\r"
 CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 FIELD_NAME = re.compile(r"[A-Za-z0-9]{1,40}")
 MAX_LINES = 500
+MIN_LINES = {"GL_JOURNAL": 2}  # any other list needs one line
 STAFF_CHANNELS = ("TELLER", "5250")
 STORED = ("POSTED", "COMPLETED", "PENDING_APPROVAL")
 ROLLED_BACK = ("AFTER_DEBIT", "BEFORE_COMMIT")
@@ -75,7 +76,7 @@ class Oracle:
             service = bank.roles[user.role].get("service", False)
             require(channel in (rules.get("serviceChannels", ()) if service else STAFF_CHANNELS), "VALIDATION_FAILED", "channel")
             require(has_utf8_form(received), "VALIDATION_FAILED")
-            check_shape(rules["payload"], payload)
+            check_shape(rules["payload"], payload, MIN_LINES.get(operation, 1))
             print_ = fingerprint(command, rules["payload"])
             if key in bank.idempotency:
                 stored_print, stored = bank.idempotency[key]
@@ -208,10 +209,10 @@ def without_nulls(value):
     return [without_nulls(v) for v in value] if isinstance(value, list) else value
 
 
-def check_shape(spec, payload):
+def check_shape(spec, payload, least=1):
     """Object by object: unknown fields first, then the fields in the order of the catalogue. Every amount comes last."""
     amounts = []
-    check_fields(spec, payload, "", amounts)
+    check_fields(spec, payload, "", amounts, least)
     for path, value in amounts:
         require(isinstance(value, str) and PLAIN_DECIMAL.fullmatch(value), "AMOUNT_INVALID", path)
         require(D(value) <= MAX_AMOUNT and (D(value) > 0 or path == "countedAmount"), "AMOUNT_INVALID", path)
@@ -220,7 +221,7 @@ def check_shape(spec, payload):
         require(fault is None or fault in dict(batch.STEPS[payload["kind"]]), "VALIDATION_FAILED", "failAtStep")
 
 
-def check_fields(spec, record, prefix, amounts):
+def check_fields(spec, record, prefix, amounts, least=1):
     for name in record:
         require(name in spec, "VALIDATION_FAILED", prefix + name if FIELD_NAME.fullmatch(name) else None)
     for name, kind in spec.items():
@@ -228,12 +229,12 @@ def check_fields(spec, record, prefix, amounts):
         if value is None:
             require(optional, "VALIDATION_FAILED", path)
         else:
-            check_value(path, kind.rstrip("?"), value, amounts)
+            check_value(path, kind.rstrip("?"), value, amounts, least)
 
 
-def check_value(path, kind, value, amounts):
+def check_value(path, kind, value, amounts, least):
     if kind.startswith("list("):
-        require(isinstance(value, list) and 0 < len(value) <= MAX_LINES, "VALIDATION_FAILED", path)
+        require(isinstance(value, list) and least <= len(value) <= MAX_LINES, "VALIDATION_FAILED", path)
         fields = dict(field.split(":", 1) for field in split_fields(kind[5:-1]))
         for index, entry in enumerate(value):
             require(isinstance(entry, dict), "VALIDATION_FAILED", f"{path}[{index}]")

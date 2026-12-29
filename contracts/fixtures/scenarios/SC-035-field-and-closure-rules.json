@@ -1,7 +1,7 @@
 {
  "id": "SC-035-field-and-closure-rules",
  "title": "Field rules, open orders at closure and closed-account reversal",
- "description": "001400000003: 5600000 - 2 x 100000 = 5400000, less 700000 + 2900 = 4697100, paid out to 001400000007. 001400000005: 1000000 + 200000 = 1200000. Blank optional text equals absent text, so the second request replays the first. The shape is checked object by object: note of the payload before the lines, the first line before an unknown field of the second, and that before the other fields of the second and every amount.",
+ "description": "001400000003: 5600000 - 2 x 100000 = 5400000, less 700000 + 2900 = 4697100, paid out to 001400000007. 001400000005: 1000000 + 200000 = 1200000. Blank optional text equals absent text, so the second request replays the first. The shape is checked object by object: note of the payload before the lines, the number of lines before what they hold, the first line before an unknown field of the second, and that before the other fields of the second and every amount.",
  "seed": "core",
  "tags": ["validation", "accounts", "rails", "reversal", "idempotency"],
  "steps": [
@@ -48,6 +48,15 @@
    "operation": "GL_JOURNAL",
    "requestKey": "sc035-unknown-field-of-second-line",
    "payload": {"narrative": "Correction", "lines": [{"branch": "001", "gl": "5900", "currency": "IDR", "drCr": "D", "amount": "0.00"}, {"branch": "001", "gl": "4010", "currency": "IDR", "drCr": "X", "amount": "1000.00", "note": "Unknown"}]},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "one-line-before-its-fields",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc035-one-line-before-its-fields",
+   "payload": {"narrative": "Correction", "lines": [{"branch": "001", "gl": "5900", "currency": "IDR", "drCr": "X", "amount": "x"}]},
    "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
   },
   {

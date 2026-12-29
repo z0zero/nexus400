@@ -864,7 +864,6 @@ def fx_rate_set(bank, command):
 @operation("GL_JOURNAL")
 def gl_journal(bank, command):
     entries = command.payload["lines"]
-    require(len(entries) >= 2, "VALIDATION_FAILED", "lines")
     totals = {}
     for index, e in enumerate(entries):
         require(e["branch"] in bank.branches, "VALIDATION_FAILED", f"lines[{index}].branch")
