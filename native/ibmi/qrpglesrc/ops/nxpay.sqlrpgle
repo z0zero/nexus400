@@ -24,7 +24,7 @@ dcl-proc nxAtmWithdraw export;
   charge.title = 'ATM withdrawal';
   charge.payerField = 'accountNo';
   charge.creditGl = NX_GL_ATM_CASH;
-  charge.narrative = nxJoinText('ATM': nxText(payload: 'terminalId'));
+  charge.narrative = nxText(payload: 'terminalId');
   journalNo = nxChargeAccount(ctx: payload: charge: res);
 end-proc;
 
@@ -58,7 +58,7 @@ dcl-proc nxBillPay export;
   charge.title = 'Bill payment to ' + billerCode;
   charge.payerField = 'fromAccountNo';
   charge.creditGl = NX_GL_BILLER;
-  charge.narrative = nxJoinText(billerCode: nxText(payload: 'billReference'));
+  charge.narrative = nxText(payload: 'billReference');
   journalNo = nxChargeAccount(ctx: payload: charge: res);
 end-proc;
 
@@ -71,19 +71,19 @@ dcl-proc nxQrisPay export;
 
   dcl-ds charge likeds(charge_t) inz(*likeds);
   dcl-s merchantId like(ref_t);
-  dcl-s merchantName like(text_t);
+  dcl-s listed int(10);
   dcl-s journalNo int(20);
 
   merchantId = nxRef(payload: 'merchantId');
   exec sql
-    select name
-      into :merchantName
+    select count(*)
+      into :listed
       from MERCHANT
      where merchant_id = :merchantId;
   if not nxSqlOk(sqlstate: sqlcode: 'read merchant': res);
     return;
   endif;
-  if sqlcode = 100;
+  if listed = 0;
     nxFail(res: NXE_MERCHANT_NOT_FOUND: 'merchantId');
     return;
   endif;
@@ -95,7 +95,7 @@ dcl-proc nxQrisPay export;
   charge.title = 'QRIS payment to ' + merchantId;
   charge.payerField = 'fromAccountNo';
   charge.creditGl = charge.rail.settlementGl;
-  charge.narrative = nxJoinText(merchantId: merchantName);
+  charge.narrative = merchantId;
   journalNo = nxChargeAccount(ctx: payload: charge: res);
 end-proc;
 
@@ -185,20 +185,6 @@ dcl-proc nxReadRail export;
   return *on;
 end-proc;
 
-dcl-proc nxJoinText export;
-  dcl-pi *n like(text_t);
-    first  like(text_t) const;
-    second like(text_t) const;
-  end-pi;
-
-  dcl-c SEPARATOR ' - ';
-
-  if %len(first) + %len(SEPARATOR) + %len(second) > %len(second: *max);
-    return second;
-  endif;
-  return first + SEPARATOR + second;
-end-proc;
-
 dcl-proc nxVaPay export;
   dcl-pi *n;
     ctx     likeds(ctx_t);
@@ -224,7 +210,7 @@ dcl-proc nxVaPay export;
   movement.txnCode = 'VAP';
   movement.title = 'Virtual account payment';
   movement.creditField = 'vaNo';
-  movement.narrative = 'Virtual account ' + vaNo;
+  movement.narrative = vaNo;
   nxMovePair(ctx: payload: movement: debited: credited: res);
 end-proc;
 

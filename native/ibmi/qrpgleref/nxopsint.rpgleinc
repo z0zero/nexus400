@@ -76,7 +76,7 @@ dcl-ds charge_t qualified template inz;
 end-ds;
 
 // Locks and checks the payer, asks for approval and posts. Returns the journal number, zero after
-// an error or when the request waits for approval. Lives in module NXPAY, like the two below.
+// an error or when the request waits for approval. Lives in module NXPAY, like nxReadRail.
 dcl-pr nxChargeAccount int(20);
   ctx     likeds(ctx_t) const;
   payload likeds(payload_t) const;
@@ -88,13 +88,6 @@ dcl-pr nxReadRail ind;
   code like(ref_t) const;
   rail likeds(rail_t);
   res  likeds(result_t);
-end-pr;
-
-// Two texts for a narrative, or only the second when both do not fit. Cutting a text could split a
-// character.
-dcl-pr nxJoinText like(text_t);
-  first  like(text_t) const;
-  second like(text_t) const;
 end-pr;
 
 // Fills a draft with the lines of a journal, debit and credit swapped, inter-branch lines

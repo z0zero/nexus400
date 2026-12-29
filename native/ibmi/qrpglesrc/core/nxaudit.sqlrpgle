@@ -145,7 +145,7 @@ dcl-proc nxCloseException export;
        set status = 'RESOLVED',
            resolved_by = :ctx.userId,
            resolved_at = :resolvedAt,
-           resolution_note = :note
+           resolution_note = nullif(:note, '')
      where exception_id = :exceptionId;
   if not nxSqlOk(sqlstate: sqlcode: 'resolve exception': res);
     return *off;
