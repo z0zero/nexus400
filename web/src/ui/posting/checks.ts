@@ -20,7 +20,7 @@ export function messageOf<Key extends string>(source: Dictionary<Key>, key: Key,
 }
 
 /** A field, what is wrong with it if anything, and the other fields that text depends on. */
-export type Finding<Field extends string = string> = readonly [field: Field, text: TextRef | undefined, against?: readonly string[]]
+export type Finding<Field extends string = string> = readonly [field: Field, text: TextRef | undefined, against?: readonly string[] | undefined]
 
 /** Keeps the first problem per field, because one correction at a time is enough. */
 export function problemsOf<Field extends string>(found: readonly Finding<Field>[]): readonly Problem<Field>[] {
@@ -59,6 +59,12 @@ export function accountProblem(text: string, account: Account | undefined, side:
 export function amountProblem(text: string, currency = 'IDR'): TextRef | undefined {
   const parsed = parseAmount(text, currency)
   return parsed.ok ? undefined : common.ref(`amount.${parsed.problem}`)
+}
+
+/** How many decimals an amount may have depends on its currency, and so on the accounts that give it. Every other mistake is one of the amount alone. */
+export function amountFinding(text: string, currency: string, accounts: readonly string[]): Finding<'amount'> {
+  const parsed = parseAmount(text, currency)
+  return ['amount', amountProblem(text, currency), !parsed.ok && parsed.problem === 'SCALE' ? accounts : undefined]
 }
 
 /** The available balance has to cover the amount and the fee. */

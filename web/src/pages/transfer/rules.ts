@@ -2,7 +2,7 @@ import { feeOf } from '@/data/catalog'
 import type { Account } from '@/data/contract'
 import { transfer } from '@/i18n/transfer.id'
 import { isZero, type Decimal } from '@/lib/money'
-import { accountProblem, amountOf, amountProblem, fundsProblem, messageOf, problemsOf, type Problem } from '@/ui/posting/checks'
+import { accountProblem, amountFinding, amountOf, fundsProblem, messageOf, problemsOf, type Problem } from '@/ui/posting/checks'
 import { completeJournal, onAccount, type PostingLine } from '@/ui/posting/lines'
 
 export interface TransferDraft {
@@ -27,7 +27,7 @@ export function checkTransfer(draft: TransferDraft, from: Account | undefined, t
     ['to', accountProblem(draft.to, to, 'CREDIT', 'ANY')],
     ['to', from && to && from.accountNo === to.accountNo ? transfer.ref('error.same') : undefined, ['from']],
     ['to', from && to && from.currency !== to.currency ? messageOf(transfer, 'error.currency', { from: from.currency, to: to.currency }) : undefined, ['from']],
-    ['amount', amountProblem(draft.amount, currency)],
+    amountFinding(draft.amount, currency, ['from']),
     ['amount', fundsProblem(from, amountOf(draft.amount, currency), feeOf('TRANSFER_INTERNAL', currency)), ['from']],
   ])
 }
