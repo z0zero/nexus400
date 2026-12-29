@@ -44,6 +44,8 @@ spring:
         # unknown and answered as such. The longest statement measured took 5 seconds, over twelve million journal lines.
         socketTimeout: 120
         tcpKeepAlive: true
+        # Otherwise the driver writes the values of a statement into the message of its error, and from there they reach the log.
+        logServerErrorDetail: false
   # The command "migrate" applies the migrations as the owner of the schema. The server only compares.
   flyway:
     schemas: nexus
