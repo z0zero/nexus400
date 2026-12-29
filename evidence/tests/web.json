@@ -3,11 +3,11 @@
  "suite": "web",
  "evidenceClass": "TESTS",
  "passed": true,
- "startedAt": "2026-12-29T01:25:09+00:00",
- "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
+ "startedAt": "2026-12-29T02:12:10+00:00",
+ "commit": "56172ecf77706f6a0cf012cf5a42c622ce773e5d",
  "digests": {
   "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "90b531e3f5288bd81af2f418429e9764891e33e3bef8a71dbb4929a9ec76c296"
+  "sources": "c2b4d754a49e1c40149f59f6a7cd666c208da42e3dc0f4252162d35b8adcdc0c"
  },
  "sources": [
   "web/src",
@@ -21,7 +21,7 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-29T01:25:50+00:00",
+ "finishedAt": "2026-12-29T02:12:55+00:00",
  "command": "node tools/evidence/tests.mjs web",
  "suiteCommand": "cd web && npx vitest run --reporter=json --outputFile=FILE",
  "counts": {
