@@ -102,7 +102,8 @@ describe('the dashboard', () => {
   })
 
   it('finds a file that was changed after the index was written', async () => {
-    await serve((files) => files.map((file, position) => (position === 0 ? { ...file, intact: false, entry: { ...file.entry, contract: 'OLDER' as const } } : file)))
+    // The other files count as current, whatever the state of the recorded evidence is.
+    await serve((files) => files.map((file, position) => ({ ...file, intact: position !== 0, entry: { ...file.entry, contract: position === 0 ? 'OLDER' : 'CURRENT' } })))
     openApp('/parity?view=files')
     expect(await screen.findByRole('group', { name: '1 evidence file does not have the SHA-256 of the index' })).toBeInTheDocument()
     expect(within(await table('List')).getByText('Changed')).toBeInTheDocument()
