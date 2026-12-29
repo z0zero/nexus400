@@ -107,7 +107,7 @@ export const rules = dictionary(en, {
   'engine': 'Mesin',
   'engine.rpg': 'RPG',
   'engine.rpg.long': 'RPG dan Db2 for i',
-  'engine.rpg.status': 'Ditinjau secara statis, verifikasi native menunggu',
+  'engine.rpg.status': 'Ditinjau secara statis, verifikasi native belum dilakukan',
   'engine.rpg.about': 'Ditulis untuk IBM i. Belum pernah dijalankan di sana.',
   'engine.java': 'Java',
   'engine.java.long': 'Java dan PostgreSQL',

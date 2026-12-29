@@ -196,7 +196,7 @@ export const payments = dictionary(en, {
   'suspense.reason': 'Mengapa ada di sini',
   'suspense.arrived': 'Tanggal pembukuan',
   'suspense.resolvedAt': 'Diselesaikan pada',
-  'suspense.meaning.OPEN': 'Kredit ini masuk tetapi tidak sampai ke rekening mana pun. Bank masih berutang uang ini kepada seseorang sampai pos ini diselesaikan.',
+  'suspense.meaning.OPEN': 'Kredit ini masuk tetapi tidak sampai ke rekening mana pun. Bank masih berutang uang ini kepada seseorang sampai item ini diselesaikan.',
   'suspense.meaning.RESOLVED': 'Uangnya sudah keluar dari suspense.',
   'suspense.message.OPEN': '{amount} menunggu keputusan.',
   'suspense.message.RESOLVED': 'Selesai. Referensi {reference}.',

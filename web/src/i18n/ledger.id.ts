@@ -86,7 +86,7 @@ export const ledger = dictionary(en, {
   'closed.difference': 'Selisih kas dibukukan saat laci ditutup.',
   'closed.exchange': 'Posisi valas hanya berubah lewat transaksi valas.',
   'closed.interBranch': 'Sistem menambahkan baris ini sendiri bila baris jurnal berasal dari cabang yang berbeda.',
-  'closed.rail': 'Setiap jumlah di sini milik satu perintah pembayaran atau pos suspense, dan selesai bersama pos itu.',
+  'closed.rail': 'Setiap jumlah di sini milik satu perintah pembayaran atau item suspense, dan selesai bersama perintah atau item itu.',
   'closed.equity': 'Modal ditetapkan saat pembukuan dibuka. Laba rugi dipindahkan ke saldo laba pada akhir tahun.',
 
   'entry.title': 'Jurnal manual',
