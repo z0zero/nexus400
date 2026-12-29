@@ -48,8 +48,9 @@ class FxRateSetHandler implements CommandHandler<FxRateSetHandler.Payload> {
         }
         FxRate rate = new FxRate(payload.currency(), payload.rateDate(), rate(payload.buy(), "buy"), rate(payload.mid(), "mid"),
                 rate(payload.sell(), "sell"));
-        requireOrder(rate.buy(), rate.mid(), "buy", "mid");
-        requireOrder(rate.mid(), rate.sell(), "mid", "sell");
+        if (rate.buy().compareTo(rate.mid()) > 0 || rate.mid().compareTo(rate.sell()) > 0) {
+            throw NxException.invalid("mid", "Must not be below buy or above sell.");
+        }
 
         String summary = "Rates " + rate.currency() + " of " + rate.rateDate() + ": buy " + rate.buy().toPlainString() + ", mid "
                 + rate.mid().toPlainString() + ", sell " + rate.sell().toPlainString();
@@ -62,11 +63,5 @@ class FxRateSetHandler implements CommandHandler<FxRateSetHandler.Payload> {
     private static BigDecimal rate(String text, String field) {
         return FxRules.parseRate(text).orElseThrow(() ->
                 NxException.invalid(field, "Expected a decimal above zero with at most 9 digits before and 6 behind the point."));
-    }
-
-    private static void requireOrder(BigDecimal lower, BigDecimal higher, String lowerField, String higherField) {
-        if (lower.compareTo(higher) > 0) {
-            throw NxException.invalid(lowerField, "Must not exceed " + higherField + ".");
-        }
     }
 }

@@ -68,6 +68,6 @@ public class ApprovalQueries {
                     .param(payload.required("reference").stringValue()).query(String.class).single());
             decides = role -> FINANCE.equals(role) == manual;
         }
-        return catalog.approverRoles(operation).stream().filter(decides).sorted().toList();
+        return catalog.approverRoles(operation).stream().filter(decides).toList();
     }
 }

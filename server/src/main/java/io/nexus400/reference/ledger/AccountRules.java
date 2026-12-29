@@ -15,13 +15,6 @@ public final class AccountRules {
 
     /** Two accounts of one command that passed existence, difference and side checks. */
     public record Pair(Account debit, Account credit) {
-
-        public Pair requireSameCurrency() {
-            if (!debit.currency().equals(credit.currency())) {
-                throw new NxException(ErrorCode.CURRENCY_MISMATCH, null, debit.currency() + " and " + credit.currency() + ".");
-            }
-            return this;
-        }
     }
 
     /** Existence of both accounts, then difference, then the debit side, then the credit side. */

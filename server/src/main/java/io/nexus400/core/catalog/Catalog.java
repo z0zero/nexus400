@@ -6,11 +6,11 @@ import io.nexus400.core.error.ErrorDefinition;
 import io.nexus400.core.money.Currency;
 import java.math.BigDecimal;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -128,6 +128,12 @@ public final class Catalog {
         return currencies().stream().filter(Currency::base).findFirst().orElseThrow();
     }
 
+    /** How lists with one entry per currency are ordered: the base currency first, then the others by code. */
+    public Comparator<String> currencyOrder() {
+        String base = baseCurrency().code();
+        return Comparator.comparing((String code) -> !code.equals(base)).thenComparing(Comparator.naturalOrder());
+    }
+
     public GlAccount glAccount(String code) {
         return required(glAccounts, code);
     }
@@ -163,8 +169,9 @@ public final class Catalog {
         return documents.limits().tillDifferenceAuthority().getOrDefault(role.code(), BigDecimal.ZERO);
     }
 
-    public Set<String> approverRoles(String operation) {
-        return documents.operations().approverRoles().getOrDefault(operation, Set.of());
+    /** Who may decide on a request for the operation, in the order of the catalogue. */
+    public List<String> approverRoles(String operation) {
+        return documents.operations().approverRoles().getOrDefault(operation, List.of());
     }
 
     /** The channel rule for an operation; an exact operation wins over the wildcard. */

@@ -5,7 +5,6 @@ import io.nexus400.core.money.Currency;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /** The JSON documents of the catalogue, one record per file. */
 record CatalogDocuments(
@@ -43,7 +42,7 @@ record CatalogDocuments(
     record RoleFile(List<Role> roles) {
     }
 
-    record OperationFile(List<OperationDefinition> operations, Map<String, Set<String>> approverRoles) {
+    record OperationFile(List<OperationDefinition> operations, Map<String, List<String>> approverRoles) {
     }
 
     record ErrorFile(List<ErrorDefinition> errors) {

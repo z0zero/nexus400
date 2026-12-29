@@ -1,7 +1,7 @@
 package io.nexus400.reference.engine;
 
 import java.math.BigDecimal;
-import java.util.Set;
+import java.util.List;
 
 /**
  * What a checker decides on and who that may be.
@@ -13,7 +13,7 @@ import java.util.Set;
  * @param barredChecker a person who may not decide although somebody else made the request, or null
  */
 public record ApprovalTerms(String originBranch, BigDecimal amount, String currency, String summary, String tillId,
-        boolean overTillAuthority, Set<String> approverRoles, String barredChecker) {
+        boolean overTillAuthority, List<String> approverRoles, String barredChecker) {
 
     public ApprovalTerms(String originBranch, BigDecimal amount, String currency, String summary) {
         this(originBranch, amount, currency, summary, null, false, null, null);
@@ -31,7 +31,7 @@ public record ApprovalTerms(String originBranch, BigDecimal amount, String curre
         return new ApprovalTerms(originBranch, amount, currency, summary, tillId, exceeded, approverRoles, barredChecker);
     }
 
-    public ApprovalTerms decidedBy(Set<String> roles) {
+    public ApprovalTerms decidedBy(List<String> roles) {
         return new ApprovalTerms(originBranch, amount, currency, summary, tillId, overTillAuthority, roles, barredChecker);
     }
 

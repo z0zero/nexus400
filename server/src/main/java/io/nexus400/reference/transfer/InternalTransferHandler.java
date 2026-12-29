@@ -48,8 +48,9 @@ class InternalTransferHandler implements CommandHandler<InternalTransferHandler.
     @Override
     public Prepared prepare(CommandContext context, Payload payload) {
         AccountRules.Pair pair = AccountRules.pair(accounts.lock(payload.fromAccountNo(), payload.toAccountNo()),
-                payload.fromAccountNo(), "fromAccountNo", payload.toAccountNo(), "toAccountNo").requireSameCurrency();
+                payload.fromAccountNo(), "fromAccountNo", payload.toAccountNo(), "toAccountNo");
         Currency currency = catalog.currency(pair.debit().currency());
+        AccountRules.requireCurrency(pair.credit(), currency, "toAccountNo");
         AccountRules.requireScale(payload.amount(), currency, "amount");
         limits.check(context.channel(), operation(), context.businessDate(), pair.debit(), payload.amount());
         BigDecimal fee = catalog.fee(operation().name(), currency.code());

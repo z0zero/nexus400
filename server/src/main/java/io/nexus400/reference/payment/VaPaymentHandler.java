@@ -57,9 +57,9 @@ class VaPaymentHandler implements CommandHandler<VaPaymentHandler.Payload> {
         String targetNo = virtualAccounts.requireActive(payload.vaNo(), "vaNo").accountNo();
         Map<String, Account> locked = accounts.lock(payload.fromAccountNo(), targetNo);
         virtualAccounts.requireActive(payload.vaNo(), "vaNo");
-        AccountRules.Pair pair = AccountRules.pair(locked, payload.fromAccountNo(), "fromAccountNo", targetNo, "vaNo")
-                .requireSameCurrency();
+        AccountRules.Pair pair = AccountRules.pair(locked, payload.fromAccountNo(), "fromAccountNo", targetNo, "vaNo");
         Currency currency = catalog.currency(pair.debit().currency());
+        AccountRules.requireCurrency(pair.credit(), currency, "vaNo");
         AccountRules.requireScale(payload.amount(), currency, "amount");
         limits.check(context.channel(), operation(), context.businessDate(), pair.debit(), payload.amount());
         AccountRules.requireFunds(pair.debit(), payload.amount(), "amount");
@@ -68,7 +68,7 @@ class VaPaymentHandler implements CommandHandler<VaPaymentHandler.Payload> {
         String summary = "Payment " + Money.text(payload.amount()) + " " + currency.code() + " from " + payload.fromAccountNo()
                 + " to virtual account " + payload.vaNo();
         return new Prepared(new ApprovalTerms(origin, payload.amount(), currency.code(), summary), () -> {
-            JournalDraft draft = ledger.draft("VAP").narrative("Payment to " + payload.vaNo())
+            JournalDraft draft = ledger.draft("VAP").narrative(payload.vaNo())
                     .debit(pair.debit(), payload.amount())
                     .credit(pair.credit(), payload.amount());
             return Effect.postedOrCompleted(ledger.post(context.journalHeader(origin), draft));

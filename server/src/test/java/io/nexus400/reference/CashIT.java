@@ -65,7 +65,12 @@ class CashIT {
 
     @Test
     void cashNeedsAnOpenDrawerWithEnoughInIt() {
-        assertRefused(cash(Operation.CASH_WITHDRAWAL, "TELLER02", "50000.00"), ErrorCode.TILL_NOT_OPEN);
+        CommandResult withoutDrawer = cash(Operation.CASH_WITHDRAWAL, "TELLER02", "50000.00");
+        assertRefused(withoutDrawer, ErrorCode.TILL_NOT_OPEN);
+        assertThat(withoutDrawer.error().field()).as("no field names the own till").isNull();
+        CommandResult named = bank.execute(HEAD_TELLER, Operation.TILL_CLOSE, Map.of("tellerId", "TELLER02", "countedAmount", "0"));
+        assertRefused(named, ErrorCode.TILL_NOT_OPEN);
+        assertThat(named.error().field()).isEqualTo("tellerId");
         assertPosted(bank.execute("TELLER02", Operation.TILL_OPEN, Map.of("amount", "10000.00")));
         assertRefused(bank.execute("TELLER02", Operation.TILL_OPEN, Map.of("amount", "10000.00")), ErrorCode.TILL_ALREADY_OPEN);
         assertRefused(cash(Operation.CASH_WITHDRAWAL, "TELLER02", "50000.00"), ErrorCode.TILL_INSUFFICIENT_CASH);

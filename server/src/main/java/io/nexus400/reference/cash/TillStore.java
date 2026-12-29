@@ -33,13 +33,17 @@ public class TillStore {
 
     /** The open till of the maker. */
     Till requireOpen(CommandContext context) {
-        return requireOpen(context, context.maker().userId());
+        return requireOpen(context, context.maker().userId(), null);
     }
 
-    /** The open till of the owner. An approved request stays with the session it was made in, even if a later one is open now. */
-    Till requireOpen(CommandContext context, String ownerId) {
+    /**
+     * The open till of the owner. An approved request stays with the session it was made in, even if a later one is open now.
+     *
+     * @param field the field that names the owner, or null when nobody was named
+     */
+    Till requireOpen(CommandContext context, String ownerId, String field) {
         return (context.tillId() == null ? lockOpen(ownerId) : Optional.of(lock(context.tillId())).filter(Till::open))
-                .orElseThrow(() -> new NxException(ErrorCode.TILL_NOT_OPEN));
+                .orElseThrow(() -> NxException.onField(ErrorCode.TILL_NOT_OPEN, field));
     }
 
     public Till lock(String tillId) {

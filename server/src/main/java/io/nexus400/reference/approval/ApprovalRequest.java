@@ -2,7 +2,7 @@ package io.nexus400.reference.approval;
 
 import io.nexus400.core.command.Operation;
 import java.math.BigDecimal;
-import java.util.Set;
+import java.util.List;
 
 /**
  * A stored request with what is needed to decide and execute it.
@@ -17,7 +17,7 @@ record ApprovalRequest(String approvalId, Operation operation, String channel, S
 
     enum Status { PENDING, APPROVED, REJECTED, EXPIRED }
 
-    Set<String> approvers() {
-        return Set.of(approverRoles.split(","));
+    List<String> approvers() {
+        return List.of(approverRoles.split(","));
     }
 }

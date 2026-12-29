@@ -86,7 +86,7 @@ class FxRateSetIT {
         "USD, 2026-01-30, 0, 0, 0, buy",
         "USD, 2026-01-30, 3, 2.0000000, 1, mid",
         "USD, 2026-01-30, 3, 2, 1000000000, sell",
-        "USD, 2026-01-30, 3, 2, 1, buy",
+        "USD, 2026-01-30, 3, 2, 4, mid",
         "USD, 2026-01-30, 1, 3, 2.999999, mid"
     })
     void checksRunInTheOrderOfTheContract(String currency, String date, String buy, String mid, String sell, String field) {
