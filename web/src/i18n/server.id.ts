@@ -57,5 +57,6 @@ export const server = dictionary(en, {
   'native.detail': 'Dilaporkan oleh server:',
 
   'reset.help': 'Mengembalikan hari pembukuan pertama untuk semua orang yang memakai server ini, dan menghapus semua yang sudah dibukukan.',
+  'reset.busy': 'Sandbox belum diatur ulang karena pekerjaan lain masih berjalan. Coba lagi setelah selesai.',
   'reset.failed': 'Sandbox belum diatur ulang, atau jawabannya hilang. Coba lagi.',
 })

@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { ClientFailure } from '@/data/client'
 import { useBank } from '@/data/context'
 import { useSession } from '@/data/session'
-import { useT } from '@/i18n/core'
+import { useT, useText } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
+import { errorEntry, errorText } from '@/i18n/errors'
 import { nav } from '@/i18n/nav.id'
 import { server } from '@/i18n/server.id'
 import { say } from '@/lib/dock'
@@ -13,15 +15,19 @@ export function ResetSandbox({ onDone }: { onDone?: () => void }) {
   const t = useT(nav)
   const word = useT(common)
   const s = useT(server)
+  const text = useText()
   const { reset } = useSession()
   const { cache } = useBank()
   const [state, setState] = useState<'IDLE' | 'ASKING' | 'BUSY' | 'FAILED'>('IDLE')
+  /** The server refused and said why. Without it nobody knows whether the reset has run. */
+  const [refusal, setRefusal] = useState<string>()
   if (!reset) return null
   const resetNow = async () => {
     setState('BUSY')
     try {
       await reset()
-    } catch {
+    } catch (error) {
+      setRefusal(error instanceof ClientFailure ? error.symbol : undefined)
       setState('FAILED')
       return
     }
@@ -35,7 +41,11 @@ export function ResetSandbox({ onDone }: { onDone?: () => void }) {
   }
   return (
     <>
-      {state === 'FAILED' && <p role="alert">{s('reset.failed')}</p>}
+      {state === 'FAILED' && (
+        <p role="alert">
+          {refusal === 'CONCURRENCY_EXHAUSTED' ? s('reset.busy') : refusal ? text(errorText(refusal)) : s('reset.failed')} {refusal && <span className="mono">{errorEntry(refusal).code}</span>}
+        </p>
+      )}
       <ButtonRow>
         {state === 'IDLE' ? (
           <Button onClick={() => setState('ASKING')}>{t('user.reset')}</Button>

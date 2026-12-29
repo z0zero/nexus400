@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { openApp } from '../support/app'
 import { must } from '../support/history'
-import { proxyPage } from '../support/reply'
+import { proxyPage, refusal, reply } from '../support/reply'
 import { openServer, PASSWORD } from '../support/server'
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
@@ -114,6 +114,10 @@ describe('a session', () => {
     await user.click(await screen.findByRole('button', { name: 'Reset sandbox data' }))
     await user.click(await screen.findByRole('button', { name: 'Reset now' }))
     expect(await screen.findByText('The sandbox was not reset, or its answer was lost. Try again.')).toBeInTheDocument()
+    server.reset = reply(503, refusal('CONCURRENCY_EXHAUSTED'))
+    await user.click(await screen.findByRole('button', { name: 'Reset now' }))
+    expect(await screen.findByText('NXB1203')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('The sandbox was not reset, because other work is still running. Try again when it has ended. NXB1203')
     server.reset = undefined
     await user.click(await screen.findByRole('button', { name: 'Reset now' }))
     expect(await screen.findByText('Sandbox data is back to the start.')).toBeInTheDocument()

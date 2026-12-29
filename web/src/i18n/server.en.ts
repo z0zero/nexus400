@@ -54,5 +54,6 @@ export default {
   'native.detail': 'Reported by the server:',
 
   'reset.help': 'Brings back the first business day for everybody who uses this server, and removes everything that was posted.',
+  'reset.busy': 'The sandbox was not reset, because other work is still running. Try again when it has ended.',
   'reset.failed': 'The sandbox was not reset, or its answer was lost. Try again.',
 } as const
