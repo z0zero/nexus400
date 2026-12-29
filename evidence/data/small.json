@@ -3,11 +3,11 @@
  "profile": "small",
  "evidenceClass": "REFERENCE",
  "passed": true,
- "startedAt": "2026-12-29T01:20:12+00:00",
- "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
+ "startedAt": "2026-12-29T08:34:52+00:00",
+ "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
  "digests": {
-  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "157d18ea156d904eea4fb9ac145898b23ec3efea33defa95065e15322de07127"
+  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
+  "sources": "218052c187b1c850c36200150914425a8fb4db009e6e3b24d83387baff75dceb"
  },
  "sources": [
   "tools/datagen",
@@ -24,17 +24,17 @@
   "java": "21.0.13.1",
   "database": "postgres (PostgreSQL) 17.12"
  },
- "finishedAt": "2026-12-29T01:20:41+00:00",
+ "finishedAt": "2026-12-29T08:35:20+00:00",
  "loadAverage": {
   "before": [
-   1.41,
-   2,
-   2.59
+   2.71,
+   5.23,
+   6.38
   ],
   "after": [
-   1.58,
-   1.98,
-   2.56
+   2.6,
+   5,
+   6.27
   ]
  },
  "command": "node tools/evidence/data.mjs small",
@@ -50,12 +50,12 @@
    "peakMiB": 27
   },
   "generate second": {
-   "seconds": 0.7,
+   "seconds": 0.6,
    "peakMiB": 27
   },
-  "manifestSha256": "1861e067f5a516af087159d752866ef51a48dc5180dadc5457b24154b877d67a",
+  "manifestSha256": "51c6a0be6bc4f3a130ff253aa4914ade473b228c978e83bd927034c8140edd82",
   "rows": 139262,
-  "csvBytes": 9431507,
+  "csvBytes": 9187792,
   "verify": {
    "seconds": 1,
    "peakMiB": 22
@@ -63,32 +63,32 @@
   "load": {
    "seconds": {
     "remove": 0.03,
-    "copy": 7.85,
-    "constraints": 0.69,
-    "analyze": 0.31,
-    "validate": 0.43,
+    "copy": 7.49,
+    "constraints": 0.75,
+    "analyze": 0.3,
+    "validate": 0.42,
     "commit": 0,
-    "vacuum": 0.08
+    "vacuum": 0.07
    },
    "peakMiB": 25,
-   "databaseBytes": 37779123
+   "databaseBytes": 37533363
   },
-  "databasePeakMiB": 189,
+  "databasePeakMiB": 190,
   "reconcileSeconds": [
-   0.106,
-   0.058,
-   0.065
+   0.1,
+   0.051,
+   0.054
   ],
   "querySeconds": {
-   "overview": 0.104,
-   "customers": 0.035,
-   "statement": 0.033,
-   "journals": 0.041,
-   "trial balance": 0.059,
-   "balance sheet": 0.063,
-   "income statement": 0.022,
-   "payment orders": 0.028,
-   "approvals": 0.02
+   "overview": 0.086,
+   "customers": 0.044,
+   "statement": 0.04,
+   "journals": 0.031,
+   "trial balance": 0.056,
+   "balance sheet": 0.059,
+   "income statement": 0.028,
+   "payment orders": 0.033,
+   "approvals": 0.024
   }
  }
 }

@@ -3,11 +3,11 @@
  "suite": "rpg-checker",
  "evidenceClass": "TESTS",
  "passed": true,
- "startedAt": "2026-12-29T01:16:00+00:00",
- "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
+ "startedAt": "2026-12-29T08:29:18+00:00",
+ "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
  "digests": {
-  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "1730c9bbddf973ae497d9e3dbba59b3d3ee90154a684917fcd92b1ba612d5aa3"
+  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
+  "sources": "261c011bf8d6382177ff85ec51a08b486574334dfd32a952953446def031acef"
  },
  "sources": [
   "tools/rpgcheck",
@@ -19,12 +19,12 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-29T01:16:03+00:00",
+ "finishedAt": "2026-12-29T08:29:23+00:00",
  "command": "node tools/evidence/tests.mjs rpg-checker",
  "suiteCommand": "cd tools/rpgcheck && node --test --test-reporter=tap",
  "counts": {
-  "tests": 258,
-  "passed": 258,
+  "tests": 259,
+  "passed": 259,
   "failed": 0,
   "skipped": 0
  }

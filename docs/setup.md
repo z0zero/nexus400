@@ -150,13 +150,13 @@ The cost, as measured on one machine with 4 processors while the database ran in
 | Customers | 100 | 1,000 | 10,000 |
 | Accounts | 150 | 1,500 | 15,000 |
 | Financial transactions | 1,000 | 10,000 | 100,000 |
-| Generate the files | 0.2 s | 0.7 s | 5.5 s |
-| Size of the files | 1.8 MB | 9.4 MB | 85 MB |
-| Verify the files | 0.3 s | 1.0 s | 9.2 s |
-| Load into PostgreSQL | 1.7 s | 9.4 s | 79.3 s |
-| Size of the database | 16 MB | 38 MB | 245 MB |
-| Peak memory of the database | 115 MiB | 189 MiB | 866 MiB |
-| Recorded | 2026-12-29, commit `3b8f18b` | 2026-12-29, commit `3b8f18b` | 2026-12-29, commit `3b8f18b` |
+| Generate the files | 0.2 s | 0.7 s | 5.4 s |
+| Size of the files | 1.7 MB | 9.2 MB | 83 MB |
+| Verify the files | 0.2 s | 1.0 s | 9.8 s |
+| Load into PostgreSQL | 1.9 s | 9.1 s | 81.6 s |
+| Size of the database | 16 MB | 38 MB | 243 MB |
+| Peak memory of the database | 119 MiB | 190 MiB | 864 MiB |
+| Recorded | 2026-12-29, commit `0816843` | 2026-12-29, commit `0816843` | 2026-12-29, commit `0816843` |
 
 <!-- end of data -->
 

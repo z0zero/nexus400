@@ -3,11 +3,11 @@
  "suite": "parity",
  "evidenceClass": "TESTS",
  "passed": true,
- "startedAt": "2026-12-29T02:12:09+00:00",
- "commit": "56172ecf77706f6a0cf012cf5a42c622ce773e5d",
+ "startedAt": "2026-12-29T08:29:58+00:00",
+ "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
  "digests": {
-  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "bcbcdcabce4e308449801fefa9c5d9e13b8fa91b1ee45ac5c4e9bfe6fdf75524"
+  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
+  "sources": "824ec425f76d99c1c45fd054a2b2d8a9cb30813fcb1b38dfcf2b218d2a52c553"
  },
  "sources": [
   "tools/parity",
@@ -21,12 +21,12 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-29T02:12:09+00:00",
+ "finishedAt": "2026-12-29T08:29:58+00:00",
  "command": "node tools/evidence/tests.mjs parity",
  "suiteCommand": "cd tools/parity && node --test --test-reporter=tap test/*.test.mjs ../evidence/test/*.test.mjs",
  "counts": {
-  "tests": 24,
-  "passed": 24,
+  "tests": 34,
+  "passed": 34,
   "failed": 0,
   "skipped": 0
  }
