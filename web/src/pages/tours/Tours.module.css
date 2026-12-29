@@ -15,7 +15,7 @@
 
   .paths > li {
     display: grid;
-    grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) 110px 236px;
+    grid-template-columns: minmax(150px, 230px) minmax(0, 1fr) 110px 236px;
     align-items: baseline;
     gap: 4px 20px;
     padding: 12px var(--pad);
@@ -64,7 +64,7 @@
 
   .engines > li {
     display: grid;
-    grid-template-columns: 210px minmax(0, 1fr);
+    grid-template-columns: 230px minmax(0, 1fr);
     align-items: start;
     gap: 4px 20px;
   }

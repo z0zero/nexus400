@@ -33,7 +33,7 @@
 
   .source {
     display: grid;
-    grid-template-columns: 190px minmax(0, 1fr);
+    grid-template-columns: 230px minmax(0, 1fr);
     gap: 4px 20px;
     padding: 12px 0;
     border-bottom: 1px solid var(--rule);

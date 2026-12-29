@@ -15,20 +15,30 @@
     flex-wrap: wrap;
     gap: 0 16px;
     font-size: 13px;
-    line-height: 24px;
+    line-height: 20px;
   }
 
-  /* Links that stand alone are as high as a finger. A link inside a sentence keeps the height of its line. */
+  /* A link that stands alone is large enough for a mouse or a finger. A link inside a sentence keeps the height of its line. */
+  .reasons > a,
+  .links > a {
+    min-height: 24px;
+  }
+
   @media (pointer: coarse) {
     .reasons > a,
     .links > a,
     .decisions a {
       display: inline-block;
       min-width: 44px;
-      padding-block: 10px;
+      padding-block: 12px;
+    }
+
+    .decisions a {
+      margin-block: -8px;
     }
 
     .stage li .reasons > a {
+      display: inline;
       padding-block: 0;
     }
 
@@ -360,7 +370,7 @@
     flex-wrap: wrap;
     gap: 0 16px;
     font-size: 13px;
-    line-height: 24px;
+    line-height: 20px;
   }
 
   .decisions a {
