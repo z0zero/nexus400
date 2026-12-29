@@ -207,7 +207,7 @@ Three engines with the same pages can be confused easily. Four rules prevent it:
 | `ORACLE` | The independent calculation | Nothing |
 | `SIMULATION` | The engine in the browser | Nothing |
 | `REFERENCE` | Java and PostgreSQL | Nothing |
-| `INTERPRETED_STAND_IN` | The RPG source, read by an interpreter of this project, on PostgreSQL | The rules in the source are right. Compiler, Db2, locks, commitment control and screens are untested. |
+| `INTERPRETED_STAND_IN` | The RPG source, read by an interpreter of this project, on PostgreSQL | The rules as written in the source give the expected results. Compiler, Db2, locks, commitment control and screens are untested. |
 | `NATIVE` | A run on an IBM i | The real thing. There is none yet. |
 
 [ADR 0002](adr/0002-evidence-never-crosses-modes.md) has the decision, [tools/evidence](../tools/evidence/README.md) describes the
