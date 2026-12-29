@@ -58,6 +58,7 @@ const refused = {
   'an object without an end': '{"a":1',
   'a member without a value': '{"a":}',
   'half of a surrogate pair': '{"a":"\\ud83d"}',
+  'the other half of a surrogate pair': '{"a":"\\ude00"}',
   'nine levels': `${'{"a":'.repeat(9)}1${'}'.repeat(9)}`,
   '65 members': `{${Array.from({ length: 65 }, (_, i) => `"k${i}":1`).join(',')}}`,
 };

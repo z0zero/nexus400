@@ -49,6 +49,28 @@
    "result": null
   },
   {
+   "id": "half-a-surrogate-pair",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "other-half-in-a-line",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
    "id": "line-feed-in-number",
    "status": "REJECTED",
    "error": "VALIDATION_FAILED",

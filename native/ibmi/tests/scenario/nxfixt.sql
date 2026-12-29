@@ -3293,23 +3293,33 @@ insert into TEST_STEP (
   ('SC-067', 6, 'c1-control', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER', 'sc067-c1-control'
     , '{"fromAccountNo":"001400000001","toAccountNo":"001400000002","amount":"100000.00'
     concat '","narrative":"Sewa\u0085Januari"}', null, 1, 'N'),
-  ('SC-067', 7, 'line-feed-in-number', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER'
+  ('SC-067', 7, 'half-a-surrogate-pair', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER'
+    , 'sc067-half-a-surrogate-pair'
+    , '{"fromAccountNo":"001400000001","toAccountNo":"001400000002","amount":"100000.00'
+    concat '","narrative":"Sewa\ud83cJanuari"}', null, 1, 'N'),
+  ('SC-067', 8, 'other-half-in-a-line', 'GL_JOURNAL', 'FINANCE01', 'TELLER'
+    , 'sc067-other-half-in-a-line'
+    , '{"narrative":"Penyesuaian","unknown":"x","lines":[{"branch":"001","gl":"5900\udf'
+    concat '3e","currency":"IDR","drCr":"D","amount":"1000.00"},{"branch":"001","gl":"4010",'
+    concat '"currency":"IDR","drCr":"C","amount":"1000.00"}]}', null, 1, 'N'),
+  ('SC-067', 9, 'line-feed-in-number', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER'
     , 'sc067-line-feed-in-number'
     , '{"fromAccountNo":"001400\n000001","toAccountNo":"001400000002","amount":"100000.'
     concat '00"}', null, 1, 'N'),
-  ('SC-067', 8, 'padded-amount', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER', 'sc067-padded-amount'
+  ('SC-067', 10, 'padded-amount', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER'
+    , 'sc067-padded-amount'
     , '{"fromAccountNo":"001400000001","toAccountNo":"001400000002","amount":" 100000.0'
     concat '0"}', null, 1, 'N'),
-  ('SC-067', 9, 'whitespace-only-account', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER'
+  ('SC-067', 11, 'whitespace-only-account', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER'
     , 'sc067-whitespace-only-account'
     , '{"fromAccountNo":" \t\r\n","toAccountNo":"001400000002","amount":"100000.00"}', null, 1
     , 'N'),
-  ('SC-067', 10, 'longest-text', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER', 'sc067-longest-text'
+  ('SC-067', 12, 'longest-text', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER', 'sc067-longest-text'
     , '{"fromAccountNo":"001400000001","toAccountNo":"001400000002","amount":"50000.00"'
     concat ',"narrative":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
     concat 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}', null
     , 1, 'N'),
-  ('SC-067', 11, 'longest-text-outside-the-basic-plane', 'TRANSFER_INTERNAL', 'TELLER01'
+  ('SC-067', 13, 'longest-text-outside-the-basic-plane', 'TRANSFER_INTERNAL', 'TELLER01'
     , 'TELLER', 'sc067-longest-text-outside-the-basic-plane'
     , '{"fromAccountNo":"001400000001","toAccountNo":"001400000002","amount":"25000.00"'
     concat ',"narrative":"\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c'
@@ -3334,7 +3344,7 @@ insert into TEST_STEP (
     concat '\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\u'
     concat 'd83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf'
     concat '3e\ud83c\udf3e"}', null, 1, 'N'),
-  ('SC-067', 12, 'one-too-long-outside-the-basic-plane', 'TRANSFER_INTERNAL', 'TELLER01'
+  ('SC-067', 14, 'one-too-long-outside-the-basic-plane', 'TRANSFER_INTERNAL', 'TELLER01'
     , 'TELLER', 'sc067-one-too-long-outside-the-basic-plane'
     , '{"fromAccountNo":"001400000001","toAccountNo":"001400000002","amount":"25000.00"'
     concat ',"narrative":"\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c'
@@ -3359,12 +3369,12 @@ insert into TEST_STEP (
     concat '\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\u'
     concat 'd83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf'
     concat '3e\ud83c\udf3e\ud83c\udf3e"}', null, 1, 'N'),
-  ('SC-067', 13, 'one-too-long', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER', 'sc067-one-too-long'
+  ('SC-067', 15, 'one-too-long', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER', 'sc067-one-too-long'
     , '{"fromAccountNo":"001400000001","toAccountNo":"001400000002","amount":"50000.00"'
     concat ',"narrative":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
     concat 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}', null
     , 1, 'N'),
-  ('SC-067', 14, 'padded-journal-line', 'GL_JOURNAL', 'FINANCE01', 'TELLER'
+  ('SC-067', 16, 'padded-journal-line', 'GL_JOURNAL', 'FINANCE01', 'TELLER'
     , 'sc067-padded-journal-line'
     , '{"narrative":" Penyesuaian ","lines":[{"branch":"001 ","gl":" 5900","currency":"'
     concat 'IDR ","drCr":"D","amount":"1000.00"},{"branch":"001","gl":"4010","currency":"IDR'
@@ -15524,6 +15534,10 @@ insert into TEST_FACT (
   ('SC-067', 'E', 'STEP', 'c1-control', 'REJECTED:VALIDATION_FAILED'),
   ('SC-067', 'E', 'DATES', 'c1-control', '2026-01-30 2026-01-30'),
   ('SC-067', 'E', 'FIELD', 'c1-control', 'narrative'),
+  ('SC-067', 'E', 'STEP', 'half-a-surrogate-pair', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-067', 'E', 'DATES', 'half-a-surrogate-pair', '2026-01-30 2026-01-30'),
+  ('SC-067', 'E', 'STEP', 'other-half-in-a-line', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-067', 'E', 'DATES', 'other-half-in-a-line', '2026-01-30 2026-01-30'),
   ('SC-067', 'E', 'STEP', 'line-feed-in-number', 'REJECTED:VALIDATION_FAILED'),
   ('SC-067', 'E', 'DATES', 'line-feed-in-number', '2026-01-30 2026-01-30'),
   ('SC-067', 'E', 'FIELD', 'line-feed-in-number', 'fromAccountNo'),
@@ -15707,15 +15721,15 @@ insert into TEST_FACT (
   ('SC-068', 'E', 'GL', '000/1140/IDR', '1000000000.00'),
   ('SC-068', 'E', 'GL', '000/3010/IDR', '-93000000000.00'),
   ('SC-068', 'E', 'GL', '001/1010/EUR', '300.00'),
-  ('SC-068', 'E', 'GL', '001/1010/IDR', '2010000000.00'),
-  ('SC-068', 'E', 'GL', '001/1010/SGD', '500.00'),
-  ('SC-068', 'E', 'GL', '001/1010/USD', '1000.00'),
-  ('SC-068', 'E', 'GL', '001/1200/IDR', '12000000.00'),
-  ('SC-068', 'E', 'GL', '001/2010/EUR', '-300.00');
+  ('SC-068', 'E', 'GL', '001/1010/IDR', '2010000000.00');
 
 insert into TEST_FACT (
   scenario, side, kind, item, fact_value
 ) values
+  ('SC-068', 'E', 'GL', '001/1010/SGD', '500.00'),
+  ('SC-068', 'E', 'GL', '001/1010/USD', '1000.00'),
+  ('SC-068', 'E', 'GL', '001/1200/IDR', '12000000.00'),
+  ('SC-068', 'E', 'GL', '001/2010/EUR', '-300.00'),
   ('SC-068', 'E', 'GL', '001/2010/IDR', '-31900000.00'),
   ('SC-068', 'E', 'GL', '001/2010/SGD', '-500.00'),
   ('SC-068', 'E', 'GL', '001/2010/USD', '-1000.00'),
@@ -15999,16 +16013,16 @@ insert into TEST_FACT (
   ('SC-069', 'E', 'GL', '003/2010/IDR', '-17959912.00'),
   ('SC-069', 'E', 'GL', '003/2020/IDR', '-850016917.00'),
   ('SC-069', 'E', 'GL', '003/2100/IDR', '-12382.00'),
-  ('SC-069', 'E', 'GL', '003/2200/IDR', '-4953.00'),
-  ('SC-069', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
-  ('SC-069', 'E', 'GL', '003/4010/IDR', '-151841.00'),
-  ('SC-069', 'E', 'GL', '003/5010/IDR', '61911.00'),
-  ('SC-069', 'E', 'DEPOSIT', '001500000001'
-    , 'ACTIVE 10000000.00 3.250000 2026-03-02 2026-04-02 ROLLOVER_PRINCIPAL');
+  ('SC-069', 'E', 'GL', '003/2200/IDR', '-4953.00');
 
 insert into TEST_FACT (
   scenario, side, kind, item, fact_value
 ) values
+  ('SC-069', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
+  ('SC-069', 'E', 'GL', '003/4010/IDR', '-151841.00'),
+  ('SC-069', 'E', 'GL', '003/5010/IDR', '61911.00'),
+  ('SC-069', 'E', 'DEPOSIT', '001500000001'
+    , 'ACTIVE 10000000.00 3.250000 2026-03-02 2026-04-02 ROLLOVER_PRINCIPAL'),
   ('SC-069', 'E', 'LOAN', '001700000001'
     , 'PAID_OFF 1066185.00 1:PAID:2026-02-02:946185.00:120000.00 2:PAID:2026-03-02:9556'
     concat '47.00:110538.00 3:PAID:2026-04-02:965203.00:100982.00 4:PAID:2026-05-02:974855.0'

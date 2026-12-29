@@ -58,10 +58,11 @@ class Oracle:
             "branch_code": user and user.branch, "channel": channel if channel in bank.channels else "NONE", "operation": operation,
             "request_key": key if is_request_key(key) else None, "outcome": result["status"], "replayed": "Y" if result["replayed"] else "N", "error_code": result["error"],
             "reference": result["reference"], "approval_id": result["approvalId"], "correlation_id": f"oracle-{number}",
-            "payload_digest": hashlib.sha256(compact_json(without_nulls(payload)).encode()).hexdigest()})
+            "payload_digest": hashlib.sha256(compact_json(without_nulls(payload)).encode()).hexdigest() if has_utf8_form(payload) else None})
 
     def _run(self, operation, actor, channel, key, payload):
         bank, user = self.bank, self.bank.users.get(actor)
+        received = payload
         command = Record(operation=operation, user=user, channel=channel, key=key, payload=payload, origin=None,
                          maker=actor, checker=None, till=None)
         command.payload = payload = without_blanks(payload)
@@ -73,6 +74,7 @@ class Oracle:
             require(is_request_key(key), "IDEMPOTENCY_KEY_REQUIRED", "requestKey")
             service = bank.roles[user.role].get("service", False)
             require(channel in (rules.get("serviceChannels", ()) if service else STAFF_CHANNELS), "VALIDATION_FAILED", "channel")
+            require(has_utf8_form(received), "VALIDATION_FAILED")
             check_shape(rules["payload"], payload)
             print_ = fingerprint(command, rules["payload"])
             if key in bank.idempotency:
@@ -168,6 +170,14 @@ def is_request_key(key):
     return isinstance(key, str) and REQUEST_KEY.fullmatch(key) is not None
 
 
+def has_utf8_form(payload):
+    """False when a name or a text holds half of a surrogate pair, which no engine could store unchanged."""
+    try:
+        return bool(compact_json(payload).encode())
+    except UnicodeEncodeError:
+        return False
+
+
 def split_fields(text):
     """Split 'a:x,b:enum(p,q)' on the commas outside parentheses."""
     return re.findall(r"[^,()]+(?:\([^)]*\))?", text)
@@ -199,7 +209,7 @@ def without_nulls(value):
 
 
 def check_shape(spec, payload):
-    """Unknown fields first, then the fields in the order of the catalogue, then every amount."""
+    """Object by object: unknown fields first, then the fields in the order of the catalogue. Every amount comes last."""
     amounts = []
     check_fields(spec, payload, "", amounts)
     for path, value in amounts:

@@ -10,7 +10,7 @@ import type { Payloads } from './payloads'
 import { sha256 } from './sha256'
 import type { CommandRequest, CommandResult, CommandStatus, EngineState, FaultPoint, User } from './types'
 import { UnitOfWork } from './unit-of-work'
-import { canonicalJson, validatePayload } from './validation'
+import { canonicalJson, isReadable, validatePayload } from './validation'
 
 export interface PipelineServices {
   /** Milliseconds since the epoch, for posted timestamps and measured durations. */
@@ -228,7 +228,7 @@ export class CommandPipeline {
       approvalId: result.approvalId,
       replayed: result.replayed,
       correlationId,
-      payloadDigest: sha256(canonicalJson(request.payload ?? {})),
+      payloadDigest: isReadable(request.payload) ? sha256(canonicalJson(request.payload)) : null,
       executionMs,
     })
   }

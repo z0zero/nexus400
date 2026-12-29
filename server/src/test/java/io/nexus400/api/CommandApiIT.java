@@ -73,9 +73,11 @@ class CommandApiIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "{", "[]", "\"text\"", "{\"amount\":\"1.00\",\"amount\":\"2.00\"}", "{} {}"})
+    @ValueSource(strings = {"", "{", "[]", "\"text\"", "{\"amount\":\"1.00\",\"amount\":\"2.00\"}", "{} {}",
+        "{\"narrative\":\"x\\ud83cy\"}", "{\"narrative\":\"x\\udf3ey\"}", "{\"narrative\\ud83c\":\"x\"}"})
     void aBrokenBodyIsAValidationErrorAndNeverAServerError(String body) {
-        api.command(TELLER, "transfer-internal", key, body).expectError(400, "VALIDATION_FAILED");
+        Api.Answer refused = api.command(TELLER, "transfer-internal", key, body).expectError(400, "VALIDATION_FAILED");
+        assertThat(refused.body().at("/error/field").isNull()).as("no field of an unreadable body").isTrue();
     }
 
     @Test

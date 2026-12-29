@@ -33,6 +33,9 @@ function compactJson(value) {
   return sortedJson(present(value), ',', ':');
 }
 
+/** False when a name or a text holds half of a surrogate pair. Such a payload is refused and has no digest. */
+const hasUtf8Form = (value) => (typeof value === 'string' ? value.isWellFormed() : !value || typeof value !== 'object' || Object.entries(value).every(([name, item]) => name.isWellFormed() && hasUtf8Form(item)));
+
 /** The operation is a stub in this source tree, so the scenario says nothing about the program. */
 export class NotImplemented extends Error {}
 
@@ -148,7 +151,7 @@ export class Run {
     this.commands.slice(0, records.length).forEach(({ step, envelope: e, payload }, i) => {
       const expected = {
         user_id: step.actor, channel: step.channel, operation: step.operation, request_key: e.requestKey, outcome: e.status, replayed: e.replayed ? 'Y' : 'N',
-        error_code: e.error?.code ?? null, reference: e.reference, approval_id: e.approvalId, payload_digest: sha256(compactJson(payload)),
+        error_code: e.error?.code ?? null, reference: e.reference, approval_id: e.approvalId, payload_digest: hasUtf8Form(payload) ? sha256(compactJson(payload)) : null,
         // A replay answers with the stored identifier and is recorded under its own.
         correlation_id: e.replayed ? records[i].correlation_id : e.correlationId,
       };
