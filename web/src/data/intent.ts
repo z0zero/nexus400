@@ -1,6 +1,6 @@
 import type { CommandOutcome, CommandSender } from './client'
 import type { CommandChannel, CommandError, CommandResult, Operation, Payload, PayloadOf } from './contract'
-import { clearPersisted, createStore, readPersisted, writePersisted, type Store } from '@/lib/store'
+import { createStore, readPersisted, writePersisted, type Store } from '@/lib/store'
 import { workspaceSlot } from '@/lib/workspace'
 
 /**
@@ -47,7 +47,7 @@ export function newRequestKey(): string {
 
 export const freshIntent = (): IntentState => ({ requestKey: newRequestKey(), sent: undefined, phase: { at: 'DRAFT' } })
 
-const isIntent = (value: unknown): value is IntentState => {
+export const isIntent = (value: unknown): value is IntentState => {
   const intent = value as IntentState | undefined
   return typeof intent?.requestKey === 'string' && KEY_PATTERN.test(intent.requestKey) && typeof intent.phase?.at === 'string'
 }
@@ -66,12 +66,6 @@ export function createIntentStore(name?: string): IntentStore {
 
 /** True while nobody can say what the bank did: sending, or sent without a definitive answer. */
 export const isOpen = ({ phase }: IntentState): boolean => phase.at === 'SENDING' || phase.at === 'UNKNOWN'
-
-/** For a command without a draft of its own. Only a request with an open outcome survives a reload, everything else starts over. */
-export function createOutcomeStore(name: string): IntentStore {
-  const persistence = workspaceSlot(name, isIntent)
-  return createStore(resumeIntent(readPersisted(persistence)), (value) => (isOpen(value) ? writePersisted(persistence, value) : clearPersisted(persistence)))
-}
 
 const sameRequest = (left: SentRequest, right: SentRequest): boolean => JSON.stringify(left) === JSON.stringify(right)
 

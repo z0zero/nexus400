@@ -1,6 +1,8 @@
+import { accounts } from '../src/i18n/accounts.id'
 import { common } from '../src/i18n/common.id'
 import { journal } from '../src/i18n/journal.id'
 import { nav } from '../src/i18n/nav.id'
+import { posting } from '../src/i18n/posting.id'
 import { transfer } from '../src/i18n/transfer.id'
 import { expect, test, type Bank } from './support'
 
@@ -37,6 +39,26 @@ test('a lost reply is an unknown outcome until the status is checked', async ({ 
   await expect(page.getByRole('group', { name: say(common, 'unknown.title') })).toBeVisible()
   await page.getByRole('button', { name: say(common, 'unknown.check') }).click()
   await expect(page).toHaveURL(/#\/receipt\/NX40019$/)
+})
+
+test('a reload leads back to a request whose dialog is gone', async ({ page, bank, say }) => {
+  await bank.open('/accounts/001400000001')
+  await bank.actAs('CSR01')
+  await bank.breakNetwork('LOSE_REPLY')
+  await page.getByRole('button', { name: say(accounts, 'hold.place'), exact: true }).click()
+  await page.locator('#hold-amount').fill('1500000')
+  await page.locator('#hold-reason').fill('Court order')
+  await page.getByRole('dialog').getByRole('button', { name: say(accounts, 'hold.place') }).click()
+  await expect(page.getByRole('group', { name: say(common, 'unknown.title') })).toBeVisible()
+  await page.reload()
+  await bank.settled()
+  const notice = page.getByRole('group', { name: say(posting, 'open.title', { count: 1 }) })
+  await expect(notice).toBeVisible()
+  await bank.inspect('open-request')
+  await notice.getByRole('button').click()
+  await page.getByRole('dialog').getByRole('button', { name: say(common, 'unknown.check') }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(notice).toHaveCount(0)
 })
 
 test('nothing leaves the browser while it is offline, and reading says so', async ({ page, bank, say }) => {

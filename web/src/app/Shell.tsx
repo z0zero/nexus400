@@ -21,6 +21,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { EngineNotice } from './EngineNotice'
 import { GoTo } from './GoTo'
 import { Brand, GoToButton, NumberedMenu } from './Menu'
+import { OpenRequests } from './OpenRequests'
 import { findRoute, optionOf } from './routes'
 import { SessionDialog } from './SessionDialog'
 import { SettingsDialog } from './Settings'
@@ -181,6 +182,7 @@ export function Shell() {
         <main className={styles.main} id="main">
           <StorageNotice onSettings={() => setLayer('settings')} />
           <EngineNotice />
+          <OpenRequests />
           <CurrentPage path={path} />
         </main>
       </div>
