@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { useBank } from '@/data/context'
 import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
@@ -74,7 +74,8 @@ function LeaveButton() {
     <Button
       look="quiet"
       onClick={() => {
-        leave()
+        // The start page changes its own message with the tour. What is said here has to come after that.
+        flushSync(leave)
         say({ text: t('left') })
         expectHeading()
       }}

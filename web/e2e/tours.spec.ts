@@ -253,7 +253,7 @@ test('the tour for specialists goes from the 5250 screen to its source', async (
   await bank.inspect('ibmi-entry')
   await page.locator('#transfer-5250-amount').focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('button', { name: say(transfer, 'post') })).toBeVisible()
+  await expect(command(page)).toContainText(say(transfer, 'post'))
   await page.keyboard.press('Enter')
 
   for (const id of ['display', 'program', 'gate', 'transfer', 'journal', 'binder', 'batch', 'status', 'own'] as const) {

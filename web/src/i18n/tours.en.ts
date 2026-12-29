@@ -31,7 +31,7 @@ export default {
   'quick.evidence.title': 'Read the evidence',
   'quick.evidence.body': 'The receipt names the journal, its entries and the new balances. A journal is never changed, only reversed by a second one.',
   'quick.terminal.title': 'Turn it into a 5250 screen',
-  'quick.terminal.body': 'Press F9. Form and terminal share one draft, one set of checks and one request key.',
+  'quick.terminal.body': 'Press F9 or choose 5250. Form and terminal share one draft, one set of checks and one request key.',
   'quick.terminal.done': 'The terminal has the keyboard.',
   'quick.engine.title': 'Know what answered',
   'quick.engine.body': 'This bank is a simulation in your browser. A Java server follows the same contract. The RPG programs for IBM i are written, but none has run on one yet.',

@@ -34,7 +34,7 @@ export const tours = dictionary(en, {
   'quick.evidence.title': 'Baca buktinya',
   'quick.evidence.body': 'Bukti transaksi memuat jurnal, entri, dan saldo barunya. Jurnal tidak pernah diubah, hanya dibalik dengan jurnal kedua.',
   'quick.terminal.title': 'Ubah menjadi layar 5250',
-  'quick.terminal.body': 'Tekan F9. Formulir dan terminal memakai satu draf, satu rangkaian pemeriksaan, dan satu kunci permintaan.',
+  'quick.terminal.body': 'Tekan F9 atau pilih 5250. Formulir dan terminal memakai satu draf, satu rangkaian pemeriksaan, dan satu kunci permintaan.',
   'quick.terminal.done': 'Keyboard sekarang milik terminal.',
   'quick.engine.title': 'Ketahui siapa yang menjawab',
   'quick.engine.body': 'Bank ini simulasi di peramban Anda. Server Java mengikuti kontrak yang sama. Program RPG untuk IBM i sudah ditulis, tetapi belum pernah dijalankan di sana.',
