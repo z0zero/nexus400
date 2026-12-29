@@ -118,6 +118,10 @@ describe('a session', () => {
     await user.click(await screen.findByRole('button', { name: 'Reset now' }))
     expect(await screen.findByText('NXB1203')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('The sandbox was not reset, because other work is still running. Try again when it has ended. NXB1203')
+    // It broke, and nobody can say whether before the end of the reset or after it.
+    server.reset = reply(500, refusal('INTERNAL_ERROR'))
+    await user.click(await screen.findByRole('button', { name: 'Reset now' }))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('The sandbox was not reset, or its answer was lost. Try again.'))
     server.reset = undefined
     await user.click(await screen.findByRole('button', { name: 'Reset now' }))
     expect(await screen.findByText('Sandbox data is back to the start.')).toBeInTheDocument()

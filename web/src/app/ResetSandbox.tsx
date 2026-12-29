@@ -10,6 +10,9 @@ import { server } from '@/i18n/server.id'
 import { say } from '@/lib/dock'
 import { Button, ButtonRow } from '@/ui/Button'
 
+/** These say that something broke, not that the old books are still there: the reset can have ended before its answer was lost. */
+const UNSURE: readonly string[] = ['INTERNAL_ERROR', 'OUTCOME_UNKNOWN']
+
 /** Brings the first business day back, after a second look. A server can refuse it or lose its answer, so a failure stays beside the button. */
 export function ResetSandbox({ onDone }: { onDone?: () => void }) {
   const t = useT(nav)
@@ -27,7 +30,7 @@ export function ResetSandbox({ onDone }: { onDone?: () => void }) {
     try {
       await reset()
     } catch (error) {
-      setRefusal(error instanceof ClientFailure ? error.symbol : undefined)
+      setRefusal(error instanceof ClientFailure && error.symbol && !UNSURE.includes(error.symbol) ? error.symbol : undefined)
       setState('FAILED')
       return
     }
