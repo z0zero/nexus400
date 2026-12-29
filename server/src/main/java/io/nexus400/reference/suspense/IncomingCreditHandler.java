@@ -18,7 +18,6 @@ import io.nexus400.reference.ledger.JournalDraft;
 import io.nexus400.reference.ledger.LedgerPoster;
 import io.nexus400.reference.ledger.Posting;
 import io.nexus400.reference.suspense.SuspenseStore.NewItem;
-import io.nexus400.rules.Narrative;
 import java.math.BigDecimal;
 import java.util.Map;
 import org.springframework.stereotype.Component;
@@ -94,7 +93,6 @@ class IncomingCreditHandler implements CommandHandler<IncomingCreditHandler.Payl
     }
 
     private Posting post(CommandContext context, Payload payload, JournalDraft draft) {
-        draft.narrative(Narrative.of(payload.senderName(), payload.senderBank()));
-        return ledger.post(context.journalHeader(context.originBranch(null)), draft).orElseThrow();
+        return ledger.post(context.journalHeader(context.originBranch(null)), draft.narrative(payload.senderName())).orElseThrow();
     }
 }

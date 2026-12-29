@@ -70,7 +70,7 @@ class ProductStoresIT {
         Posting parked = post("1110", "2300");
         String id = suspense.insert(new SuspenseStore.NewItem("BIFAST", "001400009999", AMOUNT, "IDR", ErrorCode.ACCOUNT_NOT_FOUND,
                 "SYNBANK", "Synthetic Sender"), parked);
-        assertThat(suspense.lockOpen(id)).contains(new SuspenseItem(id, "BIFAST", AMOUNT, parked.reference()));
+        assertThat(suspense.lockOpen(id)).contains(new SuspenseItem(id, "BIFAST", AMOUNT, "Synthetic Sender", parked.reference()));
 
         suspense.resolve(id, post("2300", "1110"));
         assertThat(suspense.lockOpen(id)).isEmpty();

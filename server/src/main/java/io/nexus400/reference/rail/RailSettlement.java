@@ -30,7 +30,7 @@ public class RailSettlement {
 
     public Posting settle(PaymentOrder order, JournalHeader header) {
         String currency = catalog.baseCurrency().code();
-        Posting posting = post(header, ledger.draft("EXS").narrative("Settlement of " + order.orderId())
+        Posting posting = post(header, ledger.draft("EXS").narrative(order.beneficiaryName())
                 .debitGl(Gl.OUTGOING_CLEARING, Branch.HEAD_OFFICE, currency, order.amount())
                 .creditGl(catalog.rail(order.rail()).settlementGl(), Branch.HEAD_OFFICE, currency, order.amount()));
         orders.close(order.orderId(), Status.SETTLED, posting);
@@ -55,7 +55,7 @@ public class RailSettlement {
     }
 
     private JournalDraft reversal(PaymentOrder order, PostedJournal original) {
-        return ledger.draft("REV").narrative("Return of " + order.orderId()).reverse(original);
+        return ledger.draft("REV").narrative(order.beneficiaryName()).reverse(original);
     }
 
     private Posting post(JournalHeader header, JournalDraft draft) {

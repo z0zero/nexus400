@@ -17,8 +17,8 @@ public class PaymentOrderStore {
     }
 
     private static final String SELECT = """
-            select o.order_id, o.rail, o.account_no, o.to_account_no, o.amount, o.status, o.maker, j.reference,
-                   s.reference as settlement_reference
+            select o.order_id, o.rail, o.account_no, o.to_account_no, o.beneficiary_name, o.amount, o.status, o.maker,
+                   j.reference, s.reference as settlement_reference
             from payment_order o
                      join journal j on j.journal_no = o.journal_no
                      left join journal s on s.journal_no = o.settlement_journal_no

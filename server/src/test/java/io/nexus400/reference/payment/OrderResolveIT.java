@@ -98,8 +98,12 @@ class OrderResolveIT {
                 """, resolved.reference())).isEqualTo(txnCode + " BACKOFC01 BACKOFC02 000 TELLER");
         assertThat(text("select order_status || ' ' || settlement_reference from v_payment_order where order_id = ?", orderId))
                 .isEqualTo(outcome + " " + resolved.reference());
-        assertThat(text("select exception_type || ' ' || exception_status || ' ' || resolved_by from v_exception")).isEqualTo(
-                "RAIL_TIMEOUT RESOLVED BACKOFC01");
+        assertThat(text("""
+                select exception_type || ' ' || exception_status || ' ' || resolved_by || ' ' || coalesce(resolution_note, 'without a note')
+                from v_exception
+                """)).isEqualTo("RAIL_TIMEOUT RESOLVED BACKOFC01 without a note");
+        assertThat(jdbc.sql("select distinct narrative from journal where txn_code in ('EXO', 'EXS', 'REV')").query(String.class).list())
+                .containsExactly("Synthetic Payee");
         assertThat(bank.ledger(PAYER)).isEqualTo(balance);
         bank.assertReconciled();
     }
@@ -116,9 +120,9 @@ class OrderResolveIT {
     @Test
     void aTimeoutClosedByHandDoesNotStopTheResolution() {
         String orderId = send(SILENT);
-        exceptions.resolve("RAIL_TIMEOUT", orderId, "BACKOFC02", "Called the rail");
+        exceptions.resolve("RAIL_TIMEOUT", orderId, "BACKOFC02");
         resolve(orderId, "SETTLED");
-        assertThat(text("select resolved_by || ': ' || resolution_note from v_exception")).isEqualTo("BACKOFC02: Called the rail");
+        assertThat(text("select resolved_by from v_exception")).isEqualTo("BACKOFC02");
     }
 
     @Test
@@ -145,7 +149,7 @@ class OrderResolveIT {
         String orderId = settledButContradicted();
         assertRefused(request(orderId, "SETTLED"), ErrorCode.ORDER_NOT_IN_DOUBT);
         CommandResult request = request(orderId, "REJECTED");
-        exceptions.resolve("RAIL_MISMATCH", orderId, "BACKOFC02", "The rail was wrong");
+        exceptions.resolve("RAIL_MISMATCH", orderId, "BACKOFC02");
         assertRefused(bank.approve(CHECKER, request), ErrorCode.ORDER_NOT_IN_DOUBT);
         assertRefused(request(orderId, "REJECTED"), ErrorCode.ORDER_NOT_IN_DOUBT);
         assertThat(bank.ledger(PAYER)).isEqualTo("4897100.00");

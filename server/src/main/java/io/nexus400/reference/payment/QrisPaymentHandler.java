@@ -17,7 +17,6 @@ import io.nexus400.reference.ledger.Gl;
 import io.nexus400.reference.ledger.JournalDraft;
 import io.nexus400.reference.ledger.LedgerPoster;
 import io.nexus400.reference.rail.RailRules;
-import io.nexus400.rules.Narrative;
 import java.math.BigDecimal;
 import org.springframework.stereotype.Component;
 
@@ -56,7 +55,7 @@ class QrisPaymentHandler implements CommandHandler<QrisPaymentHandler.Payload> {
 
     @Override
     public Prepared prepare(CommandContext context, Payload payload) {
-        Payee merchant = payees.requireMerchant(payload.merchantId(), "merchantId");
+        payees.requireMerchant(payload.merchantId(), "merchantId");
         Rail rail = catalog.rail(RAIL);
         Currency rupiah = catalog.baseCurrency();
         Account from = AccountRules.existing(accounts.lock(payload.fromAccountNo()), payload.fromAccountNo(), "fromAccountNo");
@@ -69,7 +68,7 @@ class QrisPaymentHandler implements CommandHandler<QrisPaymentHandler.Payload> {
 
         String origin = context.originBranch(from.branch());
         return Prepared.direct(() -> {
-            JournalDraft draft = ledger.draft("QRP").narrative(Narrative.of(merchant.code(), merchant.name()))
+            JournalDraft draft = ledger.draft("QRP").narrative(payload.merchantId())
                     .debit(from, payload.amount())
                     .creditGl(Gl.QRIS_SETTLEMENT, Branch.HEAD_OFFICE, rupiah.code(), payload.amount());
             return Effect.postedOrCompleted(ledger.post(context.journalHeader(origin), draft));

@@ -6,7 +6,7 @@ import io.nexus400.reference.batch.StepName;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** Keeps the closing balance of every GL position that ever moved, also when it is zero. */
+/** Keeps the closing balance of every GL position that has one. */
 @Component
 class GlSnapshotStep implements BatchStep {
 
@@ -28,6 +28,7 @@ class GlSnapshotStep implements BatchStep {
                         select ?, ?, branch_code, gl_code, currency, sum(case dr_cr when 'D' then amount else -amount end)
                         from journal_line
                         group by branch_code, gl_code, currency
+                        having sum(case dr_cr when 'D' then amount else -amount end) <> 0
                         """)
                 .params(context.businessDate(), context.kind().name())
                 .update();

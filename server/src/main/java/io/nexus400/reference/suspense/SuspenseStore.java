@@ -38,7 +38,7 @@ public class SuspenseStore {
     /** A resolved item counts as missing. */
     public Optional<SuspenseItem> lockOpen(String suspenseId) {
         return jdbc.sql("""
-                        select i.suspense_id, i.rail, i.amount, j.reference
+                        select i.suspense_id, i.rail, i.amount, i.sender_name, j.reference
                         from suspense_item i join journal j on j.journal_no = i.journal_no
                         where i.suspense_id = ? and i.status = 'OPEN'
                         for no key update of i

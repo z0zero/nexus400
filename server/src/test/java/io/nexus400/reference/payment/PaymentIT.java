@@ -87,15 +87,15 @@ class PaymentIT {
                         "ATM 002 ATM SVCCHNL: SYN-ATM-01",
                         List.of("002 2010 002400000001 D 500000.00", "000 1030 C 500000.00", "000 1900 D 500000.00", "002 1900 C 500000.00")),
                 arguments(Channel.WEB, Operation.VA_PAYMENT, virtualAccount("88003000000001", "002400000001", "500000"),
-                        "VAP 002 WEB SVCCHNL: Payment to 88003000000001",
+                        "VAP 002 WEB SVCCHNL: 88003000000001",
                         List.of("002 2010 002400000001 D 500000.00", "003 2020 003410000001 C 500000.00", "002 1900 C 500000.00",
                                 "003 1900 D 500000.00")),
                 arguments(Channel.MOBILE, Operation.BILL_PAYMENT, bill("PWR01", PAYER, "350000"),
-                        "BIL 001 MOBILE SVCCHNL: PWR01, INV-7",
+                        "BIL 001 MOBILE SVCCHNL: INV-7",
                         List.of("001 2010 001400000001 D 350000.00", "000 2400 C 350000.00", "001 2010 001400000001 D 2500.00", "001 4010 C 2500.00",
                                 "000 1900 D 350000.00", "001 1900 C 350000.00")),
                 arguments(Channel.MOBILE, Operation.QRIS_PAYMENT, qris("QR0001", PAYER, "75000"),
-                        "QRP 001 MOBILE SVCCHNL: QR0001, Kopi Braga (synthetic)",
+                        "QRP 001 MOBILE SVCCHNL: QR0001",
                         List.of("001 2010 001400000001 D 75000.00", "000 1140 C 75000.00", "000 1900 D 75000.00", "001 1900 C 75000.00")));
     }
 
@@ -154,7 +154,8 @@ class PaymentIT {
                         "fromAccountNo"),
                 arguments(Channel.WEB, Operation.VA_PAYMENT, virtualAccount(DORMANT_VA, DOLLARS, "10.005"),
                         ErrorCode.ACCOUNT_DORMANT, "vaNo"),
-                arguments(Channel.WEB, Operation.VA_PAYMENT, virtualAccount(GIRO_VA, DOLLARS, "10.005"), ErrorCode.CURRENCY_MISMATCH, null),
+                arguments(Channel.WEB, Operation.VA_PAYMENT, virtualAccount(GIRO_VA, DOLLARS, "10.005"), ErrorCode.CURRENCY_MISMATCH,
+                        "vaNo"),
                 arguments(Channel.WEB, Operation.VA_PAYMENT, virtualAccount(GIRO_VA, SMALL, "250000000.50"),
                         ErrorCode.AMOUNT_SCALE, "amount"),
                 arguments(Channel.WEB, Operation.VA_PAYMENT, virtualAccount(GIRO_VA, SMALL, "250000001"), ErrorCode.LIMIT_TXN_EXCEEDED,
@@ -231,7 +232,7 @@ class PaymentIT {
     @Test
     void aBankWidePayerStartsAtTheBranchOfTheDebitedAccount() {
         assertThat(header(bank.execute("BACKOFC01", Operation.BILL_PAYMENT, bill("WTR01", "002400000001", "10000")).reference()))
-                .isEqualTo("BIL 002 TELLER BACKOFC01: WTR01, INV-7");
+                .isEqualTo("BIL 002 TELLER BACKOFC01: INV-7");
         assertThat(header(bank.execute("BACKOFC01", Operation.VA_PAYMENT, virtualAccount(GIRO_VA, "003400000001", "10000")).reference()))
                 .startsWith("VAP 003 TELLER BACKOFC01: ");
         assertThat(header(bank.execute("TELLER01", Operation.VA_PAYMENT, virtualAccount("88003000000001", GIRO, "10000")).reference()))
@@ -243,6 +244,6 @@ class PaymentIT {
         CommandResult result = bank.execute("TELLER01", Operation.BILL_PAYMENT, Map.of("billerCode", "PWR01",
                 "billReference", "7".repeat(140), "fromAccountNo", PAYER, "amount", "10000"));
         assertPosted(result);
-        assertThat(header(result.reference())).endsWith(": PWR01, " + "7".repeat(133));
+        assertThat(header(result.reference())).endsWith(": " + "7".repeat(140));
     }
 }

@@ -71,7 +71,7 @@ class ExternalTransferHandler implements CommandHandler<ExternalTransferHandler.
         String origin = context.originBranch(from.branch());
         String summary = rail.name() + " transfer " + Money.text(payload.amount()) + " " + rupiah.code() + " from " + from.accountNo();
         return new Prepared(new ApprovalTerms(origin, payload.amount(), rupiah.code(), summary), () -> {
-            Posting outgoing = ledger.post(context.journalHeader(origin), ledger.draft("EXO")
+            Posting outgoing = ledger.post(context.journalHeader(origin), ledger.draft("EXO").narrative(payload.beneficiaryName())
                     .debit(from, payload.amount())
                     .creditGl(Gl.OUTGOING_CLEARING, Branch.HEAD_OFFICE, rupiah.code(), payload.amount())
                     .fee(from, rail.fee())).orElseThrow();

@@ -76,11 +76,11 @@ class SuspenseIT {
     void aMatchedCreditIsCustomerActivityAndNamesTheSender() {
         CommandResult received = receive("002400000001", "1250000");
         assertPosted(received);
-        assertThat(received.result().has("suspenseId")).isFalse();
+        assertThat(received.result()).as("nothing beyond the journal").isNull();
         assertThat(bank.lines(received.reference())).containsExactly("000 1120 D 1250000.00", "002 2010 002400000001 C 1250000.00",
                 "000 1900 C 1250000.00", "002 1900 D 1250000.00");
         assertThat(text("select txn_code || ' ' || origin_branch || ' ' || channel || ': ' || narrative from journal where reference = ?",
-                received.reference())).isEqualTo("EXI 000 RAIL: Synthetic Sender, SYNBANK");
+                received.reference())).isEqualTo("EXI 000 RAIL: Synthetic Sender");
         assertThat(text("select last_customer_txn_on from account where account_no = '002400000001'")).isEqualTo("2026-01-30");
         bank.assertReconciled();
     }
@@ -152,7 +152,7 @@ class SuspenseIT {
         assertThat(bank.lines(resolved.reference())).containsExactly("000 2300 D 300000.00", "001 2010 001400000003 C 300000.00",
                 "000 1900 C 300000.00", "001 1900 D 300000.00");
         assertThat(text("select origin_branch || ' ' || maker || ' ' || checker || ': ' || narrative from journal where reference = ?",
-                resolved.reference())).isEqualTo("000 BACKOFC01 BACKOFC02: Credit of " + suspenseId);
+                resolved.reference())).isEqualTo("000 BACKOFC01 BACKOFC02: Synthetic Sender");
         assertThat(text("select suspense_status || ' ' || resolution_reference from v_suspense"))
                 .isEqualTo("RESOLVED " + resolved.reference());
         assertThat(text("select last_customer_txn_on from account where account_no = ?", RECEIVER)).isEqualTo("2026-01-02");
@@ -164,6 +164,7 @@ class SuspenseIT {
         CommandResult resolved = bank.approve(CHECKER, request(park("400000"), "RETURN", null));
         assertPosted(resolved);
         assertThat(bank.lines(resolved.reference())).containsExactly("000 2300 D 400000.00", "000 1120 C 400000.00");
+        assertThat(text("select narrative from journal where reference = ?", resolved.reference())).isEqualTo("Synthetic Sender");
         bank.assertReconciled();
     }
 
