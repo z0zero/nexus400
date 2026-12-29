@@ -14,7 +14,8 @@ no run on an IBM i has been recorded.
 
 ## Develop
 
-Node 22.12 or later.
+Node.js 22.22.2 or later, with version 24 from 24.15 on, as the tests need it. To look at the pages and to build them 22.12 or later is
+enough.
 
 ```
 npm ci

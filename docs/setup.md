@@ -20,7 +20,8 @@ An IBM i needs its own steps: [native-operations.md](native-operations.md). If s
 
 | For | Program | Version | Used here |
 | --- | --- | --- | --- |
-| Pages, tests of the pages, most tools | Node.js with npm | 22.12 or later, 22.18 for the comparison of the engines | 22.24 |
+| Pages, to look at them and to build them | Node.js with npm | 22.12 or later | 22.12 and 22.24 |
+| Tests of the pages, all tools | Node.js with npm | 22.22.2 or later, with version 24 from 24.15 on | 22.22.2 and 22.24 |
 | Server with its database | Docker Engine with the Compose plugin | 25 or later, because the health checks use `start_interval` | 29.10 with Compose 5.8 |
 | Server without Compose, and its tests | Java and Maven | Java 21 | Java 21.0.13, Maven 3.9.11 |
 | Oracle, data generator, evidence | Python, no packages | 3.11 or later | 3.13 |
@@ -29,6 +30,10 @@ An IBM i needs its own steps: [native-operations.md](native-operations.md). If s
 | Browser tests | Chromium of Playwright | the one that `npx playwright install chromium` fetches | 159 |
 
 You need only the rows for the parts that you use. The simulation needs Node.js alone, and the server needs Docker alone.
+
+With an older Node.js than the tests need, `npm ci` warns with `EBADENGINE` about packages that only the tests use, and the pages start all
+the same. With 22.12 the tests of the pages end with `Cannot read properties of undefined`, and the evidence tools with
+`ERR_UNKNOWN_FILE_EXTENSION`.
 
 ### Linux
 
