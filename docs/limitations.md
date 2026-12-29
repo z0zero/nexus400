@@ -55,6 +55,8 @@ differs from them.
   rejected, `888` gives no answer, everything else is accepted. There is no message format, no signature, no queue and no network.
 - Limits and fees of the systems are checked. Opening hours, cut-off times, settlement cycles and liquidity are not modelled.
 - The merchant discount of QRIS is not posted.
+- A journal keeps one text of its request. A bill payment keeps the reference of the bill and not the biller, an incoming payment the
+  sender and not the bank or the system it came through.
 - An incoming payment is entered by staff. It does not arrive from anywhere.
 - The payment of tax, billers and settlement accounts is a manual journal.
 
@@ -108,6 +110,7 @@ Everything in this section is STATICALLY REVIEWED at best, and NATIVE VERIFICATI
 - A fault for a test is set for the whole installation and has no counter. Tests need a system without other users.
 - Lists and their totals are read by two statements and can differ by what was posted in between. Codes that mix letters and digits
   sort in another order than on PostgreSQL.
+- A payload whose field names are written with JSON escapes is refused. The other engines read such a name.
 - Only the business date of a scenario moves. Dates of the seeded accounts and contracts stay.
 
 The server in front of the IBM i was tried without one, with stand-ins for the driver. What that leaves open is listed in
