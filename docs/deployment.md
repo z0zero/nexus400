@@ -23,7 +23,8 @@ npm run build:site --prefix web
 npm run preview:site --prefix web
 ```
 
-The build writes `web/dist` and ends with an error when a page would break the policy that the host sends with it.
+The build writes `web/dist` and ends with an error when a page would break the policy that the host sends with it, or when a package
+in it has no licence text. Publish the folder as a whole: `licenses/` holds the texts that must go with the pages.
 The preview answers on http://localhost:4500 with the headers of [vercel.json](../vercel.json), compression and the page for a wrong
 address. `npm run e2e:site --prefix web` tries the same in Chromium. The parts are described in
 [tools/site](../tools/site/README.md).

@@ -87,8 +87,10 @@ from the desktop, so it leaves out what the desktop leaves out.
 | the books keep every column on a portrait sheet | [print.spec.ts](../web/e2e/print.spec.ts) | phone | The same | The same | Nothing more |
 | a report prints on paper without filters and buttons | [reports.spec.ts](../web/e2e/reports.spec.ts) | phone | The same | The same | Nothing more |
 | the server sends the headers of the deployment | [site.check.ts](../web/e2e/site.check.ts) | phone | The answers of a server do not depend on the screen | Not needed. That the pages work under these headers is tested on both screens | Nothing more |
+| the pages bring the licences of everything in them | [site.check.ts](../web/e2e/site.check.ts) | phone | The answers of a server do not depend on the screen | Not needed | Nothing more |
 | every role reaches the pages of its rights and is told why the others stay closed | [roles.spec.ts](../web/e2e-server/roles.spec.ts) | phone | Rights do not depend on the width, and the test takes minutes | [RoutePermissionsIT](../server/src/test/java/io/nexus400/api/RoutePermissionsIT.java) checks the right of each route. The menu of the phone is used in most tests | The menu of the phone for roles other than those that the tests work with, and the refused pages on a phone with a server behind them |
 | too many attempts have to wait | [too-many.spec.ts](../web/e2e-server/too-many.spec.ts) | desktop | nginx counts the attempts of an address, so a second run would have to wait | [http-client.test.ts](../web/test/unit/http-client.test.ts) recognises the answer | The message on a desktop. It is the same component with English words |
+| the image brings the licences of the packages in the pages | [session.spec.ts](../web/e2e-server/session.spec.ts) | phone | The same | Not needed | Nothing more |
 | pages of … with the keyboard | [keyboard.spec.ts](../web/e2e/quality/keyboard.spec.ts) | Indonesian, in the run for all looks | The way through a page does not depend on its language | At 1440, 390 and 320 pixels in English | Nothing more |
 
 Three tests run on both screens and check less on the phone. The report does not show that:
