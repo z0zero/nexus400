@@ -123,6 +123,18 @@ describe('the reconciliation page', () => {
     expect(await screen.findByText('Balance corrected by support')).toBeInTheDocument()
   })
 
+  it('asks only those to run the checks who may, and offers them to everybody else', async () => {
+    const client = createSimClient(SimulationEngine.fromCoreSeed())
+    client.demo!.actAs('FINANCE01')
+    const { user } = await openApp('/reconciliation', client)
+    expect(await screen.findByText('The checks are run by: back office or operator. End of day also runs them.')).toBeInTheDocument()
+    expect(screen.queryByText(/Run the checks/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Run checks now' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Act as .*, Operator$/ }))
+    expect(await screen.findByRole('button', { name: 'Run checks now' })).toBeInTheDocument()
+    expect(screen.getByText('Run the checks now. End of day also runs them.')).toBeInTheDocument()
+  })
+
   it('leads from a cash difference to its journal, and explains an exception without a reason', async () => {
     const client = createSimClient()
     await must(client, 'EXTERNAL_TRANSFER', { rail: 'BIFAST', fromAccountNo: '001400000001', toBank: 'BANK-B', toAccountNo: '7700888', beneficiaryName: 'Synthetic Person', amount: '100000.00' })

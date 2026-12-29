@@ -1,14 +1,17 @@
+import { rolesWith } from '@/data/catalog'
 import { useCollected } from '@/data/collect'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useRecordIntent } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
 import { reconciliation } from '@/i18n/reconciliation.id'
+import { useRoleList } from '@/i18n/useRoleList'
 import { focusTitle } from '@/lib/arrival'
 import { usePageMessage, usePrimaryAction, type Message } from '@/lib/dock'
 import { formatDate, formatDateTime, formatTime } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { useQueryState } from '@/lib/router'
+import { ActAs } from '@/ui/ActAs'
 import { Button } from '@/ui/Button'
 import { Facts } from '@/ui/Facts'
 import { IntentOutcome } from '@/ui/IntentOutcome'
@@ -28,6 +31,7 @@ import styles from './Reconciliation.module.css'
 
 const SIZE = 10
 const LISTED = 25
+const RUNNERS = rolesWith('recon:run')
 
 function Checks({ run, onOpen }: { run: Run; onOpen: (check: Check) => void }) {
   const t = useT(reconciliation)
@@ -106,7 +110,8 @@ function Runs({ runs, total, page, current, onOpen, onPage }: { runs: readonly R
 export default function ReconciliationPage() {
   const t = useT(reconciliation)
   const language = useLanguage()
-  const { can } = useSession()
+  const list = useRoleList()
+  const { can, usersOf } = useSession()
   const starter = useStarter()
   const intent = useRecordIntent('RECONCILE')
   const [filters, setFilters] = useQueryState()
@@ -128,7 +133,7 @@ export default function ReconciliationPage() {
   const message = (): Message | undefined => {
     if (sending) return { text: t('running') }
     if (!newest.data) return undefined
-    if (!latest) return { text: t('message.none') }
+    if (!latest) return { text: t(can('recon:run') ? 'message.none' : 'message.noneOther') }
     if (missing) return { text: t('message.missing', { id: filters.run ?? '' }) }
     if (!shown) return undefined
     if (old) return { text: t('message.old', { id: shown.reconId, time: formatDateTime(shown.runAt, language) }) }
@@ -172,7 +177,13 @@ export default function ReconciliationPage() {
               <LoadingState />
             ) : (
               <>
-                <EmptyState title={t('checks.empty')}>{t('checks.emptyBody')}</EmptyState>
+                {can('recon:run') ? (
+                  <EmptyState title={t('checks.empty')}>{t('checks.emptyBody')}</EmptyState>
+                ) : (
+                  <EmptyState title={t('checks.empty')} action={<ActAs users={usersOf(RUNNERS)} />}>
+                    {t('checks.emptyOther', { roles: list(RUNNERS) })}
+                  </EmptyState>
+                )}
                 {exceptions}
               </>
             )
