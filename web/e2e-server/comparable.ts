@@ -6,11 +6,11 @@ type Row = Readonly<Record<string, unknown>>
 const isRow = (value: unknown): value is Row => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** Cannot be equal: clocks, random identifiers, what is made from them, and the words of an adapter. That there is a value still counts. */
-const OWN = new Set(['correlationId', 'executionMode', 'durationMs', 'executionMs', 'digest', 'previousDigest', 'payloadDigest', 'adapterMessage'])
+export const OWN = new Set(['correlationId', 'executionMode', 'durationMs', 'executionMs', 'digest', 'previousDigest', 'payloadDigest', 'adapterMessage'])
 const TIME = /^\d{4}-\d{2}-\d{2}T/
 
 /** Texts that SPEC section 4 leaves to the engine. The detail of a RISK_FLAGGED event is a rule, not a text. */
-const EXPLANATIONS = new Set(['detail', 'errorDetail', 'summary'])
+export const EXPLANATIONS = new Set(['detail', 'errorDetail', 'summary'])
 const isExplanation = (row: Row, name: string): boolean => EXPLANATIONS.has(name) && row.type !== 'RISK_FLAGGED'
 
 export function comparable(value: unknown, name = ''): unknown {
