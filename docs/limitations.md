@@ -79,11 +79,11 @@ differs from them.
 
 - The contract, the oracle, the engines and the interpreter come from the same team. A wrong reading of a rule can be in all of them.
   No banker and no IBM i specialist from outside has reviewed it.
-- 68 scenarios are compared, one command after the other. They leave out references, times, texts and durations. Locks and competing
-  requests have tests of their own, for the Java server only.
+- 68 scenarios are compared, one command after the other. They leave out references, clock times, messages and durations. Locks and
+  competing requests have tests of their own, for the Java server only.
 - The scenarios prove what they contain. Combinations that nobody wrote down are not covered.
-- The engines may differ in things that the contract leaves open, for example the wording of a detail or the field that an error points
-  at. The accepted differences are listed at the top of [contract.spec.ts](../web/e2e-server/contract.spec.ts).
+- The engines may differ in what the contract leaves open, for example the wording of a detail or gaps in the numbers after a rollback.
+  [comparable.ts](../web/e2e-server/comparable.ts) lists these differences.
 
 ## Engine for IBM i
 

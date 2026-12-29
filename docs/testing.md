@@ -14,8 +14,8 @@ record there.
 ## Shared scenarios
 
 A scenario is a list of commands with the bank they start from. The expected document holds everything that has to come out:
-result or error of each step, journals, balances, general ledger, open items, business date. It is compared character for
-character.
+result or error of each step, journals, balances, general ledger, deposits, loans, batch runs, open items and business date. It
+is compared character for character.
 
 ```sh
 npm ci --prefix web
@@ -46,7 +46,7 @@ ci` comes first where a directory has a `package.json`.
 | Web | `npm test --prefix web` | Rules of the simulation, components, whole pages, texts in both languages, the client of the server with prepared answers | What a browser really draws |
 | Browser | `npm run e2e --prefix web` | Pages on the simulation in Chromium: on a desktop in English and on a phone in Indonesian, with accessibility rules | Other browsers, the server |
 | Static site | `npm run e2e:site --prefix web` | The built site under the headers of a deployment, without a network on the second visit | A public host |
-| Pages on the server | `npm run e2e:server --prefix web` | Browser, nginx, server and PostgreSQL together. Every scenario and query gives the same answer from server and simulation, apart from the differences listed in the test. Lost answers, ended sessions, two people at once | Several servers behind a load balancer |
+| Pages on the server | `npm run e2e:server --prefix web` | Browser, nginx, server and PostgreSQL together. Every scenario and query gives the same answer from server and simulation, apart from what [comparable.ts](../web/e2e-server/comparable.ts) names. Lost answers, ended sessions, two people at once | Several servers behind a load balancer |
 | All looks | `npm run quality --prefix web` | Each inspected state and page at five widths, in both themes and languages, with zoom, print and keyboard | That a page is pleasant or easy to understand |
 | Native sources | `npm ci --prefix tools/quality/sourceorbit --ignore-scripts`, `tools/native-check.sh --so tools/quality/sourceorbit/node_modules/.bin/so` | Syntax subset, names, types, SQL against the tables, binder sources, build order, calculations and scenarios by an interpreter | That it compiles, binds, locks or runs on an IBM i |
 | Data generator | `cd tools/datagen && python3 -B -m unittest` | Same input gives the same bytes, the books of a generated bank follow from its journals | That real traffic has this shape |
