@@ -28,10 +28,12 @@ export function outcomeOf(document: object): Outcome {
   return Object.fromEntries(fields.filter(([name]) => name !== 'engine')) as unknown as Outcome
 }
 
+const nameOf = (row: Fields): Json => row.id ?? row.label ?? row.accountNo ?? (row.kind && `${String(row.kind)} ${String(row.businessDate)}`)
+
 /** The names of all rows, or nothing when a row has no name or two rows share one. Then only the position tells them apart. */
 function namesOf(rows: readonly Json[]): string[] | undefined {
   // The lines of a journal are told apart by their position, because two of them may belong to one account.
-  const names = rows.map((row) => (isFields(row) && !row.drCr ? (row.id ?? row.label ?? row.accountNo) : undefined))
+  const names = rows.map((row) => (isFields(row) && !row.drCr ? nameOf(row) : undefined))
   return names.every((name) => typeof name === 'string') && new Set(names).size === names.length ? (names as string[]) : undefined
 }
 

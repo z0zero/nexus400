@@ -74,6 +74,6 @@ export function runScenario(engine: SimulationEngine, scenario: Scenario): Scena
     })
     const last = results.at(-1)
     if (last) byStep.set(step.id, last)
-    return { id: step.id, results, repeated: step.repeat !== undefined, journalsBefore, journalsAfter: engine.state.journals.length }
+    return { id: step.id, results, repeated: step.repeat !== undefined, journalsBefore, journalsAfter: engine.state.journals.length, auditDate: engine.state.audit.at(-1)?.businessDate ?? null }
   })
 }

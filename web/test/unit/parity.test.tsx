@@ -19,7 +19,7 @@ describe('the rows of a comparison', () => {
   })
 
   it('mark every changed value once, in the part where it belongs', () => {
-    const parts = { balance: 'balances', amount: 'journals', side: 'journals', error: 'steps', status: 'steps' }
+    const parts = { balance: 'balances', amount: 'journals', side: 'journals', error: 'steps', field: 'steps', status: 'steps', items: 'batches' }
     for (const document of documents)
       for (const mutation of MUTATIONS) {
         const changed = mutate(outcomeOf(document), mutation)
@@ -33,9 +33,22 @@ describe('the rows of a comparison', () => {
   it('mark an amount that only one of them has', () => {
     const [document] = documents
     const expected = outcomeOf(document!)
+    const last = expected.journals.at(-1)!
     const shorter = { ...expected, journals: expected.journals.slice(0, -1) }
-    expect(marked(expected, shorter)).toHaveLength(expected.journals.at(-1)!.lines.length)
-    expect(marked(shorter, expected)).toHaveLength(expected.journals.at(-1)!.lines.length)
+    // One row a line, and one for the narrative when the journal has one.
+    const rows = last.lines.length + (last.narrative === null ? 0 : 1)
+    expect(marked(expected, shorter)).toHaveLength(rows)
+    expect(marked(shorter, expected)).toHaveLength(rows)
+  })
+
+  it('mark a changed narrative and a batch run that only one of them has', () => {
+    const expected = outcomeOf(documents.find(({ scenario }) => scenario === 'SC-027-period-restart')!)
+    const worded = { ...expected, journals: expected.journals.map((journal, index) => (index === 0 ? { ...journal, narrative: 'Another text' } : journal)) }
+    expect(marked(expected, worded)).toEqual([`journals ${expected.journals[0]!.label}.narrative`])
+    const { kind, businessDate, steps } = expected.batches.at(-1)!
+    const found = marked(expected, { ...expected, batches: expected.batches.slice(0, -1) })
+    expect(found).toHaveLength(steps.length + 2)
+    expect(found.every((row) => row.startsWith(`batches ${kind}|${businessDate}.`))).toBe(true)
   })
 })
 
