@@ -138,7 +138,7 @@ reference engine, and 40 integration tests ran against it.
 | Lock on the request key | ConcurrencyIT: 50 identical requests |
 | Lock on the accounts | ConcurrencyIT: 100 withdrawals, transfers in opposite directions, mixed services |
 | Ascending order of the accounts | ConcurrencyIT: transfers in opposite directions, mixed services |
-| Second attempt after a deadlock | DeadlockIT. One of its two tests then waits for the missing attempt without an end, so the run has to be stopped by hand |
+| Second attempt after a deadlock | DeadlockIT, both tests. One waits for the missing attempt until its limit of a minute |
 | Postings hold the business day | BatchRunIT: a transfer is posted after the end of day has begun |
 | Lock for a single batch | BatchRunIT: simultaneous starts, a run that a dead process left behind |
 | Balance check of a journal in the database | LedgerGuardIT: an unbalanced journal |
