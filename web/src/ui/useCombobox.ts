@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { registerPrompt } from '@/lib/keys'
 
 interface ComboboxOptions<Option> {
@@ -20,10 +20,13 @@ export function useCombobox<Option>({ id, options, onAccept, onPrompt, naming }:
   const input = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
+  /** Enter came before the list. It counts as soon as the list is there, unless the person goes on typing or leaves. */
+  const early = useRef(false)
   const first = naming === 'READY' && options.length > 0 ? 0 : -1
   const current = active >= 0 && active < options.length ? active : first
 
   const show = (index: number) => {
+    early.current = false
     setOpen(true)
     setActive(index)
   }
@@ -32,6 +35,7 @@ export function useCombobox<Option>({ id, options, onAccept, onPrompt, naming }:
     show(-1)
   }
   const hide = () => {
+    early.current = false
     setOpen(false)
     setActive(-1)
   }
@@ -39,6 +43,16 @@ export function useCombobox<Option>({ id, options, onAccept, onPrompt, naming }:
     onAccept(option)
     hide()
   }
+  const answer = useEffectEvent(() => {
+    if (!early.current) return
+    const [option] = options
+    if (option === undefined) hide()
+    else accept(option)
+  })
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the answer of the bank, not a render, takes the choice
+    if (naming === 'READY') answer()
+  }, [naming])
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const last = options.length - 1
@@ -61,7 +75,11 @@ export function useCombobox<Option>({ id, options, onAccept, onPrompt, naming }:
         return hide()
       case 'Enter': {
         const option = options[current]
-        if (open && naming === 'WAITING') return event.preventDefault()
+        if (open && naming === 'WAITING') {
+          event.preventDefault()
+          early.current = true
+          return
+        }
         if (!open || !option) return hide()
         event.preventDefault()
         return accept(option)

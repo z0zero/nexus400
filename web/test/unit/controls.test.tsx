@@ -38,16 +38,15 @@ describe('account combobox', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
-  it('waits with Enter until the list belongs to the name', async () => {
+  it('answers an early Enter when the list belongs to the name', async () => {
     const { user } = mount(<Accounts />)
     await user.click(field())
     fireEvent.change(field(), { target: { value: 'raka' } })
     fireEvent.keyDown(field(), { key: 'Enter' })
     // Not the first of all accounts, which the list still showed.
     expect(field()).toHaveValue('raka')
-    await waitFor(() => expect(field()).toHaveAttribute('aria-activedescendant'))
-    await user.keyboard('{Enter}')
-    expect(field()).toHaveValue('001-400-000002')
+    await waitFor(() => expect(field()).toHaveValue('001-400-000002'))
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
   it('highlights nothing for a number, so that Enter goes on with the form', async () => {
