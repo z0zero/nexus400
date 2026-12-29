@@ -84,7 +84,7 @@ export function trialBalance(state: EngineState, scope: ReportScope = {}) {
       closingDebit: formatMoney(closingDebit), closingCredit: formatMoney(closingCredit),
     }
   })
-  const perCurrency = [...totals].map(([currency, total]) => ({
+  const perCurrency = [...totals].sort(([a], [b]) => byCurrency(a, b)).map(([currency, total]) => ({
     currency, debitTotal: formatMoney(total.debit), creditTotal: formatMoney(total.credit), closingDebit: formatMoney(total.closingDebit),
     closingCredit: formatMoney(total.closingCredit), difference: formatMoney(total.closingDebit - total.closingCredit),
   }))

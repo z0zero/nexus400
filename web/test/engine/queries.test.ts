@@ -118,6 +118,13 @@ describe('ledger reports', () => {
     for (const section of q.balanceSheet(state, { branch }).sections) expect(section.difference).toBe('0.00')
   })
 
+  it('starts every list with one entry per currency with rupiah', () => {
+    const inOrder = ['IDR', 'EUR', 'SGD', 'USD']
+    expect(q.trialBalance(state).totals.map(({ currency }) => currency)).toEqual(inOrder)
+    expect(q.balanceSheet(state).sections.map(({ currency }) => currency)).toEqual(inOrder)
+    expect(q.branchCash(state).totals.map(({ currency }) => currency)).toEqual(inOrder)
+  })
+
   it('agrees between the trial balance, the GL ledger and the balance sheet', () => {
     const ledger = q.glLedger(state, '2010', { from: '2026-01-30' })
     const row = q.trialBalance(state).rows.find((item) => item.gl === '2010' && item.currency === 'IDR')
