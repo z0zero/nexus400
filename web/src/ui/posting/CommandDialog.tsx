@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { CommandResult, Operation, PayloadOf } from '@/data/contract'
 import type { IntentPhase } from '@/data/intent'
 import type { IntentControls } from '@/data/useIntent'
@@ -49,6 +49,11 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
   const form = useId()
   const policy = usePolicy(operation, amount)
   const [checking, setChecking] = useState(false)
+  const cancelled = useRef(false)
+  useEffect(() => {
+    cancelled.current = false
+    return () => void (cancelled.current = true)
+  }, [])
   const sending = intent.phase.at === 'SENDING'
   const unknown = intent.phase.at === 'UNKNOWN'
   /** The bank has done it. The pages are read again before the dialog closes, and nothing may be sent from it any more. */
@@ -67,7 +72,8 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
     setChecking(true)
     try {
       const ready = await payload()
-      if (ready) settle(await intent.send(operation, ready), ready)
+      // The figures are read again first. Whoever closes the dialog meanwhile has sent nothing.
+      if (ready && !cancelled.current) settle(await intent.send(operation, ready), ready)
     } finally {
       setChecking(false)
     }

@@ -199,6 +199,17 @@ it.each(Object.entries(CASES))('%s keeps its open outcome while the books show i
   await waitFor(() => expect(screen.queryByRole('group', unknown)).toBeNull())
 })
 
+/** What the pages send from now on. */
+function commandsOf(client: BankClient): readonly string[] {
+  const command = client.command.bind(client)
+  const sent: string[] = []
+  client.command = ((...request: Parameters<typeof command>) => {
+    sent.push(request[0])
+    return command(...request)
+  }) as typeof client.command
+  return sent
+}
+
 /** On a slow line the pages are read again for a while after the answer was found. Nothing on the screen may turn to the next thing until then. */
 it.each([
   ['the repayment of the first of two instalments', 'Repay instalment 1', 'Post repayment', 'LOAN_REPAY'],
@@ -212,12 +223,7 @@ it.each([
   let answer: () => void = () => undefined
   let line = Promise.resolve()
   client.read = ((resource: 'journals', params: object) => line.then(() => read(resource, params))) as unknown as typeof client.read
-  const command = client.command.bind(client)
-  const sent: string[] = []
-  client.command = ((...request: Parameters<typeof command>) => {
-    sent.push(request[0])
-    return command(...request)
-  }) as typeof client.command
+  const sent = commandsOf(client)
 
   const { user } = openApp(path, client)
   await screen.findByRole('heading', { level: 1 })
@@ -238,4 +244,31 @@ it.each([
   answer()
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(sent.filter((one) => one === operation)).toHaveLength(1)
+})
+
+it('a repayment is not sent when its dialog is closed while the account is still read again', async () => {
+  const { who, path, before } = CASES['the repayment of the first of two instalments']!
+  const client = createSimClient()
+  await before?.(client)
+  client.demo!.actAs(who)
+  const read = client.read.bind(client)
+  let answer: () => void = () => undefined
+  let line = Promise.resolve()
+  client.read = ((resource: 'journals', params: object) => line.then(() => read(resource, params))) as unknown as typeof client.read
+  const sent = commandsOf(client)
+
+  const { user } = openApp(path, client)
+  await press(user, 'Repay instalment 1')
+  const open = await dialog()
+  const source = open.getByRole('combobox', { name: 'Pay from' })
+  await user.clear(source)
+  await user.type(source, DINA)
+  await user.keyboard('{Escape}')
+  line = new Promise((done) => (answer = done))
+  await user.click(open.getByRole('button', { name: 'Post repayment' }))
+  await user.click(open.getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  answer()
+  await act(() => new Promise((done) => setTimeout(done, 50)))
+  expect(sent).toEqual([])
 })
