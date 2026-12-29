@@ -21,7 +21,7 @@ interface ApprovalPanelProps {
   note?: string
   /** Demo users who can, offered next to the obstacle. */
   deciders: readonly ActingUser[]
-  /** False for a change that writes no journal, so that the button promises none. */
+  /** False for a request that writes no journal, so that the button promises none. */
   posts?: boolean
   onDecided?: (phase: IntentPhase) => void
 }

@@ -55,7 +55,7 @@ function Decision({ approval, intent }: { approval: ApprovalDetail; intent: Inte
           obstacle={obstacle && texts[obstacle]}
           note={approval.operation === 'ORDER_RESOLVE' && !order ? t('orderUnread') : undefined}
           deciders={decidersOf(users, approval, order?.maker)}
-          posts={postsJournal(approval.operation)}
+          posts={postsJournal(approval)}
           onDecided={() => focusTitle()}
         />
       )}
@@ -77,7 +77,7 @@ function useMessage(approval: ApprovalDetail | undefined, phase: IntentPhase, pe
   const t = useT(approvals)
   const p = useT(posting)
   const { user } = useSession()
-  const posts = approval !== undefined && postsJournal(approval.operation)
+  const posts = approval !== undefined && postsJournal(approval)
   const checker = approval && approval.checker !== user?.userId ? person(approval.checker) : ''
   switch (approval?.status) {
     case 'PENDING':
