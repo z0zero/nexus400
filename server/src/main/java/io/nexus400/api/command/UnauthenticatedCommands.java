@@ -8,6 +8,7 @@ import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.ExecutionMode;
 import io.nexus400.core.command.Operation;
+import io.nexus400.core.command.RequestKey;
 import io.nexus400.core.error.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Locale;
@@ -39,7 +40,7 @@ public class UnauthenticatedCommands {
         }
         return catalog.findOperationByPath(uri.substring(PREFIX.length())).map(operation -> {
             CommandResult refused = new CommandResult(CommandStatus.REJECTED, Operation.valueOf(operation.code()),
-                    request.getHeader("Idempotency-Key"), null, null, null, mode, false, Correlation.id(), 1,
+                    RequestKey.wellFormed(request.getHeader("Idempotency-Key")), null, null, null, mode, false, Correlation.id(), 1,
                     new CommandError(ErrorCode.UNAUTHENTICATED, null, null), null);
             return CommandEnvelope.of(refused, errors.describe(refused.error(), locale));
         });

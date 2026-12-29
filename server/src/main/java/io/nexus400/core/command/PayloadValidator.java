@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -20,7 +21,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Checks a payload against the operation catalogue and produces its canonical form: keys sorted, absent values omitted,
- * text trimmed and money in two decimals. Shape problems are reported before amount problems.
+ * text trimmed and money in two decimals. Of several problems the first is reported: unknown fields, then the fields in the order
+ * of the catalogue with a list before its lines, then the amounts.
  */
 public final class PayloadValidator {
 
@@ -30,9 +32,12 @@ public final class PayloadValidator {
     /** The only amounts that may be zero: a drawer can be counted empty. */
     private static final Map<Operation, Set<String>> ZERO_ALLOWED = Map.of(Operation.TILL_CLOSE, Set.of("countedAmount"));
 
-    private static final String LINES = "lines";
-    private static final int MIN_JOURNAL_LINES = 2;
+    /** A journal has two sides. Any other list needs one line. */
+    private static final Map<Operation, Integer> MIN_LINES = Map.of(Operation.GL_JOURNAL, 2);
     private static final int MAX_LINES = 500;
+
+    /** Anything else is not repeated in an answer. */
+    private static final Pattern FIELD_NAME = Pattern.compile("[A-Za-z0-9]{1,40}");
 
     /** Narrower than what Java calls whitespace, so that every engine trims the same characters. */
     private static final String WHITESPACE = " \t\n\r";
@@ -53,66 +58,77 @@ public final class PayloadValidator {
         if (payload == null || !payload.isObject()) {
             throw NxException.invalid(null, "The payload must be a JSON object.");
         }
-        Map<String, JsonNode> amounts = new LinkedHashMap<>();
-        ObjectNode shaped = object("", specs.get(operation), payload, amounts);
-        requireLineCount(operation, shaped);
+        Shape shape = new Shape(MIN_LINES.getOrDefault(operation, 1), new LinkedHashMap<>());
+        ObjectNode shaped = shape.object("", specs.get(operation), payload);
         Set<String> zeroAllowed = ZERO_ALLOWED.getOrDefault(operation, Set.of());
-        amounts.forEach((path, node) -> requireAmount(path, node, zeroAllowed.contains(path)));
+        shape.amounts().forEach((path, node) -> requireAmount(path, node, zeroAllowed.contains(path)));
         return shaped;
     }
 
-    private static void requireLineCount(Operation operation, ObjectNode payload) {
-        int minimum = switch (operation) {
-            case PAYROLL_BATCH -> 1;
-            case GL_JOURNAL -> MIN_JOURNAL_LINES;
-            default -> 0;
-        };
-        int lines = payload.path(LINES).size();
-        if (lines < minimum || lines > MAX_LINES) {
-            throw NxException.invalid(LINES, "Expected " + minimum + " to " + MAX_LINES + " lines.");
-        }
-    }
+    /** Checks the shape of one payload and collects its amounts, because they are judged last. */
+    private record Shape(int minLines, Map<String, JsonNode> amounts) {
 
-    private ObjectNode object(String prefix, Map<String, FieldSpec> fields, JsonNode source, Map<String, JsonNode> amounts) {
-        source.propertyNames().stream().filter(name -> !fields.containsKey(name)).findFirst().ifPresent(name -> {
-            throw NxException.invalid(prefix + name, "Unknown field.");
-        });
-        Map<String, JsonNode> sorted = new TreeMap<>();
-        fields.forEach((name, spec) -> {
-            String path = prefix + name;
-            JsonNode value = source.get(name);
-            if (absent(value)) {
-                if (spec.required()) {
-                    throw NxException.invalid(path, "Required.");
+        private ObjectNode object(String prefix, Map<String, FieldSpec> fields, JsonNode source) {
+            requireKnown(prefix, fields.keySet(), source);
+            Map<String, JsonNode> sorted = new TreeMap<>();
+            fields.forEach((name, spec) -> {
+                String path = prefix + name;
+                JsonNode value = source.get(name);
+                if (absent(value)) {
+                    if (spec.required()) {
+                        throw NxException.invalid(path, "Required.");
+                    }
+                    return;
                 }
-                return;
+                sorted.put(name, value(path, spec.type(), value));
+            });
+            ObjectNode result = JsonNodeFactory.instance.objectNode();
+            sorted.forEach(result::set);
+            return result;
+        }
+
+        private static void requireKnown(String prefix, Set<String> fields, JsonNode source) {
+            source.propertyNames().stream().filter(name -> !fields.contains(name) && !absent(source.get(name))).findFirst()
+                    .ifPresent(name -> {
+                        throw NxException.invalid(FIELD_NAME.matcher(name).matches() ? prefix + name : null, "Unknown field.");
+                    });
+        }
+
+        private JsonNode value(String path, FieldType type, JsonNode value) {
+            return switch (type) {
+                case FieldType.Choice choice -> choice(path, choice.values(), value);
+                case FieldType.Rows rows -> rows(path, rows, value);
+                case FieldType.Scalar scalar -> switch (scalar.kind()) {
+                    case REF -> text(path, value, MAX_REF);
+                    case TEXT -> text(path, value, MAX_TEXT);
+                    case INT -> integer(path, value);
+                    case DATE -> date(path, value);
+                    case MONEY -> {
+                        amounts.put(path, value);
+                        yield canonicalAmount(value);
+                    }
+                };
+            };
+        }
+
+        private JsonNode rows(String path, FieldType.Rows rows, JsonNode value) {
+            if (!value.isArray() || value.size() < minLines || value.size() > MAX_LINES) {
+                throw NxException.invalid(path, "Expected a list of " + minLines + " to " + MAX_LINES + " lines.");
             }
-            sorted.put(name, value(path, spec.type(), value, amounts));
-        });
-        ObjectNode result = JsonNodeFactory.instance.objectNode();
-        sorted.forEach(result::set);
-        return result;
+            ArrayNode result = JsonNodeFactory.instance.arrayNode();
+            for (int index = 0; index < value.size(); index++) {
+                String rowPath = path + "[" + index + "]";
+                if (!value.get(index).isObject()) {
+                    throw NxException.invalid(rowPath, "Expected an object.");
+                }
+                result.add(object(rowPath + ".", rows.columns(), value.get(index)));
+            }
+            return result;
+        }
     }
 
     private static boolean absent(JsonNode value) {
         return value == null || value.isNull() || value.isString() && trimmed(value.stringValue()).isEmpty();
-    }
-
-    private JsonNode value(String path, FieldType type, JsonNode value, Map<String, JsonNode> amounts) {
-        return switch (type) {
-            case FieldType.Choice choice -> choice(path, choice.values(), value);
-            case FieldType.Rows rows -> rows(path, rows, value, amounts);
-            case FieldType.Scalar scalar -> switch (scalar.kind()) {
-                case REF -> text(path, value, MAX_REF);
-                case TEXT -> text(path, value, MAX_TEXT);
-                case INT -> integer(path, value);
-                case DATE -> date(path, value);
-                case MONEY -> {
-                    amounts.put(path, value);
-                    yield canonicalAmount(value);
-                }
-            };
-        };
     }
 
     private static JsonNode choice(String path, List<String> allowed, JsonNode value) {
@@ -120,21 +136,6 @@ public final class PayloadValidator {
             throw NxException.invalid(path, "Expected one of " + String.join(", ", allowed) + ".");
         }
         return value;
-    }
-
-    private JsonNode rows(String path, FieldType.Rows rows, JsonNode value, Map<String, JsonNode> amounts) {
-        if (!value.isArray()) {
-            throw NxException.invalid(path, "Expected a list.");
-        }
-        ArrayNode result = JsonNodeFactory.instance.arrayNode();
-        for (int index = 0; index < value.size(); index++) {
-            String rowPath = path + "[" + index + "]";
-            if (!value.get(index).isObject()) {
-                throw NxException.invalid(rowPath, "Expected an object.");
-            }
-            result.add(object(rowPath + ".", rows.columns(), value.get(index), amounts));
-        }
-        return result;
     }
 
     private static JsonNode text(String path, JsonNode value, int maxLength) {

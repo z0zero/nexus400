@@ -41,12 +41,15 @@ class PayloadValidatorTest {
             TRANSFER_INTERNAL | {'fromAccountNo':'1','toAccountNo':'2','amount':'1000000000000.00'}  | AMOUNT_INVALID    | amount
             TRANSFER_INTERNAL | {'fromAccountNo':'1','toAccountNo':'2','amount':1000}                | AMOUNT_INVALID    | amount
             TRANSFER_INTERNAL | {'fromAccountNo':'1','toAccountNo':'2','amount':'1','note':'x'}      | VALIDATION_FAILED | note
+            TRANSFER_INTERNAL | {'amount':'0','a-b':'x'}                                             | VALIDATION_FAILED |
             TRANSFER_INTERNAL | {'fromAccountNo':['1'],'toAccountNo':'2','amount':'1'}               | VALIDATION_FAILED | fromAccountNo
             TRANSFER_INTERNAL | {'fromAccountNo':'1','toAccountNo':'2','amount':' '}                 | VALIDATION_FAILED | amount
             TRANSFER_INTERNAL | {'fromAccountNo':'1','toAccountNo':'2','amount':null}                | VALIDATION_FAILED | amount
             TRANSFER_INTERNAL | {'fromAccountNo':'1','toAccountNo':'2','amount':'1e3'}               | AMOUNT_INVALID    | amount
             PAYROLL_BATCH     | {'fromAccountNo':'1','batchName':'x','lines':[]}                     | VALIDATION_FAILED | lines
-            GL_JOURNAL        | {'narrative':'x','lines':[{'branch':'000','gl':'4010','currency':'IDR','drCr':'D','amount':'0'}]} | VALIDATION_FAILED | lines
+            PAYROLL_BATCH     | {'fromAccountNo':'1','batchName':'x','lines':[{'amount':'1','bank':'x'}]} | VALIDATION_FAILED | lines[0].bank
+            PAYROLL_BATCH     | {'fromAccountNo':'1','batchName':'x','lines':[{'amount':'1','a b':'x'}]}  | VALIDATION_FAILED |
+            GL_JOURNAL        | {'narrative':'x','lines':[{'branch':'000'}]}                       | VALIDATION_FAILED | lines
             BATCH_RUN         | {'kind':'EOW','businessDate':'2026-01-30'}                           | VALIDATION_FAILED | kind
             BATCH_RUN         | {'kind':'EOD','businessDate':'2026-02-30'}                           | VALIDATION_FAILED | businessDate
             """)
@@ -56,6 +59,20 @@ class PayloadValidatorTest {
                     assertThat(refusal.code()).isEqualTo(code);
                     assertThat(refusal.field()).isEqualTo(field);
                 });
+    }
+
+    @ParameterizedTest
+    @CsvSource({"40, true", "41, false"})
+    void onlyAShortUnknownNameIsRepeated(int length, boolean named) {
+        String name = "x".repeat(length);
+        assertThatThrownBy(() -> validator.canonical(Operation.TILL_CLOSE, json("{'countedAmount':'0','" + name + "':'1'}")))
+                .isInstanceOfSatisfying(NxException.class, refusal -> assertThat(refusal.field()).isEqualTo(named ? name : null));
+    }
+
+    @Test
+    void anUnknownFieldWithoutAValueIsNotThere() {
+        assertThat(validator.canonical(Operation.TILL_CLOSE, json("{'countedAmount':'1','note':null,'remark':' '}")))
+                .hasToString("{\"countedAmount\":\"1.00\"}");
     }
 
     @Test

@@ -103,6 +103,6 @@ class ContainerErrorIT {
         assertThat(documented(key).required("symbol").stringValue()).isEqualTo("IDEMPOTENCY_KEY_REQUIRED");
         assertThat(mapper.readTree(key.body()).required("operation").stringValue()).isEqualTo("RECONCILE");
         Answer channel = send(command + api.token("OPER01") + "\r\nIdempotency-Key: " + Bank.newKey() + "\r\nX-Nexus-Channel: \u043a\u0430\u0441\u0441\u0430");
-        assertThat(documented(channel).required("field").stringValue()).isEqualTo("X-Nexus-Channel");
+        assertThat(documented(channel).required("field").stringValue()).isEqualTo("channel");
     }
 }

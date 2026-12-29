@@ -49,7 +49,7 @@ class CommandTransaction {
         Optional<CommandResult> stored = idempotency.find(command);
         if (stored.isPresent()) {
             CommandResult replay = stored.get().replayedFor(request.correlationId(), attempt);
-            audit.record(request, replay, elapsed(startedNanos));
+            audit.record(request, replay, days.current().businessDate(), elapsed(startedNanos));
             return new Outcome(replay, null);
         }
 
@@ -59,7 +59,7 @@ class CommandTransaction {
         if (result.status().stored()) {
             idempotency.save(command, result);
         }
-        audit.record(request, result, elapsed(startedNanos));
+        audit.record(request, result, result.businessDate(), elapsed(startedNanos));
         faults.hit(FaultPoint.BEFORE_COMMIT);
         return new Outcome(result, effect.followUp());
     }
@@ -96,12 +96,13 @@ class CommandTransaction {
     }
 
     void recordRefusal(CommandRequest request, CommandResult result, long startedNanos) {
-        audit.record(request, result, elapsed(startedNanos));
+        audit.record(request, result, result.businessDate(), elapsed(startedNanos));
     }
 
-    private static CommandResult result(CommandRequest request, Effect effect, LocalDate businessDate, int attempt) {
+    private static CommandResult result(CommandRequest request, Effect effect, LocalDate acceptedOn, int attempt) {
         return new CommandResult(effect.status(), request.operation(), request.requestKey(), effect.reference(), effect.approvalId(),
-                businessDate, ExecutionMode.REFERENCE, false, request.correlationId(), attempt, effect.error(), effect.result());
+                effect.businessDate() == null ? acceptedOn : effect.businessDate(), ExecutionMode.REFERENCE, false,
+                request.correlationId(), attempt, effect.error(), effect.result().isEmpty() ? null : effect.result());
     }
 
     private static Duration elapsed(long startedNanos) {

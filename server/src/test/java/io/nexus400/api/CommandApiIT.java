@@ -87,6 +87,16 @@ class CommandApiIT {
                 .content("{}")).expectError(400, "VALIDATION_FAILED");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"short", "with blank", "<script>alert(1)</script>"})
+    void aMalformedKeyIsNeitherAnsweredNorKept(String malformed) {
+        Api.Answer refused = api.command(TELLER, "transfer-internal", malformed, TRANSFER).expectError(400, "IDEMPOTENCY_KEY_REQUIRED");
+        assertThat(refused.text("/error/field")).isEqualTo("requestKey");
+        assertThat(refused.body().required("requestKey").isNull()).isTrue();
+        assertThat(api.get("AUDITOR01", "/api/v1/audit", request -> request.param("size", "1")).expect(200).body()
+                .at("/items/0/requestKey").isNull()).isTrue();
+    }
+
     @Test
     void aStoredResultIsShownToItsOwnerOnly() {
         String reference = api.command(TELLER, "transfer-internal", key, TRANSFER).expect(200).text("/reference");

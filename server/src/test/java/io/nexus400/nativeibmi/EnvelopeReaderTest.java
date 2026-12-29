@@ -64,15 +64,14 @@ class EnvelopeReaderTest {
         assertThat(result.error()).isEqualTo(new CommandError(ErrorCode.INSUFFICIENT_FUNDS, "amount", null));
     }
 
-    /** The program does not repeat a key it finds invalid, but the client has to recognise its request. */
     @Test
-    void anInvalidKeyIsReturnedToTheClientThatSentIt() {
+    void aMalformedKeyIsNotRepeated() {
         CommandRequest request = new CommandRequest(Operation.TRANSFER_INTERNAL, null, Envelopes.teller(), "short", null, "corr-1");
         String envelope = Envelopes.refused(Operation.TRANSFER_INTERNAL, "REJECTED", "NXB1301", "IDEMPOTENCY_KEY_REQUIRED")
                 .replace("\"teller-0001-key\"", "null").replace("\"2026-01-30\"", "null");
         CommandResult result = reader.read(request, new Answer(envelope,
                 CatalogLoader.load().error(ErrorCode.IDEMPOTENCY_KEY_REQUIRED).http(), JdbcStandIn.JOB));
-        assertThat(result.requestKey()).isEqualTo("short");
+        assertThat(result.requestKey()).isNull();
         assertThat(result.businessDate()).isNull();
     }
 
