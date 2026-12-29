@@ -21,7 +21,7 @@ const PAGES: Readonly<Record<string, readonly string[]>> = {
 
 for (const width of [320, 768, 1024])
   test(`every page fits a width of ${width} pixels`, async ({ page, bank, say }, { project }) => {
-    test.setTimeout(240_000)
+    test.setTimeout(480_000)
     await page.setViewportSize({ width, height: width === 320 ? 740 : 900 })
     await bank.open('/')
     const problems: string[] = []
@@ -60,16 +60,17 @@ for (const width of [320, 768, 1024])
 
 const SCENARIOS = readdirSync(new URL('../../contracts/fixtures/expected/', import.meta.url)).map((file) => file.replace(/\.json$/, ''))
 
-/** Words of the open part that are broken although they fit on a line, that leave the panel, or that stand on another word. */
-const spoiltWords = () => {
-  const panel = document.querySelector('[role=tabpanel]')!
+/** Words below an element that are broken although they fit on a line, that leave it, or that stand on another word. The open part is an element of its own. */
+const spoiltWords = (name: 'main' | '[role=tabpanel]') => {
+  const panel = document.querySelector(name)!
+  const apart = name === 'main' ? '.visually-hidden, svg, [role=tabpanel]' : '.visually-hidden, svg'
   const { left, right } = panel.getBoundingClientRect()
   const found: string[] = []
   const placed: { word: string; box: DOMRect }[] = []
   const texts = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT)
   while (texts.nextNode()) {
     const text = texts.currentNode as Text
-    if (text.parentElement!.closest('.visually-hidden, svg')) continue
+    if (text.parentElement!.closest(apart)) continue
     // A line may end behind a hyphen or a slash, so these end a word as well.
     for (const { 0: word, index } of text.data.matchAll(/[^\s\u2011/-]+[\u2011/-]?/g)) {
       const range = document.createRange()
@@ -79,7 +80,7 @@ const spoiltWords = () => {
       const needs = boxes.reduce((sum, { width }) => sum + width, 0)
       if (boxes.length > 1 && needs < right - left - 48) found.push(`"${word}" is broken`)
       for (const box of boxes) {
-        if (box.left < left || box.right > right + 1) found.push(`"${word}" leaves the panel`)
+        if (box.left < left || box.right > right + 1) found.push(`"${word}" leaves its place`)
         const under = placed.find((other) => Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left) > 1 && Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top) > 6)
         if (under) found.push(`"${word}" stands on "${under.word}"`)
         placed.push({ word, box })
@@ -90,17 +91,26 @@ const spoiltWords = () => {
 }
 
 test('every part of every scenario can be read on a phone', async ({ page, bank }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(480_000)
   const problems: string[] = []
   for (const scenario of SCENARIOS) {
     await bank.open(`/parity/${scenario}`)
+    const change = page.locator('#parity-change')
+    await expect(change, `The recorded run of ${scenario} belongs to an older document. Record it again with tools/parity/run.mjs.`).toBeVisible()
     for (const width of [320, 360, 390]) {
       await page.setViewportSize({ width, height: 844 })
+      // The words of a changed value are the same at every width, so the narrowest is enough.
+      for (const option of width === 320 ? await change.locator('option').all() : []) {
+        const name = (await option.textContent())!
+        await change.selectOption((await option.getAttribute('value'))!)
+        problems.push(...(await page.evaluate(spoiltWords, 'main' as const)).map((problem) => `${scenario} at ${width}, ${name}: ${problem}`))
+      }
+      await change.selectOption('')
       for (const tab of await page.getByRole('tab').all()) {
         await tab.click()
         await expect(tab).toHaveAttribute('aria-selected', 'true')
         const part = await tab.textContent()
-        problems.push(...(await page.evaluate(spoiltWords)).map((problem) => `${scenario} at ${width}, ${part}: ${problem}`))
+        problems.push(...(await page.evaluate(spoiltWords, '[role=tabpanel]' as const)).map((problem) => `${scenario} at ${width}, ${part}: ${problem}`))
       }
     }
   }
