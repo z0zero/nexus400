@@ -7,5 +7,5 @@
     "resolveJsonModule": true, "allowImportingTsExtensions": true, "skipLibCheck": true, "types": ["vite/client"],
     "paths": { "@/*": ["./src/*"], "@contracts/*": ["../contracts/*"] }
   },
-  "include": ["src", "../contracts/catalog/*.json", "../contracts/fixtures/seed-core.json", "../evidence/reference/*.json"]
+  "include": ["src", "../contracts/catalog/*.json", "../contracts/fixtures/seed-core.json", "../evidence/parity/reference.json", "../evidence/reference/*.json"]
 }

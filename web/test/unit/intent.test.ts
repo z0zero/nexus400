@@ -40,10 +40,46 @@ describe('one intent, one request key', () => {
     expect(keys).toHaveLength(1)
   })
 
+  it('asks for the stored result before it sends anything again', async () => {
+    const store = createIntentStore()
+    const { client, keys, stored } = answering({ kind: 'UNKNOWN' }, { kind: 'RESULT', result: result('POSTED') })
+    await sendIntent(store, client, transfer)
+    expect(await retryIntent(store, client)).toEqual({ at: 'UNKNOWN', checked: true })
+    expect([keys.length, stored.mock.calls.length]).toEqual([1, 1])
+    expect((await retryIntent(store, client)).at).toBe('DONE')
+    expect(keys).toHaveLength(2)
+  })
+
+  it.each([
+    ['FAILED', 'CONCURRENCY_EXHAUSTED'],
+    ['FAILED', 'INTERNAL_ERROR'],
+    ['FAILED', 'NATIVE_UNAVAILABLE'],
+    ['REJECTED', 'UNAUTHENTICATED'],
+    ['REJECTED', 'FORBIDDEN'],
+  ])('stays unknown when the repetition is answered %s %s, which says nothing about the first request', async (status, symbol) => {
+    const store = createIntentStore()
+    const { client } = answering({ kind: 'UNKNOWN' }, { kind: 'RESULT', result: result(status, { error: { code: 'NXB0000', symbol, message: '' } }) })
+    await sendIntent(store, client, transfer)
+    await checkIntent(store, client)
+    expect(await retryIntent(store, client)).toEqual({ at: 'UNKNOWN', checked: false, refusal: symbol })
+  })
+
+  it.each([
+    ['REJECTED', 'INSUFFICIENT_FUNDS'],
+    ['FAILED', 'FAULT_INJECTED'],
+  ])('takes %s %s of the repetition as final, because the bank had looked up the key', async (status, symbol) => {
+    const store = createIntentStore()
+    const { client } = answering({ kind: 'UNKNOWN' }, { kind: 'RESULT', result: result(status, { error: { code: 'NXB0000', symbol, message: '' } }) })
+    await sendIntent(store, client, transfer)
+    await checkIntent(store, client)
+    expect((await retryIntent(store, client)).at).toBe(status)
+  })
+
   it('stays unknown when a retry never leaves the browser', async () => {
     const store = createIntentStore()
     const { client } = answering({ kind: 'UNKNOWN' }, { kind: 'NOT_SENT' })
     await sendIntent(store, client, transfer)
+    await checkIntent(store, client)
     expect(await retryIntent(store, client)).toEqual({ at: 'UNKNOWN', checked: false, unreachable: true })
   })
 

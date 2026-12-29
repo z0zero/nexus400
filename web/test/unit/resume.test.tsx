@@ -49,6 +49,7 @@ describe('a page that was reloaded before the answer came', () => {
 
     const after = openApp('/customers/0010000001', client)
     await after.user.click(await screen.findByRole('button', { name: 'Change file' }))
+    await after.user.click(await screen.findByRole('button', { name: 'Check status' }))
     await after.user.click(await screen.findByRole('button', { name: 'Retry with same key' }))
     expect(await screen.findByText(/^The file is changed: Email/)).toBeInTheDocument()
     expect((await client.read('customers/{cifNo}', { cifNo: '0010000001' })).email).toBe('new@example.id')

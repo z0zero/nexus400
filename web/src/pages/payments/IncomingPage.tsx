@@ -127,7 +127,7 @@ export default function IncomingPage() {
     <Page title={t('incoming')} code="NXPAY09" sub={t('incoming.sub')} tools={can('journal:read') && <LinkButton to="/payments/channels?channel=RAIL">{t('incoming.send')}</LinkButton>}>
       <Sheet>
         {can('recon:read') ? <Suspense /> : <SuspenseClosed />}
-        <Credited />
+        {can('journal:read') && <Credited />}
       </Sheet>
     </Page>
   )

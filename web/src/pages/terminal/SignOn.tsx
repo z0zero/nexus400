@@ -13,17 +13,18 @@ export function SignOn({ note, open }: SessionControls & { note?: Message }) {
   const t = useT(session)
   const name = useNames()
   const language = useLanguage()
-  const { user } = useSession()
+  const { user, mode, server } = useSession()
+  const service = mode !== 'NATIVE' ? 'none' : server?.native.state === 'AVAILABLE' ? 'ready' : 'away'
   const { data: day } = useRead('system/business-day', {})
   const message = note ?? { text: t('signon.message') }
   usePageMessage(message)
   return (
     <Panel id="session-sign-on" code="NXSGN01" title={t('signon.title')} message={message} enter={t('continue')} onEnter={() => open({ at: 'MENU' })} confirms>
       <Output row={5} label={t('signon.system')} colour="wht">
-        {t('signon.system.value')}
+        {mode && t(`signon.system.${mode}`)}
       </Output>
       <Output row={6} label={t('signon.native')}>
-        {t('signon.native.value')}
+        {t(`signon.native.${service}`)}
       </Output>
       <Output row={8} label={t('signon.user')}>
         {user && `${user.userId}  ${user.name}`}

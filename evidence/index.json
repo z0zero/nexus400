@@ -827,33 +827,33 @@
   },
   {
    "path": "evidence/reference/benchmark-transfers.json",
-   "bytes": 4131,
-   "sha256": "3474b8f335513cc2f9a487b3bbcd7bf30addaec62dda411c357079c7972498b7",
+   "bytes": 4134,
+   "sha256": "20e4679f4281b96c4c3ef9f78b0dee4353cd90abbc9e5c7cf54ff409bf2c7d22",
    "evidence": "benchmark-transfers",
    "evidenceClass": "REFERENCE",
    "result": "PASSED",
-   "finishedAt": "2026-12-28T20:56:31+00:00",
-   "commit": "d6b091a0fddb7000201b250c30b115a7d1377aea"
+   "finishedAt": "2026-12-28T23:27:50+00:00",
+   "commit": "c7206f256cebcad245c8c44d6ef62ff7696c365e"
   },
   {
    "path": "evidence/reference/contention.json",
-   "bytes": 4425,
-   "sha256": "0e60056d73a4d7ad870a47fa45c4d780a04e602cc4b9caa00ea2e912237a2c1f",
+   "bytes": 4432,
+   "sha256": "12489806b47880cb97582b168134d8b43c373584552db430bb3e641ac014d0e0",
    "evidence": "contention",
    "evidenceClass": "REFERENCE",
    "result": "PASSED",
-   "finishedAt": "2026-12-28T20:52:21+00:00",
-   "commit": "d6b091a0fddb7000201b250c30b115a7d1377aea"
+   "finishedAt": "2026-12-28T23:15:08+00:00",
+   "commit": "c7206f256cebcad245c8c44d6ef62ff7696c365e"
   },
   {
    "path": "evidence/reference/recovery.json",
-   "bytes": 10708,
-   "sha256": "a71b79323e044e952e3be4f18b44f11aaa675e8ac917f089b69e25398edbbca4",
+   "bytes": 10705,
+   "sha256": "8b1ad46b56b351847c2c4478df5f0472c3e1eb27b336bd47f07f1f012a2f81f6",
    "evidence": "recovery",
    "evidenceClass": "REFERENCE",
    "result": "PASSED",
-   "finishedAt": "2026-12-28T20:51:49+00:00",
-   "commit": "d6b091a0fddb7000201b250c30b115a7d1377aea"
+   "finishedAt": "2026-12-28T23:14:41+00:00",
+   "commit": "c7206f256cebcad245c8c44d6ef62ff7696c365e"
   },
   {
    "path": "evidence/tests/browser.json",

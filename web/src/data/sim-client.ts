@@ -3,7 +3,7 @@ import { createStore, persistentStore, clearPersisted, isStored, readPersisted, 
 import { resetWorkspace } from '@/lib/workspace'
 import { permissionsOf } from './catalog'
 import { ClientFailure, type ActingUser, type BankClient, type CommandSender, type NetworkCondition, type OutsideChange, type StorageState } from './client'
-import type { CommandResult, DataOf, ParamsOf, Resource } from './contract'
+import type { CommandResult, DataOf, ExecutionMode, ParamsOf, Resource } from './contract'
 import { controlReads } from './sim/control'
 import { customerReads } from './sim/customers'
 import { journalReads } from './sim/journals'
@@ -101,7 +101,7 @@ export function createSimClient(engine: SimulationEngine = SimulationEngine.from
 
   return {
     kind: 'simulation',
-    executionMode: async () => 'SIMULATION',
+    engine: createStore<ExecutionMode | undefined>('SIMULATION'),
     read: async (resource, params) => readAs(currentUser(), resource, params),
     ...senderFor(currentUser),
 

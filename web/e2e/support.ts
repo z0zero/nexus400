@@ -24,7 +24,7 @@ export class Bank {
   private step = 0
   constructor(
     readonly page: Page,
-    private readonly say: Say,
+    protected readonly say: Say,
     private readonly project: string,
   ) {}
 
@@ -90,14 +90,20 @@ export class Bank {
   }
 }
 
+/** Sets the language of a new page and collects what its console reports as an error. */
+export async function prepare(page: Page, language: Language): Promise<readonly string[]> {
+  const problems: string[] = []
+  page.on('pageerror', (error) => problems.push(error.message))
+  page.on('console', (entry) => entry.type() === 'error' && problems.push(entry.text()))
+  await page.addInitScript((value) => localStorage.setItem('nexus400.language', JSON.stringify({ version: 1, value })), language)
+  return problems
+}
+
 export const test = base.extend<Fixtures & Look>({
   language: ['en', { option: true }],
   say: async ({ language }, provide) => provide((dictionary, key, values) => translate(dictionary, language, key, values)),
   bank: async ({ page, say, language }, provide, testInfo) => {
-    const problems: string[] = []
-    page.on('pageerror', (error) => problems.push(error.message))
-    page.on('console', (entry) => entry.type() === 'error' && problems.push(entry.text()))
-    await page.addInitScript((value) => localStorage.setItem('nexus400.language', JSON.stringify({ version: 1, value })), language)
+    const problems = await prepare(page, language)
     await provide(new Bank(page, say, testInfo.project.name))
     expect(problems, 'errors in the browser console').toEqual([])
   },

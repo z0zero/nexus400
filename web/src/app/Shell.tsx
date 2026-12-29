@@ -5,7 +5,7 @@ import { nav } from '@/i18n/nav.id'
 import { useBank } from '@/data/context'
 import { useSession } from '@/data/session'
 import { expectHeading, focusTitle } from '@/lib/arrival'
-import { say, usePageMessage } from '@/lib/dock'
+import { sayAfter, usePageMessage } from '@/lib/dock'
 import { formatTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { goBack, navigate, parseLocation, useHash } from '@/lib/router'
@@ -18,9 +18,11 @@ import { Page, Sheet } from '@/ui/Sheet'
 import { DeniedState, EmptyState, failureView, LoadingState } from '@/ui/States'
 import { isAllowed, type PageProps, type PageRoute } from './area'
 import { ErrorBoundary } from './ErrorBoundary'
+import { EngineNotice } from './EngineNotice'
 import { GoTo } from './GoTo'
 import { Brand, GoToButton, NumberedMenu } from './Menu'
 import { findRoute, optionOf } from './routes'
+import { SessionDialog } from './SessionDialog'
 import { SettingsDialog } from './Settings'
 import { StatusLine } from './StatusLine'
 import { StorageNotice } from './StorageNotice'
@@ -45,10 +47,7 @@ function pageOf(route: PageRoute) {
 function useStandardKeys(): void {
   const t = useT(common)
   const { cache } = useBank()
-  const refresh = async () => {
-    await cache.refresh()
-    say({ text: t('refreshed', { time: formatTime(new Date().toISOString()) }) })
-  }
+  const refresh = () => sayAfter(() => cache.refresh(), (answered) => (answered ? { text: t('refreshed', { time: formatTime(new Date().toISOString()) }) } : { text: t('refreshed.not'), tone: 'fail' }))
   useKeys([
     { key: 'F3', label: t('key.exit'), run: () => navigate('/') },
     { key: 'F5', label: t('key.refresh'), run: () => void refresh() },
@@ -132,7 +131,7 @@ export function Shell() {
   const word = useT(common)
   const { path } = parseLocation(useHash())
   const drawer = useMedia(DRAWER)
-  const { actAs } = useSession()
+  const { client } = useBank()
   const [layer, setLayer] = useState<Layer>()
   const close = () => setLayer(undefined)
   const found = findRoute(path)
@@ -161,7 +160,7 @@ export function Shell() {
       >
         {word('skip')}
       </a>
-      <StatusLine onUser={() => actAs && setLayer('user')} onSettings={() => setLayer('settings')} />
+      <StatusLine onUser={() => setLayer('user')} onSettings={() => setLayer('settings')} />
       {drawer && (
         <header className={styles.topbar} data-print="hide">
           <Brand />
@@ -181,6 +180,7 @@ export function Shell() {
         )}
         <main className={styles.main} id="main">
           <StorageNotice onSettings={() => setLayer('settings')} />
+          <EngineNotice />
           <CurrentPage path={path} />
         </main>
       </div>
@@ -188,7 +188,7 @@ export function Shell() {
         <TourGuide />
       </Dock>
       {layer === 'goto' && <GoTo onClose={close} />}
-      {layer === 'user' && <UserSwitch onClose={close} />}
+      {layer === 'user' && (client.login ? <SessionDialog onClose={close} /> : <UserSwitch onClose={close} />)}
       {layer === 'settings' && <SettingsDialog onClose={close} />}
       {layer === 'menu' && (
         <Dialog title={t('menu')} onClose={close} size="side">

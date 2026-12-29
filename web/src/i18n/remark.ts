@@ -12,7 +12,7 @@ const DUE: Form = [/^Instalment (?<number>\d+) of (?<account>\d+) due (?<date>[\
 const ARRIVAL: Form = [/^(?<rail>.+?) from (?<who>.+)$/, 'arrival']
 const ACCRUAL: Form = [/^(?:Interest|Term deposit) accrual to (?<date>[\d-]+)$/, 'accrual']
 
-/** Sentences of the engines, per transaction code. A code that is not listed has a description typed by a person, or no words at all. */
+/** Sentences of the engines, per transaction code. The server and the simulation word some of them differently. A code that is not listed has a description typed by a person, or no words at all. */
 const FORMS: Readonly<Record<string, readonly Form[]>> = {
   OPN: [
     [/^Opening position (?<branch>\d{3}) (?<currency>[A-Z]{3})$/, 'opening.position'],
@@ -31,11 +31,15 @@ const FORMS: Readonly<Record<string, readonly Form[]>> = {
   SUS: [ARRIVAL],
   SUR: [
     [/^Suspense (?<item>\S+) credited$/, 'credited'],
+    [/^Credit of (?<item>\S+)$/, 'credited'],
     [/^Suspense (?<item>\S+) returned$/, 'returned'],
+    [/^Return of (?<item>\S+)$/, 'returned'],
   ],
+  VAP: [[/^Payment to (?<number>\d+)$/, 'virtual']],
   REV: [
     [/^Settlement withdrawn: (?<order>\S+)$/, 'reversal.withdrawn'],
     [/^Rejected by rail: (?<order>\S+)$/, 'reversal.rejected'],
+    [/^Return of (?<order>PO\d+)$/, 'reversal.rejected'],
     [/^Reversal of (?<reference>\S+): (?<reason>.+)$/, 'reversal'],
   ],
   LNI: [DUE],

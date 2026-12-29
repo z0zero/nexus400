@@ -116,8 +116,8 @@ class Sandbox:
         self.compose('down', '--volumes', '--remove-orphans')
 
     def start(self, *services):
-        """Starts what is not running and waits until it is healthy."""
-        self.compose('up', '--detach', '--wait', '--no-build', *services)
+        """Starts what is not running and waits until it is healthy. The pages are not part of a measurement."""
+        self.compose('up', '--detach', '--wait', '--no-build', *(services or ['server']))
         self.port = int(self.compose('port', 'server', '8080').rsplit(':', 1)[1])
 
     def kill_server(self):

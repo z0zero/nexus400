@@ -88,7 +88,7 @@ function StatementOf({ account, businessDate }: { account: AccountDetail; busine
       tools={
         <ButtonRow>
           <LinkButton to={`/accounts/${accountNo}`}>{t('account.open')}</LinkButton>
-          {data && <ExportActions name={['statement', accountNo, data.from, data.to].join('-')} rows={() => file(data)} />}
+          {data && <ExportActions name={[t('statement.file'), accountNo, data.from, data.to].join('-')} rows={() => file(data)} />}
         </ButtonRow>
       }
     >

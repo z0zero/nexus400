@@ -3,7 +3,6 @@ import en from './session.en'
 
 export const session = dictionary(en, {
   'sub': 'Bank dalam 24 kali 80 karakter, dengan nomor pilihan dan tombol fungsi.',
-  'simulation': 'Simulasi peramban',
   'continue': 'Lanjutkan',
   'run': 'Jalankan pilihan',
   'show': 'Tampilkan',
@@ -14,14 +13,18 @@ export const session = dictionary(en, {
 
   'signon.title': 'Informasi masuk',
   'signon.system': 'Sistem',
-  'signon.system.value': 'Nexus400, disimulasikan di peramban ini',
+  'signon.system.SIMULATION': 'Nexus400, disimulasikan di peramban ini',
+  'signon.system.REFERENCE': 'Nexus400, referensi Java di server',
+  'signon.system.NATIVE': 'Nexus400, mesin native di balik server',
   'signon.user': 'Pengguna',
   'signon.role': 'Peran',
   'signon.branch': 'Cabang',
   'signon.date': 'Tanggal pembukuan',
   'signon.day': 'Hari kerja',
   'signon.native': 'Sistem native',
-  'signon.native.value': 'tidak ada yang terhubung',
+  'signon.native.none': 'tidak ada yang terhubung',
+  'signon.native.away': 'tidak tersedia',
+  'signon.native.ready': 'terhubung melalui server',
   'signon.note': 'Pekerjaan di sesi ini dibukukan ke sandbox yang sama dengan halaman lain.',
   'signon.message': 'Tekan Enter untuk melanjutkan.',
   'signon.off': 'Anda sudah keluar.',
@@ -114,6 +117,8 @@ export const session = dictionary(en, {
   'keys.f12': 'F12',
   'keys.f12.does': 'Mundur satu layar.',
   'about': 'Tentang layar ini',
-  'about.simulation': 'Layar ini berjalan di peramban dengan mesin simulasi yang sama seperti halaman lain. Tidak ada sistem IBM i yang terhubung dan tidak ada yang direkam dari sistem seperti itu.',
+  'about.SIMULATION': 'Layar ini berjalan di peramban dengan mesin simulasi yang sama seperti halaman lain. Tidak ada sistem IBM i yang terhubung dan tidak ada yang direkam dari sistem seperti itu.',
+  'about.REFERENCE': 'Peramban menggambar layar ini. Isian Anda dikirim ke mesin referensi Java di server, sama seperti di halaman lain. Tidak ada sistem IBM i yang terhubung dan tidak ada yang direkam dari sistem seperti itu.',
+  'about.NATIVE': 'Peramban menggambar layar ini dan mengirim isian Anda melalui server ke program di IBM i. Ini bukan sambungan 5250. Verifikasi native belum dilakukan: belum ada proses yang tercatat.',
   'about.native': 'Menu, transfer, dan lihat pembukuan mengikuti display file dari kode native. Layar jurnal, persetujuan, dan batch hanya ada di sini.',
 })

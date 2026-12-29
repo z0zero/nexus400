@@ -4,7 +4,8 @@ import type { DataOf, Schemas } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { batch } from '@/i18n/batch.id'
-import { useLanguage, useT } from '@/i18n/core'
+import { useLanguage, useT, useText } from '@/i18n/core'
+import { errorText } from '@/i18n/errors'
 import { nav } from '@/i18n/nav.id'
 import { useNames } from '@/i18n/useNames'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
@@ -61,14 +62,17 @@ function ClosingBalances({ run }: { run: Run }) {
 
 function Stopped({ run }: { run: Run }) {
   const t = useT(batch)
+  const text = useText()
   const words = useBatchWords()
   const failed = run.steps.find(({ status }) => status === 'FAILED')
   if (!failed) return null
   const reason = failed.errorDetail ?? ''
+  // The server names the symbol of a refusal inside its sentence.
+  const symbol = /\b[A-Z]+(?:_[A-Z]+)+\b(?=\.$)/.exec(reason)?.[0]
   return (
     <Notice tone="fail" title={t('stopped.title', { step: words.step(failed.step) })}>
       <p>{t('stopped.body')}</p>
-      <p>{reason.startsWith('FAULT_INJECTED') ? t('stopped.fault') : t('stopped.reason', { reason })}</p>
+      <p>{reason.includes('FAULT_INJECTED') ? t('stopped.fault') : t('stopped.reason', { reason: symbol ? text(errorText(symbol)) : reason })}</p>
       <p className="mono">NXB1703</p>
     </Notice>
   )

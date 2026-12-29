@@ -82,7 +82,7 @@ export default function PaymentsPage() {
   const [pays, reads] = [can('payment:post'), can('journal:read')]
   const latest = useRead('payments/orders', { size: LATEST }, { when: reads })
   const orders = useOpenOrders()
-  usePageMessage(orders.known ? { text: orders.count > 0 ? t('orders.open', { count: orders.count }) : t(pays || can('payroll:post') ? 'message.choose' : 'message.look'), ...(orders.count > 0 && { tone: 'unknown' as const }) } : undefined)
+  usePageMessage(orders.known || !reads ? { text: orders.count > 0 ? t('orders.open', { count: orders.count }) : t(pays || can('payroll:post') ? 'message.choose' : 'message.look'), ...(orders.count > 0 && { tone: 'unknown' as const }) } : undefined)
   useKeys([
     ...(pays ? [{ key: 'F6' as const, label: t('EXTERNAL_TRANSFER.again'), run: () => navigate('/payments/transfer') }] : []),
     ...(reads ? [{ key: 'F8' as const, label: t('orders'), run: () => navigate('/payments/orders') }] : []),
@@ -105,11 +105,13 @@ export default function PaymentsPage() {
         <Section title={t('kinds')} note={t('kinds.note')} flush>
           <Kinds />
         </Section>
-        <Section title={t('latest')} note={t('latest.note')} actions={reads && <LinkButton to="/payments/orders">{t('orders.show')}</LinkButton>} flush={Boolean(latest.data?.total)}>
-          <Ready query={latest} permission="journal:read">
-            {({ items }) => (items.length === 0 ? <p>{t('latest.none')}</p> : <OrderTable caption={t('latest')} orders={items} />)}
-          </Ready>
-        </Section>
+        {reads && (
+          <Section title={t('latest')} note={t('latest.note')} actions={<LinkButton to="/payments/orders">{t('orders.show')}</LinkButton>} flush={Boolean(latest.data?.total)}>
+            <Ready query={latest} permission="journal:read">
+              {({ items }) => (items.length === 0 ? <p>{t('latest.none')}</p> : <OrderTable caption={t('latest')} orders={items} />)}
+            </Ready>
+          </Section>
+        )}
       </Sheet>
     </Page>
   )

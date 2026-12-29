@@ -7,6 +7,8 @@ import operationFile from '@contracts/catalog/operations.json'
 import productFile from '@contracts/catalog/products.json'
 import roleFile from '@contracts/catalog/roles.json'
 import txnFile from '@contracts/catalog/txn-codes.json'
+import { isManualJournal } from '@/engine/handlers/shared'
+import { findJournal } from '@/engine/journal'
 import * as queries from '@/engine/queries'
 import type { EngineState } from '@/engine/types'
 import { approverRolesOf } from '../catalog'
@@ -122,6 +124,14 @@ function parameterSet(state: EngineState, set: string): DataOf<'params/{set}'> {
   return { set, ...body } as unknown as DataOf<'params/{set}'>
 }
 
+/** The reversal of a manual journal belongs to finance, every other reversal to the other roles. */
+function deciders(state: EngineState, operation: string, payload: { reference?: unknown }): readonly string[] {
+  const roles = approverRolesOf(operation)
+  if (operation !== 'REVERSAL') return roles
+  const manual = isManualJournal(findJournal(state, String(payload.reference)))
+  return roles.filter((role) => (role === 'FINANCE') === manual)
+}
+
 export const controlReads: SimReads<'approvals' | 'approvals/{approvalId}' | 'recon/runs' | 'recon/exceptions' | 'risk/flags' | 'audit' | 'audit/seals' | 'batch/runs' | 'batch/runs/{runId}' | 'params/{set}'> = {
   approvals: {
     access: { any: ['approval:read'], own: 'journal:read' },
@@ -132,7 +142,8 @@ export const controlReads: SimReads<'approvals' | 'approvals/{approvalId}' | 're
     run: (context, { approvalId }) => {
       const row = found(queries.approval(context.state, approvalId), 'APPROVAL_NOT_FOUND')
       if (!context.seesAll && row.maker !== context.user.userId) throw new ClientFailure('NOT_FOUND', 'APPROVAL_NOT_FOUND')
-      return { ...toRecord(approvalShape, row), payload: JSON.parse(row.payload_json), approverRoles: approverRolesOf(row.operation) } as ApprovalDetail
+      const payload = JSON.parse(row.payload_json) as ApprovalDetail['payload']
+      return { ...toRecord(approvalShape, row), payload, approverRoles: deciders(context.state, row.operation, payload) } as ApprovalDetail
     },
   },
   'recon/runs': {

@@ -22,5 +22,6 @@ export const remarks = dictionary(en, {
   'sells': 'Nasabah menjual {currency} dengan kurs {rate}',
   'sent': '{rail} ke {who}',
   'settlement': 'Penyelesaian {order}',
+  'virtual': 'Virtual account {number}',
   'yearEnd': 'Tutup buku akhir tahun {year}',
 })

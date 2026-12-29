@@ -131,6 +131,7 @@ export const reconciliation = dictionary(en, {
   'meaning.RAIL_TIMEOUT': 'Jaringan pembayaran tidak menjawab. Uang sudah keluar dari rekening nasabah dan menunggu di GL 2310. Menyelesaikan perintah pembayaran juga menutup pengecualian ini.',
   'meaning.RAIL_MISMATCH': 'Jaringan pembayaran memberi dua jawaban yang bertentangan. Menyelesaikan perintah pembayaran juga menutup pengecualian ini.',
   'detail.differs': '{where} berbeda {amount}',
+  'detail.total': 'Kedua sisi berbeda total {amount}',
   'detail.shortage': 'Kekurangan saat laci {name} ditutup',
   'detail.overage': 'Kelebihan saat laci {name} ditutup',
   'detail.silent': '{rail} tidak mengonfirmasi perintah {order}',

@@ -42,12 +42,13 @@ function useAbout(): (journal: JournalDetail) => readonly (Fact | false)[] {
   return ({ txnCode, narrative, lines }) => {
     const text = narrative ?? ''
     if (txnCode === 'VAP') {
-      const [, vaNo = '', name = ''] = /^Virtual account (\d+) (.*)$/.exec(text) ?? []
+      // The simulation adds the name of the virtual account, the server writes its number only.
+      const [, vaNo = '', name = ''] = /^(?:Virtual account|Payment to) (\d+) ?(.*)$/.exec(text) ?? []
       const to = lines.find(({ accountNo, drCr }) => accountNo !== null && drCr === 'C')?.accountNo
       return [{ label: t('virtual'), value: <>{name} <span className="mono">{vaNo}</span></> }, Boolean(to) && { label: t('receiver'), value: <><AccountName accountNo={to!} fallback="" /> <Identifier value={to!} /></> }]
     }
     if (txnCode === 'BIL') {
-      const [code = '', ...reference] = text.split(' ')
+      const [code = '', ...reference] = text.split(/,? /)
       return [{ label: t('biller'), value: billers.find(({ billerCode }) => billerCode === code)?.name ?? code }, { label: t('reference'), value: <span className="mono">{reference.join(' ')}</span> }]
     }
     if (txnCode === 'QRP') {

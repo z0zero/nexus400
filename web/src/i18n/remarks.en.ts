@@ -20,5 +20,6 @@ export default {
   'sells': 'Customer sells {currency} at {rate}',
   'sent': '{rail} to {who}',
   'settlement': 'Settlement of {order}',
+  'virtual': 'Virtual account {number}',
   'yearEnd': 'Year-end closing {year}',
 } as const

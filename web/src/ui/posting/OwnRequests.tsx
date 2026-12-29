@@ -8,6 +8,7 @@ import { useNames } from '@/i18n/useNames'
 import { formatMoneyWithSymbol } from '@/lib/money'
 import { LinkButton } from '../Button'
 import { Notice } from '../States'
+import { useReadsRequests } from './waiting'
 
 const SHOWN = 5
 
@@ -23,7 +24,7 @@ export function OwnRequests({ operations, children }: OwnRequestsProps) {
   const p = useT(posting)
   const name = useNames()
   const { user } = useSession()
-  const pending = useRead('approvals', { status: 'PENDING', size: 200 }) // everyone may read their own
+  const pending = useRead('approvals', { status: 'PENDING', size: 200 }, { when: useReadsRequests() })
   const waiting = (pending.data?.items ?? []).filter(({ maker, operation }) => maker === user?.userId && operations.includes(operation))
   if (waiting.length === 0) return null
   return (

@@ -8,7 +8,7 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   resolve: { alias: { '@': at('./src'), '@contracts': at('../contracts') } },
-  server: { host: '127.0.0.1', port: 4300, fs: { allow: [at('..')] }, proxy: { '/api': 'http://127.0.0.1:8400' } },
+  server: { host: '127.0.0.1', port: 4300, fs: { allow: [at('..')] }, proxy: { '/api': `http://127.0.0.1:${process.env.NEXUS_SERVER_HOST_PORT ?? 8080}` } },
   build: { target: 'es2023', sourcemap: false },
   test: { environment: 'jsdom', setupFiles: ['test/support/setup.ts'], include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'], exclude: ['test/parity/**', 'node_modules/**'] },
 })

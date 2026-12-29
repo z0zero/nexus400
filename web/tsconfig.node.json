@@ -6,5 +6,5 @@
     "allowImportingTsExtensions": true, "skipLibCheck": true, "types": ["node", "vite/client"],
     "paths": { "@/*": ["./src/*"], "@contracts/*": ["../contracts/*"] }
   },
-  "include": ["*.config.ts", "test", "e2e", "src", "../contracts/catalog/*.json", "../contracts/fixtures/seed-core.json", "../evidence/reference/*.json"]
+  "include": ["*.config.ts", "test", "e2e", "e2e-server", "src", "../contracts/catalog/*.json", "../contracts/fixtures/seed-core.json", "../evidence/parity/reference.json", "../evidence/reference/*.json"]
 }

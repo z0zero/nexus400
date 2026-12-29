@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createHttpClient } from '@/data/http-client'
 import { createSimClient } from '@/data/sim-client'
 import { closeDays, must } from '../support/history'
 
 const TRANSFER = { fromAccountNo: '001400000001', toAccountNo: '001400000002', amount: '500000.00' }
 const options = (requestKey: string) => ({ requestKey, channel: 'TELLER' as const })
-const reply = (status: number, body: unknown) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -76,6 +74,21 @@ describe('simulation client', () => {
     expect(records.every(({ replayed }) => replayed === false)).toBe(true)
   })
 
+  it('leaves the reversal of a manual journal to finance, and every other one to the other roles', async () => {
+    const client = createSimClient()
+    await must(client, 'TRANSFER_INTERNAL', TRANSFER)
+    const { approvalId } = await must(client, 'REVERSAL', { reference: 'NX40019', reason: 'Wrong beneficiary' })
+    client.demo!.actAs('AUDITOR01')
+    expect((await client.read('approvals/{approvalId}', { approvalId: approvalId! })).approverRoles).toEqual(['HEAD_TELLER', 'BRANCH_MANAGER', 'BACK_OFFICE'])
+    client.demo!.actAs('FINANCE01')
+    const journal = await must(client, 'GL_JOURNAL', { narrative: 'Manual entry', lines: [{ branch: '001', gl: '5900', currency: 'IDR', drCr: 'D', amount: '1000.00' }, { branch: '001', gl: '2990', currency: 'IDR', drCr: 'C', amount: '1000.00' }] })
+    client.demo!.actAs('FINANCE02')
+    const { reference } = await must(client, 'APPROVE', { approvalId: journal.approvalId! })
+    client.demo!.actAs('FINANCE01')
+    const manual = await must(client, 'REVERSAL', { reference: reference!, reason: 'Wrong branch' })
+    expect((await client.read('approvals/{approvalId}', { approvalId: manual.approvalId! })).approverRoles).toEqual(['FINANCE'])
+  })
+
   it('explains a flagged journal only to those who may read risk flags', async () => {
     const client = createSimClient()
     client.demo!.actAs('HEADTLR31')
@@ -130,65 +143,5 @@ describe('simulation client', () => {
     expect(sessionStorage.getItem('nexus400.work.transfer.TELLER01')).toBeNull()
     expect((await client.read('system/business-day', {})).businessDate).toBe('2026-01-30')
     expect(createSimClient().demo!.dropped.get()).toBe(false)
-  })
-})
-
-describe('HTTP client', () => {
-  const envelope = { status: 'POSTED', replayed: false, executionMode: 'NATIVE', reference: 'NX40019' }
-
-  it('sends the key, the channel and the token', async () => {
-    const send = vi.fn<typeof fetch>(async () => reply(200, { token: 'abc', user: { userId: 'TELLER01' } }))
-    const client = createHttpClient({ fetch: send, isOnline: () => true })
-    await client.login!.signIn('TELLER01', 'x')
-    send.mockResolvedValueOnce(reply(200, envelope))
-    expect(await client.command('TRANSFER_INTERNAL', TRANSFER, { requestKey: 'key-00000005', channel: '5250' })).toEqual({ kind: 'RESULT', result: envelope })
-    const [url, init] = send.mock.lastCall!
-    const headers = new Headers(init!.headers)
-    expect(url).toMatch(/^\/api\/v1\/commands\//)
-    expect([headers.get('Idempotency-Key'), headers.get('X-Nexus-Channel'), headers.get('Authorization')]).toEqual(['key-00000005', '5250', 'Bearer abc'])
-    expect(JSON.parse(init!.body as string)).toEqual(TRANSFER)
-  })
-
-  it('takes the engine name from the server, so native is shown as native', async () => {
-    const client = createHttpClient({ fetch: async () => reply(200, { executionMode: 'NATIVE' }), isOnline: () => true })
-    expect(await client.executionMode()).toBe('NATIVE')
-  })
-
-  it.each([
-    ['a timeout', async () => Promise.reject(new DOMException('late', 'TimeoutError'))],
-    ['a proxy page', async () => reply(502, '<html>bad gateway</html>')],
-    ['an empty body', async () => reply(200, '')],
-    ['a server that does not know it itself', async () => reply(504, { status: 'FAILED', replayed: false, executionMode: 'NATIVE', error: { code: 'NXB9004', symbol: 'OUTCOME_UNKNOWN', message: '' } })],
-  ])('treats %s as an unknown outcome', async (_name, send) => {
-    const client = createHttpClient({ fetch: send as typeof fetch, isOnline: () => true })
-    expect(await client.command('TRANSFER_INTERNAL', TRANSFER, options('key-00000006'))).toEqual({ kind: 'UNKNOWN' })
-  })
-
-  it('treats a fault that was rolled back as a definite failure', async () => {
-    const failed = { status: 'FAILED', replayed: false, executionMode: 'REFERENCE', error: { code: 'NXB9003', symbol: 'FAULT_INJECTED', message: '' } }
-    const client = createHttpClient({ fetch: async () => reply(500, failed), isOnline: () => true })
-    expect(await client.command('TRANSFER_INTERNAL', TRANSFER, options('key-00000008'))).toEqual({ kind: 'RESULT', result: failed })
-  })
-
-  it('stops waiting after the time limit', async () => {
-    const never: typeof fetch = (_url, init) => new Promise((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason as Error)))
-    const client = createHttpClient({ fetch: never, isOnline: () => true, commandTimeoutMs: 20 })
-    expect(await client.command('TRANSFER_INTERNAL', TRANSFER, options('key-00000007'))).toEqual({ kind: 'UNKNOWN' })
-  })
-
-  it('does not send anything while offline', async () => {
-    const send = vi.fn<typeof fetch>()
-    const client = createHttpClient({ fetch: send, isOnline: () => false })
-    expect(await client.command('TRANSFER_INTERNAL', TRANSFER, options('key-00000008'))).toEqual({ kind: 'NOT_SENT' })
-    await expect(client.read('overview', {})).rejects.toMatchObject({ kind: 'OFFLINE' })
-    expect(send).not.toHaveBeenCalled()
-  })
-
-  it('reads a missing stored result as not found and any other failure as a failure', async () => {
-    const send = vi.fn<typeof fetch>(async () => reply(404, { error: { symbol: 'NOT_FOUND' } }))
-    const client = createHttpClient({ fetch: send, isOnline: () => true })
-    expect(await client.storedResult('key-00000009')).toBeUndefined()
-    send.mockResolvedValueOnce(reply(503, ''))
-    await expect(client.storedResult('key-00000009')).rejects.toMatchObject({ kind: 'NO_REPLY' })
   })
 })

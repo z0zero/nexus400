@@ -1,5 +1,6 @@
 import { balanceIn, BRANCHES, byCurrency, CURRENCIES, glAccount, readBranchBooks } from '@/data/books'
 import type { BankClient } from '@/data/client'
+import { railOf } from '@/data/catalog'
 import { readAll } from '@/data/collect'
 import type { DataOf, Schemas } from '@/data/contract'
 import { fromMinor, toMinor, type Decimal } from '@/lib/money'
@@ -167,17 +168,27 @@ export async function readSides(client: BankClient, { check, left, right }: Side
 
 export type Detail =
   | { kind: 'differs'; branch?: string; gl?: string; currency: string; amount: Decimal }
+  | { kind: 'differsInTotal'; amount: Decimal }
   | { kind: 'shortage' | 'overage'; userId: string }
   | { kind: 'silent'; rail: string; order: string }
 
-/** The bank writes the detail of an exception in English. The known sentences are read back, so that they can be said in both languages. */
-export function readDetail(text: string): Detail | undefined {
+/**
+ * The bank writes the detail of an exception in English. The known sentences are read back, so that they can be said in both languages.
+ * The server and the simulation word them differently, and the server names an order only as the source of the exception.
+ */
+export function readDetail(text: string, sourceRef: string | null = null): Detail | undefined {
   const differs = /^(?:(\d{3})\/)?(?:(\d{4})\/)?([A-Z]{3}) differs by (\d+\.\d{2})$/.exec(text)
   if (differs) return { kind: 'differs', ...(differs[1] && { branch: differs[1] }), ...(differs[2] && { gl: differs[2] }), currency: differs[3]!, amount: differs[4]! }
-  const till = /^(Shortage|Overage) at till close by (\S+)$/.exec(text)
-  if (till) return { kind: till[1] === 'Shortage' ? 'shortage' : 'overage', userId: till[2]! }
+  const total = /^Reconciliation differs by (\d+\.\d{2})$/.exec(text)
+  if (total) return { kind: 'differsInTotal', amount: total[1]! }
+  const short = (/^Shortage at till close by (\S+)$/.exec(text) ?? /^Till of (\S+) is short$/.exec(text))?.[1]
+  if (short) return { kind: 'shortage', userId: short }
+  const over = (/^Overage at till close by (\S+)$/.exec(text) ?? /^Till of (\S+) is over$/.exec(text))?.[1]
+  if (over) return { kind: 'overage', userId: over }
   const silent = /^(.+) did not confirm (\S+)$/.exec(text)
-  return silent ? { kind: 'silent', rail: silent[1]!, order: silent[2]! } : undefined
+  if (silent) return { kind: 'silent', rail: silent[1]!, order: silent[2]! }
+  const unanswered = /^No answer from (\S+)\.$/.exec(text)
+  return unanswered && sourceRef ? { kind: 'silent', rail: railOf(unanswered[1]!)?.name ?? unanswered[1]!, order: sourceRef } : undefined
 }
 
 /** The contract has no read for one run or one exception, so a link to an old one looks through all of them. */

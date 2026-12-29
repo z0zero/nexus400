@@ -409,7 +409,7 @@ describe('pages', () => {
     expect(screen.getByRole('link', { name: /Rp60\.000\.000/ })).toHaveAttribute('href', `#/approvals/${approvalId}`)
   })
 
-  it('says on the receipt that a retry found the first posting', async () => {
+  it('says on the receipt that the check found the first posting', async () => {
     const { user, container, client } = openApp('/payments/qris')
     const field = (name: string) => container.querySelector<HTMLInputElement>(`#pay-qris-payment-${name}`)!
     await waitFor(() => expect(field('from')).toBeInTheDocument())
@@ -421,7 +421,8 @@ describe('pages', () => {
     await user.keyboard('{Enter}')
     await user.click(await screen.findByRole('button', { name: 'Post payment' }))
     client.demo!.setNetwork('NORMAL')
-    await user.click(await screen.findByRole('button', { name: 'Retry with same key' }))
+    expect(screen.queryByRole('button', { name: 'Retry with same key' })).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Check status' }))
     expect(await screen.findByText(/^Already posted\. This is the original receipt NX/)).toBeInTheDocument()
   })
 

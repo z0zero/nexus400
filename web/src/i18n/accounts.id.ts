@@ -251,6 +251,7 @@ export const accounts = dictionary(en, {
 
   'statement': 'Rekening koran',
   'statement.title': 'Rekening koran {number}',
+  'statement.file': 'rekening-koran',
   'statement.period': 'Periode',
   'statement.from': 'Dari',
   'statement.to': 'Sampai',
