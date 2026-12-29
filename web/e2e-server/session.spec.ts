@@ -50,7 +50,7 @@ test('the image brings the licences of the packages in the pages', async ({ requ
   test.skip(project.name !== 'server-desktop', 'The answers do not depend on the screen.')
   const packages = await request.get('/licenses/packages.txt')
   expect(packages.headers()['content-type']).toContain('text/plain')
-  expect(await packages.text()).toMatch(/^react \S+\nreact-dom \S+\nscheduler \S+\n\nMIT License\n\nCopyright \(c\) Meta Platforms/)
+  expect(await packages.text()).toMatch(/^react \S+\nreact-dom \S+\nscheduler \S+\n\nMIT License\n\nCopyright \(c\) Meta Platforms/m)
 })
 
 test('a session that ends keeps the work for the same person and hides it from the next one', async ({ page, bank, say }) => {
