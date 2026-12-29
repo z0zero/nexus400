@@ -51,7 +51,7 @@ export const posting = dictionary(en, {
 
   'error.from.empty': 'Pilih rekening yang didebit.',
   'error.to.empty': 'Pilih rekening yang dikredit.',
-  'error.unknownAccount': 'Tidak ada rekening tabungan atau giro bernomor {number}. Tekan F4 untuk memilih.',
+  'error.unknownAccount': 'Tidak ada rekening tabungan atau giro bernomor {number}. Pilih dari daftar (F4).',
   'error.rupiahOnly': 'Rekening ini memakai mata uang {currency}. Pilih rekening rupiah.',
   'error.funds': 'Saldo tersedia {available}. Masukkan jumlah itu atau kurang.',
   'error.fundsWithFee': 'Saldo tersedia {available}, dan biaya {fee} ditambahkan. Masukkan jumlah yang lebih kecil.',

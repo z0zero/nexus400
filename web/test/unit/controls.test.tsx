@@ -31,13 +31,30 @@ describe('account combobox', () => {
     await waitFor(() => expect(screen.getAllByRole('option').every((option) => option.textContent.includes('Raka Putra'))).toBe(true))
     const option = screen.getAllByRole('option')[0]!
     expect(field()).toHaveAttribute('aria-expanded', 'true')
-    expect(field()).not.toHaveAttribute('aria-activedescendant')
-    await user.keyboard('{ArrowDown}')
     expect(field()).toHaveAttribute('aria-activedescendant', option.id)
     expect(field()).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(field()).toHaveValue('001-400-000002')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('waits with Enter until the list belongs to the name', async () => {
+    const { user } = mount(<Accounts />)
+    await user.click(field())
+    fireEvent.change(field(), { target: { value: 'raka' } })
+    fireEvent.keyDown(field(), { key: 'Enter' })
+    // Not the first of all accounts, which the list still showed.
+    expect(field()).toHaveValue('raka')
+    await waitFor(() => expect(field()).toHaveAttribute('aria-activedescendant'))
+    await user.keyboard('{Enter}')
+    expect(field()).toHaveValue('001-400-000002')
+  })
+
+  it('highlights nothing for a number, so that Enter goes on with the form', async () => {
+    const { user } = mount(<Accounts />)
+    await user.type(field(), '001-400-000001')
+    await screen.findAllByRole('option')
+    expect(field()).not.toHaveAttribute('aria-activedescendant')
   })
 
   it('opens the whole list with F4 and moves around its ends', async () => {

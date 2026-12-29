@@ -40,7 +40,6 @@ test('a Bandung transfer is posted, reversed by a second person and reconciled',
     const to = page.locator('#transfer-web-to')
     await to.fill('Raka')
     await expect(page.getByRole('option').first()).toContainText('Raka Putra')
-    await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await expect(to).toHaveValue(/001-400-000002/)
     await page.locator('#transfer-web-amount').fill('500000')

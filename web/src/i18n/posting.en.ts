@@ -49,7 +49,7 @@ export default {
 
   'error.from.empty': 'Choose the account to debit.',
   'error.to.empty': 'Choose the account to credit.',
-  'error.unknownAccount': 'No savings or giro account has the number {number}. Press F4 to choose one.',
+  'error.unknownAccount': 'No savings or giro account has the number {number}. Choose one from the list (F4).',
   'error.rupiahOnly': 'This account is held in {currency}. Choose an account in rupiah.',
   'error.funds': 'Available balance is {available}. Enter that amount or less.',
   'error.fundsWithFee': 'Available balance is {available}, and the fee of {fee} is added. Enter a smaller amount.',

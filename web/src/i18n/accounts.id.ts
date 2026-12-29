@@ -244,7 +244,7 @@ export const accounts = dictionary(en, {
   'open.note': 'Tidak ada entri yang dibukukan. Rekening menerima dana pertama lewat setoran atau transfer.',
   'open.branch.hint': 'Rekening dibuka di cabang Anda sendiri.',
   'open.customer.empty': 'Pilih nasabahnya.',
-  'open.customer.unknown': 'Tidak ada berkas nasabah dengan nomor {number}. Tekan F4 untuk memilih.',
+  'open.customer.unknown': 'Tidak ada berkas nasabah dengan nomor {number}. Pilih dari daftar (F4).',
   'customers': 'Nasabah',
   'customers.none': 'Tidak ada nasabah yang cocok.',
   'customers.matches': '{count} nasabah tersedia.',

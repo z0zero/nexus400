@@ -9,6 +9,7 @@ import { cx } from '@/ui/cx'
 import { TextInput, type ControlProps } from '@/ui/Field'
 import { Icon } from '@/ui/icons'
 import { StatusWord } from '@/ui/StatusWord'
+import { namingOf } from '@/ui/useAccountOptions'
 import { useCombobox } from '@/ui/useCombobox'
 import styles from '@/ui/AccountCombobox.module.css'
 
@@ -33,7 +34,7 @@ export function CustomerCombobox({ label, value, onChange, readOnly, ...control 
   const [all, setAll] = useState(false)
   const list = useRead('customers', { query: all ? '' : value.trim(), size: 50 }, { keepPrevious: true })
   const options = list.data?.items ?? []
-  const box = useCombobox<Customer>({ id: control.id, options, onAccept: ({ cifNo }) => onChange(cifNo), onPrompt: () => setAll(true) })
+  const box = useCombobox<Customer>({ id: control.id, options, onAccept: ({ cifNo }) => onChange(cifNo), onPrompt: () => setAll(true), naming: namingOf(value, all, list.fetching) })
   const loading = list.fetching && !list.data
   return (
     <div className={styles.wrap}>

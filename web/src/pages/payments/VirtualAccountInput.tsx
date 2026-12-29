@@ -7,6 +7,7 @@ import styles from '@/ui/AccountCombobox.module.css'
 import { cx } from '@/ui/cx'
 import { TextInput, type ControlProps } from '@/ui/Field'
 import { Icon } from '@/ui/icons'
+import { namingOf } from '@/ui/useAccountOptions'
 import { useCombobox } from '@/ui/useCombobox'
 import type { VirtualAccount } from './rules'
 
@@ -26,10 +27,10 @@ interface VirtualAccountInputProps extends ControlProps {
 export function VirtualAccountInput({ label, value, onChange, readOnly, ...control }: VirtualAccountInputProps) {
   const t = useT(words)
   const word = useT(common)
-  const { data } = useRead('payments/virtual-accounts', { status: 'ACTIVE', size: 200 })
+  const { data, fetching } = useRead('payments/virtual-accounts', { status: 'ACTIVE', size: 200 })
   const wanted = digitsOnly(value)
-  const options = (data?.items ?? []).filter(({ vaNo, name, customerName }) => vaNo === wanted || vaNo.includes(wanted) || `${name} ${customerName}`.toLowerCase().includes(value.trim().toLowerCase()))
-  const box = useCombobox<VirtualAccount>({ id: control.id, options, onAccept: ({ vaNo }) => onChange(vaNo) })
+  const options = (data?.items ?? []).filter(({ vaNo, name, customerName }) => (wanted && vaNo.includes(wanted)) || `${name} ${customerName}`.toLowerCase().includes(value.trim().toLowerCase()))
+  const box = useCombobox<VirtualAccount>({ id: control.id, options, onAccept: ({ vaNo }) => onChange(vaNo), naming: namingOf(value, false, fetching) })
   const { ref, ...inputProps } = box.inputProps
   return (
     <div className={styles.wrap}>

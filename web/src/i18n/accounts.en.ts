@@ -241,7 +241,7 @@ export default {
   'open.note': 'No entry is posted. The account receives its first money with a deposit or a transfer.',
   'open.branch.hint': 'Accounts open in your own branch.',
   'open.customer.empty': 'Choose the customer.',
-  'open.customer.unknown': 'No customer file has the number {number}. Press F4 to choose one.',
+  'open.customer.unknown': 'No customer file has the number {number}. Choose one from the list (F4).',
   'customers': 'Customers',
   'customers.none': 'No customer matches.',
   'customers.matches': '{count} {count|customer|customers} available.',

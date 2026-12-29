@@ -7,18 +7,21 @@ interface ComboboxOptions<Option> {
   onAccept: (option: Option) => void
   /** Called when the list opens without typing, so that it can show every option. */
   onPrompt?: () => void
+  /** The typed text is a name, which is no value of its own. Enter then takes the first option, as soon as the list belongs to the text. */
+  naming?: 'WAITING' | 'READY'
 }
 
 /**
  * Editable combobox with a list popup, after the ARIA authoring practices. DOM focus stays on the input.
- * Down and F4 open the list, Enter accepts only a highlighted option, Escape closes the list before anything else.
+ * Down and F4 open the list, Enter accepts the highlighted option, Escape closes the list before anything else.
  */
-export function useCombobox<Option>({ id, options, onAccept, onPrompt }: ComboboxOptions<Option>) {
+export function useCombobox<Option>({ id, options, onAccept, onPrompt, naming }: ComboboxOptions<Option>) {
   const listId = `${id}-list${useId()}`
   const input = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
-  const current = active < options.length ? active : -1
+  const first = naming === 'READY' && options.length > 0 ? 0 : -1
+  const current = active >= 0 && active < options.length ? active : first
 
   const show = (index: number) => {
     setOpen(true)
@@ -58,6 +61,7 @@ export function useCombobox<Option>({ id, options, onAccept, onPrompt }: Combobo
         return hide()
       case 'Enter': {
         const option = options[current]
+        if (open && naming === 'WAITING') return event.preventDefault()
         if (!open || !option) return hide()
         event.preventDefault()
         return accept(option)
