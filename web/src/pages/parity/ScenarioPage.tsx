@@ -112,7 +112,7 @@ function Differences({ title, items }: { title: string; items: readonly Differen
   const columns: readonly Column<Difference>[] = [
     { id: 'place', header: t('place'), slot: 'primary', width: '50%', cell: ({ path }) => <span className={styles.digest}>{path}</span> },
     { id: 'expected', header: t('expected'), slot: 'meta', width: '25%', cell: ({ expected }) => text(expected), brief: ({ expected }) => <>{t('expected')} {text(expected)}</> },
-    { id: 'actual', header: t('actual'), slot: 'metaEnd', width: '25%', cell: ({ actual }) => text(actual), brief: ({ actual }) => <>{t('actual')} {text(actual)}</> },
+    { id: 'actual', header: t('actual'), slot: 'meta', width: '25%', cell: ({ actual }) => text(actual), brief: ({ actual }) => <>{t('actual')} {text(actual)}</> },
   ]
   return (
     <div className={styles.found}>
