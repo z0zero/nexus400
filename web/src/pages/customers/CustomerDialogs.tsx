@@ -3,7 +3,7 @@ import { readAll } from '@/data/collect'
 import { useBank } from '@/data/context'
 import type { Account, CustomerDetail } from '@/data/contract'
 import { useParameter } from '@/data/parameters'
-import { useRecordIntent } from '@/data/useIntent'
+import { useAsSent, useRecordIntent } from '@/data/useIntent'
 import { useT, useText } from '@/i18n/core'
 import { customers } from '@/i18n/customers.id'
 import { useNames } from '@/i18n/useNames'
@@ -23,12 +23,13 @@ const ID = 'edit'
 const FIELDS = ['name', 'riskRating', 'email', 'phone'] as const
 
 /** Shows each change as old and new value, so a wrong field is seen before it is sent. */
-export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: () => void }) {
+export function EditDialog({ file: now, onClose }: { file: CustomerDetail; onClose: () => void }) {
   const t = useT(customers)
   const text = useText()
   const name = useNames()
   const { client } = useBank()
-  const intent = useRecordIntent('CIF_UPDATE', file.cifNo)
+  const intent = useRecordIntent('CIF_UPDATE', now.cifNo)
+  const file = useAsSent(now, intent.locked)
   const threshold = useParameter('risk.highRiskCif.idr')
   const [profile, setProfile] = useState<Profile>({ name: file.name, riskRating: file.riskRating, email: file.email ?? '', phone: file.phone ?? '' })
   const [another, setAnother] = useState(false)
@@ -102,12 +103,15 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
   )
 }
 
+const otherThan = (status: CustomerDetail['status']) => (status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE')
+
 /** An inactive file opens nothing new. The bank refuses it while an account of any kind is open, so those come first. */
-export function StatusDialog({ file, accounts, onClose }: { file: CustomerDetail; accounts: readonly Account[]; onClose: () => void }) {
+export function StatusDialog({ file: now, accounts, onClose }: { file: CustomerDetail; accounts: readonly Account[]; onClose: () => void }) {
   const t = useT(customers)
   const name = useNames()
-  const next = file.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
-  const intent = useRecordIntent('CIF_UPDATE', `${file.cifNo}.${next}`)
+  const intent = useRecordIntent('CIF_UPDATE', `${now.cifNo}.${otherThan(now.status)}`)
+  const file = useAsSent(now, intent.locked)
+  const next = otherThan(file.status)
   const open = next === 'INACTIVE' ? openAccounts(accounts) : []
   const title = t(`status.${next}`)
   return (

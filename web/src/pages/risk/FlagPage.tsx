@@ -3,6 +3,8 @@ import type { Journal } from '@/data/contract'
 import { useParameters } from '@/data/parameters'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
+import { useRecordIntent, type IntentControls } from '@/data/useIntent'
+import { common } from '@/i18n/common.id'
 import { useLanguage, useT } from '@/i18n/core'
 import { posting } from '@/i18n/posting.id'
 import { risk } from '@/i18n/risk.id'
@@ -75,7 +77,7 @@ function Decided({ flag }: { flag: RiskFlag }) {
   )
 }
 
-function Flag({ flag }: { flag: RiskFlag }) {
+function Flag({ flag, intent }: { flag: RiskFlag; intent: IntentControls }) {
   const t = useT(risk)
   const { can, candidatesFor } = useSession()
   const found = useEvidence(flag)
@@ -87,10 +89,10 @@ function Flag({ flag }: { flag: RiskFlag }) {
         {evidence ? <JournalTable rows={evidence} timeOnly /> : found === 'UNREAD' && <p>{t('evidence.unread')}</p>}
       </Section>
       <Section title={t('decision')} note={flag.flagId}>
-        {flag.status !== 'OPEN' ? (
+        {flag.status !== 'OPEN' && !intent.locked ? (
           <Decided flag={flag} />
         ) : can('risk:dispose') ? (
-          <DecisionForm flagId={flag.flagId} />
+          <DecisionForm flagId={flag.flagId} intent={intent} />
         ) : (
           <>
             <p>{t('decision.denied')}</p>
@@ -106,14 +108,16 @@ export default function FlagPage({ params }: PageProps) {
   const id = (params.flagId ?? '').toUpperCase()
   const t = useT(risk)
   const language = useLanguage()
+  const word = useT(common)
   const { query, flag } = useFlag(id)
-  usePageMessage(flag && { text: t(MESSAGE[flag.status]), tone: flag.status === 'OPEN' ? 'wait' : 'ok' })
+  const intent = useRecordIntent('RISK_DISPOSITION', id)
+  usePageMessage(flag && (intent.phase.at === 'UNKNOWN' ? { text: word('unknown.title'), tone: 'unknown' } : { text: t(MESSAGE[flag.status]), tone: flag.status === 'OPEN' ? 'wait' : 'ok' }))
   return (
     <Page title={t('flag', { id })} code="NXRSK02" sub={flag && t('flag.sub', { rule: t(`rule.${flag.rule}`), date: formatDate(flag.businessDate, language) })}>
       <Ready query={query} permission="risk:read">
         {() =>
           flag ? (
-            <Flag key={flag.flagId} flag={flag} />
+            <Flag key={flag.flagId} flag={flag} intent={intent} />
           ) : (
             <Sheet>
               <EmptyState title={t('flag.missing', { id })} action={<LinkButton to="/risk">{t('flags')}</LinkButton>}>

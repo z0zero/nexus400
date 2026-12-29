@@ -21,7 +21,10 @@ const WAITING: QueryState<never> = { data: undefined, failure: undefined, fetchi
 const UNANSWERED: ReadonlySet<FailureKind> = new Set(['OFFLINE', 'NO_REPLY', 'UNUSABLE'])
 const IDLE: QueryState<never> = { data: undefined, failure: undefined, fetching: false }
 
-/** One entry per resource and parameters. After any command every visible query is read again. */
+/**
+ * One entry per resource and parameters. After any command every visible query is read again. Other people work in the same bank, so
+ * an answer nobody looks at any more is old: whoever comes back to it sees it at once, and the bank is asked again.
+ */
 export class QueryCache {
   private readonly entries = new Map<string, Entry>()
 
@@ -41,6 +44,7 @@ export class QueryCache {
     return () => {
       entry.listeners.delete(listener)
       if (entry.listeners.size > 0) return
+      entry.stale = true
       entry.running?.abort()
       entry.running = undefined
     }

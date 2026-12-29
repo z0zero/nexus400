@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useLanguage, useT, languageStore, LANGUAGES } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { nav } from '@/i18n/nav.id'
@@ -6,6 +7,7 @@ import { useNames } from '@/i18n/useNames'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { formatDate } from '@/lib/format'
+import { useLocation } from '@/lib/router'
 import { NARROW, useMedia } from '@/lib/useMedia'
 import { cx } from '@/ui/cx'
 import { Icon } from '@/ui/icons'
@@ -20,7 +22,15 @@ export function StatusLine({ onUser, onSettings }: { onUser?: () => void; onSett
   const language = useLanguage()
   const narrow = useMedia(NARROW)
   const { mode, user, actAs } = useSession()
-  const { data: day } = useRead('system/business-day', {}, { when: user !== undefined })
+  const { data: day, reload } = useRead('system/business-day', {}, { when: user !== undefined })
+  const { path } = useLocation()
+  const shown = useRef(path)
+  // This line never leaves the screen. It is as old as the page below it, so every page brings the day anew.
+  useEffect(() => {
+    if (shown.current === path) return
+    shown.current = path
+    void reload()
+  }, [path, reload])
   const branch = user && `${name('branch', user.branch)} ${user.branch}`
   const date = day && formatDate(day.businessDate, language)
   return (

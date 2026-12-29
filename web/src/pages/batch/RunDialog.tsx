@@ -53,7 +53,7 @@ function OpenTills({ detail }: { detail: string }) {
   )
 }
 
-interface RunDialogProps {
+export interface RunDialogProps {
   kind: BatchKind
   businessDate: string
   /** The step an unfinished run continues with. */
