@@ -32,7 +32,7 @@ function fileOf(path) {
 
 const bodies = new Map()
 function bodyOf(file, encoding) {
-  const key = `${encoding} ${file}`
+  const key = `${encoding} ${file} ${statSync(file).mtimeMs}` // a new build can come while the server runs
   if (!bodies.has(key)) {
     const plain = readFileSync(file)
     bodies.set(key, encoding === 'br' ? brotliCompressSync(plain) : encoding === 'gzip' ? gzipSync(plain) : plain)
