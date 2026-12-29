@@ -5,7 +5,7 @@ import { common } from '@/i18n/common.id'
 import { ledger } from '@/i18n/ledger.id'
 import { names } from '@/i18n/names.id'
 import { posting } from '@/i18n/posting.id'
-import { formatMoneyWithSymbol, fromMinor, parseAmount, toMinor, type Decimal } from '@/lib/money'
+import { formatMoneyWithSymbol, fromMinor, isZero, parseAmount, toMinor, type Decimal } from '@/lib/money'
 import { messageOf, type Problem } from '@/ui/posting/checks'
 import { completeJournal, onGl, type PostingLine } from '@/ui/posting/lines'
 import { lengthOf, MAX_REASON } from '@/ui/posting/ReasonField'
@@ -155,3 +155,23 @@ export const STARTS = {
 
 /** A debit and a credit line for entries that recur, still without an amount. */
 export const startLines = (start: keyof typeof STARTS, branch: string): EntryLineDraft[] => STARTS[start].map((gl) => ({ ...emptyLine(branch), gl }))
+
+export interface ProofRow {
+  total: TrialBalance['totals'][number]
+  /** Set on the row of a branch. */
+  branch: string | null
+  /** How many branches with this currency were checked, and how many of them balance. */
+  checked: number
+  balanced: number
+}
+
+/** One row per currency, and under it each branch that does not balance. A branch that does is only counted, because its two equal sums say no more. */
+export function proofRows(book: TrialBalance, branches: readonly TrialBalance[]): ProofRow[] {
+  return book.totals
+    .toSorted((left, right) => byCurrency(left.currency, right.currency))
+    .flatMap((total) => {
+      const checked = branches.flatMap(({ branch, totals }) => totals.filter(({ currency }) => currency === total.currency).map((one) => ({ total: one, branch, checked: 0, balanced: 0 })))
+      const off = checked.filter((row) => !isZero(row.total.difference))
+      return [{ total, branch: null, checked: checked.length, balanced: checked.length - off.length }, ...off]
+    })
+}

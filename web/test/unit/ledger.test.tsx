@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { balanceIn, closingOf, GL_ACCOUNTS, ledgerPath, readBranchBooks } from '@/data/books'
 import { readAll } from '@/data/collect'
 import { createSimClient } from '@/data/sim-client'
-import { checkEntry, closedReason, emptyLine, entryLines, fieldOf, payloadLines, totalsOf, type EntryLineDraft } from '@/pages/ledger/rules'
+import { checkEntry, closedReason, emptyLine, entryLines, fieldOf, payloadLines, proofRows, totalsOf, type EntryLineDraft } from '@/pages/ledger/rules'
 import { openApp, setWidth } from '../support/app'
 import { closeDays, must } from '../support/history'
 import { posted, previewed } from '../support/lines'
@@ -106,6 +106,25 @@ describe('a manual journal', () => {
     const lines = await posted(client, reference)
     expect(previewed(entryLines(payload))).toEqual(lines)
     expect(lines.slice(3)).toEqual(['D 000 1900 3500000.00', 'C 001 1900 2500000.00', 'C 002 1900 1000000.00'])
+  })
+})
+
+describe('the proof', () => {
+  it('counts the branches that balance and names the ones that do not', async () => {
+    const client = finance()
+    const read = (branch?: string) => client.read('gl/trial-balance', { businessDate: undefined, branch })
+    const [book, bandung, jakarta] = [await read(), await read('001'), await read('002')]
+    const off = { ...jakarta, balanced: false, totals: jakarta.totals.map((total) => (total.currency === 'IDR' ? { ...total, difference: '100.00' } : total)) }
+    const shown = proofRows(book, [bandung, off]).map(({ total, branch, checked, balanced }) => [total.currency, branch, checked, balanced])
+    expect(shown.slice(0, 3)).toEqual([['IDR', null, 2, 1], ['IDR', '002', 0, 0], ['USD', null, 2, 2]])
+    expect(proofRows(bandung, []).every(({ checked }) => checked === 0)).toBe(true)
+  })
+
+  it('has one row for each currency', async () => {
+    openApp('/ledger', finance())
+    const table = await screen.findByRole('table', { name: 'Debits against credits per currency' })
+    expect(await within(table).findByText('Balanced, 4 of 4 branches')).toBeInTheDocument()
+    expect(within(table).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0]!.textContent)).toEqual(['IDR', 'USD', 'SGD', 'EUR'])
   })
 })
 
