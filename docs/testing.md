@@ -8,7 +8,8 @@ Two things are not tested at all: nothing has run on an IBM i, and no suite says
 bank. [evidence.md](evidence.md) names the status of each requirement.
 
 The last recorded results are in [evidence/tests](../evidence/tests), with date, commit, machine and command. The suites for the
-contract, the static site, the pages on the server, the rule index and the table lists leave no record there.
+contract, the static site, the pages on the server, the rule index, the table lists, the documents and the licences leave no
+record there.
 
 ## Shared scenarios
 
@@ -52,6 +53,8 @@ ci` comes first where a directory has a `package.json`.
 | Rule index | `node --test 'tools/rules/*.test.mjs'`, `node tools/rules/build-index.mjs --check` | Each link from a rule to its code still leads somewhere | That the code is right |
 | Evidence and parity tools | `node --test 'tools/parity/test/*.test.mjs' 'tools/evidence/test/*.test.mjs'`, `node tools/evidence/index.mjs --check` | The comparison finds differences, no evidence file was changed after it was indexed | That the machine of a run was honest |
 | Table lists | `node --test 'tools/schema/*.test.mjs'`, `node tools/schema/tables.mjs --check` | [schema.md](schema.md) names the tables of both databases as the sources define them | That the descriptions are good |
+| Documents | `node --test 'tools/docs/*.test.mjs'`, `node tools/docs/check.mjs` | Links, named files and status labels of the documents are right. Nothing about an IBM i is called verified | That a text is true or easy to read |
+| Licences | `node --test 'tools/quality/*.test.mjs'`, `node tools/quality/licences.mjs` | Every npm package has an accepted licence | That a licence is stated correctly by its author |
 
 The server tests and the pages on the server need Docker. The browser suites need Chromium, which this downloads once:
 
