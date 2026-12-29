@@ -17,7 +17,7 @@ import { Command } from './Command'
 import type { Benchmark, Check, Contention, DataProfile, Document, Evidence, EvidenceFile, Level, Recovery, TestRun } from './evidence'
 import { Outcome, type Result } from './Outcome'
 import styles from './Parity.module.css'
-import { count, measured, Recorded, RecordDialog, Source } from './Record'
+import { count, measured, Recorded, RecordDialog, RecordedUnder, Source } from './Record'
 
 type Found<Kind> = EvidenceFile & { document: Document & Kind }
 
@@ -252,7 +252,19 @@ function Banks({ evidence }: { evidence: Evidence }) {
   type Row = (typeof rows)[number]
   const figure = (id: string, header: string, value: (document: DataProfile) => string): Column<Row> => ({ id, header, align: 'end', cell: ({ file }) => (file ? value(file.document) : '–') })
   const columns: readonly Column<Row>[] = [
-    { id: 'profile', header: t('data.profile'), slot: 'primary', cell: (row) => <Pick onClick={() => setShown(row)}>{t(`data.${row.name}`)}</Pick> },
+    {
+      id: 'profile',
+      header: t('data.profile'),
+      slot: 'primary',
+      cell: (row) => (
+        <div className={styles.whole}>
+          <RecordedUnder of={row.file?.document}>
+            <Pick onClick={() => setShown(row)}>{t(`data.${row.name}`)}</Pick>
+          </RecordedUnder>
+          {!row.file && <Outcome result="none" />}
+        </div>
+      ),
+    },
     figure('customers', t('data.customers'), ({ size }) => count(size.customers)),
     figure('accounts', t('data.accounts'), ({ size }) => count(size.accounts)),
     figure('transactions', t('data.transactions'), ({ size }) => count(size.transactions)),
@@ -261,7 +273,6 @@ function Banks({ evidence }: { evidence: Evidence }) {
     figure('load', t('data.load'), ({ measured: { load } }) => seconds(Object.values(load.seconds).reduce((sum, value) => sum + value, 0))),
     figure('reconcile', t('data.reconcile'), ({ measured: { reconcileSeconds } }) => seconds(Math.max(...reconcileSeconds))),
     figure('size', t('data.size'), ({ measured: { load } }) => count(Math.round(load.databaseBytes / 2 ** 20))),
-    { id: 'recorded', header: t('recorded'), cell: ({ file }) => <div className={styles.whole}>{file ? <Recorded of={file.document} /> : <Outcome result="none" />}</div> },
   ]
   return (
     <Section title={t('data')} note={t('data.note')} flush>
@@ -282,12 +293,12 @@ function Tests({ evidence }: { evidence: Evidence }) {
   type Row = (typeof rows)[number]
   const figure = (id: 'passed' | 'failed' | 'skipped'): Column<Row> => ({ id, header: t(`tests.${id}`), align: 'end', cell: ({ file }) => (file ? count(file.document.counts[id]) : '–') })
   const columns: readonly Column<Row>[] = [
-    { id: 'suite', header: t('tests.suite'), slot: 'primary', width: '34%', cell: (row) => <Pick onClick={() => setShown(row)}>{t(`tests.${row.name}`)}</Pick> },
+    { id: 'suite', header: t('tests.suite'), slot: 'primary', width: '30%', cell: (row) => <Pick onClick={() => setShown(row)}>{t(`tests.${row.name}`)}</Pick> },
     { id: 'result', header: t('result'), slot: 'status', width: '16%', cell: ({ file }) => <Outcome result={!file ? 'none' : file.document.passed ? 'PASSED' : 'FAILED'} /> },
     { ...figure('passed'), slot: 'amount' },
     figure('failed'),
     figure('skipped'),
-    { id: 'recorded', header: t('recorded'), slot: 'meta', width: '20%', cell: ({ file }) => file && <Recorded of={file.document} /> },
+    { id: 'recorded', header: t('recorded'), slot: 'meta', width: '25%', cell: ({ file }) => file && <Recorded of={file.document} /> },
   ]
   return (
     <Section title={t('tests')} note={t('tests.note')} flush>

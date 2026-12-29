@@ -43,10 +43,6 @@
     max-width: 64ch;
   }
 
-  .time {
-    white-space: nowrap;
-  }
-
   .alone {
     display: flex;
     flex-wrap: wrap;
@@ -75,6 +71,7 @@
 
   .engines > li > :first-child {
     justify-self: start;
+    white-space: normal;
   }
 
   .engines p {

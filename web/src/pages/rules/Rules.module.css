@@ -47,6 +47,16 @@
     padding: 6px 0;
   }
 
+  @media (pointer: coarse) {
+    .questions a {
+      padding: 12px 0;
+    }
+
+    .decisions a {
+      padding-block: 12px;
+    }
+  }
+
   .areas li,
   .result {
     position: relative;

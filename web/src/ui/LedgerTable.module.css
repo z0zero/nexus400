@@ -92,6 +92,11 @@
     background: var(--head);
   }
 
+  /* A wide ledger rather breaks a header than scrolls. */
+  .sticky thead .end {
+    white-space: normal;
+  }
+
   .sticky tbody tr,
   .sticky tfoot tr {
     background: var(--sheet);

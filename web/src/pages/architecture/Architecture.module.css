@@ -18,6 +18,25 @@
     line-height: 24px;
   }
 
+  /* Links that stand alone are as high as a finger. A link inside a sentence keeps the height of its line. */
+  @media (pointer: coarse) {
+    .reasons > a,
+    .links > a,
+    .decisions a {
+      display: inline-block;
+      min-width: 44px;
+      padding-block: 10px;
+    }
+
+    .stage li .reasons > a {
+      padding-block: 0;
+    }
+
+    .words summary {
+      padding: 12px 0;
+    }
+  }
+
   /* Diagram */
 
   .parts {

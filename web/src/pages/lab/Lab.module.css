@@ -39,6 +39,10 @@
     border-bottom: 1px solid var(--rule);
   }
 
+  .source dt > * {
+    white-space: normal;
+  }
+
   .source:first-child {
     padding-top: 0;
   }
