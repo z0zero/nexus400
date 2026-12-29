@@ -172,7 +172,8 @@ the certificate, so it needs a trust store of its own.
 ## Data, measurements and tests
 
 - The generated banks have a history of four months with invented traffic. Real behaviour of customers looks different.
-- `large`, with a million transactions, was loaded once, and its batches were never run. The evidence files stop at `medium`.
+- `large`, with a million transactions, was loaded once and took one end of day, one end of month and one start of day. Nobody worked
+  with it for longer.
 - The benchmark is one run of transfers on one machine that also ran the clients, on a nearly empty database. It says nothing about other
   hardware, other operations, a long history or an IBM i. See [benchmark.md](benchmark.md#limits-of-the-figures).
 - Tests for locks were tried once with the lock removed, to see them fail. That is not repeated automatically.

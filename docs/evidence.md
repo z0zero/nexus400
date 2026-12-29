@@ -27,8 +27,8 @@ the native programs. [architecture.md](architecture.md#keeping-the-modes-apart) 
   [native column](../evidence/parity/native.json) is pending for all of them.
 - Names ending in `IT` are server tests on a real PostgreSQL. Their result is in [server.json](../evidence/tests/server.json), and
   that of the tests in `web/test` and `web/e2e` in [web.json](../evidence/tests/web.json) and
-  [browser.json](../evidence/tests/browser.json). Runs of `web/e2e-server` and `site.check.ts` leave no file, so no status rests
-  on them alone.
+  [browser.json](../evidence/tests/browser.json). The pages on the Java server (`web/e2e-server`) are in
+  [web-server.json](../evidence/tests/web-server.json), the built demo (`site.check.ts`) is in [site.json](../evidence/tests/site.json).
 - "Page" names an address in the web application, for example `#/lab`, and links to its source.
 - [evidence/index.json](../evidence/index.json) lists each file with its digest. `node tools/evidence/index.mjs --check` compares
   them.
@@ -43,7 +43,7 @@ leaves out.
 | One contract with shared fixtures | LOCALLY VERIFIED: contract, oracle, reference, simulation. STATICALLY REVIEWED: IBM i | [SPEC.md](../contracts/SPEC.md), [scenarios](../contracts/fixtures/scenarios), [expected documents](../contracts/fixtures/expected), [ADR 0001](adr/0001-one-contract-independent-engines.md) |
 | Same fixtures, normalised comparison | LOCALLY VERIFIED: oracle, reference, simulation. NATIVE VERIFICATION PENDING: IBM i | [evidence/parity](../evidence/parity), [tools/parity](../tools/parity/README.md), page [`#/parity`](../web/src/pages/parity) |
 | Bandung transfer from entry to reversal, as web form and as 5250 screen | LOCALLY VERIFIED: reference and simulation, the 5250 screen as drawn by the web application. NATIVE VERIFICATION PENDING: the 5250 program | [SC-001](../contracts/fixtures/scenarios/SC-001-bandung-transfer.json), [SC-002](../contracts/fixtures/scenarios/SC-002-bandung-transfer-5250.json), [slice.spec.ts](../web/e2e/slice.spec.ts), [bandung.spec.ts](../web/e2e-server/bandung.spec.ts), [BandungTransferIT](../server/src/test/java/io/nexus400/reference/BandungTransferIT.java), [nxtrf01.pgm](../native/ibmi/qrpglesrc/screen) |
-| Static demo without a sign-in | LOCALLY VERIFIED: simulation, as the browser tests use it. Its headers and offline use have a test but no recorded run. BLOCKED: a public address, because none was used | [browser.json](../evidence/tests/browser.json), [site.check.ts](../web/e2e/site.check.ts), [ADR 0010](adr/0010-static-demo.md) |
+| Static demo without a sign-in | LOCALLY VERIFIED: simulation, as built, with its headers and without a network, on a local server that follows `vercel.json`. BLOCKED: a public address, because none was used | [site.json](../evidence/tests/site.json), [site.check.ts](../web/e2e/site.check.ts), [ADR 0010](adr/0010-static-demo.md) |
 
 ## Native engine
 
@@ -131,14 +131,16 @@ the entries.
 | Profile of 100 customers, 150 accounts, 1,000 transactions | LOCALLY VERIFIED: generated twice with equal bytes, verified, loaded into PostgreSQL, reconciled | [demo.json](../evidence/data/demo.json) |
 | Profile of 1,000, 1,500 and 10,000 | LOCALLY VERIFIED: the same | [small.json](../evidence/data/small.json) |
 | Profile of 10,000, 15,000 and 100,000 | LOCALLY VERIFIED: the same | [medium.json](../evidence/data/medium.json) |
-| Profile of 100,000, 150,000 and 1,000,000 | STATICALLY REVIEWED: the generator offers it, and no run is recorded in `evidence/` | [tools/datagen](../tools/datagen/README.md) |
-| Stress profile of any size | STATICALLY REVIEWED: the same | [tools/datagen](../tools/datagen/README.md) |
+| Profile of 100,000, 150,000 and 1,000,000 | LOCALLY VERIFIED: the same, with its end of day, end of month and start of day | [large.json](../evidence/data/large.json) |
+| Stress profile of any size | LOCALLY VERIFIED: the same, for one size of 20,000 customers, 30,000 accounts and 300,000 transactions | [stress.json](../evidence/data/stress.json), [tools/datagen](../tools/datagen/README.md) |
 | Loading into Db2 for i | STATICALLY REVIEWED: mapping compared with the table sources. NATIVE VERIFICATION PENDING | [tools/datagen](../tools/datagen/README.md), [data.json](../evidence/tests/data.json) |
 
 ## Experience
 
-The same pages also work with the server. Two of them do not depend on it: the failure lab always breaks a copy of the simulation
-in the browser, and the guided paths are offered in the simulation only, because they reset the bank.
+The same pages also work with the server. The recorded run in [web-server.json](../evidence/tests/web-server.json) uses them there for
+a transfer from entry to reversal, approvals, a month end, lost answers, sessions and the pages of every role. Two pages do not depend
+on the server: the failure lab always breaks a copy of the simulation in the browser, and the guided paths are offered in the
+simulation only, because they reset the bank.
 
 | Requirement | Status and scope | Evidence |
 | --- | --- | --- |

@@ -150,18 +150,18 @@ The cost, as measured on one machine with 4 processors while the database ran in
 
 <!-- data: written by tools/docs/data-cost.mjs -->
 
-|  | `demo` | `small` | `medium` |
-| --- | ---: | ---: | ---: |
-| Customers | 100 | 1,000 | 10,000 |
-| Accounts | 150 | 1,500 | 15,000 |
-| Financial transactions | 1,000 | 10,000 | 100,000 |
-| Generate the files | 0.2 s | 0.7 s | 5.4 s |
-| Size of the files | 1.7 MB | 9.2 MB | 83 MB |
-| Verify the files | 0.2 s | 1.0 s | 9.8 s |
-| Load into PostgreSQL | 1.9 s | 9.1 s | 81.6 s |
-| Size of the database | 16 MB | 38 MB | 243 MB |
-| Peak memory of the database | 119 MiB | 190 MiB | 864 MiB |
-| Recorded | 2026-12-29, commit `0816843` | 2026-12-29, commit `0816843` | 2026-12-29, commit `0816843` |
+|  | `demo` | `small` | `medium` | `large` | `stress` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Customers | 100 | 1,000 | 10,000 | 100,000 | 20,000 |
+| Accounts | 150 | 1,500 | 15,000 | 150,000 | 30,000 |
+| Financial transactions | 1,000 | 10,000 | 100,000 | 1,000,000 | 300,000 |
+| Generate the files | 0.2 s | 0.7 s | 5.4 s | 69.3 s | 14.1 s |
+| Size of the files | 1.7 MB | 9.2 MB | 83 MB | 830 MB | 203 MB |
+| Verify the files | 0.2 s | 1.0 s | 9.7 s | 101.4 s | 23.2 s |
+| Load into PostgreSQL | 1.9 s | 9.6 s | 83.2 s | 1,020.2 s | 220.8 s |
+| Size of the database | 16 MB | 38 MB | 243 MB | 2,209 MB | 571 MB |
+| Peak memory of the database | 115 MiB | 189 MiB | 866 MiB | 2,048 MiB | 1,881 MiB |
+| Recorded | 2026-12-29, commit `57ceaf8` | 2026-12-29, commit `57ceaf8` | 2026-12-29, commit `57ceaf8` | 2026-12-29, commit `57ceaf8` | 2026-12-29, commit `57ceaf8` |
 
 <!-- end of data -->
 
@@ -170,7 +170,7 @@ The files are [evidence/data](../evidence/data), one per profile. Loading takes 
 | Profile | What is different |
 | --- | --- |
 | `medium` | needs `--allow-large` to load, like everything above 10,000 transactions |
-| `large` | 1,000,000 transactions. Needs `--yes` to generate and `--allow-large` to load. There is no evidence file. One earlier run is in the [measurements of the generator](../tools/datagen/README.md#measurements): about 20 minutes to load, 849 MB of files and a database of 2.2 GB |
+| `large` | 1,000,000 transactions. Needs `--yes` to generate and `--allow-large` to load, about 17 minutes of patience and 4 GB of disk |
 | `stress` | any size, for example `python3 generate.py stress --customers 30000 --accounts 40000 --transactions 240000 --yes --out /data/stress`. The same page has a rule of thumb for the space |
 
 A reset brings back the small bank.
