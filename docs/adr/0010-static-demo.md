@@ -8,7 +8,7 @@ A public demo of a bank invites sign-in forms, shared state and running costs.
 
 ## Decision
 
-The demo is the web application with the TypeScript engine. It runs in the visitor's browser, needs no sign-in, stores its state in that browser and can be reset at any time. It is a set of static files. Its data is synthetic, and it is labelled as a simulation.
+The demo is the web application with the TypeScript engine. It runs in the visitor's browser, needs no sign-in, keeps its state in the open tab and can be reset at any time. It is a set of static files. Its data is synthetic, and it is labelled as a simulation.
 
 ## Consequences
 

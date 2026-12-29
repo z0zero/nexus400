@@ -8,7 +8,7 @@ The usual demonstration of modernization shows a green screen next to an unrelat
 
 ## Decision
 
-A transaction is one draft with one set of fields. F9 switches between the web form and a 24 by 80 terminal view, and the content, position and function keys carry over. The visual design comes from the bank's paper: a ruled sheet with a stub, green-bar rows and a docked message line. The supplied pictures were used as direction, not as a template.
+A transaction is one draft with one set of fields. F9 switches between the web form and a 24 by 80 terminal view, and the content, position and function keys carry over. The visual design comes from the bank's paper: a ruled sheet with a stub, green-bar rows and a docked message line.
 
 ## Consequences
 
