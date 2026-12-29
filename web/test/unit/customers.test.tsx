@@ -32,6 +32,7 @@ describe('rules of a customer file', () => {
     expect(changesOf(file, { ...file, name: ' Rani  Kartika ' })).toEqual({})
     expect(changesOf(file, { ...file, name: ' Rani   Kartika Dewi' })).toEqual({ name: 'Rani Kartika Dewi' })
     expect(changesOf(file, { ...file, riskRating: 'HIGH', phone: 'SYN-5678 ' })).toEqual({ riskRating: 'HIGH', phone: 'SYN-5678' })
+    expect(changesOf({ ...file, email: null, phone: null }, { ...file, email: ' ', phone: '' })).toEqual({})
   })
 })
 
@@ -111,7 +112,7 @@ describe('customer pages', () => {
     expect(dialog.getByText('The phone number cannot be removed, only replaced.')).toBeInTheDocument()
     await user.type(dialog.getByLabelText('Phone'), 'SYN-0999')
     await user.selectOptions(dialog.getByLabelText('Risk rating'), 'HIGH')
-    expect(dialog.getByText(before.phone)).toBeInTheDocument()
+    expect(dialog.getByText(before.phone ?? 'Empty')).toBeInTheDocument()
     expect(dialog.getByText('A debit of Rp100.000.000 or more raises a risk flag for review.')).toBeInTheDocument()
     await user.click(dialog.getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByText('The file is changed: Risk rating, Phone.')).toBeInTheDocument()

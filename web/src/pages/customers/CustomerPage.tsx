@@ -81,8 +81,8 @@ function Sections({ file, accounts }: { file: CustomerDetail; accounts: readonly
               { label: t('profile.type'), value: name('customerType', file.type) },
               { label: t('profile.risk'), value: name('risk', file.riskRating) },
               { label: t('profile.opened'), value: formatDate(file.openedOn, language) },
-              { label: t('profile.email'), value: <Address email={file.email} /> },
-              { label: t('profile.phone'), value: file.phone },
+              { label: t('profile.email'), value: file.email === null ? t('edit.blank') : <Address email={file.email} /> },
+              { label: t('profile.phone'), value: file.phone ?? t('edit.blank') },
             ]}
           />
         </Section>

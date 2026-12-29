@@ -61,8 +61,8 @@ export function changesOf(file: Pick<CustomerDetail, 'name' | 'riskRating' | 'em
     // A blank typed twice is no change either.
     ...(tidyName(profile.name) !== tidyName(file.name) && { name: tidyName(profile.name) }),
     ...(profile.riskRating !== file.riskRating && { riskRating: profile.riskRating }),
-    ...(profile.email.trim() !== file.email && { email: profile.email.trim() }),
-    ...(profile.phone.trim() !== file.phone && { phone: profile.phone.trim() }),
+    ...(profile.email.trim() !== (file.email ?? '') && { email: profile.email.trim() }),
+    ...(profile.phone.trim() !== (file.phone ?? '') && { phone: profile.phone.trim() }),
   }
 }
 

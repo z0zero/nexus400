@@ -1861,7 +1861,7 @@ export interface components {
             error: components["schemas"]["ErrorDetail"];
             correlationId: string;
         };
-        /** @description Operation-specific result fields. `x-result` on each command names the ones it returns. `riskFlags` can accompany any posting. */
+        /** @description Operation-specific result fields. `x-result` on each command names exactly the ones it returns; without any, `result` is null. `riskFlags` can accompany any posting. An approval returns the fields of the approved operation too, and a failed batch run its run and steps. */
         CommandDetail: {
             cifNo?: components["schemas"]["CifNo"];
             accountNo?: components["schemas"]["AccountNo"];
@@ -1879,7 +1879,9 @@ export interface components {
             steps?: {
                 step: components["schemas"]["BatchStepName"];
                 status: components["schemas"]["BatchStepStatus"];
+                /** @description Records handled */
                 itemCount: number;
+                /** @description Journals posted */
                 journalCount: number;
             }[];
             checks?: {
@@ -2031,9 +2033,9 @@ export interface components {
             items: components["schemas"]["Customer"][];
         };
         CustomerDetail: components["schemas"]["Customer"] & {
-            email: string;
-            phone: string;
-            /** @description Ledger balance of deposit accounts per currency */
+            email: string | null;
+            phone: string | null;
+            /** @description Ledger balance per currency of the savings, giro and term deposit accounts that are not closed */
             deposits: components["schemas"]["CurrencyAmount"][];
             loansOutstandingIdr: components["schemas"]["Money"];
         };
@@ -2084,9 +2086,9 @@ export interface components {
             currency: components["schemas"]["CurrencyCode"];
             from: components["schemas"]["BusinessDate"];
             to: components["schemas"]["BusinessDate"];
-            /** @description Ledger balance before the first line */
+            /** @description Sum of all lines with an earlier business date */
             opening: components["schemas"]["Money"];
-            /** @description Ledger balance after the last line */
+            /** @description Opening plus the lines of the range */
             closing: components["schemas"]["Money"];
             totals: components["schemas"]["Totals"];
             lines: components["schemas"]["StatementLine"][];
@@ -2098,6 +2100,7 @@ export interface components {
             businessDate: components["schemas"]["BusinessDate"];
             postedAt: components["schemas"]["Timestamp"];
             channel: components["schemas"]["ChannelCode"];
+            /** @description Text of the request by SPEC.md section 3, null for a journal without one */
             narrative: string | null;
             drCr: components["schemas"]["DebitCredit"];
             amount: components["schemas"]["Money"];
@@ -2127,6 +2130,7 @@ export interface components {
             channel: components["schemas"]["ChannelCode"];
             maker: components["schemas"]["UserId"];
             checker: components["schemas"]["UserId"] | null;
+            /** @description Text of the request by SPEC.md section 3, null for a journal without one */
             narrative: string | null;
             status: components["schemas"]["JournalStatus"];
             /** @description The journal this one reverses */
@@ -2152,7 +2156,7 @@ export interface components {
             /** @description The transaction code allows a reversal and none exists. The command checks the remaining rules. */
             reversible: boolean;
             lines: components["schemas"]["JournalLine"][];
-            /** @description Timeline in ascending order */
+            /** @description Timeline in ascending order by the rules of SPEC.md section 4 */
             events: components["schemas"]["JournalEvent"][];
             /** @description null for a user without risk:read. The result of a command names only the identifiers of its flags. */
             riskFlags: components["schemas"]["RiskFlag"][] | null;
@@ -2173,14 +2177,17 @@ export interface components {
             at: components["schemas"]["Timestamp"];
             /** @enum {string} */
             type: "REQUESTED" | "APPROVED" | "POSTED" | "ORDER_SENT" | "ORDER_SETTLED" | "ORDER_REJECTED" | "ORDER_IN_DOUBT" | "RISK_FLAGGED" | "REVERSED";
+            /** @description User behind the event, null for the adapter, the engine and a risk flag */
             user: components["schemas"]["UserId"] | null;
             /** @description Identifier of the approval, order, flag or journal behind the event */
             reference: string | null;
+            /** @description The rule of RISK_FLAGGED, null for a user without risk:read. An explanation in every other event. */
             detail: string | null;
         };
         Approval: {
             approvalId: components["schemas"]["ApprovalId"];
             operation: components["schemas"]["OperationCode"];
+            /** @description Explanation of the request */
             summary: string;
             channel: components["schemas"]["ChannelCode"];
             originBranch: components["schemas"]["BranchCode"];
@@ -2195,6 +2202,7 @@ export interface components {
             businessDate: components["schemas"]["BusinessDate"];
             requestedAt: components["schemas"]["Timestamp"];
             decidedAt: components["schemas"]["Timestamp"] | null;
+            /** @description Reason given with a rejection, null otherwise */
             decisionReason: string | null;
             /** @description Journal posted on approval */
             reference: components["schemas"]["JournalReference"] | null;
@@ -2203,10 +2211,11 @@ export interface components {
             items: components["schemas"]["Approval"][];
         };
         ApprovalDetail: components["schemas"]["Approval"] & {
-            /** @description Payload of the stored command. Its shape is the request schema of `operation`. */
+            /** @description Payload of the stored command. Its shape is the request schema of `operation`. Amounts have two decimals. */
             payload: {
                 [key: string]: unknown;
             };
+            /** @description Roles that may decide in the order of `catalog/operations.json` */
             approverRoles: components["schemas"]["RoleCode"][];
         };
         Till: {
@@ -2331,7 +2340,7 @@ export interface components {
             maker: components["schemas"]["UserId"];
             createdAt: components["schemas"]["Timestamp"];
             resolvedAt: components["schemas"]["Timestamp"] | null;
-            /** @description Answer of the adapter, also one that came too late to be applied */
+            /** @description Explanation of what the adapter reported, also when that was a timeout or came too late to be applied. null before the adapter reported. */
             adapterMessage: string | null;
         };
         PaymentOrderPage: components["schemas"]["Page"] & {
@@ -2458,9 +2467,9 @@ export interface components {
             currency: components["schemas"]["CurrencyCode"];
             from: components["schemas"]["BusinessDate"];
             to: components["schemas"]["BusinessDate"];
-            /** @description Debit minus credit before the range */
+            /** @description Debit minus credit of all lines with an earlier business date */
             opening: components["schemas"]["Money"];
-            /** @description Debit minus credit at the end of the range */
+            /** @description Opening plus the lines of the range */
             closing: components["schemas"]["Money"];
             totals: components["schemas"]["Totals"];
             items: components["schemas"]["GlLedgerLine"][];
@@ -2473,6 +2482,7 @@ export interface components {
             postedAt: components["schemas"]["Timestamp"];
             branch: components["schemas"]["BranchCode"];
             accountNo: components["schemas"]["AccountNo"] | null;
+            /** @description Text of the request by SPEC.md section 3, null for a journal without one */
             narrative: string | null;
             drCr: components["schemas"]["DebitCredit"];
             amount: components["schemas"]["Money"];
@@ -2592,6 +2602,7 @@ export interface components {
             /** Format: int64 */
             durationMs: number | null;
             attemptCount: number;
+            /** @description Explanation of a failure */
             errorDetail: string | null;
         };
         BatchRunPage: components["schemas"]["Page"] & {
@@ -2605,7 +2616,7 @@ export interface components {
             stepNo: number;
             step: components["schemas"]["BatchStepName"];
             status: components["schemas"]["BatchStepStatus"];
-            /** @description Items processed */
+            /** @description Records handled, also when they led to no journal. SPEC.md section 8 names them for each step. */
             itemCount: number;
             /** @description Journals posted */
             journalCount: number;
@@ -2614,6 +2625,7 @@ export interface components {
             completedAt: components["schemas"]["Timestamp"] | null;
             /** Format: int64 */
             durationMs: number | null;
+            /** @description Explanation of a failure */
             errorDetail: string | null;
         };
         ReconRun: {
@@ -2633,6 +2645,7 @@ export interface components {
             result: components["schemas"]["CheckResult"];
             /** @description Absolute difference */
             difference: components["schemas"]["Money"];
+            /** @description Explanation */
             detail: string | null;
         };
         Exception: {
@@ -2642,13 +2655,15 @@ export interface components {
             branch: components["schemas"]["BranchCode"] | null;
             amount: components["schemas"]["Money"] | null;
             currency: components["schemas"]["CurrencyCode"] | null;
-            /** @description Journal, order or reconciliation run behind the exception */
+            /** @description Closing journal of a CASH_DIFFERENCE, order of a RAIL exception, reconciliation run of a failed check */
             sourceRef: string | null;
+            /** @description Explanation */
             detail: string;
             status: components["schemas"]["ExceptionStatus"];
             openedAt: components["schemas"]["Timestamp"];
             resolvedBy: components["schemas"]["UserId"] | null;
             resolvedAt: components["schemas"]["Timestamp"] | null;
+            /** @description Note of EXCEPTION_RESOLVE, null when the resolution of the order closed the exception */
             resolutionNote: string | null;
         };
         ExceptionPage: components["schemas"]["Page"] & {
@@ -2660,10 +2675,11 @@ export interface components {
             reference: components["schemas"]["JournalReference"];
             accountNo: components["schemas"]["AccountNo"] | null;
             cifNo: components["schemas"]["CifNo"] | null;
-            /** @description Amount in IDR that met the rule */
+            /** @description Cash of the journal for R01, total of the business date for R02, debits of the account in the journal and in its currency for R03 to R05 */
             amount: components["schemas"]["Money"];
             businessDate: components["schemas"]["BusinessDate"];
             status: components["schemas"]["RiskFlagStatus"];
+            /** @description Explanation */
             detail: string;
             createdAt: components["schemas"]["Timestamp"];
             disposedBy: components["schemas"]["UserId"] | null;
@@ -2861,6 +2877,7 @@ export interface components {
             set: "parameters";
             parameters: {
                 key: string;
+                /** @description Six decimals for RATE, two for MONEY_IDR, none for INTEGER */
                 value: string;
                 /** @enum {string} */
                 type: "RATE" | "MONEY_IDR" | "INTEGER";
@@ -3020,10 +3037,14 @@ export interface components {
         CommandResult: {
             status: components["schemas"]["CommandStatus"];
             operation: components["schemas"]["OperationCode"];
+            /** @description null when the key is missing or malformed */
             requestKey: string | null;
             reference?: string | null;
             approvalId?: string | null;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description Business date of the bank, for a batch run the date it names. null only when it cannot be read
+             */
             businessDate: string | null;
             /** @enum {unknown} */
             executionMode: "SIMULATION" | "REFERENCE" | "NATIVE";
@@ -3061,7 +3082,9 @@ export interface components {
             code: string;
             symbol: components["schemas"]["ErrorSymbol"];
             message: string;
+            /** @description Request field to correct, a path such as lines[1].accountNo inside a list, null when no single field is to blame */
             field?: string | null;
+            /** @description Explanation for a person. Its wording may differ between engines */
             detail?: string | null;
         };
         NormalisedMoney: string;
@@ -3089,9 +3112,18 @@ export interface components {
                 id: string;
                 status?: string;
                 error?: string | null;
+                /** @description Request field to correct */
+                field?: string | null;
                 replayed?: boolean;
+                /** @description Business date of the envelope */
+                businessDate?: string;
+                /** @description Business date of the audit record */
+                auditDate?: string;
                 /** @description Label of the journal named by the result reference */
                 journal?: string | null;
+                /** @description Names of the result fields, sorted. null when the envelope has no result */
+                result?: string[] | null;
+                /** @description Only in a repeated step, which has no other field than its id */
                 counts?: {
                     [key: string]: number;
                 };
@@ -3102,6 +3134,7 @@ export interface components {
                 txnCode: string;
                 businessDate: string;
                 originBranch: string;
+                narrative: string | null;
                 /** @description J label, or the NX reference when a seeded journal was reversed */
                 reversalOf: string | null;
                 lines: components["schemas"]["NormalisedLine"][];
@@ -3139,6 +3172,15 @@ export interface components {
                 /** @description number:status:dueDate:principal:interest */
                 instalments: string[];
             }[];
+            /** @description Batch runs in the order of their first start */
+            batches: {
+                kind: string;
+                businessDate: string;
+                status: string;
+                attempts: number;
+                /** @description name:status:items:journals of every step of the kind, in order */
+                steps: string[];
+            }[];
             openItems: {
                 /** @description OPERATION of each pending approval, sorted */
                 approvals: string[];
@@ -3148,7 +3190,7 @@ export interface components {
                 suspense: string[];
                 /** @description rail:amount:status of every order, sorted */
                 orders: string[];
-                /** @description rule of each open flag, sorted */
+                /** @description rule:amount of each open flag, sorted */
                 riskFlags: string[];
                 /** @description account:amount of each active hold, sorted */
                 holds: string[];

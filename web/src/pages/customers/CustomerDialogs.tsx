@@ -30,7 +30,7 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
   const { client } = useBank()
   const intent = useRecordIntent('CIF_UPDATE', file.cifNo)
   const threshold = useParameter('risk.highRiskCif.idr')
-  const [profile, setProfile] = useState<Profile>({ name: file.name, riskRating: file.riskRating, email: file.email, phone: file.phone })
+  const [profile, setProfile] = useState<Profile>({ name: file.name, riskRating: file.riskRating, email: file.email ?? '', phone: file.phone ?? '' })
   const [another, setAnother] = useState(false)
   const [problems, setProblems] = useState<readonly Problem<ProfileField>[]>([])
   const [unchanged, setUnchanged] = useState(false)
@@ -52,7 +52,8 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
         // The files on the screen may still belong to the name before, so the names are read again.
         const files = changes.name !== undefined && !another ? await readAll(client, 'customers', { query: changes.name ?? '' }).catch(() => same) : []
         const namesake = files.some(({ cifNo, name: known }) => cifNo !== file.cifNo && sameName(known, profile.name))
-        const found = profileProblems(profile, { namesake, blankAllowed: false })
+        // A file without an address keeps none until one is typed.
+        const found = profileProblems(profile, { namesake, blankAllowed: false }).filter(({ field }) => field === 'another' || changes[field] !== undefined)
         setProblems(found)
         setUnchanged(fields.length === 0)
         if (found.length > 0 || fields.length === 0) {
@@ -66,7 +67,7 @@ export function EditDialog({ file, onClose }: { file: CustomerDetail; onClose: (
           {fields.length === 0 ? (
             <p className={unchanged ? styles.problem : 'help'}>{t(unchanged ? 'edit.unchanged' : 'edit.waiting')}</p>
           ) : (
-            <Facts layout="pairs" items={fields.map((field) => ({ label: label[field], value: <><s>{shown(field, file[field])}</s> <strong>{shown(field, profile[field])}</strong></> }))} />
+            <Facts layout="pairs" items={fields.map((field) => ({ label: label[field], value: <><s>{shown(field, file[field] ?? '')}</s> <strong>{shown(field, profile[field])}</strong></> }))} />
           )}
           {changes.riskRating === 'HIGH' && threshold && <p>{t('new.risk.high', { amount: formatMoneyWithSymbol(threshold, 'IDR') })}</p>}
         </div>
