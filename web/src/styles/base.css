@@ -6,9 +6,16 @@
   }
 
   html {
-    scroll-padding: 16px 0 calc(var(--dock) + var(--guide, 0px) + 24px);
+    scroll-padding: 16px 0 calc(var(--dock) + 24px);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+  }
+
+  /* The dock does not lie over the page there. */
+  @media (max-height: 480px) {
+    html {
+      scroll-padding-bottom: 16px;
+    }
   }
 
   body {
@@ -136,6 +143,10 @@
 
   [data-print='hide'] {
     display: none !important;
+  }
+
+  button.visually-hidden {
+    display: none;
   }
 
   :focus {

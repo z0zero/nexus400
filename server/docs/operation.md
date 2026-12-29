@@ -70,7 +70,7 @@ knows the password of the owner.
   updates. It has no right to change journals, the audit log or its seals, so the append-only triggers are the second barrier and no
   longer the only one. `PrivilegesIT` compares the rights with a list and fails for a table that is not on it.
 - **What remains.** The login posts journals and updates balances, because that is the work of the server. Whoever steals it can post
-  balanced journals. The reconciliation finds a balance that no journal explains.
+  balanced journals and record batch runs that never took place. The reconciliation finds a balance that no journal explains.
 - **What the database checks itself.** A journal is only stored with all its lines and in balance, and no line can be added to it
   later. What a batch has completed stays completed. These checks do not depend on the settings of the session, on temporary tables
   or on when the caller has constraints checked. `LedgerGuardIT` and `PrivilegesIT` try it with the login of the server.
@@ -124,10 +124,13 @@ The script also sets both passwords, so it is the way to change them later. In a
 | `nexus_command_outcomes_total` | `operation`, `outcome` | the same commands by the symbol of their error, or by their status when there is none |
 | `nexus_command_retries_total` | `operation` | attempts after the first one, for example after a deadlock |
 | `nexus_command_replays_total` | `operation` | answers that were the stored result of an earlier request |
+| `nexus_reconciliations_total` | `result` | reconciliations on request: `PASS`, or `FAIL` when a check found a difference |
 | `nexus_batch_steps_seconds` | `kind`, `step`, `outcome` | attempts to run a batch step with their duration: `COMPLETED`, `FAILED`, or `REFUSED` by the precheck |
 
 All tag values come from the catalogues of the contract, never from a request, so the number of series has a limit. A command without a
-valid session reaches no engine and is not counted here.
+valid session reaches no engine and is not counted here. The duration of commands is also counted in ten buckets from 10 ms to 10 s,
+so a dashboard can show the slowest ones. Alerts, a dashboard and one failed command followed from end to end are in
+[observability](../../docs/observability.md).
 
 ## Log
 

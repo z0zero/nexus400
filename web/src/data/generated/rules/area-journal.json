@@ -320,7 +320,8 @@
     "id": "Buku besar yang bisa disunting tidak membuktikan apa pun. Aturan ini berlaku untuk setiap program, bukan hanya program ini."
    },
    "decisions": [
-    "0008"
+    "0008",
+    "0011"
    ],
    "work": {},
    "notes": {

@@ -143,6 +143,7 @@
     "0007": { "about": "All engines take their locks in one order, and a conflict is retried a limited number of times." },
     "0008": { "about": "Each branch balances in each currency. Posted journals are never changed." },
     "0009": { "about": "A transaction is one draft. F9 turns it from the web form to the 5250 screen and back." },
-    "0010": { "about": "The public demo runs in the browser of the visitor, without a sign-in and without a server." }
+    "0010": { "about": "The public demo runs in the browser of the visitor, without a sign-in and without a server." },
+    "0011": { "about": "The running server signs in with a role that owns nothing. It can post, but it cannot switch off the guards that keep journals and audit records unchanged." }
   }
 }

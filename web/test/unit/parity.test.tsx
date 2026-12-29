@@ -128,7 +128,7 @@ describe('one scenario', () => {
   it('runs in the browser and finds a value that is changed afterwards', async () => {
     const { user } = openApp(`/parity/${BANDUNG}?engine=live`)
     expect(await screen.findByRole('group', { name: 'No result yet' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Run it in this browser' }))
+    await user.click(await screen.findByRole('button', { name: 'Run it in this browser' }))
     await waitFor(() => expect(screen.getByRole('group', { name: 'This browser gives the expected document' })).toHaveFocus())
     await user.selectOptions(screen.getByRole('combobox', { name: 'Changed value' }), 'status')
     expect(await screen.findByRole('group', { name: 'The comparison found the change' })).toBeInTheDocument()

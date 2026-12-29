@@ -41,6 +41,13 @@
     gap: 10px;
   }
 
+  @media (pointer: coarse) {
+    .another label {
+      align-items: center;
+      min-height: 44px;
+    }
+  }
+
   .another .problem {
     margin-top: 4px;
   }
@@ -62,6 +69,21 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0 14px;
+  }
+
+  .similar a {
+    padding-block: 2px;
+  }
+
+  @media (pointer: coarse) {
+    .similar a {
+      min-width: 44px;
+      padding-block: 12px;
+    }
+
+    .similar li {
+      align-items: center;
+    }
   }
 
   @media (max-width: 720px) {

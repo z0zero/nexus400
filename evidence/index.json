@@ -826,6 +826,16 @@
    "contract": "CURRENT"
   },
   {
+   "path": "evidence/quality/browser-quality.json",
+   "bytes": 3168,
+   "sha256": "591b235fd0835aa9560d8066fb42fb0b92e065d2499121462076d64361ff318b",
+   "evidence": "browser-quality",
+   "evidenceClass": "SIMULATION",
+   "result": "PASSED",
+   "finishedAt": "2026-12-28T23:57:52.680Z",
+   "commit": "87a2cef4fdb04f8e0a3c0348f1cf80b3f5e780f1"
+  },
+  {
    "path": "evidence/reference/benchmark-transfers.json",
    "bytes": 4134,
    "sha256": "20e4679f4281b96c4c3ef9f78b0dee4353cd90abbc9e5c7cf54ff409bf2c7d22",

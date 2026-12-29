@@ -144,10 +144,6 @@
       margin-left: -8px;
     }
 
-    .quiet > button {
-      min-height: 40px;
-    }
-
     /* One line: the title, and the way back to the text. */
     .collapsed {
       display: flex;

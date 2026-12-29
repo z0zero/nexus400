@@ -82,6 +82,13 @@
     }
   }
 
+  /* Nobody can press it on paper. */
+  @media print {
+    .button {
+      display: none;
+    }
+  }
+
   @media (forced-colors: active) {
     .primary {
       border: 2px solid ButtonText;

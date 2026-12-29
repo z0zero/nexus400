@@ -76,6 +76,14 @@
     text-decoration-thickness: 2px;
   }
 
+  @media (pointer: coarse) {
+    .tool {
+      min-width: 44px;
+      min-height: 44px;
+      justify-content: center;
+    }
+  }
+
   @media (max-width: 999px) {
     .strip {
       gap: 0 12px;

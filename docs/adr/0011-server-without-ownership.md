@@ -21,6 +21,6 @@ A row lock needs the right to change the row. Reversals and vaults therefore tak
 - The password of the owner is needed for a migration only, and the running server never sees it.
 - A migration and a start are two steps. A server on a schema that is behind ends with a message that names the missing command.
 - Whoever adds a table has to decide what the server may do with it. A test reads the real rights from PostgreSQL and fails until that is written down.
-- The server still posts journals and updates balances. Whoever steals its login can post, but cannot change or remove what was posted.
+- The server still posts journals and updates balances. Whoever steals its login can post and can record batch runs that never took place, but cannot change or remove what was posted.
 - An administrator creates the roles. An existing database needs that once, and its next migration grants the rights.
 - Rights on the database itself and the mark of a sandbox are not part of a dump. The script that creates the roles also sets these rights, for every new database. The server checks both when it starts, so a restore that forgot them is noticed.

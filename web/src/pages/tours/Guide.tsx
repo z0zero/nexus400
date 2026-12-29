@@ -21,23 +21,6 @@ import { makeProbe, pageOf } from './steps'
 import { useScene } from './useScene'
 import { useWords } from './useWords'
 
-/** Keeps the end of every page above the guide, however tall its text is. */
-function useRoom() {
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const { style } = document.documentElement
-    const measure = () => style.setProperty('--guide', `${box.current?.offsetHeight ?? 0}px`)
-    measure()
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
-    if (box.current) observer?.observe(box.current)
-    return () => {
-      observer?.disconnect()
-      style.removeProperty('--guide')
-    }
-  }, [])
-  return box
-}
-
 const leave = () => tourStore.set(null)
 const setStatus = (status: Progress['status']) => tourStore.set((progress) => progress && { ...progress, status })
 
@@ -264,9 +247,8 @@ function Running({ progress }: { progress: Progress }) {
 /** One step of a guided tour. It stands above the message line, covers nothing and never holds the focus. */
 export default function Guide({ progress }: { progress: Progress }) {
   const t = useT(tours)
-  const room = useRoom()
   return (
-    <div ref={room} className={styles.guide} role="region" aria-label={t('guide')} data-tour data-print="hide">
+    <div className={styles.guide} role="region" aria-label={t('guide')} data-tour data-print="hide">
       {progress.status === 'PAUSED' ? <Paused progress={progress} /> : <Running key={progress.tour} progress={progress} />}
     </div>
   )

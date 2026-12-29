@@ -2,7 +2,13 @@
   .frame {
     display: grid;
     grid-template-columns: 208px minmax(0, 1fr);
-    padding-bottom: calc(var(--dock) + var(--guide, 0px) + 24px);
+    padding-bottom: calc(var(--dock) + 24px);
+  }
+
+  @media (max-height: 480px) {
+    .frame {
+      padding-bottom: 24px;
+    }
   }
 
   .side {
@@ -62,6 +68,13 @@
     box-shadow: inset 3px 0 0 var(--action);
     color: var(--ink);
     font-weight: 700;
+  }
+
+  @media (forced-colors: active) {
+    .option[aria-current] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
 
   .number {
@@ -160,6 +173,7 @@
     }
 
     .topbar .brand {
+      min-height: 44px;
       margin: 0;
     }
 

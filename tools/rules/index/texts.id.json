@@ -213,6 +213,7 @@
     "0007": { "title": "Satu urutan kunci dan percobaan ulang yang dibatasi", "about": "Semua mesin mengambil kunci basis data dalam satu urutan, dan benturan diulang dalam jumlah terbatas." },
     "0008": { "title": "Pembukuan seimbang per mata uang dan per cabang", "about": "Setiap cabang seimbang dalam setiap mata uang. Jurnal yang sudah dibukukan tidak pernah diubah." },
     "0009": { "title": "Satu formulir, dua era", "about": "Satu transaksi adalah satu draf. F9 membaliknya dari formulir web ke layar 5250 dan kembali lagi." },
-    "0010": { "title": "Demo publik yang statis", "about": "Demo publik berjalan di peramban pengunjung, tanpa masuk dan tanpa server." }
+    "0010": { "title": "Demo publik yang statis", "about": "Demo publik berjalan di peramban pengunjung, tanpa masuk dan tanpa server." },
+    "0011": { "title": "Server tidak memiliki tabelnya", "about": "Server yang berjalan masuk dengan peran yang tidak memiliki tabel. Peran itu dapat membukukan, tetapi tidak dapat mematikan penjaga yang membuat jurnal dan catatan audit tetap utuh." }
   }
 }

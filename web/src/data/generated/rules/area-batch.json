@@ -432,7 +432,7 @@
     "java": [
      "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#run",
      "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#execute",
-     "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#stop"
+     "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#settle"
     ],
     "ts": [
      "web/src/engine/batch/run.ts#runBatch",
@@ -620,7 +620,9 @@
     "en": "If somebody changes an old record, its seal and every later one no longer fit. Only a copy kept outside the bank exposes someone who rewrites them all.",
     "id": "Jika seseorang mengubah catatan lama, segelnya dan semua segel sesudahnya tidak cocok lagi. Hanya salinan di luar bank yang mengungkap orang yang menulis ulang semuanya."
    },
-   "decisions": [],
+   "decisions": [
+    "0011"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -901,23 +903,23 @@
   "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#run": {
    "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java",
    "symbol": "run",
-   "start": 35,
-   "end": 59,
-   "text": "    /** @param failAt step that has to fail before it commits, or null */\n    Effect run(BatchOrder order, List<BatchStep> steps, StepName failAt) {\n        BatchRun run = transactions.runSeparately(() -> runs.start(order.kind(), order.businessDate(), order.userId()));\n        BatchContext context = new BatchContext(run.runId(), order.kind(), order.businessDate(), order.correlationId());\n        Set<StepName> completed = runs.steps(run.runId()).stream().filter(BatchRunStore.StepRecord::completed)\n                .map(BatchRunStore.StepRecord::step).collect(Collectors.toSet());\n        for (BatchStep step : steps) {\n            if (completed.contains(step.name())) {\n                continue;\n            }\n            try {\n                execute(step, run, context, step.name() == failAt);\n            } catch (RuntimeException failure) {\n                String detail = step.name() + \" failed\" + (failure instanceof NxException known ? \" with \" + known.code() : \"\") + \".\";\n                if (stop(run, step.name(), failure, detail)) {\n                    LOG.error(\"Batch run {} stopped at {}\", run.runId(), step.name(), failure);\n                    return describe(Effect.failed(new NxException(ErrorCode.BATCH_STEP_FAILED, null, detail)), run,\n                            BatchRun.Status.FAILED);\n                }\n                LOG.warn(\"Batch run {} goes on. {} was committed, only the answer got lost.\", run.runId(), step.name(), failure);\n            }\n        }\n        runs.complete(run.runId());\n        return describe(Effect.completed(), run, BatchRun.Status.COMPLETED);\n    }"
+   "start": 37,
+   "end": 68,
+   "text": "    /** @param failAt step that has to fail before it commits, or null */\n    Effect run(BatchOrder order, List<BatchStep> steps, StepName failAt) {\n        BatchRun run = transactions.runSeparately(() -> runs.start(order.kind(), order.businessDate(), order.userId()));\n        BatchContext context = new BatchContext(run.runId(), order.kind(), order.businessDate(), order.correlationId());\n        Set<StepName> completed = runs.steps(run.runId()).stream().filter(BatchRunStore.StepRecord::completed)\n                .map(BatchRunStore.StepRecord::step).collect(Collectors.toSet());\n        for (BatchStep step : steps) {\n            if (completed.contains(step.name())) {\n                continue;\n            }\n            long started = System.nanoTime();\n            try {\n                execute(step, run, context, step.name() == failAt);\n                metrics.record(order.kind(), step.name(), StepOutcome.COMPLETED, started);\n            } catch (RuntimeException failure) {\n                String detail = step.name() + \" failed\" + (failure instanceof NxException known ? \" with \" + known.code() : \"\") + \".\";\n                StepOutcome outcome = settle(run, step.name(), failure, detail);\n                metrics.record(order.kind(), step.name(), outcome, started);\n                if (outcome == StepOutcome.REFUSED) {\n                    throw failure;\n                }\n                if (outcome == StepOutcome.FAILED) {\n                    LOG.error(\"Batch run {} stopped at {}\", run.runId(), step.name(), failure);\n                    return describe(Effect.failed(new NxException(ErrorCode.BATCH_STEP_FAILED, null, detail)), run,\n                            BatchRun.Status.FAILED);\n                }\n                LOG.warn(\"Batch run {} goes on. {} was committed, only the answer got lost.\", run.runId(), step.name(), failure);\n            }\n        }\n        runs.complete(run.runId());\n        return describe(Effect.completed(), run, BatchRun.Status.COMPLETED);\n    }"
   },
   "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#execute": {
    "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java",
    "symbol": "execute",
-   "start": 61,
-   "end": 75,
+   "start": 70,
+   "end": 84,
    "text": "    private void execute(BatchStep step, BatchRun run, BatchContext context, boolean mustFail) {\n        commit(run, () -> {\n            runs.startStep(run.runId(), step.name());\n            return step;\n        });\n        List<BatchStep.Part> parts = step.parts(context);\n        if (parts.isEmpty()) {\n            commit(run, () -> finishPart(step, context, new BatchStep.Tally(0, 0), true, mustFail));\n        }\n        for (int index = 0; index < parts.size(); index++) {\n            BatchStep.Part part = parts.get(index);\n            boolean last = index == parts.size() - 1;\n            commit(run, () -> finishPart(step, context, step.run(context, part), last, mustFail));\n        }\n    }"
   },
-  "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#stop": {
+  "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#settle": {
    "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java",
-   "symbol": "stop",
-   "start": 93,
-   "end": 117,
-   "text": "    /**\n     * Records that the run stops here. A precheck that finds an unmet condition refuses the command instead.\n     *\n     * @return false when the step has committed after all. Whoever loses the connection during a commit cannot know that, but the\n     *     database does.\n     */\n    private boolean stop(BatchRun run, StepName step, RuntimeException failure, String detail) {\n        boolean refused = step == StepName.PRECHECK && failure instanceof NxException refusal\n                && refusal.code() == ErrorCode.TILLS_STILL_OPEN;\n        boolean stopped = commit(run, () -> {\n            if (runs.completed(run.runId(), step)) {\n                return false;\n            }\n            if (refused && run.attemptCount() == 1) {\n                runs.withdraw(run.runId());\n            } else {\n                runs.fail(run.runId(), step, detail);\n            }\n            return true;\n        });\n        if (refused) {\n            throw failure;\n        }\n        return stopped;\n    }"
+   "symbol": "settle",
+   "start": 102,
+   "end": 124,
+   "text": "    /**\n     * Records that the run stops here. A precheck that finds an unmet condition refuses the command instead. The step may also have\n     * committed after all: whoever loses the connection during a commit cannot know that, but the database does.\n     */\n    private StepOutcome settle(BatchRun run, StepName step, RuntimeException failure, String detail) {\n        boolean refused = step == StepName.PRECHECK && failure instanceof NxException refusal\n                && refusal.code() == ErrorCode.TILLS_STILL_OPEN;\n        boolean stopped = commit(run, () -> {\n            if (runs.completed(run.runId(), step)) {\n                return false;\n            }\n            if (refused && run.attemptCount() == 1) {\n                runs.withdraw(run.runId());\n            } else {\n                runs.fail(run.runId(), step, detail);\n            }\n            return true;\n        });\n        if (refused) {\n            return StepOutcome.REFUSED;\n        }\n        return stopped ? StepOutcome.FAILED : StepOutcome.COMPLETED;\n    }"
   },
   "web/src/engine/batch/run.ts#runBatch": {
    "file": "web/src/engine/batch/run.ts",
@@ -1008,7 +1010,7 @@
    "symbol": "run",
    "start": 45,
    "end": 67,
-   "text": "    /** The table lock waits for every command that has written its record, so no lower number can appear after the seal. */\n    @Override\n    public Tally run(BatchContext context, Part part) {\n        jdbc.sql(\"lock table audit_log in share row exclusive mode\").update();\n        Seal previous = jdbc.sql(\"\"\"\n                        select digest, coalesce(max(last_audit_no) over (), 0) as last_audit_no\n                        from audit_seal order by business_date desc limit 1\n                        \"\"\")\n                .query(Seal.class).optional().orElse(Seal.NONE);\n        SealedText text = new SealedText(previous.digest());\n        jdbc.sql(\"select * from v_audit where audit_no > ? order by audit_no\").param(previous.lastAuditNo())\n                .withFetchSize(FETCH_SIZE)\n                .query(row -> {\n                    text.add(row.getLong(\"audit_no\"), SortedJson.text(mapper.valueToTree(columns(row))));\n                });\n        jdbc.sql(\"\"\"\n                        insert into audit_seal (business_date, record_count, first_audit_no, last_audit_no, digest, previous_digest)\n                        values (?, ?, ?, ?, ?, ?)\n                        \"\"\")\n                .params(context.businessDate(), text.count(), text.first(), text.last(), text.digest(), previous.digest())\n                .update();\n        return new Tally(text.count(), 0);\n    }"
+   "text": "    /** The lock on the audit log waits for every command that has written its record, so no lower number can appear after the seal. */\n    @Override\n    public Tally run(BatchContext context, Part part) {\n        jdbc.sql(\"select block_audit_log()\").query((row, number) -> number).single();\n        Seal previous = jdbc.sql(\"\"\"\n                        select digest, coalesce(max(last_audit_no) over (), 0) as last_audit_no\n                        from audit_seal order by business_date desc limit 1\n                        \"\"\")\n                .query(Seal.class).optional().orElse(Seal.NONE);\n        SealedText text = new SealedText(previous.digest());\n        jdbc.sql(\"select * from v_audit where audit_no > ? order by audit_no\").param(previous.lastAuditNo())\n                .withFetchSize(FETCH_SIZE)\n                .query(row -> {\n                    text.add(row.getLong(\"audit_no\"), SortedJson.text(mapper.valueToTree(columns(row))));\n                });\n        jdbc.sql(\"\"\"\n                        insert into audit_seal (business_date, record_count, first_audit_no, last_audit_no, digest, previous_digest)\n                        values (?, ?, ?, ?, ?, ?)\n                        \"\"\")\n                .params(context.businessDate(), text.count(), text.first(), text.last(), text.digest(), previous.digest())\n                .update();\n        return new Tally(text.count(), 0);\n    }"
   },
   "server/src/main/java/io/nexus400/reference/closing/SealedText.java#digest": {
    "file": "server/src/main/java/io/nexus400/reference/closing/SealedText.java",

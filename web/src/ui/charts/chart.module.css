@@ -4,6 +4,12 @@
     gap: 10px;
   }
 
+  /* The colours are the data. Every one is named beside it. */
+  .bar,
+  .swatch {
+    forced-color-adjust: none;
+  }
+
   .bar {
     display: flex;
     gap: 2px;
@@ -101,5 +107,11 @@
     color: var(--action-strong);
     cursor: pointer;
     font-weight: 600;
+  }
+
+  @media (pointer: coarse) {
+    .data summary {
+      padding: 12px 0;
+    }
   }
 }

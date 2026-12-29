@@ -910,7 +910,7 @@
      "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#answerReplay"
     ],
     "java": [
-     "server/src/main/java/io/nexus400/reference/engine/LostConnection.java#leavesOutcomeOpen",
+     "server/src/main/java/io/nexus400/reference/platform/LostConnection.java#leavesOutcomeOpen",
      "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java#problem"
     ],
     "ts": [
@@ -989,7 +989,9 @@
     "en": "Refused attempts tell an auditor as much as postings do.",
     "id": "Bagi auditor, percobaan yang ditolak sama pentingnya dengan pembukuan."
    },
-   "decisions": [],
+   "decisions": [
+    "0011"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -1390,8 +1392,8 @@
   "server/src/main/java/io/nexus400/reference/engine/TransactionRetry.java#runSeparately": {
    "file": "server/src/main/java/io/nexus400/reference/engine/TransactionRetry.java",
    "symbol": "runSeparately",
-   "start": 49,
-   "end": 52,
+   "start": 51,
+   "end": 54,
    "text": "    /** Commits independently of the transaction the caller is in, which keeps its own locks meanwhile. */\n    public <T> T runSeparately(Supplier<T> work) {\n        return run(separateTransactions, new Attempts(), work);\n    }"
   },
   "server/src/main/java/io/nexus400/reference/engine/SqlConflicts.java#isConflict": {
@@ -1415,18 +1417,18 @@
    "end": 393,
    "text": "// Repeats the stored answer with replayed set. The audit record of the replay is the only change.\ndcl-proc answerReplay;\n  dcl-pi *n;\n    ctx        likeds(ctx_t) const;\n    stored     likeds(jsonDoc_t) const;\n    res        likeds(result_t);\n    envelope   likeds(jsonDoc_t);\n    httpStatus int(10);\n  end-pi;\n\n  dcl-ds reply likeds(reply_t) inz(*likeds);\n\n  doc_len = stored.length;\n  doc_data = stored.data;\n  exec sql\n    select coalesce(json_value(:doc, 'lax $.status' returning varchar(16)), ''),\n           coalesce(json_value(:doc, 'lax $.operation' returning varchar(24)), ''),\n           coalesce(json_value(:doc, 'lax $.requestKey' returning varchar(64)), ''),\n           coalesce(json_value(:doc, 'lax $.reference' returning varchar(20)), ''),\n           coalesce(json_value(:doc, 'lax $.approvalId' returning varchar(20)), ''),\n           coalesce(json_value(:doc, 'lax $.businessDate' returning varchar(10)), ''),\n           coalesce(json_value(:doc, 'lax $.correlationId' returning varchar(64)), ''),\n           coalesce(json_value(:doc, 'lax $.attempts' returning integer), 1),\n           coalesce(json_query(:doc, 'lax $.result' returning varchar(16500) ccsid 1208\n                               null on empty error on error), '')\n      into :reply.status, :reply.operation, :reply.requestKey, :reply.reference,\n           :reply.approvalId, :reply.businessDate, :reply.correlationId, :reply.attempts,\n           :reply.result\n      from SYSIBM.SYSDUMMY1;\n  if not nxSqlOk(sqlstate: sqlcode: 'read stored result': res);\n    return;\n  endif;\n  if reply.result = 'null';\n    reply.result = '';\n  endif;\n  reply.replayed = 'true';\n\n  res.status = reply.status;\n  res.reference = reply.reference;\n  res.approvalId = reply.approvalId;\n  if buildEnvelope(reply: envelope: res)\n     and nxWriteAudit(ctx: res)\n     and nxCommit(res);\n    httpStatus = 200;\n    if reply.status = NX_PENDING;\n      httpStatus = 202;\n    endif;\n  endif;\nend-proc;"
   },
-  "server/src/main/java/io/nexus400/reference/engine/LostConnection.java#leavesOutcomeOpen": {
-   "file": "server/src/main/java/io/nexus400/reference/engine/LostConnection.java",
+  "server/src/main/java/io/nexus400/reference/platform/LostConnection.java#leavesOutcomeOpen": {
+   "file": "server/src/main/java/io/nexus400/reference/platform/LostConnection.java",
    "symbol": "leavesOutcomeOpen",
-   "start": 20,
-   "end": 35,
-   "text": "    static boolean leavesOutcomeOpen(Throwable failure) {\n        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {\n            if (cause instanceof CannotCreateTransactionException) {\n                return false;\n            }\n            // The commit or the rollback failed. After a broken commit Spring tries a rollback, and its failure replaces the first one.\n            if (cause instanceof TransactionSystemException) {\n                return true;\n            }\n            if (cause instanceof SQLException sql && sql.getSQLState() != null\n                    && (sql.getSQLState().startsWith(CONNECTION_CLASS) || sql.getSQLState().startsWith(TERMINATED_CLASS))) {\n                return true;\n            }\n        }\n        return false;\n    }"
+   "start": 17,
+   "end": 32,
+   "text": "    /**\n     * True when the connection broke after work had been sent. The database may have committed before it broke, so nobody may claim\n     * that nothing was posted. Without a connection from the start, nothing was sent.\n     */\n    public static boolean leavesOutcomeOpen(Throwable failure) {\n        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {\n            if (cause instanceof CannotCreateTransactionException) {\n                return false;\n            }\n            // The commit or the rollback failed. After a broken commit Spring tries a rollback, and its failure replaces the first one.\n            if (cause instanceof TransactionSystemException || isBroken(cause)) {\n                return true;\n            }\n        }\n        return false;\n    }"
   },
   "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java#problem": {
    "file": "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java",
    "symbol": "problem",
-   "start": 117,
-   "end": 123,
+   "start": 123,
+   "end": 129,
    "text": "    private String problem() {\n        try {\n            return days.find().map(BusinessDay::businessDate).isPresent() ? null : \"The database is not seeded.\";\n        } catch (DataAccessException | TransactionException failure) {\n            return \"The database is not reachable.\";\n        }\n    }"
   },
   "native/ibmi/qrpglesrc/core/nxaudit.sqlrpgle#nxWriteAudit": {
@@ -1502,9 +1504,9 @@
   "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java#execute": {
    "file": "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java",
    "symbol": "execute",
-   "start": 57,
-   "end": 72,
-   "text": "    @Override\n    public CommandResult execute(CommandRequest request) {\n        long started = System.nanoTime();\n        Attempts attempts = new Attempts();\n        try {\n            AcceptedCommand command = intake.accept(request);\n            CommandTransaction.Outcome outcome = retry.run(attempts, () -> transaction.perform(command, attempts.count(), started));\n            return outcome.followUp() == null ? outcome.result() : finish(outcome);\n        } catch (NxException refusal) {\n            return refuse(request, refusal, attempts, started);\n        } catch (RuntimeException defect) {\n            LOG.error(\"Command {} failed unexpectedly\", request.operation(), defect);\n            ErrorCode code = LostConnection.leavesOutcomeOpen(defect) ? ErrorCode.OUTCOME_UNKNOWN : ErrorCode.INTERNAL_ERROR;\n            return refuse(request, new NxException(code), attempts, started);\n        }\n    }"
+   "start": 59,
+   "end": 78,
+   "text": "    @Override\n    public CommandResult execute(CommandRequest request) {\n        long started = System.nanoTime();\n        Attempts attempts = new Attempts();\n        try {\n            AcceptedCommand command = intake.accept(request);\n            CommandTransaction.Outcome outcome = retry.run(attempts, () -> transaction.perform(command, attempts.count(), started));\n            return outcome.followUp() == null ? outcome.result() : finish(outcome);\n        } catch (DatabaseAwayException away) {\n            // Whoever waited for the database once need not wait again for a record of the refusal.\n            LOG.error(\"Command {} could not reach the database: {}\", request.operation(), away.getCause().getMessage());\n            return refused(request, CommandStatus.FAILED, away, null, attempts);\n        } catch (NxException refusal) {\n            return refuse(request, refusal, attempts, started);\n        } catch (RuntimeException defect) {\n            LOG.error(\"Command {} failed unexpectedly\", request.operation(), defect);\n            ErrorCode code = LostConnection.leavesOutcomeOpen(defect) ? ErrorCode.OUTCOME_UNKNOWN : ErrorCode.INTERNAL_ERROR;\n            return refuse(request, new NxException(code), attempts, started);\n        }\n    }"
   }
  }
 }

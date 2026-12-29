@@ -3613,7 +3613,7 @@
     "reportFailure",
     "run",
     "execute",
-    "stop",
+    "settle",
     "runBatch"
    ],
    "scenarios": [

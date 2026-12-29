@@ -1005,8 +1005,8 @@
   "server/src/main/java/io/nexus400/reference/cash/TillCloseHandler.java#needsSecondPerson": {
    "file": "server/src/main/java/io/nexus400/reference/cash/TillCloseHandler.java",
    "symbol": "needsSecondPerson",
-   "start": 74,
-   "end": 80,
+   "start": 78,
+   "end": 84,
    "text": "    private boolean needsSecondPerson(UserContext closer, Till till, BigDecimal difference) {\n        if (difference.signum() == 0) {\n            return false;\n        }\n        BigDecimal ofTheDay = tills.differences(till.userId(), till.businessDate()).add(difference);\n        return !till.userId().equals(closer.userId()) || ofTheDay.compareTo(catalog.tillDifferenceAuthority(closer.role())) > 0;\n    }"
   },
   "server/src/main/java/io/nexus400/reference/engine/ApprovalTerms.java#overTillAuthority": {
@@ -1054,8 +1054,8 @@
   "server/src/main/java/io/nexus400/reference/cash/Vault.java#requireCash/BigDecimal": {
    "file": "server/src/main/java/io/nexus400/reference/cash/Vault.java",
    "symbol": "requireCash",
-   "start": 57,
-   "end": 61,
+   "start": 49,
+   "end": 53,
    "text": "    void requireCash(String branch, String currency, BigDecimal needed, String field) {\n        if (needed.signum() > 0 && cash(branch, currency).compareTo(needed) < 0) {\n            throw NxException.onField(ErrorCode.VAULT_INSUFFICIENT_CASH, field);\n        }\n    }"
   },
   "server/src/main/resources/db/migration/V3__commands.sql#till_one_open_per_user": {

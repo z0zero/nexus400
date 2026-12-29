@@ -24,6 +24,19 @@
     vertical-align: middle;
   }
 
+  /* On a tablet the columns stand closer, so that most tables need no scrolling. The outer edges stay in line with the text. */
+  @media (max-width: 900px) {
+    .table th:not(:first-child),
+    .table td:not(:first-child) {
+      padding-inline-start: 8px;
+    }
+
+    .table th:not(:last-child),
+    .table td:not(:last-child) {
+      padding-inline-end: 8px;
+    }
+  }
+
   .table thead th {
     background: var(--head);
     font-size: 13px;
@@ -53,6 +66,13 @@
   .table tbody .openable:hover,
   .table tbody tr.current {
     background: var(--action-tint);
+  }
+
+  @media (forced-colors: active) {
+    .table tbody tr.current {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
 
   .table tfoot td,

@@ -18,7 +18,7 @@ export const fx = dictionary(en, {
   'col.buy': 'Kurs beli',
   'col.mid': 'Kurs tengah',
   'col.sell': 'Kurs jual',
-  'col.spread': 'Selisih jual-beli',
+  'col.spread': 'Selisih',
   'col.change': 'Perubahan kurs tengah',
   'col.state': 'Keadaan',
   'state.usable': 'Berlaku',

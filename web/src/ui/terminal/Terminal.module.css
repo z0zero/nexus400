@@ -68,6 +68,7 @@
 
   .input {
     width: 100%;
+    min-width: 24px;
     height: 20px;
     padding: 0;
     border: 0;
@@ -111,6 +112,18 @@
   .option .input {
     width: 24px;
     height: 24px;
+  }
+
+  /* A finger needs more than the line of a 5250 screen. The grid of 24 lines grows with it. */
+  @media (pointer: coarse) {
+    .screen {
+      grid-template-rows: repeat(24, minmax(24px, auto));
+      line-height: 24px;
+    }
+
+    .input {
+      height: 24px;
+    }
   }
 
   .hotspot {
@@ -193,6 +206,7 @@
   .choice[aria-selected='true'] {
     background: var(--grn);
     color: var(--term-screen);
+    forced-color-adjust: none;
   }
 
   .choice span:nth-child(2) {
@@ -307,6 +321,26 @@
 
   .linear .choice span:first-child {
     grid-column: 1 / -1;
+  }
+
+  /* Black on white, and without the keys. */
+  @media print {
+    .terminal {
+      --term-screen: var(--sheet);
+      --term-field: var(--sheet);
+      --grn: var(--ink);
+      --wht: var(--ink);
+      --trq: var(--ink);
+      --ylw: var(--ink);
+      --red: var(--ink);
+      --blu: var(--ink);
+      color-scheme: light;
+    }
+
+    .legend,
+    .tools {
+      display: none;
+    }
   }
 
   @media (forced-colors: active) {

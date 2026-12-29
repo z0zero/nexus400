@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useT } from '@/i18n/core'
 import { common } from '@/i18n/common.id'
 import { useDockMessage, usePrimary } from '@/lib/dock'
@@ -76,10 +76,28 @@ export function KeyBar() {
   )
 }
 
-/** What stands above the message line, such as the step of a tour, moves with the height of the dock. */
+/**
+ * Lies over the end of the page. A long message or a second line of keys makes it higher, and the page keeps that much room below
+ * its last line and above whatever the keyboard scrolls to. What stands above the message line, such as the step of a tour, counts as well.
+ */
 export function Dock({ children }: { children?: ReactNode }) {
+  const dock = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (!dock.current || typeof ResizeObserver === 'undefined') return
+    const { style } = document.documentElement
+    const observer = new ResizeObserver(() => {
+      // Hidden on paper, where it needs no room.
+      const height = dock.current?.offsetHeight
+      if (height) style.setProperty('--dock', `${height}px`)
+    })
+    observer.observe(dock.current)
+    return () => {
+      observer.disconnect()
+      style.removeProperty('--dock')
+    }
+  }, [])
   return (
-    <footer className={styles.dock} data-print="hide">
+    <footer ref={dock} className={styles.dock} data-print="hide">
       {children}
       <MessageLine />
       <KeyBar />

@@ -1,0 +1,307 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A job reads the repository and nothing else. Nothing is deployed and no secret is used.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_VERSION: "22"
+  JAVA_VERSION: "21"
+  PYTHON_VERSION: "3.13"
+
+jobs:
+  contracts:
+    name: Contracts and oracle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: tools/contracts/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: npm ci --prefix tools/contracts
+      - name: The OpenAPI document is built from the catalogues
+        run: npm run check --prefix tools/contracts
+      - name: Schemas, catalogues, specification tables, seed and scenarios
+        run: npm run validate --prefix tools/contracts
+      - run: npm test --prefix tools/contracts
+      - name: The core seed is current
+        run: python3 tools/seed/build_core_seed.py --check
+      - name: The oracle gives every expected document
+        run: python3 tools/oracle/run.py --all --check
+      - name: Tests of the oracle
+        run: python3 -B -m unittest
+        working-directory: tools/oracle
+      - name: Tests of the data generator
+        run: python3 -B -m unittest
+        working-directory: tools/datagen
+
+  web:
+    name: Web, types to parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: The types of the REST interface are current
+        run: npm run api:types && git diff --exit-code -- src/data/api.d.ts
+      - run: npm test
+      - name: The simulation gives every expected document
+        run: npm run parity
+      - run: npm run build
+
+  browser:
+    name: Browser and accessibility, part ${{ matrix.part }} of 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    defaults:
+      run:
+        shell: bash
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # The package version decides the browser, so the lock file is the key.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Every state on a desktop in English and on a phone in Indonesian, with axe
+        run: npx playwright test --shard=${{ matrix.part }}/3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-${{ matrix.part }}
+          path: web/test-results
+          retention-days: 7
+
+  site:
+    name: Static site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Built, then opened with the headers and the 404 page of a deployment. Nothing is deployed
+        run: npm run e2e:site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: web/dist
+          if-no-files-found: error
+          retention-days: 14
+
+  server:
+    name: Server on PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+      # Unit tests, then the integration tests with Testcontainers. ParityIT runs every scenario of the contract.
+      - run: mvn --batch-mode --no-transfer-progress --file server/pom.xml verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: server-reports
+          path: |
+            server/target/surefire-reports
+            server/target/failsafe-reports
+          retention-days: 7
+
+  reference:
+    name: Pages on the server and PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      # Starts a compose project of its own and removes it with its data.
+      - run: npm run e2e:server
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: reference
+          path: web/test-results
+          retention-days: 7
+
+  native:
+    name: Native sources, static checks only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: tools/quality/sourceorbit/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: npm ci --prefix tools/quality/sourceorbit --ignore-scripts
+      # The runner image brings the programs of PostgreSQL 16, which stand in for Db2 for i.
+      - name: Sources, build order and interpreted scenarios. Nothing is compiled or run on IBM i
+        run: tools/native-check.sh --so tools/quality/sourceorbit/node_modules/.bin/so
+
+  indexes:
+    name: Rule index and evidence index
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: npm ci --prefix web
+      - run: node --test 'tools/rules/*.test.mjs'
+      - name: The rule index is built from the contract and the sources of this commit
+        run: node tools/rules/build-index.mjs --check
+      - run: node --test 'tools/parity/test/*.test.mjs' 'tools/evidence/test/*.test.mjs'
+      - name: The evidence index is current and no file contradicts itself
+        run: node tools/evidence/index.mjs --check
+
+  licences:
+    name: Licences and secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # The whole history, because a secret that was removed later is still public.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27"
+          cache: false
+      - run: node --test 'tools/quality/*.test.mjs'
+      - run: mvn --batch-mode --no-transfer-progress --file server/pom.xml org.codehaus.mojo:license-maven-plugin:2.7.1:add-third-party
+      - run: node tools/quality/licences.mjs server/target/generated-sources/license/THIRD-PARTY.txt
+      # Go checks both tools against its public checksum database.
+      - run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --config tools/quality/gitleaks.toml --redact --no-banner .
+      - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+  deployment:
+    name: Images and definitions of the sandbox
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose --file compose.yaml --file deploy/observability/compose.yaml config --quiet
+      - name: Alert rules against invented series
+        run: >
+          docker run --rm --volume "$PWD/deploy/observability:/rules:ro" --workdir /rules --entrypoint promtool
+          prom/prometheus:v3.17.0 test rules alerts.test.yml
+      - run: docker compose build
+      - name: The sandbox starts and is ready
+        run: |
+          docker compose up --detach --wait --wait-timeout 180
+          curl --fail --silent --show-error http://127.0.0.1:8081/actuator/health/readiness
+      - if: always()
+        run: |
+          docker compose logs --no-color --tail 200
+          docker compose down --volumes

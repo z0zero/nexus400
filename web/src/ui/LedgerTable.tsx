@@ -53,7 +53,7 @@ function Table<Row>({ caption, columns, rows, rowKey, onOpen, canOpen, currentKe
   const [frame, scrolls] = useOverflow<HTMLDivElement>()
   return (
     <>
-      <div ref={frame} className={styles.frame} {...(scrolls ? { role: 'region', tabIndex: 0, 'aria-label': caption, 'aria-describedby': hint } : {})}>
+      <div ref={frame} className={styles.frame} {...(scrolls ? { role: 'group', tabIndex: 0, 'aria-label': caption, 'aria-describedby': hint } : {})}>
         <table className={cx(styles.table, tabular && styles.sticky)}>
           <caption className="visually-hidden">{caption}</caption>
           <thead>

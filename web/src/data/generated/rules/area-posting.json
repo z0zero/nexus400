@@ -3670,9 +3670,9 @@
   "server/src/main/java/io/nexus400/reference/cash/TillCloseHandler.java#close": {
    "file": "server/src/main/java/io/nexus400/reference/cash/TillCloseHandler.java",
    "symbol": "close",
-   "start": 82,
-   "end": 90,
-   "text": "    private Effect close(CommandContext context, Till till, BigDecimal counted) {\n        BigDecimal difference = counted.subtract(till.expected());\n        Effect effect = Effect.postedOrCompleted(closing.close(context.journalHeader(till.branch()), till, counted))\n                .with(\"tillDifference\", difference);\n        if (difference.signum() == 0) {\n            return effect;\n        }\n        return exceptions.open(cashDifference(context, till, difference)).map(id -> effect.with(\"exceptionId\", id)).orElse(effect);\n    }"
+   "start": 86,
+   "end": 94,
+   "text": "    private Effect close(CommandContext context, Till till, BigDecimal counted) {\n        BigDecimal difference = counted.subtract(till.expected());\n        tills.close(till.tillId(), counted, context.maker().userId());\n        Effect effect = Effect.postedOrCompleted(returnCash(context, till, counted, difference)).with(\"tillDifference\", difference);\n        if (difference.signum() == 0) {\n            return effect;\n        }\n        return exceptions.open(cashDifference(context, till, difference)).map(id -> effect.with(\"exceptionId\", id)).orElse(effect);\n    }"
   },
   "server/src/main/java/io/nexus400/reference/cash/Till.java#expected": {
    "file": "server/src/main/java/io/nexus400/reference/cash/Till.java",

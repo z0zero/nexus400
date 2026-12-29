@@ -24,6 +24,29 @@
     color: var(--ink);
   }
 
+  @media (forced-colors: active) {
+    .tab {
+      border-bottom-color: Canvas;
+    }
+
+    .tab[aria-selected='true'] {
+      border-bottom-color: Highlight;
+    }
+  }
+
+  /* Paper names the tab that was open. */
+  @media print {
+    .tab {
+      display: none;
+    }
+
+    .tab[aria-selected='true'] {
+      display: block;
+      padding-inline: 0;
+      border: 0;
+    }
+  }
+
   .segments {
     display: inline-flex;
     border: 1px solid var(--rule-strong);
@@ -61,6 +84,14 @@
     background: var(--action-tint);
     color: var(--action-strong);
     font-weight: 600;
+  }
+
+  @media (forced-colors: active) {
+    .segment input:checked + span {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
   }
 
   .segment input:focus-visible + span {

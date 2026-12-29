@@ -18,7 +18,8 @@
     "0007": ["CMD-LOCK-ORDER", "CMD-RETRY", "PAY-ANSWER"],
     "0008": ["JRN-BALANCE", "JRN-INTERBRANCH", "JRN-IMMUTABLE", "REC-INTERBRANCH"],
     "0009": [],
-    "0010": []
+    "0010": [],
+    "0011": ["JRN-IMMUTABLE", "BAT-SEAL", "CMD-AUDIT"]
   },
   "rules": [
     { "id": "POST-TIL", "area": "posting", "spec": ["3: | TIL |"], "codes": ["TIL"], "operations": ["TILL_OPEN"],
@@ -165,7 +166,7 @@
       "rpg": ["nxcmd.pgm#nxCommandGate", "core/nxctx#nxMayRepeat", "core/nxctx#nxPause"], "java": ["reference/engine/TransactionRetry#runSeparately", "reference/engine/SqlConflicts#isConflict"], "ts": ["pipeline#CommandPipeline.execute"],
       "scenarios": ["SC-004", "SC-052", "SC-062"], "example": { "scenario": "SC-052", "steps": ["attempts-zero", "attempts-high"] } },
     { "id": "CMD-OUTCOME-UNKNOWN", "area": "command", "spec": ["4: A read-only lookup by request key … repeat the request unchanged."], "errors": ["OUTCOME_UNKNOWN"],
-      "rpg": ["core/nxidem#nxReplaceResult", "nxcmd.pgm#answerReplay"], "java": ["reference/engine/LostConnection#leavesOutcomeOpen", "reference/engine/ReferenceEngine#problem"], "ts": ["pipeline#CommandPipeline.execute"],
+      "rpg": ["core/nxidem#nxReplaceResult", "nxcmd.pgm#answerReplay"], "java": ["reference/platform/LostConnection#leavesOutcomeOpen", "reference/engine/ReferenceEngine#problem"], "ts": ["pipeline#CommandPipeline.execute"],
       "scenarios": ["SC-057"], "example": { "scenario": "SC-057", "steps": ["transfer", "transfer-replay"], "journal": "transfer" } },
     { "id": "CMD-AUDIT", "area": "command", "spec": ["4: **Audit.**"],
       "rpg": ["core/nxaudit#nxWriteAudit", "nxcmd.pgm#auditFailure", "db:audnochg#AUDNOCHG"], "java": ["reference/audit/AuditTrail#record", "reference/engine/CommandTransaction#recordRefusal", "sql:V4__ledger#audit_log_append_only"], "ts": ["audit#appendAudit", "pipeline#CommandPipeline.audit"],
@@ -333,7 +334,7 @@
       "rpg": ["batch/nxbctl#stepsOf", "batch/nxbctl#perform"], "java": ["reference/batch/BatchSteps#of"], "ts": ["batch/steps#batchSteps"],
       "scenarios": ["SC-012", "SC-023", "SC-026"], "example": { "scenario": "SC-012", "steps": ["eod-january", "eom-january", "sod-february", "eod-february"] } },
     { "id": "BAT-RESTART", "area": "batch", "spec": ["8: A failed step gives", "8: Resume: an unfinished run … attempt count.", "8: `failAtStep` is a sandbox fault"], "errors": ["BATCH_STEP_FAILED"],
-      "rpg": ["batch/nxbctl#runSteps", "batch/nxbctl#runStep", "batch/nxbctl#reportFailure"], "java": ["reference/batch/BatchRunner#run", "reference/batch/BatchRunner#execute", "reference/batch/BatchRunner#stop"], "ts": ["batch/run#runBatch", "batch/run#runStep"],
+      "rpg": ["batch/nxbctl#runSteps", "batch/nxbctl#runStep", "batch/nxbctl#reportFailure"], "java": ["reference/batch/BatchRunner#run", "reference/batch/BatchRunner#execute", "reference/batch/BatchRunner#settle"], "ts": ["batch/run#runBatch", "batch/run#runStep"],
       "scenarios": ["SC-014", "SC-027", "SC-031"], "example": { "scenario": "SC-014", "steps": ["eod-fails", "eom-too-early", "eod-fails-later", "eod-resumes", "eod-done"] } },
     { "id": "BAT-RUN-LOCK", "area": "batch", "spec": ["8: One batch command executes at a time"],
       "rpg": ["batch/nxbctl#holdRunLock", "batch/nxbctl#nxBatchRun"], "java": ["reference/batch/BatchRunStore#tryRunLock", "reference/batch/BatchRunHandler#admit"], "ts": ["batch/run#runBatch"],

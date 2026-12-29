@@ -1,0 +1,39 @@
+# Prometheus and Grafana beside the local sandbox, both on the loopback interface. From the root of the repository:
+#   docker compose --file compose.yaml --file deploy/observability/compose.yaml up --detach --wait
+# Paths are relative to the first file.
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "127.0.0.1:${NEXUS_PROMETHEUS_HOST_PORT:-9090}:9090"
+    depends_on:
+      server:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      # Everybody on this machine may read, nobody may sign in or change anything.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/nexus400.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana/nexus400.json:/var/lib/grafana/dashboards/nexus400.json:ro
+    ports:
+      - "127.0.0.1:${NEXUS_GRAFANA_HOST_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

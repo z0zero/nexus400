@@ -69,8 +69,8 @@
       padding-inline: 8px;
     }
 
-    /* Large amounts need the width. A GL with its branch may wrap, an account number does not. */
-    .words {
+    /* A GL with its branch may wrap, and an account number after a hyphen, but only when the amounts need the width. */
+    .detail {
       white-space: normal;
     }
 
@@ -114,11 +114,6 @@
 
     .entries :is(th, td):last-child {
       padding-right: 8px;
-    }
-
-    /* Below that, an account number may break after a hyphen, but only when the amounts need its width. */
-    .detail {
-      white-space: normal;
     }
   }
 }
