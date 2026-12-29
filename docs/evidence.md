@@ -168,7 +168,7 @@ simulation only, because they reset the bank.
 | Requirement | Status and scope | Evidence |
 | --- | --- | --- |
 | Unit, property and integration tests | LOCALLY VERIFIED: oracle, reference, simulation | [evidence/tests](../evidence/tests), [testing.md](testing.md) |
-| Browser, visual and accessibility tests | LOCALLY VERIFIED: simulation. Few pictures are compared, and only on the machine that made them | [browser.json](../evidence/tests/browser.json), [browser-quality.json](../evidence/quality/browser-quality.json) |
+| Browser, visual and accessibility tests | LOCALLY VERIFIED: simulation. Few pictures are compared, only on the machine that made them, and that comparison leaves no record here | [browser.json](../evidence/tests/browser.json), [browser-quality.json](../evidence/quality/browser-quality.json) |
 | CI | STATICALLY REVIEWED: the workflows call the commands of [testing.md](testing.md). No run on a CI host is recorded | [ci.yml](../.github/workflows/ci.yml), [quality.yml](../.github/workflows/quality.yml) |
 | Observability | LOCALLY VERIFIED: reference | [observability.md](observability.md), [alerts.test.yml](../deploy/observability/alerts.test.yml), [ObservabilityIT](../server/src/test/java/io/nexus400/api/ObservabilityIT.java) |
 | Benchmark | LOCALLY VERIFIED: reference, internal transfers, one run on one machine | [benchmark.md](benchmark.md) |

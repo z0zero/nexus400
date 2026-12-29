@@ -8,8 +8,8 @@ Two things are not tested at all: nothing has run on an IBM i, and no suite says
 bank. [evidence.md](evidence.md) names the status of each requirement.
 
 The last recorded results are in [evidence/tests](../evidence/tests), with date, commit, machine and command. The suites for the
-contract, the static site, the pages on the server, the rule index, the table lists, the documents and the licences leave no
-record there.
+contract, the rule index, the table lists, the documents and the licences and the comparison of stored pictures (`npm run visual`)
+leave no record there.
 
 ## Shared scenarios
 
@@ -93,12 +93,14 @@ from the desktop, so it leaves out what the desktop leaves out.
 | the image brings the licences of the packages in the pages | [session.spec.ts](../web/e2e-server/session.spec.ts) | phone | The same | Not needed | Nothing more |
 | pages of … with the keyboard | [keyboard.spec.ts](../web/e2e/quality/keyboard.spec.ts) | Indonesian, in the run for all looks | The way through a page does not depend on its language | At 1440, 390 and 320 pixels in English | Nothing more |
 
-Three tests run on both screens and check less on the phone. The report does not show that:
+Four tests run on both screens and check less on the phone. The report does not show that:
 
 - *a statement keeps its period, prints on white paper and exports the same lines* in
   [accounts.spec.ts](../web/e2e/accounts.spec.ts) ends on the phone before it prints. The rows about paper apply.
 - Two tests in [terminal.spec.ts](../web/e2e/terminal.spec.ts) check the place of the cursor on the desktop only. On a phone the panel gets
   the focus and not a field, because the keyboard of the phone would cover the screen. No test checks that this is so.
+- *the tour of banking operations closes a month* in [tours.spec.ts](../web/e2e/tours.spec.ts) presses F1 to reach the guide on the
+  desktop only, because a phone has no function keys.
 
 No test sends a page to a printer or into a PDF file, from either screen. The tests switch a page to its print styles and look at it.
 
