@@ -1,5 +1,4 @@
 import type { Language } from '@/i18n/core'
-import { MENU } from '@/app/routes'
 import type { TourId } from './progress'
 import measures from './times.json'
 
@@ -10,17 +9,12 @@ export interface Measure {
   clicks: number
   fields: number
   lines: number
-  /** Only sent to visitors once this page is finished. */
-  route?: string
 }
 
 /** Assumptions, shown beside every total. */
 export const RATES = { wordsPerMinute: 200, click: 4, field: 8, line: 3, look: 4 } as const
 
-/** Pages of other areas join a tour when they appear in the menu. */
-export const isReady = (route: string): boolean => MENU.some((entry) => entry.route.path === route)
-
-export const measuresOf = (tour: TourId): readonly Measure[] => (measures[tour] as readonly Measure[]).filter(({ route }) => !route || isReady(route))
+export const measuresOf = (tour: TourId): readonly Measure[] => measures[tour]
 
 export interface Time {
   words: number

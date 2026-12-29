@@ -11,7 +11,6 @@ import { RUPIAH_NOTES } from '@/ui/DenominationCount'
 import { amountOf } from '@/ui/posting/checks'
 import { prepare } from '@/ui/posting/useWork'
 import type { Facts, TourId } from './progress'
-import { isReady } from './time'
 
 /** What a step can look at to find out whether it is done: the bank, the page and the draft. Never a click. */
 export interface Probe {
@@ -169,7 +168,6 @@ const experiment = (id: ExperimentId): Step => ({
 })
 
 const source = (id: string): Step => ({ id: `source-${id}`, page: `/tours/source/${id}`, clicks: 2, reads: { source: id } })
-const planned = (id: 'rules' | 'parity' | 'architecture'): Step => ({ id, page: `/${id}`, route: `/${id}`, clicks: 2 })
 
 const transferFields = (era: 'web' | '5250') => ['from', 'to', 'amount'].map((field) => `#transfer-${era}-${field}`)
 const FORM = [...transferFields('web'), ...transferFields('5250'), FORM_BUTTON]
@@ -219,9 +217,9 @@ export const TOURS: Readonly<Record<TourId, readonly Step[]>> = {
     { id: 'journal', page: ({ reference }) => `/journal/${reference}`, user: TELLER, needs: 'reference', clicks: 2 },
     { id: 'audit', page: '/audit', user: 'AUDITOR01', clicks: 2 },
     { id: 'prove', page: '/reconciliation', user: OPERATOR, target: [FORM_BUTTON], clicks: 2, check: reconciled },
-    planned('rules'),
-    planned('parity'),
-    planned('architecture'),
+    { id: 'rules', page: '/rules', clicks: 2 },
+    { id: 'parity', page: '/parity', clicks: 2 },
+    { id: 'architecture', page: '/architecture', clicks: 2 },
   ],
   ibmi: [
     { id: 'signon', page: '/terminal', user: TELLER, target: ['#session-sign-on [type=submit]'], clicks: 2, check: ({ shows }) => (shows('#session-sign-on') || !shows('main form, #session-menu') ? undefined : {}) },
@@ -242,4 +240,4 @@ export const TOURS: Readonly<Record<TourId, readonly Step[]>> = {
 export const pageOf = ({ page }: Step, facts: Facts): string => (typeof page === 'string' ? page : page(facts))
 
 /** The steps a visitor can take today. */
-export const stepsOf = (tour: TourId): readonly Step[] => TOURS[tour].filter(({ route }) => !route || isReady(route))
+export const stepsOf = (tour: TourId): readonly Step[] => TOURS[tour]

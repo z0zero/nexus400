@@ -282,8 +282,7 @@
    },
    "clicks": 2,
    "fields": 0,
-   "lines": 0,
-   "route": "/rules"
+   "lines": 0
   },
   {
    "id": "parity",
@@ -293,8 +292,7 @@
    },
    "clicks": 2,
    "fields": 0,
-   "lines": 0,
-   "route": "/parity"
+   "lines": 0
   },
   {
    "id": "architecture",
@@ -304,8 +302,7 @@
    },
    "clicks": 2,
    "fields": 0,
-   "lines": 0,
-   "route": "/architecture"
+   "lines": 0
   }
  ],
  "ibmi": [

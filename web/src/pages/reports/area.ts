@@ -13,7 +13,6 @@ const PAGES = {
 
 export default area({
   group: 'books',
-  ready: true,
   routes: [
     { option: 22, code: 'NXRPT01', path: '/reports', title: nav.ref('reports'), permissions: ['report:branch', 'report:finance'], load: () => import('./ReportsPage') },
     ...REPORTS.map(({ id, code, path, title, permission }) => ({ code, path, title: nav.ref(title), permissions: [permission], load: PAGES[id] })),

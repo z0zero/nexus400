@@ -3,7 +3,6 @@ import { nav } from '@/i18n/nav.id'
 
 export default area({
   group: 'branch',
-  ready: true,
   routes: [
     { option: 3, code: 'NXTIL01', path: '/till', title: nav.ref('till'), permissions: ['till:operate', 'till:read'], load: () => import('./TillPage') },
     { code: 'NXCSD01', path: '/till/deposit', title: nav.ref('cashDeposit'), permissions: ['cash:post'], load: async () => ({ default: (await import('./CashPage')).DepositPage }) },

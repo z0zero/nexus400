@@ -302,6 +302,26 @@ test('the engineering tour breaks copies and reads the traces', async ({ bank, p
   await bank.inspect('engineering-audit')
   await guide.press('next')
   await guide.at('prove')
+  await guide.actAs('Wahyu Saputra')
+  await expect(command(page)).toHaveAttribute('data-tour-target', '')
+  await command(page).click()
+  for (const id of ['rules', 'parity', 'architecture'] as const) {
+    await guide.at(id)
+    await guide.press('open')
+    await expect(page.getByRole('heading', { level: 1, name: say(nav, id) })).toBeVisible()
+    await bank.settled()
+    await bank.inspect(`engineering-${id}`)
+    await guide.press(id === 'architecture' ? 'finish' : 'next')
+  }
+  await expect(page.getByRole('link', { name: 'NX40019' })).toBeVisible()
+  await bank.inspect('engineering-summary')
+})
+
+test('a tour can be left at any step', async ({ bank, page, say }) => {
+  const guide = new Guide(page, say, 'engineering')
+  await bank.open('/tours')
+  await guide.start()
+  await guide.at('contract')
   await guide.press('leave')
   await expect(bank.message()).toHaveText(say(tours, 'left'))
   await expect(guide.region).toHaveCount(0)

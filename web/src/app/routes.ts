@@ -43,10 +43,8 @@ export interface MenuOption {
   group: Group
 }
 
-/** Menu of finished pages in option order. */
-export const MENU: readonly MenuOption[] = AREAS.filter(({ ready }) => ready)
-  .flatMap(({ group, routes }) => routes.flatMap((route) => (route.option === undefined ? [] : [{ option: route.option, route, group }])))
-  .sort((left, right) => left.option - right.option)
+/** The menu in option order. */
+export const MENU: readonly MenuOption[] = AREAS.flatMap(({ group, routes }) => routes.flatMap((route) => (route.option === undefined ? [] : [{ option: route.option, route, group }]))).sort((left, right) => left.option - right.option)
 
 export function findRoute(path: string): { route: PageRoute; params: RouteParams } | undefined {
   for (const route of ROUTES) {

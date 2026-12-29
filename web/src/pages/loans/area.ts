@@ -3,7 +3,6 @@ import { nav } from '@/i18n/nav.id'
 
 export default area({
   group: 'products',
-  ready: true,
   routes: [
     { option: 12, code: 'NXLON01', path: '/loans', title: nav.ref('loans'), permissions: ['loan:read', 'loan:repay'], load: () => import('./LoansPage') },
     // Before the loan itself, because the first matching address wins.

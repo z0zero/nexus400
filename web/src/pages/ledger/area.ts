@@ -3,7 +3,6 @@ import { nav } from '@/i18n/nav.id'
 
 export default area({
   group: 'books',
-  ready: true,
   routes: [
     { option: 21, code: 'NXGLB01', path: '/ledger', title: nav.ref('ledger'), permissions: ['gl:read'], load: () => import('./LedgerPage') },
     { code: 'NXGLB02', path: '/ledger/entry', title: nav.ref('ledgerEntry'), permissions: ['gl:post'], load: () => import('./EntryPage') },

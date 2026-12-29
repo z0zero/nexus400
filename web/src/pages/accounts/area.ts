@@ -3,7 +3,6 @@ import { nav } from '@/i18n/nav.id'
 
 export default area({
   group: 'branch',
-  ready: true,
   routes: [
     { option: 5, code: 'NXACC01', path: '/accounts', title: nav.ref('accounts'), permissions: ['account:read'], load: () => import('./AccountsPage') },
     // Before the account page, because the first matching address wins.

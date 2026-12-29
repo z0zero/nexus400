@@ -29,8 +29,7 @@ test('every role reaches the pages of its rights and is told why the others stay
   test.skip(project.name !== 'server-desktop', 'The rights do not depend on the width.')
   test.setTimeout(900_000)
   await aNightAndSomeWork()
-  const { AREAS, MENU } = await load<typeof import('../src/app/routes')>('./src/app/routes.ts')
-  const pages = AREAS.filter(({ ready }) => ready).flatMap(({ routes }) => routes)
+  const { MENU, ROUTES } = await load<typeof import('../src/app/routes')>('./src/app/routes.ts')
   const denied = say(common, 'denied.title')
   const problems: string[] = []
   let place = ''
@@ -49,7 +48,7 @@ test('every role reaches the pages of its rights and is told why the others stay
     const offered = await page.getByRole('navigation', { name: say(nav, 'menu') }).getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
     expect(offered, role).toEqual(expect.arrayContaining(MENU.filter(({ route }) => allowed(route)).map(({ route }) => `#${route.path}`)))
     expect(offered.length, role).toBe(MENU.filter(({ route }) => allowed(route)).length)
-    for (const route of pages) {
+    for (const route of ROUTES) {
       const path = route.path.replace(/:\w+/g, (part) => (part === ':accountNo' ? ACCOUNTS[`/${route.path.split('/')[1]}`]! : RECORDS[part]!))
       place = `${role} ${path}`
       await bank.open(path).catch(() => problems.push(`${place}: never ready`))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AREAS, findRoute, MENU, ROUTES } from '@/app/routes'
+import { findRoute, MENU, ROUTES } from '@/app/routes'
 
 const fromPath = (path: string) => path.replace(/:\w+/g, 'X1')
 
@@ -9,9 +9,7 @@ describe('route registry', () => {
     for (const values of lists) expect(new Set(values).size).toBe(values.length)
   })
 
-  it('shows only finished areas in the menu, in ascending order', () => {
-    const ready = new Set(AREAS.filter((area) => area.ready).flatMap((area) => area.routes))
-    expect(MENU.every(({ route }) => ready.has(route))).toBe(true)
+  it('shows the menu in ascending order', () => {
     expect(MENU.map(({ option }) => option)).toEqual([...MENU.map(({ option }) => option)].sort((left, right) => left - right))
   })
 
@@ -23,8 +21,8 @@ describe('route registry', () => {
     expect(findRoute('/journal/%')?.params).toEqual({ reference: '%' })
   })
 
-  it('loads every finished page', async () => {
-    const pages = await Promise.all(AREAS.filter((area) => area.ready).flatMap((area) => area.routes.map((route) => route.load())))
+  it('loads every page', async () => {
+    const pages = await Promise.all(ROUTES.map((route) => route.load()))
     expect(pages.every((page) => typeof page.default === 'function')).toBe(true)
   })
 })

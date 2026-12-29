@@ -33,7 +33,7 @@ function textsOf(tour: TourId, { id, check, reads }: Step, language: Language): 
 const measure = (tour: TourId, step: Step): Measure => {
   const words = (language: Language) => textsOf(tour, step, language).reduce((sum, text) => sum + wordsIn(text), 0)
   const lines = step.reads && 'source' in step.reads ? linesIn(step.reads.source).reduce((sum, { found }) => sum + (found?.lines.length ?? 0), 0) : 0
-  return { id: step.id, words: { en: words('en'), id: words('id') }, clicks: step.clicks, fields: step.fields ?? 0, lines, ...(step.route && { route: step.route }) }
+  return { id: step.id, words: { en: words('en'), id: words('id') }, clicks: step.clicks, fields: step.fields ?? 0, lines }
 }
 
 describe('the promised time', () => {
@@ -48,13 +48,11 @@ describe('the promised time', () => {
     ['banking', 3, 5],
     ['engineering', 10, 15],
     ['ibmi', 15, 30],
-  ] as const)('of the path %s is between %i and %i minutes in both languages, with and without the pages of other areas', (tour, least, most) => {
-    const all = times[tour] as readonly Measure[]
-    for (const language of LANGUAGES)
-      for (const steps of [all, all.filter(({ route }) => !route)]) {
-        const { minutes } = timeOf(steps, language)
-        expect([language, minutes >= least && minutes <= most, minutes]).toEqual([language, true, minutes])
-      }
+  ] as const)('of the path %s is between %i and %i minutes in both languages', (tour, least, most) => {
+    for (const language of LANGUAGES) {
+      const { minutes } = timeOf(times[tour], language)
+      expect([language, minutes >= least && minutes <= most, minutes]).toEqual([language, true, minutes])
+    }
   })
 
   it('adds up as the page says', () => {

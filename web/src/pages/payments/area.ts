@@ -7,7 +7,6 @@ const read = ['journal:read'] as const
 
 export default area({
   group: 'products',
-  ready: true,
   routes: [
     { option: 10, code: 'NXPAY01', path: '/payments', title: nav.ref('payments'), permissions: ['payment:post', 'payroll:post', 'journal:read', 'recon:read'], load: () => import('./PaymentsPage') },
     { code: 'NXPAY02', path: '/payments/transfer', title: nav.ref('externalTransfer'), permissions: post, load: form('ExternalTransferPage') },

@@ -80,8 +80,6 @@ export const nav = dictionary(en, {
   'tour': 'Jalur terpandu',
   'source': 'Kode sumber',
 
-  'planned.title': 'Belum dibuat',
-  'planned.body': '{page} sudah direncanakan. Halaman ini tidak tampil di menu sampai berfungsi.',
   'missing.title': 'Tidak ada halaman di alamat ini',
   'missing.body': 'Periksa alamatnya, atau pilih nomor dari menu.',
   'missing.action': 'Buka lembar harian',

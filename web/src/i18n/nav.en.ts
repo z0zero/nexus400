@@ -77,8 +77,6 @@ export default {
   'tour': 'Guided path',
   'source': 'Source',
 
-  'planned.title': 'Not built yet',
-  'planned.body': '{page} is planned. It is left out of the menu until it works.',
   'missing.title': 'No page at this address',
   'missing.body': 'Check the address, or choose a number from the menu.',
   'missing.action': 'Open day sheet',
