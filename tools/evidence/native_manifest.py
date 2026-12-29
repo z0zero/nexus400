@@ -18,7 +18,7 @@ CAPTURES = ROOT / 'evidence' / 'native'
 SCENARIOS = ROOT / 'contracts' / 'fixtures' / 'scenarios'
 MANIFEST = 'manifest.json'
 STAMP = re.compile(r'\d{8}T\d{6}Z')
-BUILD_ID = re.compile(r"QGPL/NXBUILD\).*\('([A-Za-z0-9._-]{1,40})' \(\*CHAR 40\)\)")
+BUILD_ID = re.compile(r"[A-Z0-9_]{1,10}/NXBUILD\).*\('([A-Za-z0-9._-]{1,40})' \(\*CHAR 40\)\)")
 
 
 def tap_passed(text):

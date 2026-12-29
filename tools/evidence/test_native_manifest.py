@@ -36,7 +36,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_a_changed_file_is_found(self):
         file = self.capture / 'build.txt'
-        file.write_text("> CALL PGM(QGPL/NXBUILD) PARM(('/x' (*CHAR 200)) ('abc123' (*CHAR 40)) ('*YES' (*CHAR 4)))\n")
+        # The commit is found whatever library the build program was put into.
+        file.write_text("> CALL PGM(JSNXTOOL/NXBUILD) PARM(('/x' (*CHAR 200)) ('abc123' (*CHAR 40)) ('*YES' (*CHAR 4)))\n")
         self.assertEqual(1, m.check())
         m.write(self.capture)
         self.assertEqual('abc123', json.loads((self.capture / m.MANIFEST).read_text())['commit'])
