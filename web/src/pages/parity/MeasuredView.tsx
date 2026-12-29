@@ -285,7 +285,7 @@ function Banks({ evidence }: { evidence: Evidence }) {
   )
 }
 
-const SUITES = ['web', 'browser', 'server', 'oracle', 'data', 'rpg-checker', 'rpg-stand-in', 'parity'] as const
+const SUITES = ['web', 'browser', 'web-server', 'site', 'server', 'oracle', 'data', 'rpg-checker', 'rpg-stand-in', 'parity'] as const
 type Suite = (typeof SUITES)[number]
 
 function Tests({ evidence }: { evidence: Evidence }) {

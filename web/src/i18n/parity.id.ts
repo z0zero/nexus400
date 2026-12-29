@@ -181,6 +181,8 @@ export const parity = dictionary(en, {
   'tests.suite': 'Rangkaian',
   'tests.web': 'Aplikasi web, unit dan halaman',
   'tests.browser': 'Aplikasi web di peramban',
+  'tests.web-server': 'Aplikasi web pada server Java',
+  'tests.site': 'Demo statis dalam bentuk jadinya',
   'tests.server': 'Server Java dengan PostgreSQL',
   'tests.oracle': 'Perhitungan independen',
   'tests.data': 'Pembuat data',

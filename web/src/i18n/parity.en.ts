@@ -178,6 +178,8 @@ export default {
   'tests.suite': 'Suite',
   'tests.web': 'Web application, units and pages',
   'tests.browser': 'Web application in a browser',
+  'tests.web-server': 'Web application on the Java server',
+  'tests.site': 'Static demo as it is delivered',
   'tests.server': 'Java server with PostgreSQL',
   'tests.oracle': 'Independent calculation',
   'tests.data': 'Data generator',

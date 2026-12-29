@@ -38,6 +38,12 @@ const mavenReports = (directory) => (existsSync(directory) ? readdirSync(directo
 const nodeTest = ['node', '--test', '--test-reporter=tap'];
 const report = (parse) => ({ file }) => parse(JSON.parse(readFileSync(file, 'utf8')));
 
+/** The suites in a browser write their report to a fixed place, which their configuration names. */
+const inBrowser = (config, file, sources) => {
+  const written = `web/test-results/${file}`;
+  return { directory: 'web', command: ['npx', 'playwright', 'test', '--config', config, '--trace', 'off'], sources, stale: [written], read: () => fromPlaywright(JSON.parse(readFileSync(path.join(ROOT, written), 'utf8'))) };
+};
+
 /** The application shows sources of the other parts, and its suites read what serves it. */
 const APPLICATION = ['web', 'server/src/main/java/io/nexus400/reference/engine', 'server/src/test/java/io/nexus400/reference/DeadlockIT.java', 'native/ibmi', 'deploy/web', 'tools/site', 'vercel.json', 'contracts'];
 const CHECKER = ['tools/rpgcheck', 'tools/rules/vectors.json', 'native/ibmi', 'server/src/test/resources/db2-for-i-reserved-words.txt', 'contracts'];
@@ -45,7 +51,9 @@ const CHECKER = ['tools/rpgcheck', 'tools/rules/vectors.json', 'native/ibmi', 's
 /** `FILE` in a command stands for the report that the suite writes. `sources` is everything a suite reads: a change there makes its evidence old. */
 export const SUITES = {
   web: { directory: 'web', command: ['npx', 'vitest', 'run', '--reporter=json', '--outputFile=FILE'], sources: APPLICATION, read: report(fromVitest) },
-  browser: { directory: 'web', command: ['npx', 'playwright', 'test', '--trace', 'off'], sources: APPLICATION, read: () => fromPlaywright(JSON.parse(readFileSync(path.join(ROOT, 'web/test-results/e2e-report.json'), 'utf8'))), stale: ['web/test-results/e2e-report.json'] },
+  browser: inBrowser('playwright.config.ts', 'e2e-report.json', APPLICATION),
+  'web-server': inBrowser('playwright.server.config.ts', 'e2e-server-report.json', [...APPLICATION, 'server', 'deploy', 'compose.yaml']),
+  site: inBrowser('playwright.site.config.ts', 'site-report.json', APPLICATION),
   server: { directory: 'server', command: ['mvn', '-B', 'verify'], sources: ['server', 'native/ibmi/qsqlsrc', 'deploy', 'contracts'], stale: ['server/target/surefire-reports', 'server/target/failsafe-reports'], read: () => fromMaven(['surefire', 'failsafe'].flatMap((name) => mavenReports(path.join(ROOT, `server/target/${name}-reports`)))) },
   oracle: { directory: 'tools/oracle', command: ['python3', '-B', '-m', 'unittest'], sources: ['tools/oracle', 'contracts'], read: ({ text }) => fromUnittest(text) },
   data: { directory: 'tools/datagen', command: ['python3', '-B', '-m', 'unittest'], sources: ['tools/datagen', 'tools/oracle', 'native/ibmi/qsqlsrc', 'contracts'], read: ({ text }) => fromUnittest(text) },
