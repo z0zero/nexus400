@@ -10,6 +10,7 @@ import { IntentOutcome } from '@/ui/IntentOutcome'
 import { fieldIdOf } from '@/ui/posting/eras'
 import { useProblemFocus, useWorkMessage } from '@/ui/posting/useWorkPage'
 import type { SessionControls } from './screens'
+import { SessionLine } from './SessionLine'
 
 /** The 5250 side of the transfer page inside the session: the same draft, the same checks and the same request key. */
 export function Transfer({ replace, back }: SessionControls) {
@@ -42,7 +43,7 @@ export function Transfer({ replace, back }: SessionControls) {
   return (
     <>
       <IntentOutcome intent={work.intent} onSettled={work.settle} refused={p('refused')} />
-      <TerminalTransfer desk={desk} message={message} twinned={false} />
+      <TerminalTransfer desk={desk} message={message} twinned={false} line={<SessionLine />} />
     </>
   )
 }

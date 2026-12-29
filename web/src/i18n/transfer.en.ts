@@ -34,9 +34,9 @@ export default {
   'receipt.open': 'Open transaction',
   'receipt.reversed': 'This transfer was reversed by {reference}.',
 
-  'panel.title': 'Internal Transfer',
-  'panel.review': 'Confirm Transfer',
-  'panel.receipt': 'Transfer Receipt',
+  'panel.title': 'Internal transfer',
+  'panel.review': 'Confirm transfer',
+  'panel.receipt': 'Transfer receipt',
   'panel.instruction': 'Type choices, press Enter.',
   'panel.confirm': 'Press Enter to post. Press F12 to change.',
   'panel.confirmApproval': 'Press Enter to send for approval. Press F12 to change.',
