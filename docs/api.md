@@ -79,7 +79,7 @@ curl -s $API/commands/transfer-internal \
   "correlationId": "ad122601-94f4-47c2-81b2-5661ba083712",
   "attempts": 1,
   "error": null,
-  "result": {}
+  "result": null
 }
 ```
 
