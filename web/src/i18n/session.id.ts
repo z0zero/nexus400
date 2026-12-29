@@ -120,5 +120,5 @@ export const session = dictionary(en, {
   'about.SIMULATION': 'Layar ini berjalan di peramban dengan mesin simulasi yang sama seperti halaman lain. Tidak ada sistem IBM i yang terhubung dan tidak ada yang direkam dari sistem seperti itu.',
   'about.REFERENCE': 'Peramban menggambar layar ini. Isian Anda dikirim ke mesin referensi Java di server, sama seperti di halaman lain. Tidak ada sistem IBM i yang terhubung dan tidak ada yang direkam dari sistem seperti itu.',
   'about.NATIVE': 'Peramban menggambar layar ini dan mengirim isian Anda melalui server ke program di IBM i. Ini bukan sambungan 5250. Verifikasi native belum dilakukan: belum ada proses yang tercatat.',
-  'about.native': 'Menu, transfer, dan lihat pembukuan mengikuti display file dari kode native. Layar jurnal, persetujuan, dan batch hanya ada di sini.',
+  'about.native': 'Kode native memiliki display file untuk menu, transfer, lihat pembukuan, persetujuan, perintah pembayaran yang belum pasti, dan batch. Tiga yang pertama menjadi contoh bagi layar di sini. Jurnal hari ini hanya ada di sini dan perintah yang belum pasti hanya ada di sana, sehingga nomor pilihan di kedua menu berbeda.',
 })

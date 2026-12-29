@@ -1,6 +1,9 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
+import { LANGUAGES } from '@/i18n/core'
+import { session } from '@/i18n/session.id'
 import { fit, readEntry } from '@/pages/terminal/screens'
 import { openApp } from '../support/app'
 import { must } from '../support/history'
@@ -95,6 +98,36 @@ describe('the menu', () => {
     const { choose } = await start()
     await choose('90')
     expect(within(await panel('NXSGN01')).getByText('You signed off.')).toBeInTheDocument()
+  })
+})
+
+describe('what the page says about the native screens', () => {
+  const SOURCES = '../native/ibmi/qddssrc'
+  /** The word of each display file in the two languages. A new file needs one, and its place in the sentence. */
+  const SCREENS: Readonly<Record<string, readonly [string, string]>> = {
+    nxmenud: ['menu', 'menu'],
+    nxtrf01d: ['transfer', 'transfer'],
+    nxinq01d: ['posting inquiry', 'lihat pembukuan'],
+    nxapr01d: ['approvals', 'persetujuan'],
+    nxord01d: ['payment orders in doubt', 'perintah pembayaran yang belum pasti'],
+    nxbch01d: ['batch', 'batch'],
+  }
+
+  it.each(LANGUAGES)('names every display file of the native source in %s', (language) => {
+    const files = readdirSync(SOURCES).filter((name) => name.endsWith('.dspf')).map((name) => name.replace('.dspf', ''))
+    expect(files.toSorted()).toEqual(Object.keys(SCREENS).toSorted())
+    const [first] = session[language]['about.native'].split('. ')
+    for (const file of files) expect(first).toContain(SCREENS[file]![LANGUAGES.indexOf(language)])
+  })
+
+  it('is right about the options of the two menus', async () => {
+    const native = [...readFileSync(`${SOURCES}/nxmenud.dspf`, 'utf8').matchAll(/' ?(\d+)\. ([^']+)'/g)].map(([, number, label]) => `${number} ${label}`)
+    expect(native).toEqual(['1 Internal transfer', '2 Posting inquiry', '3 Approvals', '4 Payment orders in doubt', '5 Batch monitor', '90 Sign off'])
+    await start()
+    const menu = await panel('NXMENU')
+    for (const [label, number] of [['Internal transfer', 1], ['Posting inquiry', 2], ['Journal of the day', 3], ['Approval requests', 4], ['Batch status', 5]] as const) expect(menu.textContent).toMatch(new RegExp(`${number}\\. ?${label}`))
+    expect(menu).not.toHaveTextContent(/in doubt/)
+    expect(session.en['about.native']).toContain('The journal of the day exists only here and the orders in doubt only there, so the two menus number their options differently.')
   })
 })
 
