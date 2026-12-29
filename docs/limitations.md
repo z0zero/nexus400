@@ -110,7 +110,8 @@ Everything in this section is STATICALLY REVIEWED at best, and NATIVE VERIFICATI
 - A fault for a test is set for the whole installation and has no counter. Tests need a system without other users.
 - Lists and their totals are read by two statements and can differ by what was posted in between. Codes that mix letters and digits
   sort in another order than on PostgreSQL.
-- A payload whose field names are written with JSON escapes is refused. The other engines read such a name.
+- A program that calls `NX_COMMAND` itself must not write field names with JSON escapes. Such a payload is refused, and the answer does
+  not say which field. The other engines read such a name, and the server writes it plainly before it calls.
 - Only the business date of a scenario moves. Dates of the seeded accounts and contracts stay.
 
 The server in front of the IBM i was tried without one, with stand-ins for the driver. What that leaves open is listed in

@@ -97,6 +97,18 @@ test('a reset empties a used schema, keeps the profiles and loads the data again
   } finally { job.close(); }
 });
 
+// The server hands over a parsed document, so only a program that calls the gate itself can send such a name.
+test('a field name that is written with escapes is refused and audited, without the name of the field', () => {
+  const job = engine.session();
+  try {
+    const send = (name) => job.execute({ operation: 'CASH_DEPOSIT', channel: 'TELLER', userId: 'TELLER01', requestKey: 'ESCAPED-00000001', payload: `{"accountNo":"001400000001","${name}":"100000.00"}` }).envelope;
+    const refused = send('\\u0061mount');
+    assert.deepEqual([refused.status, refused.error.symbol, refused.error.field ?? null], ['REJECTED', 'VALIDATION_FAILED', null]);
+    assert.deepEqual(job.query(`select outcome from v_audit where correlation_id = '${refused.correlationId}'`).map((r) => r.outcome), ['REJECTED']);
+    assert.equal(send('amount').status, 'POSTED');
+  } finally { job.close(); }
+});
+
 test('a wrong program is found', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'rpgrun-test-'));
   try {

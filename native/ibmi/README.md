@@ -40,6 +40,10 @@ Files carry their type in the name, as sourceorbit expects: `x.pgm.sqlrpgle` is 
    message, for the staff who resolve it on `NXORD01`.
 6. Every error is returned as a result, never as an exception. An operation without native code answers
    `NATIVE_OPERATION_UNSUPPORTED`.
+7. A payload field whose name is written with JSON escapes, such as `"\u0061mount"`, is refused with `VALIDATION_FAILED`, and the
+   answer does not say which field. The other engines read such a name. The server writes every name plainly before it calls, so
+   only a program that calls `NXCMD` or `NX_COMMAND` itself can meet this. The names are not decoded, because the SQL reference does
+   not say whether the JSON functions find and compare them as written.
 
 Every operation of the contract has native code: TRANSFER_INTERNAL, REVERSAL, APPROVE, REJECT, TILL_OPEN, TILL_CLOSE, CASH_DEPOSIT, CASH_WITHDRAWAL
 and RECONCILE; CIF_CREATE and CIF_UPDATE; ACCOUNT_OPEN, ACCOUNT_RESTRICT, ACCOUNT_REACTIVATE and ACCOUNT_CLOSE;
