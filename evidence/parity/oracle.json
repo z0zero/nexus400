@@ -3,8 +3,8 @@
  "engine": "oracle",
  "evidenceClass": "ORACLE",
  "verdict": "MATCH",
- "startedAt": "2026-12-29T11:26:55+00:00",
- "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+ "startedAt": "2026-12-29T13:23:06+00:00",
+ "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
  "digests": {
   "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
   "sources": "444db48bbc35455e785ebaeda75d8a5be93ac9fd2ee70d23bd5aec3fb54df4a2"
@@ -24,7 +24,7 @@
   "system": "Linux 6.18.44-fc-v5796",
   "python": "3.13.18"
  },
- "finishedAt": "2026-12-29T11:26:56+00:00",
+ "finishedAt": "2026-12-29T13:23:06+00:00",
  "command": "node tools/parity/run.mjs oracle",
  "engineCommand": "python3 tools/parity/oracle.py",
  "product": {
