@@ -98,7 +98,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 119,
+     "line": 120,
      "before": "",
      "text": "**Common account checks.** For a debited account: exists (`ACCOUNT_NOT_FOUND`), kind (`PRODUCT_NOT_ELIGIBLE`), not closed (`ACCOUNT_CLOSED`), restriction not `DEBIT` or `ALL` (`ACCOUNT_RESTRICTED`), not inactive (`ACCOUNT_INACTIVE`), not dormant (`ACCOUNT_DORMANT`). For a credited account: exists, kind, not closed, restriction not `CREDIT` or `ALL`, not dormant (`ACCOUNT_DORMANT`). An inactive account may receive credits and stays inactive until reactivated. With two accounts, both existence checks run first (debit, then credit), then `SAME_ACCOUNT`, then the remaining debit checks, then the remaining credit checks, then `CURRENCY_MISMATCH`, then `AMOUNT_SCALE`, then channel limits, then funds.",
      "after": ""
@@ -216,7 +216,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 123,
+     "line": 124,
      "before": "",
      "text": "**Funds.** `available >= amount + fees`, otherwise `INSUFFICIENT_FUNDS`. There is no overdraft. A fee without an entry for the operation and currency is zero.",
      "after": ""
@@ -327,7 +327,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 137,
+     "line": 138,
      "before": "",
      "text": "**Branch rule for account services.** For branch-scoped makers the account of ACCOUNT_RESTRICT, ACCOUNT_REACTIVATE, ACCOUNT_CLOSE, HOLD_PLACE, HOLD_RELEASE, VA_OPEN, VA_CLOSE, TD_BREAK and TD_INSTRUCTION must belong to their own branch (`BRANCH_SCOPE`). The check follows directly after the account, hold or virtual account is found.",
      "after": ""
@@ -440,7 +440,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 142,
+     "line": 143,
      "before": "",
      "text": "**HOLD_PLACE / HOLD_RELEASE.** Place: account checks as debit but inactive and dormant accounts are allowed, scale, available covers the hold. Release: `HOLD_NOT_FOUND`, also for a released hold. The releasing user is the maker of the request.",
      "after": ""
@@ -527,7 +527,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 212,
+     "line": 213,
      "before": "",
      "text": "DORMANCY looks at the day number of the business date for active and inactive transactional accounts, where the last customer transaction date is day 1: a number above `dormantAfterDays` sets `DORMANT`, otherwise above `inactiveAfterDays` sets `INACTIVE`. The transaction code alone decides activity: interest, tax and fees do not count, a loan collection (`LNR`) does.",
      "after": ""
@@ -604,7 +604,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 140,
+     "line": 141,
      "before": "",
      "text": "**ACCOUNT_RESTRICT / ACCOUNT_REACTIVATE.** Other account kinds give `PRODUCT_NOT_ELIGIBLE`, closed accounts `ACCOUNT_CLOSED`. Reactivating an account that is neither inactive nor dormant gives `VALIDATION_FAILED`. Reactivation sets the last customer transaction date to the business date and records the reactivation date.",
      "after": ""
@@ -713,7 +713,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 139,
+     "line": 140,
      "before": "",
      "text": "**ACCOUNT_OPEN.** `CUSTOMER_NOT_FOUND`, `CUSTOMER_INACTIVE`, the payload branch is the user's own branch (`BRANCH_SCOPE`; the customer may belong to any branch), product is savings or giro and supports the currency (`PRODUCT_NOT_ELIGIBLE`). Opens at zero balance; last customer transaction date is the opening date.",
      "after": ""
@@ -805,7 +805,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 138,
+     "line": 139,
      "before": "",
      "text": "**CIF_CREATE / CIF_UPDATE.** Branch must be the user's own branch (`BRANCH_SCOPE`). Update of a missing CIF gives `CUSTOMER_NOT_FOUND`. Status `INACTIVE` needs a customer without open accounts (`CUSTOMER_HAS_ACCOUNTS`). Personal data is synthetic only.",
      "after": ""
@@ -887,7 +887,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 141,
+     "line": 142,
      "before": "",
      "text": "**ACCOUNT_CLOSE.** Closed, then debit restriction (inactive and dormant accounts may close), then active holds, linked active term deposit, active loan settlement, active virtual account or payment order `SENT` or `IN_DOUBT` (`BALANCE_NOT_ZERO`). Accrued posted interest is paid with tax by the rule in section 6. Without a payout account the resulting total must be zero (`BALANCE_NOT_ZERO`). With one: exists, `SAME_ACCOUNT`, credit checks, `CURRENCY_MISMATCH`. The amount of the request is that total, so `0.00` when nothing is paid out. Closing an account, breaking a term deposit and a `PAYOUT` maturity set accrued and accruedPosted to zero.",
      "after": ""
@@ -1116,8 +1116,8 @@
   "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java#requireFunds": {
    "file": "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java",
    "symbol": "requireFunds",
-   "start": 80,
-   "end": 85,
+   "start": 84,
+   "end": 89,
    "text": "    public static void requireFunds(Account account, BigDecimal needed, String field) {\n        if (account.available().compareTo(needed) < 0) {\n            throw new NxException(ErrorCode.INSUFFICIENT_FUNDS, field,\n                    \"Available \" + Money.text(account.available()) + \", required \" + Money.text(needed) + \".\");\n        }\n    }"
   },
   "web/src/engine/accounts.ts#requireFunds": {

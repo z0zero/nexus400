@@ -192,7 +192,7 @@ by hand, `--from evidence/native/<UTC time>/parity` reads its documents. `tools/
 
 `PENDING` means that nothing was compared, because the IBM i went away or lacks an operation or a sandbox program. It is not a match,
 and a summary that contains only pending scenarios is no evidence for the native engine, whatever its provenance says. With a complete
-build none of the 68 scenarios has a reason to stay pending: `NXRESET` opens the business day that 17 of them start on.
+build none of the 70 scenarios has a reason to stay pending: `NXRESET` opens the business day that 18 of them start on.
 
 ## What was tested without an IBM i
 

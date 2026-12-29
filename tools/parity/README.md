@@ -58,7 +58,7 @@ field, a status and an item count in every scenario that has one, and expects ex
 ## Complete answers
 
 The documents compare what the bank did. `answers.mjs` compares what a client sees: the whole envelope of every command and the
-answer of every query that a scenario can have changed. It runs the scenarios on the simulation, or with `--of interpreted` on the
+answers of the queries that a scenario can have changed. It runs the scenarios on the simulation, or with `--of interpreted` on the
 interpreted RPG source, and on a running server with the sandbox on, whose data it replaces. The interpreted source answers commands
 only.
 
@@ -67,6 +67,13 @@ node tools/parity/answers.mjs --server http://127.0.0.1:8080
 node tools/parity/answers.mjs SC-019 SC-058 --examples 10
 ```
 
-It lists each kind of difference with a count and examples and ends with 1 when there is one. It leaves out what the contract leaves to
-the engine: clock times, random identifiers, gaps in numbers, and the explanations named in section 4 of `contracts/SPEC.md`. It
-writes no evidence.
+It lists each kind of difference with a count and examples and ends with 1 when there is one. It writes no evidence.
+
+Every run ends with the list of what it did not compare, so "no difference" is never read as more than it is:
+
+- clock times, random identifiers, digests, durations and the message of an adapter: only whether there is one,
+- the explanations that section 4 of `contracts/SPEC.md` leaves to the engine,
+- numbers of journals, requests and orders: only their order, because a rolled back command leaves a gap,
+- HTTP status and headers, the filters of lists, the queries for the session, the server, the chart of accounts and the normalised
+  state, and what users see other than the three it asks for,
+- with `--of interpreted` every query.

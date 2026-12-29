@@ -4,7 +4,8 @@
  * scenarios of the contract. The dashboard of the web application reads it.
  *
  *   node tools/evidence/index.mjs            writes the index
- *   node tools/evidence/index.mjs --check    ends with 1 when the index is not the one the files give, or a file contradicts itself
+ *   node tools/evidence/index.mjs --check    ends with 1 when the index is not the one the files give, or when a file contradicts
+ *                                            itself or does not say what it tested
  *   node tools/evidence/index.mjs --strict   also ends with 1 when something was changed after it was tested
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,6 +24,11 @@ export function claimOf(document) {
   if (typeof document?.evidence !== 'string') return null;
   const result = document.verdict ?? (typeof document.passed === 'boolean' ? (document.passed ? 'PASSED' : 'FAILED') : null);
   return { evidence: document.evidence, evidenceClass: document.evidenceClass ?? document.executionMode ?? null, result, finishedAt: document.finishedAt ?? null, commit: document.commit ?? null };
+}
+
+/** Without the files it tested and their digest nobody can tell whether a claim still holds. */
+export function untraceable({ sources, digests }) {
+  return sources?.length && digests?.sources && digests.contracts ? [] : ['it does not say with which files it was made'];
 }
 
 /** Places where a file contradicts itself, the contract or the documents it names. Nobody can type a match by hand. */
@@ -68,10 +74,12 @@ function build() {
     const document = file.endsWith('.json') ? JSON.parse(data) : null;
     const claim = claimOf(document);
     if (!claim) return entry;
-    const current = document.digests ? document.digests.contracts === contracts : null;
-    wrong.push(...contradictions(document, { expected: current ? expected : undefined, documentsOf }).map((text) => `${file}: ${text}`));
-    if (document.sources && digestOf(document.sources) !== document.digests.sources) changed.push(file);
-    return { ...entry, ...claim, ...(current === null ? {} : { contract: current ? 'CURRENT' : 'OLDER' }) };
+    const unknown = untraceable(document);
+    const current = document.digests?.contracts === contracts;
+    wrong.push(...[...unknown, ...contradictions(document, { expected: current ? expected : undefined, documentsOf })].map((text) => `${file}: ${text}`));
+    if (unknown.length) return { ...entry, ...claim };
+    if (digestOf(document.sources) !== document.digests.sources) changed.push(file);
+    return { ...entry, ...claim, contract: current ? 'CURRENT' : 'OLDER' };
   });
   return { index: { note: 'Written by node tools/evidence/index.mjs from the evidence files. Do not edit.', contracts, scenarios, files }, wrong, changed };
 }

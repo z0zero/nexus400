@@ -548,6 +548,12 @@ function operationsOfStep(step, steps) {
   return [step.operation, steps.find(({ id }) => id === request?.[1])?.operation].filter(Boolean);
 }
 
+/** Without the permission for the operation no value of the request helps. With it, a refusal names the value that asked for more. */
+function checkForbiddenField(outcome, permitted) {
+  if (outcome.error !== "FORBIDDEN" || permitted === (outcome.field !== null)) return [];
+  return [permitted ? "FORBIDDEN names no field, but the user has the permission for the operation" : `FORBIDDEN names ${outcome.field}, but the user lacks the permission for the operation`];
+}
+
 /** Compares error field and result names of one expected step with the catalogue and with x-result. */
 function checkStepFields(step, outcome, steps, commands) {
   const problems = [];
@@ -565,7 +571,11 @@ function checkStepFields(step, outcome, steps, commands) {
   return problems;
 }
 
-export function checkExpected({ document, catalogue, stateSchema, scenarios, expected }) {
+export function checkExpected({ document, catalogue, seed, stateSchema, scenarios, expected }) {
+  const permissions = new Map(catalogue.operations.operations.map((entry) => [entry.code, entry.permission]));
+  const granted = new Map(catalogue.roles.roles.map((role) => [role.code, role.permissions]));
+  const roleOf = new Map(seed.users.map((user) => [user.userId, user.role]));
+  const permitted = (step) => granted.get(roleOf.get(step.actor))?.includes(permissions.get(step.operation)) ?? false;
   const results = new Map([...operationsOf(document)].filter(({ operation }) => operation["x-operation"]).map(({ operation }) => [operation["x-operation"], operation["x-result"]]));
   const commands = new Map(catalogue.operations.operations.map((entry) => [entry.code, { payload: entry.payload, result: results.get(entry.code) ?? [] }]));
   const ajv = new Ajv({ strict: false, allErrors: true });
@@ -577,7 +587,7 @@ export function checkExpected({ document, catalogue, stateSchema, scenarios, exp
     const scenario = byId.get(content.scenario);
     if (!scenario) problems.push(`${file}: unknown scenario ${content.scenario}`);
     else if (scenario.steps.map((step) => step.id).join() !== content.steps?.map((step) => step.id).join()) problems.push(`${file}: steps differ from the scenario`);
-    else for (const [index, step] of scenario.steps.entries()) if (!step.repeat) problems.push(...checkStepFields(step, content.steps[index], scenario.steps, commands).map((problem) => `${file} ${step.id}: ${problem}`));
+    else for (const [index, step] of scenario.steps.entries()) if (!step.repeat) problems.push(...[...checkStepFields(step, content.steps[index], scenario.steps, commands), ...checkForbiddenField(content.steps[index], permitted(step))].map((problem) => `${file} ${step.id}: ${problem}`));
     if (content.engine?.provenance !== "ORACLE") problems.push(`${file}: expected outcomes come from the oracle, not ${content.engine?.provenance}`);
     return problems;
   });

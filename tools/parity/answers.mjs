@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Compares everything that two engines answer: the complete envelope of every command, and every query of the REST contract
- * that a scenario can have changed. The normalised documents compare what the bank did; this compares what a client sees.
+ * Compares what two engines answer: the envelope of every command, and the queries of the REST contract that a scenario can have
+ * changed. The normalised documents compare what the bank did; this compares what a client sees. leftOut() names what it does not see.
  */
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { comparable, ranked } from '../../web/e2e-server/comparable.ts';
+import { comparable, EXPLANATIONS, OWN, ranked } from '../../web/e2e-server/comparable.ts';
 import { differences } from '../../web/src/pages/parity/compare.ts';
 import { readJson } from '../evidence/record.mjs';
 import { interpreted, server, simulation } from './banks.mjs';
@@ -14,8 +14,8 @@ import { scenarioNames } from './engines.mjs';
 const USAGE = `Usage: node tools/parity/answers.mjs [SCENARIO...] [--of simulation|interpreted] [--server URL] [--examples N] [--json]
 
   Runs the scenarios on one engine and on a server with the sandbox on, and lists every kind of difference between their
-  answers. The data of the server is replaced. Scenarios are named by their start, such as SC-001. The interpreted RPG
-  answers commands only.
+  answers. The data of the server is replaced. Scenarios are named by their start, such as SC-001. It ends with a list of
+  what it did not compare.
 
 Exit codes: 0 the answers are the same, 1 they differ, 2 wrong usage.
 `;
@@ -26,6 +26,17 @@ const TELLER = 'TELLER01';
 const ADMIN = 'ADMIN01';
 const PAGE = 200;
 const LONGEST_STATEMENT = 366;
+
+/** No command changes the first three. The last one is the normalised document, which run.mjs compares. */
+export const NOT_ASKED = ['auth/me', 'system/info', 'gl/accounts', 'sandbox/state'];
+
+/** What this tool cannot find, whatever it reports. The same answers are therefore no proof that nothing else differs. */
+export const leftOut = (engine) => `Not compared:
+  the values of ${[...OWN].join(', ')} and of every clock time, only whether there is one
+  ${[...EXPLANATIONS].join(', ')}, which section 4 of contracts/SPEC.md leaves to the engine, except the rule of a RISK_FLAGGED event
+  the numbers of journals, requests, orders and other records, only their order
+  HTTP status and headers
+  ${engine === 'interpreted' ? 'every query, because the interpreted RPG answers commands only' : `the queries ${NOT_ASKED.join(', ')}, the filters of the lists, and what other users see than the ones asked for: ${READER} for all records, ${TELLER} for journals, approvals and tills, ${ADMIN} for the settings, and everybody for the own requests`}`;
 
 const PLACEHOLDER = /\$\{([^.}]+)\.([^}]+)\}/g;
 
@@ -67,7 +78,7 @@ const SETS = ['branches', 'currencies', 'channels', 'roles', 'products', 'gl-acc
 const REPORTS = ['gl/trial-balance', 'reports/balance-sheet', 'reports/income-statement', 'reports/branch-cash', 'reports/deposit-maturity', 'reports/loan-portfolio', 'overview'];
 
 /** Every query of the contract that reads the bank, as [reader, resource, parameters]. Records are taken from the collections. */
-async function answersOf(bank, { steps }) {
+export async function answersOf(bank, { steps }) {
   const answers = {};
   const ask = async (user, resource, params = {}) => {
     const answer = resource.endsWith('/holds') || resource.endsWith('/accounts') || resource.startsWith('gl/ledger') || COLLECTIONS.includes(resource) ? await wholeOf(bank, user, resource, params) : await bank.read(user, resource, params);
@@ -150,6 +161,7 @@ async function main() {
     console.log(`${String(places.length).padStart(6)}  ${kind}  in ${new Set(places.map(({ scenario }) => scenario)).size} scenarios`);
     for (const { scenario, where, engine: left, server: right } of places.slice(0, Number(args.values.examples))) console.log(`          ${scenario.slice(0, 6)} ${where}: ${args.values.of} ${JSON.stringify(left)}, server ${JSON.stringify(right)}`);
   }
+  (args.values.json ? console.error : console.log)(leftOut(args.values.of));
   return found.length ? 1 : 0;
 }
 

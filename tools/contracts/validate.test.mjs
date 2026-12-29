@@ -63,6 +63,8 @@ const cases = [
   ["a malformed anchor", checkScenarios, (c) => { c.scenarios = [scenario({}, { anchors: { gl: { "001/9999/IDR": "1.00" } } })]; }, /001\/9999\/IDR/],
   ["an expected outcome from another engine", checkExpected, (c) => { c.scenarios = [scenario()]; c.expected = [{ file: "SC-900-test.json", content: { scenario: "SC-900-test", engine: { provenance: "REFERENCE", name: "x" }, steps: [{ id: "s1" }] } }]; }, /come from the oracle/],
   ["an expected error field the request does not have", checkExpected, (c) => { expectedStep(c, "SC-022", ({ field }) => field === "amount").field = "Idempotency-Key"; }, /field Idempotency-Key is not part of the request/],
+  ["a missing permission that blames a field", checkExpected, (c) => { expectedStep(c, "SC-022", ({ error }) => error === "FORBIDDEN").field = "amount"; }, /FORBIDDEN names amount, but the user lacks the permission/],
+  ["a refused value that is not named", checkExpected, (c) => { expectedStep(c, "SC-040", ({ error }) => error === "FORBIDDEN").field = null; }, /FORBIDDEN names no field, but the user has the permission/],
   ["an expected result field the contract does not name", checkExpected, (c) => { expectedStep(c, "SC-001", ({ status }) => status === "POSTED").result = ["fee"]; }, /x-result does not name the result field fee/],
   ["a missing result field", checkExpected, (c) => { expectedStep(c, "SC-014", ({ status }) => status === "FAILED").result = null; }, /the result field runId is missing/],
 ];

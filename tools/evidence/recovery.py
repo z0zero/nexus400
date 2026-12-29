@@ -16,6 +16,21 @@ BATCHES = (('EOD', '2026-01-30', 'SAVINGS_ACCRUAL', '002400000001'),
            ('EOD', '2026-02-02', 'LOAN_AUTODEBIT', '001400000002'))
 
 
+def books(state):
+    """Everything of the bank itself: accounts, journals, loans, deposits, open items and the business day."""
+    return {part: content for part, content in state.items() if part != 'batches'}
+
+
+def attempts(state):
+    return [run['attempts'] for run in state['batches']]
+
+
+def steps(state):
+    """Every step with its counts. An interruption adds audit records, so the seal of the audit log counts more of them."""
+    return [[':'.join(step.split(':')[:2]) if step.startswith('AUDIT_SEAL:') else step for step in run['steps']]
+            for run in state['batches']]
+
+
 class Recovery:
 
     def __init__(self, bank, evidence):
@@ -145,11 +160,16 @@ class Recovery:
         self.evidence.check_books(self.operator, 'after four batches')
         self.evidence.observed['batches'] = {
             'batches': [f'{kind} {date}' for kind, date, _, _ in BATCHES], 'journals': len(undisturbed['journals'])}
+        self.evidence.check('attempts of the undisturbed batches', [1] * len(BATCHES), attempts(undisturbed))
         self.evidence.observed['itemsCommittedBeforeTheKill'] = {}
         for name, disturbance in (('stopped by a failing step and resumed', self.stopped),
                                   ('killed inside a step and resumed', self.killed)):
+            interrupted = self.batches(disturbance)
             self.evidence.check(f'batches {name} leave the same journals, balances and loans as undisturbed ones', True,
-                                self.batches(disturbance) == undisturbed)
+                                books(interrupted) == books(undisturbed))
+            self.evidence.check(f'batches {name} have the same steps with the same counts as undisturbed ones', True,
+                                steps(interrupted) == steps(undisturbed))
+            self.evidence.check(f'attempts of the batches {name}', [2] * len(BATCHES), attempts(interrupted))
             self.evidence.check_books(self.operator, f'after the batches {name}')
         self.evidence.check('a reset returns to the last seeded journal', (200, 'NX40018'), self.reset())
         self.evidence.check('and to the first state', True, self.state() == first)

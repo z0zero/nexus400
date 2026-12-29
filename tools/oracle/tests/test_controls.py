@@ -144,6 +144,18 @@ class Rules(unittest.TestCase):
         plain = '{"amount":"750000","fromAccountNo":"001400000001","toAccountNo":"002400000001"}'
         self.assertEqual(first["payload_digest"], hashlib.sha256(plain.encode()).hexdigest())
 
+    def test_the_keys_of_the_digest_are_in_code_point_order(self):
+        self.session.oracle.execute("TRANSFER_INTERNAL", "TELLER01", "TELLER", "code-points", {"\U0001f33e": 1, "\ufffd": 2, "a": 3, "_": 4, "Z": 5, "aa": 6})
+        written = '{"Z":5,"_":4,"a":3,"aa":6,"\ufffd":2,"\U0001f33e":1}'
+        self.assertEqual(self.bank.audit[-1]["payload_digest"], hashlib.sha256(written.encode()).hexdigest())
+
+    def test_half_of_a_surrogate_pair_is_refused_before_any_field_and_has_no_digest(self):
+        for payload in ({"narrative": "x\ud83c"}, {"narrative": "\udf3e\ud83c"}, {"x\udf3e": None}, {"unknown": 1, "lines": [{"gl": "\ud83c"}]}):
+            result = self.session.oracle.execute("TRANSFER_INTERNAL", "TELLER01", "TELLER", "surrogate-1", payload)
+            self.assertEqual((result["error"], result["field"]), ("VALIDATION_FAILED", None))
+            self.assertIsNone(self.bank.audit[-1]["payload_digest"])
+        self.assertEqual(self.session.oracle.execute("TRANSFER_INTERNAL", "CSR01", "TELLER", "surrogate-1", payload)["error"], "FORBIDDEN")
+
     def test_an_unknown_channel_is_audited_as_none(self):
         payload = {"fromAccountNo": A, "toAccountNo": JAKARTA, "amount": "750000"}
         for channel in ("MOBILE", "FAX", None):

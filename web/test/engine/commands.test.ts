@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { SimulationEngine } from '@/engine'
 import { assertBusinessBalance, onAccount, onGl, withInterBranchLines } from '@/engine/journal'
@@ -117,6 +118,21 @@ describe('checks in pipeline order', () => {
 })
 
 describe('audit', () => {
+  const digestOf = (payload: Record<string, unknown>) => {
+    const engine = createEngine()
+    const answer = engine.execute({ operation: 'TRANSFER_INTERNAL', userId: 'TELLER01', payload, channel: 'TELLER', requestKey: newKey() })
+    expect(outcome(answer)).toBe('VALIDATION_FAILED')
+    return { digest: engine.state.audit.at(-1)?.payloadDigest, field: answer.error?.field }
+  }
+
+  it('sorts the keys of a payload by code point before it takes the digest', () => {
+    expect(digestOf({ '\u{1f33e}': 1, '\ufffd': 2, a: 3, _: 4, Z: 5, aa: 6 }).digest).toBe(createHash('sha256').update('{"Z":5,"_":4,"a":3,"aa":6,"\ufffd":2,"\u{1f33e}":1}').digest('hex'))
+  })
+
+  it.each([[{ narrative: 'x\ud83c' }], [{ narrative: '\udf3e\ud83c' }], [{ 'x\udf3e': null }], [{ unknown: 1, lines: [{ gl: '\ud83c' }] }]])('refuses half of a surrogate pair before any field, and records no digest', (payload) => {
+    expect(digestOf(payload)).toEqual({ digest: null, field: null })
+  })
+
   it('records an unknown channel as NONE', () => {
     const engine = createEngine()
     for (const channel of ['MOBILE', 'FAX', '']) run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { fromAccountNo: '001400000001', toAccountNo: '002400000001', amount: '750000' }, { channel })

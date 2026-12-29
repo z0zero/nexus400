@@ -50,7 +50,18 @@ class PostgresReadDatabase implements ReadDatabase {
     }
 
     private <T> T ask(Function<JdbcClient, T> queries) {
-        return snapshot.execute(status -> queries.apply(jdbc));
+        return snapshot.execute(status -> {
+            waitForReset();
+            return queries.apply(jdbc);
+        });
+    }
+
+    /**
+     * A reset of the sandbox empties the tables with TRUNCATE. A snapshot from before that sees them empty and never the old bank, so
+     * the query first waits for the reset to end. This statement takes no snapshot, the first one after it does.
+     */
+    private void waitForReset() {
+        jdbc.sql("lock table idempotency_record in access share mode").update();
     }
 
     private RuntimeException explained(RuntimeException failure) {

@@ -492,7 +492,9 @@
     "EXI"
    ],
    "errors": [],
-   "mentions": [],
+   "mentions": [
+    "CURRENCY_MISMATCH"
+   ],
    "operations": [
     "INCOMING_CREDIT"
    ],
@@ -729,7 +731,8 @@
    "scenarios": [
     "SC-016",
     "SC-038",
-    "SC-053"
+    "SC-053",
+    "SC-069"
    ]
   },
   {
@@ -1024,7 +1027,8 @@
    ],
    "scenarios": [
     "SC-012",
-    "SC-027"
+    "SC-027",
+    "SC-069"
    ]
   },
   {
@@ -1060,7 +1064,8 @@
    "scenarios": [
     "SC-011",
     "SC-032",
-    "SC-060"
+    "SC-060",
+    "SC-069"
    ]
   },
   {
@@ -2635,7 +2640,8 @@
    "scenarios": [
     "SC-012",
     "SC-024",
-    "SC-032"
+    "SC-032",
+    "SC-069"
    ]
   },
   {
@@ -2666,7 +2672,8 @@
    ],
    "scenarios": [
     "SC-012",
-    "SC-027"
+    "SC-027",
+    "SC-069"
    ]
   },
   {
@@ -2907,7 +2914,8 @@
    "scenarios": [
     "SC-012",
     "SC-016",
-    "SC-053"
+    "SC-053",
+    "SC-069"
    ]
   },
   {
@@ -3067,7 +3075,8 @@
    "scenarios": [
     "SC-016",
     "SC-023",
-    "SC-026"
+    "SC-026",
+    "SC-069"
    ]
   },
   {
@@ -3300,7 +3309,9 @@
    ],
    "codes": [],
    "errors": [],
-   "mentions": [],
+   "mentions": [
+    "CURRENCY_MISMATCH"
+   ],
    "operations": [
     "INCOMING_CREDIT"
    ],

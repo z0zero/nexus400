@@ -86,6 +86,7 @@ class CommandTransaction {
 
     /** @param attempt number of this try; only repetitions add to the attempts of the command */
     CommandResult finish(CommandResult firstStage, Supplier<Map<String, String>> followUp, int attempt) {
+        idempotency.hold(firstStage.requestKey());
         Map<String, String> changes = followUp.get();
         if (changes.isEmpty()) {
             return firstStage;

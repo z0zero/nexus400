@@ -3,12 +3,16 @@
 `evidence/` holds what was measured. Every file names its date, commit, machine and command, and `evidence/index.json` lists all of
 them with their SHA-256. Nobody types a number: the web application shows what these files say.
 
+Every file also names the `sources` it was made with and a digest of them (`digests.sources`), and the digest of `contracts/`. So
+`index.mjs` can tell when something has changed since. A file without them is an error: nobody could tell whether it still holds.
+
 | Command | Writes |
 |---|---|
-| `node tools/evidence/index.mjs` | `evidence/index.json`. With `--check` it only compares and ends with 1 when the index is old or a file contradicts itself. `--strict` also refuses results of an earlier version of what was tested. |
+| `node tools/evidence/index.mjs` | `evidence/index.json`. With `--check` it only compares and ends with 1 when the index is old or when a file contradicts itself or does not say what it tested. `--strict` also refuses results of an earlier version of what was tested. |
 | `node tools/evidence/tests.mjs SUITE...` | `evidence/tests/SUITE.json`: how many tests passed, failed and were skipped, from the report of the suite. Without a suite it lists them. |
 | `node tools/evidence/data.mjs PROFILE [--batches]` | `evidence/data/PROFILE.json`: a bank of `tools/datagen`, generated, verified, loaded and reconciled. Needs Docker and the packaged server. |
 | `node tools/parity/run.mjs ENGINE...` | `evidence/parity/ENGINE.json`, see `tools/parity/README.md` |
+| `npm run quality --prefix web` | `evidence/quality/browser-quality.json`, after its result is copied there, see `web/e2e/quality/README.md` |
 
 Run `index.mjs` after any of them and commit both files. `tests.mjs` does it by itself, because the suites of the web application
 compare every evidence file with the index.
@@ -25,7 +29,7 @@ later and Git, and it refuses to run while the tested files have uncommitted cha
 | `python3 tools/evidence/contention.py` | 100 withdrawals of IDR 100,000 compete for IDR 1,000,000. One request arrives 50 times at once | `contention.json` |
 | `python3 tools/evidence/benchmark.py` | Time and rate of internal transfers | `benchmark-transfers.json` |
 
-A file holds the commit, command, versions, hardware, load of the machine, every check with the expected and the actual value,
+A file holds the commit, the digests above, command, versions, hardware, load of the machine, every check with the expected and the actual value,
 and what else the run observed. A script ends with 1 when a check failed, and the file then says `"passed": false`.
 
 A host that needs further compose settings, for example a proxy for the image build, names them in `COMPOSE_FILE`:
@@ -40,7 +44,8 @@ A host that needs further compose settings, for example a proxy for the image bu
   are then already committed.
 - A planned stop of the server must let a command finish that has to wait for 12 seconds. The client gets its answer.
 - The state after the killed batches is compared with the state after the same batches without an interruption: all journals,
-  balances, accrued interest, loans, deposits and open items.
+  balances, accrued interest, loans, deposits and open items. The steps of the runs must be the same with the same counts too. Two
+  things differ and are checked by themselves: an interrupted batch has two attempts, and the audit seal covers the records of both.
 - The books are checked twice, with the reconciliation of the bank and with sums over the stored journal lines.
 
 ### Method of the benchmark

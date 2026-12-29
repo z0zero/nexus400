@@ -3,11 +3,11 @@
  "suite": "oracle",
  "evidenceClass": "TESTS",
  "passed": true,
- "startedAt": "2026-12-29T01:15:44+00:00",
- "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
+ "startedAt": "2026-12-29T08:28:59+00:00",
+ "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
  "digests": {
-  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "d3a0832f7f3009089bb1fc864bb8aa4ec355e4ae7c18450d6b0bf650ed02f187"
+  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
+  "sources": "b9a108abfe0fde12505b6275db414f34d3995df9fe2db639b0b52c8be6c7f724"
  },
  "sources": [
   "tools/oracle",
@@ -19,12 +19,12 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-29T01:15:45+00:00",
+ "finishedAt": "2026-12-29T08:29:00+00:00",
  "command": "node tools/evidence/tests.mjs oracle",
  "suiteCommand": "cd tools/oracle && python3 -B -m unittest",
  "counts": {
-  "tests": 54,
-  "passed": 54,
+  "tests": 68,
+  "passed": 68,
   "failed": 0,
   "skipped": 0
  }

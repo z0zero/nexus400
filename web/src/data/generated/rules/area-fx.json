@@ -12,7 +12,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 164,
+     "line": 165,
      "before": "**FX_DEAL.** Existence of both accounts, `SAME_ACCOUNT`, debit then credit checks, exactly one side IDR (`FX_PAIR_UNSUPPORTED`), scale in the foreign currency, usable rate (`FX_RATE_UNAVAILABLE`), funds. ",
      "text": "The usable rate is the latest dated on or before the business date and at most `fx.rate.maxAgeDays` old.",
      "after": " Customer sells foreign at the bank's buy rate, buys foreign at the sell rate. `idr = round(foreignAmount * rate)`."
@@ -20,7 +20,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 165,
+     "line": 166,
      "before": "",
      "text": "**FX_RATE_SET.** Known currency other than IDR, rate date not after the business date, `buy`, `mid` and `sell` plain decimals above zero and at most `999999999.999999` with at most 6 decimals as written, and `buy <= mid <= sell` (`VALIDATION_FAILED`). Applies on approval and replaces the rate of that currency and date for later deals.",
      "after": ""
@@ -159,7 +159,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 164,
+     "line": 165,
      "before": "**FX_DEAL.** Existence of both accounts, `SAME_ACCOUNT`, debit then credit checks, exactly one side IDR (`FX_PAIR_UNSUPPORTED`), scale in the foreign currency, usable rate (`FX_RATE_UNAVAILABLE`), funds. The usable rate is the latest dated on or before the business date and at most `fx.rate.maxAgeDays` old. ",
      "text": "Customer sells foreign at the bank's buy rate, buys foreign at the sell rate. `idr = round(foreignAmount * rate)`.",
      "after": ""

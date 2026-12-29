@@ -89,6 +89,39 @@
    "journal": null,
    "result": null
   },
+  {
+   "id": "restrict-usd-account",
+   "status": "PENDING_APPROVAL",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "restrict-usd-account-approve",
+   "status": "COMPLETED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": ["approvalStatus"]
+  },
+  {
+   "id": "restricted-usd-account",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": "J9",
+   "result": ["suspenseId"]
+  },
   {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "auditDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
@@ -193,6 +226,18 @@
     {"branch": "000", "gl": "1120", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "400000.00"},
     {"branch": "000", "gl": "2300", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "400000.00"}
    ]
+  },
+  {
+   "label": "J9",
+   "txnCode": "SUS",
+   "businessDate": "2026-01-30",
+   "originBranch": "000",
+   "narrative": "Synthetic Sender",
+   "reversalOf": null,
+   "lines": [
+    {"branch": "000", "gl": "1110", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "50000.00"},
+    {"branch": "000", "gl": "2300", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "50000.00"}
+   ]
   }
  ],
  "accounts": [
@@ -239,7 +284,7 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {"accountNo": "001420000001", "currency": "USD", "ledger": "1000.00", "available": "1000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001420000001", "currency": "USD", "ledger": "1000.00", "available": "1000.00", "status": "ACTIVE", "restriction": "CREDIT", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {"accountNo": "001420000002", "currency": "SGD", "ledger": "500.00", "available": "500.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {"accountNo": "001420000003", "currency": "EUR", "ledger": "300.00", "available": "300.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
@@ -279,12 +324,12 @@
  ],
  "gl": {
   "000/1030/IDR": "2000000000.00",
-  "000/1110/IDR": "20002250000.00",
+  "000/1110/IDR": "20002300000.00",
   "000/1120/IDR": "20000150000.00",
   "000/1130/IDR": "50000000000.00",
   "000/1140/IDR": "1000000000.00",
   "000/1900/IDR": "-1750000.00",
-  "000/2300/IDR": "-650000.00",
+  "000/2300/IDR": "-700000.00",
   "000/3010/IDR": "-93000000000.00",
   "001/1010/EUR": "300.00",
   "001/1010/IDR": "1910000000.00",
@@ -315,6 +360,14 @@
  "termDeposits": [],
  "loans": [],
  "batches": [],
- "openItems": {"approvals": [], "exceptions": [], "suspense": ["150000.00:PRODUCT_NOT_ELIGIBLE", "500000.00:CURRENCY_MISMATCH"], "orders": [], "riskFlags": [], "holds": [], "tills": ["TELLER01:100000000.00"]},
+ "openItems": {
+  "approvals": [],
+  "exceptions": [],
+  "suspense": ["150000.00:PRODUCT_NOT_ELIGIBLE", "50000.00:CURRENCY_MISMATCH", "500000.00:CURRENCY_MISMATCH"],
+  "orders": [],
+  "riskFlags": [],
+  "holds": [],
+  "tills": ["TELLER01:100000000.00"]
+ },
  "day": {"businessDate": "2026-01-30", "state": "OPEN"}
 }

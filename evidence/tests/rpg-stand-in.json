@@ -3,11 +3,11 @@
  "suite": "rpg-stand-in",
  "evidenceClass": "TESTS",
  "passed": true,
- "startedAt": "2026-12-29T01:16:04+00:00",
- "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
+ "startedAt": "2026-12-29T08:29:24+00:00",
+ "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
  "digests": {
-  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "d16055430bb50c00c1f4a50fb5959cf6ee537a2b0ffd0c098b3463b4dd6df3da"
+  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
+  "sources": "2874609b6cc749d56eddbcfd3307733dfe458ad373d44bfbbb74889ddfee2ed6"
  },
  "sources": [
   "tools/rpgrun",
@@ -21,12 +21,12 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-29T01:16:24+00:00",
+ "finishedAt": "2026-12-29T08:29:57+00:00",
  "command": "node tools/evidence/tests.mjs rpg-stand-in",
  "suiteCommand": "cd tools/rpgrun && node --test --test-reporter=tap",
  "counts": {
-  "tests": 72,
-  "passed": 72,
+  "tests": 83,
+  "passed": 83,
   "failed": 0,
   "skipped": 0
  }

@@ -63,6 +63,24 @@
    "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
   },
   {
+   "id": "half-a-surrogate-pair",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc067-half-a-surrogate-pair",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00", "narrative": "Sewa\ud83cJanuari"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "other-half-in-a-line",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc067-other-half-in-a-line",
+   "payload": {"narrative": "Penyesuaian", "unknown": "x", "lines": [{"branch": "001", "gl": "5900\udf3e", "currency": "IDR", "drCr": "D", "amount": "1000.00"}, {"branch": "001", "gl": "4010", "currency": "IDR", "drCr": "C", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
    "id": "line-feed-in-number",
    "actor": "TELLER01",
    "channel": "TELLER",

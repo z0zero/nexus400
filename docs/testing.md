@@ -1,6 +1,6 @@
 # Testing
 
-Three engines have to follow one contract, so the most important test is the same for all of them: 68 shared scenarios with an
+Three engines have to follow one contract, so the most important test is the same for all of them: 70 shared scenarios with an
 expected result that none of the engines calculated. Around it, each part has tests for what a scenario cannot show, such as
 requests that arrive at the same time, a killed process or a page on a small screen.
 
@@ -141,10 +141,13 @@ reference engine, and 40 integration tests ran against it.
 | Second attempt after a deadlock | DeadlockIT, both tests. One waits for the missing attempt until its limit of a minute |
 | Postings hold the business day | BatchRunIT: a transfer is posted after the end of day has begun |
 | Lock for a single batch | BatchRunIT: simultaneous starts, a run that a dead process left behind |
+| Locks that a reset of the sandbox takes before anything else | ResetUnderLoadIT, both tests: a reset beside a batch, resets beside commands |
+| A payment takes its request before the business day when the answer of the rail comes | ResetUnderLoadIT: payments and resets wait for each other |
+| A query waits for the end of a reset | ResetUnderLoadIT: a query finds an empty bank |
 | Balance check of a journal in the database | LedgerGuardIT: an unbalanced journal |
 | Protection of posted journals in the database | LedgerGuardIT: changing and deleting a journal |
 
-These trials are not automated. Repeat the one that fits when you change a lock.
+For the three rows about a reset only ResetUnderLoadIT ran. These trials are not automated. Repeat the one that fits when you change a lock.
 
 ### Try one yourself
 

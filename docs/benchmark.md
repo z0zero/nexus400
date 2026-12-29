@@ -10,15 +10,15 @@ limits](#limits-of-the-figures).
 ## Result
 
 Every figure comes from [evidence/reference/benchmark-transfers.json](../evidence/reference/benchmark-transfers.json), measured at
-commit `223cbcb`. Times are in milliseconds, as the client sees them.
+commit `0816843`. Times are in milliseconds, as the client sees them.
 
 | Clients | Accounts | Posted per second | Half below | 95 % below | 99 % below | Processors busy |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 200, at random | 130.8 | 7.5 | 9.2 | 10.3 | 26.9 % |
-| 4 | 200, at random | 503.9 | 7.4 | 12.1 | 15.4 | 82.5 % |
-| 8 | 200, at random | 648.8 | 11.9 | 19.0 | 25.0 | 96.6 % |
-| 16 | 200, at random | 617.8 | 24.2 | 46.0 | 61.0 | 98.7 % |
-| 16 | one debited account | 121.2 | 129.8 | 174.8 | 238.5 | 33.9 % |
+| 1 | 200, at random | 120.2 | 8.2 | 10.4 | 13.3 | 29.7 % |
+| 4 | 200, at random | 489.1 | 7.6 | 12.7 | 16.4 | 80.6 % |
+| 8 | 200, at random | 625.0 | 12.2 | 20.6 | 27.5 | 95.6 % |
+| 16 | 200, at random | 629.8 | 23.8 | 44.9 | 60.8 | 98.4 % |
+| 16 | one debited account | 126.7 | 124.5 | 167.2 | 211.0 | 34.4 % |
 
 How to read it:
 
@@ -45,7 +45,7 @@ disk (`synchronous_commit` and `fsync` are on).
 | Server | Java 21.0.13.1, Spring Boot 4.2.1, in a container |
 | Database | PostgreSQL 17.12 in a container, `shared_buffers` 128 MB, 100 connections at most |
 | Clients | Python processes on the same machine, without a pause between two requests |
-| Before the run | 1.7 % of the processor time in use |
+| Before the run | 1.1 % of the processor time in use |
 
 ## Method
 

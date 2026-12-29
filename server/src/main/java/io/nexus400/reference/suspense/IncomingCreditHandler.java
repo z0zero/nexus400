@@ -68,11 +68,13 @@ class IncomingCreditHandler implements CommandHandler<IncomingCreditHandler.Payl
                 : park(context, payload, rupiah, destination.obstacle()));
     }
 
+    /** An account that can never take rupiah is named as such, whatever else stands against the credit. */
     private static Destination destination(Map<String, Account> locked, String accountNo, Currency rupiah) {
         try {
             Account account = AccountRules.existing(locked, accountNo, "toAccountNo");
-            AccountRules.requireCreditable(account, "toAccountNo");
+            AccountRules.requireTransactional(account, "toAccountNo");
             AccountRules.requireCurrency(account, rupiah, "toAccountNo");
+            AccountRules.requireCreditable(account, "toAccountNo");
             return new Destination(account, null);
         } catch (NxException refusal) {
             return new Destination(null, refusal.code());

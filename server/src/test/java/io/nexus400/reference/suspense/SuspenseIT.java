@@ -92,8 +92,9 @@ class SuspenseIT {
         "001400000003, CREDIT, ACTIVE, ACCOUNT_RESTRICTED",
         "001400000003, ALL, DORMANT, ACCOUNT_RESTRICTED",
         "001400000006, NONE, DORMANT, ACCOUNT_DORMANT",
-        "001420000001, NONE, DORMANT, ACCOUNT_DORMANT",
-        "001420000001, NONE, ACTIVE, CURRENCY_MISMATCH"
+        "001420000001, NONE, ACTIVE, CURRENCY_MISMATCH",
+        "001420000001, CREDIT, ACTIVE, CURRENCY_MISMATCH",
+        "001420000001, NONE, DORMANT, CURRENCY_MISMATCH"
     })
     void moneyThatCannotReachItsAccountWaitsWithTheReason(String accountNo, String restriction, String status, String reason) {
         jdbc.sql("update account set restriction = ?, status = ? where account_no = ?").params(restriction, status, accountNo).update();

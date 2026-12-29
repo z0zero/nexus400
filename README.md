@@ -28,8 +28,8 @@ The same transfer as a web form and as a 5250 screen. The second one is drawn by
 
 | Part | Status |
 | --- | --- |
-| Simulation in the browser | LOCALLY VERIFIED: 68 of 68 shared scenarios give the expected result, [evidence](evidence/parity/simulation.json) |
-| Java server with PostgreSQL | LOCALLY VERIFIED: 68 of 68 shared scenarios give the expected result, [evidence](evidence/parity/reference.json) |
+| Simulation in the browser | LOCALLY VERIFIED: 70 of 70 shared scenarios give the expected result, [evidence](evidence/parity/simulation.json) |
+| Java server with PostgreSQL | LOCALLY VERIFIED: 70 of 70 shared scenarios give the expected result, [evidence](evidence/parity/reference.json) |
 | Programs for IBM i: RPG, CL, DDS and Db2 | STATICALLY REVIEWED: checked by tools, and the RPG run by an interpreter on Linux, [evidence](evidence/parity/stand-in.json). NATIVE VERIFICATION PENDING: they have never been compiled or run on an IBM i |
 | Public demo | BLOCKED: nothing has been deployed, because no public host was used |
 

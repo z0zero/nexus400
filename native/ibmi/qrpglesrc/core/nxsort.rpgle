@@ -298,6 +298,11 @@ dcl-proc copyEscape;
   select;
     when code = SMALL_U;
       code = readHex();
+      if code >= 56320 and code <= 57343;
+        // The second half of a character without the first.
+        failed = *on;
+        return;
+      endif;
       if code >= 55296 and code <= 56319;
         // A character beyond the basic plane is sent as two escapes.
         if peek() <> BACKSLASH;

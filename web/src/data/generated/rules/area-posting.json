@@ -105,7 +105,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 144,
+     "line": 145,
      "before": "**TILL_OPEN / TILL_CLOSE.** One open till per user. Open: `TILL_ALREADY_OPEN`, scale, then enough vault cash in the branch (GL 1010 IDR), otherwise `VAULT_INSUFFICIENT_CASH`. Close: a `tellerId` other than the acting user names that user's till and needs the permission `till:supervise` (`FORBIDDEN`); then `TILL_NOT_OPEN`, `BRANCH_SCOPE` for a till of another branch, scale. Tills are IDR only. ",
      "text": "Expected cash is opening plus cash in minus cash out. A difference posts shortage or overage and opens a `CASH_DIFFERENCE` exception, whose source is that journal.",
      "after": " Approval of a closing does not use the posting authority: it is needed when the absolute differences of the till owner's sessions on the business date, this one included, exceed `tillDifferenceAuthority` of the maker's role in `catalog/limits.json` (no entry means zero), or when `tellerId` names another user. A closing without a difference never needs approval. The owner of the till cannot decide its closing (`SELF_APPROVAL_FORBIDDEN`). The absolute difference of this closing alone is the request amount, and the checker needs that posting authority. The user who requested the closing is recorded as the one who closed the till."
@@ -261,7 +261,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 145,
+     "line": 146,
      "before": "",
      "text": "**CASH_DEPOSIT / CASH_WITHDRAWAL.** `TILL_NOT_OPEN`, account checks, IDR only (`CURRENCY_MISMATCH`), scale, limits, funds (withdrawal), then `TILL_INSUFFICIENT_CASH`.",
      "after": ""
@@ -341,7 +341,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 145,
+     "line": 146,
      "before": "",
      "text": "**CASH_DEPOSIT / CASH_WITHDRAWAL.** `TILL_NOT_OPEN`, account checks, IDR only (`CURRENCY_MISMATCH`), scale, limits, funds (withdrawal), then `TILL_INSUFFICIENT_CASH`.",
      "after": ""
@@ -432,7 +432,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 146,
+     "line": 147,
      "before": "",
      "text": "**ATM_WITHDRAWAL.** Account checks, IDR only, scale, limits, funds including fee.",
      "after": ""
@@ -537,7 +537,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 147,
+     "line": 148,
      "before": "",
      "text": "**TRANSFER_INTERNAL.** Common two-account checks. Same currency only.",
      "after": ""
@@ -645,7 +645,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 149,
+     "line": 150,
      "before": "",
      "text": "**VA_PAYMENT.** `VA_NOT_FOUND`, also for a closed virtual account, then two-account checks against the target account.",
      "after": ""
@@ -753,7 +753,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 150,
+     "line": 151,
      "before": "",
      "text": "**BILL_PAYMENT.** `BILLER_NOT_FOUND`, debit checks, IDR only, scale, limits, funds including fee.",
      "after": ""
@@ -888,7 +888,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 151,
+     "line": 152,
      "before": "",
      "text": "**PAYROLL_BATCH.** 1 to 500 lines (`VALIDATION_FAILED`), each amount valid (`AMOUNT_INVALID`). All or nothing: the first failing line rejects the batch. Debit checks on the source, then per line in order: exists, `SAME_ACCOUNT`, credit checks, currency, scale. Then funds including fees.",
      "after": ""
@@ -1058,7 +1058,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 152,
+     "line": 153,
      "before": "",
      "text": "**QRIS_PAYMENT.** `MERCHANT_NOT_FOUND`, debit checks, IDR only, scale, `RAIL_AMOUNT_RANGE`, limits, funds.",
      "after": ""
@@ -1179,7 +1179,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 153,
+     "line": 154,
      "before": "",
      "text": "**EXTERNAL_TRANSFER.** Debit checks, IDR only, scale, `RAIL_AMOUNT_RANGE`, limits, funds including fee. Post EXO and create an order. The synthetic adapter decides by the destination account suffix: `999` rejected (REV of EXO, order `REJECTED`), `888` timeout (order `IN_DOUBT`, `RAIL_TIMEOUT` exception), anything else accepted (EXS, order `SETTLED`). The command status is `POSTED`, its reference is the EXO reference and `result` has `orderId` and `orderStatus`.",
      "after": ""
@@ -1293,7 +1293,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 154,
+     "line": 155,
      "before": "**Adapter answer.** It is applied in a second transaction that holds the business day shared and locks the order. ",
      "text": "It posts EXS or REV, sets the order status and updates the stored result of the command that posted the EXO, which is the `APPROVE` command for an approved transfer, but only when the day is `OPEN` and the order is still `SENT`.",
      "after": " Otherwise the answer is stored as the adapter message of the order and nothing is posted; an answer that contradicts a resolution already made opens a `RAIL_MISMATCH` exception. If the second transaction cannot commit, the order stays `SENT` and the command is `POSTED` with `orderStatus` `SENT`. EOD PRECHECK turns every `SENT` order into `IN_DOUBT` with a `RAIL_TIMEOUT` exception in the same transaction that moves the day to `CLOSING`. There is no sweep at engine start. A `RAIL_TIMEOUT` exception belongs to the head office branch and has the amount of the order; its source is the order. The adapter message holds what the adapter reported, a timeout included, and is null before that. ORDER_RESOLVE does not change it. An EXS or REV caused by the adapter keeps maker, checker, channel, request key and origin branch of the EXO. ORDER_RESOLVE and the EOD sweep do not change stored results."
@@ -1375,9 +1375,9 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 156,
+     "line": 157,
      "before": "",
-     "text": "**INCOMING_CREDIT.** Amount scale IDR, rail range is not applied. When the account exists, is transactional, IDR and may be credited: EXI. Otherwise SUS and an open suspense item holding the error symbol as reason. Status is `POSTED` in both cases.",
+     "text": "**INCOMING_CREDIT.** Amount scale IDR, rail range is not applied. The account is checked in this order: exists, kind, IDR (`CURRENCY_MISMATCH`), then the remaining credit checks, so a currency that can never fit is named before a state that can change. When it passes: EXI. Otherwise SUS and an open suspense item with the symbol of the first failed check as reason. Status is `POSTED` in both cases.",
      "after": ""
     }
    ],
@@ -1474,9 +1474,9 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 156,
-     "before": "**INCOMING_CREDIT.** Amount scale IDR, rail range is not applied. When the account exists, is transactional, IDR and may be credited: EXI. ",
-     "text": "Otherwise SUS and an open suspense item holding the error symbol as reason.",
+     "line": 157,
+     "before": "**INCOMING_CREDIT.** Amount scale IDR, rail range is not applied. The account is checked in this order: exists, kind, IDR (`CURRENCY_MISMATCH`), then the remaining credit checks, so a currency that can never fit is named before a state that can change. When it passes: EXI. ",
+     "text": "Otherwise SUS and an open suspense item with the symbol of the first failed check as reason.",
      "after": " Status is `POSTED` in both cases."
     }
    ],
@@ -1567,7 +1567,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 157,
+     "line": 158,
      "before": "",
      "text": "**SUSPENSE_RESOLVE.** `SUSPENSE_NOT_OPEN` when missing or closed. `CREDIT_ACCOUNT` without `accountNo` gives `VALIDATION_FAILED`, checked after the item. The account passes credit checks and is IDR.",
      "after": ""
@@ -1681,7 +1681,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 158,
+     "line": 159,
      "before": "",
      "text": "**TD_OPEN.** Debit checks on the source, product is a term deposit (`PRODUCT_NOT_ELIGIBLE`), IDR, scale, at least the minimum placement (`AMOUNT_INVALID`), funds. The term deposit account belongs to the source's customer and branch. Start is the business date, maturity is start plus the term in months, clamped to month end. The rate is fixed at placement. The linked account is the source.",
      "after": ""
@@ -1782,7 +1782,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 180,
+     "line": 181,
      "before": "",
      "text": "**Maturity** (SOD), ascending by account, for active term deposits with maturity on or before the business date. `gross = accruedPosted`. `PAYOUT`: interest and principal to the linked account, deposit closed with status `MATURED`. `ROLLOVER_PRINCIPAL`: interest to the linked account. `ROLLOVER_ALL`: net interest is added to the principal. Each deposit matures at most once per start of day; a further overdue cycle accrues at the next end of day. Rollovers restart from the previous maturity date with the product's current rate and term and zero accrual. System postings ignore restrictions, inactivity and dormancy.",
      "after": ""
@@ -1914,7 +1914,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 159,
+     "line": 160,
      "before": "",
      "text": "**TD_BREAK.** `ACCOUNT_NOT_FOUND`, branch rule, `TD_NOT_ACTIVE` (also for an account of another kind). Accrued interest is forfeited and principal returns to the linked account.",
      "after": ""
@@ -2050,7 +2050,7 @@
     {
      "section": "7",
      "title": "Loans",
-     "line": 186,
+     "line": 187,
      "before": "",
      "text": "Provision fee is `round(principal * provisionFeeRate / 100)`.",
      "after": ""
@@ -2177,7 +2177,7 @@
     {
      "section": "7",
      "title": "Loans",
-     "line": 187,
+     "line": 188,
      "before": "Instalment states: `SCHEDULED`, `DUE`, `PAID`, `CANCELLED`. ",
      "text": "At SOD each scheduled instalment with due date on or before the business date becomes `DUE`, records the recognition date and posts LNI, ascending by loan and number.",
      "after": ""
@@ -2278,7 +2278,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 162,
+     "line": 163,
      "before": "",
      "text": "**LOAN_REPAY.** `ACCOUNT_NOT_FOUND`, `LOAN_NOT_ACTIVE` (also for an account of another kind), `NO_INSTALMENT_DUE`, debit checks on the source, IDR, funds. Pays the oldest due instalment in full, including penalty.",
      "after": ""
@@ -2403,7 +2403,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 163,
+     "line": 164,
      "before": "",
      "text": "**LOAN_PAYOFF.** `ACCOUNT_NOT_FOUND`, `LOAN_NOT_ACTIVE`, debit checks, IDR, funds. See section 7.",
      "after": ""
@@ -2517,7 +2517,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 164,
+     "line": 165,
      "before": "",
      "text": "**FX_DEAL.** Existence of both accounts, `SAME_ACCOUNT`, debit then credit checks, exactly one side IDR (`FX_PAIR_UNSUPPORTED`), scale in the foreign currency, usable rate (`FX_RATE_UNAVAILABLE`), funds. The usable rate is the latest dated on or before the business date and at most `fx.rate.maxAgeDays` old. Customer sells foreign at the bank's buy rate, buys foreign at the sell rate. `idr = round(foreignAmount * rate)`.",
      "after": ""
@@ -2683,7 +2683,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 175,
+     "line": 176,
      "before": "**Savings and giro accrual** (EOD). For every non-closed transactional account with positive ledger balance: rate is the highest tier whose minimum balance is at or below the ledger balance and applies to the whole balance; `days` is the calendar days from the business date to the next business date. `accrued += round6(balance * rate * days / 36500)`. Then `newPosted = round(accrued)`, `delta = newPosted - accruedPosted`, `accruedPosted = newPosted`. ",
      "text": "Deltas are summed per branch and currency into one ACS journal.",
      "after": " Because the posted figure is the rounded running total, payable equals what is later capitalised and no residue accumulates in the GL."
@@ -2815,7 +2815,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 179,
+     "line": 180,
      "before": "",
      "text": "**Term deposit accrual** (EOD) is computed from the start, not incrementally: `elapsed = min(next business date, maturity) - start` in days, `accrued = round6(principal * rate * elapsed / 36500)`, then the same posted-delta rule into ACT journals. At maturity the posted figure therefore equals the contractual interest.",
      "after": ""
@@ -2945,7 +2945,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 176,
+     "line": 177,
      "before": "",
      "text": "**Capitalisation** (EOM), ascending by account. `gross = accruedPosted`, `tax`, INC journal, then accrued and accruedPosted reset to zero. The unposted fraction, at most half a posting unit, is dropped.",
      "after": ""
@@ -3069,7 +3069,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 178,
+     "line": 179,
      "before": "",
      "text": "**Monthly fee** (EOM, after capitalisation), ascending by account, active accounts only: `min(fee, max(available, 0))`.",
      "after": ""
@@ -3154,7 +3154,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 141,
+     "line": 142,
      "before": "**ACCOUNT_CLOSE.** Closed, then debit restriction (inactive and dormant accounts may close), then active holds, linked active term deposit, active loan settlement, active virtual account or payment order `SENT` or `IN_DOUBT` (`BALANCE_NOT_ZERO`). ",
      "text": "Accrued posted interest is paid with tax by the rule in section 6.",
      "after": " Without a payout account the resulting total must be zero (`BALANCE_NOT_ZERO`). With one: exists, `SAME_ACCOUNT`, credit checks, `CURRENCY_MISMATCH`. The amount of the request is that total, so `0.00` when nothing is paid out. Closing an account, breaking a term deposit and a `PAYOUT` maturity set accrued and accruedPosted to zero."
@@ -3305,7 +3305,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 166,
+     "line": 167,
      "before": "",
      "text": "**GL_JOURNAL.** Two to 500 lines (`VALIDATION_FAILED`), amounts, branch and currency known (`VALIDATION_FAILED`), GL exists and is `manual` (`GL_ACCOUNT_INVALID`), balanced per currency (`UNBALANCED_JOURNAL`), scale, and no net credit of GL 1010 above the vault cash of the branch and currency (`VAULT_INSUFFICIENT_CASH`). Tax remittance, biller settlement and funding of the settlement accounts are manual journals, for example D 2200, C 1130.",
      "after": ""
@@ -3543,7 +3543,7 @@
     {
      "section": "8",
      "title": "Business dates and batch",
-     "line": 214,
+     "line": 215,
      "before": "",
      "text": "PL_CLOSE moves income and expense balances to `3020` per branch and currency.",
      "after": ""
@@ -4021,8 +4021,8 @@
    "file": "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java",
    "symbol": "destination",
    "start": 71,
-   "end": 80,
-   "text": "    private static Destination destination(Map<String, Account> locked, String accountNo, Currency rupiah) {\n        try {\n            Account account = AccountRules.existing(locked, accountNo, \"toAccountNo\");\n            AccountRules.requireCreditable(account, \"toAccountNo\");\n            AccountRules.requireCurrency(account, rupiah, \"toAccountNo\");\n            return new Destination(account, null);\n        } catch (NxException refusal) {\n            return new Destination(null, refusal.code());\n        }\n    }"
+   "end": 82,
+   "text": "    /** An account that can never take rupiah is named as such, whatever else stands against the credit. */\n    private static Destination destination(Map<String, Account> locked, String accountNo, Currency rupiah) {\n        try {\n            Account account = AccountRules.existing(locked, accountNo, \"toAccountNo\");\n            AccountRules.requireTransactional(account, \"toAccountNo\");\n            AccountRules.requireCurrency(account, rupiah, \"toAccountNo\");\n            AccountRules.requireCreditable(account, \"toAccountNo\");\n            return new Destination(account, null);\n        } catch (NxException refusal) {\n            return new Destination(null, refusal.code());\n        }\n    }"
   },
   "web/src/engine/handlers/rails.ts#incomingTarget": {
    "file": "web/src/engine/handlers/rails.ts",
@@ -4048,8 +4048,8 @@
   "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java#park": {
    "file": "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java",
    "symbol": "park",
-   "start": 82,
-   "end": 88,
+   "start": 84,
+   "end": 90,
    "text": "    private Effect park(CommandContext context, Payload payload, Currency rupiah, ErrorCode reason) {\n        Posting parked = post(context, payload, received(\"SUS\", payload, rupiah)\n                .creditGl(Gl.SUSPENSE, Branch.HEAD_OFFICE, rupiah.code(), payload.amount()));\n        String suspenseId = suspense.insert(new NewItem(payload.rail(), payload.toAccountNo(), payload.amount(), rupiah.code(), reason,\n                payload.senderBank(), payload.senderName()), parked);\n        return Effect.posted(parked).with(\"suspenseId\", suspenseId);\n    }"
   },
   "web/src/engine/handlers/rails.ts#creditIncoming": {

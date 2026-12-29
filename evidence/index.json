@@ -1,6 +1,6 @@
 {
  "note": "Written by node tools/evidence/index.mjs from the evidence files. Do not edit.",
- "contracts": "9a4fda94bee9954091bbc80fe7acafe67dbd54de9d1b5ffdac858f4887ea2fa6",
+ "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
  "scenarios": [
   {
    "id": "SC-001-bandung-transfer",
@@ -208,7 +208,7 @@
     "suspense",
     "maker-checker"
    ],
-   "steps": 18
+   "steps": 21
   },
   {
    "id": "SC-021-risk-flags",
@@ -368,7 +368,7 @@
     "reversal",
     "idempotency"
    ],
-   "steps": 21
+   "steps": 24
   },
   {
    "id": "SC-036-service-channels",
@@ -723,7 +723,7 @@
     "validation",
     "idempotency"
    ],
-   "steps": 14
+   "steps": 16
   },
   {
    "id": "SC-068-accrual-before-the-seed",
@@ -734,224 +734,251 @@
     "interest"
    ],
    "steps": 4
+  },
+  {
+   "id": "SC-069-exact-money-rules",
+   "title": "Rounding at a half, a hold against the fee and a payoff after a weekend",
+   "tags": [
+    "batch",
+    "interest",
+    "tax",
+    "fees",
+    "loan",
+    "accounts"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-070-flag-in-a-batch",
+   "title": "The collection of an instalment raises a risk flag that the batch run does not name",
+   "tags": [
+    "risk",
+    "batch",
+    "loan"
+   ],
+   "steps": 7
   }
  ],
  "files": [
   {
    "path": "evidence/data/demo.json",
-   "bytes": 1915,
-   "sha256": "0b68d95acc17574a86d10ce4bcf1bbbc11c7bd4d205ec564ed4ef4df42f2ccc4",
+   "bytes": 1920,
+   "sha256": "ff9e6118fbeaec4a652108286c48624c497ba14a12c0e84aef0cc1cbd729e2f5",
    "evidence": "data-profile",
    "evidenceClass": "REFERENCE",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:20:12+00:00",
-   "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T08:34:52+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/data/medium.json",
-   "bytes": 1940,
-   "sha256": "963c2020adf33ca99280bb9b191751e296555b03b0abd4f2811b256711341327",
+   "bytes": 1935,
+   "sha256": "46c9d09391b76681d41ac283d8ae4fd875dd343226f6d69bfba6c7ea774a8deb",
    "evidence": "data-profile",
    "evidenceClass": "REFERENCE",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:22:40+00:00",
-   "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T08:37:22+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/data/small.json",
-   "bytes": 1922,
-   "sha256": "2d0366273ca032dc82ebf97c70bb04957860d88e12e587910d12f6cbc30b4a81",
+   "bytes": 1918,
+   "sha256": "8a35f376b98fc1971241cad748ef20ce5668de49efea6c8c21721e5ff9588cbc",
    "evidence": "data-profile",
    "evidenceClass": "REFERENCE",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:20:41+00:00",
-   "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T08:35:20+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/parity/native.json",
-   "bytes": 17446,
-   "sha256": "24e3446c4c26ea24fc5d9c9d5ca794d1885c01a26f058d678dea0fa563893baa",
+   "bytes": 17930,
+   "sha256": "c098c6846d9f50b5fbf9fd4b5b4fdd0c656fb0309c35534cae367c3acd6cc0b1",
    "evidence": "parity",
    "evidenceClass": "NATIVE",
    "result": "PENDING",
-   "finishedAt": "2026-12-29T05:49:18+00:00",
-   "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+   "finishedAt": "2026-12-29T08:02:37+00:00",
+   "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
    "contract": "CURRENT"
   },
   {
    "path": "evidence/parity/oracle.json",
-   "bytes": 17191,
-   "sha256": "c9af133f4e302dc6f820fe433e85575143feb533761231c154cfcbaa1e36e77c",
+   "bytes": 17665,
+   "sha256": "c620fc870875151c429a706dd3067b21fb675f15c9b06edc616ecc794bb89704",
    "evidence": "parity",
    "evidenceClass": "ORACLE",
    "result": "MATCH",
-   "finishedAt": "2026-12-29T05:47:45+00:00",
-   "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+   "finishedAt": "2026-12-29T08:00:25+00:00",
+   "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
    "contract": "CURRENT"
   },
   {
    "path": "evidence/parity/reference.json",
-   "bytes": 17408,
-   "sha256": "73edb97bc4054f16088d02c2321d58b5d6788c0e09faec023a04a6b328916fda",
+   "bytes": 17882,
+   "sha256": "ca0f63984c42b54e58406c894d0cae6529ab83e4b9dcfe84e4d40f6c4b66e14e",
    "evidence": "parity",
    "evidenceClass": "REFERENCE",
    "result": "MATCH",
-   "finishedAt": "2026-12-29T05:48:28+00:00",
-   "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+   "finishedAt": "2026-12-29T08:01:24+00:00",
+   "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
    "contract": "CURRENT"
   },
   {
    "path": "evidence/parity/simulation.json",
-   "bytes": 17276,
-   "sha256": "266ed190457ddf577dfc1758336732493a24a657ca56e75a7436593af1e39b7b",
+   "bytes": 17750,
+   "sha256": "59ccb131cb66f6a6e3a1bdb8d2bb15d77fb98df3206d5b2d81cf34169e715955",
    "evidence": "parity",
    "evidenceClass": "SIMULATION",
    "result": "MATCH",
-   "finishedAt": "2026-12-29T05:47:47+00:00",
-   "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+   "finishedAt": "2026-12-29T08:00:26+00:00",
+   "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
    "contract": "CURRENT"
   },
   {
    "path": "evidence/parity/stand-in.json",
-   "bytes": 17479,
-   "sha256": "b56ee549b3fcc8caa53104e10171f60cb4edb8dea03c34f0c5427ecc8bfc0d16",
+   "bytes": 17953,
+   "sha256": "023afa11207b1f06f68fe397dedcb8956ce181ff6dc916c7778f2a6bee68769a",
    "evidence": "parity",
    "evidenceClass": "INTERPRETED_STAND_IN",
    "result": "MATCH",
-   "finishedAt": "2026-12-29T05:49:18+00:00",
-   "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+   "finishedAt": "2026-12-29T08:02:37+00:00",
+   "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
    "contract": "CURRENT"
   },
   {
    "path": "evidence/quality/browser-quality.json",
-   "bytes": 3178,
-   "sha256": "2d24f459544072037d96913bab81b5df0a0650603a9d579e1ea85d239db2d949",
+   "bytes": 3582,
+   "sha256": "6543423c60c02d532b37f5ded5a00c97269d050b417b4852bd5a22d6d7274ce1",
    "evidence": "browser-quality",
    "evidenceClass": "SIMULATION",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T02:44:35.020Z",
-   "commit": "76bfc60e740519972952a4c6dc62df4ebc1b74ba"
+   "finishedAt": "2026-12-29T09:03:26+00:00",
+   "commit": "ab3afc3e710a76853f32b2f637b320659fa8c71e",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/reference/benchmark-transfers.json",
-   "bytes": 4128,
-   "sha256": "effc03ae261ca69731d976ee11bc95c07a916e5e54eaae61f17dbcacea0ab66e",
+   "bytes": 4423,
+   "sha256": "818868b4b6919c4b49931347aa23be19164b336b5f6d733b1c617083858fb43b",
    "evidence": "benchmark-transfers",
    "evidenceClass": "REFERENCE",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:36:52+00:00",
-   "commit": "223cbcb9cf70c57e314963b62b369dda5e0a4d3c"
+   "finishedAt": "2026-12-29T08:39:58+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/reference/contention.json",
-   "bytes": 4426,
-   "sha256": "242a356c45476f1e69791af87cea6ddb4c25e8747de436a98c5eea5e0bbcd15f",
+   "bytes": 4719,
+   "sha256": "912f190e07840284f68ac6a045b6e57e2594b803ce1717eeb2611b3dd9a0196a",
    "evidence": "contention",
    "evidenceClass": "REFERENCE",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:25:08+00:00",
-   "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441"
+   "finishedAt": "2026-12-29T08:22:42+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/reference/recovery.json",
-   "bytes": 10710,
-   "sha256": "6d866bb93a092ce725c1c726509da126f819d53337da61c4ce863e610c531684",
+   "bytes": 12144,
+   "sha256": "b1835431db0c82f2f4022c81c27d714d3d61f2b48b27fba561f4defd795cbe08",
    "evidence": "recovery",
    "evidenceClass": "REFERENCE",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:24:49+00:00",
-   "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441"
+   "finishedAt": "2026-12-29T08:22:19+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/tests/browser.json",
    "bytes": 874,
-   "sha256": "6c9db10685888e0e9e60a457bd8db5ef3644a9b5d85018654839ba28aa7bfabe",
+   "sha256": "3345e098ed97eb9c231709aeb48438fb68bd19483442f70261265bdb371a83ae",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T02:20:32+00:00",
-   "commit": "56172ecf77706f6a0cf012cf5a42c622ce773e5d",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T09:12:12+00:00",
+   "commit": "ab3afc3e710a76853f32b2f637b320659fa8c71e",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/tests/data.json",
    "bytes": 846,
-   "sha256": "d952c1c722b2990f829c0475bf5acee730ea1f7f5540689f9bec63cb10829e44",
+   "sha256": "5502c9e6fc31fc373bc642de9a0b1df70debacf4d29071b898b09886392cbfbf",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:16:00+00:00",
-   "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T08:29:17+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/tests/oracle.json",
    "bytes": 805,
-   "sha256": "6c0192537d5f6375f13540f236cdeee8da0b5d860f1d60abd520df4d4bf828f7",
+   "sha256": "fc4bd23c504cd2410aa350e5ab70ec3afb76beb310775e7e42d30be098a98bd1",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:15:45+00:00",
-   "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T08:29:00+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/tests/parity.json",
    "bytes": 904,
-   "sha256": "6cf6b5df722aac2d847f468f745c12e91008b5a66db46a2586fdd2280b6810b0",
+   "sha256": "4dc67fcbe61d9e949cc6eecee3e48547e8ce85af4c0a1148efe3058ed5b29932",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T02:12:09+00:00",
-   "commit": "56172ecf77706f6a0cf012cf5a42c622ce773e5d",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T08:29:58+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/tests/rpg-checker.json",
    "bytes": 832,
-   "sha256": "d1e81ae5a9c974474680421505275d126a71acb93f7d2078be7de77c93b4cd7d",
+   "sha256": "bec8a89681dbaad63f854af9883d908f5b8ee78050587d09a5afe674c6f2af97",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:16:03+00:00",
-   "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T08:29:23+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/tests/rpg-stand-in.json",
    "bytes": 863,
-   "sha256": "5ff87bbc8755d467ee9a47e11e948c282723753e9f91a63968751763e196196a",
+   "sha256": "bbac0430458786ead4239f211286464c9635bed114d0ebd51f8d156aa53ca0cf",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:16:24+00:00",
-   "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T08:29:57+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/tests/server.json",
    "bytes": 788,
-   "sha256": "65a9f97277838a61b03561e12ffd86a7c636de90f0197b688ed34c390f97c923",
+   "sha256": "db70de064e8222d9cee956a9ff65f396972cddba67f28d401a5ac40020d25e4f",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T01:19:50+00:00",
-   "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T08:34:21+00:00",
+   "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+   "contract": "CURRENT"
   },
   {
    "path": "evidence/tests/web.json",
    "bytes": 856,
-   "sha256": "4e16ace6449b6e3a93b2c900cfe5660779e72204427cfff3088f4f7fe2901b60",
+   "sha256": "6229f260d3b69d9a2209ca4666a17a4aba2e550fbebb1326c485a49f982c7194",
    "evidence": "tests",
    "evidenceClass": "TESTS",
    "result": "PASSED",
-   "finishedAt": "2026-12-29T02:12:55+00:00",
-   "commit": "56172ecf77706f6a0cf012cf5a42c622ce773e5d",
-   "contract": "OLDER"
+   "finishedAt": "2026-12-29T09:04:12+00:00",
+   "commit": "ab3afc3e710a76853f32b2f637b320659fa8c71e",
+   "contract": "CURRENT"
   }
  ]
 }

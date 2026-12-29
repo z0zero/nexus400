@@ -275,14 +275,22 @@
     border-bottom: 1px solid var(--rule);
   }
 
+  /* A value stands beside its name when both fit on one line, and below it otherwise. */
   .narrowRow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     gap: 4px 16px;
     padding: 10px var(--pad);
   }
 
-  .narrowRow:has(.both) {
+  .narrowRow > * {
+    max-width: 100%;
+  }
+
+  /* An answer has several lines. All of them start at the edge, whatever the length of the name. */
+  .narrowRow:has(.answer, .both) {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
 

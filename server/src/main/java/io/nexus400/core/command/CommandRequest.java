@@ -8,4 +8,11 @@ import tools.jackson.databind.JsonNode;
  */
 public record CommandRequest(Operation operation, Channel channel, UserContext user, String requestKey, JsonNode payload,
         String correlationId) {
+
+    /** A payload that has no UTF-8 form cannot be stored, compared or sent on as it is, so it counts as unreadable. */
+    public CommandRequest {
+        if (payload != null && !SortedJson.hasUtf8Form(payload)) {
+            payload = null;
+        }
+    }
 }

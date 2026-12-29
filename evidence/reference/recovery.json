@@ -1,9 +1,20 @@
 {
   "evidence": "recovery",
   "passed": true,
-  "startedAt": "2026-12-29T01:22:54+00:00",
-  "finishedAt": "2026-12-29T01:24:49+00:00",
-  "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
+  "startedAt": "2026-12-29T08:19:40+00:00",
+  "finishedAt": "2026-12-29T08:22:19+00:00",
+  "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+  "digests": {
+    "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
+    "sources": "70063614a1b102840fd599f7e4a6d7d6d12a31d96179f25fa9dabc1965939155"
+  },
+  "sources": [
+    "compose.yaml",
+    "contracts",
+    "deploy",
+    "server",
+    "tools/evidence"
+  ],
   "executionMode": "REFERENCE",
   "command": "python3 tools/evidence/recovery.py",
   "versions": {
@@ -22,14 +33,14 @@
   },
   "loadAverage": {
     "before": [
-      1.63,
-      1.82,
-      2.42
+      9.02,
+      9.0,
+      6.99
     ],
     "after": [
-      2.74,
-      2.27,
-      2.53
+      7.69,
+      8.61,
+      7.17
     ]
   },
   "checks": [
@@ -47,26 +58,26 @@
     },
     {
       "check": "the server went on without a restart",
-      "expected": "2026-12-29T01:22:47.700173267Z",
-      "actual": "2026-12-29T01:22:47.700173267Z",
+      "expected": "2026-12-29T08:19:26.262580028Z",
+      "actual": "2026-12-29T08:19:26.262580028Z",
       "passed": true
     },
     {
       "check": "database-stop: journals of the requests",
-      "expected": 2140,
-      "actual": 2140,
+      "expected": 1057,
+      "actual": 1057,
       "passed": true
     },
     {
       "check": "database-stop: distinct request keys of these journals",
-      "expected": 2140,
-      "actual": 2140,
+      "expected": 1057,
+      "actual": 1057,
       "passed": true
     },
     {
       "check": "database-stop: repeated keys that returned the stored result with the same reference",
-      "expected": 2140,
-      "actual": 2140,
+      "expected": 1057,
+      "actual": 1057,
       "passed": true
     },
     {
@@ -101,20 +112,20 @@
     },
     {
       "check": "server-kill: journals of the requests",
-      "expected": 959,
-      "actual": 959,
+      "expected": 402,
+      "actual": 402,
       "passed": true
     },
     {
       "check": "server-kill: distinct request keys of these journals",
-      "expected": 959,
-      "actual": 959,
+      "expected": 402,
+      "actual": 402,
       "passed": true
     },
     {
       "check": "server-kill: repeated keys that returned the stored result with the same reference",
-      "expected": 959,
-      "actual": 959,
+      "expected": 402,
+      "actual": 402,
       "passed": true
     },
     {
@@ -182,6 +193,22 @@
       "passed": true
     },
     {
+      "check": "attempts of the undisturbed batches",
+      "expected": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "actual": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "passed": true
+    },
+    {
       "check": "EOD 2026-01-30 stops at SAVINGS_ACCRUAL",
       "expected": "BATCH_STEP_FAILED",
       "actual": "BATCH_STEP_FAILED",
@@ -209,6 +236,28 @@
       "check": "batches stopped by a failing step and resumed leave the same journals, balances and loans as undisturbed ones",
       "expected": true,
       "actual": true,
+      "passed": true
+    },
+    {
+      "check": "batches stopped by a failing step and resumed have the same steps with the same counts as undisturbed ones",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "attempts of the batches stopped by a failing step and resumed",
+      "expected": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "actual": [
+        2,
+        2,
+        2,
+        2
+      ],
       "passed": true
     },
     {
@@ -314,6 +363,28 @@
       "passed": true
     },
     {
+      "check": "batches killed inside a step and resumed have the same steps with the same counts as undisturbed ones",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "check": "attempts of the batches killed inside a step and resumed",
+      "expected": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "actual": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "passed": true
+    },
+    {
       "check": "reconciliation after the batches killed inside a step and resumed",
       "expected": "COMPLETED, all PASS",
       "actual": "COMPLETED, all PASS",
@@ -357,16 +428,16 @@
     },
     {
       "check": "the server was built from the commit of this file",
-      "expected": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
-      "actual": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
+      "expected": "081684325f663c55f6bf7483aecba40bcd12ef57",
+      "actual": "081684325f663c55f6bf7483aecba40bcd12ef57",
       "passed": true
     }
   ],
   "observed": {
     "database-stop": {
       "clients": 8,
-      "transfers": 2140,
-      "answeredAtTheFirstAttempt": 2132,
+      "transfers": 1057,
+      "answeredAtTheFirstAttempt": 1049,
       "repeatedByTheClient": 8,
       "ofThesePostedBeforeTheRepetition": 0,
       "whatTheClientsSaw": {
@@ -375,13 +446,13 @@
     },
     "server-kill": {
       "clients": 8,
-      "transfers": 959,
-      "answeredAtTheFirstAttempt": 951,
+      "transfers": 402,
+      "answeredAtTheFirstAttempt": 394,
       "repeatedByTheClient": 8,
       "ofThesePostedBeforeTheRepetition": 0,
       "whatTheClientsSaw": {
         "RemoteDisconnected": 8,
-        "ConnectionRefusedError": 144
+        "ConnectionRefusedError": 296
       }
     },
     "batches": {

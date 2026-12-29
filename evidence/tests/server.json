@@ -3,11 +3,11 @@
  "suite": "server",
  "evidenceClass": "TESTS",
  "passed": true,
- "startedAt": "2026-12-29T01:16:26+00:00",
- "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
+ "startedAt": "2026-12-29T08:29:59+00:00",
+ "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
  "digests": {
-  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "6ea640a32cb341054d12f131d01a746af4476c410e612015cca008acf2649564"
+  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
+  "sources": "d3cc3393dd9d36109d755d925d19eb76d72bf266f7460a9444b314d7d03bf3bb"
  },
  "sources": [
   "server",
@@ -19,12 +19,12 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-29T01:19:50+00:00",
+ "finishedAt": "2026-12-29T08:34:21+00:00",
  "command": "node tools/evidence/tests.mjs server",
  "suiteCommand": "cd server && mvn -B verify",
  "counts": {
-  "tests": 1137,
-  "passed": 1137,
+  "tests": 1175,
+  "passed": 1175,
   "failed": 0,
   "skipped": 0
  }

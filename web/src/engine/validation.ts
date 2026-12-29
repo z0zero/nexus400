@@ -176,11 +176,22 @@ function canonicalFields(fields: readonly Field[], clean: Clean): Clean {
   return result
 }
 
+/** True for half of a surrogate pair in a name or a text. With the flag u, a whole pair is one character of another category. */
+function holdsHalfPair(value: unknown): boolean {
+  if (typeof value === 'string') return /\p{Surrogate}/u.test(value)
+  return typeof value === 'object' && value !== null && Object.entries(value).some(([name, member]) => holdsHalfPair(name) || holdsHalfPair(member))
+}
+
+/** A payload that an engine can read and store as it is: a JSON object that has a UTF-8 form. */
+export function isReadable(payload: unknown): payload is Record<string, unknown> {
+  return typeof payload === 'object' && payload !== null && !Array.isArray(payload) && !holdsHalfPair(payload)
+}
+
 /** Validates shape, then amounts, and returns the payload with canonical amounts. */
 export function validatePayload(operation: string, descriptors: Readonly<Record<string, string>>, payload: unknown): Clean {
-  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return invalid('payload', 'must be an object')
+  if (!isReadable(payload)) return reject('VALIDATION_FAILED', { detail: 'the payload is no JSON object in UTF-8' })
   const fields = fieldsOf(operation, descriptors)
-  const clean = record(fields, payload as Record<string, unknown>, '', operation)
+  const clean = record(fields, payload, '', operation)
   amounts(fields, clean, '')
   return canonicalFields(fields, clean)
 }
@@ -193,13 +204,20 @@ export function postingAmount(text: string, currency: string, field = 'amount'):
   return fitsPostingScale(amount, postingScale(currency)) ? amount : reject('AMOUNT_SCALE', { field })
 }
 
-/** JSON with sorted keys and without null or undefined members. */
+/** The contract sorts names by code point. Strings compare by UTF-16 unit, which puts a surrogate pair before U+E000. */
+function byCodePoint(left: string, right: string): number {
+  let at = 0
+  while (at < left.length && left[at] === right[at]) at += 1
+  return (left.codePointAt(at) ?? -1) - (right.codePointAt(at) ?? -1)
+}
+
+/** JSON with keys sorted by code point and without null or undefined members. */
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
   if (typeof value === 'object' && value !== null) {
     const entries = Object.entries(value)
       .filter(([, member]) => member !== null && member !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .sort(([a], [b]) => byCodePoint(a, b))
     return `{${entries.map(([key, member]) => `${JSON.stringify(key)}:${canonicalJson(member)}`).join(',')}}`
   }
   return JSON.stringify(value) ?? 'null'

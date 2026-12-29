@@ -22,11 +22,17 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Whoever loses the connection cannot tell whether the work was committed, and must not claim that it was not. */
 @SandboxTest
+@ExtendWith(OutputCaptureExtension.class)
 class LostConnectionIT {
 
     private static final String FROM = "001400000001";
@@ -48,21 +54,13 @@ class LostConnectionIT {
 
     @AfterEach
     void removeTrigger() {
-        JdbcClient owner = JdbcClient.create(database.owner());
-        owner.sql("drop trigger if exists test_end_session on journal").update();
-        owner.sql("drop function if exists test_end_session()").update();
+        JdbcClient.create(database.owner()).sql("drop function if exists test_end_session() cascade").update();
     }
 
     /** PostgreSQL runs a deferred trigger while it commits, so the session ends in the middle of the commit. */
     @Test
     void aSessionThatEndsDuringTheCommitHasAnUnknownOutcome() {
-        JdbcClient owner = JdbcClient.create(database.owner());
-        owner.sql("""
-                create function test_end_session() returns trigger language plpgsql as
-                $$ begin perform pg_terminate_backend(pg_backend_pid()); return null; end $$""").update();
-        owner.sql("""
-                create constraint trigger test_end_session after insert on journal deferrable initially deferred
-                for each row execute function test_end_session()""").update();
+        endSession("create constraint trigger test_end_session after insert on journal deferrable initially deferred");
         String key = Bank.newKey();
         BigDecimal before = bank.ledger(FROM);
 
@@ -71,6 +69,25 @@ class LostConnectionIT {
         removeTrigger();
         assertThat(bank.ledger(FROM)).isEqualByComparingTo(before);
         assertPostsOnce(key, before);
+    }
+
+    private void endSession(String trigger) {
+        JdbcClient owner = JdbcClient.create(database.owner());
+        owner.sql("""
+                create function test_end_session() returns trigger language plpgsql as
+                $$ begin perform pg_terminate_backend(pg_backend_pid()); return null; end $$""").update();
+        owner.sql(trigger + " for each row execute function test_end_session()").update();
+    }
+
+    /** The driver would repeat the values of the statement in its message, and the pool logs that. */
+    @ParameterizedTest
+    @ValueSource(strings = {"insert on journal_line", "update on account"})
+    void aLostConnectionPutsNoValueOfTheCommandIntoTheLog(String event, CapturedOutput output) {
+        endSession("create trigger test_end_session after " + event);
+
+        assertUnknown(bank.execute(Bank.TELLER, Operation.TRANSFER_INTERNAL, Bank.newKey(), Bank.transferPayload(FROM, "001400000002", "123456.00")));
+
+        assertThat(output).contains("marked as broken").doesNotContain(FROM, "001400000002", "123456");
     }
 
     @Test

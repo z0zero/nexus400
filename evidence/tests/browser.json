@@ -3,11 +3,11 @@
  "suite": "browser",
  "evidenceClass": "TESTS",
  "passed": true,
- "startedAt": "2026-12-29T02:12:56+00:00",
- "commit": "56172ecf77706f6a0cf012cf5a42c622ce773e5d",
+ "startedAt": "2026-12-29T09:04:13+00:00",
+ "commit": "ab3afc3e710a76853f32b2f637b320659fa8c71e",
  "digests": {
-  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "7bbd550971f669f9afd1d19cdf4cab7d61b36484a6bfb318658541738f985230"
+  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
+  "sources": "953851d2a8eb13d28ec9d8e51885416309ae4af8720884d6df97bc53bca51e92"
  },
  "sources": [
   "web/src",
@@ -22,12 +22,12 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-29T02:20:32+00:00",
+ "finishedAt": "2026-12-29T09:12:12+00:00",
  "command": "node tools/evidence/tests.mjs browser",
  "suiteCommand": "cd web && npx playwright test --trace off",
  "counts": {
-  "tests": 212,
-  "passed": 204,
+  "tests": 214,
+  "passed": 206,
   "failed": 0,
   "skipped": 8
  }

@@ -7674,7 +7674,7 @@ components:
           type: string
     CommandDetail:
       type: object
-      description: Operation-specific result fields. `x-result` on each command names exactly the ones it returns; without any, `result` is null. `riskFlags` can accompany any posting. An approval returns the fields of the approved operation too, and a failed batch run its run and steps.
+      description: Operation-specific result fields. `x-result` on each command names exactly the ones it returns; without any, `result` is null. `riskFlags` is added when the command is POSTED and its posting raised flags; a batch run does not name the flags of its journals. An approval returns the fields of the approved operation too, and a failed batch run its run and steps.
       additionalProperties: true
       properties:
         cifNo:
