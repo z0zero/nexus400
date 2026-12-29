@@ -3,11 +3,11 @@
  "profile": "small",
  "evidenceClass": "REFERENCE",
  "passed": true,
- "startedAt": "2026-12-28T21:22:47+00:00",
- "commit": "9f8838e00c382bab1505c040c1a8c5018f8c41a2",
+ "startedAt": "2026-12-29T01:20:12+00:00",
+ "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
  "digests": {
   "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "d8d7980ad8f7d653a8d91f107e0a573941c5d919574776f56e3899418636b6bb"
+  "sources": "157d18ea156d904eea4fb9ac145898b23ec3efea33defa95065e15322de07127"
  },
  "sources": [
   "tools/datagen",
@@ -24,17 +24,17 @@
   "java": "21.0.13.1",
   "database": "postgres (PostgreSQL) 17.12"
  },
- "finishedAt": "2026-12-28T21:23:25+00:00",
+ "finishedAt": "2026-12-29T01:20:41+00:00",
  "loadAverage": {
   "before": [
-   5.46,
-   8.1,
-   7.28
+   1.41,
+   2,
+   2.59
   ],
   "after": [
-   5.58,
-   7.77,
-   7.2
+   1.58,
+   1.98,
+   2.56
   ]
  },
  "command": "node tools/evidence/data.mjs small",
@@ -57,38 +57,38 @@
   "rows": 139262,
   "csvBytes": 9431507,
   "verify": {
-   "seconds": 1.1,
+   "seconds": 1,
    "peakMiB": 22
   },
   "load": {
    "seconds": {
-    "remove": 0.04,
-    "copy": 7.9,
-    "constraints": 0.73,
+    "remove": 0.03,
+    "copy": 7.85,
+    "constraints": 0.69,
     "analyze": 0.31,
-    "validate": 0.44,
-    "commit": 0.01,
+    "validate": 0.43,
+    "commit": 0,
     "vacuum": 0.08
    },
    "peakMiB": 25,
-   "databaseBytes": 37762739
+   "databaseBytes": 37779123
   },
   "databasePeakMiB": 189,
   "reconcileSeconds": [
-   0.179,
-   0.064,
-   0.058
+   0.106,
+   0.058,
+   0.065
   ],
   "querySeconds": {
-   "overview": 0.081,
+   "overview": 0.104,
    "customers": 0.035,
-   "statement": 0.029,
-   "journals": 0.025,
-   "trial balance": 0.062,
-   "balance sheet": 0.07,
-   "income statement": 0.036,
-   "payment orders": 0.052,
-   "approvals": 0.04
+   "statement": 0.033,
+   "journals": 0.041,
+   "trial balance": 0.059,
+   "balance sheet": 0.063,
+   "income statement": 0.022,
+   "payment orders": 0.028,
+   "approvals": 0.02
   }
  }
 }

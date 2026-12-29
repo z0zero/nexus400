@@ -2,12 +2,12 @@
  "evidence": "tests",
  "suite": "data",
  "evidenceClass": "TESTS",
- "passed": false,
- "startedAt": "2026-12-28T21:26:29+00:00",
- "commit": "9f8838e00c382bab1505c040c1a8c5018f8c41a2",
+ "passed": true,
+ "startedAt": "2026-12-29T01:15:45+00:00",
+ "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
  "digests": {
   "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "c0d1662a1f4f7e9df7ddde85b28ca85b2b4e422663852b8daa283807d8e7d55d"
+  "sources": "42e012e8eab6bcdea55752a4dedc1e7f8d1deb5189ea3f063785295707494bf1"
  },
  "sources": [
   "tools/datagen",
@@ -21,13 +21,13 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-28T21:26:43+00:00",
+ "finishedAt": "2026-12-29T01:16:00+00:00",
  "command": "node tools/evidence/tests.mjs data",
  "suiteCommand": "cd tools/datagen && python3 -B -m unittest",
  "counts": {
   "tests": 34,
-  "passed": 33,
-  "failed": 1,
+  "passed": 34,
+  "failed": 0,
   "skipped": 0
  }
 }

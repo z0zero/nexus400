@@ -1,9 +1,9 @@
 {
   "evidence": "recovery",
   "passed": true,
-  "startedAt": "2026-12-28T23:11:19+00:00",
-  "finishedAt": "2026-12-28T23:14:41+00:00",
-  "commit": "c7206f256cebcad245c8c44d6ef62ff7696c365e",
+  "startedAt": "2026-12-29T01:22:54+00:00",
+  "finishedAt": "2026-12-29T01:24:49+00:00",
+  "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
   "executionMode": "REFERENCE",
   "command": "python3 tools/evidence/recovery.py",
   "versions": {
@@ -22,14 +22,14 @@
   },
   "loadAverage": {
     "before": [
-      9.81,
-      10.04,
-      9.66
+      1.63,
+      1.82,
+      2.42
     ],
     "after": [
-      10.92,
-      11.06,
-      10.2
+      2.74,
+      2.27,
+      2.53
     ]
   },
   "checks": [
@@ -47,26 +47,26 @@
     },
     {
       "check": "the server went on without a restart",
-      "expected": "2026-12-28T23:11:01.193064145Z",
-      "actual": "2026-12-28T23:11:01.193064145Z",
+      "expected": "2026-12-29T01:22:47.700173267Z",
+      "actual": "2026-12-29T01:22:47.700173267Z",
       "passed": true
     },
     {
       "check": "database-stop: journals of the requests",
-      "expected": 707,
-      "actual": 707,
+      "expected": 2140,
+      "actual": 2140,
       "passed": true
     },
     {
       "check": "database-stop: distinct request keys of these journals",
-      "expected": 707,
-      "actual": 707,
+      "expected": 2140,
+      "actual": 2140,
       "passed": true
     },
     {
       "check": "database-stop: repeated keys that returned the stored result with the same reference",
-      "expected": 707,
-      "actual": 707,
+      "expected": 2140,
+      "actual": 2140,
       "passed": true
     },
     {
@@ -101,20 +101,20 @@
     },
     {
       "check": "server-kill: journals of the requests",
-      "expected": 325,
-      "actual": 325,
+      "expected": 959,
+      "actual": 959,
       "passed": true
     },
     {
       "check": "server-kill: distinct request keys of these journals",
-      "expected": 325,
-      "actual": 325,
+      "expected": 959,
+      "actual": 959,
       "passed": true
     },
     {
       "check": "server-kill: repeated keys that returned the stored result with the same reference",
-      "expected": 325,
-      "actual": 325,
+      "expected": 959,
+      "actual": 959,
       "passed": true
     },
     {
@@ -357,16 +357,16 @@
     },
     {
       "check": "the server was built from the commit of this file",
-      "expected": "c7206f256cebcad245c8c44d6ef62ff7696c365e",
-      "actual": "c7206f256cebcad245c8c44d6ef62ff7696c365e",
+      "expected": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
+      "actual": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
       "passed": true
     }
   ],
   "observed": {
     "database-stop": {
       "clients": 8,
-      "transfers": 707,
-      "answeredAtTheFirstAttempt": 699,
+      "transfers": 2140,
+      "answeredAtTheFirstAttempt": 2132,
       "repeatedByTheClient": 8,
       "ofThesePostedBeforeTheRepetition": 0,
       "whatTheClientsSaw": {
@@ -375,13 +375,13 @@
     },
     "server-kill": {
       "clients": 8,
-      "transfers": 325,
-      "answeredAtTheFirstAttempt": 317,
+      "transfers": 959,
+      "answeredAtTheFirstAttempt": 951,
       "repeatedByTheClient": 8,
       "ofThesePostedBeforeTheRepetition": 0,
       "whatTheClientsSaw": {
         "RemoteDisconnected": 8,
-        "ConnectionRefusedError": 328
+        "ConnectionRefusedError": 144
       }
     },
     "batches": {

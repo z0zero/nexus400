@@ -3,11 +3,11 @@
  "engine": "reference",
  "evidenceClass": "REFERENCE",
  "verdict": "MATCH",
- "startedAt": "2026-12-28T21:36:05+00:00",
- "commit": "6fa7a1e3f43d1a2c3c7f1e4b68cd6e1686a110d3",
+ "startedAt": "2026-12-29T01:14:05+00:00",
+ "commit": "3b8f18bdda4139645d72a9991b7f6e813fddc441",
  "digests": {
   "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
-  "sources": "928d993f94f1acb30e7a6f003e41172adc780fbda15a097b65f042581998d629"
+  "sources": "5c549c02fcfaca602c4c470365609270149fd2f5f53e32b60b51d7ac2e895ba7"
  },
  "sources": [
   "server",
@@ -27,7 +27,7 @@
   "database": "postgres (PostgreSQL) 17.12",
   "docker": "29.10.2"
  },
- "finishedAt": "2026-12-28T21:37:38+00:00",
+ "finishedAt": "2026-12-29T01:14:50+00:00",
  "command": "node tools/parity/run.mjs reference",
  "engineCommand": "docker compose run --rm --volume DIRECTORY:/parity server --nexus.parity.output-dir=/parity",
  "product": {
