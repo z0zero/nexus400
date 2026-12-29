@@ -837,13 +837,13 @@
   },
   {
    "path": "evidence/reference/benchmark-transfers.json",
-   "bytes": 4134,
-   "sha256": "20e4679f4281b96c4c3ef9f78b0dee4353cd90abbc9e5c7cf54ff409bf2c7d22",
+   "bytes": 4128,
+   "sha256": "effc03ae261ca69731d976ee11bc95c07a916e5e54eaae61f17dbcacea0ab66e",
    "evidence": "benchmark-transfers",
    "evidenceClass": "REFERENCE",
    "result": "PASSED",
-   "finishedAt": "2026-12-28T23:27:50+00:00",
-   "commit": "c7206f256cebcad245c8c44d6ef62ff7696c365e"
+   "finishedAt": "2026-12-29T01:36:52+00:00",
+   "commit": "223cbcb9cf70c57e314963b62b369dda5e0a4d3c"
   },
   {
    "path": "evidence/reference/contention.json",
