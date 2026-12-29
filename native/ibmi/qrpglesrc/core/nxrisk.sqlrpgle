@@ -93,6 +93,7 @@ dcl-proc assessCash;
     return *off;
   endif;
   if total >= threshold and largest < threshold;
+    item.amount = total;
     return addFlag(ctx: 'R02_STRUCTURING':
                    'Smaller cash amounts reach the threshold together.': item: res);
   endif;
