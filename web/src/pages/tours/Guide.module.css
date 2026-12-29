@@ -127,7 +127,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 0;
-      padding: 0 var(--gutter) 4px;
+      padding: 0 var(--gutter);
     }
 
     .main {

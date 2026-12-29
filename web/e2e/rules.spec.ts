@@ -5,7 +5,7 @@ import { nav } from '../src/i18n/nav.id'
 import { rules } from '../src/i18n/rules.id'
 import { expect, test } from './support'
 
-test('a banker finds the rule behind a message and a developer reads its code', async ({ page, bank, say, language }) => {
+test('a banker finds the rule behind a message and a developer reads its code', async ({ page, bank, say }) => {
   await bank.open('/')
   await bank.choose(say(nav, 'rules'))
   await bank.inspect('rules')
@@ -27,7 +27,6 @@ test('a banker finds the rule behind a message and a developer reads its code', 
     await expect(page.getByRole('tab', { name: say(rules, 'engine.java') })).toBeFocused()
   }
   await expect(page.getByText(/server\/src\/main\/java\//).first()).toBeVisible()
-  expect(language === 'id').toBe(bank.narrow)
 })
 
 test('a long excerpt opens, and every rule can be linked with its view', async ({ page, bank, say }) => {

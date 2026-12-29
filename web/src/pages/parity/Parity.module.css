@@ -76,6 +76,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* A space at the end of a wrapped line goes, instead of hanging over the edge. */
+  .command pre {
+    white-space: pre-line;
+  }
+
   .command code {
     font: inherit;
   }

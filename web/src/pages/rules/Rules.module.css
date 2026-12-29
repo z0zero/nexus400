@@ -226,6 +226,19 @@
     align-items: baseline;
   }
 
+  /* A number that leads to its page is a control of its own, not a word in a sentence. */
+  .messages li > a {
+    min-height: 24px;
+    line-height: 24px;
+  }
+
+  @media (pointer: coarse) {
+    .messages li > a {
+      min-height: 44px;
+      line-height: 44px;
+    }
+  }
+
   /* Developer */
 
   .passage + .passage {
