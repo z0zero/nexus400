@@ -12,5 +12,5 @@ Decisions are made on rows read under a lock that is held until commit. All engi
 
 ## Consequences
 
-- The tests for the important locks were run once with the lock removed, to show that they notice.
+- Every important lock needs a test that fails when the lock is removed. `docs/testing.md` lists the trials with the reference engine.
 - The rail adapter is called after the outgoing journal has committed, so no lock is held during an external call. An answer that never arrives leaves an order in doubt, which staff resolve under maker-checker.

@@ -14,4 +14,4 @@ The same banking rules have to run in RPG on IBM i, in Java on PostgreSQL and in
 
 - Every rule is written several times. That cost is accepted, because the disagreements it exposes are the point of a modernization project.
 - A rule changes in the contract, the oracle and the expected documents first, then in the engines.
-- The oracle can be wrong too. Its totals are recomputed from journals by separate checks, and it is tested by breaking its rules one at a time.
+- The oracle can be wrong too. Its totals are recomputed from journals by separate checks, and a rule that is broken on purpose has to change an expected document. `docs/testing.md` lists such trials.
