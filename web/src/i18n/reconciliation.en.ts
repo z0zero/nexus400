@@ -122,6 +122,8 @@ export default {
   'exc.effect': 'Resolving records your name and reason. It posts nothing, so correct the books first.',
   'exc.done': 'Exception {id} is resolved.',
   'exc.open.order': 'Open payment order',
+  'exc.open.journal': 'Open journal',
+  'exc.byOrder': 'Closed with its payment order',
   'exc.open.run': 'Open run {id}',
   'meaning.check': 'A check of the reconciliation found a difference. One exception is opened per check and business date.',
   'meaning.CASH_DIFFERENCE': 'The cash counted at the end of a till was not the cash expected. The difference is already posted to GL 5030 or GL 4040.',

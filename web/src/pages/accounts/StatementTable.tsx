@@ -15,9 +15,6 @@ import styles from './Accounts.module.css'
 
 type Line = Statement['lines'][number]
 
-/** The bank writes the description of these itself, and it only repeats the type and the date of the row. */
-const SELF_EVIDENT: ReadonlySet<string> = new Set(['OPN', 'TDM'])
-
 /** Says in words what a line adds to its type: the part of a journal it is, or the description of the bank. */
 export function useEntryRemark(statement: Statement | undefined): (line: Line) => string {
   const t = useT(accounts)
@@ -25,7 +22,8 @@ export function useEntryRemark(statement: Statement | undefined): (line: Line) =
   return (line) => {
     const part = statement && partOf(statement, line)
     if (part) return t(`entry.part.${part}`)
-    return SELF_EVIDENT.has(line.txnCode) ? '' : remark(line)
+    // The description of an opening balance only repeats the type of the row.
+    return line.txnCode === 'OPN' ? '' : remark(line)
   }
 }
 

@@ -32,7 +32,6 @@ function About({ row, onRun }: Pick<ExceptionDialogProps, 'row' | 'onRun'>) {
   const detailOf = useDetail()
   const { users } = useSession()
   const { type, sourceRef } = row
-  const order = `/payments/orders/${sourceRef}`
   return (
     <div className={styles.about}>
       <Facts
@@ -46,7 +45,7 @@ function About({ row, onRun }: Pick<ExceptionDialogProps, 'row' | 'onRun'>) {
           { label: t('exc.detail'), value: detailOf(row.detail, sourceRef), wide: true },
           row.resolvedBy !== null && { label: t('exc.resolvedBy'), value: users.find(({ userId }) => userId === row.resolvedBy)?.name ?? row.resolvedBy },
           row.resolvedAt !== null && { label: t('exc.resolvedAt'), value: formatDateTime(row.resolvedAt, language) },
-          row.resolutionNote !== null && { label: t('exc.note'), value: row.resolutionNote, wide: true },
+          row.status === 'RESOLVED' && { label: t('exc.note'), value: row.resolutionNote ?? t('exc.byOrder'), wide: true },
         ]}
       />
       <h3>{t('exc.meaning')}</h3>
@@ -58,7 +57,12 @@ function About({ row, onRun }: Pick<ExceptionDialogProps, 'row' | 'onRun'>) {
       )}
       {sourceRef !== null && type.startsWith('RAIL_') && (
         <ButtonRow>
-          <LinkButton to={order}>{t('exc.open.order')}</LinkButton>
+          <LinkButton to={`/payments/orders/${sourceRef}`}>{t('exc.open.order')}</LinkButton>
+        </ButtonRow>
+      )}
+      {sourceRef !== null && type === 'CASH_DIFFERENCE' && (
+        <ButtonRow>
+          <LinkButton to={`/journal/${sourceRef}`}>{t('exc.open.journal')}</LinkButton>
         </ButtonRow>
       )}
     </div>

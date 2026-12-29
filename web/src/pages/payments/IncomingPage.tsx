@@ -26,13 +26,6 @@ import styles from './Payments.module.css'
 
 const SIZE = 10
 
-/** The journal keeps an English sentence, "BI-FAST from Synthetic Bank Synthetic Sender". Its two parts read in either language. */
-function arrivalOf(narrative: string | null): { rail?: string; sender: string } {
-  const text = narrative ?? ''
-  const [, rail, sender] = /^(.+?) from (.+)$/.exec(text) ?? []
-  return rail && sender ? { rail, sender } : { sender: text }
-}
-
 /** Incoming money that reached its account at once. */
 function Credited() {
   const t = useT(words)
@@ -43,8 +36,7 @@ function Credited() {
   const journals = useRead('journals', { txnCode: 'EXI', page, size: SIZE }, { keepPrevious: true })
   const columns: readonly Column<Journal>[] = [
     { id: 'reference', header: p('receipt.reference'), slot: 'metaEnd', cell: ({ reference }) => <Identifier value={reference} to={`/journal/${reference}`} /> },
-    { id: 'about', header: t('incoming.from'), slot: 'primary', cell: ({ narrative }) => <strong>{arrivalOf(narrative).sender}</strong> },
-    { id: 'rail', header: t('rail.single'), slot: 'meta', cell: ({ narrative }) => <span className="nowrap">{arrivalOf(narrative).rail}</span> },
+    { id: 'about', header: t('incoming.from'), slot: 'primary', cell: ({ narrative }) => <strong>{narrative}</strong> },
     { id: 'at', header: t('incoming.at'), slot: 'meta', cell: ({ businessDate, postedAt }) => <span className="nowrap">{`${formatDate(businessDate, language)}, ${formatTime(postedAt)}`}</span> },
     { id: 'amount', header: t('amount.idr'), align: 'end', slot: 'amount', cell: ({ amount }) => <Money value={amount} currency="IDR" /> },
     { id: 'status', header: t('status'), slot: 'status', cell: ({ status }) => <StatusWord code={status} /> },
