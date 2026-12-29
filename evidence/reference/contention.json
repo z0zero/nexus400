@@ -1,12 +1,12 @@
 {
   "evidence": "contention",
   "passed": true,
-  "startedAt": "2026-12-29T08:22:37+00:00",
-  "finishedAt": "2026-12-29T08:22:42+00:00",
-  "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+  "startedAt": "2026-12-29T11:56:57+00:00",
+  "finishedAt": "2026-12-29T11:57:01+00:00",
+  "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
   "digests": {
-    "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
-    "sources": "70063614a1b102840fd599f7e4a6d7d6d12a31d96179f25fa9dabc1965939155"
+    "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+    "sources": "d90e09388448aec2b9cdc06efa5e82b79ec7015ff81d9f3c9316d776b90189fe"
   },
   "sources": [
     "compose.yaml",
@@ -33,14 +33,14 @@
   },
   "loadAverage": {
     "before": [
-      6.93,
-      8.36,
-      7.12
+      3.21,
+      2.88,
+      3.01
     ],
     "after": [
-      6.54,
-      8.26,
-      7.09
+      3.12,
+      2.87,
+      3.01
     ]
   },
   "checks": [
@@ -180,8 +180,8 @@
     },
     {
       "check": "the server was built from the commit of this file",
-      "expected": "081684325f663c55f6bf7483aecba40bcd12ef57",
-      "actual": "081684325f663c55f6bf7483aecba40bcd12ef57",
+      "expected": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+      "actual": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
       "passed": true
     }
   ],
@@ -189,11 +189,11 @@
     "withdrawals": {
       "tills": 4,
       "inFlightTogether": 100,
-      "seconds": 0.837
+      "seconds": 0.745
     },
     "identicalRequests": {
       "inFlightTogether": 50,
-      "seconds": 0.279
+      "seconds": 0.257
     }
   }
 }

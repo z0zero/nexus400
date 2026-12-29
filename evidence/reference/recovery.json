@@ -1,12 +1,12 @@
 {
   "evidence": "recovery",
   "passed": true,
-  "startedAt": "2026-12-29T08:19:40+00:00",
-  "finishedAt": "2026-12-29T08:22:19+00:00",
-  "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+  "startedAt": "2026-12-29T11:54:38+00:00",
+  "finishedAt": "2026-12-29T11:56:40+00:00",
+  "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
   "digests": {
-    "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
-    "sources": "70063614a1b102840fd599f7e4a6d7d6d12a31d96179f25fa9dabc1965939155"
+    "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+    "sources": "d90e09388448aec2b9cdc06efa5e82b79ec7015ff81d9f3c9316d776b90189fe"
   },
   "sources": [
     "compose.yaml",
@@ -33,14 +33,14 @@
   },
   "loadAverage": {
     "before": [
-      9.02,
-      9.0,
-      6.99
+      2.8,
+      2.61,
+      2.96
     ],
     "after": [
-      7.69,
-      8.61,
-      7.17
+      3.36,
+      2.89,
+      3.02
     ]
   },
   "checks": [
@@ -58,26 +58,26 @@
     },
     {
       "check": "the server went on without a restart",
-      "expected": "2026-12-29T08:19:26.262580028Z",
-      "actual": "2026-12-29T08:19:26.262580028Z",
+      "expected": "2026-12-29T11:54:32.036388081Z",
+      "actual": "2026-12-29T11:54:32.036388081Z",
       "passed": true
     },
     {
       "check": "database-stop: journals of the requests",
-      "expected": 1057,
-      "actual": 1057,
+      "expected": 1861,
+      "actual": 1861,
       "passed": true
     },
     {
       "check": "database-stop: distinct request keys of these journals",
-      "expected": 1057,
-      "actual": 1057,
+      "expected": 1861,
+      "actual": 1861,
       "passed": true
     },
     {
       "check": "database-stop: repeated keys that returned the stored result with the same reference",
-      "expected": 1057,
-      "actual": 1057,
+      "expected": 1861,
+      "actual": 1861,
       "passed": true
     },
     {
@@ -112,20 +112,20 @@
     },
     {
       "check": "server-kill: journals of the requests",
-      "expected": 402,
-      "actual": 402,
+      "expected": 859,
+      "actual": 859,
       "passed": true
     },
     {
       "check": "server-kill: distinct request keys of these journals",
-      "expected": 402,
-      "actual": 402,
+      "expected": 859,
+      "actual": 859,
       "passed": true
     },
     {
       "check": "server-kill: repeated keys that returned the stored result with the same reference",
-      "expected": 402,
-      "actual": 402,
+      "expected": 859,
+      "actual": 859,
       "passed": true
     },
     {
@@ -428,16 +428,16 @@
     },
     {
       "check": "the server was built from the commit of this file",
-      "expected": "081684325f663c55f6bf7483aecba40bcd12ef57",
-      "actual": "081684325f663c55f6bf7483aecba40bcd12ef57",
+      "expected": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+      "actual": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
       "passed": true
     }
   ],
   "observed": {
     "database-stop": {
       "clients": 8,
-      "transfers": 1057,
-      "answeredAtTheFirstAttempt": 1049,
+      "transfers": 1861,
+      "answeredAtTheFirstAttempt": 1853,
       "repeatedByTheClient": 8,
       "ofThesePostedBeforeTheRepetition": 0,
       "whatTheClientsSaw": {
@@ -446,13 +446,13 @@
     },
     "server-kill": {
       "clients": 8,
-      "transfers": 402,
-      "answeredAtTheFirstAttempt": 394,
+      "transfers": 859,
+      "answeredAtTheFirstAttempt": 851,
       "repeatedByTheClient": 8,
       "ofThesePostedBeforeTheRepetition": 0,
       "whatTheClientsSaw": {
         "RemoteDisconnected": 8,
-        "ConnectionRefusedError": 296
+        "ConnectionRefusedError": 184
       }
     },
     "batches": {
