@@ -1,5 +1,6 @@
 package io.nexus400.query.overview;
 
+import io.nexus400.core.catalog.Catalog;
 import io.nexus400.query.CurrencyAmount;
 import io.nexus400.query.KnownCodes;
 import io.nexus400.query.ReadDatabase;
@@ -8,6 +9,7 @@ import io.nexus400.query.overview.Overview.Deposits;
 import io.nexus400.query.system.CurrentBusinessDate;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -20,10 +22,12 @@ public class OverviewQueries {
 
     private final ReadDatabase database;
     private final KnownCodes codes;
+    private final Comparator<String> currencyOrder;
 
-    OverviewQueries(ReadDatabase database, KnownCodes codes) {
+    OverviewQueries(ReadDatabase database, KnownCodes codes, Catalog catalog) {
         this.database = database;
         this.codes = codes;
+        this.currencyOrder = catalog.currencyOrder();
     }
 
     /** @param days number of most recent business dates with journals in the daily volume */
@@ -32,13 +36,13 @@ public class OverviewQueries {
         return database.read(jdbc -> {
             LocalDate today = CurrentBusinessDate.read(jdbc);
             return new Overview(today, branch, deposits(jdbc, branch, today), loans(jdbc, branch),
-                    Volume.OfDay.of(volume(jdbc, branch, today, today)), pendingApprovals(jdbc, branch), openExceptions(jdbc, branch),
-                    lastJournals(jdbc, branch), dailyVolume(jdbc, branch, days));
+                    Volume.OfDay.of(volume(jdbc, branch, today, today), currencyOrder), pendingApprovals(jdbc, branch),
+                    openExceptions(jdbc, branch), lastJournals(jdbc, branch), dailyVolume(jdbc, branch, days));
         });
     }
 
     /** Every movement of an account is a journal line, so the opening balance follows from the present one. */
-    private static List<Deposits> deposits(JdbcClient jdbc, String branch, LocalDate today) {
+    private List<Deposits> deposits(JdbcClient jdbc, String branch, LocalDate today) {
         return jdbc.sql("""
                         select a.currency,
                                sum(case when a.account_status = 'CLOSED' then 0 else 1 end) as account_count,
@@ -55,12 +59,11 @@ public class OverviewQueries {
                                             group by account_no) m on m.account_no = a.account_no
                         where a.product_kind <> 'LOAN' and (cast(:branch as varchar(3)) is null or a.branch_code = :branch)
                         group by a.currency
-                        order by a.currency
                         """)
                 .param("today", today)
                 .param("branch", branch)
                 .query(Deposits.class)
-                .list();
+                .stream().sorted(Comparator.comparing(Deposits::currency, currencyOrder)).toList();
     }
 
     private static BigDecimal loans(JdbcClient jdbc, String branch) {
@@ -91,7 +94,7 @@ public class OverviewQueries {
                 .list();
     }
 
-    private static List<Volume.OfDate> dailyVolume(JdbcClient jdbc, String branch, int days) {
+    private List<Volume.OfDate> dailyVolume(JdbcClient jdbc, String branch, int days) {
         List<LocalDate> dates = jdbc.sql("""
                         select distinct business_date
                         from v_journal
@@ -106,7 +109,7 @@ public class OverviewQueries {
         if (dates.isEmpty()) {
             return List.of();
         }
-        return Volume.by(volume(jdbc, branch, dates.getLast(), dates.getFirst()), Volume.Group::businessDate).entrySet().stream()
+        return Volume.by(volume(jdbc, branch, dates.getLast(), dates.getFirst()), Volume.Group::businessDate, currencyOrder).entrySet().stream()
                 .map(day -> new Volume.OfDate(day.getKey(), day.getValue()))
                 .toList();
     }

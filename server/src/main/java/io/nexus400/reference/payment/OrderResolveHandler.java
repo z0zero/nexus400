@@ -87,7 +87,7 @@ class OrderResolveHandler implements CommandHandler<OrderResolveHandler.Payload>
      */
     private void closeException(PaymentOrder order, boolean contradicted, String userId) {
         String type = contradicted ? RailDelivery.MISMATCH : RailDelivery.TIMEOUT;
-        boolean closed = exceptions.resolve(type, order.orderId(), userId, "Closed by the resolution of the order");
+        boolean closed = exceptions.resolve(type, order.orderId(), userId);
         if (contradicted && !closed) {
             throw notInDoubt(order);
         }

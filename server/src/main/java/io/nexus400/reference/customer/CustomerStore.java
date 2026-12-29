@@ -26,7 +26,7 @@ public class CustomerStore {
     void insert(String cifNo, CifCreateHandler.Payload file, LocalDate openedOn) {
         jdbc.sql("""
                         insert into customer (cif_no, branch_code, name, type, risk_rating, email, phone, opened_on)
-                        values (:cifNo, :branch, :name, :type, :riskRating, coalesce(:email, ''), coalesce(:phone, ''), :openedOn)
+                        values (:cifNo, :branch, :name, :type, :riskRating, :email, :phone, :openedOn)
                         """)
                 .param("cifNo", cifNo)
                 .param("branch", file.branch())

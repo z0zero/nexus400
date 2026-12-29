@@ -122,11 +122,11 @@ class ApprovalApiIT {
         assertThat(Items.of(api.get(HEAD_TELLER, APPROVALS).expect(200), "approvalId")).containsExactlyElementsOf(requests.reversed());
     }
 
-    /** The engine stores the roles it will accept. The answer is derived from the catalogue and has to say the same. */
+    /** The engine stores the roles it will accept. The answer is derived from the catalogue and has to say the same in its order. */
     @Test
     void theApproverRolesAreThoseTheEngineAccepts() {
         String ordinary = reversal(TELLER, "NX40018");
-        assertThat(rolesOf(ordinary)).isEqualTo(storedRolesOf(ordinary)).isEqualTo("BACK_OFFICE,BRANCH_MANAGER,HEAD_TELLER");
+        assertThat(rolesOf(ordinary)).isEqualTo(storedRolesOf(ordinary)).isEqualTo("HEAD_TELLER,BRANCH_MANAGER,BACK_OFFICE");
         String manual = reversal("FINANCE01", manualJournal());
         assertThat(rolesOf(manual)).isEqualTo(storedRolesOf(manual)).isEqualTo("FINANCE");
         String parameter = parameterChange();

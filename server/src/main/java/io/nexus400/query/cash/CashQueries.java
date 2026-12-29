@@ -13,9 +13,6 @@ import io.nexus400.query.system.CurrentBusinessDate;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.TreeMap;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -57,7 +54,8 @@ public class CashQueries {
                     .map(cash -> new Row(cash.branch(), catalog.branch(cash.branch()).name(), cash.currency(), cash.vault(),
                             cash.tellers(), cash.vault().add(cash.tellers()), cash.openTills()))
                     .toList();
-            return new BranchCash(date, rows, totals(rows));
+            return new BranchCash(date, rows, CurrencyAmount.totals(
+                    rows.stream().map(row -> new CurrencyAmount(row.currency(), row.total())), catalog.currencyOrder()));
         });
     }
 
@@ -86,12 +84,5 @@ public class CashQueries {
                 .param("branch", branch)
                 .query(Position.class)
                 .list();
-    }
-
-    private static List<CurrencyAmount> totals(List<Row> rows) {
-        return rows.stream()
-                .map(row -> new CurrencyAmount(row.currency(), row.total()))
-                .collect(Collectors.toMap(CurrencyAmount::currency, Function.identity(), CurrencyAmount::plus, TreeMap::new))
-                .values().stream().toList();
     }
 }

@@ -75,7 +75,7 @@ class SuspenseResolveHandler implements CommandHandler<SuspenseResolveHandler.Pa
         ApprovalTerms terms = new ApprovalTerms(origin, item.amount(), rupiah.code(),
                 "Credit " + amountOf(item, rupiah) + " to " + accountNo);
         return new Prepared(terms, () -> resolve(context, origin, item,
-                released(item, rupiah).narrative("Credit of " + item.suspenseId()).credit(account, item.amount())));
+                released(item, rupiah).credit(account, item.amount())));
     }
 
     private Prepared giveBack(CommandContext context, SuspenseItem item) {
@@ -83,8 +83,7 @@ class SuspenseResolveHandler implements CommandHandler<SuspenseResolveHandler.Pa
         String origin = context.originBranch(null);
         ApprovalTerms terms = ApprovalTerms.withoutAmount(origin, "Return " + amountOf(item, rupiah) + " to " + item.rail());
         return new Prepared(terms, () -> resolve(context, origin, item,
-                released(item, rupiah).narrative("Return of " + item.suspenseId())
-                        .creditGl(catalog.rail(item.rail()).settlementGl(), Branch.HEAD_OFFICE, rupiah.code(), item.amount())));
+                released(item, rupiah).creditGl(catalog.rail(item.rail()).settlementGl(), Branch.HEAD_OFFICE, rupiah.code(), item.amount())));
     }
 
     private static String amountOf(SuspenseItem item, Currency rupiah) {
@@ -92,7 +91,7 @@ class SuspenseResolveHandler implements CommandHandler<SuspenseResolveHandler.Pa
     }
 
     private JournalDraft released(SuspenseItem item, Currency rupiah) {
-        return ledger.draft("SUR").debitGl(Gl.SUSPENSE, Branch.HEAD_OFFICE, rupiah.code(), item.amount());
+        return ledger.draft("SUR").narrative(item.senderName()).debitGl(Gl.SUSPENSE, Branch.HEAD_OFFICE, rupiah.code(), item.amount());
     }
 
     private Effect resolve(CommandContext context, String origin, SuspenseItem item, JournalDraft draft) {

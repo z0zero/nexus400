@@ -1,5 +1,6 @@
 package io.nexus400.query.customer;
 
+import io.nexus400.core.catalog.Catalog;
 import io.nexus400.query.CurrencyAmount;
 import io.nexus400.query.Filter;
 import io.nexus400.query.PageRequest;
@@ -8,6 +9,7 @@ import io.nexus400.query.PagedQuery;
 import io.nexus400.query.ReadDatabase;
 import io.nexus400.query.SearchText;
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -23,9 +25,11 @@ public class CustomerQueries {
     }
 
     private final ReadDatabase database;
+    private final Comparator<String> currencyOrder;
 
-    CustomerQueries(ReadDatabase database) {
+    CustomerQueries(ReadDatabase database, Catalog catalog) {
         this.database = database;
+        this.currencyOrder = catalog.currencyOrder();
     }
 
     public PageResult<CustomerSummary> search(CustomerFilter criteria, PageRequest page) {
@@ -45,7 +49,7 @@ public class CustomerQueries {
                 .map(customer -> detail(jdbc, customer)));
     }
 
-    private static CustomerDetail detail(JdbcClient jdbc, CustomerSummary customer) {
+    private CustomerDetail detail(JdbcClient jdbc, CustomerSummary customer) {
         String cifNo = customer.cifNo();
         Contact contact = jdbc.sql("select email, phone from v_customer where cif_no = ?").param(cifNo).query(Contact.class).single();
         List<CurrencyAmount> deposits = jdbc.sql("""
@@ -53,9 +57,9 @@ public class CustomerQueries {
                         from v_account
                         where cif_no = ? and product_kind <> 'LOAN' and account_status <> 'CLOSED'
                         group by currency
-                        order by currency
                         """)
-                .param(cifNo).query(CurrencyAmount.class).list();
+                .param(cifNo).query(CurrencyAmount.class)
+                .stream().sorted(Comparator.comparing(CurrencyAmount::currency, currencyOrder)).toList();
         BigDecimal loans = jdbc.sql("""
                         select cast(coalesce(sum(ledger_balance), 0) as decimal(19, 2))
                         from v_account

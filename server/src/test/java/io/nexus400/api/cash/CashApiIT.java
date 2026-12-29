@@ -91,7 +91,7 @@ class CashApiIT {
                 "002 USD 5000.00 0.00 5000.00 0",
                 "003 IDR 1500000000.00 0.00 1500000000.00 0");
         assertThat(report.body().required("totals").toString()).isEqualTo("""
-                [{"currency":"EUR","amount":"300.00"},{"currency":"IDR","amount":"8510000000.00"},\
+                [{"currency":"IDR","amount":"8510000000.00"},{"currency":"EUR","amount":"300.00"},\
                 {"currency":"SGD","amount":"500.00"},{"currency":"USD","amount":"6000.00"}]""");
     }
 

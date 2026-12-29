@@ -33,7 +33,8 @@ public record JournalDetail(
     public record Event(LocalDateTime at, EventType type, String user, String reference, String detail) {
     }
 
+    /** In the order of cause and effect, which decides between events of the same time. */
     public enum EventType {
-        REQUESTED, APPROVED, POSTED, ORDER_SENT, ORDER_SETTLED, ORDER_REJECTED, ORDER_IN_DOUBT, RISK_FLAGGED, REVERSED
+        REQUESTED, APPROVED, POSTED, RISK_FLAGGED, ORDER_SENT, ORDER_IN_DOUBT, REVERSED, ORDER_SETTLED, ORDER_REJECTED
     }
 }

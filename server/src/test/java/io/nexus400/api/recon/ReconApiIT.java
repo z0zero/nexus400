@@ -6,6 +6,7 @@ import static io.nexus400.support.Bank.assertCompleted;
 import static io.nexus400.support.Bank.assertPosted;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.Operation;
 import io.nexus400.support.Api;
 import io.nexus400.support.Bank;
@@ -33,8 +34,14 @@ class ReconApiIT {
         bank.reset();
     }
 
-    private String tillClosedShortBy(String user, String counted) {
-        return bank.execute(user, Operation.TILL_CLOSE, Map.of("countedAmount", counted)).result().required("exceptionId").stringValue();
+    private CommandResult closeTill(String user, String counted) {
+        CommandResult closed = bank.execute(user, Operation.TILL_CLOSE, Map.of("countedAmount", counted));
+        assertPosted(closed);
+        return closed;
+    }
+
+    private static String exceptionOf(CommandResult closed) {
+        return closed.result().required("exceptionId").stringValue();
     }
 
     private List<String> withStatus(String status) {
@@ -60,15 +67,19 @@ class ReconApiIT {
 
     @Test
     void exceptionsAreListedByStatus() {
-        String resolved = tillClosedShortBy(TELLER, "99950000.00");
+        CommandResult first = closeTill(TELLER, "99950000.00");
+        String resolved = exceptionOf(first);
         assertPosted(bank.execute("TELLER02", Operation.TILL_OPEN, Map.of("amount", "20000000.00")));
-        String open = tillClosedShortBy("TELLER02", "19999000.00");
+        CommandResult second = closeTill("TELLER02", "19999000.00");
+        String open = exceptionOf(second);
         assertCompleted(bank.execute("BACKOFC01", Operation.EXCEPTION_RESOLVE, Map.of("exceptionId", resolved, "note", "Written off")));
 
         Api.Answer all = api.get(OPERATOR, EXCEPTIONS).expect(200);
         assertThat(Items.of(all, "exceptionId")).containsExactly(open, resolved);
         assertThat(Items.of(all, "type")).containsOnly("CASH_DIFFERENCE");
         assertThat(Items.of(all, "amount")).containsExactly("1000.00", "50000.00");
+        assertThat(Items.of(all, "sourceRef")).as("the journal that posted the difference")
+                .containsExactly(second.reference(), first.reference());
         assertThat(all.text("/items/1/resolvedBy")).isEqualTo("BACKOFC01");
         assertThat(all.text("/items/1/resolutionNote")).isEqualTo("Written off");
         assertThat(withStatus("OPEN")).containsExactly(open);

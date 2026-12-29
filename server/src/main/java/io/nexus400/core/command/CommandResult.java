@@ -7,9 +7,10 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Outcome of one command.
  *
- * @param businessDate null only when the engine could not be reached
+ * @param requestKey null when the request had no well-formed one
+ * @param businessDate null only when it could not be read
  * @param attempts database attempts this request needed, at least one
- * @param result operation-specific identifiers or null
+ * @param result operation-specific fields, or null when there are none
  */
 public record CommandResult(
         CommandStatus status,
@@ -27,8 +28,8 @@ public record CommandResult(
 
     public static CommandResult refused(CommandRequest request, CommandStatus status, CommandError error, LocalDate businessDate,
             ExecutionMode mode, int attempts) {
-        return new CommandResult(status, request.operation(), request.requestKey(), null, null, businessDate, mode, false,
-                request.correlationId(), attempts, error, null);
+        return new CommandResult(status, request.operation(), RequestKey.wellFormed(request.requestKey()), null, null, businessDate, mode,
+                false, request.correlationId(), attempts, error, null);
     }
 
     /** The stored result as an answer to a repeated request. */

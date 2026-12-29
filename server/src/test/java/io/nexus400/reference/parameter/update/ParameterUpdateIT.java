@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -89,14 +91,23 @@ class ParameterUpdateIT {
         assertThat(stored(VELOCITY)).isEqualTo("10");
     }
 
+    @ParameterizedTest
+    @CsvSource({"tax.interest.ratePercent, 20.5, 20.500000", "risk.largeCash.idr, 0750000000, 750000000.00", "risk.velocity.count, 007, 7"})
+    void aValueIsStoredInTheFormOfItsType(String key, String entered, String written) {
+        CommandResult request = request(key, entered);
+        assertThat(jdbc.sql("select request_summary from v_approval").query(String.class).single()).isEqualTo("Set " + key + " to " + written);
+        assertCompleted(bank.approve(CHECKER, request));
+        assertThat(stored(key)).isEqualTo(written + " ADMIN01");
+    }
+
     /** The longest key, value and reason the contract lets through still fit the approval request. */
     @Test
-    void aValueWithManyLeadingZerosIsStoredAsWritten() {
+    void manyLeadingZerosAreNotStored() {
         String longest = "0".repeat(139) + "5";
         CommandResult request = bank.execute(MAKER, Operation.PARAMETER_UPDATE,
                 Map.of("key", "tax.interest.ratePercent", "value", longest, "reason", "r".repeat(140)));
         assertCompleted(bank.approve(CHECKER, request));
-        assertThat(stored("tax.interest.ratePercent")).isEqualTo(longest + " ADMIN01");
+        assertThat(stored("tax.interest.ratePercent")).isEqualTo("5.000000 ADMIN01");
     }
 
     @Test

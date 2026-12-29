@@ -62,7 +62,7 @@ class FxDealHandler implements CommandHandler<FxDealHandler.Payload> {
         Currency from = catalog.currency(pair.debit().currency());
         Currency to = catalog.currency(pair.credit().currency());
         if (from.base() == to.base()) {
-            throw new NxException(ErrorCode.FX_PAIR_UNSUPPORTED, null, from.code() + " to " + to.code() + ".");
+            throw new NxException(ErrorCode.FX_PAIR_UNSUPPORTED, "toAccountNo", from.code() + " to " + to.code() + ".");
         }
         boolean customerSells = to.base();
         Currency foreign = customerSells ? from : to;

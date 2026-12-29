@@ -21,10 +21,10 @@ import io.nexus400.reference.ledger.JournalDraft;
 import io.nexus400.reference.ledger.JournalStore;
 import io.nexus400.reference.ledger.LedgerPoster;
 import io.nexus400.reference.ledger.PostedJournal;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /** Posts the exact mirror of a journal. The original stays untouched; its status is derived from the reversal. */
@@ -139,10 +139,9 @@ class ReversalHandler implements CommandHandler<ReversalHandler.Payload> {
         JournalAmount amount = JournalAmount.of(original.lines());
         String summary = "Reversal of " + original.reference() + " (" + Money.text(amount.amount()) + " " + amount.currency() + ")";
         if (isManual(original)) {
-            return ApprovalTerms.withoutAmount(origin, summary).decidedBy(Set.of(FINANCE));
+            return ApprovalTerms.withoutAmount(origin, summary).decidedBy(List.of(FINANCE));
         }
-        Set<String> approvers = catalog.approverRoles(operation().name()).stream().filter(role -> !FINANCE.equals(role))
-                .collect(Collectors.toSet());
+        List<String> approvers = catalog.approverRoles(operation().name()).stream().filter(role -> !FINANCE.equals(role)).toList();
         return new ApprovalTerms(origin, amount.amount(), amount.currency(), summary).decidedBy(approvers);
     }
 }

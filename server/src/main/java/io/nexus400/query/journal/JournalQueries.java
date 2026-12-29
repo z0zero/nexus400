@@ -94,7 +94,7 @@ public class JournalQueries {
     /** The order belongs to the outgoing journal and to the journal that settled or returned it. */
     private static Optional<Order> order(JdbcClient jdbc, String reference) {
         return jdbc.sql("""
-                        select order_id, rail, order_status as status, created_at, resolved_at, adapter_message
+                        select order_id, rail, order_status as status, settlement_reference, created_at, resolved_at, adapter_message
                         from v_payment_order where reference = :reference or settlement_reference = :reference
                         """)
                 .param("reference", reference)

@@ -7,5 +7,5 @@ import java.math.BigDecimal;
  *
  * @param reference the journal that parked it
  */
-public record SuspenseItem(String suspenseId, String rail, BigDecimal amount, String reference) {
+public record SuspenseItem(String suspenseId, String rail, BigDecimal amount, String senderName, String reference) {
 }

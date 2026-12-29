@@ -81,6 +81,18 @@ class AccountApiIT {
         assertThat(month.body().required("lines")).hasSize(4);
     }
 
+    /** The seed holds a later day already, so the stored balances of its lines miss what is posted before them now. */
+    @Test
+    void aStatementFollowsTheBusinessDatesAndNotTheOrderOfPosting() {
+        bank.startOn("2026-01-29");
+        assertPosted(bank.transfer("001400000002", SAVINGS, "1000000.00"));
+        Api.Answer day = api.get(TELLER, STATEMENT, request -> request.param("from", "2026-01-30").param("to", "2026-01-30"), SAVINGS)
+                .expect(200);
+        assertThat(day.text("/opening")).isEqualTo("14150000.00");
+        assertThat(Items.of(day, "lines", "balanceAfter")).containsExactly("13450000.00", "13750000.00", "13500000.00");
+        assertThat(day.text("/closing")).isEqualTo("13500000.00");
+    }
+
     @Test
     void amountAndFeeOfOneJournalAreTwoLines() {
         CommandResult sent = bank.execute(TELLER, Operation.EXTERNAL_TRANSFER, Map.of("rail", "BIFAST", "fromAccountNo", SAVINGS,

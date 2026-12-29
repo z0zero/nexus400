@@ -17,7 +17,6 @@ import io.nexus400.reference.ledger.ChannelLimits;
 import io.nexus400.reference.ledger.Gl;
 import io.nexus400.reference.ledger.JournalDraft;
 import io.nexus400.reference.ledger.LedgerPoster;
-import io.nexus400.rules.Narrative;
 import java.math.BigDecimal;
 import org.springframework.stereotype.Component;
 
@@ -54,7 +53,7 @@ class BillPaymentHandler implements CommandHandler<BillPaymentHandler.Payload> {
 
     @Override
     public Prepared prepare(CommandContext context, Payload payload) {
-        Payee biller = payees.requireBiller(payload.billerCode(), "billerCode");
+        String biller = payees.requireBiller(payload.billerCode(), "billerCode");
         Currency rupiah = catalog.baseCurrency();
         Account from = AccountRules.existing(accounts.lock(payload.fromAccountNo()), payload.fromAccountNo(), "fromAccountNo");
         AccountRules.requireDebitable(from, "fromAccountNo");
@@ -65,10 +64,10 @@ class BillPaymentHandler implements CommandHandler<BillPaymentHandler.Payload> {
         AccountRules.requireFunds(from, payload.amount().add(fee), "amount");
 
         String origin = context.originBranch(from.branch());
-        String summary = "Bill of " + biller.name() + " " + Money.text(payload.amount()) + " " + rupiah.code() + " from "
+        String summary = "Bill of " + biller + " " + Money.text(payload.amount()) + " " + rupiah.code() + " from "
                 + from.accountNo();
         return new Prepared(new ApprovalTerms(origin, payload.amount(), rupiah.code(), summary), () -> {
-            JournalDraft draft = ledger.draft("BIL").narrative(Narrative.of(biller.code(), payload.billReference()))
+            JournalDraft draft = ledger.draft("BIL").narrative(payload.billReference())
                     .debit(from, payload.amount())
                     .creditGl(Gl.BILLER_SETTLEMENT, Branch.HEAD_OFFICE, rupiah.code(), payload.amount())
                     .fee(from, fee);

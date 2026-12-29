@@ -42,7 +42,8 @@ public class TrialBalanceQuery {
         return database.read(jdbc -> {
             LocalDate date = businessDate == null ? CurrentBusinessDate.read(jdbc) : businessDate;
             List<Row> rows = movements(jdbc, date, branch).stream().map(this::row).toList();
-            List<Total> totals = rows.stream().collect(Collectors.groupingBy(Row::currency, TreeMap::new, Collectors.toList()))
+            List<Total> totals = rows.stream().collect(Collectors.groupingBy(Row::currency,
+                            () -> new TreeMap<>(catalog.currencyOrder()), Collectors.toList()))
                     .entrySet().stream().map(currency -> total(currency.getKey(), currency.getValue())).toList();
             return new TrialBalance(date, branch, totals.stream().allMatch(total -> total.difference().signum() == 0), rows, totals);
         });

@@ -6,6 +6,7 @@ import io.nexus400.core.command.CommandRequest;
 import io.nexus400.core.command.CommandResult;
 import io.nexus400.core.command.CommandStatus;
 import io.nexus400.core.command.ExecutionMode;
+import io.nexus400.core.command.RequestKey;
 import io.nexus400.core.error.ErrorCode;
 import java.time.LocalDate;
 import org.springframework.stereotype.Component;
@@ -58,7 +59,7 @@ class EnvelopeReader {
         return result;
     }
 
-    /** The request key and the correlation come from the request, because the program leaves out a key it finds invalid. */
+    /** Request key and correlation come from the request. The program may leave a key out, but it may not name another one. */
     private static CommandResult result(CommandRequest request, JsonNode envelope) {
         requireSame("operation", request.operation().name(), text(envelope, "operation"));
         requireSame("execution mode", ExecutionMode.NATIVE.name(), text(envelope, "executionMode"));
@@ -72,7 +73,7 @@ class EnvelopeReader {
             throw new UnreadableEnvelopeException("Status and error contradict each other");
         }
         String businessDate = text(envelope, "businessDate");
-        return new CommandResult(status, request.operation(), request.requestKey(), text(envelope, "reference"),
+        return new CommandResult(status, request.operation(), RequestKey.wellFormed(request.requestKey()), text(envelope, "reference"),
                 text(envelope, "approvalId"), businessDate == null ? null : LocalDate.parse(businessDate), ExecutionMode.NATIVE,
                 envelope.required("replayed").booleanValue(), request.correlationId(), envelope.required("attempts").intValue(), error,
                 envelope.required("result").isNull() ? null : (ObjectNode) envelope.required("result"));

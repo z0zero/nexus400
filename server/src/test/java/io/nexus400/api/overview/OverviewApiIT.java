@@ -63,8 +63,8 @@ class OverviewApiIT {
         assertThat(overview.text("/businessDate")).isEqualTo("2026-01-30");
         assertThat(overview.body().required("branch").isNull()).isTrue();
         assertThat(deposits(overview)).containsExactly(
-                "EUR 1 300.00 0.00 0.00 300.00",
                 "IDR 12 946850000.00 5200000.00 5200000.00 946850000.00",
+                "EUR 1 300.00 0.00 0.00 300.00",
                 "SGD 1 500.00 0.00 0.00 500.00",
                 "USD 2 6000.00 0.00 0.00 6000.00");
         assertThat(overview.text("/loansOutstandingIdr")).isEqualTo("12000000.00");
@@ -81,7 +81,7 @@ class OverviewApiIT {
         assertThat(body.at("/today/byTxnCode").valueStream().map(part -> part.required("txnCode").stringValue() + " " + volume(part)))
                 .containsExactly("TIL 1 IDR 100000000.00", "TRF 6 IDR 5200000.00");
         assertThat(body.required("dailyVolume").valueStream().map(day -> day.required("businessDate").stringValue() + " " + volume(day)))
-                .containsExactly("2026-01-29 11 EUR 300.00 IDR 101522024932.00 SGD 500.00 USD 6000.00", "2026-01-30 7 IDR 105200000.00");
+                .containsExactly("2026-01-29 11 IDR 101522024932.00 EUR 300.00 SGD 500.00 USD 6000.00", "2026-01-30 7 IDR 105200000.00");
         Api.Answer last = api.get(TELLER, OVERVIEW, request -> request.param("days", "1")).expect(200);
         assertThat(Items.of(last, "dailyVolume", "businessDate")).containsExactly("2026-01-30");
     }

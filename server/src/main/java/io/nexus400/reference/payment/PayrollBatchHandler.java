@@ -67,7 +67,7 @@ class PayrollBatchHandler implements CommandHandler<PayrollBatchHandler.Payload>
         List<Credit> credits = credits(payload.lines(), locked, from, currency);
         BigDecimal total = credits.stream().map(Credit::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal fees = catalog.fee(LINE_FEE, currency.code()).multiply(BigDecimal.valueOf(credits.size()));
-        AccountRules.requireFunds(from, total.add(fees), "lines");
+        AccountRules.requireFunds(from, total.add(fees), "fromAccountNo");
 
         String origin = context.originBranch(from.branch());
         String summary = "Payroll " + payload.batchName() + " from " + from.accountNo() + ", lines: " + credits.size();

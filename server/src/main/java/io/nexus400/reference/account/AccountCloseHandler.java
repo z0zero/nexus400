@@ -69,7 +69,7 @@ class AccountCloseHandler implements CommandHandler<AccountCloseHandler.Payload>
         BigDecimal payout = account.ledger().add(interest).subtract(tax);
         Account receiver = payload.payoutAccountNo() == null ? null : receiver(locked, account, payload.payoutAccountNo());
         if (receiver == null && payout.signum() != 0) {
-            throw new NxException(ErrorCode.BALANCE_NOT_ZERO, "accountNo", "A payout account is needed for " + Money.text(payout) + ".");
+            throw new NxException(ErrorCode.BALANCE_NOT_ZERO, "payoutAccountNo", "A payout account is needed for " + Money.text(payout) + ".");
         }
 
         String origin = context.originBranch(null);
@@ -93,13 +93,13 @@ class AccountCloseHandler implements CommandHandler<AccountCloseHandler.Payload>
         return Stream.of(payload.accountNo(), payload.payoutAccountNo()).filter(Objects::nonNull).toList();
     }
 
-    private static Account receiver(Map<String, Account> locked, Account closing, String payoutAccountNo) {
+    private Account receiver(Map<String, Account> locked, Account closing, String payoutAccountNo) {
         Account receiver = AccountRules.existing(locked, payoutAccountNo, "payoutAccountNo");
         if (receiver.accountNo().equals(closing.accountNo())) {
             throw NxException.onField(ErrorCode.SAME_ACCOUNT, "payoutAccountNo");
         }
         AccountRules.requireCreditable(receiver, "payoutAccountNo");
-        new AccountRules.Pair(closing, receiver).requireSameCurrency();
+        AccountRules.requireCurrency(receiver, catalog.currency(closing.currency()), "payoutAccountNo");
         return receiver;
     }
 }

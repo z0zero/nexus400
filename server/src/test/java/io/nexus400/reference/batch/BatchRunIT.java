@@ -75,6 +75,40 @@ class BatchRunIT {
         assertRefused(bank.batch("EOD", "2026-01-30"), ErrorCode.BATCH_ALREADY_COMPLETED);
     }
 
+    /** A start of day belongs to the day it opens, even when it stops before the bank has moved there. */
+    @Test
+    void aRunIsAnsweredAndAuditedOnItsOwnDate() {
+        bank.closeSeededTill();
+        assertCompleted(bank.batch("EOD", "2026-01-30"));
+        assertCompleted(bank.batch("EOM", "2026-01-30"));
+        assertThat(bank.batch("SOD", "2026-02-03").businessDate()).as("a refusal happens today").isEqualTo("2026-01-30");
+        assertThat(audited()).isEqualTo("2026-01-30 false");
+
+        assertThat(bank.batchFailingAt("PRECHECK", "SOD", "2026-02-02").businessDate()).isEqualTo("2026-02-02");
+        assertThat(audited()).isEqualTo("2026-02-02 false");
+        assertThat(bank.batch("SOD", "2026-02-02").businessDate()).isEqualTo("2026-02-02");
+        assertThat(audited()).isEqualTo("2026-02-02 false");
+    }
+
+    @Test
+    void aRepeatedRunKeepsItsDateAndIsAuditedToday() {
+        bank.closeSeededTill();
+        assertCompleted(bank.batch("EOD", "2026-01-30"));
+        Map<String, String> endOfMonth = Map.of("kind", "EOM", "businessDate", "2026-01-30");
+        String key = Bank.newKey();
+        assertCompleted(bank.execute(OPERATOR, Operation.BATCH_RUN, key, endOfMonth));
+        assertCompleted(bank.batch("SOD", "2026-02-02"));
+        CommandResult replay = bank.execute(OPERATOR, Operation.BATCH_RUN, key, endOfMonth);
+        assertThat(replay.replayed()).isTrue();
+        assertThat(replay.businessDate()).isEqualTo("2026-01-30");
+        assertThat(audited()).isEqualTo("2026-02-02 true");
+    }
+
+    private String audited() {
+        return jdbc.sql("select business_date || ' ' || replayed from audit_log order by audit_no desc fetch first 1 rows only")
+                .query(String.class).single();
+    }
+
     @Test
     void anOpenTillRefusesTheEndOfDayWithoutATrace() {
         CommandResult refused = bank.batch("EOD", "2026-01-30");
@@ -135,7 +169,9 @@ class BatchRunIT {
         assertCompleted(bank.batch("EOM", "2026-12-31"));
         assertCompleted(bank.batch("EOY", "2026-12-31"));
         assertThat(jdbc.sql("select batch_kind || ' ' || closing_balance from v_gl_snapshot where gl_code = '1020' order by batch_kind")
-                .query(String.class).list()).containsExactly("EOD 0.00", "EOM 0.00", "EOY 0.00");
+                .query(String.class).list()).as("a balance of zero is not kept").isEmpty();
+        assertThat(jdbc.sql("select batch_kind || ' ' || closing_balance from v_gl_snapshot where gl_code = '1130' order by batch_kind")
+                .query(String.class).list()).containsExactly("EOD 50000000000.00", "EOM 50000000000.00", "EOY 50000000000.00");
         assertThat(jdbc.sql("select sum(closing_balance) from v_gl_snapshot group by batch_kind, currency").query(BigDecimal.class).list())
                 .isNotEmpty().allMatch(sum -> sum.signum() == 0);
     }

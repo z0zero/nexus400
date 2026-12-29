@@ -32,6 +32,7 @@ class TillCloseHandler implements CommandHandler<TillCloseHandler.Payload> {
     }
 
     private static final String SUPERVISE = "till:supervise";
+    private static final String OWNER_FIELD = "tellerId";
 
     private final TillStore tills;
     private final LedgerPoster ledger;
@@ -60,10 +61,11 @@ class TillCloseHandler implements CommandHandler<TillCloseHandler.Payload> {
         UserContext closer = context.maker();
         String owner = payload.tellerId() == null ? closer.userId() : payload.tellerId();
         if (!owner.equals(closer.userId()) && !closer.role().permits(SUPERVISE)) {
-            throw new NxException(ErrorCode.FORBIDDEN, "tellerId", "Requires " + SUPERVISE + ".");
+            throw new NxException(ErrorCode.FORBIDDEN, OWNER_FIELD, "Requires " + SUPERVISE + ".");
         }
-        Till till = tills.requireOpen(context, owner);
-        context.requireBranch(till.branch(), "tellerId");
+        String field = payload.tellerId() == null ? null : OWNER_FIELD;
+        Till till = tills.requireOpen(context, owner, field);
+        context.requireBranch(till.branch(), field);
         AccountRules.requireScale(payload.countedAmount(), catalog.baseCurrency(), "countedAmount");
         BigDecimal difference = payload.countedAmount().subtract(till.expected());
 
@@ -90,7 +92,8 @@ class TillCloseHandler implements CommandHandler<TillCloseHandler.Payload> {
         if (difference.signum() == 0) {
             return effect;
         }
-        return exceptions.open(cashDifference(context, till, difference)).map(id -> effect.with("exceptionId", id)).orElse(effect);
+        return exceptions.open(cashDifference(context, till, difference, effect.reference()))
+                .map(id -> effect.with("exceptionId", id)).orElse(effect);
     }
 
     /** Counted cash returns to the vault. Empty when nothing was in the till and nothing was counted. */
@@ -102,8 +105,8 @@ class TillCloseHandler implements CommandHandler<TillCloseHandler.Payload> {
                 .creditGl(Gl.CASH_OVERAGE, till.branch(), till.currency(), difference.max(Money.ZERO)));
     }
 
-    private static NewException cashDifference(CommandContext context, Till till, BigDecimal difference) {
-        return new NewException("CASH_DIFFERENCE", context.businessDate(), till.branch(), difference.abs(), till.currency(), till.tillId(),
+    private static NewException cashDifference(CommandContext context, Till till, BigDecimal difference, String journal) {
+        return new NewException("CASH_DIFFERENCE", context.businessDate(), till.branch(), difference.abs(), till.currency(), journal,
                 "Till of " + till.userId() + (difference.signum() < 0 ? " is short" : " is over"), null);
     }
 }

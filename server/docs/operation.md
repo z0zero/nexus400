@@ -12,7 +12,10 @@ page: [native-mode.md](native-mode.md).
 
 The server speaks plain HTTP. Before the REST port is opened to a network it needs a reverse proxy that does three things:
 
-- **TLS.** Passwords and session tokens travel in the request.
+- **TLS.** Passwords and session tokens travel in the request. Whoever puts TLS in front of the server also sends
+  `Strict-Transport-Security`, for example `max-age=31536000`, and redirects plain HTTP. Otherwise a browser that is given an `http://`
+  address sends its first request unprotected. Neither the server nor `deploy/web/nginx.conf` sends the header. Both speak plain HTTP,
+  where a browser has to ignore it, and the promise binds the whole domain, which only its owner can give.
 - **Buffering of requests.** The server reads a body on one of its 200 workers. A client that sends one byte every few seconds keeps
   its worker, and about 200 such clients stop the REST interface. No sign-in is needed for that. Virtual threads only move the
   limit: on Java 21 the server survived 210 of these clients with them and not 400. A client that sends nothing at all loses its
@@ -70,7 +73,12 @@ knows the password of the owner.
   updates. It has no right to change journals, the audit log or its seals, so the append-only triggers are the second barrier and no
   longer the only one. `PrivilegesIT` compares the rights with a list and fails for a table that is not on it.
 - **What remains.** The login posts journals and updates balances, because that is the work of the server. Whoever steals it can post
-  balanced journals and record batch runs that never took place. The reconciliation finds a balance that no journal explains.
+  balanced journals. The reconciliation finds a balance that no journal explains.
+- **Invented batch runs.** The login inserts rows into `batch_run` and `batch_step`, so whoever steals it can also record runs that never
+  took place. The bank believes a run that says `COMPLETED`. After an invented end of month it refuses the real one with
+  `BATCH_ALREADY_COMPLETED` and opens the next day without the interest and fees of the month, and the reconciliation still passes.
+  `PrivilegesIT` shows it. The log of the server, kept outside the database, has a line for every command `BATCH_RUN` and none for an
+  invented run.
 - **What the database checks itself.** A journal is only stored with all its lines and in balance, and no line can be added to it
   later. What a batch has completed stays completed. These checks do not depend on the settings of the session, on temporary tables
   or on when the caller has constraints checked. `LedgerGuardIT` and `PrivilegesIT` try it with the login of the server.

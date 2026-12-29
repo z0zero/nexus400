@@ -100,7 +100,7 @@ class BatchRunHandler implements CommandHandler<BatchRunHandler.Payload> {
                 runs.completedKinds(day.businessDate()), calendar);
         boolean dayFits = day.state() == (kind == BatchKind.EOD ? BusinessDay.State.OPEN : BusinessDay.State.CLOSED);
         if (due.kind() != kind || !dayFits) {
-            throw new NxException(ErrorCode.BATCH_SEQUENCE, "kind", due.kind() + " for " + due.businessDate() + " is due.");
+            throw new NxException(ErrorCode.BATCH_SEQUENCE, null, due.kind() + " for " + due.businessDate() + " is due.");
         }
     }
 }

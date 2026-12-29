@@ -39,7 +39,7 @@ class IdempotencyStore {
                 .optional()
                 .map(entry -> {
                     if (!entry.fingerprint().equals(command.fingerprint())) {
-                        throw new NxException(ErrorCode.IDEMPOTENCY_KEY_REUSED);
+                        throw NxException.onField(ErrorCode.IDEMPOTENCY_KEY_REUSED, "requestKey");
                     }
                     return mapper.readValue(entry.result(), CommandResult.class);
                 });

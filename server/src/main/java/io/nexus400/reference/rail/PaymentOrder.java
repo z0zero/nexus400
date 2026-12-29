@@ -8,8 +8,8 @@ import java.math.BigDecimal;
  * @param reference the outgoing journal (EXO)
  * @param settlementReference the journal that settled or reversed it, or null
  */
-public record PaymentOrder(String orderId, String rail, String accountNo, String toAccountNo, BigDecimal amount, Status status,
-        String maker, String reference, String settlementReference) {
+public record PaymentOrder(String orderId, String rail, String accountNo, String toAccountNo, String beneficiaryName,
+        BigDecimal amount, Status status, String maker, String reference, String settlementReference) {
 
     /** Only SENT and IN_DOUBT keep money in outgoing clearing. */
     public enum Status { SENT, SETTLED, REJECTED, IN_DOUBT }

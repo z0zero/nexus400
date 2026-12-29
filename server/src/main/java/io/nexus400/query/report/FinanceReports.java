@@ -9,13 +9,18 @@ import io.nexus400.query.ReadDatabase;
 import io.nexus400.query.report.GlBalances.Balance;
 import io.nexus400.query.system.CurrentBusinessDate;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /** The two statements finance reports from the ledger. */
 @Repository
 public class FinanceReports {
+
+    private static final Set<GlClass> POSITION = EnumSet.of(GlClass.ASSET, GlClass.LIABILITY, GlClass.EQUITY);
+    private static final Set<GlClass> RESULT = EnumSet.of(GlClass.INCOME, GlClass.EXPENSE);
 
     private final ReadDatabase database;
     private final KnownCodes codes;
@@ -27,7 +32,7 @@ public class FinanceReports {
         this.codes = codes;
         this.catalog = catalog;
         this.resultAccounts = catalog.glAccounts().stream()
-                .filter(account -> account.glClass() == GlClass.INCOME || account.glClass() == GlClass.EXPENSE)
+                .filter(account -> RESULT.contains(account.glClass()))
                 .map(GlAccount::code).toList();
     }
 
@@ -46,7 +51,7 @@ public class FinanceReports {
                             from v_gl_movement
                             where business_date <= :date
                             """ + condition(branch) + " group by gl_code, currency").param("date", date)).query(Balance.class).list();
-            return new BalanceSheet(date, branch, GlBalances.perCurrency(catalog, balances, BalanceSheet.Section::of));
+            return new BalanceSheet(date, branch, GlBalances.perCurrency(catalog, balances, POSITION, BalanceSheet.Section::of));
         });
     }
 
@@ -72,7 +77,7 @@ public class FinanceReports {
                     .param("to", period.to())
                     .param("accounts", resultAccounts)).query(Balance.class).list();
             return new IncomeStatement(period.from(), period.to(), branch,
-                    GlBalances.perCurrency(catalog, balances, IncomeStatement.Section::of));
+                    GlBalances.perCurrency(catalog, balances, RESULT, IncomeStatement.Section::of));
         });
     }
 

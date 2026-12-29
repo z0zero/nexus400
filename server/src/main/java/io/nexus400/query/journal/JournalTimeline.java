@@ -16,8 +16,11 @@ final class JournalTimeline {
             String summary, String decisionReason) {
     }
 
-    record Order(String orderId, String rail, String status, LocalDateTime createdAt, LocalDateTime resolvedAt,
-            String adapterMessage) {
+    record Order(String orderId, String rail, String status, String settlementReference, LocalDateTime createdAt,
+            LocalDateTime resolvedAt, String adapterMessage) {
+    }
+
+    private record Timeout(LocalDateTime openedAt, String detail) {
     }
 
     private final JdbcClient jdbc;
@@ -35,8 +38,7 @@ final class JournalTimeline {
             addOrder(order);
         }
         addReversal(journal.reversedBy());
-        // Stable, so events with the same time keep the order of cause and effect in which they were added.
-        return events.stream().sorted(Comparator.comparing(Event::at)).toList();
+        return events.stream().sorted(Comparator.comparing(Event::at).thenComparing(Event::type)).toList();
     }
 
     private void addApproval(String approvalId) {
@@ -58,12 +60,33 @@ final class JournalTimeline {
 
     private void addOrder(Order order) {
         add(order.createdAt(), EventType.ORDER_SENT, null, order.orderId(), order.rail());
-        switch (order.status()) {
-            case "SETTLED" -> add(order.resolvedAt(), EventType.ORDER_SETTLED, null, order.orderId(), order.adapterMessage());
-            case "REJECTED" -> add(order.resolvedAt(), EventType.ORDER_REJECTED, null, order.orderId(), order.adapterMessage());
-            case "IN_DOUBT" -> add(order.createdAt(), EventType.ORDER_IN_DOUBT, null, order.orderId(), order.adapterMessage());
-            default -> { }
+        addDoubt(order);
+        if ("SETTLED".equals(order.status())) {
+            add(order.resolvedAt(), EventType.ORDER_SETTLED, resolver(order), order.orderId(), order.adapterMessage());
+        } else if ("REJECTED".equals(order.status())) {
+            add(order.resolvedAt(), EventType.ORDER_REJECTED, resolver(order), order.orderId(), order.adapterMessage());
         }
+    }
+
+    /** The status of an order forgets the doubt once it is resolved. The exception of the timeout does not. */
+    private void addDoubt(Order order) {
+        jdbc.sql("select opened_at, detail from v_exception where exception_type = 'RAIL_TIMEOUT' and source_ref = ?")
+                .param(order.orderId())
+                .query(Timeout.class)
+                .optional()
+                .ifPresent(timeout -> add(timeout.openedAt(), EventType.ORDER_IN_DOUBT, null, order.orderId(), timeout.detail()));
+    }
+
+    /**
+     * Who approved the resolution of the order, or null when the rail answered. The journal that settled the order cannot tell the
+     * two apart: after an answer of the rail it carries the checker of the transfer.
+     */
+    private String resolver(Order order) {
+        return jdbc.sql("select checker from v_approval where operation = 'ORDER_RESOLVE' and reference = ?")
+                .param(order.settlementReference())
+                .query(String.class)
+                .optional()
+                .orElse(null);
     }
 
     private void addReversal(String reversedBy) {

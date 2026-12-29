@@ -45,10 +45,10 @@ class ParameterUpdateHandler implements CommandHandler<ParameterUpdateHandler.Pa
     public Prepared prepare(CommandContext context, Payload payload) {
         ParameterDefinition parameter = parameters.find(payload.key())
                 .orElseThrow(() -> NxException.invalid("key", "There is no such parameter."));
-        ParameterValues.require(parameter, payload.value(), catalog.baseCurrency(), catalog.maxCommandAmount());
-        String summary = "Set " + payload.key() + " to " + payload.value();
+        String value = ParameterValues.written(parameter, payload.value(), catalog.baseCurrency(), catalog.maxCommandAmount());
+        String summary = "Set " + payload.key() + " to " + value;
         return new Prepared(ApprovalTerms.withoutAmount(context.originBranch(null), summary), () -> {
-            parameters.change(payload.key(), payload.value(), context.maker().userId());
+            parameters.change(payload.key(), value, context.maker().userId());
             return Effect.completed();
         });
     }

@@ -44,8 +44,11 @@ class IdempotencyIT {
     @Test
     void aKeyCannotBeUsedForSomethingElse() {
         assertPosted(bank.execute(TELLER, Operation.TRANSFER_INTERNAL, key, PAYLOAD));
-        assertRefused(bank.execute(TELLER, Operation.TRANSFER_INTERNAL, key, transferPayload("001400000001", "001400000002", "200000.00")),
-                ErrorCode.IDEMPOTENCY_KEY_REUSED);
+        CommandResult refused = bank.execute(TELLER, Operation.TRANSFER_INTERNAL, key,
+                transferPayload("001400000001", "001400000002", "200000.00"));
+        assertRefused(refused, ErrorCode.IDEMPOTENCY_KEY_REUSED);
+        assertThat(refused.error().field()).isEqualTo("requestKey");
+        assertThat(refused.requestKey()).as("well-formed, so it is answered").isEqualTo(key);
         assertRefused(bank.execute("TELLER02", Operation.TRANSFER_INTERNAL, key, PAYLOAD), ErrorCode.IDEMPOTENCY_KEY_REUSED);
         assertThat(bank.ledger("001400000001")).isEqualTo("12400000.00");
     }

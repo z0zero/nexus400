@@ -57,14 +57,14 @@ class BatchRunner {
                 }
                 if (outcome == StepOutcome.FAILED) {
                     LOG.error("Batch run {} stopped at {}", run.runId(), step.name(), failure);
-                    return describe(Effect.failed(new NxException(ErrorCode.BATCH_STEP_FAILED, null, detail)), run,
+                    return describe(Effect.failed(new NxException(ErrorCode.BATCH_STEP_FAILED, null, detail)), order, run,
                             BatchRun.Status.FAILED);
                 }
                 LOG.warn("Batch run {} goes on. {} was committed, only the answer got lost.", run.runId(), step.name(), failure);
             }
         }
         runs.complete(run.runId());
-        return describe(Effect.completed(), run, BatchRun.Status.COMPLETED);
+        return describe(Effect.completed(), order, run, BatchRun.Status.COMPLETED);
     }
 
     private void execute(BatchStep step, BatchRun run, BatchContext context, boolean mustFail) {
@@ -123,8 +123,9 @@ class BatchRunner {
         return stopped ? StepOutcome.FAILED : StepOutcome.COMPLETED;
     }
 
-    private Effect describe(Effect effect, BatchRun run, BatchRun.Status status) {
-        return effect.with("runId", run.runId()).with("runStatus", status.name())
+    /** A start of day belongs to the day it opens, so the date is that of the run and not the one the bank had before. */
+    private Effect describe(Effect effect, BatchOrder order, BatchRun run, BatchRun.Status status) {
+        return effect.on(order.businessDate()).with("runId", run.runId()).with("runStatus", status.name())
                 .with("steps", mapper.valueToTree(runs.steps(run.runId())));
     }
 }
