@@ -28,8 +28,8 @@ public record CommandResult(
 
     public static CommandResult refused(CommandRequest request, CommandStatus status, CommandError error, LocalDate businessDate,
             ExecutionMode mode, int attempts) {
-        return new CommandResult(status, request.operation(), RequestKey.wellFormed(request.requestKey()), null, null, businessDate, mode, false,
-                request.correlationId(), attempts, error, null);
+        return new CommandResult(status, request.operation(), RequestKey.wellFormed(request.requestKey()), null, null, businessDate, mode,
+                false, request.correlationId(), attempts, error, null);
     }
 
     /** The stored result as an answer to a repeated request. */

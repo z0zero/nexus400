@@ -36,8 +36,8 @@ public class OverviewQueries {
         return database.read(jdbc -> {
             LocalDate today = CurrentBusinessDate.read(jdbc);
             return new Overview(today, branch, deposits(jdbc, branch, today), loans(jdbc, branch),
-                    Volume.OfDay.of(volume(jdbc, branch, today, today), currencyOrder), pendingApprovals(jdbc, branch), openExceptions(jdbc, branch),
-                    lastJournals(jdbc, branch), dailyVolume(jdbc, branch, days));
+                    Volume.OfDay.of(volume(jdbc, branch, today, today), currencyOrder), pendingApprovals(jdbc, branch),
+                    openExceptions(jdbc, branch), lastJournals(jdbc, branch), dailyVolume(jdbc, branch, days));
         });
     }
 
