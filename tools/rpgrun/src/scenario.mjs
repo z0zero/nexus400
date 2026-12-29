@@ -67,7 +67,8 @@ export class Contracts {
 export function openDay(session, businessDate) {
   session.client.script(`update "business_day" set "business_date" = '${businessDate}', "previous_date" = (
     select max(later - gap) from (select "holiday_date" from "holiday" union all select date '${businessDate}') as l(later), (values (1), (3)) as g(gap)
-     where later <= '${businessDate}' and extract(isodow from later - gap) < 6 and later - gap not in (select "holiday_date" from "holiday"))`);
+     where later <= '${businessDate}' and extract(isodow from later - gap) < 6 and later - gap not in (select "holiday_date" from "holiday")
+       and extract(isodow from date '${businessDate}') < 6 and date '${businessDate}' not in (select "holiday_date" from "holiday"))`);
 }
 
 /** The steps of one scenario in a session. */

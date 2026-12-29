@@ -40,22 +40,31 @@ function statement(day) {
   return { length: Number(parameter(about('DCL'), 'LEN')[0].v), text };
 }
 
-test('the program and its copy open a business day with the business day before it, on every day of the calendar', () => {
+test('the program and its copy open a business day with the business day before it, and refuse every other day of the calendar', () => {
   const job = engine.session();
   try {
     const { model } = engine.project;
     const diags = new Diagnostics();
     const opened = (act) => { act(); return Object.values(job.query('select business_date::text, previous_date::text from v_business_day')[0]); };
+    let expected;
     for (let day = FIRST; day <= calendar.coverage.to; day = shifted(day, 1)) {
-      if (!isBusinessDay(day)) continue;
-      const expected = [day, businessDayBefore(day)];
       const { length, text } = statement(day);
       assert.ok(text.length <= length, `${text.length} characters in &SQL`);
       const parsed = new SqlParser(text, { file: FILE, line: 1, col: 1 }, diags).single();
       new Resolver(model, diags).statement(parsed);
       assert.deepEqual(diags.items, []);
-      assert.deepEqual(opened(() => job.client.script(translate(model, { ...parsed, span: [0, text.length] }, { file: FILE, text }))), expected);
-      assert.deepEqual(opened(() => openDay(job, day)), expected);
+      const ways = [() => job.client.script(translate(model, { ...parsed, span: [0, text.length] }, { file: FILE, text })), () => openDay(job, day)];
+      if (isBusinessDay(day)) expected = [day, businessDayBefore(day)];
+      // SQLSTATE 23502 is SQL0407, a null for a column that takes none.
+      else for (const open of ways) assert.throws(open, { code: '23502' }, day);
+      for (const open of ways) assert.deepEqual(opened(isBusinessDay(day) ? open : () => {}), expected);
     }
   } finally { job.close(); }
+});
+
+test('the program tells a day that is no business day from another failure', () => {
+  const { commands } = parseCl(readFileSync(path.join(REPO, FILE), 'utf8'), FILE, new Diagnostics());
+  const next = commands[commands.findIndex((c) => c.name === 'RUNSQL') + 1];
+  assert.equal(next.name, 'MONMSG');
+  assert.deepEqual(next.parms.find((p) => p.kw === 'MSGID').values.map((v) => v.v), ['SQL0407']);
 });

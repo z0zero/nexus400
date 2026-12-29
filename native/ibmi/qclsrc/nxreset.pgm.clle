@@ -4,7 +4,8 @@
 /* &BUSDATE   business day to open, such as 2026-02-13. Left out or blank:    */
 /*            the day of the data. The accounts, terms, rates and journals    */
 /*            keep their dates, as SPEC section 11 asks of seedOverrides. It  */
-/*            must be a business day, not before the seeded deposit starts.   */
+/*            must not be before the seeded deposit starts. For a weekend or  */
+/*            a holiday the data is loaded, but its own day stays open.       */
              PGM        PARM(&ROOT &PGMLIB &DTALIB &BUSDATE)
              DCL        VAR(&ROOT) TYPE(*CHAR) LEN(200)
              DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
@@ -12,8 +13,9 @@
              DCL        VAR(&BUSDATE) TYPE(*CHAR) LEN(10)
              DCL        VAR(&DIGITS) TYPE(*CHAR) LEN(8) VALUE(' ')
              DCL        VAR(&DAY) TYPE(*CHAR) LEN(10)
-             DCL        VAR(&SQL) TYPE(*CHAR) LEN(500)
+             DCL        VAR(&SQL) TYPE(*CHAR) LEN(650)
              DCL        VAR(&FAILED) TYPE(*LGL) VALUE('0')
+             DCL        VAR(&NOBUSDAY) TYPE(*LGL) VALUE('0')
              DCL        VAR(&STATE) TYPE(*CHAR) LEN(10)
              DCL        VAR(&STMF) TYPE(*CHAR) LEN(240)
 
@@ -80,6 +82,13 @@
                           MSGTYPE(*ESCAPE)
              RETURN
              ENDDO
+             IF         COND(&NOBUSDAY) THEN(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) MSGDTA(&DAY +
+                          *BCAT 'is no business day, so the synthetic +
+                          data was loaded with its own day') +
+                          MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
              SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
                           MSGDTA('Synthetic data was loaded into' +
                           *BCAT &DTALIB) MSGTYPE(*COMP)
@@ -103,6 +112,7 @@
 
 /* After a business day comes another one, a holiday or a weekend. So the     */
 /* business day before is one or three days before the date or a holiday.     */
+/* A date that is no business day gets none, and the column refuses the null. */
              SUBR       SUBR(OPENDAY)
              IF         COND(&FAILED) THEN(RTNSUBR)
              CHGVAR     VAR(&DAY) VALUE(%SST(&DIGITS 1 4) *CAT '-' +
@@ -118,10 +128,16 @@
                           date(''' *CAT &DAY *CAT ''') and +
                           dayofweek_iso(l.later - g.gap days) < 6 and +
                           l.later - g.gap days not in (select +
-                          holiday_date from HOLIDAY)) where id = 1')
+                          holiday_date from HOLIDAY) and +
+                          dayofweek_iso(date(''' *CAT &DAY *CAT +
+                          ''')) < 6 and date(''' *CAT &DAY *CAT ''') +
+                          not in (select holiday_date from HOLIDAY)) +
+                          where id = 1')
              RUNSQL     SQL(&SQL) COMMIT(*NONE) NAMING(*SQL) +
                           DATFMT(*ISO) DFTRDBCOL(&DTALIB) +
                           DECMPT(*PERIOD)
+             MONMSG     MSGID(SQL0407) EXEC(CHGVAR VAR(&NOBUSDAY) +
+                          VALUE('1'))
              MONMSG     MSGID(CPF0000 SQL0000) EXEC(CHGVAR +
                           VAR(&FAILED) VALUE('1'))
              ENDSUBR

@@ -89,7 +89,7 @@ Other steps:
 
 | Step | Effect |
 | --- | --- |
-| `reset` | Empties a sandbox and loads the synthetic data. The profiles of `IBMI_PROFILE` stay. `BUSDATE=2026-02-13 build/build.sh reset` opens that business day, which must not be before 2026-01-02, when the seeded deposit starts. Its previous day becomes the business day before it in table `HOLIDAY`. Accounts, terms, rates and journals keep their dates, as the contract asks of `seedOverrides.businessDate`. |
+| `reset` | Empties a sandbox and loads the synthetic data. The profiles of `IBMI_PROFILE` stay. `BUSDATE=2026-02-13 build/build.sh reset` opens that business day, which must not be before 2026-01-02, when the seeded deposit starts. Its previous day becomes the business day before it in table `HOLIDAY`. A weekend or a holiday ends the step with an error: the data is loaded, and its own day stays open. Accounts, terms, rates and journals keep their dates, as the contract asks of `seedOverrides.businessDate`. |
 | `diag` | Prints jobs, commitment definitions, batch state and the job log, and writes the journal entries to file `NXDIAGJ` in `OUTLIB` (QGPL). |
 | `clean` | `CONFIRM=DELETE build/build.sh clean` deletes both libraries with all records. First `system "ENDSBS SBS(NXBATCHS) OPTION(*IMMED)"`. The profiles, the authorization lists, program `NXBUILD` in QGPL, file `NXDIAGJ` and the spooled files stay. |
 
