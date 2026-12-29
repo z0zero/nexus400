@@ -609,9 +609,9 @@
   "web/src/engine/handlers/control.ts#controlHandlers.RISK_DISPOSITION": {
    "file": "web/src/engine/handlers/control.ts",
    "symbol": "controlHandlers.RISK_DISPOSITION",
-   "start": 117,
-   "end": 124,
-   "text": "  RISK_DISPOSITION: (context, payload) => {\n    const flag = context.state.riskFlags[payload.flagId]\n    if (!flag || flag.status !== 'OPEN') return reject('RISK_FLAG_NOT_OPEN', { field: 'flagId', detail: payload.flagId })\n    return completed(originFor(context), `Disposition of ${flag.flagId}: ${payload.disposition}`, () => {\n      const { by, at, note } = decide(context, payload.note)\n      context.work.patch(flag, { status: payload.disposition, disposedBy: by, disposedAt: at, note })\n    })\n  },"
+   "start": 118,
+   "end": 125,
+   "text": "  RISK_DISPOSITION: (context, payload) => {\n    const flag = recordOf(context.state.riskFlags, payload.flagId)\n    if (!flag || flag.status !== 'OPEN') return reject('RISK_FLAG_NOT_OPEN', { field: 'flagId', detail: payload.flagId })\n    return completed(originFor(context), `Disposition of ${flag.flagId}: ${payload.disposition}`, () => {\n      const { by, at, note } = decide(context, payload.note)\n      context.work.patch(flag, { status: payload.disposition, disposedBy: by, disposedAt: at, note })\n    })\n  },"
   }
  }
 }

@@ -332,8 +332,8 @@
   "web/src/engine/handlers/control.ts#controlHandlers.FX_RATE_SET": {
    "file": "web/src/engine/handlers/control.ts",
    "symbol": "controlHandlers.FX_RATE_SET",
-   "start": 93,
-   "end": 100,
+   "start": 94,
+   "end": 101,
    "text": "  FX_RATE_SET: (context, payload) => {\n    const rate = quotedRate(context, payload)\n    return completed(originFor(context), `${rate.currency} rate for ${rate.rateDate}: ${rate.buy} / ${rate.mid} / ${rate.sell}`, () => {\n      const known = context.state.fxRates.find((item) => item.currency === rate.currency && item.rateDate === rate.rateDate)\n      if (known) context.work.patch(known, rate)\n      else context.work.append(context.state.fxRates, rate)\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/rules/nxfxr.rpgle#nxFxConvert": {

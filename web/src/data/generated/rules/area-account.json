@@ -1032,15 +1032,15 @@
   "web/src/engine/accounts.ts#availableBalance": {
    "file": "web/src/engine/accounts.ts",
    "symbol": "availableBalance",
-   "start": 39,
-   "end": 42,
+   "start": 40,
+   "end": 43,
    "text": "export function availableBalance(state: EngineState, account: Account): Minor {\n  if (!isTransactional(account) || account.status === 'CLOSED') return 0n\n  return ledger(account) - holdBalance(state, account.accountNo) - parseMoney(productOf(account).minBalance ?? '0.00')\n}"
   },
   "web/src/engine/accounts.ts#holdBalance": {
    "file": "web/src/engine/accounts.ts",
    "symbol": "holdBalance",
-   "start": 31,
-   "end": 37,
+   "start": 32,
+   "end": 38,
    "text": "export function holdBalance(state: EngineState, accountNo: string): Minor {\n  let total = 0n\n  for (const hold of Object.values(state.holds)) {\n    if (hold.accountNo === accountNo && hold.status === 'ACTIVE') total += parseMoney(hold.amount)\n  }\n  return total\n}"
   },
   "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxLoadPair": {
@@ -1088,22 +1088,22 @@
   "web/src/engine/accounts.ts#requirePair": {
    "file": "web/src/engine/accounts.ts",
    "symbol": "requirePair",
-   "start": 81,
-   "end": 89,
+   "start": 82,
+   "end": 90,
    "text": "/** Existence of both, same account, remaining debit checks, remaining credit checks. */\nexport function requirePair(state: EngineState, fromNo: string, toNo: string, toField = 'toAccountNo'): [Account, Account] {\n  const from = requireAccount(state, fromNo, 'fromAccountNo')\n  const to = requireAccount(state, toNo, toField)\n  if (fromNo === toNo) reject('SAME_ACCOUNT', { field: toField })\n  checkDebit(from)\n  checkCredit(to, toField)\n  return [from, to]\n}"
   },
   "web/src/engine/accounts.ts#checkDebit": {
    "file": "web/src/engine/accounts.ts",
    "symbol": "checkDebit",
-   "start": 55,
-   "end": 61,
+   "start": 56,
+   "end": 62,
    "text": "/** Debit checks after existence. */\nexport function checkDebit(account: Account, field = 'fromAccountNo', idleAllowed = false): void {\n  requireUsable(account, 'DEBIT', field)\n  if (idleAllowed) return\n  if (account.status === 'INACTIVE') reject('ACCOUNT_INACTIVE', { field, detail: account.accountNo })\n  if (account.status === 'DORMANT') reject('ACCOUNT_DORMANT', { field, detail: account.accountNo })\n}"
   },
   "web/src/engine/accounts.ts#checkCredit": {
    "file": "web/src/engine/accounts.ts",
    "symbol": "checkCredit",
-   "start": 63,
-   "end": 67,
+   "start": 64,
+   "end": 68,
    "text": "/** Credit checks after existence. An inactive account may receive credits. */\nexport function checkCredit(account: Account, field = 'toAccountNo'): void {\n  requireUsable(account, 'CREDIT', field)\n  if (account.status === 'DORMANT') reject('ACCOUNT_DORMANT', { field, detail: account.accountNo })\n}"
   },
   "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxCheckFunds": {
@@ -1123,8 +1123,8 @@
   "web/src/engine/accounts.ts#requireFunds": {
    "file": "web/src/engine/accounts.ts",
    "symbol": "requireFunds",
-   "start": 95,
-   "end": 97,
+   "start": 96,
+   "end": 98,
    "text": "export function requireFunds(state: EngineState, account: Account, needed: Minor, field = 'amount'): void {\n  if (availableBalance(state, account) < needed) reject('INSUFFICIENT_FUNDS', { field, detail: account.accountNo })\n}"
   },
   "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxCheckBranch": {
@@ -1179,16 +1179,16 @@
   "web/src/engine/handlers/accounts.ts#accountHandlers.HOLD_PLACE": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "accountHandlers.HOLD_PLACE",
-   "start": 116,
-   "end": 132,
+   "start": 117,
+   "end": 133,
    "text": "  HOLD_PLACE: (context, payload) => {\n    const { state, work } = context\n    const account = requireServedAccount(context, payload.accountNo)\n    checkDebit(account, 'accountNo', true)\n    const amount = postingAmount(payload.amount, account.currency)\n    if (availableBalance(state, account) < amount) reject('INSUFFICIENT_FUNDS', { field: 'amount', detail: account.accountNo })\n    return completed(originFor(context), `Hold ${account.currency} ${formatMoney(amount)} on ${displayAccount(account.accountNo)}`, () => {\n      const number = state.sequences.hold + 1\n      const holdId = `HD${number}`\n      work.patch(state.sequences, { hold: number })\n      work.put(state.holds, holdId, {\n        holdId, accountNo: account.accountNo, amount: formatMoney(amount), reason: payload.reason, status: 'ACTIVE',\n        placedBy: context.user.userId, placedAt: context.now(), releasedBy: null, releasedAt: null,\n      })\n      return { holdId }\n    })\n  },"
   },
   "web/src/engine/handlers/accounts.ts#accountHandlers.HOLD_RELEASE": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "accountHandlers.HOLD_RELEASE",
-   "start": 134,
-   "end": 142,
-   "text": "  HOLD_RELEASE: (context, payload) => {\n    const hold = context.state.holds[payload.holdId]\n    if (!hold || hold.status !== 'ACTIVE') return reject('HOLD_NOT_FOUND', { field: 'holdId', detail: payload.holdId })\n    requireBranch(context, accountByNo(context.state, hold.accountNo).branch, 'holdId')\n    return completed(originFor(context), `Release hold ${hold.holdId}`, () => {\n      context.work.patch(hold, { status: 'RELEASED', releasedBy: context.user.userId, releasedAt: context.now() })\n      return { holdId: hold.holdId }\n    })\n  },"
+   "start": 135,
+   "end": 143,
+   "text": "  HOLD_RELEASE: (context, payload) => {\n    const hold = recordOf(context.state.holds, payload.holdId)\n    if (!hold || hold.status !== 'ACTIVE') return reject('HOLD_NOT_FOUND', { field: 'holdId', detail: payload.holdId })\n    requireBranch(context, accountByNo(context.state, hold.accountNo).branch, 'holdId')\n    return completed(originFor(context), `Release hold ${hold.holdId}`, () => {\n      context.work.patch(hold, { status: 'RELEASED', releasedBy: context.user.userId, releasedAt: context.now() })\n      return { holdId: hold.holdId }\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#nxDormancy": {
    "file": "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle",
@@ -1256,15 +1256,15 @@
   "web/src/engine/handlers/accounts.ts#accountHandlers.ACCOUNT_RESTRICT": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "accountHandlers.ACCOUNT_RESTRICT",
-   "start": 82,
-   "end": 87,
+   "start": 83,
+   "end": 88,
    "text": "  ACCOUNT_RESTRICT: (context, payload) => {\n    const account = requireOpenDeposit(context, payload.accountNo)\n    return completed(originFor(context), `Set restriction ${payload.restriction} on ${displayAccount(account.accountNo)}`, () => {\n      context.work.patch(account, { restriction: payload.restriction })\n    })\n  },"
   },
   "web/src/engine/handlers/accounts.ts#accountHandlers.ACCOUNT_REACTIVATE": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "accountHandlers.ACCOUNT_REACTIVATE",
-   "start": 89,
-   "end": 96,
+   "start": 90,
+   "end": 97,
    "text": "  ACCOUNT_REACTIVATE: (context, payload) => {\n    const account = requireOpenDeposit(context, payload.accountNo)\n    if (account.status === 'ACTIVE') reject('VALIDATION_FAILED', { field: 'accountNo', detail: 'the account is already active' })\n    return completed(originFor(context), `Reactivate ${displayAccount(account.accountNo)}`, () => {\n      const today = context.state.day.businessDate\n      context.work.patch(account, { status: 'ACTIVE', lastCustomerTxnOn: today, reactivatedOn: today })\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxopen.sqlrpgle#nxAcctOpen": {
@@ -1305,15 +1305,15 @@
   "web/src/engine/accounts.ts#openAccount": {
    "file": "web/src/engine/accounts.ts",
    "symbol": "openAccount",
-   "start": 106,
-   "end": 127,
+   "start": 107,
+   "end": 128,
    "text": "export function openAccount(context: CommandContext, fields: { cifNo: string; branch: string; productCode: string; currency: string }): Account {\n  const today = context.state.day.businessDate\n  const account: Account = {\n    accountNo: nextNumber(context, fields.branch + product(fields.productCode).class, 6),\n    cifNo: fields.cifNo,\n    branch: fields.branch,\n    productCode: fields.productCode,\n    currency: fields.currency,\n    status: 'ACTIVE',\n    restriction: 'NONE',\n    ledgerBalance: '0.00',\n    accruedInterest: '0.000000',\n    accruedPosted: '0.00',\n    openedOn: today,\n    closedOn: null,\n    lastCustomerTxnOn: today,\n    reactivatedOn: null,\n    accrualDate: null,\n  }\n  context.work.put(context.state.accounts, account.accountNo, account)\n  return account\n}"
   },
   "web/src/engine/accounts.ts#nextNumber": {
    "file": "web/src/engine/accounts.ts",
    "symbol": "nextNumber",
-   "start": 99,
-   "end": 104,
+   "start": 100,
+   "end": 105,
    "text": "/** Next number in the sequence of a branch and product class, or of a branch for customers. */\nexport function nextNumber(context: CommandContext, prefix: string, width: number): string {\n  const next = (context.state.numbering[prefix] ?? 0) + 1\n  context.work.put(context.state.numbering, prefix, next)\n  return prefix + String(next).padStart(width, '0')\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxcif.sqlrpgle#nxCifCreate": {
@@ -1347,9 +1347,9 @@
   "web/src/engine/handlers/customers.ts#customerHandlers.CIF_UPDATE": {
    "file": "web/src/engine/handlers/customers.ts",
    "symbol": "customerHandlers.CIF_UPDATE",
-   "start": 30,
-   "end": 46,
-   "text": "  CIF_UPDATE: (context, payload) => {\n    const customer = context.state.customers[payload.cifNo] ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })\n    requireOwnBranch(context, customer.branch, 'cifNo')\n    const open = Object.values(context.state.accounts).find((account) => account.cifNo === customer.cifNo && account.status !== 'CLOSED')\n    if (payload.status === 'INACTIVE' && open) reject('CUSTOMER_HAS_ACCOUNTS', { field: 'status', detail: open.accountNo })\n    return completed(context.user.branch, `Update of customer file ${payload.cifNo}`, () => {\n      const { name, riskRating, email, phone, status } = payload\n      context.work.patch(customer, {\n        ...(name === undefined ? {} : { name }),\n        ...(riskRating === undefined ? {} : { riskRating }),\n        ...(email === undefined ? {} : { email }),\n        ...(phone === undefined ? {} : { phone }),\n        ...(status === undefined ? {} : { status }),\n      })\n      return { cifNo: payload.cifNo }\n    })\n  },"
+   "start": 31,
+   "end": 47,
+   "text": "  CIF_UPDATE: (context, payload) => {\n    const customer = recordOf(context.state.customers, payload.cifNo) ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })\n    requireOwnBranch(context, customer.branch, 'cifNo')\n    const open = Object.values(context.state.accounts).find((account) => account.cifNo === customer.cifNo && account.status !== 'CLOSED')\n    if (payload.status === 'INACTIVE' && open) reject('CUSTOMER_HAS_ACCOUNTS', { field: 'status', detail: open.accountNo })\n    return completed(context.user.branch, `Update of customer file ${payload.cifNo}`, () => {\n      const { name, riskRating, email, phone, status } = payload\n      context.work.patch(customer, {\n        ...(name === undefined ? {} : { name }),\n        ...(riskRating === undefined ? {} : { riskRating }),\n        ...(email === undefined ? {} : { email }),\n        ...(phone === undefined ? {} : { phone }),\n        ...(status === undefined ? {} : { status }),\n      })\n      return { cifNo: payload.cifNo }\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxAcctClose": {
    "file": "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle",
@@ -1389,15 +1389,15 @@
   "web/src/engine/handlers/accounts.ts#obligation": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "obligation",
-   "start": 29,
-   "end": 37,
+   "start": 30,
+   "end": 38,
    "text": "/** The first obligation that keeps an account open, or null. */\nfunction obligation(state: EngineState, accountNo: string): string | null {\n  if (Object.values(state.holds).some((hold) => hold.accountNo === accountNo && hold.status === 'ACTIVE')) return 'active hold'\n  if (Object.values(state.termDeposits).some((item) => item.linkedAccountNo === accountNo && item.status === 'ACTIVE')) return 'linked term deposit'\n  if (Object.values(state.loans).some((item) => item.settlementAccountNo === accountNo && item.status === 'ACTIVE')) return 'loan settlement account'\n  if (Object.values(state.virtualAccounts).some((item) => item.accountNo === accountNo && item.status === 'ACTIVE')) return 'virtual account'\n  if (Object.values(state.orders).some((order) => order.accountNo === accountNo && isUnresolved(order))) return 'unresolved payment order'\n  return null\n}"
   },
   "web/src/engine/handlers/accounts.ts#closeAccount": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "closeAccount",
-   "start": 47,
-   "end": 67,
+   "start": 48,
+   "end": 68,
    "text": "function closeAccount(context: CommandContext, account: Account, payout: Account | null, reason: string): ReturnType<typeof postJournal> {\n  const gross = parseMoney(account.accruedPosted)\n  const tax = interestTax(context.state, gross, account.currency, ledger(account))\n  const total = ledger(account) + gross - tax\n  const { branch, currency } = account\n  const journal = postJournal(context, {\n    txnCode: 'CLS',\n    originBranch: originFor(context),\n    narrative: reason,\n    lines: [\n      onGl(branch, '2100', currency, 'D', gross),\n      onAccount(account, 'C', gross),\n      onAccount(account, 'D', tax),\n      onGl(branch, '2200', currency, 'C', tax),\n      onAccount(account, 'D', total),\n      ...(payout ? [onAccount(payout, 'C', total)] : []),\n    ],\n  })\n  context.work.patch(account, { status: 'CLOSED', closedOn: context.state.day.businessDate, accruedInterest: '0.000000', accruedPosted: '0.00' })\n  return journal\n}"
   }
  }

@@ -469,8 +469,8 @@
   "web/src/engine/handlers/products.ts#productHandlers.TD_OPEN": {
    "file": "web/src/engine/handlers/products.ts",
    "symbol": "productHandlers.TD_OPEN",
-   "start": 32,
-   "end": 59,
+   "start": 33,
+   "end": 60,
    "text": "  TD_OPEN: (context, payload) => {\n    const { state, work } = context\n    const from = requireDebitAccount(state, payload.fromAccountNo)\n    const item = products.get(payload.productCode)\n    if (!item || item.kind !== 'TERM_DEPOSIT') return reject('PRODUCT_NOT_ELIGIBLE', { field: 'productCode', detail: payload.productCode })\n    requireCurrency(from, BASE_CURRENCY)\n    const amount = postingAmount(payload.amount, BASE_CURRENCY)\n    if (amount < parseMoney(item.minPlacement ?? '0.00')) reject('AMOUNT_INVALID', { field: 'amount', detail: `Minimum placement ${item.minPlacement}` })\n    requireFunds(state, from, amount)\n    const originBranch = originFor(context, from)\n    return {\n      originBranch,\n      summary: `${item.name} ${amountText(amount, BASE_CURRENCY)} from ${displayAccount(from.accountNo)}, ${payload.instruction}`,\n      authority: { amount, currency: BASE_CURRENCY },\n      post: () => {\n        const account = openAccount(context, { cifNo: from.cifNo, branch: from.branch, productCode: item.code, currency: BASE_CURRENCY })\n        const journal = postRequired(context, { txnCode: 'TDO', originBranch, lines: [onAccount(from, 'D', amount), onAccount(account, 'C', amount)] })\n        const startDate = state.day.businessDate\n        const termMonths = item.termMonths ?? 0\n        const maturityDate = addMonths(startDate, termMonths)\n        work.put(state.termDeposits, account.accountNo, {\n          accountNo: account.accountNo, linkedAccountNo: from.accountNo, principal: formatMoney(amount), rate: item.rate ?? '0.000000',\n          termMonths, startDate, maturityDate, instruction: payload.instruction, status: 'ACTIVE', rolloverCount: 0,\n        })\n        return posted(journal, { accountNo: account.accountNo })\n      },\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxTermAccrual": {

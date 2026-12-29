@@ -3307,7 +3307,7 @@
      "title": "Operations",
      "line": 167,
      "before": "",
-     "text": "**GL_JOURNAL.** Two to 500 lines (`VALIDATION_FAILED`), amounts, branch and currency known (`VALIDATION_FAILED`), GL exists and is `manual` (`GL_ACCOUNT_INVALID`), balanced per currency (`UNBALANCED_JOURNAL`), scale, and no net credit of GL 1010 above the vault cash of the branch and currency (`VAULT_INSUFFICIENT_CASH`). Tax remittance, biller settlement and funding of the settlement accounts are manual journals, for example D 2200, C 1130.",
+     "text": "**GL_JOURNAL.** Branch and currency known (`VALIDATION_FAILED`), GL exists and is `manual` (`GL_ACCOUNT_INVALID`), balanced per currency (`UNBALANCED_JOURNAL`), scale, and no net credit of GL 1010 above the vault cash of the branch and currency (`VAULT_INSUFFICIENT_CASH`). Tax remittance, biller settlement and funding of the settlement accounts are manual journals, for example D 2200, C 1130.",
      "after": ""
     }
    ],
@@ -3656,8 +3656,8 @@
   "web/src/engine/handlers/cash.ts#cashHandlers.TILL_OPEN": {
    "file": "web/src/engine/handlers/cash.ts",
    "symbol": "cashHandlers.TILL_OPEN",
-   "start": 55,
-   "end": 77,
+   "start": 56,
+   "end": 78,
    "text": "  TILL_OPEN: (context, payload) => {\n    const { state, work, user } = context\n    if (openTillOf(state, user.userId)) reject('TILL_ALREADY_OPEN', { detail: user.userId })\n    const amount = postingAmount(payload.amount, BASE_CURRENCY)\n    const lines = [onGl(user.branch, '1020', BASE_CURRENCY, 'D', amount), onGl(user.branch, '1010', BASE_CURRENCY, 'C', amount)]\n    requireVaultCash(state, lines, 'amount')\n    return {\n      originBranch: user.branch,\n      summary: `Open till with ${amountText(amount, BASE_CURRENCY)}`,\n      authority: { amount, currency: BASE_CURRENCY },\n      post: () => {\n        const number = state.sequences.till + 1\n        const tillId = `TL${number}`\n        const journal = postRequired(context, { txnCode: 'TIL', originBranch: user.branch, tillId, lines })\n        work.patch(state.sequences, { till: number })\n        work.put(state.tills, tillId, {\n          tillId, userId: user.userId, branch: user.branch, businessDate: state.day.businessDate, currency: BASE_CURRENCY,\n          opening: formatMoney(amount), cashIn: '0.00', cashOut: '0.00', counted: null, difference: null, status: 'OPEN', openedAt: context.now(), closedAt: null, closedBy: null,\n        })\n        return posted(journal)\n      },\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle#nxTillClose": {
@@ -3684,8 +3684,8 @@
   "web/src/engine/handlers/cash.ts#closeTill": {
    "file": "web/src/engine/handlers/cash.ts",
    "symbol": "closeTill",
-   "start": 31,
-   "end": 52,
+   "start": 32,
+   "end": 53,
    "text": "function closeTill(context: CommandContext, till: Till, counted: Minor): Effect {\n  const expected = expectedCash(till)\n  const difference = counted - expected\n  const line = (gl: string, drCr: 'D' | 'C', amount: Minor) => onGl(till.branch, gl, till.currency, drCr, amount)\n  const journal = postJournal(context, {\n    txnCode: 'TIC',\n    originBranch: context.user.branch,\n    tillId: till.tillId,\n    lines: [\n      line('1010', 'D', counted),\n      line('5030', 'D', difference < 0n ? -difference : 0n),\n      line('1020', 'C', expected),\n      line('4040', 'C', difference > 0n ? difference : 0n),\n    ],\n  })\n  context.work.patch(till, { status: 'CLOSED', counted: formatMoney(counted), difference: formatMoney(difference), closedAt: context.now(), closedBy: context.user.userId })\n  const exceptionId = journal === null || difference === 0n ? null : openException(context, {\n    type: 'CASH_DIFFERENCE', branch: till.branch, amount: formatMoney(absolute(difference)), currency: till.currency, sourceRef: journal.reference,\n    detail: `${difference < 0n ? 'Shortage' : 'Overage'} at till close by ${till.userId}`,\n  })\n  return { journal, result: { tillDifference: formatMoney(difference), ...(exceptionId === null ? {} : { exceptionId }) } }\n}"
   },
   "web/src/engine/tills.ts#expectedCash": {
@@ -3712,8 +3712,8 @@
   "web/src/engine/handlers/cash.ts#cashHandlers.CASH_DEPOSIT": {
    "file": "web/src/engine/handlers/cash.ts",
    "symbol": "cashHandlers.CASH_DEPOSIT",
-   "start": 95,
-   "end": 115,
+   "start": 96,
+   "end": 116,
    "text": "  CASH_DEPOSIT: (context, payload) => {\n    const till = requireTill(context)\n    const account = requireAccount(context.state, payload.accountNo)\n    checkCredit(account, 'accountNo')\n    requireCurrency(account, BASE_CURRENCY, 'accountNo')\n    const amount = postingAmount(payload.amount, account.currency)\n    return {\n      originBranch: context.user.branch,\n      tillId: till.tillId,\n      summary: `Cash deposit ${amountText(amount, account.currency)} to ${displayAccount(account.accountNo)}`,\n      authority: { amount, currency: account.currency },\n      post: () => {\n        const journal = postRequired(context, {\n          txnCode: 'DEP', originBranch: context.user.branch, tillId: till.tillId, narrative: payload.narrative,\n          lines: [onGl(till.branch, '1020', account.currency, 'D', amount), onAccount(account, 'C', amount)],\n        })\n        moveCash(context, till, 'IN', amount)\n        return posted(journal)\n      },\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle#nxCashWithdraw": {
@@ -3733,8 +3733,8 @@
   "web/src/engine/handlers/cash.ts#cashHandlers.CASH_WITHDRAWAL": {
    "file": "web/src/engine/handlers/cash.ts",
    "symbol": "cashHandlers.CASH_WITHDRAWAL",
-   "start": 117,
-   "end": 141,
+   "start": 118,
+   "end": 142,
    "text": "  CASH_WITHDRAWAL: (context, payload) => {\n    const till = requireTill(context)\n    const account = requireAccount(context.state, payload.accountNo)\n    checkDebit(account, 'accountNo')\n    requireCurrency(account, BASE_CURRENCY, 'accountNo')\n    const amount = postingAmount(payload.amount, account.currency)\n    checkLimits(context, account, amount)\n    requireFunds(context.state, account, amount)\n    if (expectedCash(till) < amount) reject('TILL_INSUFFICIENT_CASH', { field: 'amount', detail: formatMoney(expectedCash(till)) })\n    return {\n      originBranch: context.user.branch,\n      tillId: till.tillId,\n      summary: `Cash withdrawal ${amountText(amount, account.currency)} from ${displayAccount(account.accountNo)}`,\n      authority: { amount, currency: account.currency },\n      post: () => {\n        const journal = postRequired(context, {\n          txnCode: 'WDL', originBranch: context.user.branch, tillId: till.tillId, narrative: payload.narrative,\n          lines: [onAccount(account, 'D', amount), onGl(till.branch, '1020', account.currency, 'C', amount)],\n        })\n        moveCash(context, till, 'OUT', amount)\n        recordUsage(context, account, amount)\n        return posted(journal)\n      },\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#nxAtmWithdraw": {
@@ -3761,15 +3761,15 @@
   "web/src/engine/handlers/payments.ts#pay": {
    "file": "web/src/engine/handlers/payments.ts",
    "symbol": "pay",
-   "start": 21,
-   "end": 47,
+   "start": 22,
+   "end": 48,
    "text": "/** D from amount, C settlement GL, D from fee, C 4010 fee. */\nfunction pay(context: CommandContext, from: Account, amount: Minor, about: Payment): Prepared {\n  checkLimits(context, from, amount)\n  requireFunds(context.state, from, amount + about.charge)\n  const originBranch = originFor(context, from)\n  const { branch, currency } = from\n  return {\n    originBranch,\n    summary: `${about.summary} ${amountText(amount, currency)} from ${displayAccount(from.accountNo)}`,\n    authority: about.needsAuthority ? { amount, currency } : null,\n    post: () => {\n      const journal = postRequired(context, {\n        txnCode: about.txnCode,\n        originBranch,\n        narrative: about.narrative,\n        lines: [\n          onAccount(from, 'D', amount),\n          onGl(branch, about.settlementGl, currency, 'C', amount),\n          onAccount(from, 'D', about.charge),\n          onGl(branch, '4010', currency, 'C', about.charge),\n        ],\n      })\n      recordUsage(context, from, amount)\n      return posted(journal)\n    },\n  }\n}"
   },
   "web/src/engine/handlers/payments.ts#paymentHandlers.ATM_WITHDRAWAL": {
    "file": "web/src/engine/handlers/payments.ts",
    "symbol": "paymentHandlers.ATM_WITHDRAWAL",
-   "start": 55,
-   "end": 63,
+   "start": 56,
+   "end": 64,
    "text": "  ATM_WITHDRAWAL: (context, payload) => {\n    const account = requireAccount(context.state, payload.accountNo)\n    const from = requireDebitAccount(context.state, account.accountNo, 'accountNo')\n    requireCurrency(from, BASE_CURRENCY, 'accountNo')\n    return pay(context, from, postingAmount(payload.amount, BASE_CURRENCY), {\n      txnCode: 'ATM', settlementGl: '1030', charge: fee('ATM_WITHDRAWAL', BASE_CURRENCY), summary: `ATM withdrawal at ${payload.terminalId}`,\n      narrative: payload.terminalId, needsAuthority: false,\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxtrf.rpgle#nxTransfer": {
@@ -3796,15 +3796,15 @@
   "web/src/engine/handlers/transfers.ts#transfer": {
    "file": "web/src/engine/handlers/transfers.ts",
    "symbol": "transfer",
-   "start": 21,
-   "end": 48,
+   "start": 22,
+   "end": 49,
    "text": "function transfer(context: CommandContext, from: Account, to: Account, about: Transfer): Prepared {\n  if (from.currency !== to.currency) reject('CURRENCY_MISMATCH', { field: 'toAccountNo', detail: `${from.currency} to ${to.currency}` })\n  const amount = postingAmount(about.amountText, from.currency)\n  checkLimits(context, from, amount)\n  const charge = about.feeCode === null ? 0n : fee(about.feeCode, from.currency)\n  requireFunds(context.state, from, amount + charge)\n  const originBranch = originFor(context, from)\n  return {\n    originBranch,\n    summary: `${about.summary} ${amountText(amount, from.currency)} from ${displayAccount(from.accountNo)} to ${displayAccount(to.accountNo)}`,\n    authority: { amount, currency: from.currency },\n    post: () => {\n      const journal = postRequired(context, {\n        txnCode: about.txnCode,\n        originBranch,\n        narrative: about.narrative,\n        lines: [\n          onAccount(from, 'D', amount),\n          onAccount(to, 'C', amount),\n          onAccount(from, 'D', charge),\n          onGl(from.branch, '4010', from.currency, 'C', charge),\n        ],\n      })\n      recordUsage(context, from, amount)\n      return posted(journal)\n    },\n  }\n}"
   },
   "web/src/engine/handlers/transfers.ts#transferHandlers.TRANSFER_INTERNAL": {
    "file": "web/src/engine/handlers/transfers.ts",
    "symbol": "transferHandlers.TRANSFER_INTERNAL",
-   "start": 51,
-   "end": 56,
+   "start": 52,
+   "end": 57,
    "text": "  TRANSFER_INTERNAL: (context, payload) => {\n    const [from, to] = requirePair(context.state, payload.fromAccountNo, payload.toAccountNo)\n    return transfer(context, from, to, {\n      txnCode: 'TRF', feeCode: 'TRANSFER_INTERNAL', amountText: payload.amount, summary: 'Transfer', narrative: payload.narrative,\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#nxVaPay": {
@@ -3831,9 +3831,9 @@
   "web/src/engine/handlers/transfers.ts#transferHandlers.VA_PAYMENT": {
    "file": "web/src/engine/handlers/transfers.ts",
    "symbol": "transferHandlers.VA_PAYMENT",
-   "start": 58,
-   "end": 66,
-   "text": "  VA_PAYMENT: (context, payload) => {\n    const target = context.state.virtualAccounts[payload.vaNo]\n    if (!target || target.status !== 'ACTIVE') return reject('VA_NOT_FOUND', { field: 'vaNo', detail: payload.vaNo })\n    const [from, to] = requirePair(context.state, payload.fromAccountNo, target.accountNo, 'vaNo')\n    return transfer(context, from, to, {\n      txnCode: 'VAP', feeCode: null, amountText: payload.amount, summary: `Virtual account payment ${target.vaNo}`,\n      narrative: payload.vaNo,\n    })\n  },"
+   "start": 59,
+   "end": 67,
+   "text": "  VA_PAYMENT: (context, payload) => {\n    const target = recordOf(context.state.virtualAccounts, payload.vaNo)\n    if (!target || target.status !== 'ACTIVE') return reject('VA_NOT_FOUND', { field: 'vaNo', detail: payload.vaNo })\n    const [from, to] = requirePair(context.state, payload.fromAccountNo, target.accountNo, 'vaNo')\n    return transfer(context, from, to, {\n      txnCode: 'VAP', feeCode: null, amountText: payload.amount, summary: `Virtual account payment ${target.vaNo}`,\n      narrative: payload.vaNo,\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#nxBillPay": {
    "file": "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle",
@@ -3859,9 +3859,9 @@
   "web/src/engine/handlers/payments.ts#paymentHandlers.BILL_PAYMENT": {
    "file": "web/src/engine/handlers/payments.ts",
    "symbol": "paymentHandlers.BILL_PAYMENT",
-   "start": 65,
-   "end": 73,
-   "text": "  BILL_PAYMENT: (context, payload) => {\n    const biller = context.state.billers[payload.billerCode] ?? reject('BILLER_NOT_FOUND', { field: 'billerCode', detail: payload.billerCode })\n    const from = requireDebitAccount(context.state, payload.fromAccountNo)\n    requireCurrency(from, BASE_CURRENCY)\n    return pay(context, from, postingAmount(payload.amount, BASE_CURRENCY), {\n      txnCode: 'BIL', settlementGl: '2400', charge: fee('BILL_PAYMENT', BASE_CURRENCY), summary: `Bill payment to ${biller.name}`,\n      narrative: payload.billReference, needsAuthority: true,\n    })\n  },"
+   "start": 66,
+   "end": 74,
+   "text": "  BILL_PAYMENT: (context, payload) => {\n    const biller = recordOf(context.state.billers, payload.billerCode) ?? reject('BILLER_NOT_FOUND', { field: 'billerCode', detail: payload.billerCode })\n    const from = requireDebitAccount(context.state, payload.fromAccountNo)\n    requireCurrency(from, BASE_CURRENCY)\n    return pay(context, from, postingAmount(payload.amount, BASE_CURRENCY), {\n      txnCode: 'BIL', settlementGl: '2400', charge: fee('BILL_PAYMENT', BASE_CURRENCY), summary: `Bill payment to ${biller.name}`,\n      narrative: payload.billReference, needsAuthority: true,\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#nxPayroll": {
    "file": "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle",
@@ -3894,8 +3894,8 @@
   "web/src/engine/handlers/transfers.ts#transferHandlers.PAYROLL_BATCH": {
    "file": "web/src/engine/handlers/transfers.ts",
    "symbol": "transferHandlers.PAYROLL_BATCH",
-   "start": 68,
-   "end": 99,
+   "start": 69,
+   "end": 100,
    "text": "  PAYROLL_BATCH: (context, payload) => {\n    const { state } = context\n    const from = requireDebitAccount(state, payload.fromAccountNo)\n    const credits = payload.lines.map((line, index) => {\n      const field = `lines[${index}].accountNo`\n      const to = requireAccount(state, line.accountNo, field)\n      if (to.accountNo === from.accountNo) reject('SAME_ACCOUNT', { field })\n      checkCredit(to, field)\n      requireCurrency(to, from.currency, field)\n      return { to, amount: postingAmount(line.amount, from.currency, `lines[${index}].amount`) }\n    })\n    const total = sum(credits.map((credit) => credit.amount))\n    const charge = fee('PAYROLL_LINE', from.currency) * BigInt(credits.length)\n    requireFunds(state, from, total + charge, 'fromAccountNo')\n    const originBranch = originFor(context, from)\n    return {\n      originBranch,\n      summary: `Payroll ${payload.batchName}, ${credits.length} lines, ${amountText(total, from.currency)}`,\n      authority: { amount: total, currency: from.currency },\n      post: () => {\n        const lines: DraftLine[] = [\n          onAccount(from, 'D', total),\n          ...credits.map((credit) => onAccount(credit.to, 'C', credit.amount)),\n          onAccount(from, 'D', charge),\n          onGl(from.branch, '4010', from.currency, 'C', charge),\n        ]\n        const journal = postRequired(context, { txnCode: 'PAY', originBranch, narrative: payload.batchName, lines })\n        recordUsage(context, from, total)\n        return posted(journal)\n      },\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#nxQrisPay": {
@@ -3922,9 +3922,9 @@
   "web/src/engine/handlers/payments.ts#paymentHandlers.QRIS_PAYMENT": {
    "file": "web/src/engine/handlers/payments.ts",
    "symbol": "paymentHandlers.QRIS_PAYMENT",
-   "start": 75,
-   "end": 85,
-   "text": "  QRIS_PAYMENT: (context, payload) => {\n    const merchant = context.state.merchants[payload.merchantId] ?? reject('MERCHANT_NOT_FOUND', { field: 'merchantId', detail: payload.merchantId })\n    const from = requireDebitAccount(context.state, payload.fromAccountNo)\n    requireCurrency(from, BASE_CURRENCY)\n    const amount = postingAmount(payload.amount, BASE_CURRENCY)\n    requireRailRange('QRIS', amount)\n    return pay(context, from, amount, {\n      txnCode: 'QRP', settlementGl: rail('QRIS').settlementGl, charge: rail('QRIS').fee, summary: `QRIS payment to ${merchant.name}`,\n      narrative: payload.merchantId, needsAuthority: false,\n    })\n  },"
+   "start": 76,
+   "end": 86,
+   "text": "  QRIS_PAYMENT: (context, payload) => {\n    const merchant = recordOf(context.state.merchants, payload.merchantId) ?? reject('MERCHANT_NOT_FOUND', { field: 'merchantId', detail: payload.merchantId })\n    const from = requireDebitAccount(context.state, payload.fromAccountNo)\n    requireCurrency(from, BASE_CURRENCY)\n    const amount = postingAmount(payload.amount, BASE_CURRENCY)\n    requireRailRange('QRIS', amount)\n    return pay(context, from, amount, {\n      txnCode: 'QRP', settlementGl: rail('QRIS').settlementGl, charge: rail('QRIS').fee, summary: `QRIS payment to ${merchant.name}`,\n      narrative: payload.merchantId, needsAuthority: false,\n    })\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailOut": {
    "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
@@ -3950,15 +3950,15 @@
   "web/src/engine/handlers/rails.ts#railHandlers.EXTERNAL_TRANSFER": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "railHandlers.EXTERNAL_TRANSFER",
-   "start": 101,
-   "end": 132,
+   "start": 102,
+   "end": 133,
    "text": "  EXTERNAL_TRANSFER: (context, payload) => {\n    const from = requireDebitAccount(context.state, payload.fromAccountNo)\n    requireCurrency(from, BASE_CURRENCY)\n    const amount = postingAmount(payload.amount, BASE_CURRENCY)\n    requireRailRange(payload.rail, amount)\n    checkLimits(context, from, amount)\n    const charge = rail(payload.rail).fee\n    requireFunds(context.state, from, amount + charge)\n    const originBranch = originFor(context, from)\n    return {\n      originBranch,\n      summary: `${rail(payload.rail).name} ${amountText(amount, BASE_CURRENCY)} from ${displayAccount(from.accountNo)} to ${payload.toBank} ${payload.toAccountNo}`,\n      authority: { amount, currency: BASE_CURRENCY },\n      post: () => {\n        const journal = postRequired(context, {\n          txnCode: 'EXO', originBranch, narrative: payload.beneficiaryName,\n          lines: [\n            onAccount(from, 'D', amount),\n            onGl(HEAD_OFFICE, '2310', BASE_CURRENCY, 'C', amount),\n            onAccount(from, 'D', charge),\n            onGl(from.branch, '4010', BASE_CURRENCY, 'C', charge),\n          ],\n        })\n        recordUsage(context, from, amount)\n        const { toBank, toAccountNo, beneficiaryName } = payload\n        const orderId = createOrder(context, {\n          rail: payload.rail, accountNo: from.accountNo, toBank, toAccountNo, beneficiaryName, amount: formatMoney(amount), fee: formatMoney(charge), reference: journal.reference,\n        })\n        return { journal, result: { orderId, orderStatus: 'SENT' }, afterCommit: () => deliver(context, orderId, originBranch) }\n      },\n    }\n  },"
   },
   "web/src/engine/handlers/rails.ts#createOrder": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "createOrder",
-   "start": 68,
-   "end": 77,
+   "start": 69,
+   "end": 78,
    "text": "function createOrder(context: CommandContext, order: Pick<PaymentOrder, 'rail' | 'accountNo' | 'toBank' | 'toAccountNo' | 'beneficiaryName' | 'amount' | 'fee' | 'reference'>): string {\n  const number = context.state.sequences.order + 1\n  const orderId = `PO${number}`\n  context.work.patch(context.state.sequences, { order: number })\n  context.work.put(context.state.orders, orderId, {\n    ...order, orderId, maker: context.user.userId, status: 'SENT', settlementReference: null, businessDate: context.state.day.businessDate,\n    createdAt: context.now(), resolvedAt: null, adapterMessage: null,\n  })\n  return orderId\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#postSettlement": {
@@ -3992,8 +3992,8 @@
   "web/src/engine/handlers/rails.ts#finishOrder": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "finishOrder",
-   "start": 29,
-   "end": 47,
+   "start": 30,
+   "end": 48,
    "text": "/**\n * Settles the order against the rail or reverses the outgoing journal, after its settlement if there is one. Every journal repeats\n * the narrative of the outgoing one, and all are posted before the order gets its final status.\n */\nfunction finishOrder(context: CommandContext, order: PaymentOrder, outcome: Outcome, originBranch: string): Journal {\n  const original = journalOf(context.state, order.reference)\n  if (outcome === 'REJECTED' && order.status === 'SETTLED') {\n    postReversal(context, journalOf(context.state, order.settlementReference), originBranch, original.narrative)\n  }\n  const amount = parseMoney(order.amount)\n  const journal = outcome === 'SETTLED'\n    ? postRequired(context, {\n        txnCode: 'EXS', originBranch, narrative: original.narrative,\n        lines: [onGl(HEAD_OFFICE, '2310', BASE_CURRENCY, 'D', amount), onGl(HEAD_OFFICE, rail(order.rail).settlementGl, BASE_CURRENCY, 'C', amount)],\n      })\n    : postReversal(context, original, originBranch, original.narrative)\n  context.work.patch(order, { status: outcome, settlementReference: journal.reference, resolvedAt: context.now() })\n  return journal\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailIn": {
@@ -4027,15 +4027,15 @@
   "web/src/engine/handlers/rails.ts#incomingTarget": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "incomingTarget",
-   "start": 79,
-   "end": 91,
+   "start": 80,
+   "end": 92,
    "text": "/** The account to credit, or the error symbol that sends the money to suspense. */\nfunction incomingTarget(state: EngineState, accountNo: string): { account: Account } | { reason: string } {\n  try {\n    const account = requireAccount(state, accountNo)\n    if (!isTransactional(account)) reject('PRODUCT_NOT_ELIGIBLE')\n    requireCurrency(account, BASE_CURRENCY)\n    checkCredit(account)\n    return { account }\n  } catch (error) {\n    if (error instanceof EngineError) return { reason: error.symbol }\n    throw error\n  }\n}"
   },
   "web/src/engine/handlers/rails.ts#railHandlers.INCOMING_CREDIT": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "railHandlers.INCOMING_CREDIT",
-   "start": 154,
-   "end": 181,
+   "start": 155,
+   "end": 182,
    "text": "  INCOMING_CREDIT: (context, payload) => {\n    const { state, work } = context\n    const amount = postingAmount(payload.amount, BASE_CURRENCY)\n    const target = incomingTarget(state, payload.toAccountNo)\n    const { settlementGl, name } = rail(payload.rail)\n    const narrative = payload.senderName\n    return {\n      originBranch: originFor(context),\n      summary: `Incoming ${name} ${amountText(amount, BASE_CURRENCY)} for ${payload.toAccountNo}`,\n      authority: null,\n      post: () => {\n        if ('account' in target) return posted(creditIncoming(context, target.account, settlementGl, amount, narrative))\n        const journal = postRequired(context, {\n          txnCode: 'SUS', originBranch: originFor(context), narrative,\n          lines: [onGl(HEAD_OFFICE, settlementGl, BASE_CURRENCY, 'D', amount), onGl(HEAD_OFFICE, '2300', BASE_CURRENCY, 'C', amount)],\n        })\n        const number = state.sequences.suspense + 1\n        const suspenseId = `SU${number}`\n        work.patch(state.sequences, { suspense: number })\n        work.put(state.suspense, suspenseId, {\n          suspenseId, rail: payload.rail, toAccountNo: payload.toAccountNo, amount: formatMoney(amount), currency: BASE_CURRENCY, reason: target.reason,\n          senderBank: payload.senderBank, senderName: payload.senderName, status: 'OPEN', reference: journal.reference, resolutionReference: null,\n          businessDate: state.day.businessDate, createdAt: context.now(), resolvedAt: null,\n        })\n        return posted(journal, { suspenseId })\n      },\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#openSuspense": {
@@ -4055,8 +4055,8 @@
   "web/src/engine/handlers/rails.ts#creditIncoming": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "creditIncoming",
-   "start": 93,
-   "end": 98,
+   "start": 94,
+   "end": 99,
    "text": "function creditIncoming(context: CommandContext, account: Account, settlementGl: string, amount: Minor, narrative: string): Journal {\n  return postRequired(context, {\n    txnCode: 'EXI', originBranch: originFor(context), narrative,\n    lines: [onGl(HEAD_OFFICE, settlementGl, BASE_CURRENCY, 'D', amount), onAccount(account, 'C', amount)],\n  })\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxSuspResolve": {
@@ -4090,9 +4090,9 @@
   "web/src/engine/handlers/rails.ts#railHandlers.SUSPENSE_RESOLVE": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "railHandlers.SUSPENSE_RESOLVE",
-   "start": 183,
-   "end": 208,
-   "text": "  SUSPENSE_RESOLVE: (context, payload) => {\n    const item = context.state.suspense[payload.suspenseId]\n    if (!item || item.status !== 'OPEN') return reject('SUSPENSE_NOT_OPEN', { field: 'suspenseId', detail: payload.suspenseId })\n    const crediting = payload.action === 'CREDIT_ACCOUNT'\n    if (crediting && payload.accountNo === undefined) reject('VALIDATION_FAILED', { field: 'accountNo', detail: 'is required for CREDIT_ACCOUNT' })\n    const account = crediting ? requireCreditAccount(context.state, payload.accountNo ?? '', 'accountNo') : null\n    if (account) requireCurrency(account, BASE_CURRENCY, 'accountNo')\n    const originBranch = originFor(context)\n    const amount = parseMoney(item.amount)\n    return {\n      originBranch,\n      summary: `${account ? `Credit ${displayAccount(account.accountNo)} with` : 'Return'} suspense ${item.suspenseId} ${amountText(amount, item.currency)}`,\n      authority: account ? { amount, currency: item.currency } : null,\n      post: () => {\n        const journal = postRequired(context, {\n          txnCode: 'SUR', originBranch, narrative: journalOf(context.state, item.reference).narrative,\n          lines: [\n            onGl(HEAD_OFFICE, '2300', item.currency, 'D', amount),\n            account ? onAccount(account, 'C', amount) : onGl(HEAD_OFFICE, rail(item.rail).settlementGl, item.currency, 'C', amount),\n          ],\n        })\n        context.work.patch(item, { status: 'RESOLVED', resolutionReference: journal.reference, resolvedAt: context.now() })\n        return posted(journal)\n      },\n    }\n  },"
+   "start": 184,
+   "end": 209,
+   "text": "  SUSPENSE_RESOLVE: (context, payload) => {\n    const item = recordOf(context.state.suspense, payload.suspenseId)\n    if (!item || item.status !== 'OPEN') return reject('SUSPENSE_NOT_OPEN', { field: 'suspenseId', detail: payload.suspenseId })\n    const crediting = payload.action === 'CREDIT_ACCOUNT'\n    if (crediting && payload.accountNo === undefined) reject('VALIDATION_FAILED', { field: 'accountNo', detail: 'is required for CREDIT_ACCOUNT' })\n    const account = crediting ? requireCreditAccount(context.state, payload.accountNo ?? '', 'accountNo') : null\n    if (account) requireCurrency(account, BASE_CURRENCY, 'accountNo')\n    const originBranch = originFor(context)\n    const amount = parseMoney(item.amount)\n    return {\n      originBranch,\n      summary: `${account ? `Credit ${displayAccount(account.accountNo)} with` : 'Return'} suspense ${item.suspenseId} ${amountText(amount, item.currency)}`,\n      authority: account ? { amount, currency: item.currency } : null,\n      post: () => {\n        const journal = postRequired(context, {\n          txnCode: 'SUR', originBranch, narrative: journalOf(context.state, item.reference).narrative,\n          lines: [\n            onGl(HEAD_OFFICE, '2300', item.currency, 'D', amount),\n            account ? onAccount(account, 'C', amount) : onGl(HEAD_OFFICE, rail(item.rail).settlementGl, item.currency, 'C', amount),\n          ],\n        })\n        context.work.patch(item, { status: 'RESOLVED', resolutionReference: journal.reference, resolvedAt: context.now() })\n        return posted(journal)\n      },\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle#nxTdOpen": {
    "file": "native/ibmi/qrpglesrc/ops/nxdep.sqlrpgle",
@@ -4118,8 +4118,8 @@
   "web/src/engine/handlers/products.ts#productHandlers.TD_OPEN": {
    "file": "web/src/engine/handlers/products.ts",
    "symbol": "productHandlers.TD_OPEN",
-   "start": 32,
-   "end": 59,
+   "start": 33,
+   "end": 60,
    "text": "  TD_OPEN: (context, payload) => {\n    const { state, work } = context\n    const from = requireDebitAccount(state, payload.fromAccountNo)\n    const item = products.get(payload.productCode)\n    if (!item || item.kind !== 'TERM_DEPOSIT') return reject('PRODUCT_NOT_ELIGIBLE', { field: 'productCode', detail: payload.productCode })\n    requireCurrency(from, BASE_CURRENCY)\n    const amount = postingAmount(payload.amount, BASE_CURRENCY)\n    if (amount < parseMoney(item.minPlacement ?? '0.00')) reject('AMOUNT_INVALID', { field: 'amount', detail: `Minimum placement ${item.minPlacement}` })\n    requireFunds(state, from, amount)\n    const originBranch = originFor(context, from)\n    return {\n      originBranch,\n      summary: `${item.name} ${amountText(amount, BASE_CURRENCY)} from ${displayAccount(from.accountNo)}, ${payload.instruction}`,\n      authority: { amount, currency: BASE_CURRENCY },\n      post: () => {\n        const account = openAccount(context, { cifNo: from.cifNo, branch: from.branch, productCode: item.code, currency: BASE_CURRENCY })\n        const journal = postRequired(context, { txnCode: 'TDO', originBranch, lines: [onAccount(from, 'D', amount), onAccount(account, 'C', amount)] })\n        const startDate = state.day.businessDate\n        const termMonths = item.termMonths ?? 0\n        const maturityDate = addMonths(startDate, termMonths)\n        work.put(state.termDeposits, account.accountNo, {\n          accountNo: account.accountNo, linkedAccountNo: from.accountNo, principal: formatMoney(amount), rate: item.rate ?? '0.000000',\n          termMonths, startDate, maturityDate, instruction: payload.instruction, status: 'ACTIVE', rolloverCount: 0,\n        })\n        return posted(journal, { accountNo: account.accountNo })\n      },\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#mature": {
@@ -4188,9 +4188,9 @@
   "web/src/engine/handlers/products.ts#productHandlers.LOAN_ORIGINATE": {
    "file": "web/src/engine/handlers/products.ts",
    "symbol": "productHandlers.LOAN_ORIGINATE",
-   "start": 80,
-   "end": 122,
-   "text": "  LOAN_ORIGINATE: (context, payload) => {\n    const { state, work, user } = context\n    const customer = state.customers[payload.cifNo] ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })\n    if (customer.status !== 'ACTIVE') reject('CUSTOMER_INACTIVE', { field: 'cifNo', detail: payload.cifNo })\n    const item = products.get(payload.productCode)\n    if (!item || item.kind !== 'LOAN') return reject('PRODUCT_NOT_ELIGIBLE', { field: 'productCode', detail: payload.productCode })\n    const settlement = requireAccount(state, payload.settlementAccountNo, 'settlementAccountNo')\n    if (settlement.cifNo !== customer.cifNo) reject('PRODUCT_NOT_ELIGIBLE', { field: 'settlementAccountNo', detail: 'the account belongs to another customer' })\n    checkCredit(settlement, 'settlementAccountNo')\n    // Instalments are collected from this account, so it must allow debits as well.\n    if (settlement.restriction === 'DEBIT') reject('ACCOUNT_RESTRICTED', { field: 'settlementAccountNo', detail: settlement.accountNo })\n    requireCurrency(settlement, BASE_CURRENCY, 'settlementAccountNo')\n    const principal = postingAmount(payload.principal, BASE_CURRENCY, 'principal')\n    if (principal < parseMoney(item.minPrincipal ?? '0.00') || principal > parseMoney(item.maxPrincipal ?? '0.00')) reject('LOAN_TERMS_INVALID', { field: 'principal' })\n    if (payload.termMonths < (item.minTermMonths ?? 1) || payload.termMonths > (item.maxTermMonths ?? 0)) reject('LOAN_TERMS_INVALID', { field: 'termMonths' })\n    if (isBranchScoped(user) && settlement.branch !== user.branch) reject('BRANCH_SCOPE', { field: 'settlementAccountNo', detail: settlement.branch })\n    const originBranch = originFor(context)\n    return {\n      originBranch,\n      summary: `${item.name} ${amountText(principal, BASE_CURRENCY)} for ${customer.name}, ${payload.termMonths} months`,\n      authority: { amount: principal, currency: BASE_CURRENCY },\n      post: () => {\n        const charge = percentOf(principal, parseRate(item.provisionFeeRate ?? '0'), postingScale(BASE_CURRENCY))\n        const startDate = state.day.businessDate\n        const plan = instalmentPlan(principal, parseRate(item.rate ?? '0'), payload.termMonths, startDate)\n        const account = openAccount(context, { cifNo: customer.cifNo, branch: settlement.branch, productCode: item.code, currency: BASE_CURRENCY })\n        const journal = postRequired(context, {\n          txnCode: 'LND', originBranch,\n          lines: [\n            onAccount(account, 'D', principal),\n            onAccount(settlement, 'C', principal),\n            onAccount(settlement, 'D', charge),\n            onGl(settlement.branch, '4010', BASE_CURRENCY, 'C', charge),\n          ],\n        })\n        work.put(state.loans, account.accountNo, {\n          accountNo: account.accountNo, settlementAccountNo: settlement.accountNo, principal: formatMoney(principal), rate: item.rate ?? '0.000000',\n          penaltyRate: item.penaltyRate ?? '0.000000', termMonths: payload.termMonths, startDate, payment: formatMoney(plan.payment), status: 'ACTIVE', instalments: plan.instalments,\n        })\n        return posted(journal, { accountNo: account.accountNo })\n      },\n    }\n  },"
+   "start": 81,
+   "end": 123,
+   "text": "  LOAN_ORIGINATE: (context, payload) => {\n    const { state, work, user } = context\n    const customer = recordOf(state.customers, payload.cifNo) ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })\n    if (customer.status !== 'ACTIVE') reject('CUSTOMER_INACTIVE', { field: 'cifNo', detail: payload.cifNo })\n    const item = products.get(payload.productCode)\n    if (!item || item.kind !== 'LOAN') return reject('PRODUCT_NOT_ELIGIBLE', { field: 'productCode', detail: payload.productCode })\n    const settlement = requireAccount(state, payload.settlementAccountNo, 'settlementAccountNo')\n    if (settlement.cifNo !== customer.cifNo) reject('PRODUCT_NOT_ELIGIBLE', { field: 'settlementAccountNo', detail: 'the account belongs to another customer' })\n    checkCredit(settlement, 'settlementAccountNo')\n    // Instalments are collected from this account, so it must allow debits as well.\n    if (settlement.restriction === 'DEBIT') reject('ACCOUNT_RESTRICTED', { field: 'settlementAccountNo', detail: settlement.accountNo })\n    requireCurrency(settlement, BASE_CURRENCY, 'settlementAccountNo')\n    const principal = postingAmount(payload.principal, BASE_CURRENCY, 'principal')\n    if (principal < parseMoney(item.minPrincipal ?? '0.00') || principal > parseMoney(item.maxPrincipal ?? '0.00')) reject('LOAN_TERMS_INVALID', { field: 'principal' })\n    if (payload.termMonths < (item.minTermMonths ?? 1) || payload.termMonths > (item.maxTermMonths ?? 0)) reject('LOAN_TERMS_INVALID', { field: 'termMonths' })\n    if (isBranchScoped(user) && settlement.branch !== user.branch) reject('BRANCH_SCOPE', { field: 'settlementAccountNo', detail: settlement.branch })\n    const originBranch = originFor(context)\n    return {\n      originBranch,\n      summary: `${item.name} ${amountText(principal, BASE_CURRENCY)} for ${customer.name}, ${payload.termMonths} months`,\n      authority: { amount: principal, currency: BASE_CURRENCY },\n      post: () => {\n        const charge = percentOf(principal, parseRate(item.provisionFeeRate ?? '0'), postingScale(BASE_CURRENCY))\n        const startDate = state.day.businessDate\n        const plan = instalmentPlan(principal, parseRate(item.rate ?? '0'), payload.termMonths, startDate)\n        const account = openAccount(context, { cifNo: customer.cifNo, branch: settlement.branch, productCode: item.code, currency: BASE_CURRENCY })\n        const journal = postRequired(context, {\n          txnCode: 'LND', originBranch,\n          lines: [\n            onAccount(account, 'D', principal),\n            onAccount(settlement, 'C', principal),\n            onAccount(settlement, 'D', charge),\n            onGl(settlement.branch, '4010', BASE_CURRENCY, 'C', charge),\n          ],\n        })\n        work.put(state.loans, account.accountNo, {\n          accountNo: account.accountNo, settlementAccountNo: settlement.accountNo, principal: formatMoney(principal), rate: item.rate ?? '0.000000',\n          penaltyRate: item.penaltyRate ?? '0.000000', termMonths: payload.termMonths, startDate, payment: formatMoney(plan.payment), status: 'ACTIVE', instalments: plan.instalments,\n        })\n        return posted(journal, { accountNo: account.accountNo })\n      },\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#recogniseInterest": {
    "file": "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle",
@@ -4258,8 +4258,8 @@
   "web/src/engine/handlers/products.ts#productHandlers.LOAN_REPAY": {
    "file": "web/src/engine/handlers/products.ts",
    "symbol": "productHandlers.LOAN_REPAY",
-   "start": 124,
-   "end": 138,
+   "start": 125,
+   "end": 139,
    "text": "  LOAN_REPAY: (context, payload) => {\n    const loan = requireActiveLoan(context, payload.loanAccountNo)\n    const instalment = oldestDue(loan) ?? reject('NO_INSTALMENT_DUE', { field: 'loanAccountNo', detail: loan.accountNo })\n    const from = requireDebitAccount(context.state, payload.fromAccountNo)\n    requireCurrency(from, BASE_CURRENCY)\n    const due = collectionAmount(loan, instalment, context.state.day.businessDate)\n    requireFunds(context.state, from, due.total, 'fromAccountNo')\n    const originBranch = originFor(context, from)\n    return {\n      originBranch,\n      summary: `Instalment ${instalment.number} of ${displayAccount(loan.accountNo)} ${amountText(due.total, BASE_CURRENCY)}`,\n      authority: { amount: due.total, currency: BASE_CURRENCY },\n      post: () => posted(collectInstalment(context, loan, instalment, from, originBranch)),\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxloan.sqlrpgle#nxLoanPayoff": {
@@ -4293,8 +4293,8 @@
   "web/src/engine/handlers/products.ts#productHandlers.LOAN_PAYOFF": {
    "file": "web/src/engine/handlers/products.ts",
    "symbol": "productHandlers.LOAN_PAYOFF",
-   "start": 140,
-   "end": 153,
+   "start": 141,
+   "end": 154,
    "text": "  LOAN_PAYOFF: (context, payload) => {\n    const loan = requireActiveLoan(context, payload.loanAccountNo)\n    const from = requireDebitAccount(context.state, payload.fromAccountNo)\n    requireCurrency(from, BASE_CURRENCY)\n    const quote = payoffQuote(loan, requireAccount(context.state, loan.accountNo), context.state.day.businessDate)\n    requireFunds(context.state, from, quote.total, 'fromAccountNo')\n    const originBranch = originFor(context, from)\n    return {\n      originBranch,\n      summary: `Payoff of ${displayAccount(loan.accountNo)} ${amountText(quote.total, BASE_CURRENCY)}`,\n      authority: { amount: quote.total, currency: BASE_CURRENCY },\n      post: () => posted(payOffLoan(context, loan, from, originBranch)),\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxfx.sqlrpgle#nxFxDeal": {
@@ -4328,8 +4328,8 @@
   "web/src/engine/handlers/transfers.ts#transferHandlers.FX_DEAL": {
    "file": "web/src/engine/handlers/transfers.ts",
    "symbol": "transferHandlers.FX_DEAL",
-   "start": 101,
-   "end": 124,
+   "start": 102,
+   "end": 125,
    "text": "  FX_DEAL: (context, payload) => {\n    const { state } = context\n    const [from, to] = requirePair(state, payload.fromAccountNo, payload.toAccountNo)\n    const selling = from.currency !== BASE_CURRENCY\n    if (selling === (to.currency !== BASE_CURRENCY)) reject('FX_PAIR_UNSUPPORTED', { field: 'toAccountNo', detail: `${from.currency} to ${to.currency}` })\n    const currency = selling ? from.currency : to.currency\n    const foreign = postingAmount(payload.foreignAmount, currency, 'foreignAmount')\n    const quote = quoteDeal(state, currency, selling, foreign)\n    requireFunds(state, from, selling ? foreign : quote.idr, 'foreignAmount')\n    const originBranch = originFor(context, from)\n    const branch = from.branch\n    return {\n      originBranch,\n      summary: `Customer ${selling ? 'sells' : 'buys'} ${amountText(foreign, currency)} at ${quote.rate} for ${amountText(quote.idr, BASE_CURRENCY)}`,\n      authority: { amount: quote.idr, currency: BASE_CURRENCY },\n      post: () => {\n        const lines = selling\n          ? [onAccount(from, 'D', foreign), onGl(branch, '1300', currency, 'C', foreign), onGl(branch, '1310', BASE_CURRENCY, 'D', quote.idr), onAccount(to, 'C', quote.idr)]\n          : [onAccount(from, 'D', quote.idr), onGl(branch, '1310', BASE_CURRENCY, 'C', quote.idr), onGl(branch, '1300', currency, 'D', foreign), onAccount(to, 'C', foreign)]\n        const journal = postRequired(context, { txnCode: 'FXD', originBranch, lines })\n        return posted(journal, { rate: quote.rate, idrAmount: formatMoney(quote.idr) })\n      },\n    }\n  },"
   },
   "web/src/engine/fx.ts#quoteDeal": {
@@ -4468,22 +4468,22 @@
   "web/src/engine/handlers/accounts.ts#closeAccount": {
    "file": "web/src/engine/handlers/accounts.ts",
    "symbol": "closeAccount",
-   "start": 47,
-   "end": 67,
+   "start": 48,
+   "end": 68,
    "text": "function closeAccount(context: CommandContext, account: Account, payout: Account | null, reason: string): ReturnType<typeof postJournal> {\n  const gross = parseMoney(account.accruedPosted)\n  const tax = interestTax(context.state, gross, account.currency, ledger(account))\n  const total = ledger(account) + gross - tax\n  const { branch, currency } = account\n  const journal = postJournal(context, {\n    txnCode: 'CLS',\n    originBranch: originFor(context),\n    narrative: reason,\n    lines: [\n      onGl(branch, '2100', currency, 'D', gross),\n      onAccount(account, 'C', gross),\n      onAccount(account, 'D', tax),\n      onGl(branch, '2200', currency, 'C', tax),\n      onAccount(account, 'D', total),\n      ...(payout ? [onAccount(payout, 'C', total)] : []),\n    ],\n  })\n  context.work.patch(account, { status: 'CLOSED', closedOn: context.state.day.businessDate, accruedInterest: '0.000000', accruedPosted: '0.00' })\n  return journal\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxglj.sqlrpgle#nxGlJournal": {
    "file": "native/ibmi/qrpglesrc/ops/nxglj.sqlrpgle",
    "symbol": "nxGlJournal",
-   "start": 24,
-   "end": 50,
+   "start": 23,
+   "end": 49,
    "text": "dcl-proc nxGlJournal export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds draft likeds(draft_t);\n  dcl-s journalNo int(20);\n\n  if not checkPlaces(payload: res);\n    return;\n  endif;\n  nxDraftOpen(draft: 'GLJ': nxOriginBranch(ctx: ''): nxText(payload: 'narrative'));\n  if not draftLines(payload: draft: res)\n     or not checkBalance(payload: res)\n     or not checkScales(payload: res)\n     or not nxCheckVault(draft: 'lines': res);\n    return;\n  endif;\n\n  // A journal can hold several currencies, so it has no authority amount.\n  if nxAuthoriseService(ctx: payload: 'Manual journal with ' + %char(payload.rowCount)\n                        + ' lines, ' + debitText(draft): res);\n    journalNo = nxPost(ctx: draft: res);\n  endif;\nend-proc;"
   },
   "native/ibmi/qrpglesrc/ops/nxglj.sqlrpgle#draftLines": {
    "file": "native/ibmi/qrpglesrc/ops/nxglj.sqlrpgle",
    "symbol": "draftLines",
-   "start": 90,
-   "end": 127,
+   "start": 85,
+   "end": 122,
    "text": "// Drafts the lines as entered. A centralised GL account always posts at head office.\ndcl-proc draftLines;\n  dcl-pi *n ind;\n    payload likeds(payload_t) const;\n    draft   likeds(draft_t);\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds row likeds(row_t);\n  dcl-s branchCode varchar(3);\n  dcl-s centralised char(1);\n  dcl-s index int(10);\n\n  for index = 1 to payload.rowCount;\n    row = payload.rows(index);\n    exec sql\n      select centralised\n        into :centralised\n        from GL_ACCOUNT\n       where code = :row.gl\n         and manual = 'Y';\n    if not nxSqlOk(sqlstate: sqlcode: 'read GL account': res);\n      return *off;\n    endif;\n    if sqlcode = 100;\n      nxFail(res: NXE_GL_ACCOUNT_INVALID: nxLineField(index: 'gl'));\n      return *off;\n    endif;\n    // The catalogue knows all three codes by now, so nothing is cut.\n    branchCode = %subst(row.branch: 1: 3);\n    if centralised = 'Y';\n      branchCode = NX_CENTRAL;\n    endif;\n    nxDraftGl(draft: branchCode: %subst(row.gl: 1: 4): %subst(row.currency: 1: 3): row.side:\n              row.amount);\n  endfor;\n  return *on;\nend-proc;"
   },
   "server/src/main/java/io/nexus400/reference/gl/GlJournalHandler.java#prepare": {
@@ -4503,15 +4503,15 @@
   "web/src/engine/handlers/control.ts#controlHandlers.GL_JOURNAL": {
    "file": "web/src/engine/handlers/control.ts",
    "symbol": "controlHandlers.GL_JOURNAL",
-   "start": 81,
-   "end": 91,
+   "start": 82,
+   "end": 92,
    "text": "  GL_JOURNAL: (context, payload) => {\n    const lines = manualLines(payload.lines)\n    requireVaultCash(context.state, lines, 'lines')\n    const originBranch = originFor(context)\n    return {\n      originBranch,\n      summary: `Manual GL journal, ${lines.length} lines: ${payload.narrative}`,\n      authority: null,\n      post: () => posted(postRequired(context, { txnCode: 'GLJ', originBranch, narrative: payload.narrative, lines })),\n    }\n  },"
   },
   "web/src/engine/handlers/control.ts#manualLines": {
    "file": "web/src/engine/handlers/control.ts",
    "symbol": "manualLines",
-   "start": 16,
-   "end": 33,
+   "start": 17,
+   "end": 34,
    "text": "function manualLines(lines: readonly GlJournalLine[]): DraftLine[] {\n  lines.forEach((line, index) => {\n    if (!branches.has(line.branch)) reject('VALIDATION_FAILED', { field: `lines[${index}].branch`, detail: 'unknown branch' })\n    if (!currencies.has(line.currency)) reject('VALIDATION_FAILED', { field: `lines[${index}].currency`, detail: 'unknown currency' })\n  })\n  lines.forEach((line, index) => {\n    if (!glAccounts.get(line.gl)?.manual) reject('GL_ACCOUNT_INVALID', { field: `lines[${index}].gl`, detail: line.gl })\n  })\n  const net = new Map<string, bigint>()\n  for (const line of lines) {\n    const amount = parseScaled(line.amount, COMPARE_SCALE)\n    net.set(line.currency, (net.get(line.currency) ?? 0n) + (line.drCr === 'D' ? amount : -amount))\n  }\n  for (const [currency, difference] of net) {\n    if (difference !== 0n) reject('UNBALANCED_JOURNAL', { field: 'lines', detail: `${currency} differs by ${formatScaled(difference, COMPARE_SCALE).replace(/(\\.\\d\\d)0+$/, '$1')}` })\n  }\n  return lines.map((line, index) => onGl(line.branch, line.gl, line.currency, line.drCr, postingAmount(line.amount, line.currency, `lines[${index}].amount`)))\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#nxDraftReversal": {

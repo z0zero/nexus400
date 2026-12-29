@@ -142,7 +142,7 @@
      "line": 101,
      "before": "3. ",
      "text": "Channel fits the identity (staff use `TELLER` or `5250`; the service identity uses only the `serviceChannels` of the operation in `catalog/operations.json`): `VALIDATION_FAILED`.",
-     "after": " The payload is a JSON object that has a UTF-8 form. Any other body, and one that holds half of a surrogate pair in a name or a text, gives `VALIDATION_FAILED` without a field before any field is looked at, because no engine could store or compare it as it was sent. Then the payload shape (required fields, enumerations, dates): `VALIDATION_FAILED`. Identifiers hold at most 64 and free text at most 140 characters, counted in Unicode code points after trimming, and an unknown field gives `VALIDATION_FAILED`. Whitespace here means space, tab, line feed and carriage return. It is removed around identifiers and free text, not around amounts, dates and enumerations. A control character (U+0000 to U+001F, U+007F to U+009F) that remains inside gives `VALIDATION_FAILED`, because it can change what a terminal shows. Null and blank text count as missing. Trimming and dropping happen before this check and before the fingerprint. Whole numbers are JSON numbers. Then amounts: `AMOUNT_INVALID`. Scale is checked once the currency is known, at the position given in the common account checks and in section 5: `AMOUNT_SCALE`."
+     "after": " The payload is a JSON object that has a UTF-8 form. Any other body, and one that holds half of a surrogate pair in a name or a text, gives `VALIDATION_FAILED` without a field before any field is looked at, because no engine could store or compare it as it was sent. Then the payload shape (required fields, enumerations, dates, 1 to 500 lines in a list and at least two in a GL_JOURNAL): `VALIDATION_FAILED`. Identifiers hold at most 64 and free text at most 140 characters, counted in Unicode code points after trimming, and an unknown field gives `VALIDATION_FAILED`. Whitespace here means space, tab, line feed and carriage return. It is removed around identifiers and free text, not around amounts, dates and enumerations. A control character (U+0000 to U+001F, U+007F to U+009F) that remains inside gives `VALIDATION_FAILED`, because it can change what a terminal shows. Null and blank text count as missing. Trimming and dropping happen before this check and before the fingerprint. Whole numbers are JSON numbers. Then amounts: `AMOUNT_INVALID`. Scale is checked once the currency is known, at the position given in the common account checks and in section 5: `AMOUNT_SCALE`."
     }
    ],
    "code": {
@@ -437,7 +437,7 @@
      "section": "4",
      "title": "Command processing",
      "line": 101,
-     "before": "3. Channel fits the identity (staff use `TELLER` or `5250`; the service identity uses only the `serviceChannels` of the operation in `catalog/operations.json`): `VALIDATION_FAILED`. The payload is a JSON object that has a UTF-8 form. Any other body, and one that holds half of a surrogate pair in a name or a text, gives `VALIDATION_FAILED` without a field before any field is looked at, because no engine could store or compare it as it was sent. Then the payload shape (required fields, enumerations, dates): `VALIDATION_FAILED`. ",
+     "before": "3. Channel fits the identity (staff use `TELLER` or `5250`; the service identity uses only the `serviceChannels` of the operation in `catalog/operations.json`): `VALIDATION_FAILED`. The payload is a JSON object that has a UTF-8 form. Any other body, and one that holds half of a surrogate pair in a name or a text, gives `VALIDATION_FAILED` without a field before any field is looked at, because no engine could store or compare it as it was sent. Then the payload shape (required fields, enumerations, dates, 1 to 500 lines in a list and at least two in a GL_JOURNAL): `VALIDATION_FAILED`. ",
      "text": "Identifiers hold at most 64 and free text at most 140 characters, counted in Unicode code points after trimming, and an unknown field gives `VALIDATION_FAILED`. Whitespace here means space, tab, line feed and carriage return. It is removed around identifiers and free text, not around amounts, dates and enumerations. A control character (U+0000 to U+001F, U+007F to U+009F) that remains inside gives `VALIDATION_FAILED`, because it can change what a terminal shows. Null and blank text count as missing. Trimming and dropping happen before this check and before the fingerprint.",
      "after": " Whole numbers are JSON numbers. Then amounts: `AMOUNT_INVALID`. Scale is checked once the currency is known, at the position given in the common account checks and in section 5: `AMOUNT_SCALE`."
     }
@@ -1126,9 +1126,9 @@
   "web/src/engine/pipeline.ts#CommandPipeline.process": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "CommandPipeline.process",
-   "start": 87,
-   "end": 130,
-   "text": "  private process(request: CommandRequest, correlationId: string, startedAt: number): CommandResult {\n    const { state, work, services } = this\n    const user = requireUser(state, request.userId)\n    const definition = requirePermission(user, request)\n    const requestKey = requireKey(request)\n    requireChannel(user, definition, request.channel)\n    const payload = validatePayload(definition.code, definition.payload, request.payload)\n    if (definition.code === 'BATCH_RUN') requireKnownStep(payload as unknown as Payloads['BATCH_RUN'])\n\n    const fingerprint = sha256([definition.code, user.userId, request.channel, canonicalJson(payload)].join('\\n'))\n    const stored = Object.hasOwn(state.requests, requestKey) ? state.requests[requestKey] : undefined\n    if (stored) {\n      if (stored.fingerprint !== fingerprint) reject('IDEMPOTENCY_KEY_REUSED', { field: 'requestKey' })\n      const replay = { ...stored.result, replayed: true }\n      this.audit(request, replay, correlationId, startedAt)\n      work.commit()\n      return replay\n    }\n    if (definition.financial && state.day.state !== 'OPEN') reject('BUSINESS_DAY_CLOSED', { detail: state.day.state })\n\n    const context: CommandContext = {\n      state, work, user, requestKey, correlationId, operation: definition.code, channel: request.channel, checker: null, approvalId: null, tillId: null,\n      now: () => this.now(), fault: services.fault,\n    }\n    const finish = (outcome: Outcome): CommandResult => {\n      const result = this.envelope(request, correlationId, outcome)\n      if (result.status !== 'REJECTED' && result.status !== 'FAILED') {\n        work.put(state.requests, requestKey, {\n          fingerprint, result, userId: user.userId, operation: definition.code, channel: request.channel, businessDate: result.businessDate, createdAt: context.now(),\n        })\n      }\n      this.audit(request, result, correlationId, startedAt)\n      return result\n    }\n\n    if (definition.code === 'BATCH_RUN') {\n      const order = payload as unknown as Payloads['BATCH_RUN']\n      const { error, result } = runBatch(context, order)\n      const envelope = finish({ status: error ? 'FAILED' : 'COMPLETED', businessDate: order.businessDate, error, result })\n      work.commit()\n      return envelope\n    }\n    return this.post(context, definition, prepareOperation(context, payload), payload, finish)\n  }"
+   "start": 88,
+   "end": 131,
+   "text": "  private process(request: CommandRequest, correlationId: string, startedAt: number): CommandResult {\n    const { state, work, services } = this\n    const user = requireUser(state, request.userId)\n    const definition = requirePermission(user, request)\n    const requestKey = requireKey(request)\n    requireChannel(user, definition, request.channel)\n    const payload = validatePayload(definition.code, definition.payload, request.payload)\n    if (definition.code === 'BATCH_RUN') requireKnownStep(payload as unknown as Payloads['BATCH_RUN'])\n\n    const fingerprint = sha256([definition.code, user.userId, request.channel, canonicalJson(payload)].join('\\n'))\n    const stored = recordOf(state.requests, requestKey)\n    if (stored) {\n      if (stored.fingerprint !== fingerprint) reject('IDEMPOTENCY_KEY_REUSED', { field: 'requestKey' })\n      const replay = { ...stored.result, replayed: true }\n      this.audit(request, replay, correlationId, startedAt)\n      work.commit()\n      return replay\n    }\n    if (definition.financial && state.day.state !== 'OPEN') reject('BUSINESS_DAY_CLOSED', { detail: state.day.state })\n\n    const context: CommandContext = {\n      state, work, user, requestKey, correlationId, operation: definition.code, channel: request.channel, checker: null, approvalId: null, tillId: null,\n      now: () => this.now(), fault: services.fault,\n    }\n    const finish = (outcome: Outcome): CommandResult => {\n      const result = this.envelope(request, correlationId, outcome)\n      if (result.status !== 'REJECTED' && result.status !== 'FAILED') {\n        work.put(state.requests, requestKey, {\n          fingerprint, result, userId: user.userId, operation: definition.code, channel: request.channel, businessDate: result.businessDate, createdAt: context.now(),\n        })\n      }\n      this.audit(request, result, correlationId, startedAt)\n      return result\n    }\n\n    if (definition.code === 'BATCH_RUN') {\n      const order = payload as unknown as Payloads['BATCH_RUN']\n      const { error, result } = runBatch(context, order)\n      const envelope = finish({ status: error ? 'FAILED' : 'COMPLETED', businessDate: order.businessDate, error, result })\n      work.commit()\n      return envelope\n    }\n    return this.post(context, definition, prepareOperation(context, payload), payload, finish)\n  }"
   },
   "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxHasPermission": {
    "file": "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle",
@@ -1147,15 +1147,15 @@
   "web/src/engine/pipeline.ts#requirePermission": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "requirePermission",
-   "start": 41,
-   "end": 44,
+   "start": 42,
+   "end": 45,
    "text": "function requirePermission(user: User, request: CommandRequest): OperationDefinition {\n  const definition = operations.get(request.operation) ?? reject('VALIDATION_FAILED', { field: 'operation', detail: 'unknown operation' })\n  return roles.get(user.role)?.permissions.includes(definition.permission) ? definition : reject('FORBIDDEN', { detail: definition.permission })\n}"
   },
   "web/src/engine/pipeline.ts#requireChannel": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "requireChannel",
-   "start": 55,
-   "end": 58,
+   "start": 56,
+   "end": 59,
    "text": "function requireChannel(user: User, definition: OperationDefinition, channel: string): void {\n  const allowed = roles.get(user.role)?.service ? definition.serviceChannels?.includes(channel) : STAFF_CHANNELS.has(channel)\n  if (!allowed) reject('VALIDATION_FAILED', { field: 'channel', detail: `${definition.code} is not available to ${user.role} on ${channel}` })\n}"
   },
   "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#isValidKey": {
@@ -1168,8 +1168,8 @@
   "web/src/engine/pipeline.ts#requireKey": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "requireKey",
-   "start": 51,
-   "end": 53,
+   "start": 52,
+   "end": 54,
    "text": "function requireKey(request: CommandRequest): string {\n  return usableKey(request) ?? reject('IDEMPOTENCY_KEY_REQUIRED', { field: 'requestKey' })\n}"
   },
   "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle#nxClaimRequest": {
@@ -1322,8 +1322,8 @@
   "web/src/engine/pipeline.ts#CommandPipeline.execute": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "CommandPipeline.execute",
-   "start": 72,
-   "end": 85,
+   "start": 73,
+   "end": 86,
    "text": "  execute(request: CommandRequest): CommandResult {\n    const startedAt = this.services.clock()\n    const correlationId = request.correlationId ?? this.services.newCorrelationId()\n    try {\n      return this.process(request, correlationId, startedAt)\n    } catch (error) {\n      this.work.rollback()\n      const known = error instanceof EngineError ? error : new EngineError('INTERNAL_ERROR', { detail: error instanceof Error ? error.message : String(error) })\n      const result = this.envelope(request, correlationId, { status: known.status, error: known })\n      this.audit(request, result, correlationId, startedAt)\n      this.work.commit()\n      return result\n    }\n  }"
   },
   "web/src/engine/unit-of-work.ts#UnitOfWork": {
@@ -1421,8 +1421,8 @@
    "file": "server/src/main/java/io/nexus400/reference/platform/LostConnection.java",
    "symbol": "leavesOutcomeOpen",
    "start": 17,
-   "end": 32,
-   "text": "    /**\n     * True when the connection broke after work had been sent. The database may have committed before it broke, so nobody may claim\n     * that nothing was posted. Without a connection from the start, nothing was sent.\n     */\n    public static boolean leavesOutcomeOpen(Throwable failure) {\n        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {\n            if (cause instanceof CannotCreateTransactionException) {\n                return false;\n            }\n            // The commit or the rollback failed. After a broken commit Spring tries a rollback, and its failure replaces the first one.\n            if (cause instanceof TransactionSystemException || isBroken(cause)) {\n                return true;\n            }\n        }\n        return false;\n    }"
+   "end": 31,
+   "text": "    /**\n     * True when the connection broke after work had been sent. The database may have committed before it broke, so nobody may claim\n     * that nothing was posted. Without a connection from the start, nothing was sent.\n     */\n    public static boolean leavesOutcomeOpen(Throwable failure) {\n        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {\n            if (cause instanceof CannotCreateTransactionException) {\n                return false;\n            }\n            if (isBroken(cause)) {\n                return true;\n            }\n        }\n        return false;\n    }"
   },
   "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java#problem": {
    "file": "server/src/main/java/io/nexus400/reference/engine/ReferenceEngine.java",
@@ -1483,9 +1483,9 @@
   "web/src/engine/pipeline.ts#CommandPipeline.audit": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "CommandPipeline.audit",
-   "start": 212,
-   "end": 234,
-   "text": "  /** A replay is recorded with its own correlation identifier, on the day it arrives, and with the status of the stored result. */\n  private audit(request: CommandRequest, result: CommandResult, correlationId: string, startedAt: number): void {\n    const user = Object.hasOwn(this.state.users, request.userId) ? this.state.users[request.userId] : undefined\n    const executionMs = Math.max(Math.round(this.services.clock() - startedAt), 0)\n    appendAudit(this.state, this.work, {\n      occurredAt: this.now(),\n      businessDate: result.replayed ? this.state.day.businessDate : result.businessDate,\n      userId: request.userId,\n      role: user?.role ?? 'UNKNOWN',\n      branch: user?.branch ?? '000',\n      channel: channels.has(request.channel) ? request.channel : 'NONE',\n      operation: request.operation,\n      requestKey: usableKey(request),\n      outcome: result.status,\n      errorCode: result.error?.code ?? null,\n      reference: result.reference,\n      approvalId: result.approvalId,\n      replayed: result.replayed,\n      correlationId,\n      payloadDigest: isReadable(request.payload) ? sha256(canonicalJson(request.payload)) : null,\n      executionMs,\n    })\n  }"
+   "start": 213,
+   "end": 235,
+   "text": "  /** A replay is recorded with its own correlation identifier, on the day it arrives, and with the status of the stored result. */\n  private audit(request: CommandRequest, result: CommandResult, correlationId: string, startedAt: number): void {\n    const user = recordOf(this.state.users, request.userId)\n    const executionMs = Math.max(Math.round(this.services.clock() - startedAt), 0)\n    appendAudit(this.state, this.work, {\n      occurredAt: this.now(),\n      businessDate: result.replayed ? this.state.day.businessDate : result.businessDate,\n      userId: request.userId,\n      role: user?.role ?? 'UNKNOWN',\n      branch: user?.branch ?? '000',\n      channel: channels.has(request.channel) ? request.channel : 'NONE',\n      operation: request.operation,\n      requestKey: usableKey(request),\n      outcome: result.status,\n      errorCode: result.error?.code ?? null,\n      reference: result.reference,\n      approvalId: result.approvalId,\n      replayed: result.replayed,\n      correlationId,\n      payloadDigest: isReadable(request.payload) ? sha256(canonicalJson(request.payload)) : null,\n      executionMs,\n    })\n  }"
   },
   "native/ibmi/qrpglesrc/ops/nxdisp.sqlrpgle#nxDispatch": {
    "file": "native/ibmi/qrpglesrc/ops/nxdisp.sqlrpgle",

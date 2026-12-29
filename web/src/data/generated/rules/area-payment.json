@@ -658,8 +658,8 @@
   "web/src/engine/handlers/payments.ts#requireRailRange": {
    "file": "web/src/engine/handlers/payments.ts",
    "symbol": "requireRailRange",
-   "start": 49,
-   "end": 52,
+   "start": 50,
+   "end": 53,
    "text": "export function requireRailRange(code: Parameters<typeof rail>[0], amount: Minor): void {\n  const { min, max } = rail(code)\n  if (amount < min || amount > max) reject('RAIL_AMOUNT_RANGE', { field: 'amount', detail: `${formatMoney(min)} to ${formatMoney(max)}` })\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxAskRail": {
@@ -693,15 +693,15 @@
   "web/src/engine/handlers/rails.ts#deliver": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "deliver",
-   "start": 49,
-   "end": 66,
+   "start": 50,
+   "end": 67,
    "text": "/**\n * Synthetic adapter: 999 is rejected, 888 times out, any other destination is accepted. The answer\n * arrives inside the same call, so the day is still OPEN and nobody can have resolved the order:\n * the late and contradicting answers of the contract (RAIL_MISMATCH) cannot occur here.\n */\nfunction deliver(context: CommandContext, orderId: string, originBranch: string): Record<string, unknown> {\n  context.fault('AFTER_OUTGOING_COMMIT')\n  const order = orderById(context.state, orderId)\n  const answered = (adapterMessage: string) => context.work.patch(order, { adapterMessage })\n  if (order.toAccountNo.endsWith('888')) {\n    answered('No answer before the timeout')\n    return { exceptionId: leaveInDoubt(context, order), orderStatus: order.status }\n  }\n  const rejected = order.toAccountNo.endsWith('999')\n  answered(rejected ? 'Rejected by the destination bank' : 'Accepted')\n  finishOrder(context, order, rejected ? 'REJECTED' : 'SETTLED', originBranch)\n  return { orderStatus: order.status }\n}"
   },
   "web/src/engine/handlers/rails.ts#createOrder": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "createOrder",
-   "start": 68,
-   "end": 77,
+   "start": 69,
+   "end": 78,
    "text": "function createOrder(context: CommandContext, order: Pick<PaymentOrder, 'rail' | 'accountNo' | 'toBank' | 'toAccountNo' | 'beneficiaryName' | 'amount' | 'fee' | 'reference'>): string {\n  const number = context.state.sequences.order + 1\n  const orderId = `PO${number}`\n  context.work.patch(context.state.sequences, { order: number })\n  context.work.put(context.state.orders, orderId, {\n    ...order, orderId, maker: context.user.userId, status: 'SENT', settlementReference: null, businessDate: context.state.day.businessDate,\n    createdAt: context.now(), resolvedAt: null, adapterMessage: null,\n  })\n  return orderId\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailAnswer": {
@@ -791,15 +791,15 @@
   "web/src/engine/handlers/rails.ts#railHandlers.ORDER_RESOLVE": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "railHandlers.ORDER_RESOLVE",
-   "start": 134,
-   "end": 152,
+   "start": 135,
+   "end": 153,
    "text": "  ORDER_RESOLVE: (context, payload) => {\n    const order = orderById(context.state, payload.orderId)\n    if (order.maker === context.user.userId) reject('SELF_APPROVAL_FORBIDDEN', { field: 'orderId', detail: 'the maker of an order cannot resolve it' })\n    // The rail rejected an order that people had settled: the only way back from SETTLED.\n    const contradicted = payload.outcome === 'REJECTED' && order.status === 'SETTLED' && hasOpenException(context.state, 'RAIL_MISMATCH', order.orderId)\n    if (!isUnresolved(order) && !contradicted) reject('ORDER_NOT_IN_DOUBT', { field: 'orderId', detail: order.status })\n    if (payload.outcome === 'REJECTED') requireOpenAccounts(context.state, journalOf(context.state, order.reference), 'orderId')\n    const originBranch = originFor(context)\n    return {\n      originBranch,\n      summary: `Resolve ${order.orderId} as ${payload.outcome}`,\n      authority: null,\n      post: () => {\n        const journal = finishOrder(context, order, payload.outcome, originBranch)\n        resolveExceptions(context, contradicted ? 'RAIL_MISMATCH' : 'RAIL_TIMEOUT', order.orderId)\n        return posted(journal, { orderId: order.orderId, orderStatus: payload.outcome })\n      },\n    }\n  },"
   },
   "web/src/engine/handlers/rails.ts#finishOrder": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "finishOrder",
-   "start": 29,
-   "end": 47,
+   "start": 30,
+   "end": 48,
    "text": "/**\n * Settles the order against the rail or reverses the outgoing journal, after its settlement if there is one. Every journal repeats\n * the narrative of the outgoing one, and all are posted before the order gets its final status.\n */\nfunction finishOrder(context: CommandContext, order: PaymentOrder, outcome: Outcome, originBranch: string): Journal {\n  const original = journalOf(context.state, order.reference)\n  if (outcome === 'REJECTED' && order.status === 'SETTLED') {\n    postReversal(context, journalOf(context.state, order.settlementReference), originBranch, original.narrative)\n  }\n  const amount = parseMoney(order.amount)\n  const journal = outcome === 'SETTLED'\n    ? postRequired(context, {\n        txnCode: 'EXS', originBranch, narrative: original.narrative,\n        lines: [onGl(HEAD_OFFICE, '2310', BASE_CURRENCY, 'D', amount), onGl(HEAD_OFFICE, rail(order.rail).settlementGl, BASE_CURRENCY, 'C', amount)],\n      })\n    : postReversal(context, original, originBranch, original.narrative)\n  context.work.patch(order, { status: outcome, settlementReference: journal.reference, resolvedAt: context.now() })\n  return journal\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailIn": {
@@ -840,15 +840,15 @@
   "web/src/engine/handlers/rails.ts#incomingTarget": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "incomingTarget",
-   "start": 79,
-   "end": 91,
+   "start": 80,
+   "end": 92,
    "text": "/** The account to credit, or the error symbol that sends the money to suspense. */\nfunction incomingTarget(state: EngineState, accountNo: string): { account: Account } | { reason: string } {\n  try {\n    const account = requireAccount(state, accountNo)\n    if (!isTransactional(account)) reject('PRODUCT_NOT_ELIGIBLE')\n    requireCurrency(account, BASE_CURRENCY)\n    checkCredit(account)\n    return { account }\n  } catch (error) {\n    if (error instanceof EngineError) return { reason: error.symbol }\n    throw error\n  }\n}"
   },
   "web/src/engine/handlers/rails.ts#creditIncoming": {
    "file": "web/src/engine/handlers/rails.ts",
    "symbol": "creditIncoming",
-   "start": 93,
-   "end": 98,
+   "start": 94,
+   "end": 99,
    "text": "function creditIncoming(context: CommandContext, account: Account, settlementGl: string, amount: Minor, narrative: string): Journal {\n  return postRequired(context, {\n    txnCode: 'EXI', originBranch: originFor(context), narrative,\n    lines: [onGl(HEAD_OFFICE, settlementGl, BASE_CURRENCY, 'D', amount), onAccount(account, 'C', amount)],\n  })\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#draftCredits": {
@@ -875,8 +875,8 @@
   "web/src/engine/handlers/transfers.ts#transferHandlers.PAYROLL_BATCH": {
    "file": "web/src/engine/handlers/transfers.ts",
    "symbol": "transferHandlers.PAYROLL_BATCH",
-   "start": 68,
-   "end": 99,
+   "start": 69,
+   "end": 100,
    "text": "  PAYROLL_BATCH: (context, payload) => {\n    const { state } = context\n    const from = requireDebitAccount(state, payload.fromAccountNo)\n    const credits = payload.lines.map((line, index) => {\n      const field = `lines[${index}].accountNo`\n      const to = requireAccount(state, line.accountNo, field)\n      if (to.accountNo === from.accountNo) reject('SAME_ACCOUNT', { field })\n      checkCredit(to, field)\n      requireCurrency(to, from.currency, field)\n      return { to, amount: postingAmount(line.amount, from.currency, `lines[${index}].amount`) }\n    })\n    const total = sum(credits.map((credit) => credit.amount))\n    const charge = fee('PAYROLL_LINE', from.currency) * BigInt(credits.length)\n    requireFunds(state, from, total + charge, 'fromAccountNo')\n    const originBranch = originFor(context, from)\n    return {\n      originBranch,\n      summary: `Payroll ${payload.batchName}, ${credits.length} lines, ${amountText(total, from.currency)}`,\n      authority: { amount: total, currency: from.currency },\n      post: () => {\n        const lines: DraftLine[] = [\n          onAccount(from, 'D', total),\n          ...credits.map((credit) => onAccount(credit.to, 'C', credit.amount)),\n          onAccount(from, 'D', charge),\n          onGl(from.branch, '4010', from.currency, 'C', charge),\n        ]\n        const journal = postRequired(context, { txnCode: 'PAY', originBranch, narrative: payload.batchName, lines })\n        recordUsage(context, from, total)\n        return posted(journal)\n      },\n    }\n  },"
   }
  }
