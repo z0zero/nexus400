@@ -10,8 +10,8 @@ import { formatDateTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { formatMoney } from '@/lib/money'
 import { navigate } from '@/lib/router'
-import { Panel } from '@/ui/terminal/Panel'
 import { Output, Text } from '@/ui/terminal/parts'
+import { SessionPanel } from './SessionPanel'
 import type { SessionControls } from './screens'
 import { SessionLine } from './SessionLine'
 
@@ -29,7 +29,7 @@ export function Request({ approvalId, note, back }: SessionControls & { approval
   usePageMessage(message)
   useKeys(pending ? [{ key: 'F9', label: t('decide'), run: () => navigate(`/approvals/${approvalId}`) }] : [])
   return (
-    <Panel id="session-request" code="NXAPR02" title={`${t('approval.title')} ${approvalId}`} message={message} enter={t('back')} onEnter={back} confirms>
+    <SessionPanel id="session-request" code="NXAPR02" title={`${t('approval.title')} ${approvalId}`} message={message} enter={t('back')} onEnter={back} confirms>
       <SessionLine />
       {data && (
         <>
@@ -61,6 +61,6 @@ export function Request({ approvalId, note, back }: SessionControls & { approval
           )}
         </>
       )}
-    </Panel>
+    </SessionPanel>
   )
 }

@@ -1,5 +1,6 @@
 import { nav } from '../src/i18n/nav.id'
 import { session } from '../src/i18n/session.id'
+import { terminal } from '../src/i18n/terminal.id'
 import { transfer } from '../src/i18n/transfer.id'
 import { closeTill, openAfter } from './history'
 import { expect, test } from './support'
@@ -10,7 +11,8 @@ test('a teller works a whole session without leaving the terminal', async ({ pag
   const panel = (code: string) => page.getByRole('region', { name: new RegExp(code) })
   await expect(panel('NXSGN01')).toBeVisible()
   await bank.inspect('terminal-sign-on')
-  await panel('NXSGN01').getByRole('button', { name: `Enter=${say(session, 'continue')}` }).click()
+  // A phone has no Enter key, so the dock offers what the screen waits for.
+  await page.locator('footer').getByRole('button', { name: say(session, 'continue') }).click()
 
   const option = page.locator('#session-option')
   await expect(panel('NXMENU')).toBeVisible()
@@ -19,6 +21,7 @@ test('a teller works a whole session without leaving the terminal', async ({ pag
   await option.pressSequentially('1x')
   await expect(panel('NXMENU')).toContainText(say(session, 'lock.digits'))
   await bank.inspect('terminal-locked')
+  await expect(page.locator('footer [data-look=primary]')).toHaveText(say(terminal, 'reset'))
   await panel('NXMENU').getByRole('button', { name: /^Ctrl=/ }).click()
   await option.press('Enter')
 

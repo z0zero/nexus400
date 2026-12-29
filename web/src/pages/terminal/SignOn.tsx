@@ -5,8 +5,8 @@ import { useLanguage, useT } from '@/i18n/core'
 import { useNames } from '@/i18n/useNames'
 import { usePageMessage, type Message } from '@/lib/dock'
 import { formatDate } from '@/lib/format'
-import { Panel } from '@/ui/terminal/Panel'
 import { Output, Text } from '@/ui/terminal/parts'
+import { SessionPanel } from './SessionPanel'
 import type { SessionControls } from './screens'
 
 export function SignOn({ note, open }: SessionControls & { note?: Message }) {
@@ -19,7 +19,7 @@ export function SignOn({ note, open }: SessionControls & { note?: Message }) {
   const message = note ?? { text: t('signon.message') }
   usePageMessage(message)
   return (
-    <Panel id="session-sign-on" code="NXSGN01" title={t('signon.title')} message={message} enter={t('continue')} onEnter={() => open({ at: 'MENU' })} confirms>
+    <SessionPanel id="session-sign-on" code="NXSGN01" title={t('signon.title')} message={message} enter={t('continue')} onEnter={() => open({ at: 'MENU' })} confirms>
       <Output row={5} label={t('signon.system')} colour="wht">
         {mode && t(`signon.system.${mode}`)}
       </Output>
@@ -44,6 +44,6 @@ export function SignOn({ note, open }: SessionControls & { note?: Message }) {
       <Text row={16} heading>
         {t('signon.note')}
       </Text>
-    </Panel>
+    </SessionPanel>
   )
 }

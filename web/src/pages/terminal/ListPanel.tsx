@@ -7,9 +7,10 @@ import { common } from '@/i18n/common.id'
 import { usePageMessage, type Message } from '@/lib/dock'
 import { NARROW, useMedia } from '@/lib/useMedia'
 import { useLinear } from '@/ui/terminal/linear'
-import { Panel, type TerminalColour } from '@/ui/terminal/Panel'
+import type { TerminalColour } from '@/ui/terminal/Panel'
 import { Hotspot, OptionField, Text } from '@/ui/terminal/parts'
 import { Roll } from './Roll'
+import { SessionPanel } from './SessionPanel'
 import { fit } from './screens'
 import { SessionLine } from './SessionLine'
 import styles from './Session.module.css'
@@ -167,7 +168,7 @@ export function ListPanel<T>({ code, title, columns, rows, failure, keyOf, nameO
     if (field && (document.activeElement?.contains(field) ?? true)) field.focus()
   }, [first])
   return (
-    <Panel id={`session-${code}`} code={code} title={title} message={message} enter={t(onDisplay ? 'display' : 'back')} onEnter={enter} onReset={digits.reset} confirms={!onDisplay || !filled}>
+    <SessionPanel id={`session-${code}`} code={code} title={title} message={message} enter={t(onDisplay ? 'display' : 'back')} onEnter={enter} onReset={digits.reset} confirms={!onDisplay || !filled}>
       <SessionLine />
       {onDisplay && filled && (
         <>
@@ -188,6 +189,6 @@ export function ListPanel<T>({ code, title, columns, rows, failure, keyOf, nameO
       ) : (
         <Text row={FIRST_ROW}>{message.text}</Text>
       )}
-    </Panel>
+    </SessionPanel>
   )
 }

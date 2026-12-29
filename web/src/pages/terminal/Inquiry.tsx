@@ -11,9 +11,9 @@ import { formatAccountNo, formatDate, formatDateTime } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { useEntryLines } from '@/pages/journal/lines'
 import { useLinear } from '@/ui/terminal/linear'
-import { Panel } from '@/ui/terminal/Panel'
 import { Field, Text } from '@/ui/terminal/parts'
 import { Roll } from './Roll'
+import { SessionPanel } from './SessionPanel'
 import { fit, readEntry, type SessionControls } from './screens'
 import { SessionLine } from './SessionLine'
 import styles from './Session.module.css'
@@ -198,7 +198,7 @@ export function Inquiry({ entry = '', note }: SessionControls & { entry?: string
     } else document.getElementById(FIELD)?.focus()
   }
   return (
-    <Panel id="session-inquiry" code="NXINQ01" title={t('inquiry.title')} message={message} enter={t('show')} onEnter={search}>
+    <SessionPanel id="session-inquiry" code="NXINQ01" title={t('inquiry.title')} message={message} enter={t('show')} onEnter={search}>
       <SessionLine />
       <Field
         id={FIELD}
@@ -223,6 +223,6 @@ export function Inquiry({ entry = '', note }: SessionControls & { entry?: string
           <Roll row={21} page={page} pages={Math.max(1, Math.ceil(found.postings.length / POSTINGS))} onPage={setPage} />
         </>
       )}
-    </Panel>
+    </SessionPanel>
   )
 }

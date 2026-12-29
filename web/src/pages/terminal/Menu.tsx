@@ -4,9 +4,9 @@ import { errorEntry, errorText } from '@/i18n/errors'
 import { session } from '@/i18n/session.id'
 import { useT, useText } from '@/i18n/core'
 import { usePageMessage, type Message } from '@/lib/dock'
-import { Panel } from '@/ui/terminal/Panel'
 import { Field, Hotspot, Text } from '@/ui/terminal/parts'
 import { SessionLine } from './SessionLine'
+import { SessionPanel } from './SessionPanel'
 import type { Screen, SessionControls } from './screens'
 import { useDigits } from './useDigits'
 
@@ -47,7 +47,7 @@ export function Menu({ open, back }: SessionControls) {
     else open(option.screen)
   }
   return (
-    <Panel id="session-menu" code="NXMENU" title="Nexus400" message={message} enter={t('run')} onEnter={() => run(entry)} onReset={digits.reset}>
+    <SessionPanel id="session-menu" code="NXMENU" title="Nexus400" message={message} enter={t('run')} onEnter={() => run(entry)} onReset={digits.reset}>
       <SessionLine />
       <Text row={6} heading>
         {t('menu.select')}
@@ -74,6 +74,6 @@ export function Menu({ open, back }: SessionControls) {
           })
         }
       />
-    </Panel>
+    </SessionPanel>
   )
 }
