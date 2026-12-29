@@ -499,11 +499,12 @@ dcl-pr nxCheckDecision ind;
   res           likeds(result_t);
 end-pr;
 
-// decision is APPROVED or REJECTED.
+// decision is APPROVED or REJECTED. decidedAt comes from the caller, who may have more to do.
 dcl-pr nxStoreDecision ind;
   ctx        likeds(ctx_t) const;
   approvalId like(id_t) const;
   decision   varchar(8) const;
+  decidedAt  timestamp const;
   reason     like(text_t) const;
   reference  like(id_t) const;
   res        likeds(result_t);
@@ -543,7 +544,8 @@ dcl-pr nxOpenException like(id_t);
   res  likeds(result_t);
 end-pr;
 
-// Resolves an exception. The caller has locked its row and seen that it is open.
+// Resolves an exception. The caller has locked its row and seen that it is open. The note is empty
+// when no person wrote one.
 dcl-pr nxCloseException ind;
   ctx         likeds(ctx_t) const;
   exceptionId like(id_t) const;

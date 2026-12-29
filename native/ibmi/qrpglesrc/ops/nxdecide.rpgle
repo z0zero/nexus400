@@ -18,6 +18,7 @@ dcl-proc nxApprove export;
   dcl-ds approval likeds(approval_t);
   dcl-ds effect likeds(ctx_t);
   dcl-ds request likeds(payload_t);
+  dcl-s decidedAt timestamp;
 
   if not nxLoadApproval(nxRef(payload: 'approvalId'): *on: approval: res)
      or not nxCheckDecision(ctx: approval: *on: res);
@@ -43,11 +44,13 @@ dcl-proc nxApprove export;
     return;
   endif;
 
+  // Read before the posting, because the approval is decided before its journal is posted.
+  decidedAt = nxNow();
   nxDispatch(effect: request: res);
   if res.errorSymbol <> '' or res.retry;
     return;
   endif;
-  if nxStoreDecision(ctx: approval.approvalId: 'APPROVED': '': res.reference: res);
+  if nxStoreDecision(ctx: approval.approvalId: 'APPROVED': decidedAt: '': res.reference: res);
     res.approvalId = approval.approvalId;
     nxAddDetail(res: 'approvalStatus': 'APPROVED');
   endif;
@@ -66,7 +69,8 @@ dcl-proc nxReject export;
      or not nxCheckDecision(ctx: approval: *off: res);
     return;
   endif;
-  if nxStoreDecision(ctx: approval.approvalId: 'REJECTED': nxText(payload: 'reason'): '': res);
+  if nxStoreDecision(ctx: approval.approvalId: 'REJECTED': nxNow(): nxText(payload: 'reason'): ''
+                     : res);
     res.status = NX_COMPLETED;
     res.approvalId = approval.approvalId;
     nxAddDetail(res: 'approvalStatus': 'REJECTED');

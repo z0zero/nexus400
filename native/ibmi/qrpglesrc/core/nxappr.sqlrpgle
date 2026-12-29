@@ -296,14 +296,12 @@ dcl-proc nxStoreDecision export;
     ctx        likeds(ctx_t) const;
     approvalId like(id_t) const;
     decision   varchar(8) const;
+    decidedAt  timestamp const;
     reason     like(text_t) const;
     reference  like(id_t) const;
     res        likeds(result_t);
   end-pi;
 
-  dcl-s decidedAt timestamp;
-
-  decidedAt = nxNow();
   exec sql
     update APPROVAL
        set status = :decision,
