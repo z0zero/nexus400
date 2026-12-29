@@ -9,7 +9,7 @@ import { start } from '@/i18n/start.id'
 import { useNames } from '@/i18n/useNames'
 import { focusTitle } from '@/lib/arrival'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatDayOf } from '@/lib/format'
 import { createStore, useStore } from '@/lib/store'
 import { Button, ButtonRow, LinkButton } from '@/ui/Button'
 import { Facts } from '@/ui/Facts'
@@ -61,7 +61,7 @@ function Engines() {
   const language = useLanguage()
   const { mode } = useSession()
   const { passed, matching, scenarios, database, java } = referenceRun
-  const run = { date: formatDate(referenceRun.finishedAt.slice(0, 10), language), commit: referenceRun.commit.slice(0, 7), database, java }
+  const run = { date: formatDayOf(referenceRun.finishedAt, language), commit: referenceRun.commit.slice(0, 7), database, java }
   return (
     <ul className={styles.engines}>
       <li>

@@ -31,6 +31,9 @@ function jakartaText(timestamp: string): string {
   return Number.isNaN(time) ? timestamp : new Date(time + JAKARTA_OFFSET_MS).toISOString()
 }
 
+/** The day of a moment, for example of a recorded run, in WIB as well. */
+export const formatDayOf = (timestamp: string, language: Language): string => formatDate(jakartaText(timestamp), language)
+
 export function formatTime(timestamp: string, withSeconds = false): string {
   const match = /T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(jakartaText(timestamp))
   if (!match) return timestamp

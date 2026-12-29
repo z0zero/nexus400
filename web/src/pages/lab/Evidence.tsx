@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useLanguage, useT } from '@/i18n/core'
 import { lab } from '@/i18n/lab.id'
-import { formatDate } from '@/lib/format'
+import { formatDayOf } from '@/lib/format'
 import { href } from '@/lib/router'
 import { ProvenanceTag } from '@/ui/ProvenanceTag'
 import { Section } from '@/ui/Sheet'
@@ -27,7 +27,7 @@ function Run({ run }: { run: RecordedRun }) {
           </>
         )}
       </p>
-      <p className={styles.by}>{t('evidence.run', { date: formatDate(finishedAt, language), commit: commit.slice(0, 7), database, processors, model })}</p>
+      <p className={styles.by}>{t('evidence.run', { date: formatDayOf(finishedAt, language), commit: commit.slice(0, 7), database, processors, model })}</p>
       <p className={styles.file}>{file}</p>
     </li>
   )

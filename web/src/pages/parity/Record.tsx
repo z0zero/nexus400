@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useLanguage, useT } from '@/i18n/core'
 import { parity } from '@/i18n/parity.id'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDateTime, formatDayOf } from '@/lib/format'
 import { formatDecimal } from '@/lib/money'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -33,7 +33,7 @@ export function RecordedUnder({ of, children }: { of: Recording | undefined; chi
       second={
         of && (
           <>
-            {formatDate(of.finishedAt, language)}
+            {formatDayOf(of.finishedAt, language)}
             <span className={styles.small}>{t('recorded.commit', { commit: of.commit.slice(0, 7) })}</span>
           </>
         )
