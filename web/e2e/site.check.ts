@@ -76,6 +76,15 @@ test('the server sends the headers of the deployment', async ({ request, page },
   expect(refused).toBe('connect-src')
 })
 
+test('the pages bring the licences of everything in them', async ({ request }, { project }) => {
+  test.skip(project.name !== 'site-desktop', 'The answers do not depend on the screen.')
+  const packages = await (await request.get('/licenses/packages.txt')).text()
+  for (const name of ['react', 'react-dom', 'scheduler']) expect(packages).toMatch(new RegExp(`^${name} \\d`, 'm'))
+  expect(packages).toContain('Copyright (c) Meta Platforms, Inc. and affiliates.')
+  expect(packages).toContain('Permission is hereby granted, free of charge')
+  expect(await (await request.get('/licenses/red-hat-fonts-OFL-1.1.txt')).text()).toContain('The Red Hat Project Authors')
+})
+
 test('an address that does not exist leads back to the first page', async ({ page }, { project }) => {
   const answer = await page.goto('/journal/NX40018')
   expect(answer!.status()).toBe(404)

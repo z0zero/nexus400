@@ -46,6 +46,13 @@ test('a person signs in, sees who they are and signs out', async ({ page, bank, 
   await bank.inspect('signed-out')
 })
 
+test('the image brings the licences of the packages in the pages', async ({ request }, { project }) => {
+  test.skip(project.name !== 'server-desktop', 'The answers do not depend on the screen.')
+  const packages = await request.get('/licenses/packages.txt')
+  expect(packages.headers()['content-type']).toContain('text/plain')
+  expect(await packages.text()).toMatch(/^react \S+\nreact-dom \S+\nscheduler \S+\n\nMIT License\n\nCopyright \(c\) Meta Platforms/)
+})
+
 test('a session that ends keeps the work for the same person and hides it from the next one', async ({ page, bank, say }) => {
   test.setTimeout(240_000)
   await bank.signIn('TELLER01', '/transfer')

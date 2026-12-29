@@ -22,7 +22,7 @@ function offline(): Plugin {
     },
     generateBundle(_, bundle) {
       const publicFiles = readdirSync(at('./public'), { recursive: true, withFileTypes: true }).flatMap((entry) => (entry.isFile() ? [relative(at('./public'), join(entry.parentPath, entry.name)).split(sep).join('/')] : []))
-      const files = [...Object.keys(bundle).filter((name) => name !== 'index.html'), ...publicFiles.filter((name) => !NOT_KEPT.test(name))].sort()
+      const files = [...Object.keys(bundle).filter((name) => name !== 'index.html'), ...publicFiles].filter((name) => !NOT_KEPT.test(name)).sort()
       const page = bundle['index.html']
       if (page?.type !== 'asset') this.error(`The page is missing in ${out}.`)
       const version = createHash('sha256').update(page.source).update(files.join('\n')).digest('hex').slice(0, 12)
