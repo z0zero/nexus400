@@ -72,6 +72,8 @@ asks for them before it changes how a program adopts authority.
    the synthetic data, the scenario tests and the fault data area. The step can be repeated: programs, views and triggers are
    replaced, rows and the numbers of sequences stay, and the synthetic data is loaded only while there is no business day.
    An index that exists stays as it is, because `CREATE INDEX` has no `OR REPLACE`: drop it first when its source changed.
+   A schema from another version of the table sources is not converted, and its catalogue rows are not loaded again. Run
+   `clean` before `build` when a file `*.table` or `seed-catalog.sql` changed.
 3. **Close the objects:** `build/build.sh auth`, again after every later build, because new objects belong to their builder.
 4. **Test:** `system "CALL PGM(NEXUS400/NXRULET)"` for the rules, then the [scenario tests](#scenario-tests).
 5. **Prove the round trip:** `call NXDATA.NX_PING(?, ?, ?, ?)` over JDBC, for example in Run SQL Scripts. It returns the build
@@ -81,7 +83,7 @@ Other steps:
 
 | Step | Effect |
 | --- | --- |
-| `reset` | Empties a sandbox and loads the synthetic data. The profiles of `IBMI_PROFILE` stay. `BUSDATE=2026-02-13 build/build.sh reset` opens that business day, which must not be before 2026-01-02, when the seeded deposit starts. Accounts, terms, rates and journals keep their dates, as the contract asks of `seedOverrides.businessDate`. |
+| `reset` | Empties a sandbox and loads the synthetic data. The profiles of `IBMI_PROFILE` stay. `BUSDATE=2026-02-13 build/build.sh reset` opens that business day, which must not be before 2026-01-02, when the seeded deposit starts. Its previous day becomes the business day before it in table `HOLIDAY`. Accounts, terms, rates and journals keep their dates, as the contract asks of `seedOverrides.businessDate`. |
 | `diag` | Prints jobs, commitment definitions, batch state and the job log, and writes the journal entries to file `NXDIAGJ` in `OUTLIB` (QGPL). |
 | `clean` | `CONFIRM=DELETE build/build.sh clean` deletes both libraries with all records. First `system "ENDSBS SBS(NXBATCHS) OPTION(*IMMED)"`. The profiles, the authorization lists, program `NXBUILD` in QGPL, file `NXDIAGJ` and the spooled files stay. |
 
@@ -146,9 +148,20 @@ They need a sandbox build (`DATA=*YES`) that nobody else uses, the active subsys
 3. `build/build.sh testclean` empties the test tables and loads the synthetic data again.
 
 `NXTEST` asks `NXTNEXT` for the next scenario and its business day, and calls `NXRESET` with that day. Then test program
-`NXTST01` sends every request of the scenario through `NXCMD` and reads the state through the views: outcomes, journals,
-balances, contracts, open items and the business day. `NXTTAP` prints the comparison as TAP, with the differences
-below each failed test, and `NXTEST` ends with an escape message unless all passed. With `*ALL`, three more tests follow:
+`NXTST01` sends every request of the scenario through `NXCMD` and reads the state through the views. Every part of an expected
+document is a row in table `TEST_FACT`, and so is what was found:
+
+| Kind | Content |
+| --- | --- |
+| `STEP` | Status, error and journal of a request, or the number of requests per outcome |
+| `FIELD`, `RESULT`, `DATES` | Field of the error, names of the result fields, business dates of the envelope and of the audit record |
+| `JOURNAL`, `NARRATIVE` | A journal with its lines, and its narrative when it has one |
+| `BATCH` | A batch run with status, attempts, and the item and journal counts of its steps |
+| `ACCOUNT`, `GL`, `DEPOSIT`, `LOAN`, `OPEN`, `DAY` | Balances, contracts that changed, open items, business day |
+
+`NXTTAP` prints the comparison as TAP, with the differences below each failed test, and `NXTEST` ends with an escape message
+unless all passed. A character that the CCSID of the job lacks is replaced in the report, not in the comparison. With `*ALL`,
+three more tests follow:
 
 - **SC-004 and SC-005 in ten jobs.** Hundred withdrawals of 100000 against 1000000 give ten successes. Fifty identical
   requests post once. `NXTFAN` submits the jobs while it holds a lock that they need. Each one sends a message when it has
@@ -215,7 +228,8 @@ Set it with `CHGDTAARA DTAARA(NEXUS400/NXFAULT *ALL) VALUE('AFTER_DEBIT')` and c
 
 `python3 tools/seed/build_native_seed.py [--check]` writes `seed-catalog.sql`, `seed-core.sql`, `reset.sql`, `grants.sql`,
 `nxmsgs.pgm.clle`, `nxddl.pgm.clle` and `nxerr.rpgleinc` from `contracts/`, `install-order.txt` and `screen-messages.json`.
-`python3 tools/seed/build_native_tests.py [--check]` writes `tests/scenario/nxfixt.sql` from `contracts/fixtures`.
+`python3 tools/seed/build_native_tests.py [--check]` writes `tests/scenario/nxfixt.sql` from `contracts/fixtures`. All of these
+files are ASCII. A text with other characters is written as `json_value` of an escaped JSON string.
 `node native/ibmi/build/check-order.mjs [--check]` writes `build/order.txt`.
 
 ## What was checked
