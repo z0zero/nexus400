@@ -1,0 +1,164 @@
+# Testing
+
+Three engines have to follow one contract, so the most important test is the same for all of them: 68 shared scenarios with an
+expected result that none of the engines calculated. Around it, each part has tests for what a scenario cannot show, such as
+requests that arrive at the same time, a killed process or a page on a small screen.
+
+Two things are not tested at all: nothing has run on an IBM i, and no suite says how the system behaves under the load of a real
+bank. [evidence.md](evidence.md) names the status of each requirement.
+
+The last recorded results are in [evidence/tests](../evidence/tests), with date, commit, machine and command. The suites for the
+contract, the static site, the pages on the server, the rule index and the table lists leave no record there.
+
+## Shared scenarios
+
+A scenario is a list of commands with the bank they start from. The expected document holds everything that has to come out:
+result or error of each step, journals, balances, general ledger, open items, business date. It is compared character for
+character.
+
+```sh
+npm ci --prefix web
+python3 tools/oracle/run.py --all --check
+npm run parity --prefix web
+node tools/rpgrun/cli.mjs run-scenarios
+mvn --file server/pom.xml verify -Dtest=ParityCheckTest -Dit.test=ParityIT
+```
+
+The commands run the oracle, the simulation, the interpreted RPG sources and the reference engine. The oracle needs only Python
+3.11 or later. The third one needs Node.js 22 and the programs of PostgreSQL 16, the last one Java 21, Maven and Docker.
+[tools/parity](../tools/parity/README.md) runs the same comparison and records it as evidence.
+
+- **It proves** that an engine gives the expected result for these cases.
+- **It does not prove** that the cases are complete, nor that contract and oracle are right about banking. Commands run one after
+  the other, so it says nothing about locks.
+
+## Suites
+
+Commands start in the root of the repository unless they begin with `cd`. `npm ci` comes first where a directory has a
+`package.json`.
+
+| Suite | Command | It proves | It does not prove |
+| --- | --- | --- | --- |
+| Contract | `npm test --prefix tools/contracts`, `npm run validate --prefix tools/contracts` | Specification, catalogues, schemas, seed, scenarios and OpenAPI document agree with each other | That an engine follows them |
+| Oracle | `cd tools/oracle && python3 -B -m unittest` | Calculations with known results. Random postings, days and tills keep the books balanced | Anything about an engine |
+| Server | `mvn --file server/pom.xml verify` | Rules as unit and property tests, then every operation, right, lock and trigger on a real PostgreSQL in a container | Behaviour of Db2 for i |
+| Web | `npm test --prefix web` | Rules of the simulation, components, whole pages, texts in both languages, the client of the server with prepared answers | What a browser really draws |
+| Browser | `npm run e2e --prefix web` | Pages on the simulation in Chromium: on a desktop in English and on a phone in Indonesian, with accessibility rules | Other browsers, the server |
+| Static site | `npm run e2e:site --prefix web` | The built site under the headers of a deployment, without a network on the second visit | A public host |
+| Pages on the server | `npm run e2e:server --prefix web` | Browser, nginx, server and PostgreSQL together. Every scenario and query gives the same answer from server and simulation, apart from the differences listed in the test. Lost answers, ended sessions, two people at once | Several servers behind a load balancer |
+| All looks | `npm run quality --prefix web` | Each inspected state and page at five widths, in both themes and languages, with zoom, print and keyboard | That a page is pleasant or easy to understand |
+| Native sources | `npm ci --prefix tools/quality/sourceorbit --ignore-scripts`, `tools/native-check.sh --so tools/quality/sourceorbit/node_modules/.bin/so` | Syntax subset, names, types, SQL against the tables, binder sources, build order, calculations and scenarios by an interpreter | That it compiles, binds, locks or runs on an IBM i |
+| Data generator | `cd tools/datagen && python3 -B -m unittest` | Same input gives the same bytes, the books of a generated bank follow from its journals | That real traffic has this shape |
+| Rule index | `node --test 'tools/rules/*.test.mjs'`, `node tools/rules/build-index.mjs --check` | Each link from a rule to its code still leads somewhere | That the code is right |
+| Evidence and parity tools | `node --test 'tools/parity/test/*.test.mjs' 'tools/evidence/test/*.test.mjs'`, `node tools/evidence/index.mjs --check` | The comparison finds differences, no evidence file was changed after it was indexed | That the machine of a run was honest |
+| Table lists | `node --test 'tools/schema/*.test.mjs'`, `node tools/schema/tables.mjs --check` | [schema.md](schema.md) names the tables of both databases as the sources define them | That the descriptions are good |
+
+The server tests and the pages on the server need Docker. The browser suites need Chromium, which this downloads once:
+
+```sh
+cd web && npx playwright install chromium
+```
+
+All looks take about an hour. [web/README.md](../web/README.md#tests), [the quality matrix](../web/e2e/quality/README.md),
+[tools/rpgrun](../tools/rpgrun/README.md) and [tools/rpgcheck](../tools/rpgcheck/README.md) describe their suites in detail.
+
+Skipped browser tests are cases that make no sense for one of the two screens, for example printing from a phone. No server test
+is skipped.
+
+## Concurrency, interruption and recovery
+
+These cases need a real database, so only the reference engine has them.
+
+| Question | Test |
+| --- | --- |
+| 100 withdrawals at once, enough money for 10 | [ConcurrencyIT](../server/src/test/java/io/nexus400/reference/ConcurrencyIT.java), [contention.py](../tools/evidence/contention.py) |
+| 50 identical requests at once | the same two |
+| Transfers in opposite directions, mixed services on the same accounts | [ConcurrencyIT](../server/src/test/java/io/nexus400/reference/ConcurrencyIT.java) |
+| A deadlock, a lock that nobody releases | [DeadlockIT](../server/src/test/java/io/nexus400/reference/DeadlockIT.java), [LockTimeoutIT](../server/src/test/java/io/nexus400/reference/engine/LockTimeoutIT.java) |
+| A stop between debit and credit, and before the commit | [FaultIT](../server/src/test/java/io/nexus400/reference/FaultIT.java) |
+| A connection that breaks while a command or a step commits | [LostConnectionIT](../server/src/test/java/io/nexus400/reference/engine/LostConnectionIT.java), [BrokenConnectionIT](../server/src/test/java/io/nexus400/reference/batch/BrokenConnectionIT.java) |
+| A batch whose process is killed | [KilledProcessIT](../server/src/test/java/io/nexus400/reference/batch/KilledProcessIT.java), [recovery.py](../tools/evidence/recovery.py) |
+| Database stopped and server killed while clients work | [recovery.py](../tools/evidence/recovery.py) |
+
+The two Python programs work from outside against the server image and write [evidence/reference](../evidence/reference). They
+need a clean checkout:
+
+```sh
+python3 tools/evidence/contention.py
+python3 tools/evidence/recovery.py
+```
+
+The native tests ask the first, second and fifth question with real jobs on an IBM i. They are [written but have not
+run](../native/ibmi/README.md#scenario-tests).
+
+## Can the tests fail?
+
+A green test is only worth something if it turns red when the code is wrong.
+
+### Checks that run every time
+
+| What is broken on purpose | Who has to notice | Where |
+| --- | --- | --- |
+| A balance, an amount, a side, an error code and a status in every expected document that has one | The comparison, at exactly that place | [compare.test.ts](../web/test/parity/compare.test.ts), [run.test.mjs](../tools/parity/test/run.test.mjs) |
+| The expected status, balances and counts of a scenario | The runner of the oracle | [test_scenarios.py](../tools/oracle/tests/test_scenarios.py) |
+| About 30 changes to a generated bank: a missing line, a changed amount, a broken chain of balances | The verifier of the data | [test_verifier.py](../tools/datagen/tests/test_verifier.py) |
+| One figure for each check of the reconciliation | That check, with that difference | [recon.test.mjs](../tools/rpgrun/test/recon.test.mjs) |
+| An unbalanced journal, a changed journal, an overdrawn account, written past the engine | The database | [LedgerGuardIT](../server/src/test/java/io/nexus400/reference/LedgerGuardIT.java), [PrivilegesIT](../server/src/test/java/io/nexus400/reference/schema/PrivilegesIT.java) |
+| Invented series of metrics | The alert rules | [alerts.test.yml](../deploy/observability/alerts.test.yml) |
+
+### Rules broken by hand
+
+The same four rules were broken one at a time in each engine at commit `5deb9bf`, and the scenarios ran again. The table shows how
+many of the 68 then differed. Without a change none did.
+
+| Broken rule | Simulation | Interpreted RPG | Reference |
+| --- | ---: | ---: | ---: |
+| Fractions are cut off and not rounded | 31 | 31 | 31 |
+| An account cannot be emptied to the last rupiah | 4 | 4 | 4 |
+| A maker may approve the own request | 9 | 10 | 9 |
+| A used request key accepts another payload | 3 | 3 | 3 |
+
+The RPG programs check maker and till owner in one place, so the third change hits one scenario more there.
+
+In the oracle 16 rules were broken in the same way, among them the day count of 365, the tax-free limit, the order of instalments
+and the expiry of approvals. The scenarios noticed 15. The one that stayed unnoticed is the lower limit of zero for the monthly
+fee: with the present products no account can fall below zero before the fee, so the limit never matters. Its own unit tests
+noticed 9.
+
+### Locks and guards removed by hand
+
+Scenarios run one command after the other, so locks need tests of their own. One lock or guard at a time was taken out of the
+reference engine, and 40 integration tests ran against it.
+
+| Taken out | What failed |
+| --- | --- |
+| Lock on the request key | ConcurrencyIT: 50 identical requests |
+| Lock on the accounts | ConcurrencyIT: 100 withdrawals, transfers in opposite directions, mixed services |
+| Ascending order of the accounts | ConcurrencyIT: transfers in opposite directions, mixed services |
+| Second attempt after a deadlock | DeadlockIT. One of its two tests then waits for the missing attempt without an end, so the run has to be stopped by hand |
+| Postings hold the business day | BatchRunIT: a transfer is posted after the end of day has begun |
+| Lock for a single batch | BatchRunIT: simultaneous starts, a run that a dead process left behind |
+| Balance check of a journal in the database | LedgerGuardIT: an unbalanced journal |
+| Protection of posted journals in the database | LedgerGuardIT: changing and deleting a journal |
+
+These trials are not automated. Repeat the one that fits when you change a lock.
+
+### Try one yourself
+
+This lets the oracle round halves to the even number. The second command ends with 1 and names the scenarios that differ. The last
+one restores the file.
+
+```sh
+sed -i 's/ROUND_HALF_UP/ROUND_HALF_EVEN/g' tools/oracle/nxoracle/money.py
+python3 tools/oracle/run.py --all --check
+git checkout tools/oracle/nxoracle/money.py
+```
+
+## CI
+
+[ci.yml](../.github/workflows/ci.yml) runs the suites of the table for each change, except all looks, which
+[quality.yml](../.github/workflows/quality.yml) runs once a week. It also builds the images, starts the sandbox, tests the alert
+rules and looks for secrets and licences. Its jobs may only read the repository and deploy nothing.
+
+The table lists of `tools/schema` are not part of it yet. No run of these workflows on a CI host is recorded, so their status is
+STATICALLY REVIEWED.
