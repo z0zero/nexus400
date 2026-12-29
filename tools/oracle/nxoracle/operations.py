@@ -46,49 +46,49 @@ def is_branch_scoped(bank, command):
     return bank.roles[command.user.role]["scope"] == "BRANCH"
 
 
-def check_branch(bank, command, branch):
-    require(not is_branch_scoped(bank, command) or branch == command.user.branch, "BRANCH_SCOPE")
+def check_branch(bank, command, branch, field):
+    require(not is_branch_scoped(bank, command) or branch == command.user.branch, "BRANCH_SCOPE", field)
 
 
-def find(bank, number):
-    require(number in bank.accounts, "ACCOUNT_NOT_FOUND")
+def find(bank, number, field):
+    require(number in bank.accounts, "ACCOUNT_NOT_FOUND", field)
     return bank.accounts[number]
 
 
 def find_own(bank, command):
     """Account of an account service. The branch rule follows directly after the account is found."""
-    account = find(bank, command.payload["accountNo"])
-    check_branch(bank, command, account.branch)
+    account = find(bank, command.payload["accountNo"], "accountNo")
+    check_branch(bank, command, account.branch, "accountNo")
     return account
 
 
-def check_usable(account, blocked_by):
-    require(account.kind in TRANSACTIONAL, "PRODUCT_NOT_ELIGIBLE")
-    require(account.status != "CLOSED", "ACCOUNT_CLOSED")
-    require(account.restriction not in (blocked_by, "ALL"), "ACCOUNT_RESTRICTED")
+def check_usable(account, blocked_by, field):
+    require(account.kind in TRANSACTIONAL, "PRODUCT_NOT_ELIGIBLE", field)
+    require(account.status != "CLOSED", "ACCOUNT_CLOSED", field)
+    require(account.restriction not in (blocked_by, "ALL"), "ACCOUNT_RESTRICTED", field)
 
 
-def check_debit(account):
-    check_usable(account, "DEBIT")
-    require(account.status != "INACTIVE", "ACCOUNT_INACTIVE")
-    require(account.status != "DORMANT", "ACCOUNT_DORMANT")
+def check_debit(account, field):
+    check_usable(account, "DEBIT", field)
+    require(account.status != "INACTIVE", "ACCOUNT_INACTIVE", field)
+    require(account.status != "DORMANT", "ACCOUNT_DORMANT", field)
 
 
-def check_credit(account):
-    check_usable(account, "CREDIT")
-    require(account.status != "DORMANT", "ACCOUNT_DORMANT")
+def check_credit(account, field):
+    check_usable(account, "CREDIT", field)
+    require(account.status != "DORMANT", "ACCOUNT_DORMANT", field)
 
 
-def check_currency(account, currency="IDR"):
-    require(account.currency == currency, "CURRENCY_MISMATCH")
+def check_currency(account, field, currency="IDR"):
+    require(account.currency == currency, "CURRENCY_MISMATCH", field)
 
 
-def check_scale(amount, currency="IDR"):
-    require(amount == to_posting(amount, currency), "AMOUNT_SCALE")
+def check_scale(amount, field, currency="IDR"):
+    require(amount == to_posting(amount, currency), "AMOUNT_SCALE", field)
 
 
-def check_funds(bank, account, amount):
-    require(bank.available(account) >= amount, "INSUFFICIENT_FUNDS")
+def check_funds(bank, account, amount, field):
+    require(bank.available(account) >= amount, "INSUFFICIENT_FUNDS", field)
 
 
 def check_limits(bank, command, account, amount):
@@ -96,21 +96,21 @@ def check_limits(bank, command, account, amount):
     for code in (command.operation, "*"):
         rule = next((r for r in rules if r["operation"] == code), None)
         if rule:
-            require(amount <= D(rule["perTransaction"]), "LIMIT_TXN_EXCEEDED")
+            require(amount <= D(rule["perTransaction"]), "LIMIT_TXN_EXCEEDED", "amount")
             used = bank.usage[account.no, command.channel, bank.today]
-            require(used + amount <= D(rule["daily"]), "LIMIT_DAILY_EXCEEDED")
+            require(used + amount <= D(rule["daily"]), "LIMIT_DAILY_EXCEEDED", "amount")
             return
-    require(command.channel not in LIMITED_CHANNELS, "LIMIT_TXN_EXCEEDED")
+    require(command.channel not in LIMITED_CHANNELS, "LIMIT_TXN_EXCEEDED", "amount")
 
 
-def check_vault(bank, lines):
+def check_vault(bank, lines, field):
     """No net credit above the vault cash, per branch and currency."""
     taken = {}
     for e in lines:
         if e.gl == VAULT:
             key = (e.branch, VAULT, e.currency)
             taken[key] = taken.get(key, ZERO) + (e.amount if e.side == "C" else -e.amount)
-    require(all(amount <= max(bank.gl[key], ZERO) for key, amount in taken.items()), "VAULT_INSUFFICIENT_CASH")
+    require(all(amount <= max(bank.gl[key], ZERO) for key, amount in taken.items()), "VAULT_INSUFFICIENT_CASH", field)
 
 
 def record_usage(bank, command, account, amount):
@@ -119,22 +119,28 @@ def record_usage(bank, command, account, amount):
 
 def check_source(bank, command, amount, fee=ZERO, rail=None):
     """Debit checks, IDR, scale, rail range, limits and funds in the order used by payment operations."""
-    source = find(bank, command.payload["fromAccountNo"])
-    check_debit(source)
-    check_currency(source)
-    check_scale(amount)
+    source = find_payer(bank, command)
+    check_currency(source, "fromAccountNo")
+    check_scale(amount, "amount")
     if rail:
-        require(D(rail["minAmount"]) <= amount <= D(rail["maxAmount"]), "RAIL_AMOUNT_RANGE")
+        require(D(rail["minAmount"]) <= amount <= D(rail["maxAmount"]), "RAIL_AMOUNT_RANGE", "amount")
     check_limits(bank, command, source, amount)
-    check_funds(bank, source, amount + fee)
+    check_funds(bank, source, amount + fee, "amount")
     return source
 
 
-def check_pair(bank, source_no, target_no):
-    source, target = find(bank, source_no), find(bank, target_no)
-    require(source is not target, "SAME_ACCOUNT")
-    check_debit(source)
-    check_credit(target)
+def find_payer(bank, command):
+    source = find(bank, command.payload["fromAccountNo"], "fromAccountNo")
+    check_debit(source, "fromAccountNo")
+    return source
+
+
+def check_pair(bank, source_no, target_no, target_field):
+    """When the two accounts do not fit each other, the second one is to blame."""
+    source, target = find(bank, source_no, "fromAccountNo"), find(bank, target_no, target_field)
+    require(source is not target, "SAME_ACCOUNT", target_field)
+    check_debit(source, "fromAccountNo")
+    check_credit(target, target_field)
     return source, target
 
 
@@ -151,8 +157,8 @@ def fee_lines(bank, account, fee):
 @operation("CIF_CREATE")
 def cif_create(bank, command):
     p = command.payload
-    require(p["branch"] == command.user.branch, "BRANCH_SCOPE")
-    require(p["branch"] in bank.branches, "VALIDATION_FAILED")
+    require(p["branch"] == command.user.branch, "BRANCH_SCOPE", "branch")
+    require(p["branch"] in bank.branches, "VALIDATION_FAILED", "branch")
 
     def apply():
         number = bank.next_cif(p["branch"])
@@ -164,11 +170,11 @@ def cif_create(bank, command):
 @operation("CIF_UPDATE")
 def cif_update(bank, command):
     p = command.payload
-    require(p["cifNo"] in bank.customers, "CUSTOMER_NOT_FOUND")
+    require(p["cifNo"] in bank.customers, "CUSTOMER_NOT_FOUND", "cifNo")
     customer = bank.customers[p["cifNo"]]
-    require(customer.branch == command.user.branch, "BRANCH_SCOPE")
+    require(customer.branch == command.user.branch, "BRANCH_SCOPE", "cifNo")
     if p.get("status") == "INACTIVE":
-        require(all(a.status == "CLOSED" for a in bank.accounts.values() if a.cif == customer.no), "CUSTOMER_HAS_ACCOUNTS")
+        require(all(a.status == "CLOSED" for a in bank.accounts.values() if a.cif == customer.no), "CUSTOMER_HAS_ACCOUNTS", "status")
 
     def apply():
         customer.name, customer.risk = p.get("name", customer.name), p.get("riskRating", customer.risk)
@@ -178,13 +184,13 @@ def cif_update(bank, command):
 
 
 def check_customer(bank, number):
-    require(number in bank.customers, "CUSTOMER_NOT_FOUND")
-    require(bank.customers[number].status == "ACTIVE", "CUSTOMER_INACTIVE")
+    require(number in bank.customers, "CUSTOMER_NOT_FOUND", "cifNo")
+    require(bank.customers[number].status == "ACTIVE", "CUSTOMER_INACTIVE", "cifNo")
 
 
 def check_product(bank, code, kinds, currency="IDR"):
     product = bank.products.get(code)
-    require(product and product["kind"] in kinds and currency in product["currencies"], "PRODUCT_NOT_ELIGIBLE")
+    require(product and product["kind"] in kinds and currency in product["currencies"], "PRODUCT_NOT_ELIGIBLE", "productCode")
     return product
 
 
@@ -192,7 +198,7 @@ def check_product(bank, code, kinds, currency="IDR"):
 def account_open(bank, command):
     p = command.payload
     check_customer(bank, p["cifNo"])
-    require(p["branch"] == command.user.branch, "BRANCH_SCOPE")
+    require(p["branch"] == command.user.branch, "BRANCH_SCOPE", "branch")
     check_product(bank, p["productCode"], TRANSACTIONAL, p["currency"])
 
     def apply():
@@ -204,8 +210,8 @@ def account_open(bank, command):
 
 def find_open_transactional(bank, command):
     account = find_own(bank, command)
-    require(account.kind in TRANSACTIONAL, "PRODUCT_NOT_ELIGIBLE")
-    require(account.status != "CLOSED", "ACCOUNT_CLOSED")
+    require(account.kind in TRANSACTIONAL, "PRODUCT_NOT_ELIGIBLE", "accountNo")
+    require(account.status != "CLOSED", "ACCOUNT_CLOSED", "accountNo")
     return account
 
 
@@ -215,25 +221,25 @@ def account_restrict(bank, command):
 
     def apply():
         account.restriction = command.payload["restriction"]
-        return done(accountNo=account.no)
+        return done()
     return plan(bank, command, apply)
 
 
 @operation("ACCOUNT_REACTIVATE")
 def account_reactivate(bank, command):
     account = find_open_transactional(bank, command)
-    require(account.status in ("INACTIVE", "DORMANT"), "VALIDATION_FAILED")
+    require(account.status in ("INACTIVE", "DORMANT"), "VALIDATION_FAILED", "accountNo")
 
     def apply():
         account.status, account.last_activity, account.reactivated = "ACTIVE", bank.today, bank.today
-        return done(accountNo=account.no)
+        return done()
     return plan(bank, command, apply)
 
 
 @operation("ACCOUNT_CLOSE")
 def account_close(bank, command):
     account = find_own(bank, command)
-    check_usable(account, "DEBIT")
+    check_usable(account, "DEBIT", "accountNo")
     obligations = (
         any(h.account == account.no and h.status == "ACTIVE" for h in bank.holds.values())
         or any(t.linked == account.no and t.status == "ACTIVE" for t in bank.deposits.values())
@@ -241,18 +247,18 @@ def account_close(bank, command):
         or any(v.account == account.no and v.status == "ACTIVE" for v in bank.virtual_accounts.values())
         or any(o.status in ("SENT", "IN_DOUBT") and account.no in {e.account for e in bank.by_reference[o.reference].lines}
                for o in bank.orders.values()))
-    require(not obligations, "BALANCE_NOT_ZERO")
+    require(not obligations, "BALANCE_NOT_ZERO", "accountNo")
     gross = account.posted
     tax = bank.interest_tax(gross, account.currency, account.ledger)
     total = account.ledger + gross - tax
     payout = None
     if command.payload.get("payoutAccountNo") is None:
-        require(total == 0, "BALANCE_NOT_ZERO")
+        require(total == 0, "BALANCE_NOT_ZERO", "payoutAccountNo")
     else:
-        payout = find(bank, command.payload["payoutAccountNo"])
-        require(payout is not account, "SAME_ACCOUNT")
-        check_credit(payout)
-        check_currency(payout, account.currency)
+        payout = find(bank, command.payload["payoutAccountNo"], "payoutAccountNo")
+        require(payout is not account, "SAME_ACCOUNT", "payoutAccountNo")
+        check_credit(payout, "payoutAccountNo")
+        check_currency(payout, "payoutAccountNo", account.currency)
 
     def apply():
         lines = [bank.gl_line("D", "2100", gross, account.branch, account.currency), bank.account_line("C", account, gross),
@@ -261,16 +267,16 @@ def account_close(bank, command):
             lines += [bank.account_line("D", account, total), bank.account_line("C", payout, total)]
         reference = bank.post(command, "CLS", lines)
         account.status, account.accrued, account.posted = "CLOSED", ZERO, ZERO
-        return done(reference, accountNo=account.no)
-    return plan(bank, command, apply, total if payout else None, account.currency, debited=account)
+        return done(reference)
+    return plan(bank, command, apply, total, account.currency, debited=account)
 
 
 @operation("HOLD_PLACE")
 def hold_place(bank, command):
     account, amount = find_own(bank, command), D(command.payload["amount"])
-    check_usable(account, "DEBIT")
-    check_scale(amount, account.currency)
-    check_funds(bank, account, amount)
+    check_usable(account, "DEBIT", "accountNo")
+    check_scale(amount, "amount", account.currency)
+    check_funds(bank, account, amount, "amount")
 
     def apply():
         number = bank.new_id("HD")
@@ -282,8 +288,8 @@ def hold_place(bank, command):
 @operation("HOLD_RELEASE")
 def hold_release(bank, command):
     hold = bank.holds.get(command.payload["holdId"])
-    require(hold and hold.status == "ACTIVE", "HOLD_NOT_FOUND")
-    check_branch(bank, command, bank.accounts[hold.account].branch)
+    require(hold and hold.status == "ACTIVE", "HOLD_NOT_FOUND", "holdId")
+    check_branch(bank, command, bank.accounts[hold.account].branch, "holdId")
 
     def apply():
         hold.status = "RELEASED"
@@ -295,15 +301,15 @@ def hold_release(bank, command):
 
 def find_virtual_account(bank, number):
     item = bank.virtual_accounts.get(number)
-    require(item and item.status == "ACTIVE", "VA_NOT_FOUND")
+    require(item and item.status == "ACTIVE", "VA_NOT_FOUND", "vaNo")
     return item
 
 
 @operation("VA_OPEN")
 def va_open(bank, command):
     account = find_own(bank, command)
-    check_credit(account)
-    check_currency(account)
+    check_credit(account, "accountNo")
+    check_currency(account, "accountNo")
 
     def apply():
         number = bank.next_virtual_account(account.branch)
@@ -315,7 +321,7 @@ def va_open(bank, command):
 @operation("VA_CLOSE")
 def va_close(bank, command):
     item = find_virtual_account(bank, command.payload["vaNo"])
-    check_branch(bank, command, bank.accounts[item.account].branch)
+    check_branch(bank, command, bank.accounts[item.account].branch, "vaNo")
 
     def apply():
         item.status = "CLOSED"
@@ -328,17 +334,22 @@ def va_close(bank, command):
 def till_of_request(bank, command, user_id):
     """The till that was open when the command was submitted. A till opened later does not take its place at approval."""
     command.till = command.till or bank.open_till(user_id)
-    require(command.till and command.till.status == "OPEN", "TILL_NOT_OPEN")
+    require(command.till and command.till.status == "OPEN", "TILL_NOT_OPEN", named_teller(command))
     return command.till
+
+
+def named_teller(command):
+    """The user's own till is named by no field."""
+    return "tellerId" if "tellerId" in command.payload else None
 
 
 @operation("TILL_OPEN")
 def till_open(bank, command):
     require(bank.open_till(command.user.id) is None, "TILL_ALREADY_OPEN")
     amount, branch = D(command.payload["amount"]), command.user.branch
-    check_scale(amount)
+    check_scale(amount, "amount")
     lines = [bank.gl_line("D", "1020", amount, branch), bank.gl_line("C", VAULT, amount, branch)]
-    check_vault(bank, lines)
+    check_vault(bank, lines, "amount")
 
     def apply():
         bank.new_till(command.user.id, branch, amount)
@@ -349,11 +360,11 @@ def till_open(bank, command):
 @operation("TILL_CLOSE")
 def till_close(bank, command):
     owner = command.payload.get("tellerId", command.user.id)
-    require(owner == command.user.id or "till:supervise" in bank.roles[command.user.role]["permissions"], "FORBIDDEN")
+    require(owner == command.user.id or "till:supervise" in bank.roles[command.user.role]["permissions"], "FORBIDDEN", "tellerId")
     till = till_of_request(bank, command, owner)
-    check_branch(bank, command, till.branch)
+    check_branch(bank, command, till.branch, named_teller(command))
     counted = D(command.payload["countedAmount"])
-    check_scale(counted)
+    check_scale(counted, "countedAmount")
     expected = bank.expected_cash(till)
     difference = counted - expected
     earlier = sum(abs(t.difference) for t in bank.tills if t.user == owner and t.closed_on == bank.today)
@@ -376,14 +387,14 @@ def till_close(bank, command):
 def cash(bank, command):
     deposit = command.operation == "CASH_DEPOSIT"
     till = till_of_request(bank, command, command.user.id)
-    account, amount = find(bank, command.payload["accountNo"]), D(command.payload["amount"])
-    (check_credit if deposit else check_debit)(account)
-    check_currency(account)
-    check_scale(amount)
+    account, amount = find(bank, command.payload["accountNo"], "accountNo"), D(command.payload["amount"])
+    (check_credit if deposit else check_debit)(account, "accountNo")
+    check_currency(account, "accountNo")
+    check_scale(amount, "amount")
     if not deposit:
         check_limits(bank, command, account, amount)
-        check_funds(bank, account, amount)
-        require(bank.expected_cash(till) >= amount, "TILL_INSUFFICIENT_CASH")
+        check_funds(bank, account, amount, "amount")
+        require(bank.expected_cash(till) >= amount, "TILL_INSUFFICIENT_CASH", "amount")
 
     def apply():
         teller_cash = bank.gl_line("D" if deposit else "C", "1020", amount, till.branch)
@@ -399,12 +410,12 @@ def cash(bank, command):
 @operation("ATM_WITHDRAWAL")
 def atm_withdrawal(bank, command):
     amount, fee = D(command.payload["amount"]), bank.fee("ATM_WITHDRAWAL")
-    account = find(bank, command.payload["accountNo"])
-    check_debit(account)
-    check_currency(account)
-    check_scale(amount)
+    account = find(bank, command.payload["accountNo"], "accountNo")
+    check_debit(account, "accountNo")
+    check_currency(account, "accountNo")
+    check_scale(amount, "amount")
     check_limits(bank, command, account, amount)
-    check_funds(bank, account, amount + fee)
+    check_funds(bank, account, amount + fee, "amount")
 
     def apply():
         record_usage(bank, command, account, amount)
@@ -419,15 +430,15 @@ def atm_withdrawal(bank, command):
 def two_account_transfer(bank, command):
     p, amount = command.payload, D(command.payload["amount"])
     if command.operation == "VA_PAYMENT":
-        code, target_no = "VAP", find_virtual_account(bank, p["vaNo"]).account
+        code, target_no, target_field = "VAP", find_virtual_account(bank, p["vaNo"]).account, "vaNo"
     else:
-        code, target_no = "TRF", p["toAccountNo"]
-    source, target = check_pair(bank, p["fromAccountNo"], target_no)
+        code, target_no, target_field = "TRF", p["toAccountNo"], "toAccountNo"
+    source, target = check_pair(bank, p["fromAccountNo"], target_no, target_field)
     fee = bank.fee(command.operation, source.currency)
-    check_currency(target, source.currency)
-    check_scale(amount, source.currency)
+    check_currency(target, target_field, source.currency)
+    check_scale(amount, "amount", source.currency)
     check_limits(bank, command, source, amount)
-    check_funds(bank, source, amount + fee)
+    check_funds(bank, source, amount + fee, "amount")
 
     def apply():
         record_usage(bank, command, source, amount)
@@ -438,30 +449,31 @@ def two_account_transfer(bank, command):
 
 @operation("REVERSAL")
 def reversal(bank, command):
+    """Every check names the journal, because it is all that the request holds."""
     original = bank.by_reference.get(command.payload["reference"])
-    require(original, "JOURNAL_NOT_FOUND")
-    require(bank.txn_codes[original.code]["reversible"], "NOT_REVERSIBLE")
-    require(not bank.is_reversed(original.reference), "ALREADY_REVERSED")
+    require(original, "JOURNAL_NOT_FOUND", "reference")
+    require(bank.txn_codes[original.code]["reversible"], "NOT_REVERSIBLE", "reference")
+    require(not bank.is_reversed(original.reference), "ALREADY_REVERSED", "reference")
     manual = original.code == "GLJ"
-    require(manual == (command.user.role == "FINANCE"), "FORBIDDEN")
-    check_branch(bank, command, original.origin)
+    require(manual == (command.user.role == "FINANCE"), "FORBIDDEN", "reference")
+    check_branch(bank, command, original.origin, "reference")
     till = original.till
-    require(original.code not in SAME_DAY_CODES or original.date == bank.today, "NOT_REVERSIBLE")
-    require(original.code not in CASH_CODES or till and till.status == "OPEN", "NOT_REVERSIBLE")
+    require(original.code not in SAME_DAY_CODES or original.date == bank.today, "NOT_REVERSIBLE", "reference")
+    require(original.code not in CASH_CODES or till and till.status == "OPEN", "NOT_REVERSIBLE", "reference")
     lines = swapped(original.lines)
     debits = {}
     for entry in lines:
         if entry.account:
             debits[entry.account] = debits.get(entry.account, ZERO) + (entry.amount if entry.side == "D" else -entry.amount)
-    require(all(bank.accounts[number].status != "CLOSED" for number in debits), "ACCOUNT_CLOSED")
+    require(all(bank.accounts[number].status != "CLOSED" for number in debits), "ACCOUNT_CLOSED", "reference")
     to_debit = [(bank.accounts[number], amount) for number, amount in sorted(debits.items()) if amount > 0]
     for account, amount in to_debit:
-        check_funds(bank, account, amount)
+        check_funds(bank, account, amount, "reference")
     cash_amount = next((e.amount for e in lines if e.gl == "1020"), ZERO)
     if original.code == "DEP":
-        require(bank.expected_cash(till) >= cash_amount, "TILL_INSUFFICIENT_CASH")
+        require(bank.expected_cash(till) >= cash_amount, "TILL_INSUFFICIENT_CASH", "reference")
     if manual:
-        check_vault(bank, lines)
+        check_vault(bank, lines, "reference")
     currency = next(e.currency for e in original.lines if e.side == "D")
     total = sum(e.amount for e in original.lines if e.side == "D" and e.gl != INTERBRANCH and e.currency == currency)
 
@@ -477,7 +489,7 @@ def reversal(bank, command):
 @operation("BILL_PAYMENT")
 def bill_payment(bank, command):
     amount, fee = D(command.payload["amount"]), bank.fee("BILL_PAYMENT")
-    require(command.payload["billerCode"] in bank.billers, "BILLER_NOT_FOUND")
+    require(command.payload["billerCode"] in bank.billers, "BILLER_NOT_FOUND", "billerCode")
     source = check_source(bank, command, amount, fee)
 
     def apply():
@@ -490,20 +502,20 @@ def bill_payment(bank, command):
 @operation("PAYROLL_BATCH")
 def payroll_batch(bank, command):
     entries = [(e["accountNo"], D(e["amount"])) for e in command.payload["lines"]]
-    require(1 <= len(entries) <= 500, "VALIDATION_FAILED")
-    source = find(bank, command.payload["fromAccountNo"])
-    check_debit(source)
+    require(1 <= len(entries) <= 500, "VALIDATION_FAILED", "lines")
+    source = find_payer(bank, command)
     targets = []
-    for number, amount in entries:
-        target = find(bank, number)
-        require(target is not source, "SAME_ACCOUNT")
-        check_credit(target)
-        check_currency(target, source.currency)
-        check_scale(amount, source.currency)
+    for index, (number, amount) in enumerate(entries):
+        payee = f"lines[{index}].accountNo"
+        target = find(bank, number, payee)
+        require(target is not source, "SAME_ACCOUNT", payee)
+        check_credit(target, payee)
+        check_currency(target, payee, source.currency)
+        check_scale(amount, f"lines[{index}].amount", source.currency)
         targets.append((target, amount))
     total = sum(amount for _, amount in entries)
     fee = bank.fee("PAYROLL_LINE", source.currency) * len(entries)
-    check_funds(bank, source, total + fee)
+    check_funds(bank, source, total + fee, "fromAccountNo")
 
     def apply():
         lines = [bank.account_line("D", source, total)] + [bank.account_line("C", t, a) for t, a in targets]
@@ -514,7 +526,7 @@ def payroll_batch(bank, command):
 @operation("QRIS_PAYMENT")
 def qris_payment(bank, command):
     amount = D(command.payload["amount"])
-    require(command.payload["merchantId"] in bank.merchants, "MERCHANT_NOT_FOUND")
+    require(command.payload["merchantId"] in bank.merchants, "MERCHANT_NOT_FOUND", "merchantId")
     source = check_source(bank, command, amount, rail=bank.rails["QRIS"])
 
     def apply():
@@ -558,10 +570,11 @@ def settle_order(bank, command, order, outcome):
     if outcome == "SETTLED":
         settlement = bank.rails[order.rail]["settlementGl"]
         lines = [bank.gl_line("D", "2310", order.amount), bank.gl_line("C", settlement, order.amount)]
-        reference = order.settlement = bank.post(command, "EXS", lines)
+        reference = order.settlement = bank.post(command, "EXS", lines, continues=order.reference)
     else:
         for original in filter(None, (order.settlement, order.reference)):
-            reference = bank.post(command, "REV", swapped(bank.by_reference[original].lines), reversal_of=original)
+            reference = bank.post(command, "REV", swapped(bank.by_reference[original].lines), reversal_of=original,
+                                  continues=order.reference)
     order.status = outcome
     return reference
 
@@ -569,15 +582,15 @@ def settle_order(bank, command, order, outcome):
 @operation("ORDER_RESOLVE")
 def order_resolve(bank, command):
     order = bank.orders.get(command.payload["orderId"])
-    require(order, "ORDER_NOT_FOUND")
-    require(order.maker != command.maker, "SELF_APPROVAL_FORBIDDEN")
+    require(order, "ORDER_NOT_FOUND", "orderId")
+    require(order.maker != command.maker, "SELF_APPROVAL_FORBIDDEN", "orderId")
     rejected = command.payload["outcome"] == "REJECTED"
     open_items = [e for e in bank.exceptions.values() if e.source == order.id and e.status == "OPEN"]
     correctable = rejected and order.status == "SETTLED" and any(e.type == "RAIL_MISMATCH" for e in open_items)
-    require(order.status in ("SENT", "IN_DOUBT") or correctable, "ORDER_NOT_IN_DOUBT")
+    require(order.status in ("SENT", "IN_DOUBT") or correctable, "ORDER_NOT_IN_DOUBT", "orderId")
     if rejected:
         lines = bank.by_reference[order.reference].lines
-        require(all(bank.accounts[e.account].status != "CLOSED" for e in lines if e.account), "ACCOUNT_CLOSED")
+        require(all(bank.accounts[e.account].status != "CLOSED" for e in lines if e.account), "ACCOUNT_CLOSED", "orderId")
 
     def apply():
         reference = settle_order(bank, command, order, command.payload["outcome"])
@@ -590,7 +603,7 @@ def order_resolve(bank, command):
 @operation("INCOMING_CREDIT")
 def incoming_credit(bank, command):
     p, amount, settlement = command.payload, D(command.payload["amount"]), bank.rails[command.payload["rail"]]["settlementGl"]
-    check_scale(amount)
+    check_scale(amount, "amount")
     account = bank.accounts.get(p["toAccountNo"])
     if account is None:
         reason = "ACCOUNT_NOT_FOUND"
@@ -599,7 +612,7 @@ def incoming_credit(bank, command):
     elif account.currency != "IDR":
         reason = "CURRENCY_MISMATCH"
     else:
-        reason = failure_of(check_credit, account)
+        reason = failure_of(check_credit, account, "toAccountNo")
 
     def apply():
         received = bank.gl_line("D", settlement, amount)
@@ -607,7 +620,7 @@ def incoming_credit(bank, command):
             return done(bank.post(command, "EXI", [received, bank.account_line("C", account, amount)]))
         reference = bank.post(command, "SUS", [received, bank.gl_line("C", "2300", amount)])
         number = bank.new_id("SU")
-        bank.suspense[number] = Record(id=number, amount=amount, reason=reason, settlement=settlement, status="OPEN")
+        bank.suspense[number] = Record(id=number, amount=amount, reason=reason, settlement=settlement, reference=reference, status="OPEN")
         return done(reference, suspenseId=number)
     return plan(bank, command, apply, amount)
 
@@ -624,19 +637,19 @@ def failure_of(check, *arguments):
 def suspense_resolve(bank, command):
     p = command.payload
     item = bank.suspense.get(p["suspenseId"])
-    require(item and item.status == "OPEN", "SUSPENSE_NOT_OPEN")
+    require(item and item.status == "OPEN", "SUSPENSE_NOT_OPEN", "suspenseId")
     if p["action"] == "CREDIT_ACCOUNT":
-        require(p.get("accountNo"), "VALIDATION_FAILED")
-        account = find(bank, p["accountNo"])
-        check_credit(account)
-        check_currency(account)
+        require(p.get("accountNo"), "VALIDATION_FAILED", "accountNo")
+        account = find(bank, p["accountNo"], "accountNo")
+        check_credit(account, "accountNo")
+        check_currency(account, "accountNo")
         credit = bank.account_line("C", account, item.amount)
     else:
         credit = bank.gl_line("C", item.settlement, item.amount)
 
     def apply():
         item.status = "RESOLVED"
-        return done(bank.post(command, "SUR", [bank.gl_line("D", "2300", item.amount), credit]), suspenseId=item.id)
+        return done(bank.post(command, "SUR", [bank.gl_line("D", "2300", item.amount), credit], continues=item.reference))
     return plan(bank, command, apply, item.amount if p["action"] == "CREDIT_ACCOUNT" else None)
 
 
@@ -645,13 +658,12 @@ def suspense_resolve(bank, command):
 @operation("TD_OPEN")
 def td_open(bank, command):
     p, amount = command.payload, D(command.payload["amount"])
-    source = find(bank, p["fromAccountNo"])
-    check_debit(source)
+    source = find_payer(bank, command)
     product = check_product(bank, p["productCode"], ("TERM_DEPOSIT",))
-    check_currency(source)
-    check_scale(amount)
-    require(amount >= D(product["minPlacement"]), "AMOUNT_INVALID")
-    check_funds(bank, source, amount)
+    check_currency(source, "fromAccountNo")
+    check_scale(amount, "amount")
+    require(amount >= D(product["minPlacement"]), "AMOUNT_INVALID", "amount")
+    check_funds(bank, source, amount, "amount")
 
     def apply():
         number = bank.next_account(source.branch, p["productCode"])
@@ -667,7 +679,7 @@ def td_open(bank, command):
 def find_deposit(bank, command):
     account = find_own(bank, command)
     deposit = bank.deposits.get(account.no)
-    require(deposit and deposit.status == "ACTIVE", "TD_NOT_ACTIVE")
+    require(deposit and deposit.status == "ACTIVE", "TD_NOT_ACTIVE", "accountNo")
     return account, deposit
 
 
@@ -691,7 +703,7 @@ def td_break(bank, command):
             bank.gl_line("D", "2100", account.posted, account.branch), bank.gl_line("C", "5020", account.posted, account.branch),
             bank.account_line("D", account, deposit.principal), bank.account_line("C", linked, deposit.principal)])
         deposit.status, account.status, account.accrued, account.posted = "BROKEN", "CLOSED", ZERO, ZERO
-        return done(reference, accountNo=account.no)
+        return done(reference)
     return plan(bank, command, apply, debited=account)
 
 
@@ -702,15 +714,15 @@ def loan_originate(bank, command):
     p, principal = command.payload, D(command.payload["principal"])
     check_customer(bank, p["cifNo"])
     product = check_product(bank, p["productCode"], ("LOAN",))
-    settlement = find(bank, p["settlementAccountNo"])
-    require(settlement.cif == p["cifNo"], "PRODUCT_NOT_ELIGIBLE")
-    check_credit(settlement)
-    require(settlement.restriction != "DEBIT", "ACCOUNT_RESTRICTED")
-    check_currency(settlement)
-    check_scale(principal)
-    require(D(product["minPrincipal"]) <= principal <= D(product["maxPrincipal"]), "LOAN_TERMS_INVALID")
-    require(product["minTermMonths"] <= p["termMonths"] <= product["maxTermMonths"], "LOAN_TERMS_INVALID")
-    check_branch(bank, command, settlement.branch)
+    settlement = find(bank, p["settlementAccountNo"], "settlementAccountNo")
+    require(settlement.cif == p["cifNo"], "PRODUCT_NOT_ELIGIBLE", "settlementAccountNo")
+    check_credit(settlement, "settlementAccountNo")
+    require(settlement.restriction != "DEBIT", "ACCOUNT_RESTRICTED", "settlementAccountNo")
+    check_currency(settlement, "settlementAccountNo")
+    check_scale(principal, "principal")
+    require(D(product["minPrincipal"]) <= principal <= D(product["maxPrincipal"]), "LOAN_TERMS_INVALID", "principal")
+    require(product["minTermMonths"] <= p["termMonths"] <= product["maxTermMonths"], "LOAN_TERMS_INVALID", "termMonths")
+    check_branch(bank, command, settlement.branch, "settlementAccountNo")
 
     def apply():
         number = bank.next_account(settlement.branch, p["productCode"])
@@ -728,9 +740,9 @@ def loan_originate(bank, command):
 
 
 def find_loan(bank, number):
-    account = find(bank, number)
+    account = find(bank, number, "loanAccountNo")
     loan = bank.loans.get(number)
-    require(loan and loan.status == "ACTIVE", "LOAN_NOT_ACTIVE")
+    require(loan and loan.status == "ACTIVE", "LOAN_NOT_ACTIVE", "loanAccountNo")
     return account, loan
 
 
@@ -765,21 +777,19 @@ def collect_instalment(bank, context, loan, row, source):
 def loan_repay(bank, command):
     _, loan = find_loan(bank, command.payload["loanAccountNo"])
     row = next((r for r in loan.instalments if r.status == "DUE"), None)
-    require(row, "NO_INSTALMENT_DUE")
-    source = find(bank, command.payload["fromAccountNo"])
-    check_debit(source)
-    check_currency(source)
+    require(row, "NO_INSTALMENT_DUE", "loanAccountNo")
+    source = find_payer(bank, command)
+    check_currency(source, "fromAccountNo")
     total = instalment_total(bank, loan, row)
-    check_funds(bank, source, total)
+    check_funds(bank, source, total, "fromAccountNo")
     return plan(bank, command, lambda: done(collect_instalment(bank, command, loan, row, source)), total, debited=source)
 
 
 @operation("LOAN_PAYOFF")
 def loan_payoff(bank, command):
     account, loan = find_loan(bank, command.payload["loanAccountNo"])
-    source = find(bank, command.payload["fromAccountNo"])
-    check_debit(source)
-    check_currency(source)
+    source = find_payer(bank, command)
+    check_currency(source, "fromAccountNo")
     due = [r for r in loan.instalments if r.status == "DUE"]
     scheduled = [r for r in loan.instalments if r.status == "SCHEDULED"]
     since = max([r.due for r in loan.instalments if r.status in ("DUE", "PAID")], default=loan.start)
@@ -787,7 +797,7 @@ def loan_payoff(bank, command):
     penalty = sum((penalty_of(bank, loan, r) for r in due), ZERO)
     accrued = to_posting(simple_interest(sum((r.principal for r in scheduled), ZERO), loan.rate, max((bank.today - since).days, 0)))
     total = account.ledger + interest_due + accrued + penalty
-    check_funds(bank, source, total)
+    check_funds(bank, source, total, "fromAccountNo")
 
     def apply():
         branch = account.branch
@@ -807,17 +817,17 @@ def loan_payoff(bank, command):
 @operation("FX_DEAL")
 def fx_deal(bank, command):
     p, foreign = command.payload, D(command.payload["foreignAmount"])
-    source, target = check_pair(bank, p["fromAccountNo"], p["toAccountNo"])
-    require((source.currency == "IDR") != (target.currency == "IDR"), "FX_PAIR_UNSUPPORTED")
+    source, target = check_pair(bank, p["fromAccountNo"], p["toAccountNo"], "toAccountNo")
+    require((source.currency == "IDR") != (target.currency == "IDR"), "FX_PAIR_UNSUPPORTED", "toAccountNo")
     selling = target.currency == "IDR"
     currency = source.currency if selling else target.currency
-    check_scale(foreign, currency)
+    check_scale(foreign, "foreignAmount", currency)
     latest = max((day for code, day in bank.fx_rates if code == currency and day <= bank.today), default=None)
     require(latest and (bank.today - latest).days <= bank.parameter("fx.rate.maxAgeDays"), "FX_RATE_UNAVAILABLE")
     buy_rate, sell_rate = bank.fx_rates[currency, latest]
     rate = buy_rate if selling else sell_rate
     idr = to_posting(foreign * rate)
-    check_funds(bank, source, foreign if selling else idr)
+    check_funds(bank, source, foreign if selling else idr, "foreignAmount")
 
     def apply():
         if selling:
@@ -838,10 +848,12 @@ def is_rate(value):
 @operation("FX_RATE_SET")
 def fx_rate_set(bank, command):
     p, day = command.payload, date.fromisoformat(command.payload["rateDate"])
-    require(p["currency"] in SCALE and p["currency"] != "IDR" and day <= bank.today, "VALIDATION_FAILED")
-    require(all(is_rate(p[name]) for name in ("buy", "mid", "sell")), "VALIDATION_FAILED")
+    require(p["currency"] in SCALE and p["currency"] != "IDR", "VALIDATION_FAILED", "currency")
+    require(day <= bank.today, "VALIDATION_FAILED", "rateDate")
+    for name in ("buy", "mid", "sell"):
+        require(is_rate(p[name]) and ZERO < D(p[name]) <= MAX_FX_RATE, "VALIDATION_FAILED", name)
     buy, mid, sell = D(p["buy"]), D(p["mid"]), D(p["sell"])
-    require(ZERO < buy <= mid <= sell <= MAX_FX_RATE, "VALIDATION_FAILED")
+    require(buy <= mid <= sell, "VALIDATION_FAILED", "mid")
 
     def apply():
         bank.fx_rates[p["currency"], day] = (buy, sell)
@@ -852,18 +864,19 @@ def fx_rate_set(bank, command):
 @operation("GL_JOURNAL")
 def gl_journal(bank, command):
     entries = command.payload["lines"]
-    require(len(entries) >= 2, "VALIDATION_FAILED")
+    require(len(entries) >= 2, "VALIDATION_FAILED", "lines")
     totals = {}
-    for e in entries:
-        require(e["branch"] in bank.branches and e["currency"] in SCALE, "VALIDATION_FAILED")
-    for e in entries:
-        require(bank.gl_accounts.get(e["gl"], {}).get("manual"), "GL_ACCOUNT_INVALID")
+    for index, e in enumerate(entries):
+        require(e["branch"] in bank.branches, "VALIDATION_FAILED", f"lines[{index}].branch")
+        require(e["currency"] in SCALE, "VALIDATION_FAILED", f"lines[{index}].currency")
+    for index, e in enumerate(entries):
+        require(bank.gl_accounts.get(e["gl"], {}).get("manual"), "GL_ACCOUNT_INVALID", f"lines[{index}].gl")
         totals[e["currency"]] = totals.get(e["currency"], ZERO) + D(e["amount"]) * (1 if e["drCr"] == "D" else -1)
-    require(not any(totals.values()), "UNBALANCED_JOURNAL")
-    for e in entries:
-        check_scale(D(e["amount"]), e["currency"])
+    require(not any(totals.values()), "UNBALANCED_JOURNAL", "lines")
+    for index, e in enumerate(entries):
+        check_scale(D(e["amount"]), f"lines[{index}].amount", e["currency"])
     lines = [bank.gl_line(e["drCr"], e["gl"], e["amount"], e["branch"], e["currency"]) for e in entries]
-    check_vault(bank, lines)
+    check_vault(bank, lines, "lines")
 
     def apply():
         return done(bank.post(command, "GLJ", lines))
@@ -886,7 +899,7 @@ def reconcile(bank, command):
 @operation("EXCEPTION_RESOLVE")
 def exception_resolve(bank, command):
     item = bank.exceptions.get(command.payload["exceptionId"])
-    require(item and item.status == "OPEN", "EXCEPTION_NOT_OPEN")
+    require(item and item.status == "OPEN", "EXCEPTION_NOT_OPEN", "exceptionId")
 
     def apply():
         item.status = "RESOLVED"
@@ -897,7 +910,7 @@ def exception_resolve(bank, command):
 @operation("RISK_DISPOSITION")
 def risk_disposition(bank, command):
     flag = bank.risk_flags.get(command.payload["flagId"])
-    require(flag and flag.status == "OPEN", "RISK_FLAG_NOT_OPEN")
+    require(flag and flag.status == "OPEN", "RISK_FLAG_NOT_OPEN", "flagId")
 
     def apply():
         flag.status = command.payload["disposition"]
@@ -908,15 +921,15 @@ def risk_disposition(bank, command):
 @operation("PARAMETER_UPDATE")
 def parameter_update(bank, command):
     key, value = command.payload["key"], command.payload["value"]
-    require(key in bank.parameters, "VALIDATION_FAILED")
-    require(PLAIN_DECIMAL.fullmatch(value), "VALIDATION_FAILED")
+    require(key in bank.parameters, "VALIDATION_FAILED", "key")
+    require(PLAIN_DECIMAL.fullmatch(value), "VALIDATION_FAILED", "value")
     number, rule = D(value), bank.parameter_rules[key]
     if rule["type"] == "RATE":
-        require(is_rate(value) and number <= 100, "VALIDATION_FAILED")
+        require(is_rate(value) and number <= 100, "VALIDATION_FAILED", "value")
     elif rule["type"] == "INTEGER":
-        require("." not in value and len(value) <= 9 and rule["min"] <= number <= rule["max"], "VALIDATION_FAILED")
+        require("." not in value and len(value) <= 9 and rule["min"] <= number <= rule["max"], "VALIDATION_FAILED", "value")
     else:
-        require(number <= MAX_AMOUNT and number == to_posting(number), "VALIDATION_FAILED")
+        require(number <= MAX_AMOUNT and number == to_posting(number), "VALIDATION_FAILED", "value")
 
     def apply():
         bank.parameters[key] = value

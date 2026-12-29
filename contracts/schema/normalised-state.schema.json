@@ -4,7 +4,7 @@
   "title": "Normalised scenario outcome",
   "type": "object",
   "additionalProperties": false,
-  "required": ["scenario", "engine", "steps", "journals", "accounts", "gl", "termDeposits", "loans", "openItems", "day"],
+  "required": ["scenario", "engine", "steps", "journals", "accounts", "gl", "termDeposits", "loans", "batches", "openItems", "day"],
   "$defs": {
     "money": { "type": "string", "pattern": "^-?[0-9]+\\.[0-9]{2}$" },
     "line": {
@@ -23,14 +23,24 @@
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id"],
-        "properties": { "id": { "type": "string" }, "status": { "type": "string" }, "error": { "type": ["string", "null"] }, "replayed": { "type": "boolean" }, "journal": { "type": ["string", "null"], "description": "Label of the journal named by the result reference" }, "counts": { "type": "object", "additionalProperties": { "type": "integer" } } }
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string" },
+          "error": { "type": ["string", "null"] },
+          "field": { "type": ["string", "null"], "description": "Request field to correct" },
+          "replayed": { "type": "boolean" },
+          "businessDate": { "type": "string", "description": "Business date of the envelope" },
+          "journal": { "type": ["string", "null"], "description": "Label of the journal named by the result reference" },
+          "result": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Names of the result fields, sorted. null when the envelope has no result" },
+          "counts": { "type": "object", "additionalProperties": { "type": "integer" }, "description": "Only in a repeated step, which has no other field than its id" }
+        }
       }
     },
     "journals": {
       "type": "array", "description": "Journals after the seed in creation order. In a scenario with a repeated step, labels inside the repeated group follow the sorted content.",
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["label", "txnCode", "businessDate", "originBranch", "reversalOf", "lines"],
-        "properties": { "label": { "type": "string" }, "txnCode": { "type": "string" }, "businessDate": { "type": "string" }, "originBranch": { "type": "string" }, "reversalOf": { "type": ["string", "null"], "description": "J label, or the NX reference when a seeded journal was reversed" }, "lines": { "type": "array", "items": { "$ref": "#/$defs/line" } } }
+        "type": "object", "additionalProperties": false, "required": ["label", "txnCode", "businessDate", "originBranch", "narrative", "reversalOf", "lines"],
+        "properties": { "label": { "type": "string" }, "txnCode": { "type": "string" }, "businessDate": { "type": "string" }, "originBranch": { "type": "string" }, "narrative": { "type": ["string", "null"] }, "reversalOf": { "type": ["string", "null"], "description": "J label, or the NX reference when a seeded journal was reversed" }, "lines": { "type": "array", "items": { "$ref": "#/$defs/line" } } }
       }
     },
     "accounts": {
@@ -43,7 +53,14 @@
     "gl": { "type": "object", "description": "key branch/gl/currency ascending, value debit minus credit, zero omitted", "additionalProperties": { "$ref": "#/$defs/money" } },
     "termDeposits": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["accountNo", "status", "principal", "rate", "startDate", "maturityDate", "instruction"], "properties": { "accountNo": { "type": "string" }, "status": { "enum": ["ACTIVE", "MATURED", "BROKEN"] }, "principal": { "$ref": "#/$defs/money" }, "rate": { "type": "string" }, "startDate": { "type": "string" }, "maturityDate": { "type": "string" }, "instruction": { "type": "string" } } } },
     "loans": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["accountNo", "status", "payment", "instalments"], "properties": { "accountNo": { "type": "string" }, "status": { "enum": ["ACTIVE", "PAID_OFF"] }, "payment": { "$ref": "#/$defs/money" }, "instalments": { "type": "array", "description": "number:status:dueDate:principal:interest", "items": { "type": "string" } } } } },
-    "openItems": { "type": "object", "additionalProperties": false, "required": ["approvals", "exceptions", "suspense", "orders", "riskFlags", "holds", "tills"], "properties": { "approvals": { "type": "array", "items": { "type": "string" }, "description": "OPERATION of each pending approval, sorted" }, "exceptions": { "type": "array", "items": { "type": "string" }, "description": "type of each open exception, sorted" }, "suspense": { "type": "array", "items": { "type": "string" }, "description": "amount:reason, sorted" }, "orders": { "type": "array", "items": { "type": "string" }, "description": "rail:amount:status of every order, sorted" }, "riskFlags": { "type": "array", "items": { "type": "string" }, "description": "rule of each open flag, sorted" }, "holds": { "type": "array", "items": { "type": "string" }, "description": "account:amount of each active hold, sorted" }, "tills": { "type": "array", "items": { "type": "string" }, "description": "user:expected of each open till, sorted" } } },
+    "batches": {
+      "type": "array", "description": "Batch runs in the order of their first start",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["kind", "businessDate", "status", "attempts", "steps"],
+        "properties": { "kind": { "type": "string" }, "businessDate": { "type": "string" }, "status": { "type": "string" }, "attempts": { "type": "integer", "minimum": 1 }, "steps": { "type": "array", "description": "name:status:items:journals of every step of the kind, in order", "items": { "type": "string" } } }
+      }
+    },
+    "openItems": { "type": "object", "additionalProperties": false, "required": ["approvals", "exceptions", "suspense", "orders", "riskFlags", "holds", "tills"], "properties": { "approvals": { "type": "array", "items": { "type": "string" }, "description": "OPERATION of each pending approval, sorted" }, "exceptions": { "type": "array", "items": { "type": "string" }, "description": "type of each open exception, sorted" }, "suspense": { "type": "array", "items": { "type": "string" }, "description": "amount:reason, sorted" }, "orders": { "type": "array", "items": { "type": "string" }, "description": "rail:amount:status of every order, sorted" }, "riskFlags": { "type": "array", "items": { "type": "string" }, "description": "rule:amount of each open flag, sorted" }, "holds": { "type": "array", "items": { "type": "string" }, "description": "account:amount of each active hold, sorted" }, "tills": { "type": "array", "items": { "type": "string" }, "description": "user:expected of each open till, sorted" } } },
     "day": { "type": "object", "additionalProperties": false, "required": ["businessDate", "state"], "properties": { "businessDate": { "type": "string" }, "state": { "type": "string" } } }
   }
 }

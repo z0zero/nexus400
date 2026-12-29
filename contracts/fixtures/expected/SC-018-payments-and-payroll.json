@@ -2,26 +2,26 @@
  "scenario": "SC-018-payments-and-payroll",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "virtual-account", "status": "POSTED", "error": null, "replayed": false, "journal": "J1"},
-  {"id": "unknown-virtual-account", "status": "REJECTED", "error": "VA_NOT_FOUND", "replayed": false, "journal": null},
-  {"id": "own-virtual-account", "status": "REJECTED", "error": "SAME_ACCOUNT", "replayed": false, "journal": null},
-  {"id": "bill", "status": "POSTED", "error": null, "replayed": false, "journal": "J2"},
-  {"id": "unknown-biller", "status": "REJECTED", "error": "BILLER_NOT_FOUND", "replayed": false, "journal": null},
-  {"id": "bill-fee-not-covered", "status": "REJECTED", "error": "INSUFFICIENT_FUNDS", "replayed": false, "journal": null},
-  {"id": "bill-exact-balance", "status": "POSTED", "error": null, "replayed": false, "journal": "J3"},
-  {"id": "qris", "status": "POSTED", "error": null, "replayed": false, "journal": "J4"},
-  {"id": "unknown-merchant", "status": "REJECTED", "error": "MERCHANT_NOT_FOUND", "replayed": false, "journal": null},
-  {"id": "qris-over-range", "status": "REJECTED", "error": "RAIL_AMOUNT_RANGE", "replayed": false, "journal": null},
-  {"id": "payroll-unknown-line", "status": "REJECTED", "error": "ACCOUNT_NOT_FOUND", "replayed": false, "journal": null},
-  {"id": "payroll-dormant-line", "status": "REJECTED", "error": "ACCOUNT_DORMANT", "replayed": false, "journal": null},
-  {"id": "payroll-own-account", "status": "REJECTED", "error": "SAME_ACCOUNT", "replayed": false, "journal": null},
-  {"id": "payroll-usd-line", "status": "REJECTED", "error": "CURRENCY_MISMATCH", "replayed": false, "journal": null},
-  {"id": "payroll-zero-line", "status": "REJECTED", "error": "AMOUNT_INVALID", "replayed": false, "journal": null},
-  {"id": "payroll-fee-not-covered", "status": "REJECTED", "error": "INSUFFICIENT_FUNDS", "replayed": false, "journal": null},
-  {"id": "payroll", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "payroll-self-approval", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "payroll-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J5"},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
+  {"id": "virtual-account", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": null},
+  {"id": "unknown-virtual-account", "status": "REJECTED", "error": "VA_NOT_FOUND", "field": "vaNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "own-virtual-account", "status": "REJECTED", "error": "SAME_ACCOUNT", "field": "vaNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "bill", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J2", "result": null},
+  {"id": "unknown-biller", "status": "REJECTED", "error": "BILLER_NOT_FOUND", "field": "billerCode", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "bill-fee-not-covered", "status": "REJECTED", "error": "INSUFFICIENT_FUNDS", "field": "amount", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "bill-exact-balance", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J3", "result": null},
+  {"id": "qris", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J4", "result": null},
+  {"id": "unknown-merchant", "status": "REJECTED", "error": "MERCHANT_NOT_FOUND", "field": "merchantId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "qris-over-range", "status": "REJECTED", "error": "RAIL_AMOUNT_RANGE", "field": "amount", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "payroll-unknown-line", "status": "REJECTED", "error": "ACCOUNT_NOT_FOUND", "field": "lines[1].accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "payroll-dormant-line", "status": "REJECTED", "error": "ACCOUNT_DORMANT", "field": "lines[1].accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "payroll-own-account", "status": "REJECTED", "error": "SAME_ACCOUNT", "field": "lines[1].accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "payroll-usd-line", "status": "REJECTED", "error": "CURRENCY_MISMATCH", "field": "lines[1].accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "payroll-zero-line", "status": "REJECTED", "error": "AMOUNT_INVALID", "field": "lines[1].amount", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "payroll-fee-not-covered", "status": "REJECTED", "error": "INSUFFICIENT_FUNDS", "field": "fromAccountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "payroll", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "payroll-self-approval", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "payroll-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J5", "result": ["approvalStatus"]},
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {
@@ -29,6 +29,7 @@
    "txnCode": "VAP",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "88003000000001",
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1000000.00"},
@@ -42,6 +43,7 @@
    "txnCode": "BIL",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "SYN-2026-01",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "350000.00"},
@@ -57,6 +59,7 @@
    "txnCode": "BIL",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "SYN-2026-01",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "997500.00"},
@@ -72,6 +75,7 @@
    "txnCode": "QRP",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "QR0001",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1140", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "75000.00"},
@@ -85,6 +89,7 @@
    "txnCode": "PAY",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "January payroll",
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "3000000.00"},
@@ -119,26 +124,8 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "001400000003",
-   "currency": "IDR",
-   "ledger": "5525000.00",
-   "available": "5525000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001400000005",
-   "currency": "IDR",
-   "ledger": "0.00",
-   "available": "0.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001400000003", "currency": "IDR", "ledger": "5525000.00", "available": "5525000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001400000005", "currency": "IDR", "ledger": "0.00", "available": "0.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "001400000006",
    "currency": "IDR",
@@ -169,36 +156,9 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "001420000001",
-   "currency": "USD",
-   "ledger": "1000.00",
-   "available": "1000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001420000002",
-   "currency": "SGD",
-   "ledger": "500.00",
-   "available": "500.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001420000003",
-   "currency": "EUR",
-   "ledger": "300.00",
-   "available": "300.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001420000001", "currency": "USD", "ledger": "1000.00", "available": "1000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001420000002", "currency": "SGD", "ledger": "500.00", "available": "500.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001420000003", "currency": "EUR", "ledger": "300.00", "available": "300.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "001500000001",
    "currency": "IDR",
@@ -209,16 +169,7 @@
    "accruedInterest": "24931.506849",
    "accruedPosted": "24932.00"
   },
-  {
-   "accountNo": "001700000001",
-   "currency": "IDR",
-   "ledger": "12000000.00",
-   "available": "0.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001700000001", "currency": "IDR", "ledger": "12000000.00", "available": "0.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "002400000001",
    "currency": "IDR",
@@ -229,36 +180,9 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "002400000002",
-   "currency": "IDR",
-   "ledger": "4250000.00",
-   "available": "4250000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "002420000001",
-   "currency": "USD",
-   "ledger": "5000.00",
-   "available": "5000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "003400000001",
-   "currency": "IDR",
-   "ledger": "6400000.00",
-   "available": "6400000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "002400000002", "currency": "IDR", "ledger": "4250000.00", "available": "4250000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "002420000001", "currency": "USD", "ledger": "5000.00", "available": "5000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "003400000001", "currency": "IDR", "ledger": "6400000.00", "available": "6400000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "003410000001",
    "currency": "IDR",
@@ -310,6 +234,7 @@
  },
  "termDeposits": [],
  "loans": [],
+ "batches": [],
  "openItems": {"approvals": [], "exceptions": [], "suspense": [], "orders": [], "riskFlags": [], "holds": [], "tills": ["TELLER01:100000000.00"]},
  "day": {"businessDate": "2026-01-30", "state": "OPEN"}
 }

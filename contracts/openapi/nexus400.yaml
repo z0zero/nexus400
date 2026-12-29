@@ -11,15 +11,18 @@ info:
     One contract for both execution modes. `contracts/SPEC.md` is normative for behaviour and this document for
     the HTTP surface. All customers, accounts, rails and rates are synthetic.
 
-    **Money and rates** are decimal strings, never JSON numbers. Responses always carry two decimals.
+    **Money and rates** are decimal strings, never JSON numbers. Responses always carry two decimals for amounts
+    and six for rates.
 
     **Commands** are `POST /api/v1/commands/{path}` with an `Idempotency-Key`. Every outcome uses the
     `CommandResult` envelope: 200 for `POSTED` and `COMPLETED`, 202 for `PENDING_APPROVAL`, 4xx for `REJECTED`
     and 5xx for `FAILED`. A replay returns the stored outcome with its original HTTP status and `replayed: true`.
+    `error.field` names the request field to correct. `error.detail` and the other properties described as an
+    explanation are for a person: their wording may differ between engines and no client decides on them.
 
     **Queries** return HTTP 200 or an `ErrorResponse`. Collections use the envelope `items`, `page`, `size`,
-    `total`. Every property listed as required is always present; a missing value is `null`. Clients ignore
-    properties they do not know. Reads are not limited to the user's branch: `branch` is a filter.
+    `total`. Every property listed as required is always present; a missing value is `null`. A list with one entry
+    per currency starts with IDR and goes on ascending by code. Clients ignore properties they do not know. Reads are not limited to the user's branch: `branch` is a filter.
 
     **Extensions.** `x-permission` is the permission from `catalog/roles.json` a caller needs, `public` for no
     token or `authenticated` for any valid token. `x-permission-alternatives` lists permissions that also grant
@@ -7671,7 +7674,7 @@ components:
           type: string
     CommandDetail:
       type: object
-      description: Operation-specific result fields. `x-result` on each command names the ones it returns. `riskFlags` can accompany any posting.
+      description: Operation-specific result fields. `x-result` on each command names exactly the ones it returns; without any, `result` is null. `riskFlags` can accompany any posting. An approval returns the fields of the approved operation too, and a failed batch run its run and steps.
       additionalProperties: true
       properties:
         cifNo:
@@ -7716,9 +7719,11 @@ components:
               itemCount:
                 type: integer
                 minimum: 0
+                description: Records handled
               journalCount:
                 type: integer
                 minimum: 0
+                description: Journals posted
         checks:
           type: array
           items:
@@ -8176,12 +8181,16 @@ components:
             - loansOutstandingIdr
           properties:
             email:
-              type: string
+              type:
+                - string
+                - "null"
             phone:
-              type: string
+              type:
+                - string
+                - "null"
             deposits:
               type: array
-              description: Ledger balance of deposit accounts per currency
+              description: Ledger balance per currency of the savings, giro and term deposit accounts that are not closed
               items:
                 $ref: "#/components/schemas/CurrencyAmount"
             loansOutstandingIdr:
@@ -8337,10 +8346,10 @@ components:
           $ref: "#/components/schemas/BusinessDate"
         opening:
           $ref: "#/components/schemas/Money"
-          description: Ledger balance before the first line
+          description: Sum of all lines with an earlier business date
         closing:
           $ref: "#/components/schemas/Money"
-          description: Ledger balance after the last line
+          description: Opening plus the lines of the range
         totals:
           $ref: "#/components/schemas/Totals"
         lines:
@@ -8383,6 +8392,7 @@ components:
           type:
             - string
             - "null"
+          description: Text of the request by SPEC.md section 3, null for a journal without one
         drCr:
           $ref: "#/components/schemas/DebitCredit"
         amount:
@@ -8484,6 +8494,7 @@ components:
           type:
             - string
             - "null"
+          description: Text of the request by SPEC.md section 3, null for a journal without one
         status:
           $ref: "#/components/schemas/JournalStatus"
         reversalOf:
@@ -8565,7 +8576,7 @@ components:
                 $ref: "#/components/schemas/JournalLine"
             events:
               type: array
-              description: Timeline in ascending order
+              description: Timeline in ascending order by the rules of SPEC.md section 4
               items:
                 $ref: "#/components/schemas/JournalEvent"
             riskFlags:
@@ -8645,6 +8656,7 @@ components:
           oneOf:
             - $ref: "#/components/schemas/UserId"
             - type: "null"
+          description: User behind the event, null for the adapter, the engine and a risk flag
         reference:
           type:
             - string
@@ -8654,6 +8666,7 @@ components:
           type:
             - string
             - "null"
+          description: The rule of RISK_FLAGGED, null for a user without risk:read. An explanation in every other event.
     Approval:
       type: object
       x-view: V_APPROVAL
@@ -8684,6 +8697,7 @@ components:
           $ref: "#/components/schemas/OperationCode"
         summary:
           type: string
+          description: Explanation of the request
         channel:
           $ref: "#/components/schemas/ChannelCode"
         originBranch:
@@ -8723,6 +8737,7 @@ components:
           type:
             - string
             - "null"
+          description: Reason given with a rejection, null otherwise
         reference:
           oneOf:
             - $ref: "#/components/schemas/JournalReference"
@@ -8755,10 +8770,11 @@ components:
           properties:
             payload:
               type: object
-              description: Payload of the stored command. Its shape is the request schema of `operation`.
+              description: Payload of the stored command. Its shape is the request schema of `operation`. Amounts have two decimals.
               additionalProperties: true
             approverRoles:
               type: array
+              description: Roles that may decide in the order of `catalog/operations.json`
               items:
                 $ref: "#/components/schemas/RoleCode"
     Till:
@@ -9157,7 +9173,7 @@ components:
           type:
             - string
             - "null"
-          description: Answer of the adapter, also one that came too late to be applied
+          description: Explanation of what the adapter reported, also when that was a timeout or came too late to be applied. null before the adapter reported.
     PaymentOrderPage:
       allOf:
         - $ref: "#/components/schemas/Page"
@@ -9535,10 +9551,10 @@ components:
               $ref: "#/components/schemas/BusinessDate"
             opening:
               $ref: "#/components/schemas/Money"
-              description: Debit minus credit before the range
+              description: Debit minus credit of all lines with an earlier business date
             closing:
               $ref: "#/components/schemas/Money"
-              description: Debit minus credit at the end of the range
+              description: Opening plus the lines of the range
             totals:
               $ref: "#/components/schemas/Totals"
             items:
@@ -9587,6 +9603,7 @@ components:
           type:
             - string
             - "null"
+          description: Text of the request by SPEC.md section 3, null for a journal without one
         drCr:
           $ref: "#/components/schemas/DebitCredit"
         amount:
@@ -9952,6 +9969,7 @@ components:
           type:
             - string
             - "null"
+          description: Explanation of a failure
     BatchRunPage:
       allOf:
         - $ref: "#/components/schemas/Page"
@@ -10005,7 +10023,7 @@ components:
         itemCount:
           type: integer
           minimum: 0
-          description: Items processed
+          description: Records handled, also when they led to no journal. SPEC.md section 8 names them for each step.
         journalCount:
           type: integer
           minimum: 0
@@ -10031,6 +10049,7 @@ components:
           type:
             - string
             - "null"
+          description: Explanation of a failure
     ReconRun:
       type: object
       x-view: V_RECON_RUN
@@ -10098,6 +10117,7 @@ components:
           type:
             - string
             - "null"
+          description: Explanation
     Exception:
       type: object
       x-view: V_EXCEPTION
@@ -10142,9 +10162,10 @@ components:
           type:
             - string
             - "null"
-          description: Journal, order or reconciliation run behind the exception
+          description: Closing journal of a CASH_DIFFERENCE, order of a RAIL exception, reconciliation run of a failed check
         detail:
           type: string
+          description: Explanation
         status:
           $ref: "#/components/schemas/ExceptionStatus"
         openedAt:
@@ -10161,6 +10182,7 @@ components:
           type:
             - string
             - "null"
+          description: Note of EXCEPTION_RESOLVE, null when the resolution of the order closed the exception
     ExceptionPage:
       allOf:
         - $ref: "#/components/schemas/Page"
@@ -10209,13 +10231,14 @@ components:
             - type: "null"
         amount:
           $ref: "#/components/schemas/Money"
-          description: Amount in IDR that met the rule
+          description: Cash of the journal for R01, total of the business date for R02, debits of the account in the journal and in its currency for R03 to R05
         businessDate:
           $ref: "#/components/schemas/BusinessDate"
         status:
           $ref: "#/components/schemas/RiskFlagStatus"
         detail:
           type: string
+          description: Explanation
         createdAt:
           $ref: "#/components/schemas/Timestamp"
         disposedBy:
@@ -10768,6 +10791,7 @@ components:
                 type: string
               value:
                 type: string
+                description: Six decimals for RATE, two for MONEY_IDR, none for INTEGER
               type:
                 type: string
                 enum:
@@ -11286,6 +11310,7 @@ components:
           type:
             - string
             - "null"
+          description: null when the key is missing or malformed
         reference:
           type:
             - string
@@ -11301,6 +11326,7 @@ components:
             - string
             - "null"
           format: date
+          description: Business date of the bank, for a batch run the date it names. null only when it cannot be read
         executionMode:
           enum:
             - SIMULATION
@@ -11394,10 +11420,12 @@ components:
           type:
             - string
             - "null"
+          description: Request field to correct, a path such as lines[1].accountNo inside a list, null when no single field is to blame
         detail:
           type:
             - string
             - "null"
+          description: Explanation for a person. Its wording may differ between engines
     NormalisedMoney:
       type: string
       pattern: ^-?[0-9]+\.[0-9]{2}$
@@ -11441,6 +11469,7 @@ components:
         - gl
         - termDeposits
         - loans
+        - batches
         - openItems
         - day
       properties:
@@ -11483,17 +11512,33 @@ components:
                 type:
                   - string
                   - "null"
+              field:
+                type:
+                  - string
+                  - "null"
+                description: Request field to correct
               replayed:
                 type: boolean
+              businessDate:
+                type: string
+                description: Business date of the envelope
               journal:
                 type:
                   - string
                   - "null"
                 description: Label of the journal named by the result reference
+              result:
+                type:
+                  - array
+                  - "null"
+                items:
+                  type: string
+                description: Names of the result fields, sorted. null when the envelope has no result
               counts:
                 type: object
                 additionalProperties:
                   type: integer
+                description: Only in a repeated step, which has no other field than its id
         journals:
           type: array
           description: Journals after the seed in creation order. In a scenario with a repeated step, labels inside the repeated group follow the sorted content.
@@ -11505,6 +11550,7 @@ components:
               - txnCode
               - businessDate
               - originBranch
+              - narrative
               - reversalOf
               - lines
             properties:
@@ -11516,6 +11562,10 @@ components:
                 type: string
               originBranch:
                 type: string
+              narrative:
+                type:
+                  - string
+                  - "null"
               reversalOf:
                 type:
                   - string
@@ -11618,6 +11668,33 @@ components:
                 description: number:status:dueDate:principal:interest
                 items:
                   type: string
+        batches:
+          type: array
+          description: Batch runs in the order of their first start
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - kind
+              - businessDate
+              - status
+              - attempts
+              - steps
+            properties:
+              kind:
+                type: string
+              businessDate:
+                type: string
+              status:
+                type: string
+              attempts:
+                type: integer
+                minimum: 1
+              steps:
+                type: array
+                description: name:status:items:journals of every step of the kind, in order
+                items:
+                  type: string
         openItems:
           type: object
           additionalProperties: false
@@ -11654,7 +11731,7 @@ components:
               type: array
               items:
                 type: string
-              description: rule of each open flag, sorted
+              description: rule:amount of each open flag, sorted
             holds:
               type: array
               items:

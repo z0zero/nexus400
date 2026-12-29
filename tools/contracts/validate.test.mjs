@@ -12,6 +12,7 @@ const step = { id: "s1", actor: "TELLER01", channel: "TELLER", operation: "TRANS
 const scenario = (changes = {}, extra = {}) => ({ file: "SC-900-test.json", content: { id: "SC-900-test", title: "Test", seed: "core", tags: [], steps: [{ ...step, ...changes }], ...extra } });
 const command = (document, path) => document.paths[`/api/v1/commands/${path}`].post;
 const operation = (c, code) => c.catalogue.operations.operations.find((entry) => entry.code === code);
+const expectedStep = (c, id, accepts) => c.expected.find(({ file }) => file.startsWith(id)).content.steps.find(accepts);
 const parameter = (c, key) => c.catalogue.parameters.parameters.find((entry) => entry.key === key);
 
 const cases = [
@@ -61,6 +62,9 @@ const cases = [
   ["a reference to a later step", checkScenarios, (c) => { c.scenarios = [scenario({ operation: "REVERSAL", payload: { reference: "${s2.reference}", reason: "Test" } })]; }, /s2\.reference does not name an earlier step/],
   ["a malformed anchor", checkScenarios, (c) => { c.scenarios = [scenario({}, { anchors: { gl: { "001/9999/IDR": "1.00" } } })]; }, /001\/9999\/IDR/],
   ["an expected outcome from another engine", checkExpected, (c) => { c.scenarios = [scenario()]; c.expected = [{ file: "SC-900-test.json", content: { scenario: "SC-900-test", engine: { provenance: "REFERENCE", name: "x" }, steps: [{ id: "s1" }] } }]; }, /come from the oracle/],
+  ["an expected error field the request does not have", checkExpected, (c) => { expectedStep(c, "SC-022", ({ field }) => field === "amount").field = "Idempotency-Key"; }, /field Idempotency-Key is not part of the request/],
+  ["an expected result field the contract does not name", checkExpected, (c) => { expectedStep(c, "SC-001", ({ status }) => status === "POSTED").result = ["fee"]; }, /x-result does not name the result field fee/],
+  ["a missing result field", checkExpected, (c) => { expectedStep(c, "SC-014", ({ status }) => status === "FAILED").result = null; }, /the result field runId is missing/],
 ];
 
 for (const [label, check, damage, message] of cases) {

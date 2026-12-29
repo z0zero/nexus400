@@ -2,35 +2,35 @@
  "scenario": "SC-045-virtual-accounts",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "by-teller", "status": "REJECTED", "error": "FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "unknown-account", "status": "REJECTED", "error": "ACCOUNT_NOT_FOUND", "replayed": false, "journal": null},
-  {"id": "deposit-account", "status": "REJECTED", "error": "PRODUCT_NOT_ELIGIBLE", "replayed": false, "journal": null},
-  {"id": "dormant-account", "status": "REJECTED", "error": "ACCOUNT_DORMANT", "replayed": false, "journal": null},
-  {"id": "usd-account", "status": "REJECTED", "error": "CURRENCY_MISMATCH", "replayed": false, "journal": null},
-  {"id": "restrict-usd", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "restrict-usd-approve", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "restriction-before-currency", "status": "REJECTED", "error": "ACCOUNT_RESTRICTED", "replayed": false, "journal": null},
-  {"id": "close-by-teller", "status": "REJECTED", "error": "FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "open", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "pay", "status": "POSTED", "error": null, "replayed": false, "journal": "J1"},
-  {"id": "close-blocked", "status": "REJECTED", "error": "BALANCE_NOT_ZERO", "replayed": false, "journal": null},
-  {"id": "close-virtual", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "close-virtual-again", "status": "REJECTED", "error": "VA_NOT_FOUND", "replayed": false, "journal": null},
-  {"id": "close-virtual-gone-other-branch", "status": "REJECTED", "error": "VA_NOT_FOUND", "replayed": false, "journal": null},
-  {"id": "close-virtual-unknown", "status": "REJECTED", "error": "VA_NOT_FOUND", "replayed": false, "journal": null},
-  {"id": "pay-closed", "status": "REJECTED", "error": "VA_NOT_FOUND", "replayed": false, "journal": null},
-  {"id": "close", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "open-meanwhile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "close-approve-blocked", "status": "REJECTED", "error": "BALANCE_NOT_ZERO", "replayed": false, "journal": null},
-  {"id": "close-meanwhile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "close-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J2"},
-  {"id": "open-on-closed", "status": "REJECTED", "error": "ACCOUNT_CLOSED", "replayed": false, "journal": null},
-  {"id": "close-closed-other-branch", "status": "REJECTED", "error": "BRANCH_SCOPE", "replayed": false, "journal": null},
-  {"id": "open-debit-restricted", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "pay-debit-restricted", "status": "POSTED", "error": null, "replayed": false, "journal": "J3"},
-  {"id": "open-jakarta", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "pay-jakarta", "status": "POSTED", "error": null, "replayed": false, "journal": "J4"},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
+  {"id": "by-teller", "status": "REJECTED", "error": "FORBIDDEN", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "unknown-account", "status": "REJECTED", "error": "ACCOUNT_NOT_FOUND", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "deposit-account", "status": "REJECTED", "error": "PRODUCT_NOT_ELIGIBLE", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "dormant-account", "status": "REJECTED", "error": "ACCOUNT_DORMANT", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "usd-account", "status": "REJECTED", "error": "CURRENCY_MISMATCH", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "restrict-usd", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "restrict-usd-approve", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["approvalStatus"]},
+  {"id": "restriction-before-currency", "status": "REJECTED", "error": "ACCOUNT_RESTRICTED", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "close-by-teller", "status": "REJECTED", "error": "FORBIDDEN", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "open", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["vaNo"]},
+  {"id": "pay", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": null},
+  {"id": "close-blocked", "status": "REJECTED", "error": "BALANCE_NOT_ZERO", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "close-virtual", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["vaNo"]},
+  {"id": "close-virtual-again", "status": "REJECTED", "error": "VA_NOT_FOUND", "field": "vaNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "close-virtual-gone-other-branch", "status": "REJECTED", "error": "VA_NOT_FOUND", "field": "vaNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "close-virtual-unknown", "status": "REJECTED", "error": "VA_NOT_FOUND", "field": "vaNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "pay-closed", "status": "REJECTED", "error": "VA_NOT_FOUND", "field": "vaNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "close", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "open-meanwhile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["vaNo"]},
+  {"id": "close-approve-blocked", "status": "REJECTED", "error": "BALANCE_NOT_ZERO", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "close-meanwhile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["vaNo"]},
+  {"id": "close-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J2", "result": ["approvalStatus"]},
+  {"id": "open-on-closed", "status": "REJECTED", "error": "ACCOUNT_CLOSED", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "close-closed-other-branch", "status": "REJECTED", "error": "BRANCH_SCOPE", "field": "accountNo", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "open-debit-restricted", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["vaNo"]},
+  {"id": "pay-debit-restricted", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J3", "result": null},
+  {"id": "open-jakarta", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["vaNo"]},
+  {"id": "pay-jakarta", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J4", "result": null},
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {
@@ -38,6 +38,7 @@
    "txnCode": "VAP",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "88001000000002",
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "D", "amount": "250000.00"},
@@ -49,6 +50,7 @@
    "txnCode": "CLS",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "Customer request",
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000003", "currency": "IDR", "drCr": "C", "amount": "1250000.00"},
@@ -60,6 +62,7 @@
    "txnCode": "VAP",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "88001000000004",
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "D", "amount": "100000.00"},
@@ -71,6 +74,7 @@
    "txnCode": "VAP",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "88002000000001",
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "75000.00"},
@@ -91,36 +95,9 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "001400000002",
-   "currency": "IDR",
-   "ledger": "7800000.00",
-   "available": "7800000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001400000003",
-   "currency": "IDR",
-   "ledger": "6850000.00",
-   "available": "6850000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001400000005",
-   "currency": "IDR",
-   "ledger": "0.00",
-   "available": "0.00",
-   "status": "CLOSED",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001400000002", "currency": "IDR", "ledger": "7800000.00", "available": "7800000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001400000003", "currency": "IDR", "ledger": "6850000.00", "available": "6850000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001400000005", "currency": "IDR", "ledger": "0.00", "available": "0.00", "status": "CLOSED", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "001400000006",
    "currency": "IDR",
@@ -151,36 +128,9 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "001420000001",
-   "currency": "USD",
-   "ledger": "1000.00",
-   "available": "1000.00",
-   "status": "ACTIVE",
-   "restriction": "CREDIT",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001420000002",
-   "currency": "SGD",
-   "ledger": "500.00",
-   "available": "500.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001420000003",
-   "currency": "EUR",
-   "ledger": "300.00",
-   "available": "300.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001420000001", "currency": "USD", "ledger": "1000.00", "available": "1000.00", "status": "ACTIVE", "restriction": "CREDIT", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001420000002", "currency": "SGD", "ledger": "500.00", "available": "500.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001420000003", "currency": "EUR", "ledger": "300.00", "available": "300.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "001500000001",
    "currency": "IDR",
@@ -191,16 +141,7 @@
    "accruedInterest": "24931.506849",
    "accruedPosted": "24932.00"
   },
-  {
-   "accountNo": "001700000001",
-   "currency": "IDR",
-   "ledger": "12000000.00",
-   "available": "0.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001700000001", "currency": "IDR", "ledger": "12000000.00", "available": "0.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "002400000001",
    "currency": "IDR",
@@ -211,36 +152,9 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "002400000002",
-   "currency": "IDR",
-   "ledger": "4250000.00",
-   "available": "4250000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "002420000001",
-   "currency": "USD",
-   "ledger": "5000.00",
-   "available": "5000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "003400000001",
-   "currency": "IDR",
-   "ledger": "6400000.00",
-   "available": "6400000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "002400000002", "currency": "IDR", "ledger": "4250000.00", "available": "4250000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "002420000001", "currency": "USD", "ledger": "5000.00", "available": "5000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "003400000001", "currency": "IDR", "ledger": "6400000.00", "available": "6400000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "003410000001",
    "currency": "IDR",
@@ -288,6 +202,7 @@
  },
  "termDeposits": [],
  "loans": [],
+ "batches": [],
  "openItems": {"approvals": [], "exceptions": [], "suspense": [], "orders": [], "riskFlags": [], "holds": [], "tills": ["TELLER01:100000000.00"]},
  "day": {"businessDate": "2026-01-30", "state": "OPEN"}
 }

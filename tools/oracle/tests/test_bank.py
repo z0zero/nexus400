@@ -17,9 +17,9 @@ class Session:
         self.oracle, self.count = Oracle(overrides), 0
         self.bank = self.oracle.bank
 
-    def run(self, operation, actor, payload, channel="TELLER"):
+    def run(self, operation, actor, payload, channel="TELLER", fault=None):
         self.count += 1
-        return self.oracle.execute(operation, actor, channel, f"test-key-{self.count}", payload)
+        return self.oracle.execute(operation, actor, channel, f"test-key-{self.count}", payload, fault)
 
     def approve(self, actor, pending):
         return self.run("APPROVE", actor, {"approvalId": pending["approvalId"]})

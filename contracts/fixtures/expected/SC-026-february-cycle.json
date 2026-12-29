@@ -2,52 +2,52 @@
  "scenario": "SC-026-february-cycle",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "deposit-payout", "status": "POSTED", "error": null, "replayed": false, "journal": "J1"},
-  {"id": "deposit-rollover-all", "status": "POSTED", "error": null, "replayed": false, "journal": "J2"},
-  {"id": "drain-settlement", "status": "POSTED", "error": null, "replayed": false, "journal": "J3"},
-  {"id": "till-close", "status": "POSTED", "error": null, "replayed": false, "journal": "J4"},
-  {"id": "eod-0130", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eom-january", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0202", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0202", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0203", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0203", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0204", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0204", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0205", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0205", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0206", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0206", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0209", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0209", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0210", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0210", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0211", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0211", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0212", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0212", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0213", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0213", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0218", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0218", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0219", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0219", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0220", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0220", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0223", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0223", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0224", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0224", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0225", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0225", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0226", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0226", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0227", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eod-0227", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "eom-february", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "sod-0302", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "payoff-with-arrears", "status": "POSTED", "error": null, "replayed": false, "journal": "J204"},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
+  {"id": "deposit-payout", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["accountNo"]},
+  {"id": "deposit-rollover-all", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J2", "result": ["accountNo"]},
+  {"id": "drain-settlement", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J3", "result": null},
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J4", "result": ["tillDifference"]},
+  {"id": "eod-0130", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eom-january", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0202", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0202", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0203", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0203", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0204", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-04", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0204", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-04", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0205", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-05", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0205", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-05", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0206", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-06", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0206", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-06", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0209", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-09", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0209", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-09", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0210", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-10", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0210", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-10", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0211", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-11", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0211", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-11", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0212", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-12", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0212", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-12", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0213", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-13", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0213", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-13", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0218", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-18", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0218", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-18", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0219", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-19", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0219", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-19", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0220", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-20", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0220", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-20", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0223", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-23", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0223", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-23", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0224", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-24", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0224", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-24", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0225", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-25", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0225", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-25", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0226", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-26", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0226", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-26", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0227", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-27", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eod-0227", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-27", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "eom-february", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-27", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "sod-0302", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-02", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "payoff-with-arrears", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-02", "journal": "J204", "result": null},
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-03-02", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {
@@ -55,6 +55,7 @@
    "txnCode": "TDO",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2020", "accountNo": "001410000001", "currency": "IDR", "drCr": "D", "amount": "8000000.00"},
@@ -66,6 +67,7 @@
    "txnCode": "TDO",
    "businessDate": "2026-01-30",
    "originBranch": "002",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2010", "accountNo": "002400000001", "currency": "IDR", "drCr": "D", "amount": "10000000.00"},
@@ -77,6 +79,7 @@
    "txnCode": "TRF",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000002", "currency": "IDR", "drCr": "D", "amount": "7000000.00"},
@@ -88,6 +91,7 @@
    "txnCode": "TIC",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "100000000.00"},
@@ -99,6 +103,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "EUR", "drCr": "C", "amount": "0.01"},
@@ -110,6 +115,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2338.00"},
@@ -121,6 +127,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -132,6 +139,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.02"},
@@ -143,6 +151,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "380.00"},
@@ -154,6 +163,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.10"},
@@ -165,6 +175,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "35195.00"},
@@ -176,6 +187,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "4808.00"},
@@ -187,6 +199,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2671.00"},
@@ -198,6 +211,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "C", "amount": "1541.00"},
@@ -211,6 +225,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000002", "currency": "IDR", "drCr": "C", "amount": "33.00"},
@@ -222,6 +237,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000003", "currency": "IDR", "drCr": "C", "amount": "230.00"},
@@ -233,6 +249,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000005", "currency": "IDR", "drCr": "C", "amount": "329.00"},
@@ -246,6 +263,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000006", "currency": "IDR", "drCr": "C", "amount": "82.00"},
@@ -257,6 +275,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000007", "currency": "IDR", "drCr": "C", "amount": "123.00"},
@@ -268,6 +287,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001420000001", "currency": "USD", "drCr": "C", "amount": "0.02"},
@@ -279,6 +299,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001420000002", "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -290,6 +311,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001420000003", "currency": "EUR", "drCr": "C", "amount": "0.01"},
@@ -301,6 +323,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2010", "accountNo": "002400000001", "currency": "IDR", "drCr": "C", "amount": "205.00"},
@@ -312,6 +335,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2010", "accountNo": "002400000002", "currency": "IDR", "drCr": "C", "amount": "175.00"},
@@ -323,6 +347,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2010", "accountNo": "002420000001", "currency": "USD", "drCr": "C", "amount": "0.10"},
@@ -336,6 +361,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2010", "accountNo": "003400000001", "currency": "IDR", "drCr": "C", "amount": "263.00"},
@@ -347,6 +373,7 @@
    "txnCode": "INC",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2020", "accountNo": "003410000001", "currency": "IDR", "drCr": "C", "amount": "34932.00"},
@@ -360,6 +387,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -371,6 +399,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000002", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -382,6 +411,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000003", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -393,6 +423,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000005", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -404,6 +435,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000007", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -415,6 +447,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2020", "accountNo": "001410000001", "currency": "IDR", "drCr": "D", "amount": "25000.00"},
@@ -426,6 +459,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2010", "accountNo": "002400000001", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -437,6 +471,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2010", "accountNo": "003400000001", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -448,6 +483,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2020", "accountNo": "003410000001", "currency": "IDR", "drCr": "D", "amount": "25000.00"},
@@ -459,6 +495,7 @@
    "txnCode": "TDM",
    "businessDate": "2026-02-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "C", "amount": "27603.00"},
@@ -472,6 +509,7 @@
    "txnCode": "LNI",
    "businessDate": "2026-02-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "1210", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "120000.00"},
@@ -483,6 +521,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "779.00"},
@@ -494,6 +533,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -505,6 +545,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "126.00"},
@@ -516,6 +557,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.03"},
@@ -527,6 +569,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11732.00"},
@@ -538,6 +581,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1602.00"},
@@ -549,6 +593,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "891.00"},
@@ -560,6 +605,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "780.00"},
@@ -571,6 +617,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -582,6 +629,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "127.00"},
@@ -593,6 +641,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.04"},
@@ -604,6 +653,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11731.00"},
@@ -615,6 +665,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1604.00"},
@@ -626,6 +677,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "890.00"},
@@ -637,6 +689,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "EUR", "drCr": "C", "amount": "0.01"},
@@ -648,6 +701,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "779.00"},
@@ -659,6 +713,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -670,6 +725,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "127.00"},
@@ -681,6 +737,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.03"},
@@ -692,6 +749,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11732.00"},
@@ -703,6 +761,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1602.00"},
@@ -714,6 +773,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "890.00"},
@@ -725,6 +785,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-05",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "780.00"},
@@ -736,6 +797,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-05",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -747,6 +809,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-05",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "126.00"},
@@ -758,6 +821,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-05",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.04"},
@@ -769,6 +833,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-05",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11731.00"},
@@ -780,6 +845,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-05",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1603.00"},
@@ -791,6 +857,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-05",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "891.00"},
@@ -802,6 +869,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-06",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2339.00"},
@@ -813,6 +881,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-06",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -824,6 +893,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-06",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.02"},
@@ -835,6 +905,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-06",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "381.00"},
@@ -846,6 +917,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-06",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.10"},
@@ -857,6 +929,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-06",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "35194.00"},
@@ -868,6 +941,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-06",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "4808.00"},
@@ -879,6 +953,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-06",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2671.00"},
@@ -890,6 +965,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-09",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "EUR", "drCr": "C", "amount": "0.01"},
@@ -901,6 +977,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-09",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "780.00"},
@@ -912,6 +989,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-09",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -923,6 +1001,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-09",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "126.00"},
@@ -934,6 +1013,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-09",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.03"},
@@ -945,6 +1025,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-09",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11731.00"},
@@ -956,6 +1037,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-09",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1603.00"},
@@ -967,6 +1049,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-09",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "891.00"},
@@ -978,6 +1061,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-10",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "778.00"},
@@ -989,6 +1073,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-10",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -1000,6 +1085,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-10",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "126.00"},
@@ -1011,6 +1097,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-10",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.04"},
@@ -1022,6 +1109,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-10",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11732.00"},
@@ -1033,6 +1121,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-10",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1603.00"},
@@ -1044,6 +1133,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-10",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "890.00"},
@@ -1055,6 +1145,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-11",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "780.00"},
@@ -1066,6 +1157,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-11",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -1077,6 +1169,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-11",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "127.00"},
@@ -1088,6 +1181,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-11",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.03"},
@@ -1099,6 +1193,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-11",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11731.00"},
@@ -1110,6 +1205,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-11",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1602.00"},
@@ -1121,6 +1217,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-11",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "890.00"},
@@ -1132,6 +1229,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-12",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "779.00"},
@@ -1143,6 +1241,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-12",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -1154,6 +1253,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-12",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -1165,6 +1265,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-12",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "126.00"},
@@ -1176,6 +1277,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-12",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.04"},
@@ -1187,6 +1289,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-12",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11732.00"},
@@ -1198,6 +1301,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-12",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1604.00"},
@@ -1209,6 +1313,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-12",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "891.00"},
@@ -1220,6 +1325,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-13",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "EUR", "drCr": "C", "amount": "0.01"},
@@ -1231,6 +1337,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-13",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "3896.00"},
@@ -1242,6 +1349,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-13",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -1253,6 +1361,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-13",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.03"},
@@ -1264,6 +1373,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-13",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "634.00"},
@@ -1275,6 +1385,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-13",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.17"},
@@ -1286,6 +1397,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-13",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "58657.00"},
@@ -1297,6 +1409,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-13",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "8013.00"},
@@ -1308,6 +1421,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-13",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "4452.00"},
@@ -1319,6 +1433,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-18",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "781.00"},
@@ -1330,6 +1445,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-18",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -1341,6 +1457,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-18",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -1352,6 +1469,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-18",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "126.00"},
@@ -1363,6 +1481,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-18",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.03"},
@@ -1374,6 +1493,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-18",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11731.00"},
@@ -1385,6 +1505,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-18",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1603.00"},
@@ -1396,6 +1517,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-18",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "890.00"},
@@ -1407,6 +1529,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-19",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "EUR", "drCr": "C", "amount": "0.01"},
@@ -1418,6 +1541,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-19",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "778.00"},
@@ -1429,6 +1553,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-19",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "126.00"},
@@ -1440,6 +1565,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-19",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.04"},
@@ -1451,6 +1577,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-19",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11732.00"},
@@ -1462,6 +1589,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-19",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1602.00"},
@@ -1473,6 +1601,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-19",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "891.00"},
@@ -1484,6 +1613,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-20",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2339.00"},
@@ -1495,6 +1625,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-20",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -1506,6 +1637,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-20",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.02"},
@@ -1517,6 +1649,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-20",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "381.00"},
@@ -1528,6 +1661,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-20",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.10"},
@@ -1539,6 +1673,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-20",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "35193.00"},
@@ -1550,6 +1685,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-20",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "4809.00"},
@@ -1561,6 +1697,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-20",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2671.00"},
@@ -1572,6 +1709,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-23",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "EUR", "drCr": "C", "amount": "0.01"},
@@ -1583,6 +1721,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-23",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "780.00"},
@@ -1594,6 +1733,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-23",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -1605,6 +1745,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-23",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -1616,6 +1757,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-23",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "126.00"},
@@ -1627,6 +1769,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-23",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.03"},
@@ -1638,6 +1781,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-23",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11732.00"},
@@ -1649,6 +1793,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-23",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1602.00"},
@@ -1660,6 +1805,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-23",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "890.00"},
@@ -1671,6 +1817,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-24",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "779.00"},
@@ -1682,6 +1829,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-24",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -1693,6 +1841,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-24",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "126.00"},
@@ -1704,6 +1853,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-24",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.04"},
@@ -1715,6 +1865,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-24",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11731.00"},
@@ -1726,6 +1877,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-24",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1603.00"},
@@ -1737,6 +1889,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-24",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "891.00"},
@@ -1748,6 +1901,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-25",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "781.00"},
@@ -1759,6 +1913,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-25",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "127.00"},
@@ -1770,6 +1925,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-25",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.03"},
@@ -1781,6 +1937,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-25",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11732.00"},
@@ -1792,6 +1949,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-25",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1603.00"},
@@ -1803,6 +1961,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-25",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "890.00"},
@@ -1814,6 +1973,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-26",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "778.00"},
@@ -1825,6 +1985,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-26",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -1836,6 +1997,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-26",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -1847,6 +2009,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-26",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "127.00"},
@@ -1858,6 +2021,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-26",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.04"},
@@ -1869,6 +2033,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-26",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11731.00"},
@@ -1880,6 +2045,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-26",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1602.00"},
@@ -1891,6 +2057,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-26",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "891.00"},
@@ -1902,6 +2069,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "EUR", "drCr": "C", "amount": "0.01"},
@@ -1913,6 +2081,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2339.00"},
@@ -1924,6 +2093,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "SGD", "drCr": "C", "amount": "0.01"},
@@ -1935,6 +2105,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.02"},
@@ -1946,6 +2117,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "379.00"},
@@ -1957,6 +2129,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.10"},
@@ -1968,6 +2141,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "35195.00"},
@@ -1979,6 +2153,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "3385.00"},
@@ -1990,6 +2165,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "890.00"},
@@ -2001,6 +2177,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "C", "amount": "14399.00"},
@@ -2014,6 +2191,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000002", "currency": "IDR", "drCr": "C", "amount": "303.00"},
@@ -2025,6 +2203,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000003", "currency": "IDR", "drCr": "C", "amount": "2144.00"},
@@ -2036,6 +2215,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000005", "currency": "IDR", "drCr": "C", "amount": "3065.00"},
@@ -2049,6 +2229,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000006", "currency": "IDR", "drCr": "C", "amount": "767.00"},
@@ -2060,6 +2241,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000007", "currency": "IDR", "drCr": "C", "amount": "1147.00"},
@@ -2071,6 +2253,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001420000001", "currency": "USD", "drCr": "C", "amount": "0.19"},
@@ -2084,6 +2267,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001420000002", "currency": "SGD", "drCr": "C", "amount": "0.10"},
@@ -2097,6 +2281,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001420000003", "currency": "EUR", "drCr": "C", "amount": "0.06"},
@@ -2110,6 +2295,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2010", "accountNo": "002400000001", "currency": "IDR", "drCr": "C", "amount": "1914.00"},
@@ -2121,6 +2307,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2010", "accountNo": "002400000002", "currency": "IDR", "drCr": "C", "amount": "1630.00"},
@@ -2132,6 +2319,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2010", "accountNo": "002420000001", "currency": "USD", "drCr": "C", "amount": "0.96"},
@@ -2145,6 +2333,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2010", "accountNo": "003400000001", "currency": "IDR", "drCr": "C", "amount": "2451.00"},
@@ -2156,6 +2345,7 @@
    "txnCode": "INC",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2020", "accountNo": "003410000001", "currency": "IDR", "drCr": "C", "amount": "326029.00"},
@@ -2169,6 +2359,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -2180,6 +2371,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000002", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -2191,6 +2383,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000003", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -2202,6 +2395,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000005", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -2213,6 +2407,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000007", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -2224,6 +2419,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2020", "accountNo": "001410000001", "currency": "IDR", "drCr": "D", "amount": "25000.00"},
@@ -2235,6 +2431,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2010", "accountNo": "002400000001", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -2246,6 +2443,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2010", "accountNo": "003400000001", "currency": "IDR", "drCr": "D", "amount": "10000.00"},
@@ -2257,6 +2455,7 @@
    "txnCode": "FEE",
    "businessDate": "2026-02-27",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2020", "accountNo": "003410000001", "currency": "IDR", "drCr": "D", "amount": "25000.00"},
@@ -2268,6 +2467,7 @@
    "txnCode": "TDM",
    "businessDate": "2026-03-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "C", "amount": "24932.00"},
@@ -2281,6 +2481,7 @@
    "txnCode": "TDM",
    "businessDate": "2026-03-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2020", "accountNo": "001410000001", "currency": "IDR", "drCr": "C", "amount": "20658.00"},
@@ -2296,6 +2497,7 @@
    "txnCode": "TDM",
    "businessDate": "2026-03-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2030", "accountNo": "002500000001", "currency": "IDR", "drCr": "C", "amount": "25822.00"},
@@ -2309,6 +2511,7 @@
    "txnCode": "LNI",
    "businessDate": "2026-03-02",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "1210", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "110538.00"},
@@ -2320,6 +2523,7 @@
    "txnCode": "LNO",
    "businessDate": "2026-03-02",
    "originBranch": "001",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "1200", "accountNo": "001700000001", "currency": "IDR", "drCr": "C", "amount": "12000000.00"},
@@ -2340,36 +2544,9 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "001400000002",
-   "currency": "IDR",
-   "ledger": "780336.00",
-   "available": "780336.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001400000003",
-   "currency": "IDR",
-   "ledger": "5582374.00",
-   "available": "5582374.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001400000005",
-   "currency": "IDR",
-   "ledger": "7982715.00",
-   "available": "7982715.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001400000002", "currency": "IDR", "ledger": "780336.00", "available": "780336.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001400000003", "currency": "IDR", "ledger": "5582374.00", "available": "5582374.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001400000005", "currency": "IDR", "ledger": "7982715.00", "available": "7982715.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "001400000006",
    "currency": "IDR",
@@ -2400,76 +2577,13 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "001420000001",
-   "currency": "USD",
-   "ledger": "1000.17",
-   "available": "1000.17",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001420000002",
-   "currency": "SGD",
-   "ledger": "500.09",
-   "available": "500.09",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001420000003",
-   "currency": "EUR",
-   "ledger": "300.06",
-   "available": "300.06",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001500000001",
-   "currency": "IDR",
-   "ledger": "10000000.00",
-   "available": "0.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001500000002",
-   "currency": "IDR",
-   "ledger": "0.00",
-   "available": "0.00",
-   "status": "CLOSED",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001700000001",
-   "currency": "IDR",
-   "ledger": "0.00",
-   "available": "0.00",
-   "status": "CLOSED",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "002400000001",
-   "currency": "IDR",
-   "ledger": "4982119.00",
-   "available": "4982119.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001420000001", "currency": "USD", "ledger": "1000.17", "available": "1000.17", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001420000002", "currency": "SGD", "ledger": "500.09", "available": "500.09", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001420000003", "currency": "EUR", "ledger": "300.06", "available": "300.06", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001500000001", "currency": "IDR", "ledger": "10000000.00", "available": "0.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001500000002", "currency": "IDR", "ledger": "0.00", "available": "0.00", "status": "CLOSED", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001700000001", "currency": "IDR", "ledger": "0.00", "available": "0.00", "status": "CLOSED", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "002400000001", "currency": "IDR", "ledger": "4982119.00", "available": "4982119.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "002400000002",
    "currency": "IDR",
@@ -2480,36 +2594,9 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "002420000001",
-   "currency": "USD",
-   "ledger": "5000.85",
-   "available": "5000.85",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "002500000001",
-   "currency": "IDR",
-   "ledger": "10020658.00",
-   "available": "0.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "003400000001",
-   "currency": "IDR",
-   "ledger": "6382714.00",
-   "available": "6382714.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "002420000001", "currency": "USD", "ledger": "5000.85", "available": "5000.85", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "002500000001", "currency": "IDR", "ledger": "10020658.00", "available": "0.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "003400000001", "currency": "IDR", "ledger": "6382714.00", "available": "6382714.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "003410000001",
    "currency": "IDR",
@@ -2572,33 +2659,9 @@
   "003/5010/IDR": "363675.00"
  },
  "termDeposits": [
-  {
-   "accountNo": "001500000001",
-   "status": "ACTIVE",
-   "principal": "10000000.00",
-   "rate": "3.250000",
-   "startDate": "2026-03-02",
-   "maturityDate": "2026-04-02",
-   "instruction": "ROLLOVER_PRINCIPAL"
-  },
-  {
-   "accountNo": "001500000002",
-   "status": "MATURED",
-   "principal": "8000000.00",
-   "rate": "3.250000",
-   "startDate": "2026-01-30",
-   "maturityDate": "2026-02-28",
-   "instruction": "PAYOUT"
-  },
-  {
-   "accountNo": "002500000001",
-   "status": "ACTIVE",
-   "principal": "10020658.00",
-   "rate": "3.250000",
-   "startDate": "2026-02-28",
-   "maturityDate": "2026-03-28",
-   "instruction": "ROLLOVER_ALL"
-  }
+  {"accountNo": "001500000001", "status": "ACTIVE", "principal": "10000000.00", "rate": "3.250000", "startDate": "2026-03-02", "maturityDate": "2026-04-02", "instruction": "ROLLOVER_PRINCIPAL"},
+  {"accountNo": "001500000002", "status": "MATURED", "principal": "8000000.00", "rate": "3.250000", "startDate": "2026-01-30", "maturityDate": "2026-02-28", "instruction": "PAYOUT"},
+  {"accountNo": "002500000001", "status": "ACTIVE", "principal": "10020658.00", "rate": "3.250000", "startDate": "2026-02-28", "maturityDate": "2026-03-28", "instruction": "ROLLOVER_ALL"}
  ],
  "loans": [
   {
@@ -2619,6 +2682,497 @@
     "11:CANCELLED:2026-12-02:1045177.00:21008.00",
     "12:CANCELLED:2027-01-02:1055635.00:10556.00"
    ]
+  }
+ ],
+ "batches": [
+  {
+   "kind": "EOD",
+   "businessDate": "2026-01-30",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:7",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:1:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:44:0",
+    "AUDIT_SEAL:COMPLETED:4:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "EOM",
+   "businessDate": "2026-01-30",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "INTEREST_CAPITALISATION:COMPLETED:14:14", "MONTHLY_FEE:COMPLETED:9:9", "RECONCILE:COMPLETED:8:0", "GL_SNAPSHOT:COMPLETED:45:0"]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-02",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:1:1", "LOAN_DUE:COMPLETED:1:1", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-02",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:5",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:50:0",
+    "AUDIT_SEAL:COMPLETED:3:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-03",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-03",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:5",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:51:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-04",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-04",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:6",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-05",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-05",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:5",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-06",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-06",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:6",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-09",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-09",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:6",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-10",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-10",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:5",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-11",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-11",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:5",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-12",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-12",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:6",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-13",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-13",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:7",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-18",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-18",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:6",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-19",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-19",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:5",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-20",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-20",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:6",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-23",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-23",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:7",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-24",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-24",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:5",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-25",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-25",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:4",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-26",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-26",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:6",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-27",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:0:0", "LOAN_DUE:COMPLETED:0:0", "OPEN_DAY:COMPLETED:1:0"]
+  },
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-27",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:1:0",
+    "EXPIRE_APPROVALS:COMPLETED:0:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:7",
+    "TD_ACCRUAL:COMPLETED:3:2",
+    "DORMANCY:COMPLETED:0:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:52:0",
+    "AUDIT_SEAL:COMPLETED:2:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "EOM",
+   "businessDate": "2026-02-27",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "INTEREST_CAPITALISATION:COMPLETED:14:14", "MONTHLY_FEE:COMPLETED:9:9", "RECONCILE:COMPLETED:8:0", "GL_SNAPSHOT:COMPLETED:50:0"]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-03-02",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:3:3", "LOAN_DUE:COMPLETED:1:1", "OPEN_DAY:COMPLETED:1:0"]
   }
  ],
  "openItems": {"approvals": [], "exceptions": [], "suspense": [], "orders": [], "riskFlags": [], "holds": [], "tills": []},

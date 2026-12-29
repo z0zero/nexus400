@@ -542,7 +542,32 @@ export function checkScenarios({ document, catalogue, seed, scenarioSchema, scen
   return problems;
 }
 
-export function checkExpected({ stateSchema, scenarios, expected }) {
+/** The operation of a step. A decision also has the operation of the request it decides on. */
+function operationsOfStep(step, steps) {
+  const request = /^\$\{([^.}]+)\.approvalId\}$/.exec(step.payload.approvalId ?? "");
+  return [step.operation, steps.find(({ id }) => id === request?.[1])?.operation].filter(Boolean);
+}
+
+/** Compares error field and result names of one expected step with the catalogue and with x-result. */
+function checkStepFields(step, outcome, steps, commands) {
+  const problems = [];
+  const operations = operationsOfStep(step, steps).map((code) => commands.get(code)).filter(Boolean);
+  if (outcome.field) {
+    const known = new Set(["requestKey", "channel", ...Object.keys(step.payload), ...operations.flatMap(({ payload }) => Object.keys(payload))]);
+    if (!known.has(outcome.field.split(/[.[]/)[0])) problems.push(`field ${outcome.field} is not part of the request`);
+    if (!outcome.error) problems.push(`field ${outcome.field} without an error`);
+  }
+  const returnsFields = ["POSTED", "COMPLETED"].includes(outcome.status) || (outcome.status === "FAILED" && step.operation === "BATCH_RUN");
+  const named = returnsFields ? (step.operation === "REJECT" ? operations.slice(0, 1) : operations).flatMap(({ result }) => result) : [];
+  const allowed = new Set([...named.map((name) => name.replace("?", "")), ...(outcome.status === "POSTED" ? ["riskFlags"] : [])]);
+  for (const name of missing(outcome.result ?? [], allowed)) problems.push(`x-result does not name the result field ${name}`);
+  for (const name of missing(named.filter((entry) => !entry.endsWith("?")), new Set(outcome.result))) problems.push(`the result field ${name} is missing`);
+  return problems;
+}
+
+export function checkExpected({ document, catalogue, stateSchema, scenarios, expected }) {
+  const results = new Map([...operationsOf(document)].filter(({ operation }) => operation["x-operation"]).map(({ operation }) => [operation["x-operation"], operation["x-result"]]));
+  const commands = new Map(catalogue.operations.operations.map((entry) => [entry.code, { payload: entry.payload, result: results.get(entry.code) ?? [] }]));
   const ajv = new Ajv({ strict: false, allErrors: true });
   addFormats(ajv);
   const matches = ajv.compile(stateSchema);
@@ -552,6 +577,7 @@ export function checkExpected({ stateSchema, scenarios, expected }) {
     const scenario = byId.get(content.scenario);
     if (!scenario) problems.push(`${file}: unknown scenario ${content.scenario}`);
     else if (scenario.steps.map((step) => step.id).join() !== content.steps?.map((step) => step.id).join()) problems.push(`${file}: steps differ from the scenario`);
+    else for (const [index, step] of scenario.steps.entries()) if (!step.repeat) problems.push(...checkStepFields(step, content.steps[index], scenario.steps, commands).map((problem) => `${file} ${step.id}: ${problem}`));
     if (content.engine?.provenance !== "ORACLE") problems.push(`${file}: expected outcomes come from the oracle, not ${content.engine?.provenance}`);
     return problems;
   });

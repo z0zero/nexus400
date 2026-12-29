@@ -2,21 +2,21 @@
  "scenario": "SC-059-order-swept-at-end-of-day",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "sent", "status": "POSTED", "error": null, "replayed": false, "journal": "J1"},
-  {"id": "sent-giro", "status": "POSTED", "error": null, "replayed": false, "journal": "J2"},
-  {"id": "timeout", "status": "POSTED", "error": null, "replayed": false, "journal": "J3"},
-  {"id": "sent-kept", "status": "POSTED", "error": null, "replayed": false, "journal": "J4"},
-  {"id": "early", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "till-close", "status": "POSTED", "error": null, "replayed": false, "journal": "J5"},
-  {"id": "eod", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "resolve-closed", "status": "REJECTED", "error": "BUSINESS_DAY_CLOSED", "replayed": false, "journal": null},
-  {"id": "sod", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "early-approve", "status": "REJECTED", "error": "APPROVAL_NOT_PENDING", "replayed": false, "journal": null},
-  {"id": "settle", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "settle-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J14"},
-  {"id": "refund", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "refund-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J15"},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
+  {"id": "sent", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": "J1", "result": ["orderId", "orderStatus"]},
+  {"id": "sent-giro", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": "J2", "result": ["orderId", "orderStatus"]},
+  {"id": "timeout", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": "J3", "result": ["exceptionId", "orderId", "orderStatus"]},
+  {"id": "sent-kept", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": "J4", "result": ["orderId", "orderStatus"]},
+  {"id": "early", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": null, "result": null},
+  {"id": "till-close", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": "J5", "result": ["tillDifference"]},
+  {"id": "eod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "resolve-closed", "status": "REJECTED", "error": "BUSINESS_DAY_CLOSED", "field": null, "replayed": false, "businessDate": "2026-02-03", "journal": null, "result": null},
+  {"id": "sod", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-04", "journal": null, "result": ["runId", "runStatus", "steps"]},
+  {"id": "early-approve", "status": "REJECTED", "error": "APPROVAL_NOT_PENDING", "field": "approvalId", "replayed": false, "businessDate": "2026-02-04", "journal": null, "result": null},
+  {"id": "settle", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-04", "journal": null, "result": null},
+  {"id": "settle-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-04", "journal": "J14", "result": ["approvalStatus", "orderId", "orderStatus"]},
+  {"id": "refund", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-04", "journal": null, "result": null},
+  {"id": "refund-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-04", "journal": "J15", "result": ["approvalStatus", "orderId", "orderStatus"]},
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-02-04", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {
@@ -24,6 +24,7 @@
    "txnCode": "EXO",
    "businessDate": "2026-02-03",
    "originBranch": "001",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "700000.00"},
@@ -39,6 +40,7 @@
    "txnCode": "EXO",
    "businessDate": "2026-02-03",
    "originBranch": "001",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "2000000.00"},
@@ -54,6 +56,7 @@
    "txnCode": "EXO",
    "businessDate": "2026-02-03",
    "originBranch": "003",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "500000.00"},
@@ -69,6 +72,7 @@
    "txnCode": "EXO",
    "businessDate": "2026-02-03",
    "originBranch": "003",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "100000.00"},
@@ -84,6 +88,7 @@
    "txnCode": "TIC",
    "businessDate": "2026-02-03",
    "originBranch": "001",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "1010", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "100000000.00"},
@@ -95,6 +100,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1144.00"},
@@ -106,6 +112,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.01"},
@@ -117,6 +124,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "674.00"},
@@ -128,6 +136,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "002", "gl": "2100", "accountNo": null, "currency": "USD", "drCr": "C", "amount": "0.03"},
@@ -139,6 +148,7 @@
    "txnCode": "ACS",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "003", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "11723.00"},
@@ -150,6 +160,7 @@
    "txnCode": "ACT",
    "businessDate": "2026-02-03",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2100", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2671.00"},
@@ -161,6 +172,7 @@
    "txnCode": "TDM",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "2010", "accountNo": "001400000001", "currency": "IDR", "drCr": "C", "amount": "27603.00"},
@@ -174,6 +186,7 @@
    "txnCode": "LNI",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": null,
    "reversalOf": null,
    "lines": [
     {"branch": "001", "gl": "1210", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "120000.00"},
@@ -185,6 +198,7 @@
    "txnCode": "EXS",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1120", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "700000.00"},
@@ -196,6 +210,7 @@
    "txnCode": "REV",
    "businessDate": "2026-02-04",
    "originBranch": "000",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": "J2",
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "2000000.00"},
@@ -278,56 +293,11 @@
    "accruedInterest": "373.938356",
    "accruedPosted": "374.00"
   },
-  {
-   "accountNo": "001420000001",
-   "currency": "USD",
-   "ledger": "1000.00",
-   "available": "1000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.006849",
-   "accruedPosted": "0.01"
-  },
-  {
-   "accountNo": "001420000002",
-   "currency": "SGD",
-   "ledger": "500.00",
-   "available": "500.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.003425",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001420000003",
-   "currency": "EUR",
-   "ledger": "300.00",
-   "available": "300.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.002055",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001500000001",
-   "currency": "IDR",
-   "ledger": "10000000.00",
-   "available": "0.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001700000001",
-   "currency": "IDR",
-   "ledger": "12000000.00",
-   "available": "0.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001420000001", "currency": "USD", "ledger": "1000.00", "available": "1000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.006849", "accruedPosted": "0.01"},
+  {"accountNo": "001420000002", "currency": "SGD", "ledger": "500.00", "available": "500.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.003425", "accruedPosted": "0.00"},
+  {"accountNo": "001420000003", "currency": "EUR", "ledger": "300.00", "available": "300.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.002055", "accruedPosted": "0.00"},
+  {"accountNo": "001500000001", "currency": "IDR", "ledger": "10000000.00", "available": "0.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001700000001", "currency": "IDR", "ledger": "12000000.00", "available": "0.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "002400000001",
    "currency": "IDR",
@@ -348,16 +318,7 @@
    "accruedInterest": "58.219178",
    "accruedPosted": "58.00"
   },
-  {
-   "accountNo": "002420000001",
-   "currency": "USD",
-   "ledger": "5000.00",
-   "available": "5000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.034247",
-   "accruedPosted": "0.03"
-  },
+  {"accountNo": "002420000001", "currency": "USD", "ledger": "5000.00", "available": "5000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.034247", "accruedPosted": "0.03"},
   {
    "accountNo": "003400000001",
    "currency": "IDR",
@@ -428,17 +389,7 @@
   "003/4010/IDR": "-5000.00",
   "003/5010/IDR": "11723.00"
  },
- "termDeposits": [
-  {
-   "accountNo": "001500000001",
-   "status": "ACTIVE",
-   "principal": "10000000.00",
-   "rate": "3.250000",
-   "startDate": "2026-02-02",
-   "maturityDate": "2026-03-02",
-   "instruction": "ROLLOVER_PRINCIPAL"
-  }
- ],
+ "termDeposits": [{"accountNo": "001500000001", "status": "ACTIVE", "principal": "10000000.00", "rate": "3.250000", "startDate": "2026-02-02", "maturityDate": "2026-03-02", "instruction": "ROLLOVER_PRINCIPAL"}],
  "loans": [
   {
    "accountNo": "001700000001",
@@ -458,6 +409,33 @@
     "11:SCHEDULED:2026-12-02:1045177.00:21008.00",
     "12:SCHEDULED:2027-01-02:1055635.00:10556.00"
    ]
+  }
+ ],
+ "batches": [
+  {
+   "kind": "EOD",
+   "businessDate": "2026-02-03",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": [
+    "PRECHECK:COMPLETED:4:0",
+    "EXPIRE_APPROVALS:COMPLETED:1:0",
+    "LOAN_AUTODEBIT:COMPLETED:0:0",
+    "SAVINGS_ACCRUAL:COMPLETED:15:5",
+    "TD_ACCRUAL:COMPLETED:1:1",
+    "DORMANCY:COMPLETED:1:0",
+    "RECONCILE:COMPLETED:8:0",
+    "GL_SNAPSHOT:COMPLETED:44:0",
+    "AUDIT_SEAL:COMPLETED:6:0",
+    "CLOSE_DAY:COMPLETED:1:0"
+   ]
+  },
+  {
+   "kind": "SOD",
+   "businessDate": "2026-02-04",
+   "status": "COMPLETED",
+   "attempts": 1,
+   "steps": ["PRECHECK:COMPLETED:1:0", "ROLL_DATE:COMPLETED:1:0", "TD_MATURITY:COMPLETED:1:1", "LOAN_DUE:COMPLETED:1:1", "OPEN_DAY:COMPLETED:1:0"]
   }
  ],
  "openItems": {

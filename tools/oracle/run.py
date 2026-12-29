@@ -25,7 +25,7 @@ from nxoracle.scenario import EXPECTED, Run, load, scenario_paths
 COVERAGE = CONTRACTS / "fixtures" / "coverage.json"
 
 
-def render(value, indent=0, width=150):
+def render(value, indent=0, width=200):
     """JSON with short values kept on one line, so documents stay reviewable."""
     flat = json.dumps(value, ensure_ascii=False)
     if len(flat) + indent <= width or not isinstance(value, (dict, list)):

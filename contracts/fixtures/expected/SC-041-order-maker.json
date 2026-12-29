@@ -2,35 +2,80 @@
  "scenario": "SC-041-order-maker",
  "engine": {"provenance": "ORACLE", "name": "nexus400-oracle"},
  "steps": [
-  {"id": "timeout", "status": "POSTED", "error": null, "replayed": false, "journal": "J1"},
-  {"id": "own-refund", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "own-settlement", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "refund", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "refund-by-maker", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "refund-by-maker-reject", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "refund-self", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "refund-manager", "status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT", "replayed": false, "journal": null},
-  {"id": "refund-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J2"},
-  {"id": "own-after-refund", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "refund-again", "status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT", "replayed": false, "journal": null},
-  {"id": "large", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "large-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J3"},
-  {"id": "own-large", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "settle-large", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "settle-large-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J4"},
-  {"id": "mobile-timeout", "status": "POSTED", "error": null, "replayed": false, "journal": "J5"},
-  {"id": "finance-request", "status": "REJECTED", "error": "FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "settle-mobile", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "refund-mobile", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "settle-mobile-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J6"},
-  {"id": "refund-mobile-late", "status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT", "replayed": false, "journal": null},
-  {"id": "refund-mobile-reject", "status": "COMPLETED", "error": null, "replayed": false, "journal": null},
-  {"id": "head-teller-order", "status": "POSTED", "error": null, "replayed": false, "journal": "J7"},
-  {"id": "refund-head-teller", "status": "PENDING_APPROVAL", "error": null, "replayed": false, "journal": null},
-  {"id": "refund-by-head-teller", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "replayed": false, "journal": null},
-  {"id": "refund-by-other-head-teller", "status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT", "replayed": false, "journal": null},
-  {"id": "refund-head-teller-approve", "status": "POSTED", "error": null, "replayed": false, "journal": "J8"},
-  {"id": "reconcile", "status": "COMPLETED", "error": null, "replayed": false, "journal": null}
+  {"id": "timeout", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J1", "result": ["exceptionId", "orderId", "orderStatus"]},
+  {"id": "own-refund", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "field": "orderId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "own-settlement", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "field": "orderId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "refund", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "refund-by-maker", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "refund-by-maker-reject", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "refund-self", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "refund-manager", "status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "refund-approve", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J2", "result": ["approvalStatus", "orderId", "orderStatus"]},
+  {"id": "own-after-refund", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "field": "orderId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "refund-again", "status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT", "field": "orderId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "large", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "large-approve",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "journal": "J3",
+   "result": ["approvalStatus", "exceptionId", "orderId", "orderStatus", "riskFlags"]
+  },
+  {"id": "own-large", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "field": "orderId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "settle-large", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "settle-large-approve",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "journal": "J4",
+   "result": ["approvalStatus", "orderId", "orderStatus"]
+  },
+  {"id": "mobile-timeout", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J5", "result": ["exceptionId", "orderId", "orderStatus"]},
+  {"id": "finance-request", "status": "REJECTED", "error": "FORBIDDEN", "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "settle-mobile", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "refund-mobile", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "settle-mobile-approve",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "journal": "J6",
+   "result": ["approvalStatus", "orderId", "orderStatus"]
+  },
+  {"id": "refund-mobile-late", "status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT", "field": "orderId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "refund-mobile-reject", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["approvalStatus"]},
+  {"id": "head-teller-order", "status": "POSTED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": "J7", "result": ["exceptionId", "orderId", "orderStatus"]},
+  {"id": "refund-head-teller", "status": "PENDING_APPROVAL", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {"id": "refund-by-head-teller", "status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN", "field": "approvalId", "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": null},
+  {
+   "id": "refund-by-other-head-teller",
+   "status": "REJECTED",
+   "error": "AUTHORITY_INSUFFICIENT",
+   "field": "approvalId",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "refund-head-teller-approve",
+   "status": "POSTED",
+   "error": null,
+   "field": null,
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "journal": "J8",
+   "result": ["approvalStatus", "orderId", "orderStatus"]
+  },
+  {"id": "reconcile", "status": "COMPLETED", "error": null, "field": null, "replayed": false, "businessDate": "2026-01-30", "journal": null, "result": ["checks"]}
  ],
  "journals": [
   {
@@ -38,6 +83,7 @@
    "txnCode": "EXO",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "1000000.00"},
@@ -53,6 +99,7 @@
    "txnCode": "REV",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": "J1",
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "1000000.00"},
@@ -68,6 +115,7 @@
    "txnCode": "EXO",
    "businessDate": "2026-01-30",
    "originBranch": "003",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "300000000.00"},
@@ -83,6 +131,7 @@
    "txnCode": "EXS",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1130", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "300000000.00"},
@@ -94,6 +143,7 @@
    "txnCode": "EXO",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "500000.00"},
@@ -109,6 +159,7 @@
    "txnCode": "EXS",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1110", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "500000.00"},
@@ -120,6 +171,7 @@
    "txnCode": "EXO",
    "businessDate": "2026-01-30",
    "originBranch": "001",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": null,
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "D", "amount": "300000.00"},
@@ -135,6 +187,7 @@
    "txnCode": "REV",
    "businessDate": "2026-01-30",
    "originBranch": "000",
+   "narrative": "Synthetic Beneficiary",
    "reversalOf": "J7",
    "lines": [
     {"branch": "000", "gl": "1900", "accountNo": null, "currency": "IDR", "drCr": "C", "amount": "300000.00"},
@@ -157,36 +210,9 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "001400000002",
-   "currency": "IDR",
-   "ledger": "7297500.00",
-   "available": "7297500.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001400000003",
-   "currency": "IDR",
-   "ledger": "5600000.00",
-   "available": "5600000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001400000005",
-   "currency": "IDR",
-   "ledger": "1000000.00",
-   "available": "1000000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001400000002", "currency": "IDR", "ledger": "7297500.00", "available": "7297500.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001400000003", "currency": "IDR", "ledger": "5600000.00", "available": "5600000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001400000005", "currency": "IDR", "ledger": "1000000.00", "available": "1000000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "001400000006",
    "currency": "IDR",
@@ -217,36 +243,9 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "001420000001",
-   "currency": "USD",
-   "ledger": "1000.00",
-   "available": "1000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001420000002",
-   "currency": "SGD",
-   "ledger": "500.00",
-   "available": "500.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "001420000003",
-   "currency": "EUR",
-   "ledger": "300.00",
-   "available": "300.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001420000001", "currency": "USD", "ledger": "1000.00", "available": "1000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001420000002", "currency": "SGD", "ledger": "500.00", "available": "500.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "001420000003", "currency": "EUR", "ledger": "300.00", "available": "300.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "001500000001",
    "currency": "IDR",
@@ -257,16 +256,7 @@
    "accruedInterest": "24931.506849",
    "accruedPosted": "24932.00"
   },
-  {
-   "accountNo": "001700000001",
-   "currency": "IDR",
-   "ledger": "12000000.00",
-   "available": "0.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "001700000001", "currency": "IDR", "ledger": "12000000.00", "available": "0.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "002400000001",
    "currency": "IDR",
@@ -277,36 +267,9 @@
    "accruedInterest": "0.000000",
    "accruedPosted": "0.00"
   },
-  {
-   "accountNo": "002400000002",
-   "currency": "IDR",
-   "ledger": "4250000.00",
-   "available": "4250000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "002420000001",
-   "currency": "USD",
-   "ledger": "5000.00",
-   "available": "5000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
-  {
-   "accountNo": "003400000001",
-   "currency": "IDR",
-   "ledger": "6400000.00",
-   "available": "6400000.00",
-   "status": "ACTIVE",
-   "restriction": "NONE",
-   "accruedInterest": "0.000000",
-   "accruedPosted": "0.00"
-  },
+  {"accountNo": "002400000002", "currency": "IDR", "ledger": "4250000.00", "available": "4250000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "002420000001", "currency": "USD", "ledger": "5000.00", "available": "5000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
+  {"accountNo": "003400000001", "currency": "IDR", "ledger": "6400000.00", "available": "6400000.00", "status": "ACTIVE", "restriction": "NONE", "accruedInterest": "0.000000", "accruedPosted": "0.00"},
   {
    "accountNo": "003410000001",
    "currency": "IDR",
@@ -357,12 +320,13 @@
  },
  "termDeposits": [],
  "loans": [],
+ "batches": [],
  "openItems": {
   "approvals": [],
   "exceptions": [],
   "suspense": [],
   "orders": ["BIFAST:1000000.00:REJECTED", "BIFAST:300000.00:REJECTED", "BIFAST:500000.00:SETTLED", "RTGS:300000000.00:SETTLED"],
-  "riskFlags": ["R05_HIGH_RISK_CIF"],
+  "riskFlags": ["R05_HIGH_RISK_CIF:300030000.00"],
   "holds": [],
   "tills": ["TELLER01:100000000.00"]
  },
