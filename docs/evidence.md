@@ -33,7 +33,8 @@ the native programs. [architecture.md](architecture.md#keeping-the-modes-apart) 
 - [evidence/index.json](../evidence/index.json) lists each file with its digest. `node tools/evidence/index.mjs --check` compares
   them.
 
-[testing.md](testing.md) says what each suite proves and what it does not.
+[testing.md](testing.md) says what each suite proves and what it does not. [limitations.md](limitations.md) lists what the sandbox
+leaves out.
 
 ## Scope and platforms
 
@@ -114,8 +115,8 @@ the entries.
 | Fixed precision, one rounding rule | LOCALLY VERIFIED: oracle, reference, simulation. STATICALLY REVIEWED: RPG, by the calculation vectors | [ADR 0006](adr/0006-fixed-precision-money.md), [vectors.json](../tools/rules/vectors.json), [SC-017](../contracts/fixtures/scenarios/SC-017-foreign-exchange.json) |
 | Balanced per currency and per branch, unbalanced journals refused | LOCALLY VERIFIED: reference, also when the engine is bypassed. Simulation: by the engine | [SC-008](../contracts/fixtures/scenarios/SC-008-manual-gl-journal.json), [LedgerGuardIT](../server/src/test/java/io/nexus400/reference/LedgerGuardIT.java), [JournalBalancePropertyTest](../server/src/test/java/io/nexus400/reference/ledger/JournalBalancePropertyTest.java), [properties.test.ts](../web/test/engine/properties.test.ts) |
 | All or nothing, interruption between debit and credit | LOCALLY VERIFIED: reference, simulation. NATIVE VERIFICATION PENDING: test NXTINT ends a real job | [SC-057](../contracts/fixtures/scenarios/SC-057-fault-and-retry.json), [FaultIT](../server/src/test/java/io/nexus400/reference/FaultIT.java), page [`#/lab`](../web/src/pages/lab), [nxtint](../native/ibmi/qclsrc/nxtint.pgm.clle) |
-| 100 withdrawals of 100,000 against 1,000,000 give 10 successes | LOCALLY VERIFIED: reference at the same time, simulation one after the other. NATIVE VERIFICATION PENDING | [contention.json](../evidence/reference/contention.json), [ConcurrencyIT](../server/src/test/java/io/nexus400/reference/ConcurrencyIT.java), [SC-004](../contracts/fixtures/scenarios/SC-004-repeated-withdrawals.json) |
-| 50 identical requests give one posting | LOCALLY VERIFIED: reference at the same time, simulation one after the other. NATIVE VERIFICATION PENDING | [contention.json](../evidence/reference/contention.json), [ConcurrencyIT](../server/src/test/java/io/nexus400/reference/ConcurrencyIT.java), [SC-005](../contracts/fixtures/scenarios/SC-005-identical-requests.json) |
+| 100 withdrawals of 100,000 against 1,000,000 give 10 successes | LOCALLY VERIFIED: reference with simultaneous requests, simulation one after the other. NATIVE VERIFICATION PENDING | [contention.json](../evidence/reference/contention.json), [ConcurrencyIT](../server/src/test/java/io/nexus400/reference/ConcurrencyIT.java), [SC-004](../contracts/fixtures/scenarios/SC-004-repeated-withdrawals.json) |
+| 50 identical requests give one posting | LOCALLY VERIFIED: reference with simultaneous requests, simulation one after the other. NATIVE VERIFICATION PENDING | [contention.json](../evidence/reference/contention.json), [ConcurrencyIT](../server/src/test/java/io/nexus400/reference/ConcurrencyIT.java), [SC-005](../contracts/fixtures/scenarios/SC-005-identical-requests.json) |
 | Changed payload under a used key is refused | LOCALLY VERIFIED: reference, simulation | [contention.json](../evidence/reference/contention.json), [IdempotencyIT](../server/src/test/java/io/nexus400/reference/IdempotencyIT.java), [SC-006](../contracts/fixtures/scenarios/SC-006-request-key-rules.json) |
 | Bounded recovery from deadlocks and lock timeouts | LOCALLY VERIFIED: reference. The simulation has no locks, its lab shows a model. NATIVE VERIFICATION PENDING | [DeadlockIT](../server/src/test/java/io/nexus400/reference/DeadlockIT.java), [LockTimeoutIT](../server/src/test/java/io/nexus400/reference/engine/LockTimeoutIT.java), [ADR 0007](adr/0007-lock-order-and-bounded-retry.md) |
 | A repeated interest batch posts nothing twice | LOCALLY VERIFIED: reference, simulation | [SC-013](../contracts/fixtures/scenarios/SC-013-repeated-interest-batch.json), [InterestBatchIT](../server/src/test/java/io/nexus400/reference/batch/InterestBatchIT.java) |
@@ -155,17 +156,17 @@ in the browser, and the guided paths are offered in the simulation only, because
 
 | Requirement | Status and scope | Evidence |
 | --- | --- | --- |
-| English and Indonesian | LOCALLY VERIFIED: complete, same placeholders, both shown in every layout. No review by a second native speaker is recorded | [i18n.test.ts](../web/test/unit/i18n.test.ts), [browser-quality.json](../evidence/quality/browser-quality.json) |
+| English and Indonesian | LOCALLY VERIFIED: complete, same placeholders, both shown in every layout. No review by a native speaker is recorded | [i18n.test.ts](../web/test/unit/i18n.test.ts), [browser-quality.json](../evidence/quality/browser-quality.json) |
 | Work with the keyboard | LOCALLY VERIFIED: every page is walked with Tab, in English, and one guided path is done without a mouse | [keyboard.spec.ts](../web/e2e/quality/keyboard.spec.ts), [tours.spec.ts](../web/e2e/tours.spec.ts) |
-| 320 and 390 pixels, tablet and desktop, both themes | LOCALLY VERIFIED in Chromium. Other browsers and real devices were not used | [browser-quality.json](../evidence/quality/browser-quality.json), [what is checked](../web/e2e/quality/README.md) |
+| 320 and 390 pixels, tablet and desktop, both themes | LOCALLY VERIFIED: simulation in Chromium. Other browsers and real devices were not used | [browser-quality.json](../evidence/quality/browser-quality.json), [what is checked](../web/e2e/quality/README.md) |
 | Accessibility | LOCALLY VERIFIED: automatic rules, zoom, text spacing, reduced motion, forced colours. This is no statement of conformance. No session with a screen reader is recorded | [browser-quality.json](../evidence/quality/browser-quality.json), [what is checked](../web/e2e/quality/README.md) |
 
 ## Tests and CI
 
 | Requirement | Status and scope | Evidence |
 | --- | --- | --- |
-| Unit, property and integration tests | LOCALLY VERIFIED | [evidence/tests](../evidence/tests), [testing.md](testing.md) |
-| Browser, visual and accessibility tests | LOCALLY VERIFIED. Few pictures are compared, and only on the machine that made them | [browser.json](../evidence/tests/browser.json), [browser-quality.json](../evidence/quality/browser-quality.json) |
+| Unit, property and integration tests | LOCALLY VERIFIED: oracle, reference, simulation | [evidence/tests](../evidence/tests), [testing.md](testing.md) |
+| Browser, visual and accessibility tests | LOCALLY VERIFIED: simulation. Few pictures are compared, and only on the machine that made them | [browser.json](../evidence/tests/browser.json), [browser-quality.json](../evidence/quality/browser-quality.json) |
 | CI | STATICALLY REVIEWED: the workflows call the commands of [testing.md](testing.md). No run on a CI host is recorded | [ci.yml](../.github/workflows/ci.yml), [quality.yml](../.github/workflows/quality.yml) |
 | Observability | LOCALLY VERIFIED: reference | [observability.md](observability.md), [alerts.test.yml](../deploy/observability/alerts.test.yml), [ObservabilityIT](../server/src/test/java/io/nexus400/api/ObservabilityIT.java) |
 | Benchmark | LOCALLY VERIFIED: reference, internal transfers, one run on one machine | [benchmark.md](benchmark.md) |

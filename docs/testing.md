@@ -34,8 +34,8 @@ The commands run the oracle, the simulation, the interpreted RPG sources and the
 
 ## Suites
 
-Commands start in the root of the repository unless they begin with `cd`. `npm ci` comes first where a directory has a
-`package.json`.
+[setup.md](setup.md) says what has to be installed. Commands start in the root of the repository unless they begin with `cd`. `npm
+ci` comes first where a directory has a `package.json`.
 
 | Suite | Command | It proves | It does not prove |
 | --- | --- | --- | --- |

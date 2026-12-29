@@ -187,8 +187,8 @@ limit. All staff of the sandbox share one published password. There is no passwo
 administration of users. On an IBM i the user of a 5250 session comes from the signed-on profile. The simulation has roles to
 try out, but a page that runs in the visitor's browser protects nothing.
 
-[operation.md](../server/docs/operation.md) describes network, database roles and limits. [SECURITY.md](../SECURITY.md) says how to
-report a problem.
+[operation.md](../server/docs/operation.md) describes network, database roles and limits, [deployment.md](deployment.md) how the parts
+are put together. [SECURITY.md](../SECURITY.md) says how to report a problem.
 
 ## Keeping the modes apart
 
