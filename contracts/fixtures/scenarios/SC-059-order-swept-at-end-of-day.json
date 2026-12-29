@@ -1,0 +1,85 @@
+{
+ "id": "SC-059-order-swept-at-end-of-day",
+ "title": "The end of day turns orders without an answer into doubtful ones",
+ "description": "Four orders are open at the end of the day: three were never answered, one timed out. The sweep gives the three an exception and leaves the other with the one it has. The next day one is settled, 5600000 - 700000 - 2900 = 4897100, and one is returned, 29300000. Two stay in doubt with one exception each: 6400000 - 500000 - 100000 - 2 x 2500 = 5795000 and 600000 in clearing. The request made before the end of day has expired.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2026-02-03"},
+ "tags": ["rails", "recovery", "batch", "exceptions", "maker-checker"],
+ "steps": [
+  {
+   "id": "sent",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc059-sent",
+   "payload": {"rail": "SKNBI", "fromAccountNo": "001400000003", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "700000.00"},
+   "fault": "AFTER_OUTGOING_COMMIT",
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "sent-giro",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc059-sent-giro",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001410000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000002", "beneficiaryName": "Synthetic Beneficiary", "amount": "2000000.00"},
+   "fault": "AFTER_OUTGOING_COMMIT",
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "timeout",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc059-timeout",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "003400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000888", "beneficiaryName": "Synthetic Beneficiary", "amount": "500000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "sent-kept",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc059-sent-kept",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "003400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "100000.00"},
+   "fault": "AFTER_OUTGOING_COMMIT",
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "early", "actor": "BACKOFC01", "channel": "TELLER", "operation": "ORDER_RESOLVE", "requestKey": "sc059-early", "payload": {"orderId": "${sent.result.orderId}", "outcome": "SETTLED"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc059-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc059-eod", "payload": {"kind": "EOD", "businessDate": "2026-02-03"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "resolve-closed",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc059-resolve-closed",
+   "payload": {"orderId": "${sent.result.orderId}", "outcome": "SETTLED"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc059-sod", "payload": {"kind": "SOD", "businessDate": "2026-02-04"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "early-approve",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc059-early-approve",
+   "payload": {"approvalId": "${early.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "APPROVAL_NOT_PENDING"}
+  },
+  {"id": "settle", "actor": "BACKOFC01", "channel": "TELLER", "operation": "ORDER_RESOLVE", "requestKey": "sc059-settle", "payload": {"orderId": "${sent.result.orderId}", "outcome": "SETTLED"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "settle-approve", "actor": "BACKOFC02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc059-settle-approve", "payload": {"approvalId": "${settle.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "refund",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc059-refund",
+   "payload": {"orderId": "${sent-giro.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "refund-approve", "actor": "BACKOFC01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc059-refund-approve", "payload": {"approvalId": "${refund.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc059-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000003": "4897100.00", "001410000001": "29300000.00", "003400000001": "5795000.00"}, "gl": {"000/2310/IDR": "-600000.00", "000/1110/IDR": "20000000000.00", "000/1120/IDR": "19999300000.00"}}
+}

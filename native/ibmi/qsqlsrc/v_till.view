@@ -1,0 +1,13 @@
+create or replace view V_TILL (
+  till_id, user_id, branch_code for column BRANCHCODE, business_date for column BUSDATE, currency,
+  opening_amount for column OPENAMT, cash_in, cash_out, expected_amount for column EXPAMT,
+  counted_amount for column COUNTAMT, difference_amount for column DIFFAMT, till_status for column TILLSTS,
+  opened_at, closed_at, closed_by
+) as
+select till_id, user_id, branch_code, business_date, currency, opening_amount, cash_in, cash_out,
+       cast(opening_amount + cash_in - cash_out as decimal(19, 2)), counted_amount,
+       cast(counted_amount - (opening_amount + cash_in - cash_out) as decimal(19, 2)),
+       status, opened_at, closed_at, closed_by
+  from TILL;
+
+label on table V_TILL is 'Till positions';

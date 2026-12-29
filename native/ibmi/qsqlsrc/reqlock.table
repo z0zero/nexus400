@@ -1,0 +1,9 @@
+-- A request key maps to one of 997 preloaded rows. Locking that row makes a duplicate wait for the
+-- first submission without relying on how the database treats a duplicate key that is still
+-- uncommitted.
+create or replace table REQUEST_LOCK for system name REQLOCK (
+  bucket_no integer not null,
+  constraint request_lock_pk primary key (bucket_no)
+);
+
+label on table REQUEST_LOCK is 'Serialisation points for request keys';

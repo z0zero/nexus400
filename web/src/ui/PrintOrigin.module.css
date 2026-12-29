@@ -1,0 +1,13 @@
+@layer ui {
+  .origin {
+    display: none;
+  }
+
+  @media print {
+    .origin {
+      display: block;
+      padding-top: 12px;
+      font-size: 13px;
+    }
+  }
+}

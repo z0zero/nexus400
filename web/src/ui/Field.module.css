@@ -1,0 +1,124 @@
+@layer ui {
+  .form {
+    display: grid;
+    gap: var(--gap-row);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 2px 16px;
+    align-items: start;
+  }
+
+  .label {
+    padding-top: calc((var(--control) - 20px) / 2);
+  }
+
+  .cell {
+    min-width: 0;
+  }
+
+  .input {
+    width: 100%;
+    min-height: var(--control);
+    padding: 6px 10px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 2px;
+    background: var(--sheet);
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .input:hover {
+    border-color: var(--ink);
+  }
+
+  .input::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+  }
+
+  .input[aria-invalid='true'] {
+    border: 2px solid var(--fail);
+    padding: 5px 9px;
+  }
+
+  .input[readonly] {
+    border-style: dashed;
+    background: var(--canvas);
+  }
+
+  /* A list cannot wrap its chosen entry. On the narrowest screens smaller letters show the longest account name whole. */
+  @media (max-width: 340px) {
+    select.input,
+    select.input[aria-invalid='true'] {
+      padding-inline: 6px;
+      font-size: 14px;
+    }
+  }
+
+  .mono {
+    font-family: var(--mono);
+  }
+
+  .end {
+    text-align: end;
+  }
+
+  .twin {
+    background: var(--action-tint);
+  }
+
+  .hint {
+    margin-top: 4px;
+    min-height: 18px;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .error {
+    margin-top: 4px;
+    color: var(--fail);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+  }
+
+  .optional {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+
+  /* A form on paper shows what was typed, without the frame that asks for it. */
+  @media print {
+    .input,
+    .input[aria-invalid='true'],
+    .input[readonly] {
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      appearance: none;
+    }
+
+    .input::placeholder {
+      color: transparent;
+    }
+
+    .label {
+      padding-top: 2px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .label {
+      padding-top: 0;
+    }
+  }
+}

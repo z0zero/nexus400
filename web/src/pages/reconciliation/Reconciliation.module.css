@@ -1,0 +1,78 @@
+@layer page {
+  .facts,
+  .about {
+    display: grid;
+    gap: 6px;
+  }
+
+  .facts {
+    padding: 16px;
+  }
+
+  .about {
+    margin-bottom: 16px;
+  }
+
+  .facts h3,
+  .about h3 {
+    margin-top: 10px;
+  }
+
+  .facts p,
+  .about p {
+    max-width: 76ch;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 12px 16px 8px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .head p {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+
+  .text {
+    padding: 10px 16px;
+  }
+
+  .help {
+    max-width: 80ch;
+    padding: 6px 16px 10px;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .other {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+
+  .links {
+    padding: 12px 16px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .who {
+    color: var(--ink-3);
+  }
+
+  /* The words of the button stand under the heading of their column, not its padding. */
+  .inCell {
+    margin-inline: -8px;
+  }
+
+  .choice {
+    padding: 12px;
+  }
+
+  .choice + p {
+    padding: 0 12px 12px;
+  }
+}

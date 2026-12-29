@@ -1,0 +1,167 @@
+**free
+/if defined(NXBCHINT_INC)
+/eof
+/endif
+/define NXBCHINT_INC
+
+/include 'qrpgleref/nxbatch.rpgleinc'
+
+// Procedures shared by the modules of NXBATCH and not exported by the service program.
+//
+// A step procedure does the work of one transaction and never ends it. NXBCTL adds the step record
+// and commits, or rolls back and reports the step as failed. Because effects, markers and step
+// record commit together, a repeated step finds exactly the work that is left.
+
+dcl-ds run_t qualified template inz;
+  runId        varchar(20);
+  kind         varchar(3);
+  businessDate date(*iso);
+  // First business day after businessDate.
+  nextDate     date(*iso);
+  attempt      int(10);
+  isNew        ind;
+  completed    ind;
+end-ds;
+
+// What one transaction did. more asks for another transaction of the same step. That one finds
+// resumeAt as this one left it. A step that starts, also again after a failure, finds zero.
+dcl-ds tally_t qualified template inz;
+  items    int(10);
+  journals int(10);
+  more     ind;
+  resumeAt int(20);
+end-ds;
+
+// ---------------------------------------------------------------- NXBCOM, several kinds
+
+// Moves the day from one state to the next. The update waits for every command that still holds
+// the day. INTERNAL_ERROR when the day is in another state.
+dcl-pr nxMoveDay ind;
+  fromState varchar(7) const;
+  toState   varchar(7) const;
+  res       likeds(result_t);
+end-pr;
+
+// PRECHECK of EOM, EOY and SOD: the day is closed.
+dcl-pr nxPeriodPrecheck ind;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+dcl-pr nxReconcileStep ind;
+  ctx   likeds(ctx_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+dcl-pr nxSnapshotStep ind;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+// Starts the accrual of an account again at zero, after its interest was paid.
+dcl-pr nxResetAccrual ind;
+  accountNo varchar(12) const;
+  res       likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXBEOD, end of day
+
+// Refuses with TILLS_STILL_OPEN, or moves the day to CLOSING and turns unanswered orders into
+// doubtful ones.
+dcl-pr nxEodPrecheck ind;
+  ctx   likeds(ctx_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+dcl-pr nxExpireApprovals ind;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+dcl-pr nxLoanAutodebit ind;
+  ctx   likeds(ctx_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+dcl-pr nxDormancy ind;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXBACR, daily accruals
+
+// Both handle the first branch and currency with accounts that have no accrual for the date.
+dcl-pr nxSavingsAccrual ind;
+  ctx   likeds(ctx_t) const;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+dcl-pr nxDepositAccrual ind;
+  ctx   likeds(ctx_t) const;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXBSEAL, audit seal
+
+dcl-pr nxAuditSeal ind;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXBEOM, end of month
+
+dcl-pr nxCapitalise ind;
+  ctx   likeds(ctx_t) const;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+dcl-pr nxMonthlyFee ind;
+  ctx   likeds(ctx_t) const;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXBEOY, end of year
+
+// Closes income and expense of the first branch and currency that still has a balance.
+dcl-pr nxCloseProfit ind;
+  ctx   likeds(ctx_t) const;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+// ---------------------------------------------------------------- NXBSOD, start of day
+
+dcl-pr nxRollDate ind;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+dcl-pr nxMatureDeposits ind;
+  ctx   likeds(ctx_t) const;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;
+
+dcl-pr nxLoanDue ind;
+  ctx   likeds(ctx_t) const;
+  run   likeds(run_t) const;
+  tally likeds(tally_t);
+  res   likeds(result_t);
+end-pr;

@@ -1,0 +1,34 @@
+create or replace table ACCOUNT (
+  account_no varchar(12) not null,
+  cif_no varchar(10) not null,
+  branch_code for column BRANCHCODE varchar(3) not null,
+  product_code for column PRODCODE varchar(10) not null,
+  control_gl varchar(4) not null,
+  currency varchar(3) not null,
+  status varchar(8) not null default 'ACTIVE',
+  restriction for column RESTRCTN varchar(6) not null default 'NONE',
+  ledger_balance for column LEDGERBAL decimal(19, 2) not null default 0,
+  accrued_interest for column ACCRINT decimal(19, 6) not null default 0,
+  accrued_posted for column ACCRPOST decimal(19, 2) not null default 0,
+  opened_on date not null,
+  closed_on date,
+  last_customer_txn_on for column LASTTXNON date,
+  reactivated_on for column REACTON date,
+  constraint account_pk primary key (account_no),
+  -- Target of the journal line key: a line can name an account only together with its own branch, GL and currency.
+  constraint account_posting_identity unique (account_no, branch_code, control_gl, currency),
+  constraint account_customer foreign key (cif_no) references CUSTOMER (cif_no),
+  constraint account_branch foreign key (branch_code) references BRANCH (code),
+  constraint account_product foreign key (product_code) references PRODUCT (code),
+  constraint account_gl foreign key (control_gl) references GL_ACCOUNT (code),
+  constraint account_currency foreign key (currency) references CURRENCY (code),
+  constraint account_status check (status in ('ACTIVE', 'INACTIVE', 'DORMANT', 'CLOSED')),
+  constraint account_restriction check (restriction in ('NONE', 'DEBIT', 'CREDIT', 'ALL')),
+  constraint account_never_overdrawn check (ledger_balance >= 0),
+  constraint account_accrual check (accrued_interest >= 0 and accrued_posted >= 0),
+  constraint account_closed_is_empty check (status <> 'CLOSED' or (ledger_balance = 0 and accrued_posted = 0)),
+  constraint account_closed_has_date check ((status = 'CLOSED' and closed_on is not null)
+    or (status <> 'CLOSED' and closed_on is null))
+);
+
+label on table ACCOUNT is 'Customer accounts and balances';

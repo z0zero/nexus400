@@ -1,0 +1,375 @@
+{
+ "rules": {
+  "FX-RATE": {
+   "why": {
+    "en": "An old rate would let customers trade against yesterday's market.",
+    "id": "Dengan kurs lama, nasabah bisa bertransaksi terhadap pasar kemarin."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 165,
+     "before": "**FX_DEAL.** Existence of both accounts, `SAME_ACCOUNT`, debit then credit checks, exactly one side IDR (`FX_PAIR_UNSUPPORTED`), scale in the foreign currency, usable rate (`FX_RATE_UNAVAILABLE`), funds. ",
+     "text": "The usable rate is the latest dated on or before the business date and at most `fx.rate.maxAgeDays` old.",
+     "after": " Customer sells foreign at the bank's buy rate, buys foreign at the sell rate. `idr = round(foreignAmount * rate)`."
+    },
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 166,
+     "before": "",
+     "text": "**FX_RATE_SET.** Known currency other than IDR, rate date not after the business date, `buy`, `mid` and `sell` plain decimals above zero and at most `999999999.999999` with at most 6 decimals as written, and `buy <= mid <= sell` (`VALIDATION_FAILED`). Applies on approval and replaces the rate of that currency and date for later deals.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxfxr.rpgle#nxFxRateUsable",
+     "native/ibmi/qrpglesrc/ops/nxfx.sqlrpgle#nxFxRateSet",
+     "native/ibmi/qrpglesrc/ops/nxfx.sqlrpgle#readQuote"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/FxRules.java#usable",
+     "server/src/main/java/io/nexus400/reference/fx/FxDealHandler.java#usableRate",
+     "server/src/main/java/io/nexus400/reference/fx/FxRateSetHandler.java#prepare"
+    ],
+    "ts": [
+     "web/src/engine/fx.ts#usableRate",
+     "web/src/engine/handlers/control.ts#controlHandlers.FX_RATE_SET"
+    ]
+   },
+   "example": {
+    "scenario": "SC-033",
+    "steps": [
+     {
+      "id": "three-days-old",
+      "operation": "FX_DEAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100.00",
+      "currency": "USD",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "four-days-old",
+      "operation": "FX_DEAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100.00",
+      "currency": "USD",
+      "status": "REJECTED",
+      "error": "FX_RATE_UNAVAILABLE",
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "FXD",
+     "businessDate": "2026-02-02",
+     "lines": [
+      {
+       "branch": "000",
+       "gl": "1310",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1665000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001420000001",
+       "currency": "USD",
+       "drCr": "D",
+       "amount": "100.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1300",
+       "accountNo": null,
+       "currency": "USD",
+       "drCr": "C",
+       "amount": "100.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1665000.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "USD",
+       "drCr": "D",
+       "amount": "100.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1665000.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1665000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "USD",
+       "drCr": "C",
+       "amount": "100.00"
+      }
+     ]
+    }
+   }
+  },
+  "FX-CONVERSION": {
+   "why": {
+    "en": "The spread between the two rates is the margin of the bank. It stays in the position account.",
+    "id": "Selisih kedua kurs adalah margin bank. Margin itu tetap berada di rekening posisi."
+   },
+   "decisions": [],
+   "work": {
+    "en": [
+     "1,953,752.50 is rounded away from zero"
+    ],
+    "id": [
+     "1.953.752,50 dibulatkan menjauhi nol"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 165,
+     "before": "**FX_DEAL.** Existence of both accounts, `SAME_ACCOUNT`, debit then credit checks, exactly one side IDR (`FX_PAIR_UNSUPPORTED`), scale in the foreign currency, usable rate (`FX_RATE_UNAVAILABLE`), funds. The usable rate is the latest dated on or before the business date and at most `fx.rate.maxAgeDays` old. ",
+     "text": "Customer sells foreign at the bank's buy rate, buys foreign at the sell rate. `idr = round(foreignAmount * rate)`.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxfxr.rpgle#nxFxConvert",
+     "native/ibmi/qrpglesrc/rules/nxfxr.rpgle#nxFxDealRate"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/FxRules.java#rupiah",
+     "server/src/main/java/io/nexus400/reference/fx/FxDealHandler.java#purchase"
+    ],
+    "ts": [
+     "web/src/engine/fx.ts#quoteDeal"
+    ]
+   },
+   "example": {
+    "scenario": "SC-017",
+    "steps": [
+     {
+      "id": "sell-eur",
+      "operation": "FX_DEAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100.45",
+      "currency": "EUR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "FXD",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "000",
+       "gl": "1310",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1953753.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001420000003",
+       "currency": "EUR",
+       "drCr": "D",
+       "amount": "100.45"
+      },
+      {
+       "branch": "000",
+       "gl": "1300",
+       "accountNo": null,
+       "currency": "EUR",
+       "drCr": "C",
+       "amount": "100.45"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000003",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1953753.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "EUR",
+       "drCr": "D",
+       "amount": "100.45"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1953753.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1953753.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "EUR",
+       "drCr": "C",
+       "amount": "100.45"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "round",
+       "(",
+       "100.45",
+       "*",
+       "19450",
+       ")"
+      ],
+      "result": "1953753"
+     }
+    ]
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/rules/nxfxr.rpgle#nxFxRateUsable": {
+   "file": "native/ibmi/qrpglesrc/rules/nxfxr.rpgle",
+   "symbol": "nxFxRateUsable",
+   "start": 34,
+   "end": 45,
+   "text": "dcl-proc nxFxRateUsable export;\n  dcl-pi *n ind;\n    rateDate     date(*iso) const;\n    businessDate date(*iso) const;\n    maxAgeDays   int(10) const;\n  end-pi;\n\n  dcl-s ageDays int(10);\n\n  ageDays = nxDaysBetween(rateDate: businessDate);\n  return (ageDays >= 0 and ageDays <= maxAgeDays);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxfx.sqlrpgle#nxFxRateSet": {
+   "file": "native/ibmi/qrpglesrc/ops/nxfx.sqlrpgle",
+   "symbol": "nxFxRateSet",
+   "start": 144,
+   "end": 183,
+   "text": "dcl-proc nxFxRateSet export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s currency like(ref_t);\n  dcl-s rateDate date(*iso);\n  dcl-s buy like(fxRate_t);\n  dcl-s mid like(fxRate_t);\n  dcl-s sell like(fxRate_t);\n\n  currency = nxRef(payload: 'currency');\n  if currency = NX_IDR or nxPostingScale(currency) = NXR_SCALE_UNKNOWN;\n    nxFail(res: NXE_VALIDATION_FAILED: 'currency': 'Expected a known foreign currency.');\n    return;\n  endif;\n  rateDate = %date(nxRef(payload: 'rateDate'): *iso);\n  if rateDate > ctx.businessDate;\n    nxFail(res: NXE_VALIDATION_FAILED: 'rateDate': 'The date is after the business date.');\n    return;\n  endif;\n  if not takeRate(payload: 'buy': buy: res)\n     or not takeRate(payload: 'mid': mid: res)\n     or not takeRate(payload: 'sell': sell: res);\n    return;\n  endif;\n  if buy > mid or mid > sell;\n    nxFail(res: NXE_VALIDATION_FAILED: 'mid': 'Expected buy, mid and sell in ascending order.');\n    return;\n  endif;\n\n  if nxAuthoriseService(ctx: payload: 'Rate of ' + currency + ' for ' + %char(rateDate: *iso)\n                        + ': buy ' + %char(buy) + ', mid ' + %char(mid) + ', sell '\n                        + %char(sell): res)\n     and storeRate(currency: rateDate: buy: mid: sell: res);\n    res.status = NX_COMPLETED;\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxfx.sqlrpgle#readQuote": {
+   "file": "native/ibmi/qrpglesrc/ops/nxfx.sqlrpgle",
+   "symbol": "readQuote",
+   "start": 109,
+   "end": 142,
+   "text": "// The latest rate on or before the business date, unless it is too old.\ndcl-proc readQuote;\n  dcl-pi *n ind;\n    ctx      likeds(ctx_t) const;\n    currency varchar(3) const;\n    quote    likeds(quote_t);\n    res      likeds(result_t);\n  end-pi;\n\n  dcl-ds latest likeds(quote_t) inz(*likeds);\n  dcl-s maxAgeDays int(10);\n\n  maxAgeDays = %int(nxParameterNumber('fx.rate.maxAgeDays': res));\n  if res.errorSymbol <> '' or res.retry;\n    return *off;\n  endif;\n  exec sql\n    select rate_date, buy_rate, sell_rate\n      into :latest.rateDate, :latest.buy, :latest.sell\n      from FX_RATE\n     where currency = :currency\n       and rate_date <= :ctx.businessDate\n     order by rate_date desc\n     fetch first 1 row only;\n  if not nxSqlOk(sqlstate: sqlcode: 'read FX rate': res);\n    return *off;\n  endif;\n  if sqlcode = 100 or not nxFxRateUsable(latest.rateDate: ctx.businessDate: maxAgeDays);\n    nxFail(res: NXE_FX_RATE_UNAVAILABLE);\n    return *off;\n  endif;\n  quote = latest;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/FxRules.java#usable": {
+   "file": "server/src/main/java/io/nexus400/rules/FxRules.java",
+   "symbol": "usable",
+   "start": 27,
+   "end": 30,
+   "text": "    /** A rate serves its own date and a limited number of days after it. */\n    public static boolean usable(LocalDate rateDate, LocalDate onDate, int maxAgeDays) {\n        return !rateDate.isAfter(onDate) && !rateDate.plusDays(maxAgeDays).isBefore(onDate);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/fx/FxDealHandler.java#usableRate": {
+   "file": "server/src/main/java/io/nexus400/reference/fx/FxDealHandler.java",
+   "symbol": "usableRate",
+   "start": 90,
+   "end": 96,
+   "text": "    private FxRate usableRate(Currency foreign, LocalDate businessDate) {\n        int maxAgeDays = parameters.integer(\"fx.rate.maxAgeDays\");\n        return rates.latest(foreign.code(), businessDate)\n                .filter(rate -> FxRules.usable(rate.rateDate(), businessDate, maxAgeDays))\n                .orElseThrow(() -> new NxException(ErrorCode.FX_RATE_UNAVAILABLE, null,\n                        foreign.code() + \" has no rate of the last \" + maxAgeDays + \" days.\"));\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/fx/FxRateSetHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/fx/FxRateSetHandler.java",
+   "symbol": "prepare",
+   "start": 41,
+   "end": 61,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        if (catalog.findCurrency(payload.currency()).filter(currency -> !currency.base()).isEmpty()) {\n            throw NxException.invalid(\"currency\", \"Expected a foreign currency of the catalogue.\");\n        }\n        if (payload.rateDate().isAfter(context.businessDate())) {\n            throw NxException.invalid(\"rateDate\", \"The business date is \" + context.businessDate() + \".\");\n        }\n        FxRate rate = new FxRate(payload.currency(), payload.rateDate(), rate(payload.buy(), \"buy\"), rate(payload.mid(), \"mid\"),\n                rate(payload.sell(), \"sell\"));\n        if (rate.buy().compareTo(rate.mid()) > 0 || rate.mid().compareTo(rate.sell()) > 0) {\n            throw NxException.invalid(\"mid\", \"Must not be below buy or above sell.\");\n        }\n\n        String summary = \"Rates \" + rate.currency() + \" of \" + rate.rateDate() + \": buy \" + rate.buy().toPlainString() + \", mid \"\n                + rate.mid().toPlainString() + \", sell \" + rate.sell().toPlainString();\n        return new Prepared(ApprovalTerms.withoutAmount(context.originBranch(null), summary), () -> {\n            rates.save(rate);\n            return Effect.completed();\n        });\n    }"
+  },
+  "web/src/engine/fx.ts#usableRate": {
+   "file": "web/src/engine/fx.ts",
+   "symbol": "usableRate",
+   "start": 9,
+   "end": 18,
+   "text": "/** Latest rate dated on or before the business date and not older than fx.rate.maxAgeDays. */\nexport function usableRate(state: EngineState, currency: string): FxRate | null {\n  const today = state.day.businessDate\n  let latest: FxRate | null = null\n  for (const rate of state.fxRates) {\n    if (rate.currency === currency && rate.rateDate <= today && (latest === null || rate.rateDate > latest.rateDate)) latest = rate\n  }\n  if (latest === null || daysBetween(latest.rateDate, today) > parameterInteger(state, 'fx.rate.maxAgeDays')) return null\n  return latest\n}"
+  },
+  "web/src/engine/handlers/control.ts#controlHandlers.FX_RATE_SET": {
+   "file": "web/src/engine/handlers/control.ts",
+   "symbol": "controlHandlers.FX_RATE_SET",
+   "start": 94,
+   "end": 101,
+   "text": "  FX_RATE_SET: (context, payload) => {\n    const rate = quotedRate(context, payload)\n    return completed(originFor(context), `${rate.currency} rate for ${rate.rateDate}: ${rate.buy} / ${rate.mid} / ${rate.sell}`, () => {\n      const known = context.state.fxRates.find((item) => item.currency === rate.currency && item.rateDate === rate.rateDate)\n      if (known) context.work.patch(known, rate)\n      else context.work.append(context.state.fxRates, rate)\n    })\n  },"
+  },
+  "native/ibmi/qrpglesrc/rules/nxfxr.rpgle#nxFxConvert": {
+   "file": "native/ibmi/qrpglesrc/rules/nxfxr.rpgle",
+   "symbol": "nxFxConvert",
+   "start": 10,
+   "end": 19,
+   "text": "dcl-proc nxFxConvert export;\n  dcl-pi *n like(nxrMoney_t);\n    amount like(nxrMoney_t) const;\n    fxRate like(nxrFxRate_t) const;\n    scale  int(10) const;\n  end-pi;\n\n  // 19 + 15 digits with 8 decimals: exact before the single rounding.\n  return nxRound(amount * fxRate: scale);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/rules/nxfxr.rpgle#nxFxDealRate": {
+   "file": "native/ibmi/qrpglesrc/rules/nxfxr.rpgle",
+   "symbol": "nxFxDealRate",
+   "start": 21,
+   "end": 32,
+   "text": "dcl-proc nxFxDealRate export;\n  dcl-pi *n like(nxrFxRate_t);\n    customerSellsForeign ind const;\n    buyRate              like(nxrFxRate_t) const;\n    sellRate             like(nxrFxRate_t) const;\n  end-pi;\n\n  if customerSellsForeign;\n    return buyRate;\n  endif;\n  return sellRate;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/FxRules.java#rupiah": {
+   "file": "server/src/main/java/io/nexus400/rules/FxRules.java",
+   "symbol": "rupiah",
+   "start": 32,
+   "end": 35,
+   "text": "    /** The rupiah side of a deal. */\n    public static BigDecimal rupiah(BigDecimal foreignAmount, BigDecimal rate, Currency rupiah) {\n        return Rounding.round(foreignAmount.multiply(rate), rupiah);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/fx/FxDealHandler.java#purchase": {
+   "file": "server/src/main/java/io/nexus400/reference/fx/FxDealHandler.java",
+   "symbol": "purchase",
+   "start": 98,
+   "end": 105,
+   "text": "    /** The bank buys the foreign currency. */\n    private JournalDraft purchase(AccountRules.Pair pair, BigDecimal foreignAmount, BigDecimal rupiahAmount) {\n        return ledger.draft(\"FXD\")\n                .debit(pair.debit(), foreignAmount)\n                .creditGl(Gl.FX_POSITION, pair.debit().branch(), pair.debit().currency(), foreignAmount)\n                .debitGl(Gl.FX_POSITION_RUPIAH, pair.credit().branch(), pair.credit().currency(), rupiahAmount)\n                .credit(pair.credit(), rupiahAmount);\n    }"
+  },
+  "web/src/engine/fx.ts#quoteDeal": {
+   "file": "web/src/engine/fx.ts",
+   "symbol": "quoteDeal",
+   "start": 25,
+   "end": 31,
+   "text": "/** The customer sells foreign currency at the bank's buy rate and buys it at the sell rate. */\nexport function quoteDeal(state: EngineState, currency: string, customerSells: boolean, foreign: Minor): FxQuote {\n  const usable = usableRate(state, currency) ?? reject('FX_RATE_UNAVAILABLE', { detail: currency })\n  const rate = customerSells ? usable.buy : usable.sell\n  const idr = roundToPosting(foreign * parseRate(rate), pow10(STORAGE_SCALE + 6), postingScale(BASE_CURRENCY))\n  return { rate, idr }\n}"
+  }
+ }
+}

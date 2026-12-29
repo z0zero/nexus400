@@ -1,0 +1,1404 @@
+{
+ "rules": {
+  "ACC-AVAILABLE": {
+   "why": {
+    "en": "A hold keeps money in place without posting. The ledger balance stays, only the available part falls.",
+    "id": "Blokir menahan dana tanpa pembukuan. Saldo buku tetap, hanya bagian yang tersedia berkurang."
+   },
+   "decisions": [],
+   "work": {
+    "en": [
+     "Balance less the hold"
+    ],
+    "id": [
+     "Saldo dikurangi blokir dana"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "2",
+     "title": "Accounts and numbering",
+     "line": 28,
+     "before": "",
+     "text": "`available = ledger - active holds - product minimum balance`. Loans and term deposits report available `0.00`.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#lockAccount"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/ledger/Account.java#available"
+    ],
+    "ts": [
+     "web/src/engine/accounts.ts#availableBalance",
+     "web/src/engine/accounts.ts#holdBalance"
+    ]
+   },
+   "example": {
+    "scenario": "SC-011",
+    "steps": [
+     {
+      "id": "deposit",
+      "operation": "CASH_DEPOSIT",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "2000000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "hold",
+      "operation": "HOLD_PLACE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "amount": "1500000.00",
+      "currency": "IDR",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "hold-over-available",
+      "operation": "HOLD_PLACE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "amount": "500001.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     }
+    ],
+    "work": [
+     {
+      "terms": [
+       "2000000",
+       "-",
+       "1500000"
+      ],
+      "result": "500000"
+     }
+    ]
+   }
+  },
+  "ACC-CHECKS": {
+   "why": {
+    "en": "A credit to an inactive account does no harm, a debit might be somebody else's.",
+    "id": "Kredit ke rekening tidak aktif tidak merugikan, sedangkan debit bisa saja dilakukan orang lain."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 120,
+     "before": "",
+     "text": "**Common account checks.** For a debited account: exists (`ACCOUNT_NOT_FOUND`), kind (`PRODUCT_NOT_ELIGIBLE`), not closed (`ACCOUNT_CLOSED`), restriction not `DEBIT` or `ALL` (`ACCOUNT_RESTRICTED`), not inactive (`ACCOUNT_INACTIVE`), not dormant (`ACCOUNT_DORMANT`). For a credited account: exists, kind, not closed, restriction not `CREDIT` or `ALL`, not dormant (`ACCOUNT_DORMANT`). An inactive account may receive credits and stays inactive until reactivated. With two accounts, both existence checks run first (debit, then credit), then `SAME_ACCOUNT`, then the remaining debit checks, then the remaining credit checks, then `CURRENCY_MISMATCH`, then `AMOUNT_SCALE`, then channel limits, then funds.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxLoadPair",
+     "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxCheckDebit",
+     "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxCheckCredit"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java#pair",
+     "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java#requireDebitable",
+     "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java#requireCreditable"
+    ],
+    "ts": [
+     "web/src/engine/accounts.ts#requirePair",
+     "web/src/engine/accounts.ts#checkDebit",
+     "web/src/engine/accounts.ts#checkCredit"
+    ]
+   },
+   "example": {
+    "scenario": "SC-022",
+    "steps": [
+     {
+      "id": "source-missing",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "ACCOUNT_NOT_FOUND",
+      "replayed": false
+     },
+     {
+      "id": "same-account",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "SAME_ACCOUNT",
+      "replayed": false
+     },
+     {
+      "id": "loan-as-target",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "PRODUCT_NOT_ELIGIBLE",
+      "replayed": false
+     },
+     {
+      "id": "restricted-before-target",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "ACCOUNT_RESTRICTED",
+      "replayed": false
+     },
+     {
+      "id": "dormant-target",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "ACCOUNT_DORMANT",
+      "replayed": false
+     },
+     {
+      "id": "currency-before-scale",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.50",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "CURRENCY_MISMATCH",
+      "replayed": false
+     },
+     {
+      "id": "scale-before-funds",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "99999999.50",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "AMOUNT_SCALE",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "ACC-FUNDS": {
+   "why": {
+    "en": "If the fee could overdraw the account, a payment of the full balance would leave it below zero.",
+    "id": "Jika biaya boleh membuat saldo negatif, pembayaran seluruh saldo akan meninggalkan rekening di bawah nol."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 124,
+     "before": "",
+     "text": "**Funds.** `available >= amount + fees`, otherwise `INSUFFICIENT_FUNDS`. There is no overdraft. A fee without an entry for the operation and currency is zero.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxCheckFunds"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java#requireFunds"
+    ],
+    "ts": [
+     "web/src/engine/accounts.ts#requireFunds"
+    ]
+   },
+   "example": {
+    "scenario": "SC-018",
+    "steps": [
+     {
+      "id": "bill-fee-not-covered",
+      "operation": "BILL_PAYMENT",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "997501.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     },
+     {
+      "id": "bill-exact-balance",
+      "operation": "BILL_PAYMENT",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "997500.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "BIL",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000005",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2500.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000005",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "997500.00"
+      },
+      {
+       "branch": "000",
+       "gl": "2400",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "997500.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4010",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2500.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "997500.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "997500.00"
+      }
+     ]
+    }
+   }
+  },
+  "ACC-BRANCH": {
+   "why": {
+    "en": "Services change what a customer may do, so the branch that knows the customer decides.",
+    "id": "Layanan ini mengubah apa yang boleh dilakukan nasabah, jadi cabang yang mengenal nasabah yang memutuskan."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 138,
+     "before": "",
+     "text": "**Branch rule for account services.** For branch-scoped makers the account of ACCOUNT_RESTRICT, ACCOUNT_REACTIVATE, ACCOUNT_CLOSE, HOLD_PLACE, HOLD_RELEASE, VA_OPEN, VA_CLOSE, TD_BREAK and TD_INSTRUCTION must belong to their own branch (`BRANCH_SCOPE`). The check follows directly after the account, hold or virtual account is found.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxCheckBranch"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/engine/CommandContext.java#requireBranch"
+    ],
+    "ts": [
+     "web/src/engine/handlers/shared.ts#requireBranch"
+    ]
+   },
+   "example": {
+    "scenario": "SC-037",
+    "steps": [
+     {
+      "id": "close-with-deposit",
+      "operation": "ACCOUNT_CLOSE",
+      "actor": "CSR21",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BRANCH_SCOPE",
+      "replayed": false
+     },
+     {
+      "id": "hold-restricted",
+      "operation": "HOLD_PLACE",
+      "actor": "CSR21",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "BRANCH_SCOPE",
+      "replayed": false
+     },
+     {
+      "id": "break-deposit",
+      "operation": "TD_BREAK",
+      "actor": "TELLER21",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BRANCH_SCOPE",
+      "replayed": false
+     },
+     {
+      "id": "transfer-other-branch",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER21",
+      "channel": "TELLER",
+      "amount": "1000000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "TRF",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1000000.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2010",
+       "accountNo": "002400000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1000000.00"
+      },
+      {
+       "branch": "002",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1000000.00"
+      }
+     ]
+    }
+   }
+  },
+  "ACC-HOLD": {
+   "why": {
+    "en": "Placing a hold protects the bank or the customer. Releasing it lets money go, so that step is controlled.",
+    "id": "Memasang blokir melindungi bank atau nasabah. Melepasnya membuat dana bisa keluar, jadi langkah itu dikendalikan."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 143,
+     "before": "",
+     "text": "**HOLD_PLACE / HOLD_RELEASE.** Place: account checks as debit but inactive and dormant accounts are allowed, scale, available covers the hold. Release: `HOLD_NOT_FOUND`, also for a released hold. The releasing user is the maker of the request.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxhold.sqlrpgle#nxHoldPlace",
+     "native/ibmi/qrpglesrc/ops/nxhold.sqlrpgle#nxHoldRelease"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/account/HoldPlaceHandler.java#prepare",
+     "server/src/main/java/io/nexus400/reference/account/HoldReleaseHandler.java#prepare"
+    ],
+    "ts": [
+     "web/src/engine/handlers/accounts.ts#accountHandlers.HOLD_PLACE",
+     "web/src/engine/handlers/accounts.ts#accountHandlers.HOLD_RELEASE"
+    ]
+   },
+   "example": {
+    "scenario": "SC-011",
+    "steps": [
+     {
+      "id": "hold",
+      "operation": "HOLD_PLACE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "amount": "1500000.00",
+      "currency": "IDR",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "withdraw-held",
+      "operation": "CASH_WITHDRAWAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "500001.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     },
+     {
+      "id": "release",
+      "operation": "HOLD_RELEASE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "PENDING_APPROVAL",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "release-approve",
+      "operation": "APPROVE",
+      "actor": "HEADTLR01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "release-again",
+      "operation": "HOLD_RELEASE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "HOLD_NOT_FOUND",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "ACC-DORMANCY": {
+   "why": {
+    "en": "Quiet accounts are a target for fraud. The two steps block debits first and later credits too.",
+    "id": "Rekening yang sepi menjadi sasaran penipuan. Tahap pertama menahan debit, tahap kedua juga menahan kredit."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 213,
+     "before": "",
+     "text": "DORMANCY looks at the day number of the business date for active and inactive transactional accounts, where the last customer transaction date is day 1: a number above `dormantAfterDays` sets `DORMANT`, otherwise above `inactiveAfterDays` sets `INACTIVE`. The transaction code alone decides activity: interest, tax and fees do not count, a loan collection (`LNR`) does.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#nxDormancy",
+     "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#ageAccount"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/InactivityRules.java#unusedSince",
+     "server/src/main/java/io/nexus400/reference/savings/DormancyStep.java#change"
+    ],
+    "ts": [
+     "web/src/engine/batch/steps.ts#markIdleAccounts"
+    ]
+   },
+   "example": {
+    "scenario": "SC-049",
+    "steps": [
+     {
+      "id": "eod-day-360",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "active",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER21",
+      "channel": "TELLER",
+      "amount": "5000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     },
+     {
+      "id": "eod-day-361",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "inactive",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER21",
+      "channel": "TELLER",
+      "amount": "5000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "ACCOUNT_INACTIVE",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "ACC-RESTRICT": {
+   "why": {
+    "en": "Both steps decide whether money can leave, so one person alone cannot take them.",
+    "id": "Kedua langkah menentukan apakah uang boleh keluar, jadi satu orang saja tidak cukup."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 141,
+     "before": "",
+     "text": "**ACCOUNT_RESTRICT / ACCOUNT_REACTIVATE.** Other account kinds give `PRODUCT_NOT_ELIGIBLE`, closed accounts `ACCOUNT_CLOSED`. Reactivating an account that is neither inactive nor dormant gives `VALIDATION_FAILED`. Reactivation sets the last customer transaction date to the business date and records the reactivation date.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxAcctRestrict",
+     "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxAcctReactivate"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/account/AccountRestrictHandler.java#prepare",
+     "server/src/main/java/io/nexus400/reference/account/AccountReactivateHandler.java#prepare"
+    ],
+    "ts": [
+     "web/src/engine/handlers/accounts.ts#accountHandlers.ACCOUNT_RESTRICT",
+     "web/src/engine/handlers/accounts.ts#accountHandlers.ACCOUNT_REACTIVATE"
+    ]
+   },
+   "example": {
+    "scenario": "SC-011",
+    "steps": [
+     {
+      "id": "restrict",
+      "operation": "ACCOUNT_RESTRICT",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "PENDING_APPROVAL",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "restrict-approve",
+      "operation": "APPROVE",
+      "actor": "BRMGR01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "credit-blocked",
+      "operation": "CASH_DEPOSIT",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "10000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "ACCOUNT_RESTRICTED",
+      "replayed": false
+     },
+     {
+      "id": "debit-allowed",
+      "operation": "CASH_WITHDRAWAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "dormant-debit",
+      "operation": "CASH_WITHDRAWAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "500000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "ACCOUNT_DORMANT",
+      "replayed": false
+     },
+     {
+      "id": "reactivate-approve",
+      "operation": "APPROVE",
+      "actor": "HEADTLR01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "reactivated-debit",
+      "operation": "CASH_WITHDRAWAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "500000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "ACC-OPEN": {
+   "why": {
+    "en": "Account numbers have no gaps after a failed attempt, because the next one is read under a lock.",
+    "id": "Nomor rekening tidak berlubang setelah percobaan yang gagal, karena nomor berikutnya dibaca di bawah kunci."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 140,
+     "before": "",
+     "text": "**ACCOUNT_OPEN.** `CUSTOMER_NOT_FOUND`, `CUSTOMER_INACTIVE`, the payload branch is the user's own branch (`BRANCH_SCOPE`; the customer may belong to any branch), product is savings or giro and supports the currency (`PRODUCT_NOT_ELIGIBLE`). Opens at zero balance; last customer transaction date is the opening date.",
+     "after": ""
+    },
+    {
+     "section": "2",
+     "title": "Accounts and numbering",
+     "line": 20,
+     "before": "Account number: branch (3) + product class (3) + sequence (6), for example `001400000001`, displayed `001-400-000001`. Sequences run per branch and class and continue after the highest seeded number. ",
+     "text": "CIF, account and virtual account sequences have no gaps after a rollback: the next number is the highest existing one plus one, taken under a lock.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxopen.sqlrpgle#nxAcctOpen",
+     "native/ibmi/qrpglesrc/ops/nxopen.sqlrpgle#nxCheckCustomer",
+     "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxNextSeries"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/account/AccountOpenHandler.java#prepare",
+     "server/src/main/java/io/nexus400/reference/numbering/NumberSeries.java#next"
+    ],
+    "ts": [
+     "web/src/engine/accounts.ts#openAccount",
+     "web/src/engine/accounts.ts#nextNumber"
+    ]
+   },
+   "example": {
+    "scenario": "SC-028",
+    "steps": [
+     {
+      "id": "open-giro",
+      "operation": "ACCOUNT_OPEN",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "currency-not-offered",
+      "operation": "ACCOUNT_OPEN",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "PRODUCT_NOT_ELIGIBLE",
+      "replayed": false
+     },
+     {
+      "id": "deposit-product",
+      "operation": "ACCOUNT_OPEN",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "PRODUCT_NOT_ELIGIBLE",
+      "replayed": false
+     },
+     {
+      "id": "open-other-branch",
+      "operation": "ACCOUNT_OPEN",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BRANCH_SCOPE",
+      "replayed": false
+     },
+     {
+      "id": "open-missing-customer",
+      "operation": "ACCOUNT_OPEN",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "CUSTOMER_NOT_FOUND",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "ACC-CUSTOMER": {
+   "why": {
+    "en": "An inactive customer with an open account would be a balance without an owner.",
+    "id": "Nasabah nonaktif dengan rekening terbuka berarti saldo tanpa pemilik."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 139,
+     "before": "",
+     "text": "**CIF_CREATE / CIF_UPDATE.** Branch must be the user's own branch (`BRANCH_SCOPE`). Update of a missing CIF gives `CUSTOMER_NOT_FOUND`. Status `INACTIVE` needs a customer without open accounts (`CUSTOMER_HAS_ACCOUNTS`). Personal data is synthetic only.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxcif.sqlrpgle#nxCifCreate",
+     "native/ibmi/qrpglesrc/ops/nxcif.sqlrpgle#nxCifUpdate",
+     "native/ibmi/qrpglesrc/ops/nxcif.sqlrpgle#checkNoAccounts"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/customer/CifUpdateHandler.java#prepare"
+    ],
+    "ts": [
+     "web/src/engine/handlers/customers.ts#customerHandlers.CIF_UPDATE"
+    ]
+   },
+   "example": {
+    "scenario": "SC-047",
+    "steps": [
+     {
+      "id": "has-account",
+      "operation": "CIF_UPDATE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "CUSTOMER_HAS_ACCOUNTS",
+      "replayed": false
+     },
+     {
+      "id": "has-empty-account",
+      "operation": "CIF_UPDATE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "CUSTOMER_HAS_ACCOUNTS",
+      "replayed": false
+     },
+     {
+      "id": "close-approve",
+      "operation": "APPROVE",
+      "actor": "BRMGR01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "make-inactive",
+      "operation": "CIF_UPDATE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "open-inactive",
+      "operation": "ACCOUNT_OPEN",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "CUSTOMER_INACTIVE",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "ACC-CLOSE": {
+   "why": {
+    "en": "Each of these would later need an account that no longer exists.",
+    "id": "Masing-masing nanti akan memerlukan rekening yang sudah tidak ada."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 142,
+     "before": "",
+     "text": "**ACCOUNT_CLOSE.** Closed, then debit restriction (inactive and dormant accounts may close), then active holds, linked active term deposit, active loan settlement, active virtual account or payment order `SENT` or `IN_DOUBT` (`BALANCE_NOT_ZERO`). Accrued posted interest is paid with tax by the rule in section 6. Without a payout account the resulting total must be zero (`BALANCE_NOT_ZERO`). With one: exists, `SAME_ACCOUNT`, credit checks, `CURRENCY_MISMATCH`. The amount of the request is that total, so `0.00` when nothing is paid out. Closing an account, breaking a term deposit and a `PAYOUT` maturity set accrued and accruedPosted to zero.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxAcctClose",
+     "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#checkNoObligations",
+     "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#loadPayout"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/account/AccountObligations.java#requireNone",
+     "server/src/main/java/io/nexus400/reference/account/AccountCloseHandler.java#receiver"
+    ],
+    "ts": [
+     "web/src/engine/handlers/accounts.ts#obligation",
+     "web/src/engine/handlers/accounts.ts#closeAccount"
+    ]
+   },
+   "example": {
+    "scenario": "SC-032",
+    "steps": [
+     {
+      "id": "linked-deposit",
+      "operation": "ACCOUNT_CLOSE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BALANCE_NOT_ZERO",
+      "replayed": false
+     },
+     {
+      "id": "loan-settlement",
+      "operation": "ACCOUNT_CLOSE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BALANCE_NOT_ZERO",
+      "replayed": false
+     },
+     {
+      "id": "virtual-account-target",
+      "operation": "ACCOUNT_CLOSE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BALANCE_NOT_ZERO",
+      "replayed": false
+     },
+     {
+      "id": "restricted",
+      "operation": "ACCOUNT_CLOSE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "ACCOUNT_RESTRICTED",
+      "replayed": false
+     },
+     {
+      "id": "untaxed-approve",
+      "operation": "APPROVE",
+      "actor": "BRMGR01",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "CLS",
+     "businessDate": "2026-02-05",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000003",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "5600077.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2100",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "77.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000003",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "77.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2010",
+       "accountNo": "002400000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "5600077.00"
+      },
+      {
+       "branch": "002",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "5600077.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "5600077.00"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#lockAccount": {
+   "file": "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle",
+   "symbol": "lockAccount",
+   "start": 99,
+   "end": 153,
+   "text": "// Leaves account.accountNo empty when the account does not exist.\ndcl-proc lockAccount;\n  dcl-pi *n ind;\n    accountNo like(ref_t) const;\n    account   likeds(account_t);\n    res       likeds(result_t);\n  end-pi;\n\n  dcl-ds found likeds(account_t) inz(*likeds);\n  dcl-s number varchar(12);\n  dcl-s reactivated int(5);\n\n  clear account;\n  if not lockRow(accountNo: number: res);\n    return *off;\n  endif;\n  if number = '';\n    return *on;\n  endif;\n\n  exec sql\n    select a.account_no, a.cif_no, a.branch_code, a.product_code, p.kind, a.control_gl, a.currency,\n           c.posting_scale, a.status, a.restriction, a.ledger_balance, p.min_balance,\n           a.accrued_interest, a.accrued_posted, a.reactivated_on, u.risk_rating, u.status,\n           coalesce((select sum(h.amount)\n                       from ACCOUNT_HOLD h\n                      where h.account_no = a.account_no\n                        and h.status = 'ACTIVE'), 0)\n      into :found.accountNo, :found.cifNo, :found.branchCode, :found.productCode, :found.kind,\n           :found.controlGl, :found.currency, :found.postingScale, :found.status,\n           :found.restriction, :found.ledger, :found.minBalance, :found.accrued,\n           :found.accruedPosted, :found.reactivatedOn:reactivated, :found.riskRating,\n           :found.customerStatus, :found.holds\n      from ACCOUNT a\n      join PRODUCT p on p.code = a.product_code\n      join CURRENCY c on c.code = a.currency\n      join CUSTOMER u on u.cif_no = a.cif_no\n     where a.account_no = :number;\n  if not nxSqlOk(sqlstate: sqlcode: 'read account': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The account has no product, currency or customer.');\n    return *off;\n  endif;\n\n  if reactivated < 0;\n    found.reactivatedOn = *loval;\n  endif;\n  if isTransactional(found);\n    found.available = found.ledger - found.holds - found.minBalance;\n  endif;\n  account = found;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/Account.java#available": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/Account.java",
+   "symbol": "available",
+   "start": 28,
+   "end": 31,
+   "text": "    /** Only savings and giro money can be drawn freely; deposits and loans report zero. */\n    public BigDecimal available() {\n        return kind.transactional() ? ledger.subtract(holds).subtract(minBalance) : Money.ZERO;\n    }"
+  },
+  "web/src/engine/accounts.ts#availableBalance": {
+   "file": "web/src/engine/accounts.ts",
+   "symbol": "availableBalance",
+   "start": 40,
+   "end": 43,
+   "text": "export function availableBalance(state: EngineState, account: Account): Minor {\n  if (!isTransactional(account) || account.status === 'CLOSED') return 0n\n  return ledger(account) - holdBalance(state, account.accountNo) - parseMoney(productOf(account).minBalance ?? '0.00')\n}"
+  },
+  "web/src/engine/accounts.ts#holdBalance": {
+   "file": "web/src/engine/accounts.ts",
+   "symbol": "holdBalance",
+   "start": 32,
+   "end": 38,
+   "text": "export function holdBalance(state: EngineState, accountNo: string): Minor {\n  let total = 0n\n  for (const hold of Object.values(state.holds)) {\n    if (hold.accountNo === accountNo && hold.status === 'ACTIVE') total += parseMoney(hold.amount)\n  }\n  return total\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxLoadPair": {
+   "file": "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle",
+   "symbol": "nxLoadPair",
+   "start": 66,
+   "end": 97,
+   "text": "dcl-proc nxLoadPair export;\n  dcl-pi *n ind;\n    debitNo     like(ref_t) const;\n    debitField  varchar(40) const;\n    creditNo    like(ref_t) const;\n    creditField varchar(40) const;\n    debited     likeds(account_t);\n    credited    likeds(account_t);\n    res         likeds(result_t);\n  end-pi;\n\n  // Both locks first, so that two opposite transfers cannot wait for each other.\n  if not nxLockAccounts(debitNo: creditNo: res)\n     or not lockAccount(debitNo: debited: res)\n     or not lockAccount(creditNo: credited: res);\n    return *off;\n  endif;\n\n  if debited.accountNo = '';\n    nxFail(res: NXE_ACCOUNT_NOT_FOUND: debitField);\n    return *off;\n  endif;\n  if credited.accountNo = '';\n    nxFail(res: NXE_ACCOUNT_NOT_FOUND: creditField);\n    return *off;\n  endif;\n  if debitNo = creditNo;\n    nxFail(res: NXE_SAME_ACCOUNT: creditField);\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxCheckDebit": {
+   "file": "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle",
+   "symbol": "nxCheckDebit",
+   "start": 264,
+   "end": 279,
+   "text": "dcl-proc nxCheckDebit export;\n  dcl-pi *n ind;\n    account likeds(account_t) const;\n    field   varchar(40) const;\n    res     likeds(result_t);\n  end-pi;\n\n  if not nxCheckUsable(account: 'DEBIT': field: res);\n    return *off;\n  endif;\n  if account.status = 'INACTIVE';\n    nxFail(res: NXE_ACCOUNT_INACTIVE: field);\n    return *off;\n  endif;\n  return checkNotDormant(account: field: res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxCheckCredit": {
+   "file": "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle",
+   "symbol": "nxCheckCredit",
+   "start": 281,
+   "end": 290,
+   "text": "dcl-proc nxCheckCredit export;\n  dcl-pi *n ind;\n    account likeds(account_t) const;\n    field   varchar(40) const;\n    res     likeds(result_t);\n  end-pi;\n\n  return nxCheckUsable(account: 'CREDIT': field: res)\n         and checkNotDormant(account: field: res);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java#pair": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java",
+   "symbol": "pair",
+   "start": 20,
+   "end": 30,
+   "text": "    /** Existence of both accounts, then difference, then the debit side, then the credit side. */\n    public static Pair pair(Map<String, Account> locked, String debitNo, String debitField, String creditNo, String creditField) {\n        Account debit = existing(locked, debitNo, debitField);\n        Account credit = existing(locked, creditNo, creditField);\n        if (debit.accountNo().equals(credit.accountNo())) {\n            throw NxException.onField(ErrorCode.SAME_ACCOUNT, creditField);\n        }\n        requireDebitable(debit, debitField);\n        requireCreditable(credit, creditField);\n        return new Pair(debit, credit);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java#requireDebitable": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java",
+   "symbol": "requireDebitable",
+   "start": 40,
+   "end": 44,
+   "text": "    public static void requireDebitable(Account account, String field) {\n        requireUnrestrictedDebit(account, field);\n        refuseWhen(account.status() == AccountStatus.INACTIVE, ErrorCode.ACCOUNT_INACTIVE, field);\n        refuseWhen(account.status() == AccountStatus.DORMANT, ErrorCode.ACCOUNT_DORMANT, field);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java#requireCreditable": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java",
+   "symbol": "requireCreditable",
+   "start": 52,
+   "end": 56,
+   "text": "    public static void requireCreditable(Account account, String field) {\n        requireOpenTransactional(account, field);\n        refuseWhen(account.restriction().blocksCredit(), ErrorCode.ACCOUNT_RESTRICTED, field);\n        refuseWhen(account.status() == AccountStatus.DORMANT, ErrorCode.ACCOUNT_DORMANT, field);\n    }"
+  },
+  "web/src/engine/accounts.ts#requirePair": {
+   "file": "web/src/engine/accounts.ts",
+   "symbol": "requirePair",
+   "start": 82,
+   "end": 90,
+   "text": "/** Existence of both, same account, remaining debit checks, remaining credit checks. */\nexport function requirePair(state: EngineState, fromNo: string, toNo: string, toField = 'toAccountNo'): [Account, Account] {\n  const from = requireAccount(state, fromNo, 'fromAccountNo')\n  const to = requireAccount(state, toNo, toField)\n  if (fromNo === toNo) reject('SAME_ACCOUNT', { field: toField })\n  checkDebit(from)\n  checkCredit(to, toField)\n  return [from, to]\n}"
+  },
+  "web/src/engine/accounts.ts#checkDebit": {
+   "file": "web/src/engine/accounts.ts",
+   "symbol": "checkDebit",
+   "start": 56,
+   "end": 62,
+   "text": "/** Debit checks after existence. */\nexport function checkDebit(account: Account, field = 'fromAccountNo', idleAllowed = false): void {\n  requireUsable(account, 'DEBIT', field)\n  if (idleAllowed) return\n  if (account.status === 'INACTIVE') reject('ACCOUNT_INACTIVE', { field, detail: account.accountNo })\n  if (account.status === 'DORMANT') reject('ACCOUNT_DORMANT', { field, detail: account.accountNo })\n}"
+  },
+  "web/src/engine/accounts.ts#checkCredit": {
+   "file": "web/src/engine/accounts.ts",
+   "symbol": "checkCredit",
+   "start": 64,
+   "end": 68,
+   "text": "/** Credit checks after existence. An inactive account may receive credits. */\nexport function checkCredit(account: Account, field = 'toAccountNo'): void {\n  requireUsable(account, 'CREDIT', field)\n  if (account.status === 'DORMANT') reject('ACCOUNT_DORMANT', { field, detail: account.accountNo })\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxCheckFunds": {
+   "file": "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle",
+   "symbol": "nxCheckFunds",
+   "start": 306,
+   "end": 319,
+   "text": "dcl-proc nxCheckFunds export;\n  dcl-pi *n ind;\n    account likeds(account_t) const;\n    total   like(money_t) const;\n    field   varchar(40) const;\n    res     likeds(result_t);\n  end-pi;\n\n  if account.available < total;\n    nxFail(res: NXE_INSUFFICIENT_FUNDS: field);\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java#requireFunds": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/AccountRules.java",
+   "symbol": "requireFunds",
+   "start": 84,
+   "end": 89,
+   "text": "    public static void requireFunds(Account account, BigDecimal needed, String field) {\n        if (account.available().compareTo(needed) < 0) {\n            throw new NxException(ErrorCode.INSUFFICIENT_FUNDS, field,\n                    \"Available \" + Money.text(account.available()) + \", required \" + Money.text(needed) + \".\");\n        }\n    }"
+  },
+  "web/src/engine/accounts.ts#requireFunds": {
+   "file": "web/src/engine/accounts.ts",
+   "symbol": "requireFunds",
+   "start": 96,
+   "end": 98,
+   "text": "export function requireFunds(state: EngineState, account: Account, needed: Minor, field = 'amount'): void {\n  if (availableBalance(state, account) < needed) reject('INSUFFICIENT_FUNDS', { field, detail: account.accountNo })\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle#nxCheckBranch": {
+   "file": "native/ibmi/qrpglesrc/core/nxacct.sqlrpgle",
+   "symbol": "nxCheckBranch",
+   "start": 213,
+   "end": 226,
+   "text": "dcl-proc nxCheckBranch export;\n  dcl-pi *n ind;\n    ctx        likeds(ctx_t) const;\n    branchCode varchar(3) const;\n    field      varchar(40) const;\n    res        likeds(result_t);\n  end-pi;\n\n  if not ctx.bankScope and ctx.branchCode <> branchCode;\n    nxFail(res: NXE_BRANCH_SCOPE: field);\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/engine/CommandContext.java#requireBranch": {
+   "file": "server/src/main/java/io/nexus400/reference/engine/CommandContext.java",
+   "symbol": "requireBranch",
+   "start": 30,
+   "end": 35,
+   "text": "    /** The branch rule of account services: branch-scoped makers serve accounts of their own branch only. */\n    public void requireBranch(String branch, String field) {\n        if (!maker.mayActFor(branch)) {\n            throw new NxException(ErrorCode.BRANCH_SCOPE, field, \"The record belongs to branch \" + branch + \".\");\n        }\n    }"
+  },
+  "web/src/engine/handlers/shared.ts#requireBranch": {
+   "file": "web/src/engine/handlers/shared.ts",
+   "symbol": "requireBranch",
+   "start": 18,
+   "end": 21,
+   "text": "/** Account services belong to the branch of the account. Payments and inquiries do not. */\nexport function requireBranch(context: CommandContext, branch: string, field: string): void {\n  if (isBranchScoped(context.user) && branch !== context.user.branch) reject('BRANCH_SCOPE', { field, detail: branch })\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxhold.sqlrpgle#nxHoldPlace": {
+   "file": "native/ibmi/qrpglesrc/ops/nxhold.sqlrpgle",
+   "symbol": "nxHoldPlace",
+   "start": 16,
+   "end": 52,
+   "text": "dcl-proc nxHoldPlace export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n  dcl-s amount like(money_t);\n  dcl-s reason like(text_t);\n  dcl-s holdId like(id_t);\n  dcl-s placedAt timestamp;\n\n  amount = nxAmount(payload: 'amount');\n  if not nxLoadAccount(nxRef(payload: 'accountNo'): 'accountNo': account: res)\n     or not nxCheckBranch(ctx: account.branchCode: 'accountNo': res)\n     or not nxCheckUsable(account: 'DEBIT': 'accountNo': res)\n     or not nxCheckScale(payload: 'amount': account.postingScale: res)\n     or not nxCheckFunds(account: amount: 'amount': res)\n     or not nxAuthoriseService(ctx: payload: 'Hold on account ' + account.accountNo: res);\n    return;\n  endif;\n\n  holdId = nxNextId('HD': res);\n  if holdId = '';\n    return;\n  endif;\n  reason = nxText(payload: 'reason');\n  placedAt = nxNow();\n  exec sql\n    insert into ACCOUNT_HOLD (hold_id, account_no, amount, reason, placed_by, placed_at)\n    values (:holdId, :account.accountNo, :amount, :reason, :ctx.userId, :placedAt);\n  if nxSqlOk(sqlstate: sqlcode: 'insert hold': res);\n    res.status = NX_COMPLETED;\n    nxAddDetail(res: 'holdId': holdId);\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxhold.sqlrpgle#nxHoldRelease": {
+   "file": "native/ibmi/qrpglesrc/ops/nxhold.sqlrpgle",
+   "symbol": "nxHoldRelease",
+   "start": 54,
+   "end": 90,
+   "text": "dcl-proc nxHoldRelease export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n  dcl-s holdId like(ref_t);\n  dcl-s accountNo varchar(12);\n  dcl-s releasedAt timestamp;\n\n  holdId = nxRef(payload: 'holdId');\n  // The first read tells which account to lock, the second one decides. Between them another\n  // command may have released the hold.\n  if not findHold(holdId: accountNo: res)\n     or not nxLoadAccount(accountNo: 'holdId': account: res)\n     or not findHold(holdId: accountNo: res)\n     or not nxCheckBranch(ctx: account.branchCode: 'holdId': res)\n     or not nxAuthoriseService(ctx: payload: 'Release of hold ' + holdId + ' on account '\n                               + account.accountNo: res);\n    return;\n  endif;\n\n  // After an approval ctx.userId is the maker of the request, the one who releases the hold.\n  releasedAt = nxNow();\n  exec sql\n    update ACCOUNT_HOLD\n       set status = 'RELEASED',\n           released_by = :ctx.userId,\n           released_at = :releasedAt\n     where hold_id = :holdId;\n  if nxSqlOk(sqlstate: sqlcode: 'release hold': res);\n    res.status = NX_COMPLETED;\n    nxAddDetail(res: 'holdId': holdId);\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/account/HoldPlaceHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/account/HoldPlaceHandler.java",
+   "symbol": "prepare",
+   "start": 42,
+   "end": 51,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        Account account = AccountRules.existing(accounts.lock(payload.accountNo()), payload.accountNo(), \"accountNo\");\n        context.requireBranch(account.branch(), \"accountNo\");\n        AccountRules.requireUnrestrictedDebit(account, \"accountNo\");\n        AccountRules.requireScale(payload.amount(), catalog.currency(account.currency()), \"amount\");\n        AccountRules.requireFunds(account, payload.amount(), \"amount\");\n        return Prepared.direct(() -> Effect.completed().with(\"holdId\",\n                holds.place(account.accountNo(), payload.amount(), payload.reason(), context.maker().userId())));\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/account/HoldReleaseHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/account/HoldReleaseHandler.java",
+   "symbol": "prepare",
+   "start": 41,
+   "end": 54,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        String accountNo = holds.findAccount(payload.holdId()).orElseThrow(HoldReleaseHandler::notFound);\n        Account account = AccountRules.existing(accounts.lock(accountNo), accountNo, \"holdId\");\n        if (holds.findAccount(payload.holdId()).isEmpty()) {\n            throw notFound();\n        }\n        context.requireBranch(account.branch(), \"holdId\");\n        String summary = \"Release hold \" + payload.holdId() + \" on account \" + accountNo;\n        return new Prepared(ApprovalTerms.withoutAmount(context.originBranch(null), summary), () -> {\n            holds.release(payload.holdId(), context.maker().userId());\n            return Effect.completed().with(\"holdId\", payload.holdId());\n        });\n    }"
+  },
+  "web/src/engine/handlers/accounts.ts#accountHandlers.HOLD_PLACE": {
+   "file": "web/src/engine/handlers/accounts.ts",
+   "symbol": "accountHandlers.HOLD_PLACE",
+   "start": 117,
+   "end": 133,
+   "text": "  HOLD_PLACE: (context, payload) => {\n    const { state, work } = context\n    const account = requireServedAccount(context, payload.accountNo)\n    checkDebit(account, 'accountNo', true)\n    const amount = postingAmount(payload.amount, account.currency)\n    if (availableBalance(state, account) < amount) reject('INSUFFICIENT_FUNDS', { field: 'amount', detail: account.accountNo })\n    return completed(originFor(context), `Hold ${account.currency} ${formatMoney(amount)} on ${displayAccount(account.accountNo)}`, () => {\n      const number = state.sequences.hold + 1\n      const holdId = `HD${number}`\n      work.patch(state.sequences, { hold: number })\n      work.put(state.holds, holdId, {\n        holdId, accountNo: account.accountNo, amount: formatMoney(amount), reason: payload.reason, status: 'ACTIVE',\n        placedBy: context.user.userId, placedAt: context.now(), releasedBy: null, releasedAt: null,\n      })\n      return { holdId }\n    })\n  },"
+  },
+  "web/src/engine/handlers/accounts.ts#accountHandlers.HOLD_RELEASE": {
+   "file": "web/src/engine/handlers/accounts.ts",
+   "symbol": "accountHandlers.HOLD_RELEASE",
+   "start": 135,
+   "end": 143,
+   "text": "  HOLD_RELEASE: (context, payload) => {\n    const hold = recordOf(context.state.holds, payload.holdId)\n    if (!hold || hold.status !== 'ACTIVE') return reject('HOLD_NOT_FOUND', { field: 'holdId', detail: payload.holdId })\n    requireBranch(context, accountByNo(context.state, hold.accountNo).branch, 'holdId')\n    return completed(originFor(context), `Release hold ${hold.holdId}`, () => {\n      context.work.patch(hold, { status: 'RELEASED', releasedBy: context.user.userId, releasedAt: context.now() })\n      return { holdId: hold.holdId }\n    })\n  },"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#nxDormancy": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle",
+   "symbol": "nxDormancy",
+   "start": 203,
+   "end": 241,
+   "text": "dcl-proc nxDormancy export;\n  dcl-pi *n ind;\n    run   likeds(run_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s accountNo varchar(12);\n\n  exec sql declare idleCursor insensitive cursor for\n    select a.account_no\n      from ACCOUNT a\n      join PRODUCT p on p.code = a.product_code\n     where p.kind in ('SAVINGS', 'GIRO')\n       and a.status in ('ACTIVE', 'INACTIVE')\n       and days(date(:run.businessDate)) - days(a.last_customer_txn_on) + 1\n           > case a.status when 'ACTIVE' then p.inactive_after_days\n                           else p.dormant_after_days end\n     order by a.account_no\n     for read only;\n  exec sql open idleCursor;\n  if not nxSqlOk(sqlstate: sqlcode: 'open idle accounts': res);\n    return *off;\n  endif;\n  dow *on;\n    exec sql fetch next from idleCursor into :accountNo;\n    if not nxRowRead(sqlcode);\n      leave;\n    endif;\n    if not ageAccount(run: accountNo: tally: res);\n      return *off;\n    endif;\n  enddo;\n  if not nxSqlOk(sqlstate: sqlcode: 'fetch idle accounts': res);\n    return *off;\n  endif;\n  exec sql close idleCursor;\n  return nxSqlOk(sqlstate: sqlcode: 'close idle accounts': res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#ageAccount": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle",
+   "symbol": "ageAccount",
+   "start": 243,
+   "end": 284,
+   "text": "// The date of the last customer transaction is day 1.\ndcl-proc ageAccount;\n  dcl-pi *n ind;\n    run       likeds(run_t) const;\n    accountNo varchar(12) const;\n    tally     likeds(tally_t);\n    res       likeds(result_t);\n  end-pi;\n\n  dcl-s status varchar(8);\n  dcl-s newStatus varchar(8);\n\n  if not nxLockAccounts(accountNo: '': res);\n    return *off;\n  endif;\n  exec sql\n    select a.status,\n           case when days(date(:run.businessDate)) - days(a.last_customer_txn_on) + 1\n                     > p.dormant_after_days then 'DORMANT'\n                when days(date(:run.businessDate)) - days(a.last_customer_txn_on) + 1\n                     > p.inactive_after_days then 'INACTIVE'\n                else a.status end\n      into :status, :newStatus\n      from ACCOUNT a\n      join PRODUCT p on p.code = a.product_code\n     where a.account_no = :accountNo;\n  if not nxSqlOk(sqlstate: sqlcode: 'read idle account': res);\n    return *off;\n  endif;\n  if sqlcode = 100 or newStatus = status or (status <> 'ACTIVE' and status <> 'INACTIVE');\n    return *on;\n  endif;\n  exec sql\n    update ACCOUNT\n       set status = :newStatus\n     where account_no = :accountNo;\n  if not nxSqlOk(sqlstate: sqlcode: 'age account': res);\n    return *off;\n  endif;\n  tally.items += 1;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/InactivityRules.java#unusedSince": {
+   "file": "server/src/main/java/io/nexus400/rules/InactivityRules.java",
+   "symbol": "unusedSince",
+   "start": 11,
+   "end": 17,
+   "text": "    /**\n     * The youngest last customer transaction whose day number on the business date is above the limit. The transaction date\n     * itself is day 1.\n     */\n    public static LocalDate unusedSince(LocalDate businessDate, int afterDays) {\n        return businessDate.minusDays(afterDays);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/savings/DormancyStep.java#change": {
+   "file": "server/src/main/java/io/nexus400/reference/savings/DormancyStep.java",
+   "symbol": "change",
+   "start": 44,
+   "end": 59,
+   "text": "    /** Locks in ascending order first. A customer may be served while the day closes, and a reactivation then has to win. */\n    private int change(Product product, Set<AccountStatus> from, AccountStatus to, LocalDate unusedSince) {\n        return jdbc.sql(\"\"\"\n                        with unused as (select account_no\n                                        from account\n                                        where product_code = :product and status in (:from) and last_customer_txn_on <= :unusedSince\n                                        order by account_no\n                                        for no key update)\n                        update account set status = :to where account_no in (select account_no from unused)\n                        \"\"\")\n                .param(\"product\", product.code())\n                .param(\"from\", from.stream().map(AccountStatus::name).collect(Collectors.toSet()))\n                .param(\"unusedSince\", unusedSince)\n                .param(\"to\", to.name())\n                .update();\n    }"
+  },
+  "web/src/engine/batch/steps.ts#markIdleAccounts": {
+   "file": "web/src/engine/batch/steps.ts",
+   "symbol": "markIdleAccounts",
+   "start": 102,
+   "end": 116,
+   "text": "const markIdleAccounts: StepWork = (context) => {\n  const { state, work } = context\n  let changed = 0\n  for (const account of accountsAscending(state)) {\n    if (!isTransactional(account) || (account.status !== 'ACTIVE' && account.status !== 'INACTIVE')) continue\n    const { dormantAfterDays = Infinity, inactiveAfterDays = Infinity } = productOf(account)\n    // The date of the last customer transaction is day 1.\n    const dayNumber = daysBetween(account.lastCustomerTxnOn ?? account.openedOn, state.day.businessDate) + 1\n    const status = dayNumber > dormantAfterDays ? 'DORMANT' : dayNumber > inactiveAfterDays ? 'INACTIVE' : account.status\n    if (status === account.status) continue\n    work.patch(account, { status })\n    changed += 1\n  }\n  return changed\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxAcctRestrict": {
+   "file": "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle",
+   "symbol": "nxAcctRestrict",
+   "start": 14,
+   "end": 37,
+   "text": "dcl-proc nxAcctRestrict export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n  dcl-s restriction varchar(6);\n\n  restriction = nxRef(payload: 'restriction');\n  if not loadOwnOpen(ctx: payload: account: res)\n     or not nxAuthoriseService(ctx: payload: 'Restriction ' + restriction + ' of account '\n                               + account.accountNo: res);\n    return;\n  endif;\n  exec sql\n    update ACCOUNT\n       set restriction = :restriction\n     where account_no = :account.accountNo;\n  if nxSqlOk(sqlstate: sqlcode: 'restrict account': res);\n    res.status = NX_COMPLETED;\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxAcctReactivate": {
+   "file": "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle",
+   "symbol": "nxAcctReactivate",
+   "start": 39,
+   "end": 67,
+   "text": "dcl-proc nxAcctReactivate export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n\n  if not loadOwnOpen(ctx: payload: account: res);\n    return;\n  endif;\n  if account.status <> 'INACTIVE' and account.status <> 'DORMANT';\n    nxFail(res: NXE_VALIDATION_FAILED: 'accountNo': 'The account is neither inactive nor dormant.');\n    return;\n  endif;\n  if not nxAuthoriseService(ctx: payload: 'Reactivation of account ' + account.accountNo: res);\n    return;\n  endif;\n  exec sql\n    update ACCOUNT\n       set status = 'ACTIVE',\n           last_customer_txn_on = :ctx.businessDate,\n           reactivated_on = :ctx.businessDate\n     where account_no = :account.accountNo;\n  if nxSqlOk(sqlstate: sqlcode: 'reactivate account': res);\n    res.status = NX_COMPLETED;\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/account/AccountRestrictHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/account/AccountRestrictHandler.java",
+   "symbol": "prepare",
+   "start": 36,
+   "end": 46,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        Account account = AccountRules.existing(accounts.lock(payload.accountNo()), payload.accountNo(), \"accountNo\");\n        context.requireBranch(account.branch(), \"accountNo\");\n        AccountRules.requireOpenTransactional(account, \"accountNo\");\n        String summary = \"Restriction \" + payload.restriction() + \" for account \" + account.accountNo() + \": \" + payload.reason();\n        return new Prepared(ApprovalTerms.withoutAmount(context.originBranch(null), summary), () -> {\n            accounts.changeRestriction(account.accountNo(), payload.restriction());\n            return Effect.completed();\n        });\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/account/AccountReactivateHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/account/AccountReactivateHandler.java",
+   "symbol": "prepare",
+   "start": 38,
+   "end": 51,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        Account account = AccountRules.existing(accounts.lock(payload.accountNo()), payload.accountNo(), \"accountNo\");\n        context.requireBranch(account.branch(), \"accountNo\");\n        AccountRules.requireOpenTransactional(account, \"accountNo\");\n        if (account.status() == AccountStatus.ACTIVE) {\n            throw NxException.invalid(\"accountNo\", \"The account is active.\");\n        }\n        String summary = \"Reactivation of account \" + account.accountNo() + \": \" + payload.reason();\n        return new Prepared(ApprovalTerms.withoutAmount(context.originBranch(null), summary), () -> {\n            accounts.reactivate(account.accountNo(), context.businessDate());\n            return Effect.completed();\n        });\n    }"
+  },
+  "web/src/engine/handlers/accounts.ts#accountHandlers.ACCOUNT_RESTRICT": {
+   "file": "web/src/engine/handlers/accounts.ts",
+   "symbol": "accountHandlers.ACCOUNT_RESTRICT",
+   "start": 83,
+   "end": 88,
+   "text": "  ACCOUNT_RESTRICT: (context, payload) => {\n    const account = requireOpenDeposit(context, payload.accountNo)\n    return completed(originFor(context), `Set restriction ${payload.restriction} on ${displayAccount(account.accountNo)}`, () => {\n      context.work.patch(account, { restriction: payload.restriction })\n    })\n  },"
+  },
+  "web/src/engine/handlers/accounts.ts#accountHandlers.ACCOUNT_REACTIVATE": {
+   "file": "web/src/engine/handlers/accounts.ts",
+   "symbol": "accountHandlers.ACCOUNT_REACTIVATE",
+   "start": 90,
+   "end": 97,
+   "text": "  ACCOUNT_REACTIVATE: (context, payload) => {\n    const account = requireOpenDeposit(context, payload.accountNo)\n    if (account.status === 'ACTIVE') reject('VALIDATION_FAILED', { field: 'accountNo', detail: 'the account is already active' })\n    return completed(originFor(context), `Reactivate ${displayAccount(account.accountNo)}`, () => {\n      const today = context.state.day.businessDate\n      context.work.patch(account, { status: 'ACTIVE', lastCustomerTxnOn: today, reactivatedOn: today })\n    })\n  },"
+  },
+  "native/ibmi/qrpglesrc/ops/nxopen.sqlrpgle#nxAcctOpen": {
+   "file": "native/ibmi/qrpglesrc/ops/nxopen.sqlrpgle",
+   "symbol": "nxAcctOpen",
+   "start": 13,
+   "end": 51,
+   "text": "dcl-proc nxAcctOpen export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds product likeds(product_t);\n  dcl-ds account likeds(account_t);\n  dcl-s cifNo like(ref_t);\n  dcl-s currency like(ref_t);\n\n  cifNo = nxRef(payload: 'cifNo');\n  currency = nxRef(payload: 'currency');\n  if not nxCheckCustomer(cifNo: 'cifNo': res);\n    return;\n  endif;\n  // Unlike the branch rule for account services this one has no exception for bank-wide roles: an\n  // account is always opened in the branch of the user.\n  if nxRef(payload: 'branch') <> ctx.branchCode;\n    nxFail(res: NXE_BRANCH_SCOPE: 'branch');\n    return;\n  endif;\n  if not nxFindProduct(nxRef(payload: 'productCode'): currency: product: res);\n    return;\n  endif;\n  if product.kind <> 'SAVINGS' and product.kind <> 'GIRO';\n    nxFail(res: NXE_PRODUCT_NOT_ELIGIBLE: 'productCode');\n    return;\n  endif;\n\n  if not nxAuthoriseService(ctx: payload: 'Opening of a ' + product.code + ' account in '\n                            + currency + ' for customer ' + cifNo: res)\n     or not nxOpenAccountRow(ctx: cifNo: product.code: currency: ctx.branchCode: account: res);\n    return;\n  endif;\n  res.status = NX_COMPLETED;\n  nxAddDetail(res: 'accountNo': account.accountNo);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxopen.sqlrpgle#nxCheckCustomer": {
+   "file": "native/ibmi/qrpglesrc/ops/nxopen.sqlrpgle",
+   "symbol": "nxCheckCustomer",
+   "start": 53,
+   "end": 78,
+   "text": "dcl-proc nxCheckCustomer export;\n  dcl-pi *n ind;\n    cifNo like(ref_t) const;\n    field varchar(40) const;\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s status varchar(8);\n\n  if not nxLockCustomer(cifNo: field: res);\n    return *off;\n  endif;\n  exec sql\n    select status\n      into :status\n      from CUSTOMER\n     where cif_no = :cifNo;\n  if not nxSqlOk(sqlstate: sqlcode: 'read customer status': res);\n    return *off;\n  endif;\n  if sqlcode = 100 or status <> 'ACTIVE';\n    nxFail(res: NXE_CUSTOMER_INACTIVE: field);\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxNextSeries": {
+   "file": "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle",
+   "symbol": "nxNextSeries",
+   "start": 396,
+   "end": 429,
+   "text": "dcl-proc nxNextSeries export;\n  dcl-pi *n int(20);\n    series varchar(12) const;\n    res    likeds(result_t);\n  end-pi;\n\n  dcl-s number int(20);\n\n  exec sql\n    update NUMBER_SERIES\n       set last_number = last_number + 1\n     where series = :series;\n  if not nxSqlOk(sqlstate: sqlcode: 'advance number series': res);\n    return 0;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'Unknown number series.');\n    return 0;\n  endif;\n\n  exec sql\n    select last_number\n      into :number\n      from NUMBER_SERIES\n     where series = :series;\n  if not nxSqlOk(sqlstate: sqlcode: 'read number series': res);\n    return 0;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'Unknown number series.');\n    return 0;\n  endif;\n  return number;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/account/AccountOpenHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/account/AccountOpenHandler.java",
+   "symbol": "prepare",
+   "start": 38,
+   "end": 47,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        accounts.requireActiveCustomer(payload.cifNo(), \"cifNo\");\n        context.requireOwnBranch(payload.branch(), \"branch\");\n        Product product = catalog.findProduct(payload.productCode())\n                .filter(found -> found.kind().transactional() && found.currencies().contains(payload.currency()))\n                .orElseThrow(() -> NxException.onField(ErrorCode.PRODUCT_NOT_ELIGIBLE, \"productCode\"));\n        return Prepared.direct(() -> Effect.completed().with(\"accountNo\",\n                accounts.open(payload.cifNo(), payload.branch(), product, payload.currency(), context.businessDate())));\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/numbering/NumberSeries.java#next": {
+   "file": "server/src/main/java/io/nexus400/reference/numbering/NumberSeries.java",
+   "symbol": "next",
+   "start": 44,
+   "end": 53,
+   "text": "    private long next(String series) {\n        return jdbc.sql(\"\"\"\n                        insert into number_series (series, last_number) values (?, 1)\n                        on conflict (series) do update set last_number = number_series.last_number + 1\n                        returning last_number\n                        \"\"\")\n                .param(series)\n                .query(Long.class)\n                .single();\n    }"
+  },
+  "web/src/engine/accounts.ts#openAccount": {
+   "file": "web/src/engine/accounts.ts",
+   "symbol": "openAccount",
+   "start": 107,
+   "end": 128,
+   "text": "export function openAccount(context: CommandContext, fields: { cifNo: string; branch: string; productCode: string; currency: string }): Account {\n  const today = context.state.day.businessDate\n  const account: Account = {\n    accountNo: nextNumber(context, fields.branch + product(fields.productCode).class, 6),\n    cifNo: fields.cifNo,\n    branch: fields.branch,\n    productCode: fields.productCode,\n    currency: fields.currency,\n    status: 'ACTIVE',\n    restriction: 'NONE',\n    ledgerBalance: '0.00',\n    accruedInterest: '0.000000',\n    accruedPosted: '0.00',\n    openedOn: today,\n    closedOn: null,\n    lastCustomerTxnOn: today,\n    reactivatedOn: null,\n    accrualDate: null,\n  }\n  context.work.put(context.state.accounts, account.accountNo, account)\n  return account\n}"
+  },
+  "web/src/engine/accounts.ts#nextNumber": {
+   "file": "web/src/engine/accounts.ts",
+   "symbol": "nextNumber",
+   "start": 100,
+   "end": 105,
+   "text": "/** Next number in the sequence of a branch and product class, or of a branch for customers. */\nexport function nextNumber(context: CommandContext, prefix: string, width: number): string {\n  const next = (context.state.numbering[prefix] ?? 0) + 1\n  context.work.put(context.state.numbering, prefix, next)\n  return prefix + String(next).padStart(width, '0')\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxcif.sqlrpgle#nxCifCreate": {
+   "file": "native/ibmi/qrpglesrc/ops/nxcif.sqlrpgle",
+   "symbol": "nxCifCreate",
+   "start": 19,
+   "end": 61,
+   "text": "dcl-proc nxCifCreate export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s name like(text_t);\n  dcl-s email like(text_t);\n  dcl-s phone like(text_t);\n  dcl-s customerType varchar(10);\n  dcl-s riskRating varchar(6);\n  dcl-s number int(20);\n  dcl-s cifNo varchar(10);\n\n  if nxRef(payload: 'branch') <> ctx.branchCode;\n    nxFail(res: NXE_BRANCH_SCOPE: 'branch');\n    return;\n  endif;\n  if not nxAuthoriseService(ctx: payload: 'New customer file in branch ' + ctx.branchCode: res);\n    return;\n  endif;\n\n  number = nxNextSeries('CIF' + ctx.branchCode: res);\n  if number = 0;\n    return;\n  endif;\n  cifNo = ctx.branchCode + %editc(%dec(number: 7: 0): 'X');\n  name = nxText(payload: 'name');\n  email = nxText(payload: 'email');\n  phone = nxText(payload: 'phone');\n  customerType = nxRef(payload: 'type');\n  riskRating = nxRef(payload: 'riskRating');\n  exec sql\n    insert into CUSTOMER\n           (cif_no, branch_code, name, customer_type, risk_rating, email, phone, opened_on)\n    values (:cifNo, :ctx.branchCode, :name, :customerType, :riskRating, nullif(:email, ''),\n            nullif(:phone, ''), :ctx.businessDate);\n  if nxSqlOk(sqlstate: sqlcode: 'insert customer': res);\n    res.status = NX_COMPLETED;\n    nxAddDetail(res: 'cifNo': cifNo);\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxcif.sqlrpgle#nxCifUpdate": {
+   "file": "native/ibmi/qrpglesrc/ops/nxcif.sqlrpgle",
+   "symbol": "nxCifUpdate",
+   "start": 63,
+   "end": 103,
+   "text": "dcl-proc nxCifUpdate export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s cifNo like(ref_t);\n  dcl-s name like(text_t);\n  dcl-s email like(text_t);\n  dcl-s phone like(text_t);\n  dcl-s riskRating varchar(6);\n  dcl-s status varchar(8);\n\n  cifNo = nxRef(payload: 'cifNo');\n  status = nxRef(payload: 'status');\n  if not nxLockCustomer(cifNo: 'cifNo': res)\n     or not checkOwnBranch(ctx: cifNo: res)\n     or (status = 'INACTIVE' and not checkNoAccounts(cifNo: res))\n     or not nxAuthoriseService(ctx: payload: 'Change of customer file ' + cifNo: res);\n    return;\n  endif;\n\n  name = nxText(payload: 'name');\n  email = nxText(payload: 'email');\n  phone = nxText(payload: 'phone');\n  riskRating = nxRef(payload: 'riskRating');\n  // The gate drops blank fields, so an empty value here means that the field was not sent.\n  exec sql\n    update CUSTOMER\n       set name = coalesce(nullif(:name, ''), name),\n           email = coalesce(nullif(:email, ''), email),\n           phone = coalesce(nullif(:phone, ''), phone),\n           risk_rating = coalesce(nullif(:riskRating, ''), risk_rating),\n           status = coalesce(nullif(:status, ''), status)\n     where cif_no = :cifNo;\n  if nxSqlOk(sqlstate: sqlcode: 'update customer': res);\n    res.status = NX_COMPLETED;\n    nxAddDetail(res: 'cifNo': cifNo);\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxcif.sqlrpgle#checkNoAccounts": {
+   "file": "native/ibmi/qrpglesrc/ops/nxcif.sqlrpgle",
+   "symbol": "checkNoAccounts",
+   "start": 130,
+   "end": 153,
+   "text": "dcl-proc checkNoAccounts;\n  dcl-pi *n ind;\n    cifNo like(ref_t) const;\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s openCount int(10);\n\n  // The status is counted, not searched for. Db2 for i passes over a row whose uncommitted change\n  // takes it out of the search, and that closing may still be rolled back.\n  exec sql\n    select coalesce(sum(case when status = 'CLOSED' then 0 else 1 end), 0)\n      into :openCount\n      from ACCOUNT\n     where cif_no = :cifNo;\n  if not nxSqlOk(sqlstate: sqlcode: 'count open accounts': res);\n    return *off;\n  endif;\n  if openCount > 0;\n    nxFail(res: NXE_CUSTOMER_HAS_ACCOUNTS: 'status');\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/customer/CifUpdateHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/customer/CifUpdateHandler.java",
+   "symbol": "prepare",
+   "start": 36,
+   "end": 47,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        Customer customer = customers.lock(payload.cifNo()).orElseThrow(() -> NxException.onField(ErrorCode.CUSTOMER_NOT_FOUND, \"cifNo\"));\n        context.requireOwnBranch(customer.branch(), \"cifNo\");\n        if (INACTIVE.equals(payload.status()) && customers.hasOpenAccounts(payload.cifNo())) {\n            throw NxException.onField(ErrorCode.CUSTOMER_HAS_ACCOUNTS, \"status\");\n        }\n        return Prepared.direct(() -> {\n            customers.update(payload);\n            return Effect.completed().with(\"cifNo\", payload.cifNo());\n        });\n    }"
+  },
+  "web/src/engine/handlers/customers.ts#customerHandlers.CIF_UPDATE": {
+   "file": "web/src/engine/handlers/customers.ts",
+   "symbol": "customerHandlers.CIF_UPDATE",
+   "start": 31,
+   "end": 47,
+   "text": "  CIF_UPDATE: (context, payload) => {\n    const customer = recordOf(context.state.customers, payload.cifNo) ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })\n    requireOwnBranch(context, customer.branch, 'cifNo')\n    const open = Object.values(context.state.accounts).find((account) => account.cifNo === customer.cifNo && account.status !== 'CLOSED')\n    if (payload.status === 'INACTIVE' && open) reject('CUSTOMER_HAS_ACCOUNTS', { field: 'status', detail: open.accountNo })\n    return completed(context.user.branch, `Update of customer file ${payload.cifNo}`, () => {\n      const { name, riskRating, email, phone, status } = payload\n      context.work.patch(customer, {\n        ...(name === undefined ? {} : { name }),\n        ...(riskRating === undefined ? {} : { riskRating }),\n        ...(email === undefined ? {} : { email }),\n        ...(phone === undefined ? {} : { phone }),\n        ...(status === undefined ? {} : { status }),\n      })\n      return { cifNo: payload.cifNo }\n    })\n  },"
+  },
+  "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxAcctClose": {
+   "file": "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle",
+   "symbol": "nxAcctClose",
+   "start": 69,
+   "end": 133,
+   "text": "dcl-proc nxAcctClose export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n  dcl-ds payout likeds(account_t);\n  dcl-ds terms likeds(terms_t) inz(*likeds);\n  dcl-ds draft likeds(draft_t);\n  dcl-s accountNo like(ref_t);\n  dcl-s payoutNo like(ref_t);\n  dcl-s gross like(money_t);\n  dcl-s tax like(money_t);\n  dcl-s total like(money_t);\n  dcl-s journalNo int(20);\n  dcl-s closed ind;\n\n  accountNo = nxRef(payload: 'accountNo');\n  payoutNo = nxRef(payload: 'payoutAccountNo');\n  // The payout account is judged last, but both locks are taken in ascending order.\n  if not nxLockAccounts(accountNo: payoutNo: res)\n     or not nxLoadAccount(accountNo: 'accountNo': account: res)\n     or not nxCheckBranch(ctx: account.branchCode: 'accountNo': res)\n     or not nxCheckUsable(account: 'DEBIT': 'accountNo': res)\n     or not checkNoObligations(account: res)\n     or not nxTaxOnInterest(account.accruedPosted: account.currency: account.ledger: tax: res);\n    return;\n  endif;\n  gross = account.accruedPosted;\n  total = account.ledger + gross - tax;\n  if payoutNo <> '';\n    if not loadPayout(account: payoutNo: payout: res);\n      return;\n    endif;\n  elseif total <> 0;\n    nxFail(res: NXE_BALANCE_NOT_ZERO: 'payoutAccountNo': 'A payout account is needed.');\n    return;\n  endif;\n\n  terms.hasAmount = *on;\n  terms.amount = total;\n  terms.currency = account.currency;\n  terms.originBranch = nxOriginBranch(ctx: account.branchCode);\n  terms.summary = 'Closing of account ' + account.accountNo + ', payout ' + nxMoneyText(total)\n                + ' ' + account.currency;\n  if not nxAuthorise(ctx: payload: terms: res);\n    return;\n  endif;\n\n  nxDraftOpen(draft: 'CLS': terms.originBranch: nxText(payload: 'reason'));\n  nxDraftGl(draft: account.branchCode: NX_GL_PAYABLE: account.currency: NX_DEBIT: gross);\n  nxDraftAccount(draft: account: NX_CREDIT: gross);\n  nxDraftAccount(draft: account: NX_DEBIT: tax);\n  nxDraftGl(draft: account.branchCode: NX_GL_TAX: account.currency: NX_CREDIT: tax);\n  if payoutNo <> '';\n    nxDraftAccount(draft: account: NX_DEBIT: total);\n    nxDraftAccount(draft: payout: NX_CREDIT: total);\n  endif;\n  journalNo = nxPost(ctx: draft: res);\n  if res.errorSymbol = '' and not res.retry;\n    closed = nxCloseAccount(ctx: account.accountNo: res);\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#checkNoObligations": {
+   "file": "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle",
+   "symbol": "checkNoObligations",
+   "start": 149,
+   "end": 193,
+   "text": "// Whatever still needs the account keeps it open: holds, the payout of a deposit, the collection\n// of a loan, payments to a virtual account and a payment order that may come back.\ndcl-proc checkNoObligations;\n  dcl-pi *n ind;\n    account likeds(account_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s obligations int(10);\n  dcl-s openOrders int(10);\n\n  // The status is counted, not searched for. Db2 for i passes over a row whose uncommitted change\n  // takes it out of the search, and the loan is active again when that repayment is rolled back.\n  exec sql\n    select coalesce(sum(case when status = 'ACTIVE' then 1 else 0 end), 0)\n      into :obligations\n      from (select status from TERM_DEPOSIT where linked_account_no = :account.accountNo\n            union all\n            select status from LOAN where settlement_account_no = :account.accountNo\n            union all\n            select status from VIRTUAL_ACCOUNT where account_no = :account.accountNo) as obligation;\n  if not nxSqlOk(sqlstate: sqlcode: 'count obligations': res);\n    return *off;\n  endif;\n\n  // An order is locked before its account, so waiting for one here could deadlock. WITH UR never\n  // waits. It sees nothing that could be rolled back, because an order starts and ends only under\n  // the lock of its account, and this command holds it.\n  exec sql\n    select count(*)\n      into :openOrders\n      from PAYMENT_ORDER\n     where account_no = :account.accountNo\n       and status in ('SENT', 'IN_DOUBT')\n      with ur;\n  if not nxSqlOk(sqlstate: sqlcode: 'count open orders': res);\n    return *off;\n  endif;\n\n  if account.holds > 0 or obligations > 0 or openOrders > 0;\n    nxFail(res: NXE_BALANCE_NOT_ZERO: 'accountNo': 'The account is still in use.');\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#loadPayout": {
+   "file": "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle",
+   "symbol": "loadPayout",
+   "start": 195,
+   "end": 218,
+   "text": "dcl-proc loadPayout;\n  dcl-pi *n ind;\n    account  likeds(account_t) const;\n    payoutNo like(ref_t) const;\n    payout   likeds(account_t);\n    res      likeds(result_t);\n  end-pi;\n\n  if not nxLoadAccount(payoutNo: 'payoutAccountNo': payout: res);\n    return *off;\n  endif;\n  if payout.accountNo = account.accountNo;\n    nxFail(res: NXE_SAME_ACCOUNT: 'payoutAccountNo');\n    return *off;\n  endif;\n  if not nxCheckCredit(payout: 'payoutAccountNo': res);\n    return *off;\n  endif;\n  if payout.currency <> account.currency;\n    nxFail(res: NXE_CURRENCY_MISMATCH: 'payoutAccountNo');\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/account/AccountObligations.java#requireNone": {
+   "file": "server/src/main/java/io/nexus400/reference/account/AccountObligations.java",
+   "symbol": "requireNone",
+   "start": 29,
+   "end": 36,
+   "text": "    void requireNone(Account account, String field) {\n        if (account.holds().signum() != 0) {\n            throw dependsOnIt(\"a hold\", field);\n        }\n        jdbc.sql(FIND).param(\"accountNo\", account.accountNo()).query(String.class).stream().findFirst().ifPresent(dependent -> {\n            throw dependsOnIt(dependent, field);\n        });\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/account/AccountCloseHandler.java#receiver": {
+   "file": "server/src/main/java/io/nexus400/reference/account/AccountCloseHandler.java",
+   "symbol": "receiver",
+   "start": 96,
+   "end": 104,
+   "text": "    private Account receiver(Map<String, Account> locked, Account closing, String payoutAccountNo) {\n        Account receiver = AccountRules.existing(locked, payoutAccountNo, \"payoutAccountNo\");\n        if (receiver.accountNo().equals(closing.accountNo())) {\n            throw NxException.onField(ErrorCode.SAME_ACCOUNT, \"payoutAccountNo\");\n        }\n        AccountRules.requireCreditable(receiver, \"payoutAccountNo\");\n        AccountRules.requireCurrency(receiver, catalog.currency(closing.currency()), \"payoutAccountNo\");\n        return receiver;\n    }"
+  },
+  "web/src/engine/handlers/accounts.ts#obligation": {
+   "file": "web/src/engine/handlers/accounts.ts",
+   "symbol": "obligation",
+   "start": 30,
+   "end": 38,
+   "text": "/** The first obligation that keeps an account open, or null. */\nfunction obligation(state: EngineState, accountNo: string): string | null {\n  if (Object.values(state.holds).some((hold) => hold.accountNo === accountNo && hold.status === 'ACTIVE')) return 'active hold'\n  if (Object.values(state.termDeposits).some((item) => item.linkedAccountNo === accountNo && item.status === 'ACTIVE')) return 'linked term deposit'\n  if (Object.values(state.loans).some((item) => item.settlementAccountNo === accountNo && item.status === 'ACTIVE')) return 'loan settlement account'\n  if (Object.values(state.virtualAccounts).some((item) => item.accountNo === accountNo && item.status === 'ACTIVE')) return 'virtual account'\n  if (Object.values(state.orders).some((order) => order.accountNo === accountNo && isUnresolved(order))) return 'unresolved payment order'\n  return null\n}"
+  },
+  "web/src/engine/handlers/accounts.ts#closeAccount": {
+   "file": "web/src/engine/handlers/accounts.ts",
+   "symbol": "closeAccount",
+   "start": 48,
+   "end": 68,
+   "text": "function closeAccount(context: CommandContext, account: Account, payout: Account | null, reason: string): ReturnType<typeof postJournal> {\n  const gross = parseMoney(account.accruedPosted)\n  const tax = interestTax(context.state, gross, account.currency, ledger(account))\n  const total = ledger(account) + gross - tax\n  const { branch, currency } = account\n  const journal = postJournal(context, {\n    txnCode: 'CLS',\n    originBranch: originFor(context),\n    narrative: reason,\n    lines: [\n      onGl(branch, '2100', currency, 'D', gross),\n      onAccount(account, 'C', gross),\n      onAccount(account, 'D', tax),\n      onGl(branch, '2200', currency, 'C', tax),\n      onAccount(account, 'D', total),\n      ...(payout ? [onAccount(payout, 'C', total)] : []),\n    ],\n  })\n  context.work.patch(account, { status: 'CLOSED', closedOn: context.state.day.businessDate, accruedInterest: '0.000000', accruedPosted: '0.00' })\n  return journal\n}"
+  }
+ }
+}

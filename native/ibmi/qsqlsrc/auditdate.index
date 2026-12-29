@@ -1,0 +1,2 @@
+create index AUDIT_LOG_BY_DATE for system name AUDITDATE
+  on AUDIT_LOG (business_date, audit_no);

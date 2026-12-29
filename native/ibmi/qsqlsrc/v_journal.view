@@ -1,0 +1,15 @@
+create or replace view V_JOURNAL (
+  journal_no, reference, txn_code, business_date for column BUSDATE, value_date,
+  origin_branch for column ORIGINBR, channel, maker, checker, narrative, request_key for column REQKEY,
+  reversal_of for column REVERSALOF, reversed_by for column REVERSEDBY, journal_status for column JRNSTS,
+  posted_at, amount, currency, line_count, approval_id for column APPRID, correlation_id for column CORRID
+) as
+select j.journal_no, j.reference, j.txn_code, j.business_date, j.value_date, j.origin_branch, j.channel, j.maker, j.checker,
+       j.narrative, j.request_key, o.reference, r.reference,
+       cast(case when r.journal_no is null then 'POSTED' else 'REVERSED' end as varchar(8)),
+       j.posted_at, j.amount, j.currency, j.line_count, j.approval_id, j.correlation_id
+  from JOURNAL j
+  left join JOURNAL o on o.journal_no = j.reversal_of
+  left join JOURNAL r on r.reversal_of = j.journal_no;
+
+label on table V_JOURNAL is 'Journals with derived reversal status';

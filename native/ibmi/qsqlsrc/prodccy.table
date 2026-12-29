@@ -1,0 +1,9 @@
+create or replace table PRODUCT_CURRENCY for system name PRODCCY (
+  product_code for column PRODCODE varchar(10) not null,
+  currency varchar(3) not null,
+  constraint product_currency_pk primary key (product_code, currency),
+  constraint product_currency_product foreign key (product_code) references PRODUCT (code),
+  constraint product_currency_currency foreign key (currency) references CURRENCY (code)
+);
+
+label on table PRODUCT_CURRENCY is 'Currencies a product supports';

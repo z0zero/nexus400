@@ -1,0 +1,15 @@
+create or replace table GL_SNAPSHOT for system name GLSNAP (
+  business_date for column BUSDATE date not null,
+  batch_kind varchar(3) not null,
+  branch_code for column BRANCHCODE varchar(3) not null,
+  gl_code varchar(4) not null,
+  currency varchar(3) not null,
+  net_debit decimal(19, 2) not null,
+  constraint gl_snapshot_pk primary key (business_date, batch_kind, branch_code, gl_code, currency),
+  constraint gl_snapshot_branch foreign key (branch_code) references BRANCH (code),
+  constraint gl_snapshot_gl foreign key (gl_code) references GL_ACCOUNT (code),
+  constraint gl_snapshot_currency foreign key (currency) references CURRENCY (code),
+  constraint gl_snapshot_kind check (batch_kind in ('EOD', 'EOM', 'EOY'))
+);
+
+label on table GL_SNAPSHOT is 'Closing GL balances';

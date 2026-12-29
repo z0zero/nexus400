@@ -1,0 +1,4 @@
+create sequence EXCEPTION_ITEM_SEQ for system name EXCSEQ
+  as bigint start with 1 increment by 1 no cycle no cache order;
+
+label on sequence EXCEPTION_ITEM_SEQ is 'Exception numbers';

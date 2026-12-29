@@ -1,0 +1,4 @@
+create sequence SUSPENSE_ITEM_SEQ for system name SUSPSEQ
+  as bigint start with 1 increment by 1 no cycle no cache order;
+
+label on sequence SUSPENSE_ITEM_SEQ is 'Suspense numbers';

@@ -1,0 +1,12 @@
+create or replace table YEAR_END_CLOSE for system name YECLOSE (
+  business_date for column BUSDATE date not null,
+  branch_code for column BRANCHCODE varchar(3) not null,
+  currency varchar(3) not null,
+  journal_no bigint not null,
+  constraint year_end_close_pk primary key (business_date, branch_code, currency),
+  constraint year_end_close_branch foreign key (branch_code) references BRANCH (code),
+  constraint year_end_close_currency foreign key (currency) references CURRENCY (code),
+  constraint year_end_close_journal foreign key (journal_no) references JOURNAL (journal_no)
+);
+
+label on table YEAR_END_CLOSE is 'Year-end closing journals';

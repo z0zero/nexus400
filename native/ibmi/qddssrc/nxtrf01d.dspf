@@ -1,0 +1,178 @@
+     A* Internal transfer: entry, confirmation, receipt and account prompt.
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      INDARA
+     A                                      PRINT
+     A                                      CF03(03 'Exit')
+     A                                      CF12(12 'Cancel')
+     A* Field order and labels follow the transfer form of the web client.
+     A          R ENTRY
+     A                                      OVERLAY
+     A                                      CF04(04 'Prompt')
+     A                                      CF05(05 'Refresh')
+     A                                      CF09(09 'Inquiry')
+     A                                      RTNCSRLOC(&CSRRCD &CSRFLD)
+     A            CSRRCD        10A  H
+     A            CSRFLD        10A  H
+     A                                  1  2'NXTRF01'
+     A                                      COLOR(BLU)
+     A                                  1 32'Internal transfer'
+     A                                      DSPATR(HI)
+     A            BUSDATE       10A  O  1 70
+     A                                  2  2'User'
+     A            USERID        10A  O  2  9
+     A                                  2 22'Branch'
+     A            BRANCH         3A  O  2 30
+     A                                  4  2'Enter the transfer, then press Ent-
+     A                                      er to check it.'
+     A                                  6  2'Debit account . . . . . .'
+     A            DEBITACCT     12A  B  6 28
+     A  61                                  DSPATR(RI)
+     A  61                                  DSPATR(PC)
+     A            DEBITNAME     36A  O  6 43
+     A                                  8  2'Credit account  . . . . .'
+     A            CREDITACCT    12A  B  8 28
+     A  62                                  DSPATR(RI)
+     A  62                                  DSPATR(PC)
+     A            CREDITNAME    36A  O  8 43
+     A                                 10  2'Amount  . . . . . . . . .'
+     A            AMOUNT        15A  B 10 28
+     A  63                                  DSPATR(RI)
+     A  63                                  DSPATR(PC)
+     A            CURRENCY       3A  O 10 46
+     A* Typed as text, as in the web form, so both clients get one answer.
+     A* The gate accepts 140 characters.
+     A                                 12  2'Description . . . . . . .'
+     A            DESCR        140A  B 12 28CHECK(LC)
+     A                                      CNTFLD(50)
+     A  64                                  DSPATR(RI)
+     A  64                                  DSPATR(PC)
+     A                                 23  2'F3=Exit  F4=Prompt  F5=Refresh  F9-
+     A                                      =Inquiry  F12=Cancel'
+     A                                      COLOR(BLU)
+     A          R CONFIRM
+     A                                      OVERLAY
+     A                                      CF10(10 'Post')
+     A                                  1  2'NXTRF01'
+     A                                      COLOR(BLU)
+     A                                  1 33'Confirm transfer'
+     A                                      DSPATR(HI)
+     A            BUSDATE       10A  O  1 70
+     A                                  2  2'User'
+     A            USERID        10A  O  2  9
+     A                                  2 22'Branch'
+     A            BRANCH         3A  O  2 30
+     A                                  4  2'Nothing has been posted yet.'
+     A                                  6  2'Debit account . . . . . .'
+     A            DEBITACCT     12A  O  6 28
+     A            DEBITNAME     36A  O  6 43
+     A                                  8  2'Credit account  . . . . .'
+     A            CREDITACCT    12A  O  8 28
+     A            CREDITNAME    36A  O  8 43
+     A                                 10  2'Amount  . . . . . . . . .'
+     A            AMOUNTOUT     14Y 2O 10 28EDTCDE(J)
+     A            CURRENCY       3A  O 10 49
+     A                                 11  2'Fee . . . . . . . . . . .'
+     A            FEE           14Y 2O 11 28EDTCDE(J)
+     A                                 13  2'Description . . . . . . .'
+     A            DESCR1        50A  O 13 28
+     A            DESCR2        50A  O 14 28
+     A            DESCR3        40A  O 15 28
+     A                                 23  2'F3=Exit  F10=Post  F12=Change'
+     A                                      COLOR(BLU)
+     A          R RECEIPT
+     A                                      OVERLAY
+     A                                      CF05(05 'New')
+     A                                      CF09(09 'Inquiry')
+     A                                  1  2'NXTRF01'
+     A                                      COLOR(BLU)
+     A                                  1 33'Transfer receipt'
+     A                                      DSPATR(HI)
+     A            BUSDATE       10A  O  1 70
+     A                                  2  2'User'
+     A            USERID        10A  O  2  9
+     A                                  2 22'Branch'
+     A            BRANCH         3A  O  2 30
+     A                                  4  2'Status  . . . . . . . . .'
+     A            STATUSTXT     20A  O  4 28DSPATR(HI)
+     A                                  6  2'Debit account . . . . . .'
+     A            DEBITACCT     12A  O  6 28
+     A            DEBITNAME     36A  O  6 43
+     A                                  8  2'Credit account  . . . . .'
+     A            CREDITACCT    12A  O  8 28
+     A            CREDITNAME    36A  O  8 43
+     A                                 10  2'Amount  . . . . . . . . .'
+     A            AMOUNTOUT     14Y 2O 10 28EDTCDE(J)
+     A            CURRENCY       3A  O 10 49
+     A                                 11  2'Fee . . . . . . . . . . .'
+     A            FEE           14Y 2O 11 28EDTCDE(J)
+     A                                 13  2'Description . . . . . . .'
+     A            DESCR1        50A  O 13 28
+     A            DESCR2        50A  O 14 28
+     A            DESCR3        40A  O 15 28
+     A                                 17  2'Reference . . . . . . . .'
+     A            REFNO         20A  O 17 28DSPATR(HI)
+     A                                 18  2'Approval request  . . . .'
+     A            APPROVALNO    20A  O 18 28
+     A                                 19  2'Request key . . . . . . .'
+     A            REQKEY        50A  O 19 28
+     A                                 23  2'F3=Exit  F5=New transfer  F9=Inqui-
+     A                                      ry  F12=Menu'
+     A                                      COLOR(BLU)
+     A*
+     A* Account prompt.
+     A          R ACCSFL                    SFL
+     A            SEL            1A  B  8  3
+     A            PKACCT        12A  O  8  7
+     A            PKNAME        30A  O  8 21
+     A            PKCCY          3A  O  8 53
+     A            PKAVAIL       14Y 2O  8 58EDTCDE(J)
+     A          R ACCCTL                    SFLCTL(ACCSFL)
+     A                                      SFLPAG(12)
+     A                                      SFLSIZ(60)
+     A                                      OVERLAY
+     A  31                                  SFLDSP
+     A  32                                  SFLDSPCTL
+     A  33                                  SFLCLR
+     A  34                                  SFLEND(*MORE)
+     A                                  1  2'NXTRF01'
+     A                                      COLOR(BLU)
+     A                                  1 32'Choose an account'
+     A                                      DSPATR(HI)
+     A            BUSDATE       10A  O  1 70
+     A                                  2  2'User'
+     A            USERID        10A  O  2  9
+     A                                  2 22'Branch'
+     A            BRANCH         3A  O  2 30
+     A                                  4  2'Type 1 to choose an account, or ch-
+     A                                      ange the filter.'
+     A                                  5  2'Name or number contains'
+     A            FILTER        20A  B  5 28CHECK(LC)
+     A                                  7  2'Opt'
+     A                                      COLOR(WHT)
+     A                                  7  7'Account'
+     A                                      COLOR(WHT)
+     A                                  7 21'Customer'
+     A                                      COLOR(WHT)
+     A                                  7 53'Ccy'
+     A                                      COLOR(WHT)
+     A                                  7 67'Available'
+     A                                      COLOR(WHT)
+     A          R ACCFOOT
+     A                                      OVERLAY
+     A                                 23  2'F3=Exit  F12=Cancel'
+     A                                      COLOR(BLU)
+     A*
+     A* Messages of the program, one per line, on the last display line.
+     A          R MSGSFL                    SFL
+     A                                      SFLMSGRCD(24)
+     A            MSGKEY                    SFLMSGKEY
+     A            PGMQ                      SFLPGMQ(10)
+     A          R MSGCTL                    SFLCTL(MSGSFL)
+     A                                      OVERLAY
+     A                                      SFLDSP
+     A                                      SFLDSPCTL
+     A                                      SFLINZ
+     A                                      SFLPAG(1)
+     A                                      SFLSIZ(2)
+     A  90                                  SFLEND
+     A            PGMQ                      SFLPGMQ(10)

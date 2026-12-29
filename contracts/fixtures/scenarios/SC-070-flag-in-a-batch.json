@@ -1,0 +1,17 @@
+{
+ "id": "SC-070-flag-in-a-batch",
+ "title": "The collection of an instalment raises a risk flag that the batch run does not name",
+ "description": "One debit a day is enough for R03. The end of day of 2026-02-02 collects 946185 + 120000 = 1066185 from the settlement account, a debit of the customer, and raises the flag. The batch run returns its run and its steps only: the flag stands in the list of risk flags. 001400000002: 7800000 + 321 - 64 - 10000 - 1066185 = 6724072.",
+ "seed": "core",
+ "tags": ["risk", "batch", "loan"],
+ "steps": [
+  {"id": "one-debit", "actor": "ADMIN01", "channel": "TELLER", "operation": "PARAMETER_UPDATE", "requestKey": "sc070-one-debit", "payload": {"key": "risk.velocity.count", "value": "1", "reason": "Policy review"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "one-debit-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc070-one-debit-approve", "payload": {"approvalId": "${one-debit.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc070-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod-january", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc070-eod-january", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eom-january", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc070-eom-january", "payload": {"kind": "EOM", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod-february-2", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc070-sod-february-2", "payload": {"kind": "SOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}},
+  {"id": "eod-february-2", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc070-eod-february-2", "payload": {"kind": "EOD", "businessDate": "2026-02-02"}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000002": "6724072.00", "001700000001": "11053815.00"}}
+}

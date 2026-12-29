@@ -1,0 +1,25 @@
+create or replace table RISK_FLAG (
+  flag_id varchar(20) not null,
+  rule_code varchar(20) not null,
+  journal_no bigint not null,
+  account_no varchar(12),
+  cif_no varchar(10),
+  amount decimal(19, 2) not null,
+  business_date for column BUSDATE date not null,
+  status varchar(9) not null default 'OPEN',
+  detail varchar(200) ccsid 1208 not null,
+  created_at timestamp not null,
+  disposed_by for column DISPBY varchar(10),
+  disposed_at for column DISPAT timestamp,
+  disposition_note for column DISPNOTE varchar(560) ccsid 1208,
+  constraint risk_flag_pk primary key (flag_id),
+  constraint risk_flag_once unique (rule_code, journal_no),
+  constraint risk_flag_journal foreign key (journal_no) references JOURNAL (journal_no),
+  constraint risk_flag_account foreign key (account_no) references ACCOUNT (account_no),
+  constraint risk_flag_customer foreign key (cif_no) references CUSTOMER (cif_no),
+  constraint risk_flag_amount check (amount > 0),
+  constraint risk_flag_status check ((status = 'OPEN' and disposed_by is null and disposed_at is null)
+    or (status in ('CLEARED', 'ESCALATED') and disposed_by is not null and disposed_at is not null))
+);
+
+label on table RISK_FLAG is 'Risk flags';

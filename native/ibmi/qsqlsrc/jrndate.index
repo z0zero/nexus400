@@ -1,0 +1,2 @@
+create index JOURNAL_BY_DATE for system name JRNDATE
+  on JOURNAL (business_date, journal_no);

@@ -1,0 +1,12 @@
+{
+  "products": [
+    { "code": "SAV-REG", "name": "Nexus Savings", "class": "400", "kind": "SAVINGS", "controlGl": "2010", "currencies": ["IDR"], "minBalance": "0.00", "monthlyFee": "10000.00", "inactiveAfterDays": 360, "dormantAfterDays": 1800, "rateTiers": [ { "minBalance": "0.00", "rate": "0.500000" }, { "minBalance": "10000000.00", "rate": "1.500000" }, { "minBalance": "100000000.00", "rate": "2.250000" } ] },
+    { "code": "GIR-REG", "name": "Nexus Giro", "class": "410", "kind": "GIRO", "controlGl": "2020", "currencies": ["IDR"], "minBalance": "0.00", "monthlyFee": "25000.00", "inactiveAfterDays": 360, "dormantAfterDays": 1800, "rateTiers": [ { "minBalance": "0.00", "rate": "0.000000" }, { "minBalance": "25000000.00", "rate": "0.500000" } ] },
+    { "code": "SAV-FCY", "name": "Nexus Foreign Currency Savings", "class": "420", "kind": "SAVINGS", "controlGl": "2010", "currencies": ["USD", "SGD", "EUR"], "minBalance": "0.00", "monthlyFee": "0.00", "inactiveAfterDays": 360, "dormantAfterDays": 1800, "rateTiers": [ { "minBalance": "0.00", "rate": "0.250000" } ] },
+    { "code": "TD-01M", "name": "Term Deposit 1 month", "class": "500", "kind": "TERM_DEPOSIT", "controlGl": "2030", "currencies": ["IDR"], "termMonths": 1, "minPlacement": "8000000.00", "rate": "3.250000" },
+    { "code": "TD-03M", "name": "Term Deposit 3 months", "class": "500", "kind": "TERM_DEPOSIT", "controlGl": "2030", "currencies": ["IDR"], "termMonths": 3, "minPlacement": "8000000.00", "rate": "3.500000" },
+    { "code": "TD-06M", "name": "Term Deposit 6 months", "class": "500", "kind": "TERM_DEPOSIT", "controlGl": "2030", "currencies": ["IDR"], "termMonths": 6, "minPlacement": "8000000.00", "rate": "3.750000" },
+    { "code": "TD-12M", "name": "Term Deposit 12 months", "class": "500", "kind": "TERM_DEPOSIT", "controlGl": "2030", "currencies": ["IDR"], "termMonths": 12, "minPlacement": "8000000.00", "rate": "4.000000" },
+    { "code": "LN-ANN", "name": "Nexus Annuity Loan", "class": "700", "kind": "LOAN", "controlGl": "1200", "currencies": ["IDR"], "minPrincipal": "1000000.00", "maxPrincipal": "500000000.00", "minTermMonths": 3, "maxTermMonths": 60, "rate": "12.000000", "penaltyRate": "5.000000", "provisionFeeRate": "1.000000" }
+  ]
+}

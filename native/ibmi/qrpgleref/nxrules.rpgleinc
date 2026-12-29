@@ -1,0 +1,231 @@
+**free
+/if defined(NXRULES_INC)
+/eof
+/endif
+/define NXRULES_INC
+
+// Service program NXRULES: pure banking rules, no files, no SQL, no job state.
+// The nxr prefix keeps these templates apart from the engine's own copy members.
+
+dcl-c NXR_BASE_CURRENCY   'IDR';
+dcl-c NXR_SCALE_WHOLE     0;
+dcl-c NXR_SCALE_CENT      2;
+dcl-c NXR_SCALE_UNKNOWN   -1;
+dcl-c NXR_MAX_TIERS       10;
+dcl-c NXR_MAX_INSTALMENTS 360;
+dcl-c NXR_MAX_HOLIDAYS    400;
+
+dcl-s nxrMoney_t      packed(19: 2)  template;
+dcl-s nxrRate_t       packed(9: 6)   template;
+dcl-s nxrAccrual_t    packed(19: 6)  template;
+dcl-s nxrFxRate_t     packed(15: 6)  template;
+dcl-s nxrRound6_t     packed(25: 6)  template;
+dcl-s nxrRound12_t    packed(31: 12) template;
+// Rate / 1200 never exceeds 0.833333333333, so one integer digit is enough.
+dcl-s nxrPeriodRate_t packed(13: 12) template;
+// 15 integer digits: principal * periodic rate * factor needs 19 + 13 + 27 = 59 of 63 digits.
+dcl-s nxrFactor_t     packed(27: 12) template;
+// Unrounded values. 24 decimals are twice the finest rounding target, so a quotient cut to
+// this width with %DEC still half-adjusts to the same result as the exact fraction.
+dcl-s nxrWide_t       packed(43: 24) template;
+
+dcl-ds nxrTier_t qualified template;
+  minBalance like(nxrMoney_t);
+  rate       like(nxrRate_t);
+end-ds;
+
+dcl-ds nxrInstalment_t qualified template;
+  number    int(10);
+  dueDate   date(*iso);
+  principal like(nxrMoney_t);
+  interest  like(nxrMoney_t);
+end-ds;
+
+// ---------------------------------------------------------------- NXMONEY
+
+// Posting scale of a currency, NXR_SCALE_UNKNOWN when it is not in the catalogue. The parameter
+// is as long as an identifier of a client, because USDX cut to three characters would be known.
+dcl-pr nxPostingScale int(10);
+  currency varchar(64) const;
+end-pr;
+
+// Half away from zero. Any scale other than 0 or 2 sends escape message CPF9898.
+dcl-pr nxRound like(nxrMoney_t);
+  amount like(nxrWide_t) const;
+  scale  int(10) const;
+end-pr;
+
+dcl-pr nxRound6 like(nxrRound6_t);
+  amount like(nxrWide_t) const;
+end-pr;
+
+dcl-pr nxRound12 like(nxrRound12_t);
+  amount like(nxrWide_t) const;
+end-pr;
+
+// *OFF when a non-zero digit lies beyond the posting scale (AMOUNT_SCALE).
+dcl-pr nxIsAtScale ind;
+  amount like(nxrWide_t) const;
+  scale  int(10) const;
+end-pr;
+
+// ---------------------------------------------------------------- NXINTR
+
+// Rate of the highest tier at or below the balance, for the whole balance. Tiers may be in
+// any order. Zero when no tier applies.
+dcl-pr nxSelectRate like(nxrRate_t);
+  balance   like(nxrMoney_t) const;
+  tiers     likeds(nxrTier_t) dim(NXR_MAX_TIERS) const options(*varsize);
+  tierCount int(10) const;
+end-pr;
+
+// balance * rate * days / 36500, not rounded. Zero for a balance or day count at or below zero.
+dcl-pr nxInterestQuotient like(nxrWide_t);
+  balance    like(nxrMoney_t) const;
+  annualRate like(nxrRate_t) const;
+  days       int(10) const;
+end-pr;
+
+dcl-pr nxSimpleInterest like(nxrAccrual_t);
+  balance    like(nxrMoney_t) const;
+  annualRate like(nxrRate_t) const;
+  days       int(10) const;
+end-pr;
+
+// Term deposit accrual from the start date up to the earlier of the two end dates.
+dcl-pr nxTermAccrual like(nxrAccrual_t);
+  principal        like(nxrMoney_t) const;
+  annualRate       like(nxrRate_t) const;
+  startDate        date(*iso) const;
+  maturityDate     date(*iso) const;
+  nextBusinessDate date(*iso) const;
+end-pr;
+
+// round(accrued) - accruedPosted. The caller adds the result to its posted figure.
+dcl-pr nxPostedDelta like(nxrMoney_t);
+  accrued       like(nxrAccrual_t) const;
+  accruedPosted like(nxrMoney_t) const;
+  scale         int(10) const;
+end-pr;
+
+// taxableBase is the ledger balance before capitalisation or the deposit principal.
+dcl-pr nxInterestTax like(nxrMoney_t);
+  gross       like(nxrMoney_t) const;
+  ratePercent like(nxrRate_t) const;
+  currency    char(3) const;
+  taxableBase like(nxrMoney_t) const;
+  exemptUpTo  like(nxrMoney_t) const;
+end-pr;
+
+// ---------------------------------------------------------------- NXLOANR
+
+dcl-pr nxPeriodicRate like(nxrPeriodRate_t);
+  annualRate like(nxrRate_t) const;
+end-pr;
+
+// Level instalment. Zero when the term is below one month.
+dcl-pr nxAnnuityPayment like(nxrMoney_t);
+  principal  like(nxrMoney_t) const;
+  annualRate like(nxrRate_t) const;
+  termMonths int(10) const;
+  scale      int(10) const;
+end-pr;
+
+// Fills schedule(1) to schedule(n) and returns n. Returns 0 with payment 0 when the terms
+// cannot be amortised: principal, rate or term out of range, or an instalment that would
+// repay nothing or more than the outstanding principal. Rows beyond n are not touched.
+dcl-pr nxBuildSchedule int(10);
+  principal  like(nxrMoney_t) const;
+  annualRate like(nxrRate_t) const;
+  termMonths int(10) const;
+  startDate  date(*iso) const;
+  scale      int(10) const;
+  schedule   likeds(nxrInstalment_t) dim(NXR_MAX_INSTALMENTS);
+  payment    like(nxrMoney_t);
+end-pr;
+
+dcl-pr nxPenalty like(nxrMoney_t);
+  principalDue like(nxrMoney_t) const;
+  interestDue  like(nxrMoney_t) const;
+  penaltyRate  like(nxrRate_t) const;
+  days         int(10) const;
+  scale        int(10) const;
+end-pr;
+
+// accrualStart is the due date of the last recognised instalment or the loan start date.
+dcl-pr nxPayoffAccrual like(nxrMoney_t);
+  scheduledPrincipal like(nxrMoney_t) const;
+  annualRate         like(nxrRate_t) const;
+  accrualStart       date(*iso) const;
+  businessDate       date(*iso) const;
+  scale              int(10) const;
+end-pr;
+
+dcl-pr nxProvisionFee like(nxrMoney_t);
+  principal like(nxrMoney_t) const;
+  feeRate   like(nxrRate_t) const;
+  scale     int(10) const;
+end-pr;
+
+// ---------------------------------------------------------------- NXFXR
+
+// fxRate is target currency per source unit, scale is the posting scale of the target.
+dcl-pr nxFxConvert like(nxrMoney_t);
+  amount like(nxrMoney_t) const;
+  fxRate like(nxrFxRate_t) const;
+  scale  int(10) const;
+end-pr;
+
+// Buy and sell are the bank's side: a customer selling foreign currency gets the buy rate.
+dcl-pr nxFxDealRate like(nxrFxRate_t);
+  customerSellsForeign ind const;
+  buyRate              like(nxrFxRate_t) const;
+  sellRate             like(nxrFxRate_t) const;
+end-pr;
+
+dcl-pr nxFxRateUsable ind;
+  rateDate     date(*iso) const;
+  businessDate date(*iso) const;
+  maxAgeDays   int(10) const;
+end-pr;
+
+// ---------------------------------------------------------------- NXCALR
+
+// Calendar days, negative when toDate is earlier.
+dcl-pr nxDaysBetween int(10);
+  fromDate date(*iso) const;
+  toDate   date(*iso) const;
+end-pr;
+
+// Keeps the day of month where it exists, otherwise uses the last day of the month. Always
+// add to the original start date: repeated single months would drift from the 31st to the 28th.
+dcl-pr nxAddMonths date(*iso);
+  baseDate date(*iso) const;
+  months   int(10) const;
+end-pr;
+
+dcl-pr nxIsBusinessDay ind;
+  calendarDate date(*iso) const;
+  holidays     date(*iso) dim(NXR_MAX_HOLIDAYS) const options(*varsize);
+  holidayCount int(10) const;
+end-pr;
+
+// First business day after calendarDate, never calendarDate itself.
+dcl-pr nxNextBusinessDay date(*iso);
+  calendarDate date(*iso) const;
+  holidays     date(*iso) dim(NXR_MAX_HOLIDAYS) const options(*varsize);
+  holidayCount int(10) const;
+end-pr;
+
+// *ON only for the last business day of its month, or of its year.
+dcl-pr nxIsMonthEnd ind;
+  calendarDate date(*iso) const;
+  holidays     date(*iso) dim(NXR_MAX_HOLIDAYS) const options(*varsize);
+  holidayCount int(10) const;
+end-pr;
+
+dcl-pr nxIsYearEnd ind;
+  calendarDate date(*iso) const;
+  holidays     date(*iso) dim(NXR_MAX_HOLIDAYS) const options(*varsize);
+  holidayCount int(10) const;
+end-pr;

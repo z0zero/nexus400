@@ -1,0 +1,13 @@
+create or replace table CHANNEL_LIMIT for system name CHNLIMIT (
+  channel varchar(10) not null,
+  operation varchar(24) not null,
+  currency varchar(3) not null,
+  per_transaction for column PERTXN decimal(19, 2) not null,
+  daily_amount for column DAILYAMT decimal(19, 2) not null,
+  constraint channel_limit_pk primary key (channel, operation, currency),
+  constraint channel_limit_channel foreign key (channel) references CHANNEL (code),
+  constraint channel_limit_currency foreign key (currency) references CURRENCY (code),
+  constraint channel_limit_amounts check (per_transaction > 0 and daily_amount >= per_transaction)
+);
+
+label on table CHANNEL_LIMIT is 'Amount limits per channel';

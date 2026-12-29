@@ -1,0 +1,3 @@
+create index LOAN_BY_SETTLEMENT for system name LOANSETTLE
+  on LOAN (settlement_account_no)
+  where status = 'ACTIVE';

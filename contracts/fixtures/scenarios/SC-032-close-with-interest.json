@@ -1,0 +1,91 @@
+{
+ "id": "SC-032-close-with-interest",
+ "title": "Close accounts with accrued interest and obligations",
+ "description": "One day accrues on 2026-02-04. 001400000003: 5600000 + 77 untaxed = 5600077 to 002400000001. That account: 15000000 + 5600077 + 616 - 123 = 20600570 to 001400000005. Dormant account: 2000000 + 27 = 2000027. 1000000 + 20600570 + 2000027 = 23600597. USD: 5000 + 0.03 - 0.01 = 5000.02.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2026-02-04"},
+ "tags": ["accounts", "interest", "tax", "interbranch"],
+ "steps": [
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc032-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc032-eod", "payload": {"kind": "EOD", "businessDate": "2026-02-04"}, "expect": {"status": "COMPLETED"}},
+  {"id": "sod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc032-sod", "payload": {"kind": "SOD", "businessDate": "2026-02-05"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "linked-deposit",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc032-linked-deposit",
+   "payload": {"accountNo": "001400000001", "payoutAccountNo": "001400000005", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
+  },
+  {
+   "id": "loan-settlement",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc032-loan-settlement",
+   "payload": {"accountNo": "001400000002", "payoutAccountNo": "001400000005", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
+  },
+  {
+   "id": "virtual-account-target",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc032-virtual-account-target",
+   "payload": {"accountNo": "001410000001", "payoutAccountNo": "001400000005", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
+  },
+  {
+   "id": "restricted",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc032-restricted",
+   "payload": {"accountNo": "001400000007", "payoutAccountNo": "001400000005", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_RESTRICTED"}
+  },
+  {
+   "id": "untaxed",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc032-untaxed",
+   "payload": {"accountNo": "001400000003", "payoutAccountNo": "002400000001", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "untaxed-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc032-untaxed-approve", "payload": {"approvalId": "${untaxed.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "taxed",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc032-taxed",
+   "payload": {"accountNo": "002400000001", "payoutAccountNo": "001400000005", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "taxed-approve", "actor": "BRMGR21", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc032-taxed-approve", "payload": {"approvalId": "${taxed.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "dormant",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc032-dormant",
+   "payload": {"accountNo": "001400000006", "payoutAccountNo": "001400000005", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "dormant-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc032-dormant-approve", "payload": {"approvalId": "${dormant.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "foreign",
+   "actor": "CSR21",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc032-foreign",
+   "payload": {"accountNo": "002420000001", "payoutAccountNo": "001420000001", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "foreign-approve", "actor": "BRMGR21", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc032-foreign-approve", "payload": {"approvalId": "${foreign.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc032-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000003": "0.00", "002400000001": "0.00", "001400000006": "0.00", "002420000001": "0.00", "001400000005": "23600597.00", "001420000001": "6000.02"}, "gl": {"002/2200/IDR": "-123.00", "002/2200/USD": "-0.01"}}
+}

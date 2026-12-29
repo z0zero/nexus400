@@ -1,0 +1,27 @@
+# gitleaks git --config tools/quality/gitleaks.toml --redact .
+[extend]
+useDefault = true
+
+# The request key of a scenario step is a name such as "sc014-eod-fails". It opens nothing.
+[[allowlists]]
+description = "request keys of the shared scenarios"
+condition = "AND"
+paths = ['''^contracts/fixtures/(scenarios|expected)/SC-\d{3}[\w-]*\.json$''']
+regexTarget = "match"
+regexes = ['''[kK]ey": "sc\d{3}-[a-z0-9-]+"$''']
+
+# {"alg":"none"}: a test shows that the server refuses a token that nobody signed.
+[[allowlists]]
+description = "unsigned token of SessionApiIT"
+condition = "AND"
+paths = ['''^server/src/test/java/io/nexus400/api/SessionApiIT\.java$''']
+regexes = ['''^eyJhbGciOiJub25lIn0''']
+
+# "rent-2026-01-a-undo": the request keys of the examples name the payment they stand for. The scan reads the history, so changing the
+# document would not help.
+[[allowlists]]
+description = "request keys of the examples in docs/api.md"
+condition = "AND"
+paths = ['''^docs/api\.md$''']
+regexTarget = "match"
+regexes = ['''^Idempotency-Key: rent-\d{4}-\d{2}-[a-z]-undo'$''']

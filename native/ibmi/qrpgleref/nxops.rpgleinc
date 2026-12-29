@@ -1,0 +1,411 @@
+**free
+/if defined(NXOPS_INC)
+/eof
+/endif
+/define NXOPS_INC
+
+/include 'qrpgleref/nxcore.rpgleinc'
+/include 'qrpgleref/nxrules.rpgleinc'
+
+// Service program NXOPS: one exported procedure per operation of contracts/catalog/operations.json,
+// all with the same parameters.
+//
+// The gate has already checked permission, request key, channel, payload shape, idempotency and the
+// business day. An operation runs its own checks in the order of SPEC section 5, calls nxAuthorise
+// and then posts. It reports the outcome in res and never commits, except where noted.
+
+// Calls the procedure of ctx.operation and turns an unexpected exception into INTERNAL_ERROR.
+// BATCH_RUN is not known here, because NXBATCH is bound to this service program.
+dcl-pr nxDispatch;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// What the rail said about an order: SETTLED, REJECTED, or an empty outcome when no answer came.
+// orderId is empty as long as the rail was not asked.
+dcl-ds railAnswer_t qualified template inz;
+  orderId varchar(20);
+  outcome varchar(8);
+end-ds;
+
+// The next three do the work after the commit of a command that set res.followUp: an external
+// transfer or its approval. The gate runs them in transactions of their own.
+//
+// Asks the rail about the order of EXO journal transferRef. Only one call per command may set
+// answer. It holds no lock, because a real rail may take seconds to answer.
+dcl-pr nxAskRail ind;
+  transferRef like(id_t) const;
+  answer      likeds(railAnswer_t);
+  res         likeds(result_t);
+end-pr;
+
+// Applies the answer and replaces res.detail. res holds the result that is committed already, with
+// the reference of the EXO journal. After a rollback it can run again with the same answer.
+dcl-pr nxFollowUp;
+  ctx    likeds(ctx_t) const;
+  answer likeds(railAnswer_t) const;
+  res    likeds(result_t);
+end-pr;
+
+// Stores the answer as the adapter message of the order and changes nothing else. For the staff
+// who resolve the order when nxFollowUp could not be committed.
+dcl-pr nxKeepAnswer ind;
+  answer likeds(railAnswer_t) const;
+  res    likeds(result_t);
+end-pr;
+
+// The part of nxFollowUp that belongs to the order.
+dcl-pr nxRailAnswer;
+  ctx    likeds(ctx_t) const;
+  answer likeds(railAnswer_t) const;
+  res    likeds(result_t);
+end-pr;
+
+// Runs and stores the checks of SPEC section 9. Also a step of the end of day.
+dcl-pr nxRunRecon ind;
+  ctx     likeds(ctx_t) const;
+  reconId like(id_t);
+  passed  ind;
+  res     likeds(result_t);
+end-pr;
+
+// Tax on interest by the current parameters. taxableBase is the ledger balance before the interest
+// is credited, or the principal of a deposit.
+dcl-pr nxTaxOnInterest ind;
+  gross       like(money_t) const;
+  currency    varchar(3) const;
+  taxableBase like(money_t) const;
+  tax         like(money_t);
+  res         likeds(result_t);
+end-pr;
+
+// The end of day no longer waits for the rail. Locks the order, and when it is still SENT makes it
+// IN_DOUBT and opens its RAIL_TIMEOUT exception. doubted stays off when the answer came first.
+dcl-pr nxDoubtOrder ind;
+  ctx     likeds(ctx_t) const;
+  orderId like(id_t) const;
+  doubted ind;
+  res     likeds(result_t);
+end-pr;
+
+// A due instalment with the penalty it carries today.
+dcl-ds instalment_t qualified template inz;
+  accountNo varchar(12);
+  number    int(10);
+  principal packed(19: 2);
+  interest  packed(19: 2);
+  penalty   packed(19: 2);
+  total     packed(19: 2);
+end-ds;
+
+// An active loan. due holds the due instalments, oldest first. recognisedUpTo is the due date of
+// the last instalment whose interest is booked, or the start date.
+dcl-ds loan_t qualified template inz;
+  rate               packed(9: 6);
+  recognisedUpTo     date(*iso);
+  scheduledPrincipal packed(19: 2);
+  dueCount           int(10);
+  due                likeds(instalment_t) dim(NXR_MAX_INSTALMENTS);
+end-ds;
+
+// Reads an active loan. Lock its account first, for example with nxLoadAccount. LOAN_NOT_ACTIVE
+// names field when the account has no loan or the loan is paid off.
+dcl-pr nxLoadLoan ind;
+  ctx       likeds(ctx_t) const;
+  accountNo varchar(12) const;
+  field     varchar(40) const;
+  loan      likeds(loan_t);
+  res       likeds(result_t);
+end-pr;
+
+// Collects one instalment of nxLoadLoan from source and closes the loan with the last one. account
+// is the loan account. The caller has judged the source. LOAN_REPAY uses it, and the end of day.
+dcl-pr nxCollectInstalment ind;
+  ctx          likeds(ctx_t) const;
+  account      likeds(account_t) const;
+  source       likeds(account_t) const;
+  due          likeds(instalment_t) const;
+  originBranch varchar(3) const;
+  res          likeds(result_t);
+end-pr;
+
+// CIF_CREATE
+dcl-pr nxCifCreate;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// CIF_UPDATE
+dcl-pr nxCifUpdate;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ACCOUNT_OPEN
+dcl-pr nxAcctOpen;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ACCOUNT_RESTRICT
+dcl-pr nxAcctRestrict;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ACCOUNT_REACTIVATE
+dcl-pr nxAcctReactivate;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ACCOUNT_CLOSE
+dcl-pr nxAcctClose;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// HOLD_PLACE
+dcl-pr nxHoldPlace;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// HOLD_RELEASE
+dcl-pr nxHoldRelease;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// VA_OPEN
+dcl-pr nxVaOpen;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// VA_CLOSE
+dcl-pr nxVaClose;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TILL_OPEN
+dcl-pr nxTillOpen;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TILL_CLOSE
+dcl-pr nxTillClose;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// CASH_DEPOSIT
+dcl-pr nxCashDeposit;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// CASH_WITHDRAWAL
+dcl-pr nxCashWithdraw;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ATM_WITHDRAWAL
+dcl-pr nxAtmWithdraw;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TRANSFER_INTERNAL
+dcl-pr nxTransfer;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// REVERSAL
+dcl-pr nxReverse;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// VA_PAYMENT
+dcl-pr nxVaPay;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// BILL_PAYMENT
+dcl-pr nxBillPay;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// PAYROLL_BATCH
+dcl-pr nxPayroll;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// QRIS_PAYMENT
+dcl-pr nxQrisPay;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// EXTERNAL_TRANSFER
+dcl-pr nxRailOut;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// ORDER_RESOLVE
+dcl-pr nxRailResolve;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// INCOMING_CREDIT
+dcl-pr nxRailIn;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// SUSPENSE_RESOLVE
+dcl-pr nxSuspResolve;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TD_OPEN
+dcl-pr nxTdOpen;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TD_BREAK
+dcl-pr nxTdBreak;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// TD_INSTRUCTION
+dcl-pr nxTdInstruct;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// LOAN_ORIGINATE
+dcl-pr nxLoanOpen;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// LOAN_REPAY
+dcl-pr nxLoanRepay;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// LOAN_PAYOFF
+dcl-pr nxLoanPayoff;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// FX_DEAL
+dcl-pr nxFxDeal;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// FX_RATE_SET
+dcl-pr nxFxRateSet;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// GL_JOURNAL
+dcl-pr nxGlJournal;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// RECONCILE
+dcl-pr nxReconcile;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// EXCEPTION_RESOLVE
+dcl-pr nxExcResolve;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// RISK_DISPOSITION
+dcl-pr nxRiskDispose;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// PARAMETER_UPDATE
+dcl-pr nxParmUpdate;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// APPROVE
+dcl-pr nxApprove;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// REJECT
+dcl-pr nxReject;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;

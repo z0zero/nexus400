@@ -1,0 +1,1050 @@
+{
+ "rules": {
+  "BAT-SEQUENCE": {
+   "why": {
+    "en": "Interest must be accrued before it is paid, and paid before the year is closed.",
+    "id": "Bunga harus diakru sebelum dibayarkan, dan dibayarkan sebelum tahun ditutup."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 204,
+     "before": "",
+     "text": "Sequence for business date D: EOD(D), then EOM(D) when D is the last business day of its month, then EOY(D) when it is the last of its year, then SOD(next business date).",
+     "after": ""
+    },
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 205,
+     "before": "",
+     "text": "EOD, EOM and EOY take the current business date. SOD takes the next business date. Not a business day, or not the expected date: `NOT_BUSINESS_DAY`. Predecessor missing, or EOM and EOY on a date that is not a period end: `BATCH_SEQUENCE`. Completed already: `BATCH_ALREADY_COMPLETED`. These checks run in this order: completed, resume, valid date, sequence. Resume: an unfinished run of the same kind and date continues and skips the date and sequence checks. One run exists per kind and business date; a restart keeps its identifier and raises its attempt count. The predecessor of EOD is an open day: any state other than `OPEN` gives `BATCH_SEQUENCE` unless an unfinished EOD run for the date exists.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#checkStart",
+     "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#predecessorsDone",
+     "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#nextKind"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/BatchSequence.java#next",
+     "server/src/main/java/io/nexus400/reference/batch/BatchRunHandler.java#requireDue"
+    ],
+    "ts": [
+     "web/src/engine/batch/run.ts#requiredBeforeStart",
+     "web/src/engine/batch/run.ts#nextBatch",
+     "web/src/engine/batch/run.ts#admit"
+    ]
+   },
+   "example": {
+    "scenario": "SC-023",
+    "steps": [
+     {
+      "id": "eoy-before-eod",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BATCH_SEQUENCE",
+      "replayed": false
+     },
+     {
+      "id": "eod",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eoy-before-eom",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BATCH_SEQUENCE",
+      "replayed": false
+     },
+     {
+      "id": "eom",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "sod-before-eoy",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BATCH_SEQUENCE",
+      "replayed": false
+     },
+     {
+      "id": "eoy",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eoy-again",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BATCH_ALREADY_COMPLETED",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "BAT-CALENDAR": {
+   "why": {
+    "en": "The bank's date moves only when a person moves it, so a batch that runs after midnight still belongs to its day.",
+    "id": "Tanggal bank hanya berpindah jika seseorang memindahkannya, jadi batch yang berjalan lewat tengah malam tetap milik harinya."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 195,
+     "before": "Bank-wide day state: business date plus `OPEN`, `CLOSING`, `CLOSED` or `OPENING`. ",
+     "text": "A business day is not a weekend and not listed in `catalog/calendar.json`. After the last covered date only weekends are excluded. The wall clock never decides a business date.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxcalr.rpgle#nxIsBusinessDay",
+     "native/ibmi/qrpglesrc/rules/nxcalr.rpgle#nxNextBusinessDay",
+     "native/ibmi/qrpglesrc/rules/nxcalr.rpgle#nxIsMonthEnd"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/CalendarRules.java#isBusinessDay",
+     "server/src/main/java/io/nexus400/rules/CalendarRules.java#next",
+     "server/src/main/java/io/nexus400/rules/CalendarRules.java#endsMonth"
+    ],
+    "ts": [
+     "web/src/engine/calendar.ts#isBusinessDay",
+     "web/src/engine/calendar.ts#nextBusinessDay"
+    ]
+   },
+   "example": {
+    "scenario": "SC-029",
+    "steps": [
+     {
+      "id": "eod-weekend",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "NOT_BUSINESS_DAY",
+      "replayed": false
+     },
+     {
+      "id": "eod",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "sod-on-leave-day",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "NOT_BUSINESS_DAY",
+      "replayed": false
+     },
+     {
+      "id": "sod-skipping-a-day",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "NOT_BUSINESS_DAY",
+      "replayed": false
+     },
+     {
+      "id": "sod",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "BAT-DAY": {
+   "why": {
+    "en": "The state changes under a lock that every financial command shares, so no late posting slips in.",
+    "id": "Status berubah di bawah kunci yang dipegang bersama oleh semua perintah keuangan, jadi tidak ada pembukuan terlambat yang menyelinap."
+   },
+   "decisions": [
+    "0012"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 209,
+     "before": "",
+     "text": "EOD PRECHECK requires all tills closed (`TILLS_STILL_OPEN`; the command is rejected and the day stays open) and moves the day to `CLOSING`. CLOSE_DAY moves it to `CLOSED`. ROLL_DATE sets the new date with `OPENING`; OPEN_DAY sets `OPEN`.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#nxEodPrecheck",
+     "native/ibmi/qrpglesrc/batch/nxbcom.sqlrpgle#nxMoveDay",
+     "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#nxRollDate"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/closing/PrecheckStep.java#run",
+     "server/src/main/java/io/nexus400/reference/closing/PrecheckStep.java#requireTillsClosed",
+     "server/src/main/java/io/nexus400/reference/closing/RollDateStep.java#run"
+    ],
+    "ts": [
+     "web/src/engine/batch/steps.ts#precheckEndOfDay",
+     "web/src/engine/batch/steps.ts#setDay",
+     "web/src/engine/batch/steps.ts#rollDate"
+    ]
+   },
+   "example": {
+    "scenario": "SC-013",
+    "steps": [
+     {
+      "id": "till-still-open",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "TILLS_STILL_OPEN",
+      "replayed": false
+     },
+     {
+      "id": "till-close",
+      "operation": "TILL_CLOSE",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100000000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eod",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "transfer-closed-day",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "BUSINESS_DAY_CLOSED",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "BAT-STEPS": {
+   "why": {
+    "en": "Dormancy comes after the accrual, and the comparison after everything that posts. The seal comes last before the day closes.",
+    "id": "Penandaan dorman dilakukan setelah akrual, pencocokan setelah semua pembukuan. Segel menjadi yang terakhir sebelum hari ditutup."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 199,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "EOD",
+      "PRECHECK, EXPIRE_APPROVALS, LOAN_AUTODEBIT, SAVINGS_ACCRUAL, TD_ACCRUAL, DORMANCY, RECONCILE, GL_SNAPSHOT, AUDIT_SEAL, CLOSE_DAY"
+     ]
+    },
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 200,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "EOM",
+      "PRECHECK, INTEREST_CAPITALISATION, MONTHLY_FEE, RECONCILE, GL_SNAPSHOT"
+     ]
+    },
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 201,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "EOY",
+      "PRECHECK, PL_CLOSE, RECONCILE, GL_SNAPSHOT"
+     ]
+    },
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 202,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "SOD",
+      "PRECHECK, ROLL_DATE, TD_MATURITY, LOAN_DUE, OPEN_DAY"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#stepsOf",
+     "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#perform"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/batch/BatchSteps.java#of"
+    ],
+    "ts": [
+     "web/src/engine/batch/steps.ts#batchSteps"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "eod-january",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eom-january",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "sod-february",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eod-february",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "BAT-RESTART": {
+   "why": {
+    "en": "Each effect commits together with a marker of its work, so a step that stopped halfway knows what is done.",
+    "id": "Setiap hasil disimpan bersama penandanya, jadi langkah yang berhenti di tengah tahu apa yang sudah selesai."
+   },
+   "decisions": [
+    "0012"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 211,
+     "before": "",
+     "text": "A failed step gives `FAILED` with `BATCH_STEP_FAILED`. A restart skips completed steps and resumes at the failed one. Effects, their markers and the step record commit together, so a repeat never posts twice. SAVINGS_ACCRUAL, TD_ACCRUAL and PL_CLOSE commit per branch and currency: all accounts of the group with their single journal. Markers: accrual per account and date; capitalisation and monthly fee per account and month; instalment state; maturity cycle; year-end close per branch, currency and year. The idempotency record of `BATCH_RUN` is written when the run completes.",
+     "after": ""
+    },
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 205,
+     "before": "EOD, EOM and EOY take the current business date. SOD takes the next business date. Not a business day, or not the expected date: `NOT_BUSINESS_DAY`. Predecessor missing, or EOM and EOY on a date that is not a period end: `BATCH_SEQUENCE`. Completed already: `BATCH_ALREADY_COMPLETED`. These checks run in this order: completed, resume, valid date, sequence. ",
+     "text": "Resume: an unfinished run of the same kind and date continues and skips the date and sequence checks. One run exists per kind and business date; a restart keeps its identifier and raises its attempt count.",
+     "after": " The predecessor of EOD is an open day: any state other than `OPEN` gives `BATCH_SEQUENCE` unless an unfinished EOD run for the date exists."
+    },
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 212,
+     "before": "",
+     "text": "`failAtStep` is a sandbox fault: the named step fails before its own work commits. It is refused with `VALIDATION_FAILED` in check 3 when the step does not belong to the kind or the sandbox controls are off.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#runSteps",
+     "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#runStep",
+     "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#reportFailure"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#run",
+     "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#execute",
+     "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#settle"
+    ],
+    "ts": [
+     "web/src/engine/batch/run.ts#runBatch",
+     "web/src/engine/batch/run.ts#runStep"
+    ]
+   },
+   "example": {
+    "scenario": "SC-014",
+    "steps": [
+     {
+      "id": "eod-fails",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "FAILED",
+      "error": "BATCH_STEP_FAILED",
+      "replayed": false
+     },
+     {
+      "id": "eom-too-early",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BATCH_SEQUENCE",
+      "replayed": false
+     },
+     {
+      "id": "eod-fails-later",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "FAILED",
+      "error": "BATCH_STEP_FAILED",
+      "replayed": false
+     },
+     {
+      "id": "eod-resumes",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eod-done",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BATCH_ALREADY_COMPLETED",
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "BAT-RUN-LOCK": {
+   "why": {
+    "en": "Two end-of-day runs side by side would accrue the same day twice.",
+    "id": "Dua proses akhir hari yang berjalan berdampingan akan mengakru hari yang sama dua kali."
+   },
+   "decisions": [
+    "0012"
+   ],
+   "work": {},
+   "notes": {
+    "en": {
+     "ts": "The simulation works on one command at a time, so it needs no lock. The check on finished runs is the same."
+    },
+    "id": {
+     "ts": "Simulasi mengerjakan satu perintah pada satu waktu, jadi tidak memerlukan kunci. Pemeriksaan batch yang sudah selesai tetap sama."
+    }
+   },
+   "spec": [
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 210,
+     "before": "",
+     "text": "One batch command executes at a time. It holds an exclusive run lock across all step commits: on PostgreSQL a transaction-level advisory lock of a transaction of its own that stays open for the whole run, on IBM i an object lock. Another `BATCH_RUN` meanwhile, a duplicate included, gives `BATCH_SEQUENCE`. A run left `RUNNING` by a stopped process no longer holds the lock and is resumed.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#holdRunLock",
+     "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#nxBatchRun"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/batch/BatchRunStore.java#tryRunLock",
+     "server/src/main/java/io/nexus400/reference/batch/BatchRunHandler.java#admit"
+    ],
+    "ts": [
+     "web/src/engine/batch/run.ts#runBatch"
+    ]
+   },
+   "example": {
+    "scenario": "SC-013",
+    "steps": [
+     {
+      "id": "eod",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eod-new-key",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BATCH_ALREADY_COMPLETED",
+      "replayed": false
+     },
+     {
+      "id": "eod-same-key",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": true
+     }
+    ]
+   }
+  },
+  "BAT-SNAPSHOT": {
+   "why": {
+    "en": "A report about a past day reads the stored balance. It does not change when later journals are posted.",
+    "id": "Laporan tentang hari yang lewat membaca saldo tersimpan. Laporan itu tidak berubah jika ada jurnal baru."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 214,
+     "before": "",
+     "text": "GL_SNAPSHOT stores the closing balance per date, batch kind, branch, GL and currency. A balance of zero is not stored. AUDIT_SEAL stores a SHA-256 over all audit records not yet covered by a seal, in ascending order, chained to the previous seal. The sealed text is the previous digest (empty for the first seal), a line feed, and then one line per record: compact JSON of the `V_AUDIT` columns in lower case, keys in the order of the payload digest, null values omitted, numbers and dates as on the wire, flags as `\"Y\"` or `\"N\"`, every line but the last ended by a line feed. The text is UTF-8 and escapes only what JSON requires. A seal is verified by the engine that wrote it: the records hold clock times, so digests are not compared between engines. Records written after the step belong to the next seal.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbcom.sqlrpgle#nxSnapshotStep"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/closing/GlSnapshotStep.java#run"
+    ],
+    "ts": [
+     "web/src/engine/batch/steps.ts#snapshotGl",
+     "web/src/engine/journal.ts#glBalances"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "eod-january",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eom-january",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "BAT-SEAL": {
+   "why": {
+    "en": "If somebody changes an old record, its seal and every later one no longer fit. Only a copy kept outside the bank exposes someone who rewrites them all.",
+    "id": "Jika seseorang mengubah catatan lama, segelnya dan semua segel sesudahnya tidak cocok lagi. Hanya salinan di luar bank yang mengungkap orang yang menulis ulang semuanya."
+   },
+   "decisions": [
+    "0011"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "8",
+     "title": "Business dates and batch",
+     "line": 214,
+     "before": "GL_SNAPSHOT stores the closing balance per date, batch kind, branch, GL and currency. A balance of zero is not stored. ",
+     "text": "AUDIT_SEAL stores a SHA-256 over all audit records not yet covered by a seal, in ascending order, chained to the previous seal. The sealed text is the previous digest (empty for the first seal), a line feed, and then one line per record: compact JSON of the `V_AUDIT` columns in lower case, keys in the order of the payload digest, null values omitted, numbers and dates as on the wire, flags as `\"Y\"` or `\"N\"`, every line but the last ended by a line feed. The text is UTF-8 and escapes only what JSON requires. A seal is verified by the engine that wrote it: the records hold clock times, so digests are not compared between engines. Records written after the step belong to the next seal.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbseal.sqlrpgle#nxAuditSeal",
+     "native/ibmi/qrpglesrc/batch/nxbseal.sqlrpgle#digestRecords"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/closing/AuditSealStep.java#run",
+     "server/src/main/java/io/nexus400/reference/closing/SealedText.java#digest"
+    ],
+    "ts": [
+     "web/src/engine/audit.ts#sealDigest",
+     "web/src/engine/audit.ts#sealAudit",
+     "web/src/engine/audit.ts#verifySeals"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "eod-january",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eod-february",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#checkStart": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
+   "symbol": "checkStart",
+   "start": 206,
+   "end": 244,
+   "text": "// Completed, resume, valid date, sequence. A run that stopped skips the last two, because the day\n// has already moved.\ndcl-proc checkStart;\n  dcl-pi *n ind;\n    ctx likeds(ctx_t) const;\n    run likeds(run_t);\n    res likeds(result_t);\n  end-pi;\n\n  dcl-ds calendar likeds(calendar_t);\n  dcl-s expected date(*iso);\n\n  if run.completed;\n    nxFail(res: NXE_BATCH_ALREADY_COMPLETED);\n    return *off;\n  endif;\n  if not loadCalendar(calendar: res);\n    return *off;\n  endif;\n  run.nextDate = nxNextBusinessDay(run.businessDate: calendar.holidays: calendar.count);\n  if not run.isNew;\n    return *on;\n  endif;\n\n  expected = ctx.businessDate;\n  if run.kind = 'SOD';\n    expected = nxNextBusinessDay(ctx.businessDate: calendar.holidays: calendar.count);\n  endif;\n  if run.businessDate <> expected\n     or not nxIsBusinessDay(run.businessDate: calendar.holidays: calendar.count);\n    nxFail(res: NXE_NOT_BUSINESS_DAY: 'businessDate');\n    return *off;\n  endif;\n  if not predecessorsDone(ctx: run.kind: calendar: res);\n    nxFail(res: NXE_BATCH_SEQUENCE);\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#predecessorsDone": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
+   "symbol": "predecessorsDone",
+   "start": 246,
+   "end": 274,
+   "text": "// EOD needs an open day. EOM and EOY need a period end and the batches before them. SOD needs the\n// whole chain of the date that it leaves.\ndcl-proc predecessorsDone;\n  dcl-pi *n ind;\n    ctx      likeds(ctx_t) const;\n    kind     varchar(3) const;\n    calendar likeds(calendar_t) const;\n    res      likeds(result_t);\n  end-pi;\n\n  dcl-s earlier varchar(3);\n\n  if kind = 'EOD';\n    return ctx.dayState = 'OPEN';\n  endif;\n  if kind <> 'SOD' and not isInChain(kind: ctx.businessDate: calendar);\n    return *off;\n  endif;\n  for-each earlier in %list('EOD': 'EOM': 'EOY');\n    if earlier = kind;\n      leave;\n    endif;\n    if isInChain(earlier: ctx.businessDate: calendar)\n       and not isCompleted(earlier: ctx.businessDate: res);\n      return *off;\n    endif;\n  endfor;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#nextKind": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
+   "symbol": "nextKind",
+   "start": 125,
+   "end": 141,
+   "text": "dcl-proc nextKind;\n  dcl-pi *n varchar(3);\n    day      likeds(ctx_t) const;\n    calendar likeds(calendar_t) const;\n    res      likeds(result_t);\n  end-pi;\n\n  dcl-s kind varchar(3);\n\n  for-each kind in %list('EOD': 'EOM': 'EOY');\n    if isInChain(kind: day.businessDate: calendar)\n       and not isCompleted(kind: day.businessDate: res);\n      return kind;\n    endif;\n  endfor;\n  return 'SOD';\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/BatchSequence.java#next": {
+   "file": "server/src/main/java/io/nexus400/rules/BatchSequence.java",
+   "symbol": "next",
+   "start": 18,
+   "end": 38,
+   "text": "    /**\n     * The only batch the sequence accepts next.\n     *\n     * @param opening true between the roll to the business date and its opening, when only the start of day can continue\n     * @param completed kinds completed for the business date\n     */\n    public static Due next(LocalDate businessDate, boolean opening, Set<BatchKind> completed, HolidayCalendar calendar) {\n        if (opening) {\n            return new Due(BatchKind.SOD, businessDate);\n        }\n        if (!completed.contains(BatchKind.EOD)) {\n            return new Due(BatchKind.EOD, businessDate);\n        }\n        if (CalendarRules.endsMonth(businessDate, calendar) && !completed.contains(BatchKind.EOM)) {\n            return new Due(BatchKind.EOM, businessDate);\n        }\n        if (CalendarRules.endsYear(businessDate, calendar) && !completed.contains(BatchKind.EOY)) {\n            return new Due(BatchKind.EOY, businessDate);\n        }\n        return new Due(BatchKind.SOD, CalendarRules.next(businessDate, calendar));\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/batch/BatchRunHandler.java#requireDue": {
+   "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunHandler.java",
+   "symbol": "requireDue",
+   "start": 93,
+   "end": 105,
+   "text": "    private void requireDue(BatchKind kind, LocalDate businessDate) {\n        BusinessDay day = days.current();\n        LocalDate expected = kind == BatchKind.SOD ? CalendarRules.next(day.businessDate(), calendar) : day.businessDate();\n        if (!businessDate.equals(expected)) {\n            throw new NxException(ErrorCode.NOT_BUSINESS_DAY, \"businessDate\", \"Expected \" + expected + \".\");\n        }\n        BatchSequence.Due due = BatchSequence.next(day.businessDate(), day.state() == BusinessDay.State.OPENING,\n                runs.completedKinds(day.businessDate()), calendar);\n        boolean dayFits = day.state() == (kind == BatchKind.EOD ? BusinessDay.State.OPEN : BusinessDay.State.CLOSED);\n        if (due.kind() != kind || !dayFits) {\n            throw new NxException(ErrorCode.BATCH_SEQUENCE, null, due.kind() + \" for \" + due.businessDate() + \" is due.\");\n        }\n    }"
+  },
+  "web/src/engine/batch/run.ts#requiredBeforeStart": {
+   "file": "web/src/engine/batch/run.ts",
+   "symbol": "requiredBeforeStart",
+   "start": 20,
+   "end": 26,
+   "text": "/** The batches that must have completed on the current date before the next day may start. */\nexport function requiredBeforeStart(businessDate: string): BatchKind[] {\n  const kinds: BatchKind[] = ['EOD']\n  if (isLastBusinessDayOfMonth(businessDate)) kinds.push('EOM')\n  if (isLastBusinessDayOfYear(businessDate)) kinds.push('EOY')\n  return kinds\n}"
+  },
+  "web/src/engine/batch/run.ts#nextBatch": {
+   "file": "web/src/engine/batch/run.ts",
+   "symbol": "nextBatch",
+   "start": 37,
+   "end": 44,
+   "text": "/** The batch the calendar and day state call for next, for operators and the guided flows. */\nexport function nextBatch(state: EngineState): { kind: BatchKind; businessDate: string } {\n  const today = state.day.businessDate\n  const resuming = Object.values(state.batchRuns).find((run) => run.status !== 'COMPLETED')\n  if (resuming) return { kind: resuming.kind, businessDate: resuming.businessDate }\n  const missing = requiredBeforeStart(today).find((kind) => !isCompleted(state, kind, today))\n  return missing ? { kind: missing, businessDate: today } : { kind: 'SOD', businessDate: nextBusinessDay(today) }\n}"
+  },
+  "web/src/engine/batch/run.ts#admit": {
+   "file": "web/src/engine/batch/run.ts",
+   "symbol": "admit",
+   "start": 63,
+   "end": 72,
+   "text": "/** Completed already, resume, valid date, sequence, then the open tills that keep the day open. */\nfunction admit(context: CommandContext, { kind, businessDate, failAtStep }: BatchPayload): BatchRun | null {\n  const { state } = context\n  const earlier = findRun(state, kind, businessDate)\n  if (earlier?.status === 'COMPLETED') reject('BATCH_ALREADY_COMPLETED', { detail: `${kind} ${businessDate}` })\n  // An unfinished run resumes: a start of day may already have rolled the date.\n  if (!earlier) requireDue(state, kind, businessDate)\n  if (kind === 'EOD' && failAtStep !== 'PRECHECK' && earlier?.steps[0]?.status !== 'COMPLETED') requireClosedTills(state)\n  return earlier\n}"
+  },
+  "native/ibmi/qrpglesrc/rules/nxcalr.rpgle#nxIsBusinessDay": {
+   "file": "native/ibmi/qrpglesrc/rules/nxcalr.rpgle",
+   "symbol": "nxIsBusinessDay",
+   "start": 31,
+   "end": 52,
+   "text": "dcl-proc nxIsBusinessDay export;\n  dcl-pi *n ind;\n    calendarDate date(*iso) const;\n    holidays     date(*iso) dim(NXR_MAX_HOLIDAYS) const options(*varsize);\n    holidayCount int(10) const;\n  end-pi;\n\n  dcl-s daysAfterSaturday int(10);\n\n  daysAfterSaturday = %rem(nxDaysBetween(KNOWN_SATURDAY: calendarDate): DAYS_PER_WEEK);\n  // %REM keeps the sign of the dividend for dates before the known Saturday.\n  if daysAfterSaturday < 0;\n    daysAfterSaturday += DAYS_PER_WEEK;\n  endif;\n  if daysAfterSaturday <= 1;\n    return *off;\n  endif;\n  if holidayCount < 1;\n    return *on;\n  endif;\n  return (%lookup(calendarDate: holidays: 1: holidayCount) = 0);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/rules/nxcalr.rpgle#nxNextBusinessDay": {
+   "file": "native/ibmi/qrpglesrc/rules/nxcalr.rpgle",
+   "symbol": "nxNextBusinessDay",
+   "start": 54,
+   "end": 68,
+   "text": "dcl-proc nxNextBusinessDay export;\n  dcl-pi *n date(*iso);\n    calendarDate date(*iso) const;\n    holidays     date(*iso) dim(NXR_MAX_HOLIDAYS) const options(*varsize);\n    holidayCount int(10) const;\n  end-pi;\n\n  dcl-s candidate date(*iso);\n\n  candidate = calendarDate + %days(1);\n  dow not nxIsBusinessDay(candidate: holidays: holidayCount);\n    candidate = candidate + %days(1);\n  enddo;\n  return candidate;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/rules/nxcalr.rpgle#nxIsMonthEnd": {
+   "file": "native/ibmi/qrpglesrc/rules/nxcalr.rpgle",
+   "symbol": "nxIsMonthEnd",
+   "start": 70,
+   "end": 84,
+   "text": "dcl-proc nxIsMonthEnd export;\n  dcl-pi *n ind;\n    calendarDate date(*iso) const;\n    holidays     date(*iso) dim(NXR_MAX_HOLIDAYS) const options(*varsize);\n    holidayCount int(10) const;\n  end-pi;\n\n  dcl-s nextDate date(*iso);\n\n  if not nxIsBusinessDay(calendarDate: holidays: holidayCount);\n    return *off;\n  endif;\n  nextDate = nxNextBusinessDay(calendarDate: holidays: holidayCount);\n  return (%subdt(nextDate: *months) <> %subdt(calendarDate: *months));\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/CalendarRules.java#isBusinessDay": {
+   "file": "server/src/main/java/io/nexus400/rules/CalendarRules.java",
+   "symbol": "isBusinessDay",
+   "start": 13,
+   "end": 16,
+   "text": "    public static boolean isBusinessDay(LocalDate date, HolidayCalendar calendar) {\n        return !calendar.weekend().contains(date.getDayOfWeek())\n                && calendar.holidays().stream().noneMatch(holiday -> holiday.date().equals(date));\n    }"
+  },
+  "server/src/main/java/io/nexus400/rules/CalendarRules.java#next": {
+   "file": "server/src/main/java/io/nexus400/rules/CalendarRules.java",
+   "symbol": "next",
+   "start": 18,
+   "end": 21,
+   "text": "    /** The first business day after the date. */\n    public static LocalDate next(LocalDate date, HolidayCalendar calendar) {\n        return seek(date.plusDays(1), calendar, day -> day.plusDays(1));\n    }"
+  },
+  "server/src/main/java/io/nexus400/rules/CalendarRules.java#endsMonth": {
+   "file": "server/src/main/java/io/nexus400/rules/CalendarRules.java",
+   "symbol": "endsMonth",
+   "start": 36,
+   "end": 39,
+   "text": "    /** True for the last business day of its month. */\n    public static boolean endsMonth(LocalDate businessDate, HolidayCalendar calendar) {\n        return next(businessDate, calendar).getMonth() != businessDate.getMonth();\n    }"
+  },
+  "web/src/engine/calendar.ts#isBusinessDay": {
+   "file": "web/src/engine/calendar.ts",
+   "symbol": "isBusinessDay",
+   "start": 89,
+   "end": 92,
+   "text": "export function isBusinessDay(date: string): boolean {\n  const day = weekday(date)\n  return day !== SUNDAY && day !== SATURDAY && !holidays.has(date)\n}"
+  },
+  "web/src/engine/calendar.ts#nextBusinessDay": {
+   "file": "web/src/engine/calendar.ts",
+   "symbol": "nextBusinessDay",
+   "start": 94,
+   "end": 98,
+   "text": "export function nextBusinessDay(date: string): string {\n  let candidate = addDays(date, 1)\n  while (!isBusinessDay(candidate)) candidate = addDays(candidate, 1)\n  return candidate\n}"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#nxEodPrecheck": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle",
+   "symbol": "nxEodPrecheck",
+   "start": 13,
+   "end": 41,
+   "text": "// The day moves first. That waits for the last commands of the open day, so no till can be opened\n// and no order can be sent after the checks below.\ndcl-proc nxEodPrecheck export;\n  dcl-pi *n ind;\n    ctx   likeds(ctx_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s openTills int(10);\n\n  if not nxMoveDay('OPEN': 'CLOSING': res);\n    return *off;\n  endif;\n  exec sql\n    select count(*)\n      into :openTills\n      from TILL\n     where status = 'OPEN';\n  if not nxSqlOk(sqlstate: sqlcode: 'count open tills': res);\n    return *off;\n  endif;\n  if openTills > 0;\n    nxFail(res: NXE_TILLS_STILL_OPEN);\n    return *off;\n  endif;\n  tally.items = 1;\n  return sweepOrders(ctx: tally: res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbcom.sqlrpgle#nxMoveDay": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbcom.sqlrpgle",
+   "symbol": "nxMoveDay",
+   "start": 13,
+   "end": 33,
+   "text": "dcl-proc nxMoveDay export;\n  dcl-pi *n ind;\n    fromState varchar(7) const;\n    toState   varchar(7) const;\n    res       likeds(result_t);\n  end-pi;\n\n  exec sql\n    update BUSINESS_DAY\n       set day_state = :toState\n     where id = 1\n       and day_state = :fromState;\n  if not nxSqlOk(sqlstate: sqlcode: 'move business day': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The day is not ' + fromState + '.');\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#nxRollDate": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle",
+   "symbol": "nxRollDate",
+   "start": 31,
+   "end": 54,
+   "text": "dcl-proc nxRollDate export;\n  dcl-pi *n ind;\n    run   likeds(run_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  exec sql\n    update BUSINESS_DAY\n       set previous_date = business_date,\n           business_date = :run.businessDate,\n           day_state = 'OPENING'\n     where id = 1\n       and day_state = 'CLOSED';\n  if not nxSqlOk(sqlstate: sqlcode: 'roll business date': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The day is not CLOSED.');\n    return *off;\n  endif;\n  tally.items = 1;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/closing/PrecheckStep.java#run": {
+   "file": "server/src/main/java/io/nexus400/reference/closing/PrecheckStep.java",
+   "symbol": "run",
+   "start": 37,
+   "end": 47,
+   "text": "    @Override\n    public Tally run(BatchContext context, Part part) {\n        BusinessDay day = days.lockForChange();\n        if (context.kind() != BatchKind.EOD) {\n            requireClosed(day);\n            return new Tally(1, 0);\n        }\n        requireTillsClosed();\n        days.changeState(BusinessDay.State.CLOSING);\n        return new Tally(1 + rails.sweepUnanswered(day), 0);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/closing/PrecheckStep.java#requireTillsClosed": {
+   "file": "server/src/main/java/io/nexus400/reference/closing/PrecheckStep.java",
+   "symbol": "requireTillsClosed",
+   "start": 55,
+   "end": 61,
+   "text": "    /** Tills are opened under the shared day lock, so none can appear after this count. */\n    private void requireTillsClosed() {\n        long open = jdbc.sql(\"select count(*) from till where status = 'OPEN'\").query(Long.class).single();\n        if (open > 0) {\n            throw new NxException(ErrorCode.TILLS_STILL_OPEN, null, \"Open tills: \" + open + \".\");\n        }\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/closing/RollDateStep.java#run": {
+   "file": "server/src/main/java/io/nexus400/reference/closing/RollDateStep.java",
+   "symbol": "run",
+   "start": 23,
+   "end": 28,
+   "text": "    @Override\n    public Tally run(BatchContext context, Part part) {\n        days.lockForChange();\n        days.rollTo(context.businessDate());\n        return new Tally(1, 0);\n    }"
+  },
+  "web/src/engine/batch/steps.ts#precheckEndOfDay": {
+   "file": "web/src/engine/batch/steps.ts",
+   "symbol": "precheckEndOfDay",
+   "start": 27,
+   "end": 31,
+   "text": "/** The open tills were checked when the run was admitted. */\nconst precheckEndOfDay: StepWork = (context) => {\n  const unanswered = leaveUnansweredOrdersInDoubt(context)\n  return setDay(context, 'CLOSING') + unanswered\n}"
+  },
+  "web/src/engine/batch/steps.ts#setDay": {
+   "file": "web/src/engine/batch/steps.ts",
+   "symbol": "setDay",
+   "start": 22,
+   "end": 25,
+   "text": "function setDay(context: CommandContext, state: 'CLOSING' | 'CLOSED' | 'OPEN'): number {\n  context.work.patch(context.state.day, { state })\n  return 1\n}"
+  },
+  "web/src/engine/batch/steps.ts#rollDate": {
+   "file": "web/src/engine/batch/steps.ts",
+   "symbol": "rollDate",
+   "start": 182,
+   "end": 186,
+   "text": "const rollDate: StepWork = (context) => {\n  const today = context.state.day.businessDate\n  context.work.patch(context.state.day, { businessDate: nextBusinessDay(today), previousDate: today, state: 'OPENING' })\n  return 1\n}"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#stepsOf": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
+   "symbol": "stepsOf",
+   "start": 350,
+   "end": 365,
+   "text": "dcl-proc stepsOf;\n  dcl-pi *n varchar(150);\n    kind like(ref_t) const;\n  end-pi;\n\n  select;\n    when kind = 'SOD';\n      return SOD_STEPS;\n    when kind = 'EOD';\n      return EOD_STEPS;\n    when kind = 'EOM';\n      return EOM_STEPS;\n    other;\n      return EOY_STEPS;\n  endsl;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#perform": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
+   "symbol": "perform",
+   "start": 641,
+   "end": 693,
+   "text": "dcl-proc perform;\n  dcl-pi *n ind;\n    batch   likeds(ctx_t) const;\n    run     likeds(run_t) const;\n    name    varchar(24) const;\n    tally   likeds(tally_t);\n    failure likeds(result_t);\n  end-pi;\n\n  select;\n    when name = 'PRECHECK' and run.kind = 'EOD';\n      return nxEodPrecheck(batch: tally: failure);\n    when name = 'PRECHECK';\n      return nxPeriodPrecheck(tally: failure);\n    when name = 'EXPIRE_APPROVALS';\n      return nxExpireApprovals(tally: failure);\n    when name = 'LOAN_AUTODEBIT';\n      return nxLoanAutodebit(batch: tally: failure);\n    when name = 'SAVINGS_ACCRUAL';\n      return nxSavingsAccrual(batch: run: tally: failure);\n    when name = 'TD_ACCRUAL';\n      return nxDepositAccrual(batch: run: tally: failure);\n    when name = 'DORMANCY';\n      return nxDormancy(run: tally: failure);\n    when name = 'RECONCILE';\n      return nxReconcileStep(batch: tally: failure);\n    when name = 'GL_SNAPSHOT';\n      return nxSnapshotStep(run: tally: failure);\n    when name = 'AUDIT_SEAL';\n      return nxAuditSeal(run: tally: failure);\n    when name = 'CLOSE_DAY';\n      tally.items = 1;\n      return nxMoveDay('CLOSING': 'CLOSED': failure);\n    when name = 'INTEREST_CAPITALISATION';\n      return nxCapitalise(batch: run: tally: failure);\n    when name = 'MONTHLY_FEE';\n      return nxMonthlyFee(batch: run: tally: failure);\n    when name = 'PL_CLOSE';\n      return nxCloseProfit(batch: run: tally: failure);\n    when name = 'ROLL_DATE';\n      return nxRollDate(run: tally: failure);\n    when name = 'TD_MATURITY';\n      return nxMatureDeposits(batch: run: tally: failure);\n    when name = 'LOAN_DUE';\n      return nxLoanDue(batch: run: tally: failure);\n    when name = 'OPEN_DAY';\n      tally.items = 1;\n      return nxMoveDay('OPENING': 'OPEN': failure);\n    other;\n      nxFail(failure: NXE_INTERNAL_ERROR: '': 'Step ' + name + ' has no program.');\n      return *off;\n  endsl;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/batch/BatchSteps.java#of": {
+   "file": "server/src/main/java/io/nexus400/reference/batch/BatchSteps.java",
+   "symbol": "of",
+   "start": 31,
+   "end": 34,
+   "text": "    /** All steps of the batch in the order they run. */\n    List<BatchStep> of(BatchKind kind) {\n        return StepName.of(kind).stream().map(steps::get).toList();\n    }"
+  },
+  "web/src/engine/batch/steps.ts#batchSteps": {
+   "file": "web/src/engine/batch/steps.ts",
+   "symbol": "batchSteps",
+   "start": 222,
+   "end": 239,
+   "text": "/** Steps per batch kind in execution order. */\nexport const batchSteps: Readonly<Record<BatchKind, readonly (readonly [string, StepWork])[]>> = {\n  EOD: [\n    ['PRECHECK', precheckEndOfDay],\n    ['EXPIRE_APPROVALS', expireApprovals],\n    ['LOAN_AUTODEBIT', collectDueInstalments],\n    ['SAVINGS_ACCRUAL', accrueSavings],\n    ['TD_ACCRUAL', accrueDeposits],\n    ['DORMANCY', markIdleAccounts],\n    ['RECONCILE', reconcile],\n    ['GL_SNAPSHOT', snapshotGl('EOD')],\n    ['AUDIT_SEAL', (context) => sealAudit(context.state, context.work, context.now())],\n    ['CLOSE_DAY', (context) => setDay(context, 'CLOSED')],\n  ],\n  EOM: [['PRECHECK', precheckPeriod], ['INTEREST_CAPITALISATION', capitaliseInterest], ['MONTHLY_FEE', chargeMonthlyFee], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOM')]],\n  EOY: [['PRECHECK', precheckPeriod], ['PL_CLOSE', closeProfitAndLoss], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOY')]],\n  SOD: [['PRECHECK', precheckPeriod], ['ROLL_DATE', rollDate], ['TD_MATURITY', matureDeposits], ['LOAN_DUE', recogniseInstalments], ['OPEN_DAY', (context) => setDay(context, 'OPEN')]],\n}"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#runSteps": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
+   "symbol": "runSteps",
+   "start": 492,
+   "end": 525,
+   "text": "dcl-proc runSteps;\n  dcl-pi *n ind;\n    ctx    likeds(ctx_t) const;\n    run    likeds(run_t) const;\n    failAt like(ref_t) const;\n    res    likeds(result_t);\n  end-pi;\n\n  dcl-ds batch likeds(ctx_t);\n  dcl-ds step likeds(step_t) inz(*likeds);\n  dcl-ds failure likeds(result_t) inz(*likeds);\n\n  // Journals of a batch belong to no user, no request key and no second person.\n  batch = ctx;\n  batch.userId = 'BATCH';\n  batch.channel = 'BATCH';\n  batch.requestKey = '';\n\n  for-each step.name in %split(stepsOf(run.kind));\n    step.number += 1;\n    if not readStep(run: step: res);\n      return *off;\n    endif;\n    if step.status = 'COMPLETED';\n      iter;\n    endif;\n    if not runStep(batch: run: step: failAt = step.name: failure);\n      nxRollback();\n      reportFailure(run: step: failure: res);\n      return *off;\n    endif;\n  endfor;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#runStep": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
+   "symbol": "runStep",
+   "start": 550,
+   "end": 581,
+   "text": "// Runs the transactions of one step. A transaction that meets a lock conflict is repeated, because\n// a failed run needs a person.\ndcl-proc runStep;\n  dcl-pi *n ind;\n    batch    likeds(ctx_t) const;\n    run      likeds(run_t) const;\n    step     likeds(step_t) const;\n    mustFail ind const;\n    failure  likeds(result_t);\n  end-pi;\n\n  dcl-ds tally likeds(tally_t) inz(*likeds);\n  dcl-s resumeAt like(tally.resumeAt);\n  dcl-s attempt int(10);\n\n  dow not startStep(run: step: failure);\n    if not nxMayRepeat(attempt: failure);\n      return *off;\n    endif;\n  enddo;\n  dou not tally.more;\n    attempt = 0;\n    resumeAt = tally.resumeAt;\n    dow not runPart(batch: run: step: mustFail: resumeAt: tally: failure);\n      if not nxMayRepeat(attempt: failure);\n        return *off;\n      endif;\n    enddo;\n  enddo;\n  nxLog(run.runId + ' ' + run.kind + ' ' + %char(run.businessDate) + ' completed ' + step.name);\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#reportFailure": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
+   "symbol": "reportFailure",
+   "start": 724,
+   "end": 762,
+   "text": "// An open till refuses the command, so nothing remains of a run that did not get past it. Every\n// other failure keeps the run for a restart, and the answer shows where it stopped.\ndcl-proc reportFailure;\n  dcl-pi *n;\n    run     likeds(run_t) const;\n    step    likeds(step_t) const;\n    failure likeds(result_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds stored likeds(result_t);\n  dcl-s refused ind;\n  dcl-s attempt int(10);\n  dcl-s cause varchar(200);\n\n  refused = (failure.errorSymbol = NXE_TILLS_STILL_OPEN);\n  cause = failure.errorSymbol;\n  if failure.errorDetail <> '';\n    cause += ': ' + failure.errorDetail;\n  endif;\n  dow not recordFailure(run: step: cause: refused and run.attempt = 1: stored);\n    if not nxMayRepeat(attempt: stored);\n      nxRollback();\n      nxLog('The failure of ' + run.runId + ' could not be recorded');\n      leave;\n    endif;\n  enddo;\n  nxLog(run.runId + ' stopped at ' + step.name + ', ' + cause);\n\n  if refused;\n    nxFail(res: NXE_TILLS_STILL_OPEN);\n    return;\n  endif;\n  nxFail(res: NXE_BATCH_STEP_FAILED: '': run.runId + ' stopped at ' + step.name + '.');\n  clear stored;\n  if listSteps(run: 'FAILED': stored);\n    res.detail = stored.detail;\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#run": {
+   "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java",
+   "symbol": "run",
+   "start": 37,
+   "end": 68,
+   "text": "    /** @param failAt step that has to fail before it commits, or null */\n    Effect run(BatchOrder order, List<BatchStep> steps, StepName failAt) {\n        BatchRun run = transactions.runSeparately(() -> runs.start(order.kind(), order.businessDate(), order.userId()));\n        BatchContext context = new BatchContext(run.runId(), order.kind(), order.businessDate(), order.correlationId());\n        Set<StepName> completed = runs.steps(run.runId()).stream().filter(BatchRunStore.StepRecord::completed)\n                .map(BatchRunStore.StepRecord::step).collect(Collectors.toSet());\n        for (BatchStep step : steps) {\n            if (completed.contains(step.name())) {\n                continue;\n            }\n            long started = System.nanoTime();\n            try {\n                execute(step, run, context, step.name() == failAt);\n                metrics.record(order.kind(), step.name(), StepOutcome.COMPLETED, started);\n            } catch (RuntimeException failure) {\n                String detail = step.name() + \" failed\" + (failure instanceof NxException known ? \" with \" + known.code() : \"\") + \".\";\n                StepOutcome outcome = settle(run, step.name(), failure, detail);\n                metrics.record(order.kind(), step.name(), outcome, started);\n                if (outcome == StepOutcome.REFUSED) {\n                    throw failure;\n                }\n                if (outcome == StepOutcome.FAILED) {\n                    LOG.error(\"Batch run {} stopped at {}\", run.runId(), step.name(), failure);\n                    return describe(Effect.failed(new NxException(ErrorCode.BATCH_STEP_FAILED, null, detail)), order, run,\n                            BatchRun.Status.FAILED);\n                }\n                LOG.warn(\"Batch run {} goes on. {} was committed, only the answer got lost.\", run.runId(), step.name(), failure);\n            }\n        }\n        runs.complete(run.runId());\n        return describe(Effect.completed(), order, run, BatchRun.Status.COMPLETED);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#execute": {
+   "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java",
+   "symbol": "execute",
+   "start": 70,
+   "end": 84,
+   "text": "    private void execute(BatchStep step, BatchRun run, BatchContext context, boolean mustFail) {\n        commit(run, () -> {\n            runs.startStep(run.runId(), step.name());\n            return step;\n        });\n        List<BatchStep.Part> parts = step.parts(context);\n        if (parts.isEmpty()) {\n            commit(run, () -> finishPart(step, context, new BatchStep.Tally(0, 0), true, mustFail));\n        }\n        for (int index = 0; index < parts.size(); index++) {\n            BatchStep.Part part = parts.get(index);\n            boolean last = index == parts.size() - 1;\n            commit(run, () -> finishPart(step, context, step.run(context, part), last, mustFail));\n        }\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java#settle": {
+   "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunner.java",
+   "symbol": "settle",
+   "start": 102,
+   "end": 124,
+   "text": "    /**\n     * Records that the run stops here. A precheck that finds an unmet condition refuses the command instead. The step may also have\n     * committed after all: whoever loses the connection during a commit cannot know that, but the database does.\n     */\n    private StepOutcome settle(BatchRun run, StepName step, RuntimeException failure, String detail) {\n        boolean refused = step == StepName.PRECHECK && failure instanceof NxException refusal\n                && refusal.code() == ErrorCode.TILLS_STILL_OPEN;\n        boolean stopped = commit(run, () -> {\n            if (runs.completed(run.runId(), step)) {\n                return false;\n            }\n            if (refused && run.attemptCount() == 1) {\n                runs.withdraw(run.runId());\n            } else {\n                runs.fail(run.runId(), step, detail);\n            }\n            return true;\n        });\n        if (refused) {\n            return StepOutcome.REFUSED;\n        }\n        return stopped ? StepOutcome.FAILED : StepOutcome.COMPLETED;\n    }"
+  },
+  "web/src/engine/batch/run.ts#runBatch": {
+   "file": "web/src/engine/batch/run.ts",
+   "symbol": "runBatch",
+   "start": 122,
+   "end": 148,
+   "text": "/** Commits on its own after every step. The caller records the command outcome afterwards. */\nexport function runBatch(context: CommandContext, payload: BatchPayload): BatchOutcome {\n  const { work, user } = context\n  const run = admit(context, payload) ?? newRun(context, payload.kind, payload.businessDate)\n  work.patch(run, { status: 'RUNNING', attemptCount: run.attemptCount + 1, errorDetail: null })\n  work.commit()\n\n  const batchContext: CommandContext = { ...context, user: { ...user, userId: 'BATCH', role: 'OPERATOR' }, channel: 'BATCH', requestKey: null, checker: null, approvalId: null, tillId: null }\n  let failed: string | null = null\n  for (const [position, [name, stepWork]] of batchSteps[payload.kind].entries()) {\n    const step = run.steps[position] as BatchStep\n    if (step.status === 'COMPLETED') continue\n    const reason = runStep(batchContext, run, step, stepWork, payload.failAtStep)\n    if (reason === null) continue\n    failed = name\n    break\n  }\n  if (failed === null) {\n    work.patch(run, { status: 'COMPLETED', completedAt: context.now() })\n    work.commit()\n  }\n  const steps = run.steps.map(({ name, status, itemCount, journalCount }) => ({ step: name, status, itemCount, journalCount }))\n  return {\n    error: failed === null ? null : new EngineError('BATCH_STEP_FAILED', { detail: failed }),\n    result: { runId: run.runId, runStatus: run.status, steps },\n  }\n}"
+  },
+  "web/src/engine/batch/run.ts#runStep": {
+   "file": "web/src/engine/batch/run.ts",
+   "symbol": "runStep",
+   "start": 92,
+   "end": 115,
+   "text": "/** Runs one step in its own unit of work. Returns the reason when it failed. */\nfunction runStep(context: CommandContext, run: BatchRun, step: BatchStep, work: StepWork, failAtStep: string | undefined): string | null {\n  const { state } = context\n  const attemptCount = step.attemptCount + 1\n  const startedAt = context.now()\n  const journalsBefore = state.journals.length\n  try {\n    if (step.name === failAtStep) throw new EngineError('FAULT_INJECTED', { detail: `Requested failure at ${step.name}` })\n    const itemCount = work(context)\n    patchStep(context, run, step.number, {\n      status: 'COMPLETED', itemCount, journalCount: state.journals.length - journalsBefore, attemptCount, startedAt, completedAt: context.now(), errorDetail: null,\n    })\n    context.fault('BEFORE_COMMIT')\n    context.work.commit()\n    return null\n  } catch (error) {\n    context.work.rollback()\n    const reason = error instanceof EngineError ? `${error.symbol}${error.detail ? `: ${error.detail}` : ''}` : String(error)\n    patchStep(context, run, step.number, { status: 'FAILED', attemptCount, startedAt, completedAt: null, errorDetail: reason })\n    context.work.patch(run, { status: 'FAILED', errorDetail: `${step.name}: ${reason}` })\n    context.work.commit()\n    return reason\n  }\n}"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#holdRunLock": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
+   "symbol": "holdRunLock",
+   "start": 145,
+   "end": 168,
+   "text": "// An object lock belongs to the job and survives every commit. The system releases it when the job\n// ends, so a stopped run can be started again at once. A command that the gate repeats still holds\n// it.\ndcl-proc holdRunLock;\n  dcl-pi *n ind;\n    res likeds(result_t);\n  end-pi;\n\n  if runLockHeld;\n    return *on;\n  endif;\n  runLockName = nxOwnObject('NXBCHRUN');\n  in(e) runLock;\n  if %error();\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'Data area NXBCHRUN is missing.');\n    return *off;\n  endif;\n  if not nxRunCommand('ALCOBJ OBJ((' + runLockName + ' *DTAARA *EXCLRD)) WAIT(0)');\n    nxFail(res: NXE_BATCH_SEQUENCE: '': 'Another batch command is running.');\n    return *off;\n  endif;\n  runLockHeld = *on;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle#nxBatchRun": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbctl.sqlrpgle",
+   "symbol": "nxBatchRun",
+   "start": 57,
+   "end": 85,
+   "text": "dcl-proc nxBatchRun export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds run likeds(run_t) inz(*likeds);\n\n  if not holdRunLock(res);\n    return;\n  endif;\n  run.kind = nxRef(payload: 'kind');\n  run.businessDate = %date(nxRef(payload: 'businessDate'): *iso);\n  // The run before this one may have moved the day while this command waited for its key.\n  if not nxCheckDay(ctx: res)\n     or not findRun(run: res)\n     or not checkStart(ctx: run: res)\n     or not openRun(ctx: run: res);\n    return;\n  endif;\n  // From here on the command belongs to the date that it names, also when a step fails.\n  ctx.businessDate = run.businessDate;\n  if runSteps(ctx: run: nxRef(payload: 'failAtStep'): res)\n     and completeRun(run: res)\n     and listSteps(run: 'COMPLETED': res);\n    res.status = NX_COMPLETED;\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/batch/BatchRunStore.java#tryRunLock": {
+   "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunStore.java",
+   "symbol": "tryRunLock",
+   "start": 33,
+   "end": 36,
+   "text": "    /** False when another batch is running. The lock ends with the current transaction, also when the process dies. */\n    boolean tryRunLock() {\n        return jdbc.sql(\"select pg_try_advisory_xact_lock(?)\").param(RUN_LOCK).query(Boolean.class).single();\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/batch/BatchRunHandler.java#admit": {
+   "file": "server/src/main/java/io/nexus400/reference/batch/BatchRunHandler.java",
+   "symbol": "admit",
+   "start": 62,
+   "end": 68,
+   "text": "    /** Comes before the request key, or a repeated request would wait for the whole batch instead of being refused. */\n    @Override\n    public void admit() {\n        if (!runs.tryRunLock()) {\n            throw new NxException(ErrorCode.BATCH_SEQUENCE, null, \"Another batch is running.\");\n        }\n    }"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbcom.sqlrpgle#nxSnapshotStep": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbcom.sqlrpgle",
+   "symbol": "nxSnapshotStep",
+   "start": 86,
+   "end": 106,
+   "text": "dcl-proc nxSnapshotStep export;\n  dcl-pi *n ind;\n    run   likeds(run_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  exec sql\n    insert into GL_SNAPSHOT\n           (business_date, batch_kind, branch_code, gl_code, currency, net_debit)\n    select date(:run.businessDate), cast(:run.kind as varchar(3)), branch_code, gl_code, currency,\n           sum(case dr_cr when 'D' then amount else - amount end)\n      from JOURNAL_LINE\n     group by branch_code, gl_code, currency\n    having sum(case dr_cr when 'D' then amount else - amount end) <> 0;\n  if not nxSqlOk(sqlstate: sqlcode: 'insert snapshot': res);\n    return *off;\n  endif;\n  tally.items = sqlerrd(3);\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/closing/GlSnapshotStep.java#run": {
+   "file": "server/src/main/java/io/nexus400/reference/closing/GlSnapshotStep.java",
+   "symbol": "run",
+   "start": 24,
+   "end": 36,
+   "text": "    @Override\n    public Tally run(BatchContext context, Part part) {\n        int positions = jdbc.sql(\"\"\"\n                        insert into gl_snapshot (business_date, batch_kind, branch_code, gl_code, currency, closing_balance)\n                        select ?, ?, branch_code, gl_code, currency, sum(case dr_cr when 'D' then amount else -amount end)\n                        from journal_line\n                        group by branch_code, gl_code, currency\n                        having sum(case dr_cr when 'D' then amount else -amount end) <> 0\n                        \"\"\")\n                .params(context.businessDate(), context.kind().name())\n                .update();\n        return new Tally(positions, 0);\n    }"
+  },
+  "web/src/engine/batch/steps.ts#snapshotGl": {
+   "file": "web/src/engine/batch/steps.ts",
+   "symbol": "snapshotGl",
+   "start": 118,
+   "end": 123,
+   "text": "const snapshotGl = (kind: BatchKind): StepWork => (context) => {\n  const { state, work } = context\n  const balances = [...glBalances(state)].filter(([, balance]) => balance !== 0n).sort(([a], [b]) => (a < b ? -1 : 1))\n  work.put(state.glSnapshots, `${state.day.businessDate}/${kind}`, Object.fromEntries(balances.map(([key, balance]) => [key, formatMoney(balance)])))\n  return balances.length\n}"
+  },
+  "web/src/engine/journal.ts#glBalances": {
+   "file": "web/src/engine/journal.ts",
+   "symbol": "glBalances",
+   "start": 169,
+   "end": 179,
+   "text": "/** Balance per branch/gl/currency as debit minus credit, computed from every posted line. */\nexport function glBalances(state: EngineState): Map<string, Minor> {\n  const balances = new Map<string, Minor>()\n  for (const journal of state.journals) {\n    for (const line of journal.lines) {\n      const key = `${line.branch}/${line.gl}/${line.currency}`\n      balances.set(key, (balances.get(key) ?? 0n) + signed(line, parseMoney(line.amount)))\n    }\n  }\n  return balances\n}"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbseal.sqlrpgle#nxAuditSeal": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbseal.sqlrpgle",
+   "symbol": "nxAuditSeal",
+   "start": 95,
+   "end": 125,
+   "text": "// Two transactions, because every command needs the audit lock, also a refused one, and the\n// records of a busy day take long to hash. The first transaction holds the lock and only notes the\n// highest number: a command keeps the lock shared until its commit, so no lower number can appear\n// later. The second one hashes the records up to there without the lock.\ndcl-proc nxAuditSeal export;\n  dcl-pi *n ind;\n    run   likeds(run_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s sealedUpTo int(20);\n\n  exec sql\n    select coalesce(max(last_audit_no), 0)\n      into :sealedUpTo\n      from AUDIT_SEAL;\n  if not nxSqlOk(sqlstate: sqlcode: 'read sealed records': res);\n    return *off;\n  endif;\n  if tally.resumeAt = 0;\n    if not findLastRecord(tally.resumeAt: res);\n      return *off;\n    endif;\n    tally.more = (tally.resumeAt > sealedUpTo);\n    if tally.more;\n      return *on;\n    endif;\n  endif;\n  return sealRecords(run: sealedUpTo: tally.resumeAt: tally.items: res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbseal.sqlrpgle#digestRecords": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbseal.sqlrpgle",
+   "symbol": "digestRecords",
+   "start": 204,
+   "end": 270,
+   "text": "// Hashes the text of SPEC section 8 piece by piece, because the records of a busy day do not fit\n// into one variable. The last piece is kept back until it is known to be the last.\ndcl-proc digestRecords;\n  dcl-pi *n ind;\n    sealedUpTo int(20) const;\n    lastRecord int(20) const;\n    seal       likeds(seal_t);\n    res        likeds(result_t);\n  end-pi;\n\n  dcl-ds record likeds(record_t) inz(*likeds);\n  dcl-ds state likeds(hashState_t) inz(*likeds);\n  dcl-ds failure likeds(apiError_t) inz(*likeds);\n  dcl-ds hash likeds(hash_t) inz(*likeds);\n  dcl-s piece varchar(4000) ccsid(*utf8);\n  dcl-s separator varchar(1) ccsid(*utf8);\n\n  exec sql declare auditCursor cursor for\n    select audit_no,\n           cast(replace(varchar_format(occurred_at, 'YYYY-MM-DD HH24:MI:SS.NNNNNN'), ' ', 'T')\n                as varchar(26)),\n           business_date, user_id, role_code, branch_code, channel, operation,\n           coalesce(request_key, ''), outcome, replayed, coalesce(error_code, ''),\n           coalesce(reference, ''), coalesce(approval_id, ''), correlation_id,\n           coalesce(payload_digest, ''), execution_ms\n      from V_AUDIT\n     where audit_no > :sealedUpTo\n       and audit_no <= :lastRecord\n     order by audit_no\n     for read only;\n  exec sql open auditCursor;\n  if not nxSqlOk(sqlstate: sqlcode: 'open audit records': res);\n    return *off;\n  endif;\n\n  createContext(SHA_256: 'ALGD0500': state.token: failure);\n  state.operation = CONTINUE_HASH;\n  piece = seal.previousDigest + lineFeed.text;\n  dow *on;\n    exec sql fetch next from auditCursor into :record;\n    if not nxRowRead(sqlcode);\n      leave;\n    endif;\n    addToHash(piece: state: hash);\n    piece = separator + jsonLine(record);\n    separator = lineFeed.text;\n    seal.recordCount += 1;\n    if seal.recordCount = 1;\n      seal.firstNo = record.auditNo;\n    endif;\n    seal.lastNo = record.auditNo;\n  enddo;\n  if not nxSqlOk(sqlstate: sqlcode: 'fetch audit records': res);\n    return *off;\n  endif;\n  exec sql close auditCursor;\n  state.operation = FINISH_HASH;\n  addToHash(piece: state: hash);\n  seal.digest = hexDigits(hash);\n  return *on;\n\non-exit;\n  // A token that does not exist costs a penalty wait.\n  if state.token <> '';\n    callp(e) destroyContext(state.token: failure);\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/closing/AuditSealStep.java#run": {
+   "file": "server/src/main/java/io/nexus400/reference/closing/AuditSealStep.java",
+   "symbol": "run",
+   "start": 45,
+   "end": 67,
+   "text": "    /** The lock on the audit log waits for every command that has written its record, so no lower number can appear after the seal. */\n    @Override\n    public Tally run(BatchContext context, Part part) {\n        jdbc.sql(\"select block_audit_log()\").query((row, number) -> number).single();\n        Seal previous = jdbc.sql(\"\"\"\n                        select digest, coalesce(max(last_audit_no) over (), 0) as last_audit_no\n                        from audit_seal order by business_date desc limit 1\n                        \"\"\")\n                .query(Seal.class).optional().orElse(Seal.NONE);\n        SealedText text = new SealedText(previous.digest());\n        jdbc.sql(\"select * from v_audit where audit_no > ? order by audit_no\").param(previous.lastAuditNo())\n                .withFetchSize(FETCH_SIZE)\n                .query(row -> {\n                    text.add(row.getLong(\"audit_no\"), SortedJson.text(mapper.valueToTree(columns(row))));\n                });\n        jdbc.sql(\"\"\"\n                        insert into audit_seal (business_date, record_count, first_audit_no, last_audit_no, digest, previous_digest)\n                        values (?, ?, ?, ?, ?, ?)\n                        \"\"\")\n                .params(context.businessDate(), text.count(), text.first(), text.last(), text.digest(), previous.digest())\n                .update();\n        return new Tally(text.count(), 0);\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/closing/SealedText.java#digest": {
+   "file": "server/src/main/java/io/nexus400/reference/closing/SealedText.java",
+   "symbol": "digest",
+   "start": 53,
+   "end": 59,
+   "text": "    /** Ends the text. A seal without records still covers the line feed after the previous digest. */\n    String digest() {\n        if (count == 0) {\n            append(\"\\n\");\n        }\n        return HexFormat.of().formatHex(text.digest());\n    }"
+  },
+  "web/src/engine/audit.ts#sealDigest": {
+   "file": "web/src/engine/audit.ts",
+   "symbol": "sealDigest",
+   "start": 14,
+   "end": 17,
+   "text": "/** Digest of the previous seal, then each record as canonical JSON of its V_AUDIT columns, joined by line feeds. */\nexport function sealDigest(previousDigest: string | null, records: readonly AuditRecord[]): string {\n  return sha256([previousDigest ?? '', ...records.map((record) => canonicalJson(auditRow(record)))].join('\\n'))\n}"
+  },
+  "web/src/engine/audit.ts#sealAudit": {
+   "file": "web/src/engine/audit.ts",
+   "symbol": "sealAudit",
+   "start": 19,
+   "end": 38,
+   "text": "/**\n * Seals every record that no earlier seal covers. The end-of-day command itself and later batch\n * commands are written after the seal, so they belong to the next one and nothing stays unsealed.\n */\nexport function sealAudit(state: EngineState, work: UnitOfWork, sealedAt: string): number {\n  const previous = state.seals.at(-1) ?? null\n  const from = state.seals.reduce((last, seal) => Math.max(last, seal.lastAuditNo ?? 0), 0)\n  const records = state.audit.filter((record) => record.no > from)\n  const seal: AuditSeal = {\n    businessDate: state.day.businessDate,\n    recordCount: records.length,\n    firstAuditNo: records[0]?.no ?? null,\n    lastAuditNo: records.at(-1)?.no ?? null,\n    previousDigest: previous?.digest ?? null,\n    digest: sealDigest(previous?.digest ?? null, records),\n    sealedAt,\n  }\n  work.append(state.seals, Object.freeze(seal))\n  return records.length\n}"
+  },
+  "web/src/engine/audit.ts#verifySeals": {
+   "file": "web/src/engine/audit.ts",
+   "symbol": "verifySeals",
+   "start": 47,
+   "end": 58,
+   "text": "/** Recomputes every seal. A changed, removed or inserted record breaks its own seal. */\nexport function verifySeals(state: EngineState): SealVerification[] {\n  let previous: string | null = null\n  return state.seals.map((seal) => {\n    const records = seal.firstAuditNo === null || seal.lastAuditNo === null ? []\n      : state.audit.filter((record) => record.no >= (seal.firstAuditNo ?? 0) && record.no <= (seal.lastAuditNo ?? 0))\n    const actual = sealDigest(previous, records)\n    const intact = actual === seal.digest && seal.previousDigest === previous && records.length === seal.recordCount\n    previous = seal.digest\n    return { businessDate: seal.businessDate, intact, expected: seal.digest, actual }\n  })\n}"
+  }
+ }
+}

@@ -1,0 +1,15 @@
+create or replace view V_TERM_DEPOSIT for system name VTERMDEP (
+  account_no, cif_no, customer_name for column CUSTNAME, branch_code for column BRANCHCODE,
+  product_code for column PRODCODE, linked_account_no for column LINKEDACCT, principal, rate,
+  term_months for column TERMMTHS, start_date, maturity_date for column MATDATE,
+  instruction for column INSTRUCTN, td_status, accrued_posted for column ACCRPOST,
+  rollover_count for column ROLLCOUNT
+) as
+select t.account_no, a.cif_no, c.name, a.branch_code, a.product_code, t.linked_account_no, t.principal,
+       cast(t.rate as decimal(15, 6)), t.term_months, t.start_date, t.maturity_date, t.instruction, t.status, a.accrued_posted,
+       t.rollover_count
+  from TERM_DEPOSIT t
+  join ACCOUNT a on a.account_no = t.account_no
+  join CUSTOMER c on c.cif_no = a.cif_no;
+
+label on table V_TERM_DEPOSIT is 'Term deposits';

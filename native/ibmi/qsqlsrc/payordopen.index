@@ -1,0 +1,3 @@
+create index PAYMENT_ORDER_OPEN for system name PAYORDOPEN
+  on PAYMENT_ORDER (status)
+  where status in ('SENT', 'IN_DOUBT');

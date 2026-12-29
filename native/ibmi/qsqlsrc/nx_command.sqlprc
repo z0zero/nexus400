@@ -1,0 +1,24 @@
+-- The single write entry of the native engine. NXCMD runs in activation group NXAG and owns COMMIT and
+-- ROLLBACK there, so the unit of work of the calling connection is never touched.
+-- The program library is replaced by NXBUILD when the installation does not use NEXUS400.
+create or replace procedure NX_COMMAND (
+  in  p_operation   varchar(24),
+  in  p_channel     varchar(10),
+  in  p_user_id     varchar(10),
+  in  p_request_key varchar(200),
+  in  p_correlation varchar(64),
+  in  p_language    varchar(2),
+  in  p_payload     clob(131072) ccsid 1208,
+  out p_result      clob(131072) ccsid 1208,
+  out p_http_status integer
+)
+  language rpgle
+  specific NX_COMMAND
+  not deterministic
+  modifies sql data
+  called on null input
+  commit on return no
+  program type main
+  external name 'NEXUS400/NXCMD'
+  parameter style general with nulls;
+

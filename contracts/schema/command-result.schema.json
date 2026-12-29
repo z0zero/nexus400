@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus400.invalid/schema/command-result.schema.json",
+  "title": "Command result envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "operation", "requestKey", "executionMode", "replayed", "correlationId", "businessDate"],
+  "properties": {
+    "status": { "enum": ["POSTED", "PENDING_APPROVAL", "COMPLETED", "REJECTED", "FAILED"] },
+    "operation": { "type": "string" },
+    "requestKey": { "type": ["string", "null"], "description": "null when the key is missing or malformed" },
+    "reference": { "type": ["string", "null"], "pattern": "^NX[1-9][0-9]*$" },
+    "approvalId": { "type": ["string", "null"], "pattern": "^AP[1-9][0-9]*$" },
+    "businessDate": { "type": ["string", "null"], "format": "date", "description": "Business date of the bank, for a batch run the date it names. null only when it cannot be read" },
+    "executionMode": { "enum": ["SIMULATION", "REFERENCE", "NATIVE"] },
+    "replayed": { "type": "boolean" },
+    "correlationId": { "type": "string" },
+    "attempts": { "type": "integer", "minimum": 1 },
+    "error": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["code", "symbol", "message"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^NXB[0-9]{4}$" },
+        "symbol": { "type": "string" },
+        "message": { "type": "string" },
+        "field": { "type": ["string", "null"], "description": "Request field to correct, a path such as lines[1].accountNo inside a list, null when no single field is to blame" },
+        "detail": { "type": ["string", "null"], "description": "Explanation for a person. Its wording may differ between engines" }
+      }
+    },
+    "result": {
+      "type": ["object", "null"],
+      "description": "null without result fields. Operation-specific fields: cifNo, accountNo, holdId, vaNo, tillDifference, orderId, orderStatus, suspenseId, rate, idrAmount, runId, runStatus, steps[], checks[], approvalStatus, exceptionId. steps[] holds {step, status, itemCount, journalCount}, checks[] holds {check, result, difference}, riskFlags[] holds risk flag identifiers",
+      "additionalProperties": true
+    }
+  }
+}

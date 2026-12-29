@@ -1,0 +1,208 @@
+@layer page {
+  .prose {
+    display: grid;
+    gap: 10px;
+    max-width: 78ch;
+    color: var(--ink-2);
+  }
+
+  .statement {
+    max-width: 78ch;
+    font-size: 17px;
+    line-height: 26px;
+  }
+
+  .statement + .prose {
+    margin: 8px 0 18px;
+  }
+
+  .waiting {
+    color: var(--ink-3);
+  }
+
+  .heading {
+    margin: 22px 0 4px;
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+
+  .sources {
+    margin: 0;
+  }
+
+  .source {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 4px 20px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .source dt > * {
+    white-space: normal;
+  }
+
+  .source:first-child {
+    padding-top: 0;
+  }
+
+  .source:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .source dd {
+    max-width: 78ch;
+    margin: 0;
+  }
+
+  .runs {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .file {
+    color: var(--ink-3);
+    font: 500 13px/20px var(--mono);
+    overflow-wrap: anywhere;
+  }
+
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 340px);
+    gap: 0 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .number,
+  .by,
+  .detail {
+    color: var(--ink-3);
+  }
+
+  .by,
+  .detail {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .code {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .readings {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .readings th,
+  .readings td {
+    padding: 8px 0 8px 20px;
+    border-bottom: 1px solid var(--rule);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .readings th:first-child {
+    padding-left: 0;
+  }
+
+  .readings thead th {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    vertical-align: bottom;
+  }
+
+  .readings tbody th {
+    font-weight: 400;
+  }
+
+  .readings .end {
+    text-align: end;
+  }
+
+  .digest {
+    font-family: var(--mono);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .measures {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .measures li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* The section ends with a line of its own. */
+  .readings tbody tr:last-child > *,
+  .measures li:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .measure {
+    font-weight: 600;
+  }
+
+  .stages {
+    margin: 2px 0 0;
+  }
+
+  .stages div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 2px 0;
+  }
+
+  .stages dt {
+    color: var(--ink-3);
+  }
+
+  .stages dd {
+    margin: 0;
+    text-align: end;
+  }
+
+  .long div {
+    display: block;
+  }
+
+  .long dd {
+    text-align: start;
+  }
+
+  @media (max-width: 720px) {
+    .source {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .step {
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 4px 8px;
+    }
+
+    .step > :last-child {
+      grid-column: 2;
+    }
+  }
+}

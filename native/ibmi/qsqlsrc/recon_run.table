@@ -1,0 +1,11 @@
+create or replace table RECON_RUN (
+  recon_id varchar(20) not null,
+  business_date for column BUSDATE date not null,
+  run_at timestamp not null,
+  triggered_by for column TRIGBY varchar(10) not null,
+  overall_result for column OVERALL varchar(4) not null,
+  constraint recon_run_pk primary key (recon_id),
+  constraint recon_run_result check (overall_result in ('PASS', 'FAIL'))
+);
+
+label on table RECON_RUN is 'Reconciliation runs';

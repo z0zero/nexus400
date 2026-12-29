@@ -1,0 +1,36 @@
+@layer ui {
+  .pick {
+    min-width: 24px;
+    padding: 2px 0;
+    margin-block: -2px;
+    border: 0;
+    background: none;
+    color: var(--action-strong);
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .pick[aria-pressed='true'] {
+    font-weight: 600;
+  }
+
+  @media (pointer: coarse) {
+    .pick {
+      min-width: 44px;
+      padding-block: 12px;
+      margin-block: -5px;
+    }
+  }
+
+  @media print {
+    .pick {
+      display: inline;
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+}

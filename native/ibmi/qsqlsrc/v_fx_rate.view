@@ -1,0 +1,7 @@
+create or replace view V_FX_RATE (
+  currency, rate_date, buy_rate, mid_rate, sell_rate
+) as
+select currency, rate_date, buy_rate, mid_rate, sell_rate
+  from FX_RATE;
+
+label on table V_FX_RATE is 'FX rates';

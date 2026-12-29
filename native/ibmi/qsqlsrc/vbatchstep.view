@@ -1,0 +1,9 @@
+create or replace view V_BATCH_STEP for system name VBATCHSTEP (
+  run_id, step_no, step_name, step_status for column STEPSTS, item_count, journal_count for column JRNCOUNT,
+  attempt_count for column ATTEMPTS, started_at, completed_at for column COMPLAT,
+  error_detail for column ERRDETAIL
+) as
+select run_id, step_no, step_name, status, item_count, journal_count, attempt_count, started_at, completed_at, error_detail
+  from BATCH_STEP;
+
+label on table V_BATCH_STEP is 'Batch steps';

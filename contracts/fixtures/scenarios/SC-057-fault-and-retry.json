@@ -1,0 +1,125 @@
+{
+ "id": "SC-057-fault-and-retry",
+ "title": "A command that fails half way leaves nothing and is retried with its key",
+ "description": "Failed results are not stored, so the same key runs again, even with another amount. A replay and a refused command reach no fault point. A failed approval stays pending. 12500000 - 750000 - 100000 - 2500 = 11647500, 1000000 + 600000 = 1600000, 15000000 + 750000 + 60000000 = 75750000, 850000000 - 60000000 = 790000000. Till 100000000 + 600000. Five journals, none for a failed attempt.",
+ "seed": "core",
+ "tags": ["recovery", "idempotency", "rails", "maker-checker", "cash"],
+ "steps": [
+  {
+   "id": "transfer-fault",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc057-transfer",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "002400000001", "amount": "750000.00"},
+   "fault": "AFTER_DEBIT",
+   "expect": {"status": "FAILED", "error": "FAULT_INJECTED"}
+  },
+  {
+   "id": "transfer",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc057-transfer",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "002400000001", "amount": "750000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "transfer-replay",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc057-transfer",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "002400000001", "amount": "000750000.00"},
+   "fault": "BEFORE_COMMIT",
+   "expect": {"status": "POSTED", "replayed": true}
+  },
+  {
+   "id": "deposit-fault",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_DEPOSIT",
+   "requestKey": "sc057-deposit",
+   "payload": {"accountNo": "001400000005", "amount": "500000.00"},
+   "fault": "BEFORE_COMMIT",
+   "expect": {"status": "FAILED", "error": "FAULT_INJECTED"}
+  },
+  {"id": "deposit", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc057-deposit", "payload": {"accountNo": "001400000005", "amount": "600000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "external-fault",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc057-external",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "100000.00"},
+   "fault": "AFTER_DEBIT",
+   "expect": {"status": "FAILED", "error": "FAULT_INJECTED"}
+  },
+  {
+   "id": "external",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc057-external",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "100000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "refused",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc057-refused",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "002400000001", "amount": "90000000.00"},
+   "fault": "AFTER_DEBIT",
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "large-fault",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc057-large",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "002400000001", "amount": "60000000.00"},
+   "fault": "BEFORE_COMMIT",
+   "expect": {"status": "FAILED", "error": "FAULT_INJECTED"}
+  },
+  {
+   "id": "large",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc057-large",
+   "payload": {"fromAccountNo": "003410000001", "toAccountNo": "002400000001", "amount": "60000000.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "large-approve-fault",
+   "actor": "HEADTLR31",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc057-large-approve",
+   "payload": {"approvalId": "${large.approvalId}"},
+   "fault": "AFTER_DEBIT",
+   "expect": {"status": "FAILED", "error": "FAULT_INJECTED"}
+  },
+  {"id": "large-approve", "actor": "HEADTLR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc057-large-approve", "payload": {"approvalId": "${large.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "hold-fault",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "HOLD_PLACE",
+   "requestKey": "sc057-hold",
+   "payload": {"accountNo": "001400000005", "amount": "100000.00", "reason": "Dispute"},
+   "fault": "BEFORE_COMMIT",
+   "expect": {"status": "FAILED", "error": "FAULT_INJECTED"}
+  },
+  {"id": "hold", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_PLACE", "requestKey": "sc057-hold", "payload": {"accountNo": "001400000005", "amount": "100000.00", "reason": "Dispute"}, "expect": {"status": "COMPLETED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc057-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001400000001": "11647500.00", "001400000005": "1600000.00", "002400000001": "75750000.00", "003410000001": "790000000.00"},
+  "gl": {"001/1020/IDR": "100600000.00", "000/2310/IDR": "0.00", "001/4010/IDR": "-2500.00"},
+  "journalCount": 5
+ }
+}

@@ -1,0 +1,16 @@
+-- One row per finished cycle, so a restarted maturity step cannot pay twice.
+create or replace table TERM_DEPOSIT_CYCLE for system name TDCYCLE (
+  account_no varchar(12) not null,
+  maturity_date for column MATDATE date not null,
+  processed_on for column PROCON date not null,
+  instruction for column INSTRUCTN varchar(18) not null,
+  gross decimal(19, 2) not null,
+  tax decimal(19, 2) not null,
+  journal_no bigint,
+  constraint term_deposit_cycle_pk primary key (account_no, maturity_date),
+  constraint term_deposit_cycle_deposit foreign key (account_no) references TERM_DEPOSIT (account_no),
+  constraint term_deposit_cycle_journal foreign key (journal_no) references JOURNAL (journal_no),
+  constraint term_deposit_cycle_amounts check (gross >= 0 and tax >= 0)
+);
+
+label on table TERM_DEPOSIT_CYCLE is 'Finished term deposit cycles';

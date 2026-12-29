@@ -1,0 +1,159 @@
+{
+ "id": "SC-060-closing-and-suspense-authority",
+ "title": "Payout totals and suspense credits count for the authority of the checker",
+ "description": "001400000005 holds 1000000 + 4999000000 = 5000000000, the authority of a branch manager. One rupiah more at approval or in the request is too much. 5600000 + 5000000000 = 5005600000. A suspense credit of 250000000 is within back office authority, 250000001 needs finance, the return of 300000000 has no amount. 12500000 - 1 + 1 + 250000001 + 250000000 = 512500001. RTGS keeps 4999000000 + 250000001 + 250000000 = 5499000001.",
+ "seed": "core",
+ "tags": ["accounts", "suspense", "maker-checker", "authority"],
+ "steps": [
+  {
+   "id": "large-credit",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "INCOMING_CREDIT",
+   "requestKey": "sc060-large-credit",
+   "payload": {"rail": "RTGS", "toAccountNo": "001400000005", "amount": "4999000000.00", "senderBank": "Synthetic Bank", "senderName": "Synthetic Sender"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "close",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc060-close",
+   "payload": {"accountNo": "001400000005", "payoutAccountNo": "001400000003", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "one-more",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc060-one-more",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000005", "amount": "1.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "close-grown",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc060-close-grown",
+   "payload": {"approvalId": "${close.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "close-above",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc060-close-above",
+   "payload": {"accountNo": "001400000005", "payoutAccountNo": "001400000003", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "one-less",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc060-one-less",
+   "payload": {"fromAccountNo": "001400000005", "toAccountNo": "001400000001", "amount": "1.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "close-above-approve",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc060-close-above-approve",
+   "payload": {"approvalId": "${close-above.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "close-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc060-close-approve", "payload": {"approvalId": "${close.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "close-above-reject",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc060-close-above-reject",
+   "payload": {"approvalId": "${close-above.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "held-one",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "INCOMING_CREDIT",
+   "requestKey": "sc060-held-one",
+   "payload": {"rail": "RTGS", "toAccountNo": "001499999999", "amount": "250000001.00", "senderBank": "Synthetic Bank", "senderName": "Synthetic Sender"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "held-two",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "INCOMING_CREDIT",
+   "requestKey": "sc060-held-two",
+   "payload": {"rail": "RTGS", "toAccountNo": "001499999999", "amount": "250000000.00", "senderBank": "Synthetic Bank", "senderName": "Synthetic Sender"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "held-three",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "INCOMING_CREDIT",
+   "requestKey": "sc060-held-three",
+   "payload": {"rail": "RTGS", "toAccountNo": "001499999999", "amount": "300000000.00", "senderBank": "Synthetic Bank", "senderName": "Synthetic Sender"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "credit-one",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "SUSPENSE_RESOLVE",
+   "requestKey": "sc060-credit-one",
+   "payload": {"suspenseId": "${held-one.result.suspenseId}", "action": "CREDIT_ACCOUNT", "accountNo": "001400000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "credit-one-back-office",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc060-credit-one-back-office",
+   "payload": {"approvalId": "${credit-one.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "credit-one-manager",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc060-credit-one-manager",
+   "payload": {"approvalId": "${credit-one.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "credit-one-approve", "actor": "FINANCE01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc060-credit-one-approve", "payload": {"approvalId": "${credit-one.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "credit-two",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "SUSPENSE_RESOLVE",
+   "requestKey": "sc060-credit-two",
+   "payload": {"suspenseId": "${held-two.result.suspenseId}", "action": "CREDIT_ACCOUNT", "accountNo": "001400000001"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "credit-two-approve", "actor": "BACKOFC02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc060-credit-two-approve", "payload": {"approvalId": "${credit-two.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "return-three",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "SUSPENSE_RESOLVE",
+   "requestKey": "sc060-return-three",
+   "payload": {"suspenseId": "${held-three.result.suspenseId}", "action": "RETURN"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "return-three-approve", "actor": "BACKOFC01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc060-return-three-approve", "payload": {"approvalId": "${return-three.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc060-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "512500001.00", "001400000003": "5005600000.00", "001400000005": "0.00"}, "gl": {"000/2300/IDR": "0.00", "000/1130/IDR": "55499000001.00"}, "journalCount": 10}
+}

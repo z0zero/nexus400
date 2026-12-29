@@ -1,0 +1,4 @@
+create sequence RISK_FLAG_SEQ for system name RISKSEQ
+  as bigint start with 1 increment by 1 no cycle no cache order;
+
+label on sequence RISK_FLAG_SEQ is 'Risk flag numbers';

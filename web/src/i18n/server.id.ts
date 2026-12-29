@@ -1,0 +1,62 @@
+import { dictionary } from './core'
+import en from './server.en'
+
+export const server = dictionary(en, {
+  'title': 'Masuk',
+  'sub': 'Ke bank di server ini. Semua nasabah dan pegawainya rekaan.',
+  'signIn': 'Sesi Anda',
+  'user': 'Pengguna',
+  'user.empty': 'Isi pengguna Anda, misalnya TELLER01.',
+  'password': 'Kata sandi',
+  'password.empty': 'Isi kata sandi Anda.',
+  'password.hint': 'Semua orang di sini memakai kata sandi sandbox yang sama. Nilai awalnya ada di berkas .env.example. Jangan pernah memakai kata sandi asli.',
+  'submit': 'Masuk',
+  'message': 'Isi pengguna dan kata sandi, atau pilih seseorang di bawah.',
+  'failed': 'Pengguna dan kata sandi tidak cocok.',
+  'throttled': 'Terlalu banyak percobaan dari alamat ini. Tunggu satu menit, lalu masuk lagi.',
+  'silent': 'Server tidak menjawab. Jalankan servernya, lalu masuk lagi.',
+
+  'ended.EXPIRED': 'Sesi Anda sudah berakhir',
+  'ended.EXPIRED.body': 'Masuk lagi sebagai {user}, dan halaman kembali seperti saat Anda tinggalkan. Orang lain mulai dari lembar harian dan tidak melihat pekerjaan Anda.',
+  'ended.ENGINE': 'Sekarang mesin lain yang menjawab',
+  'ended.ENGINE.body': 'Anda tadi bekerja pada: {before}. Sekarang server menjawab sebagai: {now}. Pembukuannya terpisah, jadi draf dan permintaan terbuka dari sesi sebelumnya sudah dihapus dari tab ini.',
+
+  'engine': 'Mesin',
+  'engine.silent': 'Tidak ada mesin yang menjawab',
+  'engine.silent.body': 'Tidak ada yang menggantikannya. Halaman ini tidak pernah beralih sendiri ke simulasi peramban.',
+  'engine.asking': 'Menghubungi server',
+  'engine.again': 'Hubungi lagi',
+
+  'staff': 'Pegawai sandbox',
+  'staff.note': 'Memilih seseorang mengisi kolom pengguna.',
+
+  'open': 'Masuk sebagai {name}, {role}. Buka sesi',
+  'session': 'Sesi',
+  'session.branch': 'Cabang',
+  'session.role': 'Peran',
+  'session.authority': 'Wewenang sendiri',
+  'session.authority.none': 'Tidak ada',
+  'session.until': 'Berakhir',
+  'session.server': 'Server',
+  'session.engine': 'Mesin',
+  'session.database': 'Basis data',
+  'session.database.away': 'tidak dapat dijangkau',
+  'session.build': 'Versi',
+  'session.build.unknown': 'commit tidak tercatat',
+  'session.ibmi': 'Layanan IBM i',
+  'session.ibmi.none': 'Tidak ada yang terhubung. Verifikasi native belum dilakukan.',
+  'session.ibmi.ready': 'Tersedia, build {build}',
+  'signOut': 'Keluar dari sesi',
+  'signOut.note': 'Draf dan permintaan terbuka tetap ada di tab ini sampai Anda menutupnya. Hanya Anda yang menemukannya lagi.',
+
+  'native.NOT_CONFIGURED': 'Server ini belum dihubungkan ke IBM i',
+  'native.UNREACHABLE': 'IBM i tidak menjawab',
+  'native.INCOMPLETE': 'Layanan di IBM i belum lengkap',
+  'native.body': 'Server ini hanya menjalankan mesin native. Tidak ada mesin lain yang mengambil alih: sampai layanan menjawab, halaman tetap kosong dan tidak ada yang dapat dibukukan.',
+  'native.pending': 'Verifikasi native belum dilakukan. Belum ada proses di IBM i yang tercatat.',
+  'native.detail': 'Dilaporkan oleh server:',
+
+  'reset.help': 'Mengembalikan hari pembukuan pertama untuk semua orang yang memakai server ini, dan menghapus semua yang sudah dibukukan.',
+  'reset.busy': 'Sandbox belum diatur ulang karena pekerjaan lain masih berjalan. Coba lagi setelah selesai.',
+  'reset.failed': 'Sandbox belum diatur ulang, atau jawabannya hilang. Coba lagi.',
+})

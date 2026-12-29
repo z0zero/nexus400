@@ -1,0 +1,2 @@
+create index JOURNAL_BY_REQUEST for system name JRNREQ
+  on JOURNAL (request_key);

@@ -1,0 +1,46 @@
+@layer page {
+  .note {
+    margin-top: 12px;
+    color: var(--ink-2);
+  }
+
+  .long {
+    font-family: var(--mono);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .digest {
+    font-family: var(--mono);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .form {
+    display: grid;
+    gap: 14px;
+    max-width: 640px;
+    margin-top: 14px;
+  }
+
+  .result {
+    margin-top: 16px;
+  }
+
+  .lines {
+    display: grid;
+    gap: 12px;
+    padding-top: 14px;
+  }
+
+  .changed {
+    background: var(--wait-tint);
+    color: var(--wait);
+    font-weight: 600;
+  }
+
+  .lines dt {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+}

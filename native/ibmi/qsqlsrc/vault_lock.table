@@ -1,0 +1,9 @@
+-- One row per branch. Vault cash is a sum over journal lines, so a command that takes cash out of the vault
+-- locks this row before it reads the sum. BRANCH cannot serve, because every posting refers to its rows.
+create or replace table VAULT_LOCK (
+  branch_code for column BRANCHCODE varchar(3) not null,
+  constraint vault_lock_pk primary key (branch_code),
+  constraint vault_lock_branch foreign key (branch_code) references BRANCH (code)
+);
+
+label on table VAULT_LOCK is 'Serialisation points for vault cash';

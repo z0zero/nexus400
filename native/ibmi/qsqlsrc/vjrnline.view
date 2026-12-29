@@ -1,0 +1,11 @@
+create or replace view V_JOURNAL_LINE for system name VJRNLINE (
+  journal_no, reference, line_no, txn_code, business_date for column BUSDATE,
+  branch_code for column BRANCHCODE, gl_code, account_no, currency, dr_cr, amount,
+  balance_after for column BALAFTER, posted_at
+) as
+select l.journal_no, j.reference, l.line_no, j.txn_code, l.business_date, l.branch_code, l.gl_code, l.account_no, l.currency,
+       l.dr_cr, l.amount, l.balance_after, j.posted_at
+  from JOURNAL_LINE l
+  join JOURNAL j on j.journal_no = l.journal_no;
+
+label on table V_JOURNAL_LINE is 'Journal lines';

@@ -1,0 +1,184 @@
+@layer ui {
+  .before {
+    margin-bottom: 16px;
+  }
+
+  .after {
+    margin-top: 16px;
+  }
+
+  /* Form on the left, consequences on the right, as on a slip with its counterfoil. */
+  .work {
+    display: grid;
+    grid-template-columns: minmax(0, 560px) minmax(340px, 1fr);
+    align-items: start;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+    background: var(--sheet);
+  }
+
+  .form {
+    min-width: 0;
+    padding: var(--pad);
+  }
+
+  /* Facts between the fields keep the column of the inputs. */
+  @media (min-width: 721px) {
+    .form {
+      --facts-label: 150px;
+    }
+  }
+
+  .aside {
+    align-self: stretch;
+    min-width: 0;
+    border-left: 1px solid var(--rule);
+  }
+
+  .aside > * + *,
+  .effect > * + * {
+    border-top: 1px solid var(--rule);
+  }
+
+  /* The lines of a voucher need the whole width. */
+  .voucher {
+    display: block;
+  }
+
+  .voucher .aside {
+    border-top: 1px solid var(--rule);
+    border-left: 0;
+  }
+
+  .block {
+    display: grid;
+    gap: 10px;
+    padding: 14px 12px 16px;
+  }
+
+  .flush {
+    padding: 14px 0 0;
+  }
+
+  .flush > .title {
+    padding-inline: 12px;
+  }
+
+  .title {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .note {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    color: var(--ink-2);
+  }
+
+  .waits {
+    color: var(--wait);
+    font-weight: 600;
+  }
+
+  .effectFacts {
+    padding: 14px var(--pad);
+  }
+
+  .effectLines {
+    border-top: 1px solid var(--rule);
+  }
+
+  .reference {
+    font: 650 30px/38px var(--mono);
+    letter-spacing: -0.5px;
+  }
+
+  /* Inside a dialog everything starts at the edge of its title. */
+  .facts {
+    padding: 14px 20px;
+  }
+
+  .command {
+    display: grid;
+    gap: 14px;
+    padding: 14px 20px 16px;
+  }
+
+  .command:empty {
+    display: none;
+  }
+
+  .intro {
+    display: grid;
+    gap: 6px;
+    max-width: 64ch;
+  }
+
+  .effect,
+  .lastWord {
+    border-top: 1px solid var(--rule);
+  }
+
+  .effect > :not(table) {
+    padding: 14px 20px 16px;
+  }
+
+  .result > section {
+    padding-inline: 20px;
+  }
+
+  .result :is(th, td):first-child,
+  .effect > table :is(th, td):first-child {
+    padding-left: 20px;
+  }
+
+  .result :is(th, td):last-child,
+  .effect > table :is(th, td):last-child {
+    padding-right: 20px;
+  }
+
+  .lastWord > * {
+    padding: 10px 20px;
+  }
+
+  @media (max-width: 999px) {
+    .work {
+      display: block;
+    }
+
+    .aside {
+      border-top: 1px solid var(--rule);
+      border-left: 0;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .facts,
+    .command {
+      padding: 14px 16px;
+    }
+
+    .effect > :not(table) {
+      padding: 12px 16px 14px;
+    }
+
+    .result > section {
+      padding-inline: 16px;
+    }
+
+    .result :is(th, td):first-child,
+    .effect > table :is(th, td):first-child {
+      padding-left: 16px;
+    }
+
+    .result :is(th, td):last-child,
+    .effect > table :is(th, td):last-child {
+      padding-right: 16px;
+    }
+
+    .lastWord > * {
+      padding: 10px 16px;
+    }
+  }
+}

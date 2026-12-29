@@ -1,0 +1,9 @@
+create or replace table CURRENCY (
+  code varchar(3) not null,
+  name varchar(40) ccsid 1208 not null,
+  posting_scale for column POSTSCALE smallint not null,
+  constraint currency_pk primary key (code),
+  constraint currency_scale check (posting_scale between 0 and 2)
+);
+
+label on table CURRENCY is 'Currencies and their posting scale';

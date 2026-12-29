@@ -1,0 +1,193 @@
+{
+ "id": "SC-062-value-limits",
+ "title": "Highest and lowest values of rates and parameters",
+ "description": "On 2026-03-02 the seeded rates are 31 days old and stay unusable at the highest age of 30, a rate dated 2026-01-31 is 30 days old and works: 10 USD x 16000 = 160000, 12500000 + 160000 = 12660000. With the cash threshold at 999999999999 a deposit of 500000000 raises no flag. The highest FX rate is 999999999.999999; a seventh decimal is refused even when it is zero.",
+ "seed": "core",
+ "seedOverrides": {"businessDate": "2026-03-02"},
+ "tags": ["parameters", "fx", "validation", "risk"],
+ "steps": [
+  {
+   "id": "money-above",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-money-above",
+   "payload": {"key": "risk.largeCash.idr", "value": "1000000000000", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "money-fraction",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-money-fraction",
+   "payload": {"key": "risk.largeCash.idr", "value": "999999999999.99", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "rate-above",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-rate-above",
+   "payload": {"key": "tax.interest.ratePercent", "value": "100.000001", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "rate-seven-decimals",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-rate-seven-decimals",
+   "payload": {"key": "tax.interest.ratePercent", "value": "20.0000000", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "age-above",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-age-above",
+   "payload": {"key": "fx.rate.maxAgeDays", "value": "31", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "count-above",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-count-above",
+   "payload": {"key": "risk.velocity.count", "value": "10000", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "attempts-above",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-attempts-above",
+   "payload": {"key": "retry.maxAttempts", "value": "11", "reason": "Policy review"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "money",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-money",
+   "payload": {"key": "risk.largeCash.idr", "value": "999999999999", "reason": "Policy review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "money-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc062-money-approve", "payload": {"approvalId": "${money.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "count",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-count",
+   "payload": {"key": "risk.velocity.count", "value": "9999", "reason": "Policy review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "count-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc062-count-approve", "payload": {"approvalId": "${count.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "attempts",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-attempts",
+   "payload": {"key": "retry.maxAttempts", "value": "10", "reason": "Policy review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "attempts-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc062-attempts-approve", "payload": {"approvalId": "${attempts.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "rate-high",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-rate-high",
+   "payload": {"key": "tax.interest.ratePercent", "value": "100", "reason": "Policy review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "rate-high-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc062-rate-high-approve", "payload": {"approvalId": "${rate-high.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "rate-low",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-rate-low",
+   "payload": {"key": "tax.interest.ratePercent", "value": "0", "reason": "Policy review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "rate-low-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc062-rate-low-approve", "payload": {"approvalId": "${rate-low.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "age",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "PARAMETER_UPDATE",
+   "requestKey": "sc062-age",
+   "payload": {"key": "fx.rate.maxAgeDays", "value": "30", "reason": "Policy review"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "age-approve", "actor": "ADMIN02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc062-age-approve", "payload": {"approvalId": "${age.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "fx-seven-decimals",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc062-fx-seven-decimals",
+   "payload": {"currency": "SGD", "rateDate": "2026-03-02", "buy": "1.0000000", "mid": "2", "sell": "3"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "fx-above",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc062-fx-above",
+   "payload": {"currency": "SGD", "rateDate": "2026-03-02", "buy": "1", "mid": "2", "sell": "1000000000.000000"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "fx-highest",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc062-fx-highest",
+   "payload": {"currency": "SGD", "rateDate": "2026-03-02", "buy": "0.000001", "mid": "2", "sell": "999999999.999999"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "fx-highest-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc062-fx-highest-approve", "payload": {"approvalId": "${fx-highest.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "deal-31-days",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc062-deal-31-days",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "10.00"},
+   "expect": {"status": "REJECTED", "error": "FX_RATE_UNAVAILABLE"}
+  },
+  {
+   "id": "fx-30-days",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "FX_RATE_SET",
+   "requestKey": "sc062-fx-30-days",
+   "payload": {"currency": "USD", "rateDate": "2026-01-31", "buy": "16000", "mid": "16000", "sell": "16000"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "fx-30-days-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc062-fx-30-days-approve", "payload": {"approvalId": "${fx-30-days.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "deal-30-days",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "FX_DEAL",
+   "requestKey": "sc062-deal-30-days",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "001400000001", "foreignAmount": "10.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "cash", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc062-cash", "payload": {"accountNo": "001400000005", "amount": "500000000.00"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "cash-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc062-cash-approve", "payload": {"approvalId": "${cash.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc062-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "12660000.00", "001420000001": "990.00", "001400000005": "501000000.00"}, "journalCount": 2}
+}

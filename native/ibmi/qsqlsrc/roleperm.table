@@ -1,0 +1,8 @@
+create or replace table ROLE_PERMISSION for system name ROLEPERM (
+  role_code varchar(20) not null,
+  permission_code for column PERMCODE varchar(24) not null,
+  constraint role_permission_pk primary key (role_code, permission_code),
+  constraint role_permission_role foreign key (role_code) references APP_ROLE (code)
+);
+
+label on table ROLE_PERMISSION is 'Permissions per role';

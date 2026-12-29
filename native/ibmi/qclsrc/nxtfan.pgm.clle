@@ -1,0 +1,62 @@
+/* Sends the requests of one test step from several jobs at the same time.    */
+/*                                                                            */
+/* &SCENARIO  number of the scenario                                          */
+/* &STEP      number of the step                                              */
+/* &JOBS      number of jobs, three digits                                    */
+/* &ENDED     returns Y when all jobs have ended                              */
+             PGM        PARM(&SCENARIO &STEP &JOBS &ENDED)
+             DCL        VAR(&SCENARIO) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&STEP) TYPE(*CHAR) LEN(4)
+             DCL        VAR(&JOBS) TYPE(*CHAR) LEN(3)
+             DCL        VAR(&ENDED) TYPE(*CHAR) LEN(1)
+             DCL        VAR(&LIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&NBR) TYPE(*CHAR) LEN(6)
+             DCL        VAR(&MSGQ) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&MSGID) TYPE(*CHAR) LEN(7)
+             DCL        VAR(&TYPE) TYPE(*CHAR) LEN(2)
+             DCL        VAR(&WORKER) TYPE(*CHAR) LEN(3)
+             DCL        VAR(&COUNT) TYPE(*INT) LEN(4)
+             DCL        VAR(&I) TYPE(*INT) LEN(4)
+             MONMSG     MSGID(CPF0000 MCH0000) EXEC(GOTO +
+                          CMDLBL(CLEANUP))
+
+             CHGVAR     VAR(&ENDED) VALUE('N')
+             CHGVAR     VAR(&COUNT) VALUE(&JOBS)
+             RTVOBJD    OBJ(NXTESTQ) OBJTYPE(*JOBQ) RTNLIB(&LIB)
+             RTVJOBA    NBR(&NBR)
+             CHGVAR     VAR(&MSGQ) VALUE('NXT' *CAT &NBR)
+             CRTMSGQ    MSGQ(&LIB/&MSGQ) TEXT('Test jobs')
+
+/* Every worker reports to the queue, and then waits for this lock before it  */
+/* sends its first request.                                                   */
+             ALCOBJ     OBJ((&LIB/NXTSTGO *DTAARA *EXCL)) WAIT(0)
+             DOFOR      VAR(&I) FROM(1) TO(&COUNT)
+             CHGVAR     VAR(&WORKER) VALUE(&I)
+             SBMJOB     CMD(CALL PGM(&LIB/NXTSTW) PARM(&SCENARIO +
+                          &STEP &WORKER &JOBS &MSGQ)) JOB(NXTSTW) +
+                          JOBD(&LIB/NXBATCHD) JOBQ(&LIB/NXTESTQ) +
+                          INLLIBL(*JOBD) MSGQ(&LIB/&MSGQ)
+             ENDDO
+/* Information (04) is the report of a worker. A completion message in its    */
+/* place comes from a job that ended early, and nothing from one that did not */
+/* start.                                                                     */
+             DOFOR      VAR(&I) FROM(1) TO(&COUNT)
+             RCVMSG     MSGQ(&LIB/&MSGQ) WAIT(60) RTNTYPE(&TYPE)
+             IF         COND(&TYPE *NE '04') THEN(GOTO +
+                          CMDLBL(CLEANUP))
+             ENDDO
+             DLCOBJ     OBJ((&LIB/NXTSTGO *DTAARA *EXCL))
+
+             DOFOR      VAR(&I) FROM(1) TO(&COUNT)
+             RCVMSG     MSGQ(&LIB/&MSGQ) WAIT(600) MSGID(&MSGID)
+             IF         COND(&MSGID *EQ ' ') THEN(GOTO +
+                          CMDLBL(CLEANUP))
+             ENDDO
+             CHGVAR     VAR(&ENDED) VALUE('Y')
+
+/* After a failure the lock may still be held, and the workers wait for it.   */
+ CLEANUP:    DLCOBJ     OBJ((&LIB/NXTSTGO *DTAARA *EXCL))
+             MONMSG     MSGID(CPF0000)
+             DLTMSGQ    MSGQ(&LIB/&MSGQ)
+             MONMSG     MSGID(CPF0000)
+             ENDPGM

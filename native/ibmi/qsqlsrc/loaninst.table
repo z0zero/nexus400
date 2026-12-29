@@ -1,0 +1,23 @@
+create or replace table LOAN_INSTALMENT for system name LOANINST (
+  account_no varchar(12) not null,
+  instalment_no for column INSTALNO integer not null,
+  due_date date not null,
+  principal decimal(19, 2) not null,
+  interest decimal(19, 2) not null,
+  penalty decimal(19, 2),
+  status varchar(9) not null default 'SCHEDULED',
+  recognised_on for column RECOGON date,
+  paid_on date,
+  paid_journal_no for column PAIDJRN bigint,
+  constraint loan_instalment_pk primary key (account_no, instalment_no),
+  constraint loan_instalment_loan foreign key (account_no) references LOAN (account_no),
+  constraint loan_instalment_journal foreign key (paid_journal_no) references JOURNAL (journal_no),
+  constraint loan_instalment_status check (status in ('SCHEDULED', 'DUE', 'PAID', 'CANCELLED')),
+  constraint loan_instalment_amounts check (instalment_no > 0 and principal >= 0 and interest >= 0
+    and (penalty is null or penalty >= 0)),
+  constraint loan_instalment_paid check ((status = 'PAID' and paid_on is not null)
+    or (status <> 'PAID' and paid_on is null)),
+  constraint loan_instalment_recognised check (status not in ('DUE', 'PAID') or recognised_on is not null)
+);
+
+label on table LOAN_INSTALMENT is 'Loan instalments';

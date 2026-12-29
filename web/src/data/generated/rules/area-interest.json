@@ -1,0 +1,996 @@
+{
+ "rules": {
+  "INT-ROUNDING": {
+   "why": {
+    "en": "Rounding in between would give another result in each engine. Refusing extra decimals keeps the bank from changing what the customer wrote.",
+    "id": "Pembulatan di tengah jalan akan memberi hasil berbeda di setiap mesin. Dengan menolak desimal berlebih, bank tidak mengubah apa yang ditulis nasabah."
+   },
+   "decisions": [
+    "0006"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "1",
+     "title": "Money, rates and rounding",
+     "line": 11,
+     "before": "",
+     "text": "`round(x)` is HALF_UP (half away from zero) to the posting scale. `round6` and `round12` are HALF_UP to 6 and 12 decimals. RPG half-adjust (`eval(h)`, `%dech`) has the same behaviour.",
+     "after": ""
+    },
+    {
+     "section": "1",
+     "title": "Money, rates and rounding",
+     "line": 15,
+     "before": "",
+     "text": "`simpleInterest(balance, rate, days) = balance * rate * days / 36500`, multiplication before division, rounded once at the end by the stated function. Day count is actual/365.",
+     "after": ""
+    },
+    {
+     "section": "1",
+     "title": "Money, rates and rounding",
+     "line": 10,
+     "before": "",
+     "text": "Each currency has a posting scale: IDR 0, USD, SGD and EUR 2. Every posted amount is a multiple of the posting scale unit and still stored with two decimals. Intermediate results keep up to 63 digits. On Db2 for i the formulas below run in RPG, or in SQL with a decimal result precision of 63.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxmoney.rpgle#nxRound",
+     "native/ibmi/qrpglesrc/rules/nxmoney.rpgle#nxRound6",
+     "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxSimpleInterest"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/core/money/Rounding.java#round",
+     "server/src/main/java/io/nexus400/core/money/Rounding.java#round6",
+     "server/src/main/java/io/nexus400/rules/SimpleInterestBasis.java#toPosting"
+    ],
+    "ts": [
+     "web/src/engine/money.ts#divideHalfUp",
+     "web/src/engine/money.ts#roundToPosting",
+     "web/src/engine/rules/interest.ts#simpleInterest"
+    ]
+   },
+   "example": {
+    "scenario": "SC-017",
+    "steps": [
+     {
+      "id": "buy-sgd",
+      "operation": "FX_DEAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "200.00",
+      "currency": "SGD",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "sell-eur",
+      "operation": "FX_DEAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "100.45",
+      "currency": "EUR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "third-decimal",
+      "operation": "FX_DEAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "10.005",
+      "currency": "USD",
+      "status": "REJECTED",
+      "error": "AMOUNT_SCALE",
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "FXD",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "000",
+       "gl": "1310",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1953753.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001420000003",
+       "currency": "EUR",
+       "drCr": "D",
+       "amount": "100.45"
+      },
+      {
+       "branch": "000",
+       "gl": "1300",
+       "accountNo": null,
+       "currency": "EUR",
+       "drCr": "C",
+       "amount": "100.45"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000003",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1953753.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "EUR",
+       "drCr": "D",
+       "amount": "100.45"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1953753.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1953753.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "EUR",
+       "drCr": "C",
+       "amount": "100.45"
+      }
+     ]
+    }
+   }
+  },
+  "INT-SAVINGS": {
+   "why": {
+    "en": "A Friday carries three days. The balance at end of day decides, not an average.",
+    "id": "Hari Jumat membawa tiga hari. Yang menentukan adalah saldo akhir hari, bukan rata-rata."
+   },
+   "decisions": [],
+   "work": {
+    "en": [
+     "Accrued with six decimals",
+     "Posted, rounded to whole rupiah"
+    ],
+    "id": [
+     "Akrual dengan enam desimal",
+     "Yang dibukukan, dibulatkan ke rupiah penuh"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "6",
+     "title": "Interest, tax and fees",
+     "line": 176,
+     "before": "",
+     "text": "**Savings and giro accrual** (EOD). For every non-closed transactional account with positive ledger balance: rate is the highest tier whose minimum balance is at or below the ledger balance and applies to the whole balance; `days` is the calendar days from the business date to the next business date. `accrued += round6(balance * rate * days / 36500)`. Then `newPosted = round(accrued)`, `delta = newPosted - accruedPosted`, `accruedPosted = newPosted`. Deltas are summed per branch and currency into one ACS journal. Because the posted figure is the rounded running total, payable equals what is later capitalised and no residue accumulates in the GL.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxSelectRate",
+     "native/ibmi/qrpglesrc/batch/nxbacr.sqlrpgle#nxSavingsAccrual"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/SavingsInterest.java#rate",
+     "server/src/main/java/io/nexus400/rules/SavingsInterest.java#accrued"
+    ],
+    "ts": [
+     "web/src/engine/catalog.ts#tierRate",
+     "web/src/engine/rules/interest.ts#accrueBy"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "eod-january",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "ACS",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "002",
+       "gl": "5010",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2024.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2100",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2024.00"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "round6",
+       "(",
+       "15000000",
+       "*",
+       "1.5",
+       "*",
+       "3",
+       "/",
+       "36500",
+       ")"
+      ],
+      "result": "1849.315068"
+     },
+     {
+      "terms": [
+       "round",
+       "(",
+       "1849.315068",
+       ")"
+      ],
+      "result": "1849"
+     }
+    ]
+   }
+  },
+  "INT-POSTED-DELTA": {
+   "why": {
+    "en": "Rounding each day on its own would drift. This way the payable always equals what will be paid later.",
+    "id": "Jika setiap hari dibulatkan sendiri, hasilnya akan bergeser. Dengan cara ini utang bunga selalu sama dengan yang nanti dibayarkan."
+   },
+   "decisions": [
+    "0006"
+   ],
+   "work": {
+    "en": [
+     "Rounded total minus the amount already posted"
+    ],
+    "id": [
+     "Total yang dibulatkan dikurangi jumlah yang sudah dibukukan"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "6",
+     "title": "Interest, tax and fees",
+     "line": 176,
+     "before": "**Savings and giro accrual** (EOD). For every non-closed transactional account with positive ledger balance: rate is the highest tier whose minimum balance is at or below the ledger balance and applies to the whole balance; `days` is the calendar days from the business date to the next business date. `accrued += round6(balance * rate * days / 36500)`. ",
+     "text": "Then `newPosted = round(accrued)`, `delta = newPosted - accruedPosted`, `accruedPosted = newPosted`. Deltas are summed per branch and currency into one ACS journal. Because the posted figure is the rounded running total, payable equals what is later capitalised and no residue accumulates in the GL.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxPostedDelta"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/accrual/DailyInterest.java#postedDelta"
+    ],
+    "ts": [
+     "web/src/engine/rules/interest.ts#accrualOf"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "eod-january",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "ACT",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "5020",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2671.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2100",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2671.00"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "27603",
+       "-",
+       "24932"
+      ],
+      "result": "2671"
+     }
+    ]
+   }
+  },
+  "INT-CAPITALISATION": {
+   "why": {
+    "en": "Each account and month has a marker, so a restarted batch never pays twice.",
+    "id": "Setiap rekening dan bulan punya penanda, jadi batch yang diulang tidak pernah membayar dua kali."
+   },
+   "decisions": [],
+   "work": {
+    "en": [
+     "Interest less tax"
+    ],
+    "id": [
+     "Bunga dikurangi pajak"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "6",
+     "title": "Interest, tax and fees",
+     "line": 177,
+     "before": "",
+     "text": "**Capitalisation** (EOM), ascending by account. `gross = accruedPosted`, `tax`, INC journal, then accrued and accruedPosted reset to zero. The unposted fraction, at most half a posting unit, is dropped.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle#nxCapitalise",
+     "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle#payInterest"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/savings/InterestCapitalisationStep.java#run",
+     "server/src/main/java/io/nexus400/reference/savings/InterestCapitalisationStep.java#capitalise"
+    ],
+    "ts": [
+     "web/src/engine/batch/steps.ts#capitaliseInterest"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "eom-january",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "INC",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "002",
+       "gl": "2010",
+       "accountNo": "002400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "370.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2100",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1849.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2010",
+       "accountNo": "002400000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1849.00"
+      },
+      {
+       "branch": "002",
+       "gl": "2200",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "370.00"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "1849",
+       "-",
+       "370"
+      ],
+      "result": "1479"
+     }
+    ]
+   }
+  },
+  "INT-TAX": {
+   "why": {
+    "en": "The tax follows the size of the deposit, not the size of the interest. Testing each account by itself is a simplification.",
+    "id": "Pajak mengikuti besarnya simpanan, bukan besarnya bunga. Memeriksa setiap rekening sendiri-sendiri adalah penyederhanaan."
+   },
+   "decisions": [],
+   "work": {
+    "en": [
+     "Tax after the rate was changed to 10 percent"
+    ],
+    "id": [
+     "Pajak setelah tarif diubah menjadi 10 persen"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "6",
+     "title": "Interest, tax and fees",
+     "line": 178,
+     "before": "",
+     "text": "**Tax.** `round(gross * tax.interest.ratePercent / 100)`. Exempt when the account is IDR and its ledger balance before capitalisation (or the term deposit principal) is at or below `tax.interest.exemptUpTo`. Non-IDR interest is always taxed. Per-account evaluation is a simplification.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxInterestTax",
+     "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxTaxOnInterest"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/InterestTax.java#on"
+    ],
+    "ts": [
+     "web/src/engine/rules/interest.ts#interestTax"
+    ]
+   },
+   "example": {
+    "scenario": "SC-024",
+    "steps": [
+     {
+      "id": "tax-rate-approve",
+      "operation": "APPROVE",
+      "actor": "ADMIN02",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eom",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "INC",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "123.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2100",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1233.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1233.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2200",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "123.00"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "round",
+       "(",
+       "1233",
+       "*",
+       "10",
+       "/",
+       "100",
+       ")"
+      ],
+      "result": "123"
+     }
+    ]
+   }
+  },
+  "INT-MONTHLY-FEE": {
+   "why": {
+    "en": "A fee must not overdraw an account. Inactive and dormant accounts pay none.",
+    "id": "Biaya tidak boleh membuat saldo negatif. Rekening tidak aktif dan dorman tidak membayar."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "6",
+     "title": "Interest, tax and fees",
+     "line": 179,
+     "before": "",
+     "text": "**Monthly fee** (EOM, after capitalisation), ascending by account, active accounts only: `min(fee, max(available, 0))`.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle#nxMonthlyFee",
+     "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle#chargeFee"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/savings/MonthlyFeeStep.java#run",
+     "server/src/main/java/io/nexus400/reference/savings/MonthlyFeeStep.java#charge"
+    ],
+    "ts": [
+     "web/src/engine/batch/steps.ts#chargeMonthlyFee"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "eom-january",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "FEE",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2020",
+       "accountNo": "001410000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "25000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4010",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "25000.00"
+      }
+     ]
+    }
+   }
+  },
+  "INT-SERVICE-FEE": {
+   "why": {
+    "en": "Fees do not count towards channel limits, so they must stay recognisable as lines of their own.",
+    "id": "Biaya tidak dihitung dalam limit kanal, jadi harus tetap dikenali sebagai baris tersendiri."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 124,
+     "before": "**Funds.** `available >= amount + fees`, otherwise `INSUFFICIENT_FUNDS`. There is no overdraft. ",
+     "text": "A fee without an entry for the operation and currency is zero.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxlimit.sqlrpgle#nxFee"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#fee"
+    ],
+    "ts": [
+     "web/src/engine/catalog.ts#fee"
+    ]
+   },
+   "example": {
+    "scenario": "SC-018",
+    "steps": [
+     {
+      "id": "bill",
+      "operation": "BILL_PAYMENT",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "350000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "bill-fee-not-covered",
+      "operation": "BILL_PAYMENT",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "997501.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "BIL",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2500.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "350000.00"
+      },
+      {
+       "branch": "000",
+       "gl": "2400",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "350000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4010",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2500.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "350000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "350000.00"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/rules/nxmoney.rpgle#nxRound": {
+   "file": "native/ibmi/qrpglesrc/rules/nxmoney.rpgle",
+   "symbol": "nxRound",
+   "start": 44,
+   "end": 63,
+   "text": "dcl-proc nxRound export;\n  dcl-pi *n like(nxrMoney_t);\n    amount like(nxrWide_t) const;\n    scale  int(10) const;\n  end-pi;\n\n  dcl-s whole packed(17: 0);\n  dcl-s cents like(nxrMoney_t);\n\n  select;\n    when scale = NXR_SCALE_WHOLE;\n      eval(h) whole = amount;\n      cents = whole;\n    when scale = NXR_SCALE_CENT;\n      eval(h) cents = amount;\n    other;\n      rejectScale(scale);\n  endsl;\n  return cents;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/rules/nxmoney.rpgle#nxRound6": {
+   "file": "native/ibmi/qrpglesrc/rules/nxmoney.rpgle",
+   "symbol": "nxRound6",
+   "start": 65,
+   "end": 71,
+   "text": "dcl-proc nxRound6 export;\n  dcl-pi *n like(nxrRound6_t);\n    amount like(nxrWide_t) const;\n  end-pi;\n\n  return(h) amount;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxSimpleInterest": {
+   "file": "native/ibmi/qrpglesrc/rules/nxintr.rpgle",
+   "symbol": "nxSimpleInterest",
+   "start": 52,
+   "end": 60,
+   "text": "dcl-proc nxSimpleInterest export;\n  dcl-pi *n like(nxrAccrual_t);\n    balance    like(nxrMoney_t) const;\n    annualRate like(nxrRate_t) const;\n    days       int(10) const;\n  end-pi;\n\n  return nxRound6(nxInterestQuotient(balance: annualRate: days));\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/core/money/Rounding.java#round": {
+   "file": "server/src/main/java/io/nexus400/core/money/Rounding.java",
+   "symbol": "round",
+   "start": 12,
+   "end": 15,
+   "text": "    /** Rounds to the posting scale of the currency and keeps the storage scale of two decimals. */\n    public static BigDecimal round(BigDecimal value, Currency currency) {\n        return value.setScale(currency.postingScale(), RoundingMode.HALF_UP).setScale(Money.STORAGE_SCALE, RoundingMode.UNNECESSARY);\n    }"
+  },
+  "server/src/main/java/io/nexus400/core/money/Rounding.java#round6": {
+   "file": "server/src/main/java/io/nexus400/core/money/Rounding.java",
+   "symbol": "round6",
+   "start": 17,
+   "end": 19,
+   "text": "    public static BigDecimal round6(BigDecimal value) {\n        return value.setScale(6, RoundingMode.HALF_UP);\n    }"
+  },
+  "server/src/main/java/io/nexus400/rules/SimpleInterestBasis.java#toPosting": {
+   "file": "server/src/main/java/io/nexus400/rules/SimpleInterestBasis.java",
+   "symbol": "toPosting",
+   "start": 34,
+   "end": 36,
+   "text": "    BigDecimal toPosting(Currency currency) {\n        return toScale(currency.postingScale()).setScale(Money.STORAGE_SCALE, RoundingMode.UNNECESSARY);\n    }"
+  },
+  "web/src/engine/money.ts#divideHalfUp": {
+   "file": "web/src/engine/money.ts",
+   "symbol": "divideHalfUp",
+   "start": 26,
+   "end": 34,
+   "text": "/** Integer quotient rounded HALF_UP, meaning half away from zero. */\nexport function divideHalfUp(numerator: bigint, denominator: bigint): bigint {\n  if (denominator === 0n) throw new RangeError('Division by zero')\n  const negative = numerator < 0n !== denominator < 0n\n  const n = absolute(numerator)\n  const d = absolute(denominator)\n  const quotient = (2n * n + d) / (2n * d)\n  return negative ? -quotient : quotient\n}"
+  },
+  "web/src/engine/money.ts#roundToPosting": {
+   "file": "web/src/engine/money.ts",
+   "symbol": "roundToPosting",
+   "start": 68,
+   "end": 71,
+   "text": "/** Rounds an exact fraction to a currency's posting scale and returns storage units. */\nexport function roundToPosting(numerator: bigint, denominator: bigint, postingScale: number): Minor {\n  return divideHalfUp(numerator * pow10(postingScale), denominator) * pow10(STORAGE_SCALE - postingScale)\n}"
+  },
+  "web/src/engine/rules/interest.ts#simpleInterest": {
+   "file": "web/src/engine/rules/interest.ts",
+   "symbol": "simpleInterest",
+   "start": 15,
+   "end": 18,
+   "text": "/** round(balance * rate * days / 36500) at the posting scale. */\nexport function simpleInterest(balance: Minor, rate: bigint, days: number, scale: number): Minor {\n  return roundToPosting(balance * rate * BigInt(days), 36500n * pow10(STORAGE_SCALE) * RATE_UNITS, scale)\n}"
+  },
+  "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxSelectRate": {
+   "file": "native/ibmi/qrpglesrc/rules/nxintr.rpgle",
+   "symbol": "nxSelectRate",
+   "start": 12,
+   "end": 30,
+   "text": "dcl-proc nxSelectRate export;\n  dcl-pi *n like(nxrRate_t);\n    balance   like(nxrMoney_t) const;\n    tiers     likeds(nxrTier_t) dim(NXR_MAX_TIERS) const options(*varsize);\n    tierCount int(10) const;\n  end-pi;\n\n  dcl-s highestFloor like(nxrMoney_t) inz(-1);\n  dcl-s selectedRate like(nxrRate_t) inz(0);\n  dcl-s i int(10);\n\n  for i = 1 to tierCount;\n    if tiers(i).minBalance <= balance and tiers(i).minBalance > highestFloor;\n      highestFloor = tiers(i).minBalance;\n      selectedRate = tiers(i).rate;\n    endif;\n  endfor;\n  return selectedRate;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbacr.sqlrpgle#nxSavingsAccrual": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbacr.sqlrpgle",
+   "symbol": "nxSavingsAccrual",
+   "start": 51,
+   "end": 110,
+   "text": "// The total grows by the interest of each day and is rounded only for the ledger, so fractions\n// carry over to the next day instead of getting lost.\ndcl-proc nxSavingsAccrual export;\n  dcl-pi *n ind;\n    ctx   likeds(ctx_t) const;\n    run   likeds(run_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-ds book likeds(rateBook_t);\n  dcl-ds item likeds(accruing_t) inz(*likeds);\n  dcl-ds group likeds(group_t) inz(*likeds);\n\n  if not loadRates(book: res);\n    return *off;\n  endif;\n  exec sql declare savingsCursor cursor for\n    select a.branch_code, a.currency, a.account_no, a.product_code, a.ledger_balance,\n           a.accrued_interest, a.accrued_posted\n      from ACCOUNT a\n      join PRODUCT p on p.code = a.product_code\n     where p.kind in ('SAVINGS', 'GIRO')\n       and a.status <> 'CLOSED'\n       and a.ledger_balance > 0\n       and not exists (select 1\n                         from INTEREST_ACCRUAL i\n                        where i.account_no = a.account_no\n                          and i.accrual_date = :run.businessDate)\n     order by a.branch_code, a.currency, a.account_no\n     for read only;\n  exec sql open savingsCursor;\n  if not nxSqlOk(sqlstate: sqlcode: 'open savings': res);\n    return *off;\n  endif;\n  item.days = nxDaysBetween(run.businessDate: run.nextDate);\n  dow *on;\n    exec sql\n      fetch next from savingsCursor\n       into :item.branchCode, :item.currency, :item.accountNo, :item.productCode, :item.balance,\n            :item.total, :item.posted;\n    if not nxRowRead(sqlcode);\n      leave;\n    endif;\n    if startsNextGroup(item: group: tally);\n      leave;\n    endif;\n    item.rate = rateOf(book: item);\n    item.accrued = nxSimpleInterest(item.balance: item.rate: item.days);\n    item.total += item.accrued;\n    if not storeAccrual(run: item: group: tally: res);\n      return *off;\n    endif;\n  enddo;\n  if not nxSqlOk(sqlstate: sqlcode: 'fetch savings': res);\n    return *off;\n  endif;\n  exec sql close savingsCursor;\n  return postGroup(ctx: run: 'ACS': NX_GL_SAVING_INTEREST: group: tally: res);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/SavingsInterest.java#rate": {
+   "file": "server/src/main/java/io/nexus400/rules/SavingsInterest.java",
+   "symbol": "rate",
+   "start": 14,
+   "end": 18,
+   "text": "    /** The annual percentage of the highest tier the balance reaches. It applies to the whole balance. */\n    public static BigDecimal rate(List<RateTier> tiers, BigDecimal balance) {\n        return tiers.stream().filter(tier -> tier.minBalance().compareTo(balance) <= 0).max(Comparator.comparing(RateTier::minBalance))\n                .map(RateTier::rate).orElse(BigDecimal.ZERO);\n    }"
+  },
+  "server/src/main/java/io/nexus400/rules/SavingsInterest.java#accrued": {
+   "file": "server/src/main/java/io/nexus400/rules/SavingsInterest.java",
+   "symbol": "accrued",
+   "start": 20,
+   "end": 23,
+   "text": "    /** Simple interest, actual/365, rounded once at the end to six decimals. */\n    public static BigDecimal accrued(BigDecimal balance, BigDecimal ratePercent, long days) {\n        return new SimpleInterestBasis(balance, ratePercent, days).toAccrual();\n    }"
+  },
+  "web/src/engine/catalog.ts#tierRate": {
+   "file": "web/src/engine/catalog.ts",
+   "symbol": "tierRate",
+   "start": 149,
+   "end": 157,
+   "text": "/** Highest tier whose minimum balance is at or below the balance. */\nexport function tierRate(item: Product, balance: Minor): bigint {\n  let best = { minimum: -1n, rate: 0n }\n  for (const tier of item.rateTiers ?? []) {\n    const minimum = parseMoney(tier.minBalance)\n    if (minimum <= balance && minimum > best.minimum) best = { minimum, rate: parseRate(tier.rate) }\n  }\n  return best.rate\n}"
+  },
+  "web/src/engine/rules/interest.ts#accrueBy": {
+   "file": "web/src/engine/rules/interest.ts",
+   "symbol": "accrueBy",
+   "start": 42,
+   "end": 44,
+   "text": "export function accrueBy(account: Account, increment: bigint): AccrualUpdate {\n  return accrueTo(account, parseAccrual(account.accruedInterest) + increment)\n}"
+  },
+  "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxPostedDelta": {
+   "file": "native/ibmi/qrpglesrc/rules/nxintr.rpgle",
+   "symbol": "nxPostedDelta",
+   "start": 80,
+   "end": 88,
+   "text": "dcl-proc nxPostedDelta export;\n  dcl-pi *n like(nxrMoney_t);\n    accrued       like(nxrAccrual_t) const;\n    accruedPosted like(nxrMoney_t) const;\n    scale         int(10) const;\n  end-pi;\n\n  return nxRound(accrued: scale) - accruedPosted;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/accrual/DailyInterest.java#postedDelta": {
+   "file": "server/src/main/java/io/nexus400/reference/accrual/DailyInterest.java",
+   "symbol": "postedDelta",
+   "start": 17,
+   "end": 19,
+   "text": "    BigDecimal postedDelta() {\n        return posted.subtract(postedBefore);\n    }"
+  },
+  "web/src/engine/rules/interest.ts#accrualOf": {
+   "file": "web/src/engine/rules/interest.ts",
+   "symbol": "accrualOf",
+   "start": 9,
+   "end": 13,
+   "text": "/** round6(balance * rate * days / 36500), multiplication before division. */\nexport function accrualOf(balance: Minor, rate: bigint, days: number): bigint {\n  // balance has 2 decimals and rate 6, the result has 6: 10^6 / 10^8 leaves 100 in the divisor.\n  return divideHalfUp(balance * rate * BigInt(days), 36500n * pow10(STORAGE_SCALE))\n}"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle#nxCapitalise": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle",
+   "symbol": "nxCapitalise",
+   "start": 13,
+   "end": 50,
+   "text": "dcl-proc nxCapitalise export;\n  dcl-pi *n ind;\n    ctx   likeds(ctx_t) const;\n    run   likeds(run_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s accountNo varchar(12);\n\n  exec sql declare interestCursor insensitive cursor for\n    select a.account_no\n      from ACCOUNT a\n      join PRODUCT p on p.code = a.product_code\n     where p.kind in ('SAVINGS', 'GIRO')\n       and a.status <> 'CLOSED'\n       and (a.accrued_interest <> 0 or a.accrued_posted <> 0)\n     order by a.account_no\n     for read only;\n  exec sql open interestCursor;\n  if not nxSqlOk(sqlstate: sqlcode: 'open interest': res);\n    return *off;\n  endif;\n  dow *on;\n    exec sql fetch next from interestCursor into :accountNo;\n    if not nxRowRead(sqlcode);\n      leave;\n    endif;\n    if not payInterest(ctx: run: accountNo: tally: res);\n      return *off;\n    endif;\n  enddo;\n  if not nxSqlOk(sqlstate: sqlcode: 'fetch interest': res);\n    return *off;\n  endif;\n  exec sql close interestCursor;\n  return nxSqlOk(sqlstate: sqlcode: 'close interest': res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle#payInterest": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle",
+   "symbol": "payInterest",
+   "start": 52,
+   "end": 95,
+   "text": "// Pays what the ledger already owes. The fraction that it never showed is dropped with the reset.\ndcl-proc payInterest;\n  dcl-pi *n ind;\n    ctx       likeds(ctx_t) const;\n    run       likeds(run_t) const;\n    accountNo varchar(12) const;\n    tally     likeds(tally_t);\n    res       likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n  dcl-ds draft likeds(draft_t);\n  dcl-s gross like(money_t);\n  dcl-s tax like(money_t);\n  dcl-s journalNo int(20);\n\n  if not nxLoadAccount(accountNo: '': account: res);\n    return *off;\n  endif;\n  gross = account.accruedPosted;\n  if not nxTaxOnInterest(gross: account.currency: account.ledger: tax: res);\n    return *off;\n  endif;\n\n  nxDraftOpen(draft: 'INC': NX_CENTRAL: '');\n  nxDraftGl(draft: account.branchCode: NX_GL_PAYABLE: account.currency: NX_DEBIT: gross);\n  nxDraftAccount(draft: account: NX_CREDIT: gross);\n  nxDraftAccount(draft: account: NX_DEBIT: tax);\n  nxDraftGl(draft: account.branchCode: NX_GL_TAX: account.currency: NX_CREDIT: tax);\n  journalNo = nxPost(ctx: draft: res);\n  if res.errorSymbol <> '' or res.retry;\n    return *off;\n  endif;\n\n  exec sql\n    insert into INTEREST_CAPITALISATION (account_no, period_end, gross, tax, journal_no)\n    values (:accountNo, :run.businessDate, :gross, :tax, nullif(:journalNo, 0));\n  if not nxSqlOk(sqlstate: sqlcode: 'insert capitalisation': res)\n     or not nxResetAccrual(accountNo: res);\n    return *off;\n  endif;\n  countItem(journalNo: tally);\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/savings/InterestCapitalisationStep.java#run": {
+   "file": "server/src/main/java/io/nexus400/reference/savings/InterestCapitalisationStep.java",
+   "symbol": "run",
+   "start": 57,
+   "end": 66,
+   "text": "    @Override\n    public Tally run(BatchContext context, Part branch) {\n        InterestTax tax = parameters.interestTax();\n        List<Capitalisation> paid = new ArrayList<>();\n        sweep.forEach(periodEnds.accountsWithInterest(branch.branch(), context.businessDate()),\n                account -> paid.add(capitalise(context, account, tax)));\n        periodEnds.insertCapitalisations(paid, context.businessDate());\n        accounts.saveAccruals(paid.stream().map(entry -> Accrual.none(entry.accountNo())).toList());\n        return new Tally(paid.size(), (int) paid.stream().map(Capitalisation::journalNo).filter(Objects::nonNull).count());\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/savings/InterestCapitalisationStep.java#capitalise": {
+   "file": "server/src/main/java/io/nexus400/reference/savings/InterestCapitalisationStep.java",
+   "symbol": "capitalise",
+   "start": 68,
+   "end": 78,
+   "text": "    /** Pays what the ledger already owes. The fraction it never showed is dropped with the reset of the accrual. */\n    private Capitalisation capitalise(BatchContext context, Account account, InterestTax interestTax) {\n        BigDecimal gross = account.accruedPosted();\n        BigDecimal tax = interestTax.on(gross, account.ledger(), catalog.currency(account.currency()));\n        Optional<Posting> posting = ledger.post(context.journalHeader(), ledger.draft(\"INC\")\n                .debitGl(Gl.INTEREST_PAYABLE, account.branch(), account.currency(), gross)\n                .credit(account, gross)\n                .debit(account, tax)\n                .creditGl(Gl.TAX_PAYABLE, account.branch(), account.currency(), tax));\n        return new Capitalisation(account.accountNo(), gross, tax, posting.map(Posting::journalNo).orElse(null));\n    }"
+  },
+  "web/src/engine/batch/steps.ts#capitaliseInterest": {
+   "file": "web/src/engine/batch/steps.ts",
+   "symbol": "capitaliseInterest",
+   "start": 125,
+   "end": 139,
+   "text": "const capitaliseInterest: StepWork = (context) => {\n  const { state, work } = context\n  const earning = accountsAscending(state).filter((account) => isTransactional(account) && account.status !== 'CLOSED' && parseAccrual(account.accruedInterest) !== 0n)\n  for (const account of earning) {\n    const { branch, currency } = account\n    const gross = parseMoney(account.accruedPosted)\n    const tax = interestTax(state, gross, currency, ledger(account))\n    postJournal(context, {\n      txnCode: 'INC', originBranch: HEAD_OFFICE,\n      lines: [onGl(branch, '2100', currency, 'D', gross), onAccount(account, 'C', gross), onAccount(account, 'D', tax), onGl(branch, '2200', currency, 'C', tax)],\n    })\n    work.patch(account, { accruedInterest: '0.000000', accruedPosted: '0.00' })\n  }\n  return earning.length\n}"
+  },
+  "native/ibmi/qrpglesrc/rules/nxintr.rpgle#nxInterestTax": {
+   "file": "native/ibmi/qrpglesrc/rules/nxintr.rpgle",
+   "symbol": "nxInterestTax",
+   "start": 90,
+   "end": 107,
+   "text": "dcl-proc nxInterestTax export;\n  dcl-pi *n like(nxrMoney_t);\n    gross       like(nxrMoney_t) const;\n    ratePercent like(nxrRate_t) const;\n    currency    char(3) const;\n    taxableBase like(nxrMoney_t) const;\n    exemptUpTo  like(nxrMoney_t) const;\n  end-pi;\n\n  // 19 + 9 digits, exact. Dividing by 100 then has 63 - 20 = 43 decimals available.\n  dcl-s product packed(28: 8);\n\n  if currency = NXR_BASE_CURRENCY and taxableBase <= exemptUpTo;\n    return 0;\n  endif;\n  product = gross * ratePercent;\n  return nxRound(%dec(product / 100: 43: 24): nxPostingScale(currency));\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle#nxTaxOnInterest": {
+   "file": "native/ibmi/qrpglesrc/ops/nxactl.sqlrpgle",
+   "symbol": "nxTaxOnInterest",
+   "start": 220,
+   "end": 239,
+   "text": "dcl-proc nxTaxOnInterest export;\n  dcl-pi *n ind;\n    gross       like(money_t) const;\n    currency    varchar(3) const;\n    taxableBase like(money_t) const;\n    tax         like(money_t);\n    res         likeds(result_t);\n  end-pi;\n\n  dcl-s ratePercent like(rate_t);\n  dcl-s exemptUpTo like(money_t);\n\n  ratePercent = %dec(nxParameterNumber('tax.interest.ratePercent': res): 9: 6);\n  exemptUpTo = %dec(nxParameterNumber('tax.interest.exemptUpTo': res): 19: 2);\n  if res.errorSymbol <> '' or res.retry;\n    return *off;\n  endif;\n  tax = nxInterestTax(gross: ratePercent: currency: taxableBase: exemptUpTo);\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/InterestTax.java#on": {
+   "file": "server/src/main/java/io/nexus400/rules/InterestTax.java",
+   "symbol": "on",
+   "start": 17,
+   "end": 21,
+   "text": "    /** @param balance ledger balance before the interest is credited, or the principal of a term deposit */\n    public BigDecimal on(BigDecimal gross, BigDecimal balance, Currency currency) {\n        boolean exempt = currency.base() && balance.compareTo(exemptUpTo) <= 0;\n        return exempt ? Money.ZERO : Rounding.round(gross.multiply(ratePercent).divide(HUNDRED), currency);\n    }"
+  },
+  "web/src/engine/rules/interest.ts#interestTax": {
+   "file": "web/src/engine/rules/interest.ts",
+   "symbol": "interestTax",
+   "start": 25,
+   "end": 28,
+   "text": "export function interestTax(state: EngineState, gross: Minor, currency: string, basis: Minor): Minor {\n  if (currency === BASE_CURRENCY && basis <= parameterMoney(state, 'tax.interest.exemptUpTo')) return 0n\n  return percentOf(gross, parseRate(state.parameters['tax.interest.ratePercent']?.value ?? '0'), postingScale(currency))\n}"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle#nxMonthlyFee": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle",
+   "symbol": "nxMonthlyFee",
+   "start": 97,
+   "end": 135,
+   "text": "dcl-proc nxMonthlyFee export;\n  dcl-pi *n ind;\n    ctx   likeds(ctx_t) const;\n    run   likeds(run_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s accountNo varchar(12);\n  dcl-s monthlyFee like(money_t);\n\n  exec sql declare feeCursor insensitive cursor for\n    select a.account_no, p.monthly_fee\n      from ACCOUNT a\n      join PRODUCT p on p.code = a.product_code\n     where p.kind in ('SAVINGS', 'GIRO')\n       and p.monthly_fee > 0\n       and a.status = 'ACTIVE'\n     order by a.account_no\n     for read only;\n  exec sql open feeCursor;\n  if not nxSqlOk(sqlstate: sqlcode: 'open fees': res);\n    return *off;\n  endif;\n  dow *on;\n    exec sql fetch next from feeCursor into :accountNo, :monthlyFee;\n    if not nxRowRead(sqlcode);\n      leave;\n    endif;\n    if not chargeFee(ctx: run: accountNo: monthlyFee: tally: res);\n      return *off;\n    endif;\n  enddo;\n  if not nxSqlOk(sqlstate: sqlcode: 'fetch fees': res);\n    return *off;\n  endif;\n  exec sql close feeCursor;\n  return nxSqlOk(sqlstate: sqlcode: 'close fees': res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle#chargeFee": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbeom.sqlrpgle",
+   "symbol": "chargeFee",
+   "start": 137,
+   "end": 174,
+   "text": "// The fee never takes more than what is available.\ndcl-proc chargeFee;\n  dcl-pi *n ind;\n    ctx        likeds(ctx_t) const;\n    run        likeds(run_t) const;\n    accountNo  varchar(12) const;\n    monthlyFee like(money_t) const;\n    tally      likeds(tally_t);\n    res        likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n  dcl-ds draft likeds(draft_t);\n  dcl-s fee like(money_t);\n  dcl-s journalNo int(20);\n\n  if not nxLoadAccount(accountNo: '': account: res);\n    return *off;\n  endif;\n  fee = %min(monthlyFee: %max(account.available: 0));\n\n  nxDraftOpen(draft: 'FEE': NX_CENTRAL: '');\n  nxDraftAccount(draft: account: NX_DEBIT: fee);\n  nxDraftGl(draft: account.branchCode: NX_GL_FEE: account.currency: NX_CREDIT: fee);\n  journalNo = nxPost(ctx: draft: res);\n  if res.errorSymbol <> '' or res.retry;\n    return *off;\n  endif;\n\n  exec sql\n    insert into MONTHLY_FEE (account_no, period_end, amount, journal_no)\n    values (:accountNo, :run.businessDate, :fee, nullif(:journalNo, 0));\n  if not nxSqlOk(sqlstate: sqlcode: 'insert monthly fee': res);\n    return *off;\n  endif;\n  countItem(journalNo: tally);\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/savings/MonthlyFeeStep.java#run": {
+   "file": "server/src/main/java/io/nexus400/reference/savings/MonthlyFeeStep.java",
+   "symbol": "run",
+   "start": 50,
+   "end": 57,
+   "text": "    @Override\n    public Tally run(BatchContext context, Part branch) {\n        List<Fee> fees = new ArrayList<>();\n        sweep.forEach(periodEnds.accountsWithoutFee(feeByProduct.keySet(), branch.branch(), context.businessDate()),\n                account -> fees.add(charge(context, account)));\n        periodEnds.insertFees(fees, context.businessDate());\n        return new Tally(fees.size(), (int) fees.stream().map(Fee::journalNo).filter(Objects::nonNull).count());\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/savings/MonthlyFeeStep.java#charge": {
+   "file": "server/src/main/java/io/nexus400/reference/savings/MonthlyFeeStep.java",
+   "symbol": "charge",
+   "start": 59,
+   "end": 63,
+   "text": "    private Fee charge(BatchContext context, Account account) {\n        BigDecimal amount = feeByProduct.get(account.productCode()).min(account.available().max(Money.ZERO));\n        Optional<Posting> posting = ledger.post(context.journalHeader(), ledger.draft(\"FEE\").fee(account, amount));\n        return new Fee(account.accountNo(), amount, posting.map(Posting::journalNo).orElse(null));\n    }"
+  },
+  "web/src/engine/batch/steps.ts#chargeMonthlyFee": {
+   "file": "web/src/engine/batch/steps.ts",
+   "symbol": "chargeMonthlyFee",
+   "start": 141,
+   "end": 153,
+   "text": "const chargeMonthlyFee: StepWork = (context) => {\n  const { state } = context\n  const monthlyFee = (account: Account): Minor => parseMoney(productOf(account).monthlyFee ?? '0.00')\n  const liable = accountsAscending(state).filter((account) => isTransactional(account) && account.status === 'ACTIVE' && monthlyFee(account) !== 0n)\n  for (const account of liable) {\n    const available = availableBalance(state, account)\n    const charge = minimum(monthlyFee(account), available > 0n ? available : 0n)\n    postJournal(context, {\n      txnCode: 'FEE', originBranch: HEAD_OFFICE, lines: [onAccount(account, 'D', charge), onGl(account.branch, '4010', account.currency, 'C', charge)],\n    })\n  }\n  return liable.length\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxlimit.sqlrpgle#nxFee": {
+   "file": "native/ibmi/qrpglesrc/core/nxlimit.sqlrpgle",
+   "symbol": "nxFee",
+   "start": 99,
+   "end": 118,
+   "text": "dcl-proc nxFee export;\n  dcl-pi *n like(money_t);\n    feeCode  varchar(24) const;\n    currency varchar(3) const;\n    res      likeds(result_t);\n  end-pi;\n\n  dcl-s amount like(money_t);\n\n  exec sql\n    select amount\n      into :amount\n      from SERVICE_FEE\n     where fee_code = :feeCode\n       and currency = :currency;\n  if not nxSqlOk(sqlstate: sqlcode: 'read fee': res) or sqlcode = 100;\n    return 0;\n  endif;\n  return amount;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java#fee": {
+   "file": "server/src/main/java/io/nexus400/reference/ledger/JournalDraft.java",
+   "symbol": "fee",
+   "start": 61,
+   "end": 65,
+   "text": "    /** Debits a fee from the account and credits fee income at the account's branch. */\n    public JournalDraft fee(Account account, BigDecimal amount) {\n        account(account, Side.D, amount, true);\n        return creditGl(Gl.FEE_INCOME, account.branch(), account.currency(), amount);\n    }"
+  },
+  "web/src/engine/catalog.ts#fee": {
+   "file": "web/src/engine/catalog.ts",
+   "symbol": "fee",
+   "start": 125,
+   "end": 128,
+   "text": "export function fee(code: string, currency: string): Minor {\n  const entry = limitFile.fees.find((item) => item.code === code && item.currency === currency)\n  return parseMoney(entry?.amount ?? '0.00')\n}"
+  }
+ }
+}

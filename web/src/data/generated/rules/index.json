@@ -1,0 +1,4218 @@
+{
+ "areas": [
+  "posting",
+  "journal",
+  "command",
+  "account",
+  "control",
+  "interest",
+  "deposit",
+  "loan",
+  "fx",
+  "payment",
+  "reversal",
+  "batch",
+  "reconciliation",
+  "risk"
+ ],
+ "rules": [
+  {
+   "id": "POST-TIL",
+   "area": "posting",
+   "title": {
+    "en": "Opening a till",
+    "id": "Membuka laci kas"
+   },
+   "what": {
+    "en": "The opening amount moves from the vault to the teller's till, both at the branch of the till.",
+    "id": "Jumlah awal berpindah dari khazanah ke laci kas teller, keduanya di cabang laci kas itu."
+   },
+   "sections": [
+    "3"
+   ],
+   "codes": [
+    "TIL"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "TILL_OPEN"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxTillOpen",
+    "prepare",
+    "cashHandlers.TILL_OPEN"
+   ],
+   "scenarios": [
+    "SC-009",
+    "SC-039"
+   ]
+  },
+  {
+   "id": "POST-TIC",
+   "area": "posting",
+   "title": {
+    "en": "Closing a till",
+    "id": "Menutup laci kas"
+   },
+   "what": {
+    "en": "The counted cash returns to the vault and the till goes back to zero. If the count differs from the expected cash, the difference is posted as a shortage or an overage and an exception opens.",
+    "id": "Uang yang dihitung kembali ke khazanah dan laci kas menjadi nol. Jika hitungan berbeda dari kas seharusnya, selisihnya dibukukan sebagai kekurangan atau kelebihan dan sebuah pengecualian dibuka."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "TIC"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "TILL_CLOSE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxTillClose",
+    "close",
+    "expected",
+    "closeTill",
+    "expectedCash"
+   ],
+   "scenarios": [
+    "SC-009",
+    "SC-039",
+    "SC-040",
+    "SC-054"
+   ]
+  },
+  {
+   "id": "POST-DEP",
+   "area": "posting",
+   "title": {
+    "en": "Cash deposit",
+    "id": "Setoran tunai"
+   },
+   "what": {
+    "en": "The till receives the cash and the account is credited. The till line posts at the branch of the till, the account line at the branch of the account.",
+    "id": "Laci kas menerima uang dan rekening dikredit. Baris laci kas dibukukan di cabang laci kas, baris rekening di cabang rekening."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "DEP"
+   ],
+   "errors": [],
+   "mentions": [
+    "CURRENCY_MISMATCH",
+    "TILL_NOT_OPEN",
+    "TILL_INSUFFICIENT_CASH"
+   ],
+   "operations": [
+    "CASH_DEPOSIT"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxCashDeposit",
+    "prepare",
+    "cashHandlers.CASH_DEPOSIT"
+   ],
+   "scenarios": [
+    "SC-009",
+    "SC-011",
+    "SC-025"
+   ]
+  },
+  {
+   "id": "POST-WDL",
+   "area": "posting",
+   "title": {
+    "en": "Cash withdrawal",
+    "id": "Penarikan tunai"
+   },
+   "what": {
+    "en": "The account is debited and the till pays out. After the account checks the till must hold enough cash.",
+    "id": "Rekening didebit dan laci kas membayar. Setelah pemeriksaan rekening, uang di laci kas harus cukup."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "WDL"
+   ],
+   "errors": [
+    "TILL_INSUFFICIENT_CASH"
+   ],
+   "mentions": [
+    "CURRENCY_MISMATCH",
+    "TILL_NOT_OPEN"
+   ],
+   "operations": [
+    "CASH_WITHDRAWAL"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxCashWithdraw",
+    "prepare",
+    "cashHandlers.CASH_WITHDRAWAL"
+   ],
+   "scenarios": [
+    "SC-004",
+    "SC-009",
+    "SC-011"
+   ]
+  },
+  {
+   "id": "POST-ATM",
+   "area": "posting",
+   "title": {
+    "en": "ATM withdrawal",
+    "id": "Penarikan ATM"
+   },
+   "what": {
+    "en": "The account is debited and the cash of the ATM network, kept at head office, falls. A fee would add two lines; the catalogue sets it to zero.",
+    "id": "Rekening didebit dan kas jaringan ATM di kantor pusat berkurang. Biaya akan menambah dua baris; katalog menetapkannya nol."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "ATM"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "ATM_WITHDRAWAL"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxAtmWithdraw",
+    "nxChargeAccount",
+    "prepare",
+    "pay",
+    "paymentHandlers.ATM_WITHDRAWAL"
+   ],
+   "scenarios": [
+    "SC-010",
+    "SC-036"
+   ]
+  },
+  {
+   "id": "POST-TRF",
+   "area": "posting",
+   "title": {
+    "en": "Internal transfer",
+    "id": "Transfer internal"
+   },
+   "what": {
+    "en": "The sending account is debited and the receiving account credited with the same amount in the same currency. A fee would be a debit of its own.",
+    "id": "Rekening pengirim didebit dan rekening penerima dikredit dengan jumlah dan mata uang yang sama. Biaya, jika ada, menjadi debit tersendiri."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "TRF"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "TRANSFER_INTERNAL"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxTransfer",
+    "nxMovePair",
+    "prepare",
+    "transfer",
+    "transferHandlers.TRANSFER_INTERNAL"
+   ],
+   "scenarios": [
+    "SC-001",
+    "SC-002",
+    "SC-003",
+    "SC-005"
+   ]
+  },
+  {
+   "id": "POST-VAP",
+   "area": "posting",
+   "title": {
+    "en": "Virtual account payment",
+    "id": "Pembayaran virtual account"
+   },
+   "what": {
+    "en": "The payer is debited and the account behind the virtual account is credited. A virtual account that is unknown or closed is refused.",
+    "id": "Pembayar didebit dan rekening di balik virtual account dikredit. Virtual account yang tidak dikenal atau sudah ditutup ditolak."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "VAP"
+   ],
+   "errors": [
+    "VA_NOT_FOUND"
+   ],
+   "mentions": [],
+   "operations": [
+    "VA_PAYMENT",
+    "VA_OPEN",
+    "VA_CLOSE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxVaPay",
+    "nxFindVirtualAccount",
+    "prepare",
+    "transferHandlers.VA_PAYMENT"
+   ],
+   "scenarios": [
+    "SC-018",
+    "SC-045"
+   ]
+  },
+  {
+   "id": "POST-BIL",
+   "area": "posting",
+   "title": {
+    "en": "Bill payment",
+    "id": "Pembayaran tagihan"
+   },
+   "what": {
+    "en": "The customer pays the amount and the fee as two separate debits. The amount waits for the biller at head office, the fee is income of the account's branch.",
+    "id": "Nasabah membayar jumlah tagihan dan biaya sebagai dua debit terpisah. Jumlah tagihan menunggu biller di kantor pusat, biaya menjadi pendapatan cabang rekening."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "BIL"
+   ],
+   "errors": [
+    "BILLER_NOT_FOUND"
+   ],
+   "mentions": [],
+   "operations": [
+    "BILL_PAYMENT"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxBillPay",
+    "nxChargeAccount",
+    "prepare",
+    "requireBiller",
+    "paymentHandlers.BILL_PAYMENT",
+    "pay"
+   ],
+   "scenarios": [
+    "SC-018",
+    "SC-036",
+    "SC-056"
+   ]
+  },
+  {
+   "id": "POST-PAY",
+   "area": "posting",
+   "title": {
+    "en": "Payroll",
+    "id": "Penggajian"
+   },
+   "what": {
+    "en": "The company account is debited once with the total and once with the fee, and every employee account gets its own credit in the order of the file.",
+    "id": "Rekening perusahaan didebit sekali untuk total gaji dan sekali untuk biaya, lalu setiap rekening karyawan dikredit sesuai urutan berkas."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "PAY"
+   ],
+   "errors": [],
+   "mentions": [
+    "VALIDATION_FAILED",
+    "AMOUNT_INVALID",
+    "SAME_ACCOUNT"
+   ],
+   "operations": [
+    "PAYROLL_BATCH"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxPayroll",
+    "draftCredits",
+    "prepare",
+    "credits",
+    "transferHandlers.PAYROLL_BATCH"
+   ],
+   "scenarios": [
+    "SC-018",
+    "SC-052"
+   ]
+  },
+  {
+   "id": "POST-QRP",
+   "area": "posting",
+   "title": {
+    "en": "QRIS payment",
+    "id": "Pembayaran QRIS"
+   },
+   "what": {
+    "en": "The payer is debited and the QRIS settlement account at head office is credited.",
+    "id": "Pembayar didebit dan rekening penyelesaian QRIS di kantor pusat dikredit."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "QRP"
+   ],
+   "errors": [
+    "MERCHANT_NOT_FOUND"
+   ],
+   "mentions": [
+    "RAIL_AMOUNT_RANGE"
+   ],
+   "operations": [
+    "QRIS_PAYMENT"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxQrisPay",
+    "nxChargeAccount",
+    "prepare",
+    "requireMerchant",
+    "paymentHandlers.QRIS_PAYMENT",
+    "pay"
+   ],
+   "scenarios": [
+    "SC-018",
+    "SC-036"
+   ]
+  },
+  {
+   "id": "POST-EXO",
+   "area": "posting",
+   "title": {
+    "en": "Outgoing transfer",
+    "id": "Transfer keluar"
+   },
+   "what": {
+    "en": "The payer is debited with amount and fee. The amount goes to outgoing clearing and stays there until the rail has answered.",
+    "id": "Pembayar didebit sebesar jumlah dan biaya. Jumlah itu masuk ke kliring keluar dan tetap di sana sampai jalur pembayaran menjawab."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "EXO"
+   ],
+   "errors": [],
+   "mentions": [
+    "RAIL_AMOUNT_RANGE"
+   ],
+   "operations": [
+    "EXTERNAL_TRANSFER"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxRailOut",
+    "createOrder",
+    "prepare",
+    "railHandlers.EXTERNAL_TRANSFER"
+   ],
+   "scenarios": [
+    "SC-019",
+    "SC-036",
+    "SC-058"
+   ]
+  },
+  {
+   "id": "POST-EXS",
+   "area": "posting",
+   "title": {
+    "en": "Settlement of an outgoing transfer",
+    "id": "Penyelesaian transfer keluar"
+   },
+   "what": {
+    "en": "When the rail accepts, the amount leaves outgoing clearing for the settlement account of the rail. This is a second journal.",
+    "id": "Jika jalur pembayaran menerima, jumlah itu berpindah dari kliring keluar ke rekening penyelesaian jalur tersebut. Ini jurnal kedua."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "EXS"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "postSettlement",
+    "applyAnswer",
+    "settle",
+    "apply",
+    "finishOrder"
+   ],
+   "scenarios": [
+    "SC-019",
+    "SC-035",
+    "SC-041"
+   ]
+  },
+  {
+   "id": "POST-EXI",
+   "area": "posting",
+   "title": {
+    "en": "Incoming credit",
+    "id": "Kredit masuk"
+   },
+   "what": {
+    "en": "The settlement account of the rail is debited and the receiving account credited, when that account exists, is a savings or giro account in rupiah and may be credited.",
+    "id": "Rekening penyelesaian jalur pembayaran didebit dan rekening penerima dikredit, jika rekening itu ada, berupa tabungan atau giro rupiah, dan boleh dikredit."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "EXI"
+   ],
+   "errors": [],
+   "mentions": [
+    "CURRENCY_MISMATCH"
+   ],
+   "operations": [
+    "INCOMING_CREDIT"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxRailIn",
+    "findPayee",
+    "prepare",
+    "destination",
+    "incomingTarget",
+    "railHandlers.INCOMING_CREDIT"
+   ],
+   "scenarios": [
+    "SC-020",
+    "SC-036",
+    "SC-060"
+   ]
+  },
+  {
+   "id": "POST-SUS",
+   "area": "posting",
+   "title": {
+    "en": "Incoming credit without a home",
+    "id": "Kredit masuk tanpa tujuan"
+   },
+   "what": {
+    "en": "If the account cannot take the credit, the amount goes to suspense and an open item records the reason.",
+    "id": "Jika rekening tidak dapat menerima kredit, jumlahnya masuk ke suspense dan sebuah pos terbuka mencatat alasannya."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "SUS"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "INCOMING_CREDIT"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxRailIn",
+    "openSuspense",
+    "park",
+    "creditIncoming",
+    "railHandlers.INCOMING_CREDIT"
+   ],
+   "scenarios": [
+    "SC-020",
+    "SC-060"
+   ]
+  },
+  {
+   "id": "POST-SUR",
+   "area": "posting",
+   "title": {
+    "en": "Clearing a suspense item",
+    "id": "Menyelesaikan pos suspense"
+   },
+   "what": {
+    "en": "The item is either credited to an account or returned to the rail. Both close the item.",
+    "id": "Pos dikreditkan ke rekening atau dikembalikan ke jalur pembayaran. Keduanya menutup pos itu."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "SUR"
+   ],
+   "errors": [
+    "SUSPENSE_NOT_OPEN"
+   ],
+   "mentions": [
+    "VALIDATION_FAILED"
+   ],
+   "operations": [
+    "SUSPENSE_RESOLVE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxSuspResolve",
+    "prepare",
+    "credit",
+    "giveBack",
+    "railHandlers.SUSPENSE_RESOLVE"
+   ],
+   "scenarios": [
+    "SC-020",
+    "SC-060"
+   ]
+  },
+  {
+   "id": "POST-TDO",
+   "area": "posting",
+   "title": {
+    "en": "Placing a term deposit",
+    "id": "Menempatkan deposito"
+   },
+   "what": {
+    "en": "The source account is debited and the new term deposit account is credited with the principal.",
+    "id": "Rekening sumber didebit dan rekening deposito baru dikredit sebesar pokoknya."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "TDO"
+   ],
+   "errors": [],
+   "mentions": [
+    "AMOUNT_INVALID",
+    "PRODUCT_NOT_ELIGIBLE"
+   ],
+   "operations": [
+    "TD_OPEN"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxTdOpen",
+    "prepare",
+    "place",
+    "productHandlers.TD_OPEN"
+   ],
+   "scenarios": [
+    "SC-015",
+    "SC-026",
+    "SC-064"
+   ]
+  },
+  {
+   "id": "POST-TDM",
+   "area": "posting",
+   "title": {
+    "en": "Maturity of a term deposit",
+    "id": "Deposito jatuh tempo"
+   },
+   "what": {
+    "en": "The accrued interest is paid out and its tax withheld. When the instruction is to pay out, the principal returns to the linked account in the same journal.",
+    "id": "Bunga akrual dibayarkan dan pajaknya dipotong. Jika instruksinya pencairan, pokok kembali ke rekening terkait dalam jurnal yang sama."
+   },
+   "sections": [
+    "3",
+    "6"
+   ],
+   "codes": [
+    "TDM"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "mature",
+    "payOut",
+    "settle",
+    "matureDeposit"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-026",
+    "SC-029"
+   ]
+  },
+  {
+   "id": "POST-TDB",
+   "area": "posting",
+   "title": {
+    "en": "Breaking a term deposit",
+    "id": "Pencairan deposito dini"
+   },
+   "what": {
+    "en": "The principal returns to the linked account. The interest accrued so far is taken back from the payable and from the expense.",
+    "id": "Pokok kembali ke rekening terkait. Bunga yang sudah diakru ditarik kembali dari utang bunga dan dari beban."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "TDB"
+   ],
+   "errors": [],
+   "mentions": [
+    "ACCOUNT_NOT_FOUND",
+    "TD_NOT_ACTIVE"
+   ],
+   "operations": [
+    "TD_BREAK"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxTdBreak",
+    "breakUp",
+    "breakDeposit"
+   ],
+   "scenarios": [
+    "SC-015",
+    "SC-023"
+   ]
+  },
+  {
+   "id": "POST-LND",
+   "area": "posting",
+   "title": {
+    "en": "Disbursing a loan",
+    "id": "Pencairan pinjaman"
+   },
+   "what": {
+    "en": "The loan account is debited with the principal and the settlement account credited. The provision fee is taken from the settlement account at once.",
+    "id": "Rekening pinjaman didebit sebesar pokok dan rekening angsuran dikredit. Biaya provisi langsung diambil dari rekening angsuran."
+   },
+   "sections": [
+    "3",
+    "7"
+   ],
+   "codes": [
+    "LND"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "LOAN_ORIGINATE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxLoanOpen",
+    "disburse",
+    "productHandlers.LOAN_ORIGINATE"
+   ],
+   "scenarios": [
+    "SC-016",
+    "SC-038",
+    "SC-053",
+    "SC-069"
+   ]
+  },
+  {
+   "id": "POST-LNI",
+   "area": "posting",
+   "title": {
+    "en": "Interest of a due instalment",
+    "id": "Bunga angsuran jatuh tempo"
+   },
+   "what": {
+    "en": "When an instalment falls due, its interest becomes a receivable and income.",
+    "id": "Saat angsuran jatuh tempo, bunganya menjadi piutang dan pendapatan."
+   },
+   "sections": [
+    "3",
+    "7"
+   ],
+   "codes": [
+    "LNI"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "recogniseInterest",
+    "nxLoanDue",
+    "run",
+    "recogniseInstalments"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-048"
+   ]
+  },
+  {
+   "id": "POST-LNR",
+   "area": "posting",
+   "title": {
+    "en": "Paying an instalment",
+    "id": "Membayar angsuran"
+   },
+   "what": {
+    "en": "The payer is debited with the whole instalment. The credit is split into interest due, principal and penalty.",
+    "id": "Pembayar didebit sebesar seluruh angsuran. Kreditnya terbagi atas piutang bunga, pokok, dan denda."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "LNR"
+   ],
+   "errors": [
+    "NO_INSTALMENT_DUE"
+   ],
+   "mentions": [
+    "ACCOUNT_NOT_FOUND",
+    "LOAN_NOT_ACTIVE"
+   ],
+   "operations": [
+    "LOAN_REPAY"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxLoanRepay",
+    "nxCollectInstalment",
+    "prepare",
+    "post",
+    "collectInstalment",
+    "productHandlers.LOAN_REPAY"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-016",
+    "SC-048"
+   ]
+  },
+  {
+   "id": "POST-LNO",
+   "area": "posting",
+   "title": {
+    "en": "Paying off a loan",
+    "id": "Melunasi pinjaman"
+   },
+   "what": {
+    "en": "The payer settles the outstanding principal, unpaid interest, penalties and the interest since the last due date in one journal.",
+    "id": "Pembayar melunasi sisa pokok, bunga yang belum dibayar, denda, dan bunga sejak jatuh tempo terakhir dalam satu jurnal."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "LNO"
+   ],
+   "errors": [
+    "LOAN_NOT_ACTIVE"
+   ],
+   "mentions": [
+    "ACCOUNT_NOT_FOUND"
+   ],
+   "operations": [
+    "LOAN_PAYOFF"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxLoanPayoff",
+    "prepare",
+    "payOff",
+    "payOffLoan",
+    "productHandlers.LOAN_PAYOFF"
+   ],
+   "scenarios": [
+    "SC-016",
+    "SC-023",
+    "SC-026",
+    "SC-038"
+   ]
+  },
+  {
+   "id": "POST-FXD",
+   "area": "posting",
+   "title": {
+    "en": "Foreign exchange deal",
+    "id": "Transaksi valuta asing"
+   },
+   "what": {
+    "en": "Each currency balances on its own: the foreign amount against the foreign position, the rupiah amount against the position in rupiah.",
+    "id": "Setiap mata uang seimbang sendiri: jumlah valuta asing terhadap posisi valuta asing, jumlah rupiah terhadap posisi rupiahnya."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "FXD"
+   ],
+   "errors": [
+    "FX_PAIR_UNSUPPORTED"
+   ],
+   "mentions": [
+    "SAME_ACCOUNT",
+    "FX_RATE_UNAVAILABLE"
+   ],
+   "operations": [
+    "FX_DEAL"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxFxDeal",
+    "prepare",
+    "purchase",
+    "sale",
+    "transferHandlers.FX_DEAL",
+    "quoteDeal"
+   ],
+   "scenarios": [
+    "SC-017",
+    "SC-033",
+    "SC-044"
+   ]
+  },
+  {
+   "id": "POST-ACS",
+   "area": "posting",
+   "title": {
+    "en": "Daily interest on savings and giro",
+    "id": "Bunga harian tabungan dan giro"
+   },
+   "what": {
+    "en": "The interest of the day becomes an expense and a payable, in one journal per branch and currency.",
+    "id": "Bunga hari itu menjadi beban dan utang bunga, dalam satu jurnal per cabang dan mata uang."
+   },
+   "sections": [
+    "3",
+    "6"
+   ],
+   "codes": [
+    "ACS"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxSavingsAccrual",
+    "postGroup",
+    "accrue",
+    "draft",
+    "accrueSavings"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-013",
+    "SC-068"
+   ]
+  },
+  {
+   "id": "POST-ACT",
+   "area": "posting",
+   "title": {
+    "en": "Daily interest on term deposits",
+    "id": "Bunga harian deposito"
+   },
+   "what": {
+    "en": "The rise of the accrued interest since the last posting becomes an expense and a payable, in one journal per branch and currency.",
+    "id": "Kenaikan bunga akrual sejak pembukuan terakhir menjadi beban dan utang bunga, dalam satu jurnal per cabang dan mata uang."
+   },
+   "sections": [
+    "3",
+    "6"
+   ],
+   "codes": [
+    "ACT"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxDepositAccrual",
+    "postGroup",
+    "accrue",
+    "draft",
+    "accrueDeposits"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-026"
+   ]
+  },
+  {
+   "id": "POST-INC",
+   "area": "posting",
+   "title": {
+    "en": "Paying the interest of the month",
+    "id": "Membayarkan bunga bulan berjalan"
+   },
+   "what": {
+    "en": "The accrued interest is credited to the account and the tax on it is debited, both visible on the statement.",
+    "id": "Bunga akrual dikreditkan ke rekening dan pajaknya didebit, keduanya terlihat di mutasi."
+   },
+   "sections": [
+    "3",
+    "6"
+   ],
+   "codes": [
+    "INC"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "payInterest",
+    "capitalise",
+    "capitaliseInterest"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-024",
+    "SC-027"
+   ]
+  },
+  {
+   "id": "POST-FEE",
+   "area": "posting",
+   "title": {
+    "en": "Monthly account fee",
+    "id": "Biaya rekening bulanan"
+   },
+   "what": {
+    "en": "The fee of the product is debited from the account and is income of its branch.",
+    "id": "Biaya produk didebit dari rekening dan menjadi pendapatan cabangnya."
+   },
+   "sections": [
+    "3",
+    "6"
+   ],
+   "codes": [
+    "FEE"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "chargeFee",
+    "charge",
+    "chargeMonthlyFee"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-027",
+    "SC-069"
+   ]
+  },
+  {
+   "id": "POST-CLS",
+   "area": "posting",
+   "title": {
+    "en": "Closing an account",
+    "id": "Menutup rekening"
+   },
+   "what": {
+    "en": "Interest accrued so far is paid with its tax, then the whole balance goes to the payout account.",
+    "id": "Bunga akrual dibayarkan dengan pajaknya, lalu seluruh saldo berpindah ke rekening tujuan."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "CLS"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "ACCOUNT_CLOSE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxAcctClose",
+    "nxTaxOnInterest",
+    "prepare",
+    "closeAccount"
+   ],
+   "scenarios": [
+    "SC-011",
+    "SC-032",
+    "SC-060",
+    "SC-069"
+   ]
+  },
+  {
+   "id": "POST-GLJ",
+   "area": "posting",
+   "title": {
+    "en": "Manual journal",
+    "id": "Jurnal manual"
+   },
+   "what": {
+    "en": "Finance enters the lines itself. Only accounts marked for manual entry are allowed, and head office accounts post at head office.",
+    "id": "Bagian keuangan mengisi sendiri baris-barisnya. Hanya akun yang ditandai untuk entri manual yang boleh dipakai, dan akun terpusat dibukukan di kantor pusat."
+   },
+   "sections": [
+    "3",
+    "5"
+   ],
+   "codes": [
+    "GLJ"
+   ],
+   "errors": [
+    "GL_ACCOUNT_INVALID"
+   ],
+   "mentions": [
+    "VALIDATION_FAILED",
+    "VAULT_INSUFFICIENT_CASH",
+    "UNBALANCED_JOURNAL"
+   ],
+   "operations": [
+    "GL_JOURNAL"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxGlJournal",
+    "draftLines",
+    "prepare",
+    "requireManualGl",
+    "controlHandlers.GL_JOURNAL",
+    "manualLines"
+   ],
+   "scenarios": [
+    "SC-008",
+    "SC-043",
+    "SC-055"
+   ]
+  },
+  {
+   "id": "POST-REV",
+   "area": "posting",
+   "title": {
+    "en": "Reversal",
+    "id": "Pembalikan"
+   },
+   "what": {
+    "en": "Every line of the original journal is repeated with debit and credit swapped, inter-branch lines included.",
+    "id": "Setiap baris jurnal asli diulang dengan debit dan kredit ditukar, termasuk baris antar cabang."
+   },
+   "sections": [
+    "3"
+   ],
+   "codes": [
+    "REV"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "REVERSAL"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxDraftReversal",
+    "reverse",
+    "mirrored",
+    "reversedLines",
+    "postReversal"
+   ],
+   "scenarios": [
+    "SC-001",
+    "SC-003",
+    "SC-025"
+   ]
+  },
+  {
+   "id": "POST-YEC",
+   "area": "posting",
+   "title": {
+    "en": "Closing the year",
+    "id": "Tutup buku tahunan"
+   },
+   "what": {
+    "en": "Every income and expense account with a balance is brought to zero against retained earnings, per branch and currency.",
+    "id": "Setiap akun pendapatan dan beban yang bersaldo dinolkan terhadap laba ditahan, per cabang dan mata uang."
+   },
+   "sections": [
+    "3",
+    "8"
+   ],
+   "codes": [
+    "YEC"
+   ],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxCloseProfit",
+    "postClosing",
+    "draft",
+    "clear",
+    "closeProfitAndLoss"
+   ],
+   "scenarios": [
+    "SC-023",
+    "SC-051",
+    "SC-065"
+   ]
+  },
+  {
+   "id": "JRN-BALANCE",
+   "area": "journal",
+   "title": {
+    "en": "Debits equal credits, twice",
+    "id": "Debit sama dengan kredit, dua kali"
+   },
+   "what": {
+    "en": "Debits and credits must be equal per currency on the lines as drafted, and per branch and currency on the finished journal. Nothing else can be stored.",
+    "id": "Debit dan kredit harus sama per mata uang pada baris rancangan, serta per cabang dan mata uang pada jurnal jadi. Selain itu tidak ada yang bisa disimpan."
+   },
+   "sections": [
+    "3"
+   ],
+   "codes": [],
+   "errors": [
+    "UNBALANCED_JOURNAL"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "balanceDraft",
+    "isBalanced",
+    "JRNLCHECK",
+    "requireBalancedCurrencies",
+    "verify_journal",
+    "assertPostable",
+    "assertBusinessBalance"
+   ],
+   "scenarios": [
+    "SC-008",
+    "SC-055"
+   ]
+  },
+  {
+   "id": "JRN-INTERBRANCH",
+   "area": "journal",
+   "title": {
+    "en": "Inter-branch lines",
+    "id": "Baris antar cabang"
+   },
+   "what": {
+    "en": "If a journal touches several branches, a line on the inter-branch account brings each branch to zero in each currency.",
+    "id": "Jika jurnal menyentuh beberapa cabang, satu baris di rekening antar cabang membuat setiap cabang menjadi nol untuk setiap mata uang."
+   },
+   "sections": [
+    "3"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "balanceDraft",
+    "addPosition",
+    "complete",
+    "withInterBranchLines",
+    "netBy"
+   ],
+   "scenarios": [
+    "SC-003",
+    "SC-018",
+    "SC-032"
+   ]
+  },
+  {
+   "id": "JRN-PLACE",
+   "area": "journal",
+   "title": {
+    "en": "The branch of a line",
+    "id": "Cabang sebuah baris"
+   },
+   "what": {
+    "en": "Account lines post at the branch of the account, till and vault lines at the branch of the till, central accounts always at head office. Fee, tax and interest lines follow the account.",
+    "id": "Baris rekening dibukukan di cabang rekening, baris laci kas dan khazanah di cabang laci kas, akun terpusat selalu di kantor pusat. Baris biaya, pajak, dan bunga mengikuti rekeningnya."
+   },
+   "sections": [
+    "3"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxDraftGl",
+    "nxDraftAccount",
+    "gl",
+    "account",
+    "onGl",
+    "onAccount"
+   ],
+   "scenarios": [
+    "SC-010",
+    "SC-018",
+    "SC-019"
+   ]
+  },
+  {
+   "id": "JRN-ZERO-LINE",
+   "area": "journal",
+   "title": {
+    "en": "No line without an amount",
+    "id": "Tidak ada baris tanpa jumlah"
+   },
+   "what": {
+    "en": "A line of zero is left out. If no line remains, no journal is created and the command is completed without a reference.",
+    "id": "Baris bernilai nol ditinggalkan. Jika tidak ada baris tersisa, jurnal tidak dibuat dan perintah selesai tanpa referensi."
+   },
+   "sections": [
+    "3"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "addLine",
+    "nxPost",
+    "add",
+    "post",
+    "postJournal"
+   ],
+   "scenarios": [
+    "SC-011",
+    "SC-012"
+   ]
+  },
+  {
+   "id": "JRN-IMMUTABLE",
+   "area": "journal",
+   "title": {
+    "en": "Posted journals never change",
+    "id": "Jurnal yang sudah dibukukan tidak berubah"
+   },
+   "what": {
+    "en": "The database refuses to change or delete a posted journal or one of its lines. A correction is a reversal.",
+    "id": "Basis data menolak perubahan atau penghapusan jurnal dan barisnya. Koreksi dilakukan dengan pembalikan."
+   },
+   "sections": [
+    "3"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "JRNLNOCHG",
+    "JRNNOCHG",
+    "refuse_change",
+    "journal_line_append_only",
+    "postReversal"
+   ],
+   "scenarios": [
+    "SC-001",
+    "SC-025"
+   ]
+  },
+  {
+   "id": "JRN-ORIGIN",
+   "area": "journal",
+   "title": {
+    "en": "The branch a journal belongs to",
+    "id": "Cabang pemilik jurnal"
+   },
+   "what": {
+    "en": "A journal belongs to the branch of the maker. For head office staff and channels it is the branch of the account to be debited, or head office when no such account is named.",
+    "id": "Jurnal menjadi milik cabang pembuatnya. Untuk staf kantor pusat dan kanal, cabangnya adalah cabang rekening yang didebit, atau kantor pusat jika tidak ada rekening seperti itu."
+   },
+   "sections": [
+    "3"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxOriginBranch",
+    "originBranch",
+    "originFor"
+   ],
+   "scenarios": [
+    "SC-003",
+    "SC-007",
+    "SC-056"
+   ]
+  },
+  {
+   "id": "JRN-ACTIVITY",
+   "area": "journal",
+   "title": {
+    "en": "What counts as customer activity",
+    "id": "Yang dihitung sebagai aktivitas nasabah"
+   },
+   "what": {
+    "en": "Each account of a customer transaction gets the business date as its last activity. Interest, tax and fees do not count, a collected instalment does.",
+    "id": "Setiap rekening dalam transaksi nasabah mendapat tanggal pembukuan sebagai aktivitas terakhir. Bunga, pajak, dan biaya tidak dihitung, penagihan angsuran dihitung."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "applyBalances",
+    "post",
+    "saveCustomerActivity",
+    "postJournal",
+    "applyLine"
+   ],
+   "scenarios": [
+    "SC-030",
+    "SC-049"
+   ]
+  },
+  {
+   "id": "CMD-CHECK-ORDER",
+   "area": "command",
+   "title": {
+    "en": "The order of checks",
+    "id": "Urutan pemeriksaan"
+   },
+   "what": {
+    "en": "Session and permission come first, then the request key, the content, the stored result, the business day, the checks of the operation, the approval and last the posting. The first failure is the answer.",
+    "id": "Sesi dan izin lebih dulu, lalu kunci permintaan, isi, hasil tersimpan, hari kerja, pemeriksaan operasi, persetujuan, dan terakhir pembukuan. Kegagalan pertama menjadi jawabannya."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [
+    "AMOUNT_SCALE",
+    "SAME_ACCOUNT",
+    "CURRENCY_MISMATCH"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "runAttempt",
+    "accept",
+    "perform",
+    "CommandPipeline.process"
+   ],
+   "scenarios": [
+    "SC-022",
+    "SC-035",
+    "SC-036"
+   ]
+  },
+  {
+   "id": "CMD-IDENTITY",
+   "area": "command",
+   "title": {
+    "en": "Who may send what through which channel",
+    "id": "Siapa boleh mengirim apa lewat kanal mana"
+   },
+   "what": {
+    "en": "A session is required, the role needs the permission of the operation, and the channel must fit: staff work at the counter or the 5250, the service identity only on the channels an operation allows.",
+    "id": "Sesi wajib ada, peran memerlukan izin untuk operasi itu, dan kanalnya harus cocok: staf bekerja di konter atau terminal 5250, identitas layanan hanya di kanal yang diizinkan operasinya."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "UNAUTHENTICATED",
+    "FORBIDDEN"
+   ],
+   "mentions": [
+    "VALIDATION_FAILED"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxHasPermission",
+    "nxCheckChannel",
+    "accept",
+    "requirePermission",
+    "requireChannel"
+   ],
+   "scenarios": [
+    "SC-022",
+    "SC-036"
+   ]
+  },
+  {
+   "id": "CMD-REQUEST-KEY",
+   "area": "command",
+   "title": {
+    "en": "Every change carries a request key",
+    "id": "Setiap perubahan membawa kunci permintaan"
+   },
+   "what": {
+    "en": "The key has 8 to 64 letters, digits, dots, colons, hyphens or underscores. Without a valid key nothing is processed.",
+    "id": "Kunci terdiri atas 8 sampai 64 huruf, angka, titik, titik dua, tanda hubung, atau garis bawah. Tanpa kunci yang sah tidak ada yang diproses."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "IDEMPOTENCY_KEY_REQUIRED"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "isValidKey",
+    "accept",
+    "requireKey"
+   ],
+   "scenarios": [
+    "SC-006"
+   ]
+  },
+  {
+   "id": "CMD-IDEMPOTENCY",
+   "area": "command",
+   "title": {
+    "en": "One request key moves money once",
+    "id": "Satu kunci memindahkan uang satu kali"
+   },
+   "what": {
+    "en": "The same key with the same content returns the stored result. The same key with other content is refused. A refused request stores nothing, so its key can be used again.",
+    "id": "Kunci yang sama dengan isi yang sama mengembalikan hasil yang tersimpan. Kunci yang sama dengan isi lain ditolak. Permintaan yang ditolak tidak menyimpan apa pun, jadi kuncinya boleh dipakai lagi."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "IDEMPOTENCY_KEY_REUSED"
+   ],
+   "mentions": [
+    "NATIVE_UNAVAILABLE",
+    "OUTCOME_UNKNOWN",
+    "INTERNAL_ERROR"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxClaimRequest",
+    "nxStoreResult",
+    "nxPayloadDigest",
+    "find",
+    "save",
+    "of",
+    "CommandPipeline.process",
+    "canonicalJson"
+   ],
+   "scenarios": [
+    "SC-005",
+    "SC-006",
+    "SC-057"
+   ]
+  },
+  {
+   "id": "CMD-PAYLOAD",
+   "area": "command",
+   "title": {
+    "en": "Fields, texts and amounts",
+    "id": "Isian, teks, dan jumlah"
+   },
+   "what": {
+    "en": "Unknown fields, missing values, control characters and texts that are too long are refused. An amount is a plain decimal text above zero, never a JSON number.",
+    "id": "Isian yang tidak dikenal, nilai yang kosong, karakter kendali, dan teks yang terlalu panjang ditolak. Jumlah berupa teks desimal biasa di atas nol, tidak pernah angka JSON."
+   },
+   "sections": [
+    "1",
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "VALIDATION_FAILED",
+    "AMOUNT_INVALID"
+   ],
+   "mentions": [
+    "AMOUNT_SCALE"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxParsePayload",
+    "nxReadAmount",
+    "isPrintable",
+    "canonical",
+    "text",
+    "requireAmount",
+    "validatePayload",
+    "isCommandAmount",
+    "hasControlCharacter"
+   ],
+   "scenarios": [
+    "SC-022",
+    "SC-035",
+    "SC-067"
+   ]
+  },
+  {
+   "id": "CMD-OPEN-DAY",
+   "area": "command",
+   "title": {
+    "en": "Money moves only on an open day",
+    "id": "Uang hanya bergerak pada hari terbuka"
+   },
+   "what": {
+    "en": "Financial commands need an open business day. Rates and parameters belong to them. Holds, customer files and restrictions work on a closed day as well.",
+    "id": "Perintah keuangan memerlukan hari kerja yang terbuka. Kurs dan parameter termasuk di dalamnya. Blokir dana, berkas nasabah, dan pembatasan tetap bisa pada hari yang sudah ditutup."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "BUSINESS_DAY_CLOSED"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxCheckDay",
+    "businessDay",
+    "CommandPipeline.process"
+   ],
+   "scenarios": [
+    "SC-013",
+    "SC-051",
+    "SC-061"
+   ]
+  },
+  {
+   "id": "CMD-ATOMIC",
+   "area": "command",
+   "title": {
+    "en": "All or nothing",
+    "id": "Semua atau tidak sama sekali"
+   },
+   "what": {
+    "en": "Journal, balances, limits, till, stored result and audit record commit together. If the command fails before the commit, none of them exists. A call to a payment rail follows only after the outgoing journal has committed.",
+    "id": "Jurnal, saldo, limit, laci kas, hasil tersimpan, dan catatan audit disimpan bersama dalam satu commit. Jika perintah gagal sebelum commit, tidak satu pun ada. Jalur pembayaran baru dihubungi setelah jurnal keluar tersimpan."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "FAULT_INJECTED"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "runAttempt",
+    "settle",
+    "apply",
+    "finish",
+    "CommandPipeline.execute",
+    "UnitOfWork"
+   ],
+   "scenarios": [
+    "SC-057"
+   ]
+  },
+  {
+   "id": "CMD-LOCK-ORDER",
+   "area": "command",
+   "title": {
+    "en": "One order for all locks",
+    "id": "Satu urutan untuk semua kunci basis data"
+   },
+   "what": {
+    "en": "Every command takes its locks in the same order: request key, business day, approval, order, vault, till, accounts by ascending number, customer, number sequence, audit. They are held until commit.",
+    "id": "Setiap perintah mengambil kunci dengan urutan yang sama: kunci permintaan, hari kerja, persetujuan, perintah pembayaran, khazanah, laci kas, rekening menurut nomor, nasabah, deret nomor, audit. Semuanya ditahan sampai commit."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxLockAccountList",
+    "nxLockCustomer",
+    "lockVault",
+    "lock",
+    "post",
+    "CommandPipeline.execute"
+   ],
+   "scenarios": [
+    "SC-004",
+    "SC-005"
+   ]
+  },
+  {
+   "id": "CMD-RETRY",
+   "area": "command",
+   "title": {
+    "en": "A bounded number of attempts",
+    "id": "Jumlah percobaan yang dibatasi"
+   },
+   "what": {
+    "en": "A deadlock, a lock timeout or a serialization failure rolls the command back and starts it again after a short random pause. After the last attempt of the parameter the client is told to try later.",
+    "id": "Deadlock, batas waktu kunci, atau kegagalan serialisasi membatalkan perintah dan memulainya lagi setelah jeda acak yang singkat. Setelah percobaan terakhir menurut parameter, klien diminta mencoba nanti."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "CONCURRENCY_EXHAUSTED"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxCommandGate",
+    "nxMayRepeat",
+    "nxPause",
+    "runSeparately",
+    "isConflict",
+    "CommandPipeline.execute"
+   ],
+   "scenarios": [
+    "SC-004",
+    "SC-052",
+    "SC-062"
+   ]
+  },
+  {
+   "id": "CMD-OUTCOME-UNKNOWN",
+   "area": "command",
+   "title": {
+    "en": "When the outcome is unknown",
+    "id": "Jika hasilnya tidak diketahui"
+   },
+   "what": {
+    "en": "If the connection breaks after the work was sent, the answer says that the outcome is unknown. The client keeps the key, asks for the stored result, and repeats only the unchanged request.",
+    "id": "Jika koneksi terputus setelah pekerjaan dikirim, jawabannya menyatakan bahwa hasil tidak diketahui. Klien menyimpan kuncinya, menanyakan hasil tersimpan, dan hanya mengulang permintaan yang tidak diubah."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "OUTCOME_UNKNOWN"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxReplaceResult",
+    "answerReplay",
+    "leavesOutcomeOpen",
+    "problem",
+    "CommandPipeline.execute"
+   ],
+   "scenarios": [
+    "SC-057"
+   ]
+  },
+  {
+   "id": "CMD-AUDIT",
+   "area": "command",
+   "title": {
+    "en": "One audit record per outcome",
+    "id": "Satu catatan audit untuk setiap hasil"
+   },
+   "what": {
+    "en": "Every command leaves one record, also when it was refused or repeated: who, when, where, what, the outcome and a digest of the content. Records cannot be changed.",
+    "id": "Setiap perintah meninggalkan satu catatan, juga jika ditolak atau diulang: siapa, kapan, di mana, apa, hasilnya, dan digest isinya. Catatan tidak dapat diubah."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxWriteAudit",
+    "auditFailure",
+    "AUDNOCHG",
+    "record",
+    "recordRefusal",
+    "audit_log_append_only",
+    "appendAudit",
+    "CommandPipeline.audit"
+   ],
+   "scenarios": [
+    "SC-006",
+    "SC-057"
+   ]
+  },
+  {
+   "id": "CMD-NATIVE",
+   "area": "command",
+   "title": {
+    "en": "One engine, never a substitute",
+    "id": "Satu mesin, tanpa pengganti"
+   },
+   "what": {
+    "en": "The server runs the engine chosen at start. If the IBM i does not answer or lacks a program, the command fails with that message and no other engine takes over.",
+    "id": "Server menjalankan mesin yang dipilih saat dinyalakan. Jika IBM i tidak menjawab atau programnya tidak ada, perintah gagal dengan pesan itu dan tidak ada mesin lain yang mengambil alih."
+   },
+   "sections": [
+    "12"
+   ],
+   "codes": [],
+   "errors": [
+    "NATIVE_UNAVAILABLE",
+    "NATIVE_OPERATION_UNSUPPORTED"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxDispatch",
+    "doFilterInternal",
+    "execute",
+    "CommandPipeline.execute"
+   ],
+   "scenarios": []
+  },
+  {
+   "id": "ACC-AVAILABLE",
+   "area": "account",
+   "title": {
+    "en": "Available balance",
+    "id": "Saldo tersedia"
+   },
+   "what": {
+    "en": "The available balance is the ledger balance less active holds and the minimum balance of the product. Loans and term deposits report zero.",
+    "id": "Saldo tersedia adalah saldo buku dikurangi blokir dana yang aktif dan saldo minimum produk. Pinjaman dan deposito melaporkan nol."
+   },
+   "sections": [
+    "2"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "lockAccount",
+    "available",
+    "availableBalance",
+    "holdBalance"
+   ],
+   "scenarios": [
+    "SC-011",
+    "SC-037"
+   ]
+  },
+  {
+   "id": "ACC-CHECKS",
+   "area": "account",
+   "title": {
+    "en": "Checks on the accounts of a transaction",
+    "id": "Pemeriksaan rekening dalam transaksi"
+   },
+   "what": {
+    "en": "A debited account must exist, be a savings or giro account, be open, allow debits and be neither inactive nor dormant. A credited account may be inactive. With two accounts, currency, decimals, limits and funds follow at the end.",
+    "id": "Rekening yang didebit harus ada, berupa tabungan atau giro, terbuka, boleh didebit, serta tidak berstatus tidak aktif atau dorman. Rekening yang dikredit boleh tidak aktif. Dengan dua rekening, mata uang, desimal, limit, dan dana diperiksa terakhir."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "ACCOUNT_NOT_FOUND",
+    "PRODUCT_NOT_ELIGIBLE",
+    "ACCOUNT_CLOSED",
+    "ACCOUNT_RESTRICTED",
+    "SAME_ACCOUNT",
+    "CURRENCY_MISMATCH"
+   ],
+   "mentions": [
+    "AMOUNT_SCALE",
+    "ACCOUNT_DORMANT",
+    "ACCOUNT_INACTIVE"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxLoadPair",
+    "nxCheckDebit",
+    "nxCheckCredit",
+    "pair",
+    "requireDebitable",
+    "requireCreditable",
+    "requirePair",
+    "checkDebit",
+    "checkCredit"
+   ],
+   "scenarios": [
+    "SC-011",
+    "SC-022"
+   ]
+  },
+  {
+   "id": "ACC-FUNDS",
+   "area": "account",
+   "title": {
+    "en": "Enough money for amount and fee",
+    "id": "Dana cukup untuk jumlah dan biaya"
+   },
+   "what": {
+    "en": "The available balance must cover the amount and the fees together. There is no overdraft.",
+    "id": "Saldo tersedia harus mencukupi jumlah dan biaya sekaligus. Tidak ada cerukan."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "INSUFFICIENT_FUNDS"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxCheckFunds",
+    "requireFunds"
+   ],
+   "scenarios": [
+    "SC-004",
+    "SC-018",
+    "SC-019"
+   ]
+  },
+  {
+   "id": "ACC-BRANCH",
+   "area": "account",
+   "title": {
+    "en": "Account services stay with the branch",
+    "id": "Layanan rekening tetap di cabangnya"
+   },
+   "what": {
+    "en": "Branch staff restrict, reactivate, close and hold only accounts of their own branch, and break only its deposits. Payments and cash are open to every branch.",
+    "id": "Staf cabang hanya membatasi, mengaktifkan, menutup, dan memblokir rekening cabang sendiri, dan hanya mencairkan deposito cabang itu. Pembayaran dan transaksi tunai terbuka untuk semua cabang."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "BRANCH_SCOPE"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxCheckBranch",
+    "requireBranch"
+   ],
+   "scenarios": [
+    "SC-037",
+    "SC-064"
+   ]
+  },
+  {
+   "id": "ACC-HOLD",
+   "area": "account",
+   "title": {
+    "en": "Holding an amount",
+    "id": "Memblokir dana"
+   },
+   "what": {
+    "en": "A hold reserves an amount that must be available. Its release needs a second person, and a released hold cannot be released again.",
+    "id": "Blokir menahan jumlah yang harus tersedia. Pelepasannya memerlukan orang kedua, dan blokir yang sudah dilepas tidak bisa dilepas lagi."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "HOLD_NOT_FOUND"
+   ],
+   "mentions": [],
+   "operations": [
+    "HOLD_PLACE",
+    "HOLD_RELEASE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxHoldPlace",
+    "nxHoldRelease",
+    "prepare",
+    "accountHandlers.HOLD_PLACE",
+    "accountHandlers.HOLD_RELEASE"
+   ],
+   "scenarios": [
+    "SC-011",
+    "SC-037"
+   ]
+  },
+  {
+   "id": "ACC-DORMANCY",
+   "area": "account",
+   "title": {
+    "en": "Inactive and dormant accounts",
+    "id": "Rekening tidak aktif dan dorman"
+   },
+   "what": {
+    "en": "The end of day counts the days since the last customer transaction, that day included. Above the first limit of the product the account is inactive, above the second it is dormant.",
+    "id": "Akhir hari menghitung hari sejak transaksi nasabah terakhir, termasuk hari itu. Di atas batas pertama produk rekening menjadi tidak aktif, di atas batas kedua menjadi dorman."
+   },
+   "sections": [
+    "8"
+   ],
+   "codes": [],
+   "errors": [
+    "ACCOUNT_INACTIVE",
+    "ACCOUNT_DORMANT"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxDormancy",
+    "ageAccount",
+    "unusedSince",
+    "change",
+    "markIdleAccounts"
+   ],
+   "scenarios": [
+    "SC-030",
+    "SC-049",
+    "SC-050"
+   ]
+  },
+  {
+   "id": "ACC-RESTRICT",
+   "area": "account",
+   "title": {
+    "en": "Restricting and reactivating an account",
+    "id": "Membatasi dan mengaktifkan kembali rekening"
+   },
+   "what": {
+    "en": "A restriction blocks debits, credits or both and is independent of the state of the account. A reactivation makes an inactive or dormant account active and starts its day count again. Both need approval.",
+    "id": "Pembatasan memblokir debit, kredit, atau keduanya dan tidak bergantung pada status rekening. Pengaktifan membuat rekening tidak aktif atau dorman menjadi aktif dan memulai hitungan harinya lagi. Keduanya memerlukan persetujuan."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [
+    "VALIDATION_FAILED",
+    "ACCOUNT_CLOSED",
+    "PRODUCT_NOT_ELIGIBLE"
+   ],
+   "operations": [
+    "ACCOUNT_RESTRICT",
+    "ACCOUNT_REACTIVATE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxAcctRestrict",
+    "nxAcctReactivate",
+    "prepare",
+    "accountHandlers.ACCOUNT_RESTRICT",
+    "accountHandlers.ACCOUNT_REACTIVATE"
+   ],
+   "scenarios": [
+    "SC-011",
+    "SC-030"
+   ]
+  },
+  {
+   "id": "ACC-OPEN",
+   "area": "account",
+   "title": {
+    "en": "Opening an account",
+    "id": "Membuka rekening"
+   },
+   "what": {
+    "en": "The customer must exist and be active, the branch must be the user's own, and the product must be savings or giro in that currency. The account opens with a balance of zero and the next free number.",
+    "id": "Nasabah harus ada dan aktif, cabangnya harus cabang pengguna sendiri, dan produknya harus tabungan atau giro dalam mata uang itu. Rekening dibuka dengan saldo nol dan nomor berikutnya."
+   },
+   "sections": [
+    "5",
+    "2"
+   ],
+   "codes": [],
+   "errors": [
+    "CUSTOMER_INACTIVE"
+   ],
+   "mentions": [
+    "CUSTOMER_NOT_FOUND",
+    "PRODUCT_NOT_ELIGIBLE",
+    "BRANCH_SCOPE"
+   ],
+   "operations": [
+    "ACCOUNT_OPEN"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxAcctOpen",
+    "nxCheckCustomer",
+    "nxNextSeries",
+    "prepare",
+    "next",
+    "openAccount",
+    "nextNumber"
+   ],
+   "scenarios": [
+    "SC-028",
+    "SC-047",
+    "SC-064"
+   ]
+  },
+  {
+   "id": "ACC-CUSTOMER",
+   "area": "account",
+   "title": {
+    "en": "Customer files",
+    "id": "Berkas nasabah"
+   },
+   "what": {
+    "en": "Files are kept by the user's own branch. A customer can only be made inactive when no account is open.",
+    "id": "Berkas dikelola cabang pengguna sendiri. Nasabah hanya bisa dinonaktifkan jika tidak punya rekening terbuka."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "CUSTOMER_NOT_FOUND",
+    "CUSTOMER_HAS_ACCOUNTS"
+   ],
+   "mentions": [
+    "BRANCH_SCOPE"
+   ],
+   "operations": [
+    "CIF_CREATE",
+    "CIF_UPDATE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxCifCreate",
+    "nxCifUpdate",
+    "checkNoAccounts",
+    "prepare",
+    "customerHandlers.CIF_UPDATE"
+   ],
+   "scenarios": [
+    "SC-028",
+    "SC-047"
+   ]
+  },
+  {
+   "id": "ACC-CLOSE",
+   "area": "account",
+   "title": {
+    "en": "Conditions for closing an account",
+    "id": "Syarat penutupan rekening"
+   },
+   "what": {
+    "en": "The account must have no hold, no term deposit, no loan, no virtual account and no payment order that still depends on it. Its interest and balance go to a payout account in the same currency.",
+    "id": "Rekening tidak boleh lagi punya blokir dana, deposito, pinjaman, virtual account, atau perintah pembayaran yang bergantung padanya. Bunga dan saldonya berpindah ke rekening tujuan dalam mata uang yang sama."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "BALANCE_NOT_ZERO"
+   ],
+   "mentions": [
+    "SAME_ACCOUNT",
+    "CURRENCY_MISMATCH"
+   ],
+   "operations": [
+    "ACCOUNT_CLOSE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxAcctClose",
+    "checkNoObligations",
+    "loadPayout",
+    "requireNone",
+    "receiver",
+    "obligation",
+    "closeAccount"
+   ],
+   "scenarios": [
+    "SC-011",
+    "SC-032",
+    "SC-035",
+    "SC-045"
+   ]
+  },
+  {
+   "id": "CTL-CHANNEL-LIMIT",
+   "area": "control",
+   "title": {
+    "en": "Limits per channel",
+    "id": "Limit per kanal"
+   },
+   "what": {
+    "en": "ATM, mobile and web have a limit per transaction and per day for each account. Fees do not count and a reversal does not give the usage back. The counter has no such limit.",
+    "id": "ATM, mobile, dan internet banking punya limit per transaksi dan per hari untuk setiap rekening. Biaya tidak dihitung dan pembalikan tidak mengembalikan pemakaian. Konter tidak punya limit seperti ini."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "LIMIT_TXN_EXCEEDED",
+    "LIMIT_DAILY_EXCEEDED"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxCheckLimits",
+    "nxUseLimit",
+    "consume",
+    "used",
+    "checkLimits",
+    "recordUsage"
+   ],
+   "scenarios": [
+    "SC-010",
+    "SC-036"
+   ]
+  },
+  {
+   "id": "CTL-AUTHORITY",
+   "area": "control",
+   "title": {
+    "en": "When a second person is needed",
+    "id": "Kapan orang kedua diperlukan"
+   },
+   "what": {
+    "en": "Some operations always need approval. Others need it when the amount is above the authority of the maker's role in that currency. No money is reserved while the request waits.",
+    "id": "Sebagian operasi selalu memerlukan persetujuan. Yang lain memerlukannya jika jumlahnya di atas wewenang peran pembuat dalam mata uang itu. Selama permintaan menunggu, dana tidak dicadangkan."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxAuthorise",
+    "nxAuthoriseService",
+    "coversAmount",
+    "needsSecondPerson",
+    "exceedsAuthority",
+    "park",
+    "CommandPipeline.needsApproval",
+    "CommandPipeline.storeApproval",
+    "roleAuthority"
+   ],
+   "scenarios": [
+    "SC-007",
+    "SC-053",
+    "SC-063"
+   ]
+  },
+  {
+   "id": "CTL-DECISION",
+   "area": "control",
+   "title": {
+    "en": "Who may decide a request",
+    "id": "Siapa boleh memutuskan permintaan"
+   },
+   "what": {
+    "en": "The checker cannot be the maker, needs a role listed for the operation, must be in the same branch when the role belongs to a branch, and needs authority for the amount. The owner of a till cannot decide its closing, the maker of an order cannot decide its resolution.",
+    "id": "Pemeriksa bukan pembuatnya, perannya terdaftar untuk operasi itu, cabangnya sama jika perannya terikat cabang, dan wewenangnya mencukupi. Pemilik laci kas tidak memutuskan penutupannya, pembuat perintah pembayaran tidak memutuskan penyelesaiannya."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "APPROVAL_NOT_FOUND",
+    "APPROVAL_NOT_PENDING",
+    "SELF_APPROVAL_FORBIDDEN",
+    "AUTHORITY_INSUFFICIENT"
+   ],
+   "mentions": [
+    "BRANCH_SCOPE"
+   ],
+   "operations": [
+    "APPROVE",
+    "REJECT"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxCheckDecision",
+    "nxApprove",
+    "nxReject",
+    "claim",
+    "requireAuthority",
+    "prepare",
+    "requireDecidable",
+    "approvalHandlers.APPROVE"
+   ],
+   "scenarios": [
+    "SC-007",
+    "SC-041",
+    "SC-063"
+   ]
+  },
+  {
+   "id": "CTL-SECOND-RUN",
+   "area": "control",
+   "title": {
+    "en": "An approval checks everything again",
+    "id": "Persetujuan memeriksa semuanya lagi"
+   },
+   "what": {
+    "en": "At approval the checks run again and the posting uses the state of that moment. If they fail, the request stays pending. If the amount has grown, the checker's authority must cover the new amount.",
+    "id": "Saat disetujui, pemeriksaan berjalan lagi dan pembukuan memakai keadaan saat itu. Jika gagal, permintaan tetap menunggu. Jika jumlahnya bertambah, wewenang pemeriksa harus mencukupi jumlah baru."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [
+    "AUTHORITY_INSUFFICIENT"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxApprove",
+    "prepare",
+    "asMaker",
+    "approvalHandlers.APPROVE"
+   ],
+   "scenarios": [
+    "SC-007",
+    "SC-040",
+    "SC-060"
+   ]
+  },
+  {
+   "id": "CTL-EXPIRY",
+   "area": "control",
+   "title": {
+    "en": "Requests expire at end of day",
+    "id": "Permintaan kedaluwarsa di akhir hari"
+   },
+   "what": {
+    "en": "The end of day sets every request that is still pending to expired. It must be entered again on the next day.",
+    "id": "Akhir hari membuat setiap permintaan yang masih menunggu menjadi kedaluwarsa. Permintaan itu harus dimasukkan lagi pada hari berikutnya."
+   },
+   "sections": [
+    "8"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxExpireApprovals",
+    "nxExpireApproval",
+    "run",
+    "expireApprovals"
+   ],
+   "scenarios": [
+    "SC-031",
+    "SC-056",
+    "SC-059"
+   ]
+  },
+  {
+   "id": "CTL-TILL-DIFFERENCE",
+   "area": "control",
+   "title": {
+    "en": "Approval of till differences",
+    "id": "Persetujuan selisih laci kas"
+   },
+   "what": {
+    "en": "The differences of all sessions of a till owner on one day are added up without their sign. Above the limit of the role the closing needs approval, and so does closing somebody else's till.",
+    "id": "Selisih semua sesi satu pemilik laci kas dalam sehari dijumlahkan tanpa tanda. Di atas batas perannya penutupan memerlukan persetujuan, begitu juga penutupan laci kas orang lain."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [
+    "SELF_APPROVAL_FORBIDDEN"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxTillClose",
+    "isUnusual",
+    "needsSecondPerson",
+    "overTillAuthority",
+    "cashHandlers.TILL_CLOSE",
+    "differencesOfDay",
+    "tillDifferenceAuthority"
+   ],
+   "scenarios": [
+    "SC-039",
+    "SC-040",
+    "SC-054"
+   ]
+  },
+  {
+   "id": "CTL-TILL-VAULT",
+   "area": "control",
+   "title": {
+    "en": "One till per person, filled from the vault",
+    "id": "Satu laci kas per orang, diisi dari khazanah"
+   },
+   "what": {
+    "en": "A user has at most one open till, and cash work needs it. The opening amount must be in the vault of the branch. Manual journals follow the same vault rule.",
+    "id": "Seorang pengguna punya paling banyak satu laci kas terbuka, dan transaksi tunai memerlukannya. Jumlah awalnya harus ada di khazanah cabang. Jurnal manual mengikuti aturan khazanah yang sama."
+   },
+   "sections": [
+    "5",
+    "4"
+   ],
+   "codes": [],
+   "errors": [
+    "TILL_ALREADY_OPEN",
+    "TILL_NOT_OPEN",
+    "VAULT_INSUFFICIENT_CASH"
+   ],
+   "mentions": [
+    "ALREADY_REVERSED"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxTillOpen",
+    "nxCheckVault",
+    "requireCash",
+    "till_one_open_per_user",
+    "requireVaultCash",
+    "cashHandlers.TILL_OPEN"
+   ],
+   "scenarios": [
+    "SC-009",
+    "SC-039",
+    "SC-055"
+   ]
+  },
+  {
+   "id": "CTL-PARAMETER",
+   "area": "control",
+   "title": {
+    "en": "Changing a parameter",
+    "id": "Mengubah parameter"
+   },
+   "what": {
+    "en": "Only known keys can change, and the value must fit the type and range of the key. The change needs approval and applies to commands that start afterwards.",
+    "id": "Hanya kunci yang dikenal yang bisa diubah, dan nilainya harus sesuai jenis dan rentangnya. Perubahan memerlukan persetujuan dan berlaku untuk perintah yang dimulai sesudahnya."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [
+    "VALIDATION_FAILED"
+   ],
+   "operations": [
+    "PARAMETER_UPDATE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxParmUpdate",
+    "storedForm",
+    "written",
+    "prepare",
+    "controlHandlers.PARAMETER_UPDATE"
+   ],
+   "scenarios": [
+    "SC-024",
+    "SC-035",
+    "SC-062"
+   ]
+  },
+  {
+   "id": "INT-ROUNDING",
+   "area": "interest",
+   "title": {
+    "en": "One rounding rule",
+    "id": "Satu aturan pembulatan"
+   },
+   "what": {
+    "en": "Amounts are rounded once, at the end, half away from zero, to the smallest unit that the currency posts: whole rupiah, cents elsewhere. An entered amount with more decimals is refused, not rounded.",
+    "id": "Jumlah dibulatkan satu kali, di akhir, setengah menjauhi nol, ke satuan terkecil yang dibukukan mata uangnya: rupiah penuh, sen untuk yang lain. Jumlah yang dimasukkan dengan desimal lebih banyak ditolak, tidak dibulatkan."
+   },
+   "sections": [
+    "1"
+   ],
+   "codes": [],
+   "errors": [
+    "AMOUNT_SCALE"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxRound",
+    "nxRound6",
+    "nxSimpleInterest",
+    "round",
+    "round6",
+    "toPosting",
+    "divideHalfUp",
+    "roundToPosting",
+    "simpleInterest"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-017"
+   ]
+  },
+  {
+   "id": "INT-SAVINGS",
+   "area": "interest",
+   "title": {
+    "en": "Interest on savings and giro",
+    "id": "Bunga tabungan dan giro"
+   },
+   "what": {
+    "en": "The highest tier that the balance reaches sets the rate for the whole balance. Interest is balance times rate times calendar days until the next business date, divided by 36500.",
+    "id": "Tingkat saldo tertinggi yang tercapai menentukan suku bunga untuk seluruh saldo. Bunga adalah saldo dikali suku bunga dikali hari kalender sampai hari kerja berikutnya, dibagi 36500."
+   },
+   "sections": [
+    "6"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxSelectRate",
+    "nxSavingsAccrual",
+    "rate",
+    "accrued",
+    "tierRate",
+    "accrueBy"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-024",
+    "SC-068"
+   ]
+  },
+  {
+   "id": "INT-POSTED-DELTA",
+   "area": "interest",
+   "title": {
+    "en": "Only the difference is posted",
+    "id": "Hanya selisihnya yang dibukukan"
+   },
+   "what": {
+    "en": "The accrued total is rounded, and only its difference to the amount already posted goes into the ledger.",
+    "id": "Total akrual dibulatkan, dan hanya selisihnya terhadap jumlah yang sudah dibukukan yang masuk ke buku besar."
+   },
+   "sections": [
+    "6"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxPostedDelta",
+    "postedDelta",
+    "accrualOf"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-013",
+    "SC-068"
+   ]
+  },
+  {
+   "id": "INT-CAPITALISATION",
+   "area": "interest",
+   "title": {
+    "en": "Interest is paid at month end",
+    "id": "Bunga dibayarkan di akhir bulan"
+   },
+   "what": {
+    "en": "The month-end batch credits each account with its accrued interest, takes the tax, and starts the accrual at zero. A remaining fraction of less than half a unit is dropped.",
+    "id": "Batch akhir bulan mengkreditkan bunga akrual ke setiap rekening, memotong pajaknya, dan memulai akrual dari nol. Sisa pecahan di bawah setengah satuan dihapus."
+   },
+   "sections": [
+    "6"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxCapitalise",
+    "payInterest",
+    "run",
+    "capitalise",
+    "capitaliseInterest"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-024",
+    "SC-027"
+   ]
+  },
+  {
+   "id": "INT-TAX",
+   "area": "interest",
+   "title": {
+    "en": "Tax on deposit interest",
+    "id": "Pajak atas bunga simpanan"
+   },
+   "what": {
+    "en": "The rate of the parameter applies to the gross interest. An account in rupiah is exempt when its balance, before the interest, is at or below the exemption limit. Interest in other currencies is always taxed.",
+    "id": "Tarif parameter berlaku atas bunga kotor. Rekening rupiah dibebaskan jika saldonya, sebelum bunga, tidak melebihi batas pembebasan. Bunga dalam mata uang lain selalu dikenai pajak."
+   },
+   "sections": [
+    "6"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxInterestTax",
+    "nxTaxOnInterest",
+    "on",
+    "interestTax"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-024",
+    "SC-032",
+    "SC-069"
+   ]
+  },
+  {
+   "id": "INT-MONTHLY-FEE",
+   "area": "interest",
+   "title": {
+    "en": "Monthly fee, never more than the balance",
+    "id": "Biaya bulanan, tidak pernah melebihi saldo"
+   },
+   "what": {
+    "en": "At month end, after the interest, each active account pays the fee of its product, or what is available if that is less.",
+    "id": "Di akhir bulan, setelah bunga, setiap rekening aktif membayar biaya produknya, atau sebesar yang tersedia jika lebih kecil."
+   },
+   "sections": [
+    "6"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxMonthlyFee",
+    "chargeFee",
+    "run",
+    "charge",
+    "chargeMonthlyFee"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-027",
+    "SC-069"
+   ]
+  },
+  {
+   "id": "INT-SERVICE-FEE",
+   "area": "interest",
+   "title": {
+    "en": "Fees of a transaction",
+    "id": "Biaya transaksi"
+   },
+   "what": {
+    "en": "The catalogue lists a fee per operation and currency, for rails per rail. Without an entry the fee is zero. The fee is a separate debit and income of the account's branch.",
+    "id": "Katalog memuat biaya per operasi dan mata uang, untuk transfer keluar per jalur pembayaran. Tanpa entri, biayanya nol. Biaya menjadi debit tersendiri dan pendapatan cabang rekening."
+   },
+   "sections": [
+    "4"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxFee",
+    "fee"
+   ],
+   "scenarios": [
+    "SC-018",
+    "SC-019"
+   ]
+  },
+  {
+   "id": "TD-PLACEMENT",
+   "area": "deposit",
+   "title": {
+    "en": "Conditions of a term deposit",
+    "id": "Syarat penempatan deposito"
+   },
+   "what": {
+    "en": "The placement is in rupiah, at least the minimum of the product, and must be available. The deposit belongs to the customer and branch of the source account, and its rate is fixed for the term.",
+    "id": "Penempatan dalam rupiah, paling sedikit sebesar minimum produk, dan dananya harus tersedia. Deposito menjadi milik nasabah dan cabang rekening sumber, suku bunganya tetap selama jangka waktu."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [
+    "AMOUNT_INVALID",
+    "PRODUCT_NOT_ELIGIBLE"
+   ],
+   "operations": [
+    "TD_OPEN"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxTdOpen",
+    "prepare",
+    "starting",
+    "productHandlers.TD_OPEN"
+   ],
+   "scenarios": [
+    "SC-015",
+    "SC-026"
+   ]
+  },
+  {
+   "id": "TD-ACCRUAL",
+   "area": "deposit",
+   "title": {
+    "en": "Interest of a term deposit",
+    "id": "Bunga deposito"
+   },
+   "what": {
+    "en": "Interest is calculated from the start of the deposit until the next business date, never beyond maturity. The difference to the amount already posted goes into the ledger.",
+    "id": "Bunga dihitung dari awal deposito sampai hari kerja berikutnya, tidak pernah melewati jatuh tempo. Selisihnya terhadap jumlah yang sudah dibukukan masuk ke buku besar."
+   },
+   "sections": [
+    "6"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxTermAccrual",
+    "nxDepositAccrual",
+    "accruedUntil",
+    "accrue",
+    "depositAccrual",
+    "accrueTo"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-026"
+   ]
+  },
+  {
+   "id": "TD-MATURITY",
+   "area": "deposit",
+   "title": {
+    "en": "What happens at maturity",
+    "id": "Yang terjadi saat jatuh tempo"
+   },
+   "what": {
+    "en": "The start of day pays the interest. Depending on the instruction the principal is paid out, rolled over, or rolled over with its net interest. A rollover starts at the old maturity date with the current rate.",
+    "id": "Awal hari membayarkan bunganya. Menurut instruksinya, pokok dicairkan, diperpanjang, atau diperpanjang bersama bunga bersih. Perpanjangan dimulai dari tanggal jatuh tempo lama dengan suku bunga yang berlaku."
+   },
+   "sections": [
+    "6"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "TD_INSTRUCTION"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxMatureDeposits",
+    "mature",
+    "rollOver",
+    "settle",
+    "matureDeposit"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-026",
+    "SC-046"
+   ]
+  },
+  {
+   "id": "TD-BREAK",
+   "area": "deposit",
+   "title": {
+    "en": "Breaking a deposit early",
+    "id": "Mencairkan deposito lebih awal"
+   },
+   "what": {
+    "en": "A deposit can be broken before maturity with approval. The accrued interest is lost and the principal returns to the linked account.",
+    "id": "Deposito bisa dicairkan sebelum jatuh tempo dengan persetujuan. Bunga akrual hangus dan pokok kembali ke rekening terkait."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "TD_NOT_ACTIVE"
+   ],
+   "mentions": [
+    "ACCOUNT_NOT_FOUND"
+   ],
+   "operations": [
+    "TD_BREAK"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxTdBreak",
+    "loadActiveDeposit",
+    "prepare",
+    "breakUp",
+    "breakDeposit"
+   ],
+   "scenarios": [
+    "SC-015",
+    "SC-023",
+    "SC-037"
+   ]
+  },
+  {
+   "id": "LOAN-TERMS",
+   "area": "loan",
+   "title": {
+    "en": "Conditions for a loan",
+    "id": "Syarat pinjaman"
+   },
+   "what": {
+    "en": "Customer and settlement account must belong together, the account must allow debits and credits in rupiah, and principal and term must be within the range of the product. Every loan needs approval.",
+    "id": "Nasabah dan rekening angsuran harus cocok, rekeningnya boleh didebit dan dikredit dalam rupiah, serta pokok dan jangka waktu berada dalam rentang produk. Setiap pinjaman memerlukan persetujuan."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "LOAN_TERMS_INVALID"
+   ],
+   "mentions": [
+    "CUSTOMER_NOT_FOUND",
+    "ACCOUNT_RESTRICTED",
+    "CUSTOMER_INACTIVE",
+    "PRODUCT_NOT_ELIGIBLE",
+    "BRANCH_SCOPE"
+   ],
+   "operations": [
+    "LOAN_ORIGINATE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxLoanOpen",
+    "loadSettlement",
+    "prepare",
+    "requireOfferedTerms",
+    "productHandlers.LOAN_ORIGINATE"
+   ],
+   "scenarios": [
+    "SC-016",
+    "SC-038"
+   ]
+  },
+  {
+   "id": "LOAN-ANNUITY",
+   "area": "loan",
+   "title": {
+    "en": "The equal monthly payment",
+    "id": "Angsuran bulanan yang sama"
+   },
+   "what": {
+    "en": "The payment is the annuity for principal, yearly rate and number of months. The monthly rate and the growth factor are kept with twelve decimals, the payment is rounded to the rupiah.",
+    "id": "Angsuran adalah anuitas untuk pokok, suku bunga setahun, dan jumlah bulan. Suku bunga bulanan dan faktor pertumbuhan disimpan dengan dua belas desimal, angsurannya dibulatkan ke rupiah."
+   },
+   "sections": [
+    "7"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxAnnuityPayment",
+    "nxPeriodicRate",
+    "payment",
+    "annuity",
+    "annuityPayment",
+    "growthFactor"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-016",
+    "SC-053",
+    "SC-069"
+   ]
+  },
+  {
+   "id": "LOAN-SCHEDULE",
+   "area": "loan",
+   "title": {
+    "en": "Interest and principal of an instalment",
+    "id": "Bunga dan pokok dalam angsuran"
+   },
+   "what": {
+    "en": "Interest is one month on the outstanding principal, and the rest of the payment is principal. The last instalment takes whatever principal remains.",
+    "id": "Bunga adalah satu bulan atas sisa pokok, selebihnya adalah pokok. Angsuran terakhir mengambil semua pokok yang tersisa."
+   },
+   "sections": [
+    "7"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxBuildSchedule",
+    "annuity",
+    "instalmentPlan"
+   ],
+   "scenarios": [
+    "SC-016",
+    "SC-034",
+    "SC-048"
+   ]
+  },
+  {
+   "id": "LOAN-DUE",
+   "area": "loan",
+   "title": {
+    "en": "When an instalment falls due",
+    "id": "Kapan angsuran jatuh tempo"
+   },
+   "what": {
+    "en": "The start of day marks each instalment with a due date up to that day as due, records the date and books its interest as income.",
+    "id": "Awal hari menandai setiap angsuran yang jatuh tempo sampai hari itu, mencatat tanggalnya, dan membukukan bunganya sebagai pendapatan."
+   },
+   "sections": [
+    "7"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxLoanDue",
+    "recogniseInterest",
+    "run",
+    "recogniseInstalments"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-034",
+    "SC-048"
+   ]
+  },
+  {
+   "id": "LOAN-COLLECTION",
+   "area": "loan",
+   "title": {
+    "en": "Automatic collection",
+    "id": "Penagihan otomatis"
+   },
+   "what": {
+    "en": "The end of day collects due instalments from the settlement account, oldest first, when the account is active, allows debits and holds enough. Otherwise collection stops for that loan.",
+    "id": "Akhir hari menagih angsuran jatuh tempo dari rekening angsuran, yang terlama lebih dulu, jika rekeningnya aktif, boleh didebit, dan dananya cukup. Jika tidak, penagihan pinjaman itu berhenti."
+   },
+   "sections": [
+    "7"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxLoanAutodebit",
+    "collectLoan",
+    "collect",
+    "canPay",
+    "collectDueInstalments",
+    "oldestDue"
+   ],
+   "scenarios": [
+    "SC-030",
+    "SC-034",
+    "SC-048"
+   ]
+  },
+  {
+   "id": "LOAN-PENALTY",
+   "area": "loan",
+   "title": {
+    "en": "Penalty for paying late",
+    "id": "Denda keterlambatan"
+   },
+   "what": {
+    "en": "Principal and interest of the instalment, times the penalty rate, times the days since it fell due, divided by 36500. It is calculated when the instalment is paid.",
+    "id": "Pokok dan bunga angsuran, dikali tarif denda, dikali hari sejak jatuh tempo, dibagi 36500. Denda dihitung saat angsuran dibayar."
+   },
+   "sections": [
+    "7"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxPenalty",
+    "penalty",
+    "penaltyFor",
+    "collectionAmount"
+   ],
+   "scenarios": [
+    "SC-016",
+    "SC-048",
+    "SC-053"
+   ]
+  },
+  {
+   "id": "LOAN-PAYOFF",
+   "area": "loan",
+   "title": {
+    "en": "The amount to pay off a loan",
+    "id": "Jumlah pelunasan pinjaman"
+   },
+   "what": {
+    "en": "Outstanding principal, interest and penalties of due instalments, and interest since the last due date on the principal not yet due.",
+    "id": "Sisa pokok, bunga dan denda angsuran jatuh tempo, serta bunga sejak jatuh tempo terakhir atas pokok yang belum jatuh tempo."
+   },
+   "sections": [
+    "7"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "LOAN_PAYOFF"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxLoanPayoff",
+    "nxPayoffAccrual",
+    "payoff",
+    "Payoff",
+    "payoffQuote",
+    "payOffLoan"
+   ],
+   "scenarios": [
+    "SC-016",
+    "SC-023",
+    "SC-026",
+    "SC-069"
+   ]
+  },
+  {
+   "id": "FX-RATE",
+   "area": "fx",
+   "title": {
+    "en": "Which rate may be used",
+    "id": "Kurs mana yang boleh dipakai"
+   },
+   "what": {
+    "en": "The latest rate on or before the business date applies, if it is not older than the parameter allows. A new rate needs approval, and buying must not be above middle or middle above selling.",
+    "id": "Yang berlaku adalah kurs terbaru pada atau sebelum tanggal pembukuan, jika umurnya tidak melebihi parameter. Kurs baru memerlukan persetujuan, kurs beli tidak boleh di atas kurs tengah dan kurs tengah tidak di atas kurs jual."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "FX_RATE_UNAVAILABLE"
+   ],
+   "mentions": [
+    "VALIDATION_FAILED"
+   ],
+   "operations": [
+    "FX_RATE_SET"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxFxRateUsable",
+    "nxFxRateSet",
+    "readQuote",
+    "usable",
+    "usableRate",
+    "prepare",
+    "controlHandlers.FX_RATE_SET"
+   ],
+   "scenarios": [
+    "SC-033",
+    "SC-044",
+    "SC-062"
+   ]
+  },
+  {
+   "id": "FX-CONVERSION",
+   "area": "fx",
+   "title": {
+    "en": "Which side of the rate",
+    "id": "Sisi kurs yang dipakai"
+   },
+   "what": {
+    "en": "A customer who sells foreign currency gets the bank's buying rate, a customer who buys pays the selling rate. The rupiah amount is rounded once.",
+    "id": "Nasabah yang menjual valuta asing mendapat kurs beli bank, nasabah yang membeli membayar kurs jual. Jumlah rupiahnya dibulatkan satu kali."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "FX_DEAL"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxFxConvert",
+    "nxFxDealRate",
+    "rupiah",
+    "purchase",
+    "quoteDeal"
+   ],
+   "scenarios": [
+    "SC-017",
+    "SC-044"
+   ]
+  },
+  {
+   "id": "PAY-RAIL-RANGE",
+   "area": "payment",
+   "title": {
+    "en": "Amounts a rail accepts",
+    "id": "Jumlah yang diterima jalur pembayaran"
+   },
+   "what": {
+    "en": "Each rail has a smallest and a largest amount. The check runs before limits and funds.",
+    "id": "Setiap jalur punya jumlah terkecil dan terbesar. Pemeriksaannya berjalan sebelum limit dan dana."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "RAIL_AMOUNT_RANGE"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxReadRail",
+    "nxRailOut",
+    "requireInRange",
+    "requireRailRange"
+   ],
+   "scenarios": [
+    "SC-018",
+    "SC-019"
+   ]
+  },
+  {
+   "id": "PAY-ORDER",
+   "area": "payment",
+   "title": {
+    "en": "The life of a payment order",
+    "id": "Perjalanan perintah pembayaran"
+   },
+   "what": {
+    "en": "The outgoing journal creates an order that is sent. The rail then accepts it, rejects it or does not answer. A rejection reverses the journal with its fee, silence puts the order in doubt.",
+    "id": "Jurnal keluar membuat perintah berstatus terkirim. Jalur pembayaran lalu menerima, menolak, atau tidak menjawab. Penolakan membalik jurnal beserta biayanya, tanpa jawaban perintah itu diragukan."
+   },
+   "sections": [
+    "5",
+    "4"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [
+    "EXTERNAL_TRANSFER"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxAskRail",
+    "createOrder",
+    "send",
+    "prepare",
+    "deliver"
+   ],
+   "scenarios": [
+    "SC-019",
+    "SC-058"
+   ]
+  },
+  {
+   "id": "PAY-ANSWER",
+   "area": "payment",
+   "title": {
+    "en": "The answer comes in a second transaction",
+    "id": "Jawaban datang dalam transaksi kedua"
+   },
+   "what": {
+    "en": "The answer is applied only while the day is open and the order still waits. Otherwise it is only noted. If it contradicts a decision already made, an exception opens.",
+    "id": "Jawaban hanya diterapkan selama hari terbuka dan perintahnya masih menunggu. Jika tidak, jawaban hanya dicatat. Jika bertentangan dengan keputusan yang sudah dibuat, sebuah pengecualian dibuka."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxRailAnswer",
+    "compareAnswer",
+    "leaveInDoubt",
+    "apply",
+    "reportContradiction",
+    "putInDoubt",
+    "deliver"
+   ],
+   "scenarios": [
+    "SC-019",
+    "SC-058",
+    "SC-059"
+   ]
+  },
+  {
+   "id": "PAY-RESOLVE",
+   "area": "payment",
+   "title": {
+    "en": "Resolving an order in doubt",
+    "id": "Menyelesaikan perintah yang diragukan"
+   },
+   "what": {
+    "en": "One person requests settlement or refund, a second one approves. The person who made the order can do neither. A settled order can be refunded only when the rail has contradicted it.",
+    "id": "Satu orang mengajukan penyelesaian atau pengembalian, orang kedua menyetujui. Pembuat perintah tidak boleh melakukan keduanya. Perintah yang sudah selesai hanya bisa dikembalikan jika jalur pembayaran membantahnya."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "ORDER_NOT_FOUND",
+    "ORDER_NOT_IN_DOUBT"
+   ],
+   "mentions": [
+    "SELF_APPROVAL_FORBIDDEN"
+   ],
+   "operations": [
+    "ORDER_RESOLVE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxRailResolve",
+    "checkResolvable",
+    "closeOrder",
+    "prepare",
+    "end",
+    "railHandlers.ORDER_RESOLVE",
+    "finishOrder"
+   ],
+   "scenarios": [
+    "SC-019",
+    "SC-041",
+    "SC-059"
+   ]
+  },
+  {
+   "id": "PAY-INCOMING",
+   "area": "payment",
+   "title": {
+    "en": "Where an incoming credit goes",
+    "id": "Ke mana kredit masuk dibukukan"
+   },
+   "what": {
+    "en": "If the account can take the credit it is posted there, otherwise the amount waits in suspense with the reason. In both cases the command is posted.",
+    "id": "Jika rekeningnya dapat menerima, kredit dibukukan di sana. Jika tidak, jumlahnya menunggu di suspense beserta alasannya. Dalam kedua kasus perintahnya dibukukan."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [
+    "CURRENCY_MISMATCH"
+   ],
+   "operations": [
+    "INCOMING_CREDIT"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxRailIn",
+    "findPayee",
+    "openSuspense",
+    "destination",
+    "park",
+    "incomingTarget",
+    "creditIncoming"
+   ],
+   "scenarios": [
+    "SC-020",
+    "SC-060"
+   ]
+  },
+  {
+   "id": "PAY-ALL-OR-NOTHING",
+   "area": "payment",
+   "title": {
+    "en": "A payroll file posts as a whole",
+    "id": "Berkas gaji dibukukan seluruhnya"
+   },
+   "what": {
+    "en": "The lines are checked in order and the first one that fails refuses the whole file. Nobody is paid until every line is right.",
+    "id": "Baris diperiksa berurutan dan baris pertama yang gagal menolak seluruh berkas. Tidak ada yang dibayar sampai semua baris benar."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [
+    "VALIDATION_FAILED",
+    "AMOUNT_INVALID",
+    "SAME_ACCOUNT"
+   ],
+   "operations": [
+    "PAYROLL_BATCH"
+   ],
+   "signs": [],
+   "symbols": [
+    "draftCredits",
+    "checkLine",
+    "credits",
+    "transferHandlers.PAYROLL_BATCH"
+   ],
+   "scenarios": [
+    "SC-018"
+   ]
+  },
+  {
+   "id": "REV-CONDITIONS",
+   "area": "reversal",
+   "title": {
+    "en": "What can be reversed",
+    "id": "Yang dapat dibalik"
+   },
+   "what": {
+    "en": "Only codes marked as reversible, only once, only by the branch of the journal. Cash only on its own day while the original till is open, bills and QRIS only on their own day. The account to be debited must hold the amount.",
+    "id": "Hanya kode yang ditandai dapat dibalik, hanya sekali, dan hanya oleh cabang jurnalnya. Tunai hanya pada harinya selama laci kas aslinya terbuka, tagihan dan QRIS hanya pada harinya. Rekening yang akan didebit harus punya dananya."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "JOURNAL_NOT_FOUND",
+    "NOT_REVERSIBLE",
+    "ALREADY_REVERSED"
+   ],
+   "mentions": [
+    "ACCOUNT_CLOSED",
+    "INSUFFICIENT_FUNDS",
+    "FORBIDDEN",
+    "BRANCH_SCOPE",
+    "AUTHORITY_INSUFFICIENT"
+   ],
+   "operations": [
+    "REVERSAL"
+   ],
+   "signs": [],
+   "symbols": [
+    "checkOriginal",
+    "isSameDayOnly",
+    "checkTill",
+    "prepare",
+    "reversible",
+    "originalTill",
+    "reversalHandlers.REVERSAL",
+    "requireOriginalTill"
+   ],
+   "scenarios": [
+    "SC-025",
+    "SC-035",
+    "SC-056"
+   ]
+  },
+  {
+   "id": "REV-MANUAL",
+   "area": "reversal",
+   "title": {
+    "en": "Finance reverses its own journals",
+    "id": "Keuangan membalik jurnalnya sendiri"
+   },
+   "what": {
+    "en": "Only finance reverses a manual journal, and finance reverses nothing else. The same holds for the approval.",
+    "id": "Hanya bagian keuangan yang membalik jurnal manual, dan bagian itu tidak membalik yang lain. Persetujuannya mengikuti aturan yang sama."
+   },
+   "sections": [
+    "5"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [
+    "ACCOUNT_CLOSED",
+    "INSUFFICIENT_FUNDS",
+    "FORBIDDEN",
+    "BRANCH_SCOPE",
+    "AUTHORITY_INSUFFICIENT",
+    "NOT_REVERSIBLE"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxReverse",
+    "originalTotal",
+    "isManual",
+    "terms",
+    "reversalAuthority",
+    "reversalHandlers.REVERSAL"
+   ],
+   "scenarios": [
+    "SC-008",
+    "SC-042"
+   ]
+  },
+  {
+   "id": "BAT-SEQUENCE",
+   "area": "batch",
+   "title": {
+    "en": "The order of batches",
+    "id": "Urutan batch"
+   },
+   "what": {
+    "en": "End of day comes first, then end of month on the last business day of the month, then end of year, then the start of the next business day. Another order is refused.",
+    "id": "Akhir hari lebih dulu, lalu akhir bulan pada hari kerja terakhir bulan itu, lalu akhir tahun, kemudian awal hari kerja berikutnya. Urutan lain ditolak."
+   },
+   "sections": [
+    "8"
+   ],
+   "codes": [],
+   "errors": [
+    "BATCH_SEQUENCE",
+    "BATCH_ALREADY_COMPLETED"
+   ],
+   "mentions": [
+    "NOT_BUSINESS_DAY"
+   ],
+   "operations": [
+    "BATCH_RUN"
+   ],
+   "signs": [],
+   "symbols": [
+    "checkStart",
+    "predecessorsDone",
+    "nextKind",
+    "next",
+    "requireDue",
+    "requiredBeforeStart",
+    "nextBatch",
+    "admit"
+   ],
+   "scenarios": [
+    "SC-013",
+    "SC-023",
+    "SC-029"
+   ]
+  },
+  {
+   "id": "BAT-CALENDAR",
+   "area": "batch",
+   "title": {
+    "en": "What is a business day",
+    "id": "Apa yang disebut hari kerja"
+   },
+   "what": {
+    "en": "Weekends and the holidays of the calendar are no business days. The start of day opens the next business date and cannot skip one. The clock of the computer plays no part.",
+    "id": "Akhir pekan dan hari libur dalam kalender bukan hari kerja. Awal hari membuka hari kerja berikutnya dan tidak bisa melewatinya. Jam komputer tidak berperan."
+   },
+   "sections": [
+    "8"
+   ],
+   "codes": [],
+   "errors": [
+    "NOT_BUSINESS_DAY"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxIsBusinessDay",
+    "nxNextBusinessDay",
+    "nxIsMonthEnd",
+    "isBusinessDay",
+    "next",
+    "endsMonth",
+    "nextBusinessDay"
+   ],
+   "scenarios": [
+    "SC-023",
+    "SC-029",
+    "SC-065"
+   ]
+  },
+  {
+   "id": "BAT-DAY",
+   "area": "batch",
+   "title": {
+    "en": "The states of a business day",
+    "id": "Status hari kerja"
+   },
+   "what": {
+    "en": "End of day starts only when every till is closed, and then stops new postings. The day goes from open to closing, closed, opening and open again.",
+    "id": "Akhir hari hanya dimulai jika semua laci kas ditutup, lalu menghentikan pembukuan baru. Status hari berubah dari terbuka menjadi sedang ditutup, ditutup, sedang dibuka, dan terbuka lagi."
+   },
+   "sections": [
+    "8"
+   ],
+   "codes": [],
+   "errors": [
+    "TILLS_STILL_OPEN"
+   ],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxEodPrecheck",
+    "nxMoveDay",
+    "nxRollDate",
+    "run",
+    "requireTillsClosed",
+    "precheckEndOfDay",
+    "setDay",
+    "rollDate"
+   ],
+   "scenarios": [
+    "SC-013",
+    "SC-014",
+    "SC-027"
+   ]
+  },
+  {
+   "id": "BAT-STEPS",
+   "area": "batch",
+   "title": {
+    "en": "The steps of a batch",
+    "id": "Langkah-langkah batch"
+   },
+   "what": {
+    "en": "Each batch runs a fixed list of steps. Every batch but the start of day compares the ledger and stores its balances.",
+    "id": "Setiap batch menjalankan daftar langkah yang tetap. Semua batch kecuali awal hari mencocokkan buku besar dan menyimpan saldonya."
+   },
+   "sections": [
+    "8"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "stepsOf",
+    "perform",
+    "of",
+    "batchSteps"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-023",
+    "SC-026"
+   ]
+  },
+  {
+   "id": "BAT-RESTART",
+   "area": "batch",
+   "title": {
+    "en": "Restart without posting twice",
+    "id": "Mengulang tanpa membukukan dua kali"
+   },
+   "what": {
+    "en": "A failed step stops the batch. The restart skips finished steps and continues at the failed one, with the same run number.",
+    "id": "Langkah yang gagal menghentikan batch. Pengulangan melewati langkah yang selesai dan melanjutkan dari yang gagal, dengan nomor proses yang sama."
+   },
+   "sections": [
+    "8"
+   ],
+   "codes": [],
+   "errors": [
+    "BATCH_STEP_FAILED"
+   ],
+   "mentions": [
+    "VALIDATION_FAILED"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "runSteps",
+    "runStep",
+    "reportFailure",
+    "run",
+    "execute",
+    "settle",
+    "runBatch"
+   ],
+   "scenarios": [
+    "SC-014",
+    "SC-027",
+    "SC-031"
+   ]
+  },
+  {
+   "id": "BAT-RUN-LOCK",
+   "area": "batch",
+   "title": {
+    "en": "One batch at a time",
+    "id": "Satu batch pada satu waktu"
+   },
+   "what": {
+    "en": "A batch holds a lock over all its steps. A second batch meanwhile is refused, and a finished one cannot run again.",
+    "id": "Batch memegang satu kunci selama semua langkahnya. Batch kedua sementara itu ditolak, dan batch yang sudah selesai tidak bisa dijalankan lagi."
+   },
+   "sections": [
+    "8"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [
+    "BATCH_SEQUENCE"
+   ],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "holdRunLock",
+    "nxBatchRun",
+    "tryRunLock",
+    "admit",
+    "runBatch"
+   ],
+   "scenarios": [
+    "SC-013",
+    "SC-014"
+   ]
+  },
+  {
+   "id": "BAT-SNAPSHOT",
+   "area": "batch",
+   "title": {
+    "en": "Closing balances are kept",
+    "id": "Saldo penutupan disimpan"
+   },
+   "what": {
+    "en": "Each closing batch stores the balance of every ledger account per date, branch and currency.",
+    "id": "Setiap batch penutup menyimpan saldo semua akun buku besar per tanggal, cabang, dan mata uang."
+   },
+   "sections": [
+    "8"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxSnapshotStep",
+    "run",
+    "snapshotGl",
+    "glBalances"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-023"
+   ]
+  },
+  {
+   "id": "BAT-SEAL",
+   "area": "batch",
+   "title": {
+    "en": "Sealing the audit trail",
+    "id": "Menyegel jejak audit"
+   },
+   "what": {
+    "en": "The end of day calculates a SHA-256 over all audit records since the last seal and the seal before it.",
+    "id": "Akhir hari menghitung SHA-256 atas semua catatan audit sejak segel terakhir beserta segel sebelumnya."
+   },
+   "sections": [
+    "8"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [],
+   "symbols": [
+    "nxAuditSeal",
+    "digestRecords",
+    "run",
+    "digest",
+    "sealDigest",
+    "sealAudit",
+    "verifySeals"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-014"
+   ]
+  },
+  {
+   "id": "REC-RUN",
+   "area": "reconciliation",
+   "title": {
+    "en": "Reconciliation and its exceptions",
+    "id": "Rekonsiliasi dan pengecualiannya"
+   },
+   "what": {
+    "en": "Eight checks compare the ledger with the records behind it. A difference opens an exception and does not stop the batch.",
+    "id": "Delapan pemeriksaan membandingkan buku besar dengan catatan di baliknya. Selisih membuka pengecualian dan tidak menghentikan batch."
+   },
+   "sections": [
+    "9",
+    "5"
+   ],
+   "codes": [],
+   "errors": [
+    "EXCEPTION_NOT_OPEN"
+   ],
+   "mentions": [
+    "RISK_FLAG_NOT_OPEN"
+   ],
+   "operations": [
+    "RECONCILE",
+    "EXCEPTION_RESOLVE"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxRunRecon",
+    "storeCheck",
+    "run",
+    "openException",
+    "runReconciliation",
+    "compare"
+   ],
+   "scenarios": [
+    "SC-001",
+    "SC-009",
+    "SC-012"
+   ]
+  },
+  {
+   "id": "REC-TRIAL-BALANCE",
+   "area": "reconciliation",
+   "title": {
+    "en": "Trial balance",
+    "id": "Neraca saldo"
+   },
+   "what": {
+    "en": "Debits equal credits, per branch and currency and for the bank as a whole.",
+    "id": "Debit sama dengan kredit, per cabang dan mata uang serta untuk seluruh bank."
+   },
+   "sections": [
+    "9"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "TRIAL_BALANCE"
+   ],
+   "symbols": [
+    "measure",
+    "TRIAL_BALANCE",
+    "trialBalance"
+   ],
+   "scenarios": [
+    "SC-001",
+    "SC-012"
+   ]
+  },
+  {
+   "id": "REC-INTERBRANCH",
+   "area": "reconciliation",
+   "title": {
+    "en": "Inter-branch accounts net to zero",
+    "id": "Rekening antar cabang menjadi nol"
+   },
+   "what": {
+    "en": "The inter-branch account of all branches together is zero in each currency.",
+    "id": "Rekening antar cabang dari semua cabang jika dijumlahkan menjadi nol untuk setiap mata uang."
+   },
+   "sections": [
+    "9"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "INTERBRANCH"
+   ],
+   "symbols": [
+    "measure",
+    "INTERBRANCH",
+    "interBranch"
+   ],
+   "scenarios": [
+    "SC-003",
+    "SC-018"
+   ]
+  },
+  {
+   "id": "REC-SUBLEDGER",
+   "area": "reconciliation",
+   "title": {
+    "en": "Accounts equal their control account",
+    "id": "Rekening sama dengan akun kontrolnya"
+   },
+   "what": {
+    "en": "The balances of all accounts of a branch together equal the ledger account that controls them.",
+    "id": "Jumlah saldo semua rekening satu cabang sama dengan akun buku besar yang mengontrolnya."
+   },
+   "sections": [
+    "9"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "SUBLEDGER"
+   ],
+   "symbols": [
+    "measure",
+    "SUBLEDGER",
+    "subledger"
+   ],
+   "scenarios": [
+    "SC-001",
+    "SC-012"
+   ]
+  },
+  {
+   "id": "REC-TILL",
+   "area": "reconciliation",
+   "title": {
+    "en": "Tills equal teller cash",
+    "id": "Laci kas sama dengan kas teller"
+   },
+   "what": {
+    "en": "The expected cash of all open tills of a branch equals its teller cash in the ledger.",
+    "id": "Kas seharusnya di semua laci kas terbuka satu cabang sama dengan kas teller di buku besar."
+   },
+   "sections": [
+    "9"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "TILL"
+   ],
+   "symbols": [
+    "measure",
+    "TILL",
+    "till"
+   ],
+   "scenarios": [
+    "SC-009",
+    "SC-039"
+   ]
+  },
+  {
+   "id": "REC-INTEREST-PAYABLE",
+   "area": "reconciliation",
+   "title": {
+    "en": "Accrued interest equals the payable",
+    "id": "Bunga akrual sama dengan utang bunga"
+   },
+   "what": {
+    "en": "The posted accrued interest of all accounts equals the interest payable of the branch.",
+    "id": "Bunga akrual yang sudah dibukukan di semua rekening sama dengan utang bunga cabang."
+   },
+   "sections": [
+    "9"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "INTEREST_PAYABLE"
+   ],
+   "symbols": [
+    "measure",
+    "INTEREST_PAYABLE",
+    "interestPayable"
+   ],
+   "scenarios": [
+    "SC-012",
+    "SC-013"
+   ]
+  },
+  {
+   "id": "REC-LOAN-INTEREST",
+   "area": "reconciliation",
+   "title": {
+    "en": "Due loan interest equals the receivable",
+    "id": "Bunga jatuh tempo sama dengan piutang"
+   },
+   "what": {
+    "en": "The interest of all unpaid due instalments equals the interest receivable of the branch.",
+    "id": "Bunga semua angsuran jatuh tempo yang belum dibayar sama dengan piutang bunga cabang."
+   },
+   "sections": [
+    "9"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "LOAN_INTEREST"
+   ],
+   "symbols": [
+    "measure",
+    "LOAN_INTEREST",
+    "loanInterest"
+   ],
+   "scenarios": [
+    "SC-016",
+    "SC-030"
+   ]
+  },
+  {
+   "id": "REC-CLEARING",
+   "area": "reconciliation",
+   "title": {
+    "en": "Open orders equal outgoing clearing",
+    "id": "Perintah terbuka sama dengan kliring keluar"
+   },
+   "what": {
+    "en": "The orders that are sent or in doubt together equal the outgoing clearing account.",
+    "id": "Perintah yang terkirim atau diragukan jika dijumlahkan sama dengan akun kliring keluar."
+   },
+   "sections": [
+    "9"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "CLEARING"
+   ],
+   "symbols": [
+    "measure",
+    "CLEARING",
+    "clearing"
+   ],
+   "scenarios": [
+    "SC-019",
+    "SC-058"
+   ]
+  },
+  {
+   "id": "REC-SUSPENSE",
+   "area": "reconciliation",
+   "title": {
+    "en": "Open items equal suspense",
+    "id": "Pos terbuka sama dengan suspense"
+   },
+   "what": {
+    "en": "The open suspense items together equal the suspense account.",
+    "id": "Pos suspense yang terbuka jika dijumlahkan sama dengan akun suspense."
+   },
+   "sections": [
+    "9"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "SUSPENSE"
+   ],
+   "symbols": [
+    "measure",
+    "SUSPENSE",
+    "suspense"
+   ],
+   "scenarios": [
+    "SC-020"
+   ]
+  },
+  {
+   "id": "RISK-LARGE-CASH",
+   "area": "risk",
+   "title": {
+    "en": "Large cash transaction",
+    "id": "Transaksi tunai besar"
+   },
+   "what": {
+    "en": "A cash deposit or withdrawal at or above the threshold of the parameter is flagged.",
+    "id": "Setoran atau penarikan tunai sebesar ambang parameter atau lebih mendapat tanda."
+   },
+   "sections": [
+    "10"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "R01_LARGE_CASH"
+   ],
+   "symbols": [
+    "assessCash",
+    "nxAssessRisk",
+    "evaluate",
+    "cashRules"
+   ],
+   "scenarios": [
+    "SC-021",
+    "SC-052"
+   ]
+  },
+  {
+   "id": "RISK-STRUCTURING",
+   "area": "risk",
+   "title": {
+    "en": "Cash split into smaller amounts",
+    "id": "Tunai yang dipecah menjadi jumlah kecil"
+   },
+   "what": {
+    "en": "If the cash deposits of a customer on one day reach the threshold together, while each one is below it, the journal is flagged. Withdrawals are counted apart.",
+    "id": "Jika setoran tunai seorang nasabah dalam sehari bersama-sama mencapai ambang, sedangkan masing-masing di bawahnya, jurnalnya mendapat tanda. Penarikan dihitung terpisah."
+   },
+   "sections": [
+    "10"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "R02_STRUCTURING"
+   ],
+   "symbols": [
+    "assessCash",
+    "evaluate",
+    "cashRules",
+    "cashAmount"
+   ],
+   "scenarios": [
+    "SC-021",
+    "SC-052"
+   ]
+  },
+  {
+   "id": "RISK-VELOCITY",
+   "area": "risk",
+   "title": {
+    "en": "Many debits in one day",
+    "id": "Banyak debit dalam sehari"
+   },
+   "what": {
+    "en": "If the customer debits of an account on one day reach the number of the parameter, that journal and each later one is flagged.",
+    "id": "Jika debit nasabah pada satu rekening dalam sehari mencapai jumlah parameter, jurnal itu dan setiap jurnal sesudahnya mendapat tanda."
+   },
+   "sections": [
+    "10"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "R03_VELOCITY"
+   ],
+   "symbols": [
+    "assessDebits",
+    "evaluate",
+    "debitRules",
+    "debitJournalCount"
+   ],
+   "scenarios": [
+    "SC-021",
+    "SC-052"
+   ]
+  },
+  {
+   "id": "RISK-REACTIVATED",
+   "area": "risk",
+   "title": {
+    "en": "Large debit after reactivation",
+    "id": "Debit besar setelah pengaktifan kembali"
+   },
+   "what": {
+    "en": "A debit at or above the threshold on the day an account was reactivated is flagged.",
+    "id": "Debit sebesar ambang atau lebih pada hari rekening diaktifkan kembali mendapat tanda."
+   },
+   "sections": [
+    "10"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "R04_REACTIVATED"
+   ],
+   "symbols": [
+    "assessDebits",
+    "evaluate",
+    "debitRules"
+   ],
+   "scenarios": [
+    "SC-021",
+    "SC-066"
+   ]
+  },
+  {
+   "id": "RISK-HIGH-RISK",
+   "area": "risk",
+   "title": {
+    "en": "Large debit of a high-risk customer",
+    "id": "Debit besar nasabah berisiko tinggi"
+   },
+   "what": {
+    "en": "A debit at or above the threshold is flagged when the customer is rated as high risk.",
+    "id": "Debit sebesar ambang atau lebih mendapat tanda jika nasabahnya dinilai berisiko tinggi."
+   },
+   "sections": [
+    "10"
+   ],
+   "codes": [],
+   "errors": [],
+   "mentions": [],
+   "operations": [],
+   "signs": [
+    "R05_HIGH_RISK_CIF"
+   ],
+   "symbols": [
+    "assessDebits",
+    "evaluate",
+    "debitRules",
+    "accountDebits"
+   ],
+   "scenarios": [
+    "SC-021",
+    "SC-066"
+   ]
+  },
+  {
+   "id": "RISK-DISPOSITION",
+   "area": "risk",
+   "title": {
+    "en": "Flags inform, they do not block",
+    "id": "Tanda memberi tahu, tidak menahan"
+   },
+   "what": {
+    "en": "A flag is created together with the posting and never stops it. A person clears or escalates it with a note, once.",
+    "id": "Tanda dibuat bersama pembukuannya dan tidak pernah menghentikannya. Seseorang menutup atau meneruskannya dengan catatan, satu kali."
+   },
+   "sections": [
+    "10"
+   ],
+   "codes": [],
+   "errors": [
+    "RISK_FLAG_NOT_OPEN"
+   ],
+   "mentions": [],
+   "operations": [
+    "RISK_DISPOSITION"
+   ],
+   "signs": [],
+   "symbols": [
+    "nxRiskDispose",
+    "addFlag",
+    "inspect",
+    "prepare",
+    "raiseRiskFlags",
+    "controlHandlers.RISK_DISPOSITION"
+   ],
+   "scenarios": [
+    "SC-021",
+    "SC-052"
+   ]
+  }
+ ]
+}

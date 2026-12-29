@@ -1,0 +1,8 @@
+create or replace view V_BATCH_RUN for system name VBATCHRUN (
+  run_id, batch_kind, business_date for column BUSDATE, run_status, started_by, started_at,
+  completed_at for column COMPLAT, attempt_count for column ATTEMPTS, error_detail for column ERRDETAIL
+) as
+select run_id, batch_kind, business_date, status, started_by, started_at, completed_at, attempt_count, error_detail
+  from BATCH_RUN;
+
+label on table V_BATCH_RUN is 'Batch runs';

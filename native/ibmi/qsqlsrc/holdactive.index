@@ -1,0 +1,3 @@
+create index ACCOUNT_HOLD_ACTIVE for system name HOLDACTIVE
+  on ACCOUNT_HOLD (account_no)
+  where status = 'ACTIVE';

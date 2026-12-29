@@ -1,0 +1,18 @@
+-- The key admits one accrual per account and date, which is what makes the accrual steps safe to
+-- repeat.
+create or replace table INTEREST_ACCRUAL for system name INTACCR (
+  account_no varchar(12) not null,
+  accrual_date for column ACCRDATE date not null,
+  elapsed_days for column ELAPSED integer not null,
+  balance decimal(19, 2) not null,
+  rate decimal(9, 6) not null,
+  accrued decimal(19, 6) not null,
+  posted_delta for column POSTDELTA decimal(19, 2) not null,
+  journal_no bigint,
+  constraint interest_accrual_pk primary key (account_no, accrual_date),
+  constraint interest_accrual_account foreign key (account_no) references ACCOUNT (account_no),
+  constraint interest_accrual_journal foreign key (journal_no) references JOURNAL (journal_no),
+  constraint interest_accrual_values check (elapsed_days > 0 and balance > 0 and rate >= 0 and accrued >= 0)
+);
+
+label on table INTEREST_ACCRUAL is 'Daily interest accruals';

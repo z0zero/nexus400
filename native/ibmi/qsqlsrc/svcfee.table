@@ -1,0 +1,10 @@
+create or replace table SERVICE_FEE for system name SVCFEE (
+  fee_code varchar(24) not null,
+  currency varchar(3) not null,
+  amount decimal(19, 2) not null,
+  constraint service_fee_pk primary key (fee_code, currency),
+  constraint service_fee_currency foreign key (currency) references CURRENCY (code),
+  constraint service_fee_amount check (amount >= 0)
+);
+
+label on table SERVICE_FEE is 'Service fees';

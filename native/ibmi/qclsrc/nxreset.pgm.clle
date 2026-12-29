@@ -1,0 +1,155 @@
+/* Empties a sandbox schema and loads the synthetic data again. It refuses a  */
+/* build without data area NXFAULT, which NXBUILD creates only for a sandbox. */
+/*                                                                            */
+/* &BUSDATE   business day to open, such as 2026-02-13. Left out or blank:    */
+/*            the day of the data. The accounts, terms, rates and journals    */
+/*            keep their dates, as SPEC section 11 asks of seedOverrides. It  */
+/*            must not be before the seeded deposit starts. For a weekend or  */
+/*            a holiday the data is loaded, but its own day stays open.       */
+             PGM        PARM(&ROOT &PGMLIB &DTALIB &BUSDATE)
+             DCL        VAR(&ROOT) TYPE(*CHAR) LEN(200)
+             DCL        VAR(&PGMLIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&DTALIB) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&BUSDATE) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&DIGITS) TYPE(*CHAR) LEN(8) VALUE(' ')
+             DCL        VAR(&DAY) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&SQL) TYPE(*CHAR) LEN(650)
+             DCL        VAR(&FAILED) TYPE(*LGL) VALUE('0')
+             DCL        VAR(&NOBUSDAY) TYPE(*LGL) VALUE('0')
+             DCL        VAR(&STATE) TYPE(*CHAR) LEN(10)
+             DCL        VAR(&STMF) TYPE(*CHAR) LEN(240)
+
+             CHKOBJ     OBJ(&PGMLIB/NXFAULT) OBJTYPE(*DTAARA)
+             MONMSG     MSGID(CPF0000) EXEC(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('This is not a sandbox, nothing was +
+                          changed') MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
+/* Two conditions, because a parameter that was left out must not be read.    */
+/* The digits of a checked date can go into a statement without quoting.      */
+             IF         COND(%PARMS() *GE 4) THEN(DO)
+             IF         COND(&BUSDATE *NE ' ') THEN(DO)
+             CVTDAT     DATE(&BUSDATE) TOVAR(&DIGITS) FROMFMT(*ISO) +
+                          TOFMT(*YYMD) TOSEP(*NONE)
+             MONMSG     MSGID(CPF0000) EXEC(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('The business date must look like +
+                          2026-02-13, nothing was changed') +
+                          MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
+             IF         COND(&DIGITS *LT '20260102') THEN(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('The business date must not be before +
+                          2026-01-02, nothing was changed') +
+                          MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
+             ENDDO
+             ENDDO
+
+             CHGDTAARA  DTAARA(&PGMLIB/NXFAULT *ALL) VALUE(' ')
+             MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
+                          VALUE('1'))
+
+/* The append-only triggers would refuse the deletes. A program that has the  */
+/* tables open makes this step fail, and then nothing is deleted.             */
+             CHGVAR     VAR(&STATE) VALUE('*DISABLED')
+             CALLSUBR   SUBR(TRIGGERS)
+
+             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT +
+                          '/qsqlsrc/reset.sql')
+             CALLSUBR   SUBR(SCRIPT)
+
+/* Always, also after a failure: the ledger must not stay unprotected.        */
+             CHGVAR     VAR(&STATE) VALUE('*ENABLED')
+             CALLSUBR   SUBR(TRIGGERS)
+
+             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT +
+                          '/qsqlsrc/seed-catalog.sql')
+             CALLSUBR   SUBR(SCRIPT)
+             CHGVAR     VAR(&STMF) VALUE(&ROOT *TCAT +
+                          '/qsqlsrc/seed-core.sql')
+             CALLSUBR   SUBR(SCRIPT)
+             IF         COND(&DIGITS *NE ' ') THEN(CALLSUBR +
+                          SUBR(OPENDAY))
+
+             IF         COND(&FAILED) THEN(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('The reset failed, see the job log and +
+                          check the triggers of' *BCAT &DTALIB) +
+                          MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
+             IF         COND(&NOBUSDAY) THEN(DO)
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) MSGDTA(&DAY +
+                          *BCAT 'is no business day, so the synthetic +
+                          data was loaded with its own day') +
+                          MSGTYPE(*ESCAPE)
+             RETURN
+             ENDDO
+             SNDPGMMSG  MSGID(CPF9898) MSGF(QCPFMSG) +
+                          MSGDTA('Synthetic data was loaded into' +
+                          *BCAT &DTALIB) MSGTYPE(*COMP)
+             RETURN
+
+             SUBR       SUBR(TRIGGERS)
+             CHGPFTRG   FILE(&DTALIB/JOURNAL) TRG(*ALL) STATE(&STATE)
+             MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
+                          VALUE('1'))
+             CHGPFTRG   FILE(&DTALIB/JRNLINE) TRG(*ALL) STATE(&STATE)
+             MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
+                          VALUE('1'))
+             CHGPFTRG   FILE(&DTALIB/AUDIT_LOG) TRG(*ALL) STATE(&STATE)
+             MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
+                          VALUE('1'))
+             CHGPFTRG   FILE(&DTALIB/AUDIT_SEAL) TRG(*ALL) +
+                          STATE(&STATE)
+             MONMSG     MSGID(CPF0000) EXEC(CHGVAR VAR(&FAILED) +
+                          VALUE('1'))
+             ENDSUBR
+
+/* After a business day comes another one, a holiday or a weekend. So the     */
+/* business day before is one or three days before the date or a holiday.     */
+/* A date that is no business day gets none, and the column refuses the null. */
+             SUBR       SUBR(OPENDAY)
+             IF         COND(&FAILED) THEN(RTNSUBR)
+             CHGVAR     VAR(&DAY) VALUE(%SST(&DIGITS 1 4) *CAT '-' +
+                          *CAT %SST(&DIGITS 5 2) *CAT '-' *CAT +
+                          %SST(&DIGITS 7 2))
+             CHGVAR     VAR(&SQL) VALUE('update BUSINESS_DAY set +
+                          business_date = date(''' *CAT &DAY *CAT +
+                          '''), previous_date = (select +
+                          max(l.later - g.gap days) from (select +
+                          holiday_date from HOLIDAY union all values +
+                          date(''' *CAT &DAY *CAT ''')) as l(later), +
+                          (values 1, 3) as g(gap) where l.later <= +
+                          date(''' *CAT &DAY *CAT ''') and +
+                          dayofweek_iso(l.later - g.gap days) < 6 and +
+                          l.later - g.gap days not in (select +
+                          holiday_date from HOLIDAY) and +
+                          dayofweek_iso(date(''' *CAT &DAY *CAT +
+                          ''')) < 6 and date(''' *CAT &DAY *CAT ''') +
+                          not in (select holiday_date from HOLIDAY)) +
+                          where id = 1')
+             RUNSQL     SQL(&SQL) COMMIT(*NONE) NAMING(*SQL) +
+                          DATFMT(*ISO) DFTRDBCOL(&DTALIB) +
+                          DECMPT(*PERIOD)
+             MONMSG     MSGID(SQL0407) EXEC(CHGVAR VAR(&NOBUSDAY) +
+                          VALUE('1'))
+             MONMSG     MSGID(CPF0000 SQL0000) EXEC(CHGVAR +
+                          VAR(&FAILED) VALUE('1'))
+             ENDSUBR
+
+/* COMMIT(*CHG) makes each script one unit of work. ERRLVL(20) lets warnings  */
+/* pass, such as a DELETE that finds no row.                                  */
+             SUBR       SUBR(SCRIPT)
+             IF         COND(&FAILED) THEN(RTNSUBR)
+             RUNSQLSTM  SRCSTMF(&STMF) COMMIT(*CHG) NAMING(*SQL) +
+                          DATFMT(*ISO) DFTRDBCOL(&DTALIB) +
+                          DECMPT(*PERIOD) ERRLVL(20)
+             MONMSG     MSGID(CPF0000 SQL0000) EXEC(CHGVAR +
+                          VAR(&FAILED) VALUE('1'))
+             ENDSUBR
+             ENDPGM

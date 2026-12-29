@@ -1,0 +1,8 @@
+create or replace view V_HOLD (
+  hold_id, account_no, amount, reason, hold_status for column HOLDSTS, placed_by, placed_at,
+  released_by for column RELSBY, released_at for column RELSAT
+) as
+select hold_id, account_no, amount, reason, status, placed_by, placed_at, released_by, released_at
+  from ACCOUNT_HOLD;
+
+label on table V_HOLD is 'Account holds';

@@ -1,0 +1,12 @@
+create or replace table GL_ACCOUNT (
+  code varchar(4) not null,
+  name varchar(60) ccsid 1208 not null,
+  gl_class varchar(9) not null,
+  centralised for column CENTRAL char(1) not null,
+  manual char(1) not null,
+  constraint gl_account_pk primary key (code),
+  constraint gl_account_class check (gl_class in ('ASSET', 'LIABILITY', 'EQUITY', 'INCOME', 'EXPENSE')),
+  constraint gl_account_flags check (centralised in ('Y', 'N') and manual in ('Y', 'N'))
+);
+
+label on table GL_ACCOUNT is 'General ledger accounts';

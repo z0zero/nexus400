@@ -1,0 +1,226 @@
+{
+ "id": "SC-011-account-lifecycle",
+ "title": "Open, hold, restrict, reactivate and close accounts",
+ "description": "New account: 2000000 - 100000 = 1900000 paid out at closing, so 5600000 + 1900000 = 7500000. Reactivated account: 2000000 - 500000 = 1500000. Till: 100000000 + 2000000 - 100000 - 500000 = 101400000.",
+ "seed": "core",
+ "tags": ["accounts", "holds", "maker-checker"],
+ "steps": [
+  {
+   "id": "open",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc011-open",
+   "payload": {"cifNo": "0010000003", "productCode": "SAV-REG", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {"id": "deposit", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc011-deposit", "payload": {"accountNo": "${open.result.accountNo}", "amount": "2000000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "hold",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "HOLD_PLACE",
+   "requestKey": "sc011-hold",
+   "payload": {"accountNo": "${open.result.accountNo}", "amount": "1500000.00", "reason": "Dispute"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "hold-over-available",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "HOLD_PLACE",
+   "requestKey": "sc011-hold-over-available",
+   "payload": {"accountNo": "${open.result.accountNo}", "amount": "500001.00", "reason": "Dispute"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "withdraw-held",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_WITHDRAWAL",
+   "requestKey": "sc011-withdraw-held",
+   "payload": {"accountNo": "${open.result.accountNo}", "amount": "500001.00"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "close-with-hold",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc011-close-with-hold",
+   "payload": {"accountNo": "${open.result.accountNo}", "payoutAccountNo": "001400000003", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
+  },
+  {"id": "release", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_RELEASE", "requestKey": "sc011-release", "payload": {"holdId": "${hold.result.holdId}"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "release-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc011-release-approve", "payload": {"approvalId": "${release.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {"id": "release-again", "actor": "CSR01", "channel": "TELLER", "operation": "HOLD_RELEASE", "requestKey": "sc011-release-again", "payload": {"holdId": "${hold.result.holdId}"}, "expect": {"status": "REJECTED", "error": "HOLD_NOT_FOUND"}},
+  {
+   "id": "restrict",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc011-restrict",
+   "payload": {"accountNo": "${open.result.accountNo}", "restriction": "CREDIT", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "restrict-low-role",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc011-restrict-low-role",
+   "payload": {"approvalId": "${restrict.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "restrict-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc011-restrict-approve", "payload": {"approvalId": "${restrict.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "credit-blocked",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_DEPOSIT",
+   "requestKey": "sc011-credit-blocked",
+   "payload": {"accountNo": "${open.result.accountNo}", "amount": "10000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_RESTRICTED"}
+  },
+  {
+   "id": "debit-allowed",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_WITHDRAWAL",
+   "requestKey": "sc011-debit-allowed",
+   "payload": {"accountNo": "${open.result.accountNo}", "amount": "100000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "unrestrict",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc011-unrestrict",
+   "payload": {"accountNo": "${open.result.accountNo}", "restriction": "NONE", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "unrestrict-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc011-unrestrict-approve", "payload": {"approvalId": "${unrestrict.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "close-without-payout",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc011-close-without-payout",
+   "payload": {"accountNo": "${open.result.accountNo}", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
+  },
+  {
+   "id": "close-to-itself",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc011-close-to-itself",
+   "payload": {"accountNo": "${open.result.accountNo}", "payoutAccountNo": "${open.result.accountNo}", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "SAME_ACCOUNT"}
+  },
+  {
+   "id": "close-to-usd",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc011-close-to-usd",
+   "payload": {"accountNo": "${open.result.accountNo}", "payoutAccountNo": "001420000001", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "CURRENCY_MISMATCH"}
+  },
+  {
+   "id": "close",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc011-close",
+   "payload": {"accountNo": "${open.result.accountNo}", "payoutAccountNo": "001400000003", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "close-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc011-close-approve", "payload": {"approvalId": "${close.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "deposit-closed",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_DEPOSIT",
+   "requestKey": "sc011-deposit-closed",
+   "payload": {"accountNo": "${open.result.accountNo}", "amount": "10000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_CLOSED"}
+  },
+  {
+   "id": "restrict-closed",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc011-restrict-closed",
+   "payload": {"accountNo": "${open.result.accountNo}", "restriction": "ALL", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_CLOSED"}
+  },
+  {
+   "id": "open-empty",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_OPEN",
+   "requestKey": "sc011-open-empty",
+   "payload": {"cifNo": "0010000003", "productCode": "SAV-REG", "branch": "001", "currency": "IDR"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "close-empty",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc011-close-empty",
+   "payload": {"accountNo": "${open-empty.result.accountNo}", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "close-empty-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc011-close-empty-approve", "payload": {"approvalId": "${close-empty.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "dormant-debit",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_WITHDRAWAL",
+   "requestKey": "sc011-dormant-debit",
+   "payload": {"accountNo": "001400000006", "amount": "500000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_DORMANT"}
+  },
+  {
+   "id": "dormant-credit",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_DEPOSIT",
+   "requestKey": "sc011-dormant-credit",
+   "payload": {"accountNo": "001400000006", "amount": "500000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_DORMANT"}
+  },
+  {
+   "id": "reactivate",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_REACTIVATE",
+   "requestKey": "sc011-reactivate",
+   "payload": {"accountNo": "001400000006", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "reactivate-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc011-reactivate-approve", "payload": {"approvalId": "${reactivate.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "reactivated-debit",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "CASH_WITHDRAWAL",
+   "requestKey": "sc011-reactivated-debit",
+   "payload": {"accountNo": "001400000006", "amount": "500000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "reactivate-active",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_REACTIVATE",
+   "requestKey": "sc011-reactivate-active",
+   "payload": {"accountNo": "001400000006", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  }
+ ],
+ "anchors": {"ledger": {"001400000008": "0.00", "001400000009": "0.00", "001400000003": "7500000.00", "001400000006": "1500000.00"}, "gl": {"001/1020/IDR": "101400000.00"}, "journalCount": 4}
+}

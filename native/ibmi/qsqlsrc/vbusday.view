@@ -1,0 +1,7 @@
+create or replace view V_BUSINESS_DAY for system name VBUSDAY (
+  business_date for column BUSDATE, day_state, previous_date for column PREVDATE
+) as
+select business_date, day_state, previous_date
+  from BUSINESS_DAY;
+
+label on table V_BUSINESS_DAY is 'Business day';

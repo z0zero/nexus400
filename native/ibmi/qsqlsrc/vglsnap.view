@@ -1,0 +1,8 @@
+create or replace view V_GL_SNAPSHOT for system name VGLSNAP (
+  business_date for column BUSDATE, batch_kind, branch_code for column BRANCHCODE, gl_code, currency,
+  closing_balance for column CLOSEBAL
+) as
+select business_date, batch_kind, branch_code, gl_code, currency, net_debit
+  from GL_SNAPSHOT;
+
+label on table V_GL_SNAPSHOT is 'Closing GL balances, debit minus credit';

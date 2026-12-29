@@ -1,0 +1,3 @@
+create index SUSPENSE_ITEM_OPEN for system name SUSPOPEN
+  on SUSPENSE_ITEM (status)
+  where status = 'OPEN';

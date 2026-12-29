@@ -1,0 +1,20 @@
+-- Payload shape per operation. The gate validates every command from these rows, so an operation
+-- procedure sees only known, well-formed fields. Of several wrong fields it names the one with the
+-- lowest number.
+create or replace table OPERATION_FIELD for system name OPFIELD (
+  operation varchar(24) not null,
+  parent_name for column PARENTNAME varchar(40) not null default '',
+  field_name varchar(40) not null,
+  field_no integer not null,
+  field_kind varchar(5) not null,
+  required char(1) not null,
+  zero_allowed for column ZEROALLOW char(1) not null,
+  allowed_values for column ALLOWED varchar(200) not null default '',
+  constraint operation_field_pk primary key (operation, parent_name, field_name),
+  constraint operation_field_order unique (operation, parent_name, field_no),
+  constraint operation_field_operation foreign key (operation) references OPERATION (code),
+  constraint operation_field_kind check (field_kind in ('REF', 'TEXT', 'INT', 'DATE', 'MONEY', 'ENUM', 'LIST')),
+  constraint operation_field_flags check (required in ('Y', 'N') and zero_allowed in ('Y', 'N'))
+);
+
+label on table OPERATION_FIELD is 'Payload fields per operation';

@@ -1,0 +1,197 @@
+@layer ui {
+  .guide {
+    border-bottom: 1px solid var(--rule-strong);
+    background: var(--band);
+  }
+
+  .running {
+    display: grid;
+    grid-template-columns: var(--stub) minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .stub {
+    display: grid;
+    align-self: stretch;
+    align-content: start;
+    padding: 12px var(--pad);
+    border-right: 1px solid var(--rule);
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .tour {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .text {
+    max-width: 92ch;
+    padding: 12px var(--pad);
+  }
+
+  .text p {
+    color: var(--ink-2);
+  }
+
+  .text .done {
+    margin-bottom: 2px;
+    color: var(--posted);
+    font-weight: 600;
+  }
+
+  .actions {
+    display: grid;
+    gap: 2px;
+    justify-items: end;
+    padding: 10px 12px 6px;
+  }
+
+  .main,
+  .quiet {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .quiet {
+    gap: 0;
+  }
+
+  .waiting {
+    visibility: hidden;
+  }
+
+  .paused {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 16px;
+    padding: 4px 12px 4px 16px;
+  }
+
+  .inDialog {
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--band);
+  }
+
+  .inDialog p {
+    color: var(--ink-2);
+  }
+
+  .inDialog button {
+    margin-left: -8px;
+  }
+
+  @media (max-width: 999px) {
+    .running {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .stub {
+      display: flex;
+      grid-column: 1 / -1;
+      gap: 0 10px;
+      padding: 8px var(--gutter) 0;
+      border: 0;
+    }
+
+    .stub,
+    .tour {
+      font-size: 13px;
+    }
+
+    .text {
+      padding: 0 var(--gutter) 4px;
+    }
+
+    .actions {
+      padding: 0 12px 6px 0;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .running {
+      display: block;
+    }
+
+    /* One row where it fits. The main action stays at the right edge, also when the row breaks. */
+    .actions {
+      display: flex;
+      flex-flow: row-reverse wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0;
+      padding: 0 var(--gutter);
+    }
+
+    .main {
+      flex-wrap: nowrap;
+      margin-left: auto;
+    }
+
+    .main > button {
+      min-height: 44px;
+      white-space: nowrap;
+    }
+
+    .quiet {
+      margin-left: -8px;
+    }
+
+    /* One line: the title, and the way back to the text. */
+    .collapsed {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .collapsed .stub {
+      display: none;
+    }
+
+    .collapsed .text {
+      padding: 4px 0 4px var(--gutter);
+    }
+
+    .collapsed .actions {
+      flex: none;
+    }
+
+    .paused {
+      flex-wrap: nowrap;
+      padding: 4px 8px 4px var(--gutter);
+    }
+
+    .paused > div {
+      flex: none;
+      gap: 0;
+    }
+
+    .inDialog {
+      padding: 10px 16px;
+    }
+  }
+}
+
+/* A ring with a gap, so that it reads on every ground and next to the ring of the focus. */
+@layer utilities {
+  :global([data-tour-target]) {
+    border-radius: 2px;
+    box-shadow:
+      0 0 0 3px var(--sheet),
+      0 0 0 6px var(--action);
+  }
+
+  @media (forced-colors: active) {
+    :global([data-tour-target]) {
+      outline: 3px solid Highlight;
+      outline-offset: 3px;
+    }
+  }
+}

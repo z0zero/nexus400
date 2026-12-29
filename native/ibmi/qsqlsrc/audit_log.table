@@ -1,0 +1,30 @@
+-- ORDER and NO CACHE: AUDIT_SEAL works upwards through the numbers, so a record must never get a lower
+-- number than one that is sealed already. With a cache, two jobs could draw from different ranges.
+create or replace table AUDIT_LOG (
+  audit_no bigint not null generated always as identity (start with 1 increment by 1 no cache order),
+  occurred_at for column OCCURAT timestamp not null,
+  business_date for column BUSDATE date not null,
+  user_id varchar(10) not null,
+  role_code varchar(20) not null,
+  branch_code for column BRANCHCODE varchar(3) not null,
+  channel varchar(10) not null,
+  operation varchar(24) not null,
+  request_key for column REQKEY varchar(64),
+  outcome varchar(16) not null,
+  replayed char(1) not null default 'N',
+  error_code char(7),
+  reference varchar(20),
+  approval_id for column APPRID varchar(20),
+  correlation_id for column CORRID varchar(64) not null,
+  payload_digest for column DIGESTP char(64),
+  execution_ms for column EXECMS integer not null,
+  constraint audit_log_pk primary key (audit_no),
+  constraint audit_log_outcome check (outcome in ('POSTED', 'PENDING_APPROVAL', 'COMPLETED', 'REJECTED', 'FAILED')),
+  constraint audit_log_replayed check (replayed = 'N'
+    or (replayed = 'Y' and outcome in ('POSTED', 'PENDING_APPROVAL', 'COMPLETED'))),
+  constraint audit_log_error check ((outcome in ('REJECTED', 'FAILED') and error_code is not null)
+    or (outcome not in ('REJECTED', 'FAILED') and error_code is null)),
+  constraint audit_log_duration check (execution_ms >= 0)
+);
+
+label on table AUDIT_LOG is 'Append-only audit trail';

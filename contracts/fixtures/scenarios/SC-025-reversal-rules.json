@@ -1,0 +1,183 @@
+{
+ "id": "SC-025-reversal-rules",
+ "title": "Reversal limits for codes, cash, funds and repeats",
+ "description": "The seeded transfer of 2500000 returns: 7800000 + 2500000 = 10300000. 5600000 - 2500000 + 500000 = 3600000. 12500000 - 1400000 = 11100000. 001400000005 ends at 1000000 + 400000 - 1400000 = 0. TELLER01 till: 100000000 + 400000 - 1400000 = 99000000.",
+ "seed": "core",
+ "tags": ["reversal", "cash", "maker-checker"],
+ "steps": [
+  {
+   "id": "unknown",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-unknown",
+   "payload": {"reference": "NX99999999", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "JOURNAL_NOT_FOUND"}
+  },
+  {
+   "id": "till-open-code",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-till-open-code",
+   "payload": {"reference": "NX40012", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "NOT_REVERSIBLE"}
+  },
+  {
+   "id": "other-branch",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-other-branch",
+   "payload": {"reference": "NX40014", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {"id": "seeded-one", "actor": "TELLER01", "channel": "TELLER", "operation": "REVERSAL", "requestKey": "sc025-seeded-one", "payload": {"reference": "NX40013", "reason": "Customer correction"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "seeded-two", "actor": "TELLER02", "channel": "TELLER", "operation": "REVERSAL", "requestKey": "sc025-seeded-two", "payload": {"reference": "NX40013", "reason": "Customer correction"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "seeded-one-approve", "actor": "HEADTLR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc025-seeded-one-approve", "payload": {"approvalId": "${seeded-one.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "seeded-two-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc025-seeded-two-approve",
+   "payload": {"approvalId": "${seeded-two.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "ALREADY_REVERSED"}
+  },
+  {
+   "id": "seeded-two-reject",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc025-seeded-two-reject",
+   "payload": {"approvalId": "${seeded-two.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "reverse-reversal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-reverse-reversal",
+   "payload": {"reference": "${seeded-one-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "NOT_REVERSIBLE"}
+  },
+  {
+   "id": "seeded-again",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-seeded-again",
+   "payload": {"reference": "NX40013", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "ALREADY_REVERSED"}
+  },
+  {"id": "deposit", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc025-deposit", "payload": {"accountNo": "001400000005", "amount": "300000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "deposit-reversal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-deposit-reversal",
+   "payload": {"reference": "${deposit.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "deposit-reversal-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc025-deposit-reversal-approve",
+   "payload": {"approvalId": "${deposit-reversal.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "withdrawal", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_WITHDRAWAL", "requestKey": "sc025-withdrawal", "payload": {"accountNo": "001400000005", "amount": "200000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "withdrawal-reversal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-withdrawal-reversal",
+   "payload": {"reference": "${withdrawal.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "withdrawal-reversal-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc025-withdrawal-reversal-approve",
+   "payload": {"approvalId": "${withdrawal-reversal.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "spent-deposit", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc025-spent-deposit", "payload": {"accountNo": "001400000005", "amount": "400000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "spend", "actor": "TELLER01", "channel": "TELLER", "operation": "CASH_WITHDRAWAL", "requestKey": "sc025-spend", "payload": {"accountNo": "001400000005", "amount": "1400000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "spent-reversal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-spent-reversal",
+   "payload": {"reference": "${spent-deposit.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {"id": "second-till", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_OPEN", "requestKey": "sc025-second-till", "payload": {"amount": "1000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "second-deposit", "actor": "TELLER02", "channel": "TELLER", "operation": "CASH_DEPOSIT", "requestKey": "sc025-second-deposit", "payload": {"accountNo": "001400000003", "amount": "500000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "second-withdrawal",
+   "actor": "TELLER02",
+   "channel": "TELLER",
+   "operation": "CASH_WITHDRAWAL",
+   "requestKey": "sc025-second-withdrawal",
+   "payload": {"accountNo": "001400000001", "amount": "1400000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "till-short",
+   "actor": "TELLER02",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-till-short",
+   "payload": {"reference": "${second-deposit.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "TILL_INSUFFICIENT_CASH"}
+  },
+  {"id": "second-close", "actor": "TELLER02", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc025-second-close", "payload": {"countedAmount": "100000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "till-closed",
+   "actor": "TELLER02",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-till-closed",
+   "payload": {"reference": "${second-deposit.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "NOT_REVERSIBLE"}
+  },
+  {
+   "id": "to-restricted",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc025-to-restricted",
+   "payload": {"fromAccountNo": "001400000003", "toAccountNo": "001400000007", "amount": "100000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "restricted-reversal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc025-restricted-reversal",
+   "payload": {"reference": "${to-restricted.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "restricted-reversal-approve",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc025-restricted-reversal-approve",
+   "payload": {"approvalId": "${restricted-reversal.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc025-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000002": "10300000.00", "001400000003": "3600000.00", "001400000001": "11100000.00", "001400000005": "0.00", "001400000007": "3000000.00"}, "gl": {"001/1020/IDR": "99000000.00"}, "journalCount": 13}
+}

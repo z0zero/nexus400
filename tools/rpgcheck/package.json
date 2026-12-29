@@ -1,0 +1,14 @@
+{
+  "name": "nexus400-rpgcheck",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Static checker and pure-subset interpreter for the RPG, CLLE, DDS and Db2 for i sources in native/ibmi",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "rpgcheck": "./cli.mjs" },
+  "scripts": {
+    "test": "node --test",
+    "check": "node cli.mjs check",
+    "vectors": "node cli.mjs run-vectors"
+  }
+}

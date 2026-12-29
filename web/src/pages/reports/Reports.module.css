@@ -1,0 +1,174 @@
+@layer page {
+  .help {
+    max-width: 96ch;
+    padding: 10px 12px;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .index > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 16px;
+    padding: 12px var(--pad);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .index > li:last-child {
+    border-bottom: 0;
+  }
+
+  .index a,
+  .index strong {
+    justify-self: start;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+
+  @media (pointer: coarse) {
+    .index a {
+      padding-block: 10px;
+      margin-block: -10px;
+    }
+  }
+
+  .index p {
+    grid-column: 1 / -1;
+    max-width: 72ch;
+    color: var(--ink-2);
+  }
+
+  .index .closed {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .code {
+    color: var(--ink-3);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .account {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .account th,
+  .account td {
+    height: var(--row);
+    padding: 5px 12px;
+    font-weight: 400;
+    text-align: start;
+  }
+
+  .account td,
+  .account thead th:last-child {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .account thead th {
+    background: var(--head);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .account .groupHead th {
+    padding-top: 10px;
+    color: var(--ink-3);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .account .groupTotal > * {
+    border-top: 1px solid var(--rule-strong);
+    font-weight: 600;
+  }
+
+  .account tfoot > tr > * {
+    border-top: 1px solid var(--ink);
+    border-bottom: 3px double var(--ink);
+    font-weight: 700;
+  }
+
+  /* Both tables get the height of the longer one, and the filler takes the rest, so their last lines meet. */
+  .sides {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .filler {
+    display: none;
+  }
+
+  .sides .filler {
+    display: table-row;
+  }
+
+  .sides .filler > td {
+    height: 100%;
+    padding: 0;
+  }
+
+  .sides > .account:first-child {
+    border-right: 1px solid var(--rule);
+  }
+
+  .quiet {
+    color: var(--ink);
+    text-decoration-color: var(--rule-strong);
+  }
+
+  .quiet:hover {
+    color: var(--action-strong);
+  }
+
+  .single {
+    max-width: 720px;
+  }
+
+  .totalled tfoot td {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .totalled tfoot > tr > * {
+    border-bottom: 3px double var(--ink);
+  }
+
+  .amounts {
+    display: grid;
+    justify-items: end;
+  }
+
+  /* The longest total and its label share 288 pixels on the smallest phone. */
+  @container sheet (max-width: 340px) {
+    .account th,
+    .account td {
+      padding-inline: 8px;
+    }
+
+    .account th :is(a, span) {
+      min-width: 0;
+    }
+  }
+
+  @container sheet (max-width: 900px) {
+    .sides {
+      display: block;
+    }
+
+    .sides > .account:first-child {
+      margin-bottom: 12px;
+      border-right: 0;
+    }
+
+    .sides .filler {
+      display: none;
+    }
+  }
+}

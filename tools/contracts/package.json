@@ -1,0 +1,21 @@
+{
+  "name": "@nexus400/contract-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Builds and validates the Nexus400 contracts",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node build-openapi.mjs",
+    "check": "node build-openapi.mjs --check",
+    "validate": "node validate.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@seriousme/openapi-schema-validator": "2.12.0",
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1",
+    "yaml": "2.9.1"
+  }
+}

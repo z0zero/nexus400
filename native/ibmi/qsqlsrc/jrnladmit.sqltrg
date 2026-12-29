@@ -1,0 +1,15 @@
+-- A journal is full once it has the number of lines its header announces. With the unique line number, this
+-- closes a posted journal for later lines.
+create or replace trigger JRNLADMIT
+  before insert on JOURNAL_LINE
+  referencing new row as n
+  for each row mode db2row
+begin
+  declare v_expected integer;
+  select line_count into v_expected from JOURNAL where journal_no = n.journal_no;
+  if v_expected is null or n.line_no > v_expected then
+    signal sqlstate '75002' set message_text = 'The journal is not open for this line.';
+  end if;
+end;
+
+label on trigger JRNLADMIT is 'Admit only announced journal lines';

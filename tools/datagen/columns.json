@@ -1,0 +1,617 @@
+{
+  "note": "Column list of the CSV files. The generator writes, the verifier checks and the loaders map exactly these columns. An empty field is null. key is the primary key. order names the columns the rows are sorted by; an empty list means the order of the contract.",
+  "types": {
+    "text": "Plain text without line breaks",
+    "int": "Whole number",
+    "bigint": "Whole number, 64 bits",
+    "money": "Decimal with two places, DECIMAL(19,2)",
+    "signed": "Decimal with two places that may be negative",
+    "accrual": "Decimal with six places, DECIMAL(19,6)",
+    "rate": "Decimal with six places",
+    "flag": "true or false",
+    "date": "yyyy-MM-dd",
+    "timestamp": "yyyy-MM-dd HH:mm:ss, bank local time (Asia/Jakarta)"
+  },
+  "tables": [
+    {
+      "name": "branch",
+      "about": "Branches of the contract catalogue.",
+      "key": ["code"],
+      "order": [],
+      "columns": [
+        {"name": "code", "type": "text", "about": "Branch code"},
+        {"name": "name", "type": "text", "about": "Name"},
+        {"name": "city", "type": "text", "about": "City"},
+        {"name": "kind", "type": "text", "about": "HEAD_OFFICE or BRANCH"}
+      ]
+    },
+    {
+      "name": "currency",
+      "about": "Currencies of the contract catalogue.",
+      "key": ["code"],
+      "order": [],
+      "columns": [
+        {"name": "code", "type": "text", "about": "ISO 4217 code"},
+        {"name": "name", "type": "text", "about": "Name"},
+        {"name": "posting_scale", "type": "int", "about": "Decimals of a posted amount"}
+      ]
+    },
+    {
+      "name": "gl_account",
+      "about": "General ledger accounts of the contract catalogue.",
+      "key": ["code"],
+      "order": [],
+      "columns": [
+        {"name": "code", "type": "text", "about": "GL code"},
+        {"name": "name", "type": "text", "about": "Name"},
+        {"name": "gl_class", "type": "text", "about": "ASSET, LIABILITY, EQUITY, INCOME or EXPENSE"},
+        {"name": "centralised", "type": "flag", "about": "Posts at branch 000 only"},
+        {"name": "manual", "type": "flag", "about": "Open to manual journals"}
+      ]
+    },
+    {
+      "name": "txn_code",
+      "about": "Transaction codes of the contract catalogue.",
+      "key": ["code"],
+      "order": [],
+      "columns": [
+        {"name": "code", "type": "text", "about": "Transaction code"},
+        {"name": "name", "type": "text", "about": "Name"},
+        {"name": "customer_initiated", "type": "flag", "about": "Counts as customer activity and as a transaction of the profile"},
+        {"name": "reversible", "type": "flag", "about": "May be reversed"}
+      ]
+    },
+    {
+      "name": "product",
+      "about": "Products of the contract catalogue.",
+      "key": ["code"],
+      "order": [],
+      "columns": [
+        {"name": "code", "type": "text", "about": "Product code"},
+        {"name": "name", "type": "text", "about": "Name"},
+        {"name": "account_class", "type": "text", "about": "Digits 4 to 6 of the account number"},
+        {"name": "kind", "type": "text", "about": "SAVINGS, GIRO, TERM_DEPOSIT or LOAN"},
+        {"name": "control_gl", "type": "text", "about": "Control GL of the accounts"},
+        {"name": "min_balance", "type": "money", "about": "Minimum balance"}
+      ]
+    },
+    {
+      "name": "parameter",
+      "about": "Parameters of the contract catalogue with their initial values.",
+      "key": ["parameter_key"],
+      "order": [],
+      "columns": [
+        {"name": "parameter_key", "type": "text", "about": "Key"},
+        {"name": "parameter_value", "type": "text", "about": "Value as text"},
+        {"name": "parameter_type", "type": "text", "about": "RATE, MONEY_IDR or INTEGER"},
+        {"name": "min_value", "type": "int", "nullable": true, "about": "Lowest INTEGER value"},
+        {"name": "max_value", "type": "int", "nullable": true, "about": "Highest INTEGER value"},
+        {"name": "description", "type": "text", "about": "Meaning"}
+      ]
+    },
+    {
+      "name": "app_user",
+      "about": "Staff and service users of the core seed. No password or hash is exported.",
+      "key": ["user_id"],
+      "order": [],
+      "columns": [
+        {"name": "user_id", "type": "text", "about": "User"},
+        {"name": "name", "type": "text", "about": "Synthetic name"},
+        {"name": "role_code", "type": "text", "about": "Role"},
+        {"name": "branch_code", "type": "text", "about": "Home branch"}
+      ]
+    },
+    {
+      "name": "fx_rate",
+      "about": "Rates in IDR per foreign unit, one per currency and business date.",
+      "key": ["currency", "rate_date"],
+      "order": ["currency", "rate_date"],
+      "columns": [
+        {"name": "currency", "type": "text", "about": "Foreign currency"},
+        {"name": "rate_date", "type": "date", "about": "Business date of the rate"},
+        {"name": "buy_rate", "type": "rate", "about": "The bank buys foreign currency at this rate"},
+        {"name": "mid_rate", "type": "rate", "about": "Middle rate"},
+        {"name": "sell_rate", "type": "rate", "about": "The bank sells foreign currency at this rate"}
+      ]
+    },
+    {
+      "name": "biller",
+      "about": "Billers of the core seed.",
+      "key": ["biller_code"],
+      "order": [],
+      "columns": [
+        {"name": "biller_code", "type": "text", "about": "Biller"},
+        {"name": "name", "type": "text", "about": "Synthetic name"}
+      ]
+    },
+    {
+      "name": "merchant",
+      "about": "Merchants of the core seed.",
+      "key": ["merchant_id"],
+      "order": [],
+      "columns": [
+        {"name": "merchant_id", "type": "text", "about": "Merchant"},
+        {"name": "name", "type": "text", "about": "Synthetic name"},
+        {"name": "city", "type": "text", "about": "City"}
+      ]
+    },
+    {
+      "name": "customer",
+      "about": "Customer files.",
+      "key": ["cif_no"],
+      "order": ["cif_no"],
+      "columns": [
+        {"name": "cif_no", "type": "text", "about": "Branch (3) and sequence (7)"},
+        {"name": "branch_code", "type": "text", "about": "Home branch"},
+        {"name": "name", "type": "text", "about": "Synthetic name"},
+        {"name": "type", "type": "text", "about": "INDIVIDUAL or CORPORATE"},
+        {"name": "risk_rating", "type": "text", "about": "LOW, MEDIUM or HIGH"},
+        {"name": "status", "type": "text", "about": "ACTIVE or INACTIVE"},
+        {"name": "email", "type": "text", "about": "Address in the reserved domain example.invalid"},
+        {"name": "phone", "type": "text", "about": "SYN- and the CIF number, not a dialable number"},
+        {"name": "opened_on", "type": "date", "about": "Opening date"}
+      ]
+    },
+    {
+      "name": "account",
+      "about": "Accounts with their state on the business date.",
+      "key": ["account_no"],
+      "order": ["account_no"],
+      "columns": [
+        {"name": "account_no", "type": "text", "about": "Branch (3), product class (3), sequence (6)"},
+        {"name": "cif_no", "type": "text", "about": "Owner"},
+        {"name": "branch_code", "type": "text", "about": "Branch"},
+        {"name": "product_code", "type": "text", "about": "Product"},
+        {"name": "control_gl", "type": "text", "about": "Control GL"},
+        {"name": "currency", "type": "text", "about": "Currency"},
+        {"name": "status", "type": "text", "about": "ACTIVE, INACTIVE, DORMANT or CLOSED"},
+        {"name": "restriction", "type": "text", "about": "NONE, DEBIT, CREDIT or ALL"},
+        {"name": "ledger_balance", "type": "money", "about": "Ledger balance; for a loan the outstanding principal"},
+        {"name": "accrued_interest", "type": "accrual", "about": "Interest accrued since the last capitalisation or the start of the deposit"},
+        {"name": "accrued_posted", "type": "money", "about": "Part of it that is posted to GL 2100"},
+        {"name": "opened_on", "type": "date", "about": "Opening date"},
+        {"name": "closed_on", "type": "date", "nullable": true, "about": "Closing date"},
+        {"name": "last_customer_txn_on", "type": "date", "about": "Business date of the last customer transaction"},
+        {"name": "reactivated_on", "type": "date", "nullable": true, "about": "Last reactivation"}
+      ]
+    },
+    {
+      "name": "account_hold",
+      "about": "Holds, active and released.",
+      "key": ["hold_id"],
+      "order": ["hold_id"],
+      "columns": [
+        {"name": "hold_id", "type": "text", "about": "HD and a number"},
+        {"name": "account_no", "type": "text", "about": "Account"},
+        {"name": "amount", "type": "money", "about": "Amount held"},
+        {"name": "reason", "type": "text", "about": "Reason"},
+        {"name": "status", "type": "text", "about": "ACTIVE or RELEASED"},
+        {"name": "placed_by", "type": "text", "about": "User"},
+        {"name": "placed_at", "type": "timestamp", "about": "Time of the hold"},
+        {"name": "released_by", "type": "text", "nullable": true, "about": "Maker of the release"},
+        {"name": "released_at", "type": "timestamp", "nullable": true, "about": "Time of the release"}
+      ]
+    },
+    {
+      "name": "virtual_account",
+      "about": "Virtual accounts of corporate customers.",
+      "key": ["va_no"],
+      "order": ["va_no"],
+      "columns": [
+        {"name": "va_no", "type": "text", "about": "88, branch (3), sequence (9)"},
+        {"name": "name", "type": "text", "about": "Name"},
+        {"name": "account_no", "type": "text", "about": "Target account"},
+        {"name": "status", "type": "text", "about": "ACTIVE or CLOSED"}
+      ]
+    },
+    {
+      "name": "channel_usage",
+      "about": "Customer debits of the open business date per account and channel, fees excluded. Older dates are left out because no rule reads them.",
+      "key": ["account_no", "channel", "business_date"],
+      "order": ["account_no", "channel", "business_date"],
+      "columns": [
+        {"name": "account_no", "type": "text", "about": "Account"},
+        {"name": "channel", "type": "text", "about": "Channel"},
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "amount", "type": "money", "about": "Sum of customer debits"}
+      ]
+    },
+    {
+      "name": "till",
+      "about": "Till sessions.",
+      "key": ["till_id"],
+      "order": ["till_id"],
+      "columns": [
+        {"name": "till_id", "type": "text", "about": "TL and a number"},
+        {"name": "user_id", "type": "text", "about": "Owner"},
+        {"name": "branch_code", "type": "text", "about": "Branch"},
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "currency", "type": "text", "about": "IDR"},
+        {"name": "opening_amount", "type": "money", "about": "Cash taken from the vault"},
+        {"name": "cash_in", "type": "money", "about": "Cash received"},
+        {"name": "cash_out", "type": "money", "about": "Cash paid out"},
+        {"name": "counted_amount", "type": "money", "nullable": true, "about": "Cash counted at the closing"},
+        {"name": "status", "type": "text", "about": "OPEN or CLOSED"},
+        {"name": "opened_at", "type": "timestamp", "about": "Time of the opening"},
+        {"name": "closed_at", "type": "timestamp", "nullable": true, "about": "Time of the closing"},
+        {"name": "closed_by", "type": "text", "nullable": true, "about": "User who requested the closing"}
+      ]
+    },
+    {
+      "name": "approval",
+      "about": "Requests that needed a second person.",
+      "key": ["approval_id"],
+      "order": ["approval_id"],
+      "columns": [
+        {"name": "approval_id", "type": "text", "about": "AP and a number"},
+        {"name": "operation", "type": "text", "about": "Operation of the contract"},
+        {"name": "channel", "type": "text", "about": "Channel of the maker"},
+        {"name": "origin_branch", "type": "text", "about": "Origin branch"},
+        {"name": "maker", "type": "text", "about": "Maker"},
+        {"name": "checker", "type": "text", "nullable": true, "about": "Checker"},
+        {"name": "status", "type": "text", "about": "PENDING, APPROVED, REJECTED or EXPIRED"},
+        {"name": "policy_reason", "type": "text", "about": "ALWAYS, OVER_AUTHORITY or TILL_DIFFERENCE"},
+        {"name": "approver_roles", "type": "text", "about": "Roles that may decide, comma-separated"},
+        {"name": "barred_checker", "type": "text", "nullable": true, "about": "A person who may not decide although not the maker"},
+        {"name": "amount", "type": "money", "nullable": true, "about": "Amount the authority of the checker must cover"},
+        {"name": "currency", "type": "text", "nullable": true, "about": "Currency of the amount"},
+        {"name": "payload", "type": "text", "about": "Request as JSON"},
+        {"name": "summary", "type": "text", "about": "One line for the work list"},
+        {"name": "request_key", "type": "text", "about": "Synthetic request key"},
+        {"name": "correlation_id", "type": "text", "about": "Synthetic correlation identifier"},
+        {"name": "till_id", "type": "text", "nullable": true, "about": "Till session of a cash request"},
+        {"name": "business_date", "type": "date", "about": "Business date of the request"},
+        {"name": "requested_at", "type": "timestamp", "about": "Time of the request"},
+        {"name": "decided_at", "type": "timestamp", "nullable": true, "about": "Time of the decision or expiry"},
+        {"name": "decision_reason", "type": "text", "nullable": true, "about": "Reason of a rejection"},
+        {"name": "reference", "type": "text", "nullable": true, "about": "Reference of the posted journal"}
+      ]
+    },
+    {
+      "name": "journal",
+      "about": "Journal headers in posting order. The reference is NX and the journal number.",
+      "key": ["journal_no"],
+      "order": ["journal_no"],
+      "columns": [
+        {"name": "journal_no", "type": "bigint", "about": "Number, increasing without gaps"},
+        {"name": "txn_code", "type": "text", "about": "Transaction code"},
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "value_date", "type": "date", "about": "Equals the business date"},
+        {"name": "origin_branch", "type": "text", "about": "Origin branch"},
+        {"name": "channel", "type": "text", "about": "Channel"},
+        {"name": "maker", "type": "text", "about": "Maker"},
+        {"name": "checker", "type": "text", "nullable": true, "about": "Checker"},
+        {"name": "narrative", "type": "text", "nullable": true, "about": "Text of the request, see SPEC section 3. Empty for codes that have none"},
+        {"name": "approval_id", "type": "text", "nullable": true, "about": "Approval the journal was posted under"},
+        {"name": "reversal_of", "type": "bigint", "nullable": true, "about": "Number of the reversed journal"},
+        {"name": "till_id", "type": "text", "nullable": true, "about": "Till session of a till or cash journal"},
+        {"name": "amount", "type": "money", "about": "Debits in the currency of the first line without GL 1900"},
+        {"name": "currency", "type": "text", "about": "Currency of the first line"},
+        {"name": "line_count", "type": "int", "about": "Number of lines"},
+        {"name": "posted_at", "type": "timestamp", "about": "Time of the posting"}
+      ]
+    },
+    {
+      "name": "journal_line",
+      "about": "Journal lines in the order of the headers.",
+      "key": ["journal_no", "line_no"],
+      "order": ["journal_no", "line_no"],
+      "columns": [
+        {"name": "journal_no", "type": "bigint", "about": "Journal"},
+        {"name": "line_no", "type": "int", "about": "Position, from 1"},
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "branch_code", "type": "text", "about": "Branch"},
+        {"name": "gl_code", "type": "text", "about": "GL account"},
+        {"name": "account_no", "type": "text", "nullable": true, "about": "Customer account when the GL is its control GL"},
+        {"name": "currency", "type": "text", "about": "Currency"},
+        {"name": "dr_cr", "type": "text", "about": "D or C"},
+        {"name": "amount", "type": "money", "about": "Amount above zero"},
+        {"name": "balance_after", "type": "money", "nullable": true, "about": "Ledger balance of the account after the line"}
+      ]
+    },
+    {
+      "name": "term_deposit",
+      "about": "Term deposits with the running or last cycle.",
+      "key": ["account_no"],
+      "order": ["account_no"],
+      "columns": [
+        {"name": "account_no", "type": "text", "about": "Deposit account"},
+        {"name": "linked_account_no", "type": "text", "about": "Account that funded it and receives the payout"},
+        {"name": "principal", "type": "money", "about": "Principal of the cycle"},
+        {"name": "rate", "type": "rate", "about": "Annual rate in percent"},
+        {"name": "term_months", "type": "int", "about": "Term"},
+        {"name": "start_date", "type": "date", "about": "Start of the cycle"},
+        {"name": "maturity_date", "type": "date", "about": "Maturity of the cycle"},
+        {"name": "instruction", "type": "text", "about": "PAYOUT, ROLLOVER_PRINCIPAL or ROLLOVER_ALL"},
+        {"name": "status", "type": "text", "about": "ACTIVE, MATURED or BROKEN"},
+        {"name": "rollover_count", "type": "int", "about": "Finished cycles that were rolled over"}
+      ]
+    },
+    {
+      "name": "term_deposit_cycle",
+      "about": "One row per maturity processed.",
+      "key": ["account_no", "maturity_date"],
+      "order": ["processed_on", "account_no"],
+      "columns": [
+        {"name": "account_no", "type": "text", "about": "Deposit account"},
+        {"name": "maturity_date", "type": "date", "about": "Maturity"},
+        {"name": "processed_on", "type": "date", "about": "Business date of the processing"},
+        {"name": "instruction", "type": "text", "about": "Instruction that applied"},
+        {"name": "gross", "type": "money", "about": "Interest before tax"},
+        {"name": "tax", "type": "money", "about": "Withholding tax"},
+        {"name": "journal_no", "type": "bigint", "nullable": true, "about": "Maturity journal"}
+      ]
+    },
+    {
+      "name": "loan",
+      "about": "Loans.",
+      "key": ["account_no"],
+      "order": ["account_no"],
+      "columns": [
+        {"name": "account_no", "type": "text", "about": "Loan account"},
+        {"name": "settlement_account_no", "type": "text", "about": "Account that received the loan and pays the instalments"},
+        {"name": "principal", "type": "money", "about": "Original principal"},
+        {"name": "rate", "type": "rate", "about": "Annual rate in percent"},
+        {"name": "penalty_rate", "type": "rate", "about": "Annual penalty rate in percent"},
+        {"name": "term_months", "type": "int", "about": "Term"},
+        {"name": "start_date", "type": "date", "about": "Disbursement date"},
+        {"name": "payment", "type": "money", "about": "Regular instalment"},
+        {"name": "status", "type": "text", "about": "ACTIVE or PAID_OFF"}
+      ]
+    },
+    {
+      "name": "loan_instalment",
+      "about": "Instalment plans. Instalments paid before the history have no journal.",
+      "key": ["account_no", "instalment_no"],
+      "order": ["account_no", "instalment_no"],
+      "columns": [
+        {"name": "account_no", "type": "text", "about": "Loan account"},
+        {"name": "instalment_no", "type": "int", "about": "Number, from 1"},
+        {"name": "due_date", "type": "date", "about": "Due date"},
+        {"name": "principal", "type": "money", "about": "Principal part"},
+        {"name": "interest", "type": "money", "about": "Interest part"},
+        {"name": "penalty", "type": "money", "nullable": true, "about": "Penalty that was paid"},
+        {"name": "status", "type": "text", "about": "SCHEDULED, DUE, PAID or CANCELLED"},
+        {"name": "recognised_on", "type": "date", "nullable": true, "about": "Business date on which it fell due in the books"},
+        {"name": "paid_on", "type": "date", "nullable": true, "about": "Business date of the payment"},
+        {"name": "paid_journal_no", "type": "bigint", "nullable": true, "about": "Payment journal"}
+      ]
+    },
+    {
+      "name": "interest_accrual",
+      "about": "Daily accrual of savings and giro accounts since the last capitalisation. Older rows are left out because no rule reads them.",
+      "key": ["account_no", "accrual_date"],
+      "order": ["accrual_date", "account_no"],
+      "columns": [
+        {"name": "account_no", "type": "text", "about": "Account"},
+        {"name": "accrual_date", "type": "date", "about": "Business date of the accrual"},
+        {"name": "days", "type": "int", "about": "Calendar days to the next business date"},
+        {"name": "balance", "type": "money", "about": "Ledger balance that earned interest"},
+        {"name": "rate", "type": "rate", "about": "Annual rate in percent"},
+        {"name": "accrued", "type": "accrual", "about": "Interest of the day"},
+        {"name": "posted_delta", "type": "money", "about": "Change of the posted figure"},
+        {"name": "journal_no", "type": "bigint", "nullable": true, "about": "Accrual journal of the branch and currency"}
+      ]
+    },
+    {
+      "name": "interest_capitalisation",
+      "about": "Interest paid at month end.",
+      "key": ["account_no", "period_end"],
+      "order": ["period_end", "account_no"],
+      "columns": [
+        {"name": "account_no", "type": "text", "about": "Account"},
+        {"name": "period_end", "type": "date", "about": "Last business date of the month"},
+        {"name": "gross", "type": "money", "about": "Interest before tax"},
+        {"name": "tax", "type": "money", "about": "Withholding tax"},
+        {"name": "journal_no", "type": "bigint", "nullable": true, "about": "Capitalisation journal"}
+      ]
+    },
+    {
+      "name": "monthly_fee",
+      "about": "Account fees charged at month end.",
+      "key": ["account_no", "period_end"],
+      "order": ["period_end", "account_no"],
+      "columns": [
+        {"name": "account_no", "type": "text", "about": "Account"},
+        {"name": "period_end", "type": "date", "about": "Last business date of the month"},
+        {"name": "amount", "type": "money", "about": "Fee"},
+        {"name": "journal_no", "type": "bigint", "nullable": true, "about": "Fee journal"}
+      ]
+    },
+    {
+      "name": "payment_order",
+      "about": "Outgoing rail payments.",
+      "key": ["order_id"],
+      "order": ["order_id"],
+      "columns": [
+        {"name": "order_id", "type": "text", "about": "PO and a number"},
+        {"name": "rail", "type": "text", "about": "BIFAST, SKNBI or RTGS"},
+        {"name": "account_no", "type": "text", "about": "Debited account"},
+        {"name": "to_bank", "type": "text", "about": "Synthetic bank"},
+        {"name": "to_account_no", "type": "text", "about": "Synthetic destination; the suffix decides the answer of the adapter"},
+        {"name": "beneficiary_name", "type": "text", "about": "Synthetic name"},
+        {"name": "amount", "type": "money", "about": "Amount"},
+        {"name": "fee", "type": "money", "about": "Fee"},
+        {"name": "status", "type": "text", "about": "SENT, SETTLED, REJECTED or IN_DOUBT"},
+        {"name": "journal_no", "type": "bigint", "about": "Outgoing journal"},
+        {"name": "settlement_journal_no", "type": "bigint", "nullable": true, "about": "Settlement or reversal journal"},
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "maker", "type": "text", "about": "Maker"},
+        {"name": "created_at", "type": "timestamp", "about": "Time of the order"},
+        {"name": "resolved_at", "type": "timestamp", "nullable": true, "about": "Time of the answer or resolution"},
+        {"name": "adapter_message", "type": "text", "nullable": true, "about": "Late answer of the adapter, always empty here"}
+      ]
+    },
+    {
+      "name": "suspense_item",
+      "about": "Incoming credits that could not be applied.",
+      "key": ["suspense_id"],
+      "order": ["suspense_id"],
+      "columns": [
+        {"name": "suspense_id", "type": "text", "about": "SU and a number"},
+        {"name": "rail", "type": "text", "about": "Rail"},
+        {"name": "to_account_no", "type": "text", "about": "Destination as received"},
+        {"name": "amount", "type": "money", "about": "Amount"},
+        {"name": "currency", "type": "text", "about": "IDR"},
+        {"name": "reason", "type": "text", "about": "Error symbol that kept it from the account"},
+        {"name": "sender_bank", "type": "text", "about": "Synthetic bank"},
+        {"name": "sender_name", "type": "text", "about": "Synthetic name"},
+        {"name": "status", "type": "text", "about": "OPEN or RESOLVED"},
+        {"name": "journal_no", "type": "bigint", "about": "Suspense journal"},
+        {"name": "resolution_journal_no", "type": "bigint", "nullable": true, "about": "Resolution journal"},
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "created_at", "type": "timestamp", "about": "Time of the credit"},
+        {"name": "resolved_at", "type": "timestamp", "nullable": true, "about": "Time of the resolution"}
+      ]
+    },
+    {
+      "name": "batch_run",
+      "about": "Batch runs of the history. The generator plays every step, so each run is COMPLETED.",
+      "key": ["run_id"],
+      "order": ["run_id"],
+      "columns": [
+        {"name": "run_id", "type": "text", "about": "BR and a number"},
+        {"name": "kind", "type": "text", "about": "SOD, EOD, EOM or EOY"},
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "status", "type": "text", "about": "COMPLETED"},
+        {"name": "started_by", "type": "text", "about": "Operator"},
+        {"name": "started_at", "type": "timestamp", "about": "Start"},
+        {"name": "completed_at", "type": "timestamp", "nullable": true, "about": "End"},
+        {"name": "attempt_count", "type": "int", "about": "Attempts"},
+        {"name": "error_detail", "type": "text", "nullable": true, "about": "Always empty"}
+      ]
+    },
+    {
+      "name": "batch_step",
+      "about": "Steps of the batch runs.",
+      "key": ["run_id", "step_no"],
+      "order": ["run_id", "step_no"],
+      "columns": [
+        {"name": "run_id", "type": "text", "about": "Batch run"},
+        {"name": "step_no", "type": "int", "about": "Position, from 1"},
+        {"name": "step_name", "type": "text", "about": "Step of the contract"},
+        {"name": "status", "type": "text", "about": "COMPLETED"},
+        {"name": "item_count", "type": "int", "about": "Records handled, see SPEC section 8"},
+        {"name": "journal_count", "type": "int", "about": "Journals posted"},
+        {"name": "attempt_count", "type": "int", "about": "Attempts"},
+        {"name": "started_at", "type": "timestamp", "nullable": true, "about": "Start"},
+        {"name": "completed_at", "type": "timestamp", "nullable": true, "about": "End"}
+      ]
+    },
+    {
+      "name": "gl_snapshot",
+      "about": "Closing balances per batch, zero balances left out.",
+      "key": ["business_date", "batch_kind", "branch_code", "gl_code", "currency"],
+      "order": ["business_date", "batch_kind", "branch_code", "gl_code", "currency"],
+      "columns": [
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "batch_kind", "type": "text", "about": "EOD, EOM or EOY"},
+        {"name": "branch_code", "type": "text", "about": "Branch"},
+        {"name": "gl_code", "type": "text", "about": "GL account"},
+        {"name": "currency", "type": "text", "about": "Currency"},
+        {"name": "closing_balance", "type": "signed", "about": "Debit minus credit since the first journal"}
+      ]
+    },
+    {
+      "name": "year_end_close",
+      "about": "Year-end closing journals.",
+      "key": ["business_date", "branch_code", "currency"],
+      "order": ["business_date", "branch_code", "currency"],
+      "columns": [
+        {"name": "business_date", "type": "date", "about": "Last business date of the year"},
+        {"name": "branch_code", "type": "text", "about": "Branch"},
+        {"name": "currency", "type": "text", "about": "Currency"},
+        {"name": "journal_no", "type": "bigint", "about": "Closing journal"}
+      ]
+    },
+    {
+      "name": "recon_run",
+      "about": "Reconciliation runs of the batches. The generator computes the checks when it plays the step.",
+      "key": ["recon_id"],
+      "order": ["recon_id"],
+      "columns": [
+        {"name": "recon_id", "type": "text", "about": "RC and a number"},
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "run_at", "type": "timestamp", "about": "Time"},
+        {"name": "triggered_by", "type": "text", "about": "User"},
+        {"name": "overall_result", "type": "text", "about": "PASS or FAIL"}
+      ]
+    },
+    {
+      "name": "recon_check",
+      "about": "Checks of the reconciliation runs.",
+      "key": ["recon_id", "check_no"],
+      "order": ["recon_id", "check_no"],
+      "columns": [
+        {"name": "recon_id", "type": "text", "about": "Run"},
+        {"name": "check_no", "type": "int", "about": "Position, from 1"},
+        {"name": "check_code", "type": "text", "about": "Check of the contract"},
+        {"name": "check_result", "type": "text", "about": "PASS or FAIL"},
+        {"name": "difference", "type": "money", "about": "Absolute difference"}
+      ]
+    },
+    {
+      "name": "exception_item",
+      "about": "Exceptions for the back office.",
+      "key": ["exception_id"],
+      "order": ["exception_id"],
+      "columns": [
+        {"name": "exception_id", "type": "text", "about": "EX and a number"},
+        {"name": "type", "type": "text", "about": "CASH_DIFFERENCE or RAIL_TIMEOUT"},
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "branch_code", "type": "text", "nullable": true, "about": "Branch"},
+        {"name": "amount", "type": "money", "nullable": true, "about": "Amount"},
+        {"name": "currency", "type": "text", "nullable": true, "about": "Currency"},
+        {"name": "source_ref", "type": "text", "nullable": true, "about": "Journal of the cash difference or payment order"},
+        {"name": "detail", "type": "text", "about": "Description"},
+        {"name": "status", "type": "text", "about": "OPEN or RESOLVED"},
+        {"name": "opened_at", "type": "timestamp", "about": "Time of the finding"},
+        {"name": "resolved_by", "type": "text", "nullable": true, "about": "User"},
+        {"name": "resolved_at", "type": "timestamp", "nullable": true, "about": "Time of the resolution"},
+        {"name": "resolution_note", "type": "text", "nullable": true, "about": "Note"}
+      ]
+    },
+    {
+      "name": "risk_flag",
+      "about": "Risk flags raised by the rules of the contract.",
+      "key": ["flag_id"],
+      "order": ["flag_id"],
+      "columns": [
+        {"name": "flag_id", "type": "text", "about": "RF and a number"},
+        {"name": "rule_code", "type": "text", "about": "Rule"},
+        {"name": "journal_no", "type": "bigint", "about": "Journal"},
+        {"name": "account_no", "type": "text", "nullable": true, "about": "Account"},
+        {"name": "cif_no", "type": "text", "nullable": true, "about": "Customer"},
+        {"name": "amount", "type": "money", "about": "Amount the rule looked at"},
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "status", "type": "text", "about": "OPEN, CLEARED or ESCALATED"},
+        {"name": "detail", "type": "text", "about": "Description"},
+        {"name": "created_at", "type": "timestamp", "about": "Time of the posting"},
+        {"name": "disposed_by", "type": "text", "nullable": true, "about": "User"},
+        {"name": "disposed_at", "type": "timestamp", "nullable": true, "about": "Time of the disposition"},
+        {"name": "disposition_note", "type": "text", "nullable": true, "about": "Note"}
+      ]
+    },
+    {
+      "name": "number_series",
+      "about": "Highest number in use per series.",
+      "key": ["series"],
+      "order": ["series"],
+      "columns": [
+        {"name": "series", "type": "text", "about": "CIF-branch, branch-class or VA-branch"},
+        {"name": "last_number", "type": "bigint", "about": "Highest number in use"}
+      ]
+    },
+    {
+      "name": "business_day",
+      "about": "The open business day.",
+      "key": ["business_date"],
+      "order": ["business_date"],
+      "columns": [
+        {"name": "business_date", "type": "date", "about": "Business date"},
+        {"name": "state", "type": "text", "about": "OPEN"},
+        {"name": "previous_date", "type": "date", "about": "Previous business date"}
+      ]
+    }
+  ]
+}

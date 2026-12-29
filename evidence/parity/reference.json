@@ -1,0 +1,465 @@
+{
+ "evidence": "parity",
+ "engine": "reference",
+ "evidenceClass": "REFERENCE",
+ "verdict": "MATCH",
+ "startedAt": "2026-12-29T13:23:08+00:00",
+ "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+ "digests": {
+  "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+  "sources": "de46c698dbe6dbc7a8c047882333b655ba03ee1865db39b6043c4e91cf7798da"
+ },
+ "sources": [
+  "server",
+  "deploy",
+  "compose.yaml",
+  "contracts",
+  "tools/parity/run.mjs",
+  "tools/parity/engines.mjs",
+  "web/src/pages/parity/compare.ts"
+ ],
+ "environment": {
+  "processors": 4,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryMiB": 16087,
+  "system": "Linux 6.18.44-fc-v5796",
+  "java": "openjdk 21.0.13.1 2026-11-17 LTS",
+  "database": "postgres (PostgreSQL) 17.12",
+  "docker": "29.10.2"
+ },
+ "finishedAt": "2026-12-29T13:23:52+00:00",
+ "command": "node tools/parity/run.mjs reference",
+ "engineCommand": "docker compose run --rm --volume DIRECTORY:/parity server --nexus.parity.output-dir=/parity",
+ "product": {
+  "name": "Reference engine (Java, PostgreSQL)",
+  "version": "1.0.0-SNAPSHOT"
+ },
+ "summary": {
+  "scenarios": 70,
+  "match": 70,
+  "differs": 0,
+  "pending": 0
+ },
+ "results": [
+  {
+   "scenario": "SC-001-bandung-transfer",
+   "expected": "456cbd5c296e6fb6093087d005910d626b991b44717a6ab4e46faf35d0ad9e79",
+   "actual": "456cbd5c296e6fb6093087d005910d626b991b44717a6ab4e46faf35d0ad9e79",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-002-bandung-transfer-5250",
+   "expected": "acaf0c62b527affad4b45985dbdb258ddc263c1bfbbdac27b75a749a5f696076",
+   "actual": "acaf0c62b527affad4b45985dbdb258ddc263c1bfbbdac27b75a749a5f696076",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-003-cross-branch-transfer",
+   "expected": "de1de0a3577eae2abf8655ef53e2049c370afa34c848713feb0b8e748e2e8314",
+   "actual": "de1de0a3577eae2abf8655ef53e2049c370afa34c848713feb0b8e748e2e8314",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-004-repeated-withdrawals",
+   "expected": "c8cffac0787e7ffad2ae8f16c0373a16403454ac2b5e1b8746b881aafb6986e8",
+   "actual": "c8cffac0787e7ffad2ae8f16c0373a16403454ac2b5e1b8746b881aafb6986e8",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-005-identical-requests",
+   "expected": "158b6761da1b7324c631296b5a9fbd919e5595b53fc15e3036d6a05a0b2dd37f",
+   "actual": "158b6761da1b7324c631296b5a9fbd919e5595b53fc15e3036d6a05a0b2dd37f",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-006-request-key-rules",
+   "expected": "837c2423174f19e51209af1e69c8d8a7908f3babd018503b9b8a3a249f2bf188",
+   "actual": "837c2423174f19e51209af1e69c8d8a7908f3babd018503b9b8a3a249f2bf188",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-007-approval-controls",
+   "expected": "6fd1ca85f7cc6b0b250470eca64ef7f19cdeb0ba53f244d0b384a9b265538410",
+   "actual": "6fd1ca85f7cc6b0b250470eca64ef7f19cdeb0ba53f244d0b384a9b265538410",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-008-manual-gl-journal",
+   "expected": "fbafbad7b62603059e1410e025fbb0e1e5573e51658eff72fad0e9dc4f2e210d",
+   "actual": "fbafbad7b62603059e1410e025fbb0e1e5573e51658eff72fad0e9dc4f2e210d",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-009-cash-cycle",
+   "expected": "142c7aa418290d4327672408c2641770e76df551d4c1fe67935e44d40f5ecd7f",
+   "actual": "142c7aa418290d4327672408c2641770e76df551d4c1fe67935e44d40f5ecd7f",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-010-channel-limits",
+   "expected": "379741e9697ffde8649120a93a9770dcaf731e229cf0edc55478d97a467b9afe",
+   "actual": "379741e9697ffde8649120a93a9770dcaf731e229cf0edc55478d97a467b9afe",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-011-account-lifecycle",
+   "expected": "22d6764113582ebabef9d001b816546498ffe46eaa6793d7249bd1537b812bc2",
+   "actual": "22d6764113582ebabef9d001b816546498ffe46eaa6793d7249bd1537b812bc2",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-012-month-end",
+   "expected": "e82a00e575ca594e83e572e6e8d6e705035f9ec636932072e62f9c728fc8f8b1",
+   "actual": "e82a00e575ca594e83e572e6e8d6e705035f9ec636932072e62f9c728fc8f8b1",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-013-repeated-interest-batch",
+   "expected": "5ba78bfdbf1ee66cd1d7256c994ab94eb45f3e33aff678827f0905f38c41a177",
+   "actual": "5ba78bfdbf1ee66cd1d7256c994ab94eb45f3e33aff678827f0905f38c41a177",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-014-batch-restart",
+   "expected": "36af88fc0a53175591ca7e9e44058d35e2babd90fc4d9a3260c6dbfb35f439f7",
+   "actual": "36af88fc0a53175591ca7e9e44058d35e2babd90fc4d9a3260c6dbfb35f439f7",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-015-term-deposits",
+   "expected": "d86575535f540c9e1bb7645089319c23cc86574833b9ddfe331f9276c1db8543",
+   "actual": "d86575535f540c9e1bb7645089319c23cc86574833b9ddfe331f9276c1db8543",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-016-loans",
+   "expected": "55622a2885f126c7f057fa9355c5b3fa230e7f17967554f10a44c97bcd7f35a2",
+   "actual": "55622a2885f126c7f057fa9355c5b3fa230e7f17967554f10a44c97bcd7f35a2",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-017-foreign-exchange",
+   "expected": "5377526d2bbad494889baf40f5dad52713b87fcb03dfb1515104ef458b5f2389",
+   "actual": "5377526d2bbad494889baf40f5dad52713b87fcb03dfb1515104ef458b5f2389",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-018-payments-and-payroll",
+   "expected": "eadd5f5628edeeeb9f4cbd8fb6875011975c9b95d835f1f34d3141d9432a2e65",
+   "actual": "eadd5f5628edeeeb9f4cbd8fb6875011975c9b95d835f1f34d3141d9432a2e65",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-019-outgoing-rails",
+   "expected": "17eb976be319687061fb00ca6a630e0165e82db80d1af85f09d932f7d3b390a7",
+   "actual": "17eb976be319687061fb00ca6a630e0165e82db80d1af85f09d932f7d3b390a7",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-020-incoming-and-suspense",
+   "expected": "8fd780654663ba5bb2f188f04a32664402ec3ce7f747ccc57253797fbf1d930c",
+   "actual": "8fd780654663ba5bb2f188f04a32664402ec3ce7f747ccc57253797fbf1d930c",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-021-risk-flags",
+   "expected": "db21b14b772511a0fc949105bbba199619ebc10d20160adbde23616de5c1848e",
+   "actual": "db21b14b772511a0fc949105bbba199619ebc10d20160adbde23616de5c1848e",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-022-validation-matrix",
+   "expected": "bf6b28d205a406ae330fac1c8e853d6906962aa82956c235e29fa0c4b16c6f45",
+   "actual": "bf6b28d205a406ae330fac1c8e853d6906962aa82956c235e29fa0c4b16c6f45",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-023-year-end",
+   "expected": "90c8f01450727ad517a25bf2b0ef305e6ca4482c97b22a965d44fbfb7a6841f5",
+   "actual": "90c8f01450727ad517a25bf2b0ef305e6ca4482c97b22a965d44fbfb7a6841f5",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-024-tax-parameter",
+   "expected": "567bd5658e61527182ad5182774aa58160827e245a4b2c1b83e22d93482a17da",
+   "actual": "567bd5658e61527182ad5182774aa58160827e245a4b2c1b83e22d93482a17da",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-025-reversal-rules",
+   "expected": "ad1d932a9c786c72123504482ea5dc7effc165693ce7a47066e7fab1f9df9f89",
+   "actual": "ad1d932a9c786c72123504482ea5dc7effc165693ce7a47066e7fab1f9df9f89",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-026-february-cycle",
+   "expected": "c116663ae9becb0f2f1aae9f9539a49d7a510a0e1b9a323077a7222779039046",
+   "actual": "c116663ae9becb0f2f1aae9f9539a49d7a510a0e1b9a323077a7222779039046",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-027-period-restart",
+   "expected": "4461f87a530eda19c0794b6d666904b2277ce9de710a59e7b99d019a35f0debf",
+   "actual": "4461f87a530eda19c0794b6d666904b2277ce9de710a59e7b99d019a35f0debf",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-028-customer-files",
+   "expected": "b8687481b382eb9f944259488e93a110cd7b929710cb217306f2fe592e33724c",
+   "actual": "b8687481b382eb9f944259488e93a110cd7b929710cb217306f2fe592e33724c",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-029-holiday-calendar",
+   "expected": "a9a88d193e7b7404558d0b1787a5468a242603b2502c708b767c911c12e4eece",
+   "actual": "a9a88d193e7b7404558d0b1787a5468a242603b2502c708b767c911c12e4eece",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-030-inactive-account",
+   "expected": "7b87d988217d14c5e27eff8022ad3fa041227bf69709fba2efdca878bf3c0a07",
+   "actual": "7b87d988217d14c5e27eff8022ad3fa041227bf69709fba2efdca878bf3c0a07",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-031-approval-expiry",
+   "expected": "07997b8156c146620a0dae69e60f4b824632b587a1c66b18f3c843931dcd0828",
+   "actual": "07997b8156c146620a0dae69e60f4b824632b587a1c66b18f3c843931dcd0828",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-032-close-with-interest",
+   "expected": "5c9172775da15082ee8a4f9974f4ab13199dbcfbcee78415f3e6891609761435",
+   "actual": "5c9172775da15082ee8a4f9974f4ab13199dbcfbcee78415f3e6891609761435",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-033-fx-rate-age",
+   "expected": "f8d4550ec4a4475e8a8d9598a88f528faebebfdb4039935bb64febd3802705c8",
+   "actual": "f8d4550ec4a4475e8a8d9598a88f528faebebfdb4039935bb64febd3802705c8",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-034-loan-arrears",
+   "expected": "def10db512b9992d2cf5c569f4b07ca892ac543c7c443f4b53971401145577b9",
+   "actual": "def10db512b9992d2cf5c569f4b07ca892ac543c7c443f4b53971401145577b9",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-035-field-and-closure-rules",
+   "expected": "e13a7916949e5c799f7f8c54187364cc1efbaf4aef764d6ec89166b736710313",
+   "actual": "e13a7916949e5c799f7f8c54187364cc1efbaf4aef764d6ec89166b736710313",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-036-service-channels",
+   "expected": "67e0690f083a3bf1bc5bf77145971899944455f02385d1a04ccc26251a0622b4",
+   "actual": "67e0690f083a3bf1bc5bf77145971899944455f02385d1a04ccc26251a0622b4",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-037-account-service-branches",
+   "expected": "c5b5ab70a46a88540e9a140425c4d9c9e134ae1257df9947f88aae0e413f9f62",
+   "actual": "c5b5ab70a46a88540e9a140425c4d9c9e134ae1257df9947f88aae0e413f9f62",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-038-loan-approval",
+   "expected": "fe8bcef8df4b99a2490af3d7cea62e4121b494a77da8c788225e19294fd2ea13",
+   "actual": "fe8bcef8df4b99a2490af3d7cea62e4121b494a77da8c788225e19294fd2ea13",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-039-till-authority",
+   "expected": "b7f7f2d56b62b3d8b227ad59d3e01927bb739b0c71dae11fe86922ac2ffaa41a",
+   "actual": "b7f7f2d56b62b3d8b227ad59d3e01927bb739b0c71dae11fe86922ac2ffaa41a",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-040-till-supervision",
+   "expected": "186b4ac69ce62dd9f9c761c7dc7a130685a560e139634ac3e985fcf5d58caaa8",
+   "actual": "186b4ac69ce62dd9f9c761c7dc7a130685a560e139634ac3e985fcf5d58caaa8",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-041-order-maker",
+   "expected": "1352c4973585d2cfef6ddcca3bd91a3668e8cf0780a515f69895375e3efd056b",
+   "actual": "1352c4973585d2cfef6ddcca3bd91a3668e8cf0780a515f69895375e3efd056b",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-042-manual-journal-reversal",
+   "expected": "aa466d84f655f149a69db47bb57f3da0f32df2684ef642229b0b4a0edfc81b32",
+   "actual": "aa466d84f655f149a69db47bb57f3da0f32df2684ef642229b0b4a0edfc81b32",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-043-settlement-journals",
+   "expected": "6ea4142d1817d89c1653cd8853b4959eb2efad4314e10add9e95b64c538a82fc",
+   "actual": "6ea4142d1817d89c1653cd8853b4959eb2efad4314e10add9e95b64c538a82fc",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-044-fx-rate-maintenance",
+   "expected": "72ef25152e0b9c97cbe9bf8ca698262f65f1df67691f29c38a400d7e0b4b23e1",
+   "actual": "72ef25152e0b9c97cbe9bf8ca698262f65f1df67691f29c38a400d7e0b4b23e1",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-045-virtual-accounts",
+   "expected": "17ea474671cd9bcc952e74538f6e72c3346ef4bd39b086ac8b178cbbce045708",
+   "actual": "17ea474671cd9bcc952e74538f6e72c3346ef4bd39b086ac8b178cbbce045708",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-046-maturity-instruction",
+   "expected": "c2fab6e7293268f796cb95a78ba3c281d79c6faa7165929666efb1a68583bcac",
+   "actual": "c2fab6e7293268f796cb95a78ba3c281d79c6faa7165929666efb1a68583bcac",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-047-inactive-customer",
+   "expected": "bb33fd629655a1c5a872fcc15baa8c6483cbeb85339331165cbb1bc1b0b42a4c",
+   "actual": "bb33fd629655a1c5a872fcc15baa8c6483cbeb85339331165cbb1bc1b0b42a4c",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-048-instalment-order",
+   "expected": "443eb2e625f3ccaa9e29e1790257e0bfcf3d8be3b9543dca6acfc1f83621e333",
+   "actual": "443eb2e625f3ccaa9e29e1790257e0bfcf3d8be3b9543dca6acfc1f83621e333",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-049-inactivity-boundary",
+   "expected": "f5af94715634579936f529c23353ee3d8694bc164094c28853f03cf5fdca477e",
+   "actual": "f5af94715634579936f529c23353ee3d8694bc164094c28853f03cf5fdca477e",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-050-dormancy-boundary",
+   "expected": "7867c672a746a5be05bd6ef21c954bf61897e854c7b8547fb84d8083f49d0cda",
+   "actual": "7867c672a746a5be05bd6ef21c954bf61897e854c7b8547fb84d8083f49d0cda",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-051-terms-at-period-end",
+   "expected": "a392159dff4ac704222d2c8ff01ef09dbea460ffefa6d7186828f1ebd860c235",
+   "actual": "a392159dff4ac704222d2c8ff01ef09dbea460ffefa6d7186828f1ebd860c235",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-052-parameter-range-and-risk",
+   "expected": "644f365680145283f19acb141a9f38e6f254b4c306a2e3cbc4a02b5ab99a7014",
+   "actual": "644f365680145283f19acb141a9f38e6f254b4c306a2e3cbc4a02b5ab99a7014",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-053-loan-repayment-authority",
+   "expected": "09f9aacaf7000fefec2be957510211995f66bc85dae248312525580faf20621d",
+   "actual": "09f9aacaf7000fefec2be957510211995f66bc85dae248312525580faf20621d",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-054-till-difference-day",
+   "expected": "089bfb35b452cfdbc124a48d75f6ea5d5b9f45cbe071a726dc6eafd8db43d848",
+   "actual": "089bfb35b452cfdbc124a48d75f6ea5d5b9f45cbe071a726dc6eafd8db43d848",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-055-vault-in-manual-journals",
+   "expected": "0edd87bcb0d1b2815aa68b16d586b3b192fcd964ab42f9a075d94041b83a5ca8",
+   "actual": "0edd87bcb0d1b2815aa68b16d586b3b192fcd964ab42f9a075d94041b83a5ca8",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-056-payment-reversal-date",
+   "expected": "0cd3fa76c65c292df3cbd18686495f5bab0fc0d891118ab15404490544ec3b39",
+   "actual": "0cd3fa76c65c292df3cbd18686495f5bab0fc0d891118ab15404490544ec3b39",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-057-fault-and-retry",
+   "expected": "cfc3c92102ec6f1a4bce622c8d2c413d76eb839f2bc6884203e5e0bb57f38494",
+   "actual": "cfc3c92102ec6f1a4bce622c8d2c413d76eb839f2bc6884203e5e0bb57f38494",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-058-order-without-answer",
+   "expected": "2e0abcbfcac59e0ded18ead08147b31434250b7282bcd91c2a84114597373e5a",
+   "actual": "2e0abcbfcac59e0ded18ead08147b31434250b7282bcd91c2a84114597373e5a",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-059-order-swept-at-end-of-day",
+   "expected": "816dd8faa4e4400bdb2d718c4454f32b3eefdf1ade0b261e1eabf3f27434bc10",
+   "actual": "816dd8faa4e4400bdb2d718c4454f32b3eefdf1ade0b261e1eabf3f27434bc10",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-060-closing-and-suspense-authority",
+   "expected": "4291cfcb7c66d21ed72cfd7f855c307bbc1098f29a5d95dda33eb24b7c6252ea",
+   "actual": "4291cfcb7c66d21ed72cfd7f855c307bbc1098f29a5d95dda33eb24b7c6252ea",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-061-closed-day-services",
+   "expected": "f29c53494a99df0a1c7d90ff1307dcf605ccd9f067e14eb75d4f3b19fdb41df6",
+   "actual": "f29c53494a99df0a1c7d90ff1307dcf605ccd9f067e14eb75d4f3b19fdb41df6",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-062-value-limits",
+   "expected": "e4ee2d06a8e0b8772751663339b9d14f3598acce7436132cf88b1f0e9fb30490",
+   "actual": "e4ee2d06a8e0b8772751663339b9d14f3598acce7436132cf88b1f0e9fb30490",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-063-approver-roles",
+   "expected": "221e8c238a50a846003684a4c5075630b86a53ad6be57a384c6d8246a3e761b5",
+   "actual": "221e8c238a50a846003684a4c5075630b86a53ad6be57a384c6d8246a3e761b5",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-064-cross-branch-services",
+   "expected": "02711fe1088f08420612ae5041934cf6fca76c84032826dea0cd2bec579e64fa",
+   "actual": "02711fe1088f08420612ae5041934cf6fca76c84032826dea0cd2bec579e64fa",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-065-weekend-after-calendar",
+   "expected": "5552bd2ea43b0c2b7d20c3523a6a9d90097306f6a678aa27091affacb1329cf3",
+   "actual": "5552bd2ea43b0c2b7d20c3523a6a9d90097306f6a678aa27091affacb1329cf3",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-066-risk-in-rupiah-only",
+   "expected": "e549c44faedde81146272435adc9ea1a6cf29ab7008afd10c5158cc831492032",
+   "actual": "e549c44faedde81146272435adc9ea1a6cf29ab7008afd10c5158cc831492032",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-067-text-handling",
+   "expected": "7345f93101ff48001e1c5bcac0856ae8a890884386313de86717301d8d4e07be",
+   "actual": "7345f93101ff48001e1c5bcac0856ae8a890884386313de86717301d8d4e07be",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-068-accrual-before-the-seed",
+   "expected": "6106f3ef0ae2e79f8cc83fc75368b3759ae742c955799ac6bb697e0ddc0fbd12",
+   "actual": "6106f3ef0ae2e79f8cc83fc75368b3759ae742c955799ac6bb697e0ddc0fbd12",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-069-exact-money-rules",
+   "expected": "a4e7d95bc8f8ce779e5542e31b0a92adc4141193dcb9a71d10441f04bacb147d",
+   "actual": "a4e7d95bc8f8ce779e5542e31b0a92adc4141193dcb9a71d10441f04bacb147d",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-070-flag-in-a-batch",
+   "expected": "41decfa8ce8c822886789707ae61c6679f90fa0cbb972375d0422c44a0844215",
+   "actual": "41decfa8ce8c822886789707ae61c6679f90fa0cbb972375d0422c44a0844215",
+   "verdict": "MATCH"
+  }
+ ]
+}

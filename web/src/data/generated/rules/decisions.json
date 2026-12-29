@@ -1,0 +1,340 @@
+{
+ "decisions": [
+  {
+   "number": "0001",
+   "file": "docs/adr/0001-one-contract-independent-engines.md",
+   "status": "accepted",
+   "context": [
+    "The same banking rules have to run in RPG on IBM i, in Java on PostgreSQL and in the browser. If one engine were derived from another, or if all shared code, a wrong rule would be wrong everywhere and a comparison would prove nothing."
+   ],
+   "decision": [
+    "`contracts/SPEC.md` and the JSON files beside it are the only description of behaviour. Each engine is written from them. A fourth program, the Python oracle in `tools/oracle`, computes the expected outcome of every scenario and is used by no engine. Parity means that the normalised state document of an engine equals the document of the oracle for the same fixture."
+   ],
+   "consequences": [
+    "Every rule is written several times. That cost is accepted, because the disagreements it exposes are the point of a modernization project.",
+    "A rule changes in the contract, the oracle and the expected documents first, then in the engines.",
+    "The oracle can be wrong too. Its totals are recomputed from journals by separate checks, and a rule that is broken on purpose has to change an expected document. `docs/testing.md` lists such trials."
+   ],
+   "title": {
+    "en": "One contract, independent engines",
+    "id": "Satu kontrak, mesin yang saling lepas"
+   },
+   "about": {
+    "en": "The contract is the only description of behaviour. Each engine is written from it, and an independent program computes the expected results.",
+    "id": "Kontrak adalah satu-satunya uraian perilaku. Setiap mesin ditulis dari kontrak itu, dan program yang terpisah menghitung hasil yang diharapkan."
+   },
+   "rules": [
+    "CMD-CHECK-ORDER"
+   ]
+  },
+  {
+   "number": "0002",
+   "file": "docs/adr/0002-evidence-never-crosses-modes.md",
+   "status": "accepted",
+   "context": [
+    "A browser simulation, a local Java server and an IBM i partition can show identical screens. A reader cannot see from a figure where it was produced, and a green result from one mode is easily quoted for another."
+   ],
+   "decision": [
+    "Every engine reports its mode, and the interface shows it at all times: SIMULATION, REFERENCE or NATIVE. Evidence files carry the class of the run that produced them. RPG source that an interpreter ran on PostgreSQL has a class of its own, INTERPRETED_STAND_IN, and never counts as native evidence. Claims in the documentation carry one of five labels: VERIFIED, LOCALLY VERIFIED, STATICALLY REVIEWED, NATIVE VERIFICATION PENDING or BLOCKED."
+   ],
+   "consequences": [
+    "The native column of the parity view stays pending until a run on IBM i is imported.",
+    "The native mode answers with an error when IBM i is not reachable. It has no fallback to Java."
+   ],
+   "title": {
+    "en": "Evidence never crosses modes",
+    "id": "Bukti tidak berpindah mode"
+   },
+   "about": {
+    "en": "Every result names the engine that produced it. Nothing measured in one mode is shown as proof for another.",
+    "id": "Setiap hasil menyebut mesin yang membuatnya. Hasil dari satu mode tidak pernah ditampilkan sebagai bukti untuk mode lain."
+   },
+   "rules": [
+    "CMD-NATIVE"
+   ]
+  },
+  {
+   "number": "0003",
+   "file": "docs/adr/0003-commands-with-request-keys.md",
+   "status": "accepted",
+   "context": [
+    "Clients lose responses. A teller who repeats a request, a channel that retries and an operator who restarts a batch must not post twice."
+   ],
+   "decision": [
+    "All changes go through `POST /api/v1/commands/{operation}` with an `Idempotency-Key`. The key is stored with a fingerprint of the canonical payload in the same transaction as the effect. The same key and payload return the stored result, marked as a replay. The same key with another payload is refused. Refused and failed commands are not stored, so the key can be used again. Reads are separate resources over shared database views."
+   ],
+   "consequences": [
+    "A client can ask for the outcome of a key instead of sending the command again.",
+    "The canonical form needs exact rules for blanks, zeros and character counts, because every engine must compute the same meaning.",
+    "The API has commands instead of partial updates of resources."
+   ],
+   "title": {
+    "en": "Every change is a command with a request key",
+    "id": "Setiap perubahan adalah perintah dengan kunci permintaan"
+   },
+   "about": {
+    "en": "The key is stored together with the effect, so a request that arrives twice posts once.",
+    "id": "Kunci disimpan bersama akibatnya, sehingga permintaan yang datang dua kali dibukukan sekali."
+   },
+   "rules": [
+    "CMD-REQUEST-KEY",
+    "CMD-IDEMPOTENCY",
+    "CMD-OUTCOME-UNKNOWN"
+   ]
+  },
+  {
+   "number": "0004",
+   "file": "docs/adr/0004-rpg-behind-one-gate.md",
+   "status": "accepted",
+   "context": [
+    "JDBC, the 5250 programs and the batch jobs all need the native rules. If each of them opened its own transaction, the boundaries would differ by caller."
+   ],
+   "decision": [
+    "The program NXCMD owns commit and rollback. It runs in the named activation group NXAG, and its commitment definition belongs to that group. Service programs use the activation group of their caller and leave the commit to it. The batch control in NXBATCH is the exception: NXCMD calls it for a batch, and it commits step by step, so that a restart finds what has been done. The Java adapter calls the external procedure `NX_COMMAND` through JTOpen. The 5250 programs use the same gate and have no update statements of their own."
+   ],
+   "consequences": [
+    "An interruption between debit and credit leaves an open transaction, which commitment control rolls back.",
+    "Retries after a deadlock live in one place.",
+    "These statements are design. Their effect on IBM i is NATIVE VERIFICATION PENDING."
+   ],
+   "title": {
+    "en": "RPG behind one command gate",
+    "id": "RPG di balik satu gerbang perintah"
+   },
+   "about": {
+    "en": "One program owns commit and rollback. Screens, batch jobs and the Java server all go through it.",
+    "id": "Satu program memegang commit dan rollback. Layar, batch, dan server Java semuanya melewati program itu."
+   },
+   "rules": [
+    "CMD-ATOMIC",
+    "CMD-RETRY"
+   ]
+  },
+  {
+   "number": "0005",
+   "file": "docs/adr/0005-shared-read-views.md",
+   "status": "accepted",
+   "context": [
+    "Queries for screens would otherwise exist twice, once for PostgreSQL and once for Db2 for i, and drift apart unnoticed."
+   ],
+   "decision": [
+    "`contracts/read-views.json` defines the names, columns and types of the views. Both databases implement them, and the server reads only the views. A check compares the view definitions with the contract, and the response schemas name the view they come from."
+   ],
+   "consequences": [
+    "The query code uses the part of SQL that both databases accept.",
+    "The PostgreSQL side is tested. The Db2 side is checked for names and types only, until a native run exists."
+   ],
+   "title": {
+    "en": "Shared read views on both databases",
+    "id": "View baca yang sama di kedua basis data"
+   },
+   "about": {
+    "en": "Both databases offer the same views, so a query for a screen exists once.",
+    "id": "Kedua basis data menyediakan view yang sama, sehingga kueri untuk sebuah layar hanya ada satu."
+   },
+   "rules": []
+  },
+  {
+   "number": "0006",
+   "file": "docs/adr/0006-fixed-precision-money.md",
+   "status": "accepted",
+   "context": [
+    "Binary floating point cannot represent most decimal amounts, and engines that round at different points disagree by one unit after a month of interest."
+   ],
+   "decision": [
+    "Money is `DECIMAL(19,2)` in storage and a decimal string on the wire. Rounding is half up, away from zero, to the posting scale of the currency: 0 for IDR, 2 for USD, SGD and EUR. Daily accruals keep six decimals, and the difference between the rounded total and what is already in the ledger is posted. Formulas multiply before they divide and round once."
+   ],
+   "consequences": [
+    "RPG uses packed decimals with half adjust, Java `BigDecimal`, the browser integers of the smallest unit.",
+    "The scenarios compare every balance and journal line exactly. The pure RPG rule modules are also run against a file of computed vectors."
+   ],
+   "title": {
+    "en": "Fixed precision and one rounding rule",
+    "id": "Presisi tetap dan satu aturan pembulatan"
+   },
+   "about": {
+    "en": "Money is a decimal number from the screen to the ledger. It is rounded once, half up, to the smallest unit the currency posts.",
+    "id": "Uang adalah angka desimal dari layar sampai buku besar. Pembulatan terjadi sekali, setengah ke atas, ke satuan terkecil yang dibukukan mata uang itu."
+   },
+   "rules": [
+    "INT-ROUNDING",
+    "INT-POSTED-DELTA",
+    "CMD-PAYLOAD"
+   ]
+  },
+  {
+   "number": "0007",
+   "file": "docs/adr/0007-lock-order-and-bounded-retry.md",
+   "status": "accepted",
+   "context": [
+    "Concurrent transfers in opposite directions, payrolls and batches touch the same rows. Without an order they deadlock, and without a limit retries hide the problem."
+   ],
+   "decision": [
+    "Decisions are made on rows read under a lock that is held until commit. All engines take locks in the order given in section 4 of the contract, accounts in ascending number. A deadlock, a lock timeout or a serialization failure rolls back the whole command and starts it again, at most the configured number of times with a short random delay. After that the command fails with `CONCURRENCY_EXHAUSTED`."
+   ],
+   "consequences": [
+    "Every important lock needs a test that fails when the lock is removed. `docs/testing.md` lists the trials with the reference engine.",
+    "The rail adapter is called after the outgoing journal has committed, so no lock is held during an external call. An answer that never arrives leaves an order in doubt, which staff resolve under maker-checker."
+   ],
+   "title": {
+    "en": "One lock order and a bounded retry",
+    "id": "Satu urutan kunci dan percobaan ulang yang dibatasi"
+   },
+   "about": {
+    "en": "All engines take their locks in one order, and a conflict is retried a limited number of times.",
+    "id": "Semua mesin mengambil kunci basis data dalam satu urutan, dan benturan diulang dalam jumlah terbatas."
+   },
+   "rules": [
+    "CMD-LOCK-ORDER",
+    "CMD-RETRY",
+    "PAY-ANSWER"
+   ]
+  },
+  {
+   "number": "0008",
+   "file": "docs/adr/0008-balanced-per-branch.md",
+   "status": "accepted",
+   "context": [
+    "A transfer between branches balances in total but leaves each branch one-sided. A bank with branch balancing needs both."
+   ],
+   "decision": [
+    "An engine checks that debits equal credits per currency on the business lines. It then appends lines on GL 1900 so that each branch balances per currency as well, and checks again before it posts. Posted journals are never changed. A correction is a new journal that refers to the original."
+   ],
+   "consequences": [
+    "The first check runs before the inter-branch lines are added, because those lines would hide a one-sided journal.",
+    "GL 1900 nets to zero over all branches, and the reconciliation proves it."
+   ],
+   "title": {
+    "en": "Books balance per currency and per branch",
+    "id": "Pembukuan seimbang per mata uang dan per cabang"
+   },
+   "about": {
+    "en": "Each branch balances in each currency. Posted journals are never changed.",
+    "id": "Setiap cabang seimbang dalam setiap mata uang. Jurnal yang sudah dibukukan tidak pernah diubah."
+   },
+   "rules": [
+    "JRN-BALANCE",
+    "JRN-INTERBRANCH",
+    "JRN-IMMUTABLE",
+    "REC-INTERBRANCH"
+   ]
+  },
+  {
+   "number": "0009",
+   "file": "docs/adr/0009-one-form-two-eras.md",
+   "status": "accepted",
+   "context": [
+    "The usual demonstration of modernization shows a green screen next to an unrelated web page. The reader learns nothing about what stayed the same."
+   ],
+   "decision": [
+    "A transaction is one draft with one set of fields. F9 switches between the web form and a 24 by 80 terminal view, and the content, position and function keys carry over. The visual design comes from the bank's paper: a ruled sheet with a stub, green-bar rows and a docked message line."
+   ],
+   "consequences": [
+    "Function keys work in both views and have visible buttons.",
+    "The browser terminal is a simulation of the style. The native 5250 programs have their own display files in `native/ibmi/qddssrc`."
+   ],
+   "title": {
+    "en": "One form, two eras",
+    "id": "Satu formulir, dua era"
+   },
+   "about": {
+    "en": "A transaction is one draft. F9 turns it from the web form to the 5250 screen and back.",
+    "id": "Satu transaksi adalah satu draf. F9 membaliknya dari formulir web ke layar 5250 dan kembali lagi."
+   },
+   "rules": []
+  },
+  {
+   "number": "0010",
+   "file": "docs/adr/0010-static-demo.md",
+   "status": "accepted",
+   "context": [
+    "A public demo of a bank invites sign-in forms, shared state and running costs."
+   ],
+   "decision": [
+    "The demo is the web application with the TypeScript engine. It runs in the visitor's browser, needs no sign-in, keeps its state in the open tab and can be reset at any time. It is a set of static files. Its data is synthetic, and it is labelled as a simulation."
+   ],
+   "consequences": [
+    "Visitors cannot see or disturb each other's work.",
+    "The demo shows measured results of the other engines only as recorded evidence, with date and environment."
+   ],
+   "title": {
+    "en": "A static public demo",
+    "id": "Demo publik yang statis"
+   },
+   "about": {
+    "en": "The public demo runs in the browser of the visitor, without a sign-in and without a server.",
+    "id": "Demo publik berjalan di peramban pengunjung, tanpa masuk dan tanpa server."
+   },
+   "rules": []
+  },
+  {
+   "number": "0011",
+   "file": "docs/adr/0011-server-without-ownership.md",
+   "status": "accepted",
+   "context": [
+    "Triggers keep journals, the audit log and its seals append-only. They stop every ordinary statement, but the owner of a table can switch a trigger off. The login of the server was the owner, because the server applied its own migrations. Whoever got hold of that login could have changed posted records without a trace."
+   ],
+   "decision": [
+    "Two roles share the work. An owner has every object and applies the migrations with the command `migrate`, a process that ends afterwards. The running server signs in as a member of `nexus_engine`, a group that gets each right by name in a migration. It only compares the schema when it starts, and it refuses a login that has the rights of the owner.",
+    "Where the engine needs a little more than its rights allow, a function with the rights of the owner does exactly that one thing: the lock before the audit log is sealed, and discarding a batch run that was refused at its first step. The functions that replace the bank of a sandbox work the same way. They refuse a database without the mark of a sandbox, which is its comment and can only be set by the owner.",
+    "The guards inside the database do not trust the login either. The functions that check a journal have a search path of their own, because a temporary table would otherwise hide the table they mean. A journal takes no line beyond the number in its header, whenever its balance was checked. A completed step or run of a batch cannot be changed, and discarding relies on that.",
+    "A row lock needs the right to change the row. Reversals and vaults therefore take a lock on a name, since journals and branches are never changed."
+   ],
+   "consequences": [
+    "The password of the owner is needed for a migration only, and the running server never sees it.",
+    "A migration and a start are two steps. A server on a schema that is behind ends with a message that names the missing command.",
+    "Whoever adds a table has to decide what the server may do with it. A test reads the real rights from PostgreSQL and fails until that is written down.",
+    "The server still posts journals and updates balances. Whoever steals its login can post, but cannot change or remove what was posted.",
+    "The server also records its batch runs itself. Whoever steals its login can insert runs that never took place, and the bank then refuses the real ones as completed. The history of a run is only protected once it is stored. A run would need a proof that the login cannot write, and nothing in this design gives one.",
+    "An administrator creates the roles. An existing database needs that once, and its next migration grants the rights.",
+    "Rights on the database itself and the mark of a sandbox are not part of a dump. The script that creates the roles also sets these rights, for every new database. The server checks both when it starts, so a restore that forgot them is noticed."
+   ],
+   "title": {
+    "en": "The server does not own its tables",
+    "id": "Server tidak memiliki tabelnya"
+   },
+   "about": {
+    "en": "The running server signs in with a role that owns nothing. It can post, but it cannot switch off the guards that keep journals and audit records unchanged.",
+    "id": "Server yang berjalan masuk dengan peran yang tidak memiliki tabel. Peran itu dapat membukukan, tetapi tidak dapat mematikan penjaga yang membuat jurnal dan catatan audit tetap utuh."
+   },
+   "rules": [
+    "JRN-IMMUTABLE",
+    "BAT-SEAL",
+    "CMD-AUDIT"
+   ]
+  },
+  {
+   "number": "0012",
+   "file": "docs/adr/0012-batch-steps-commit-alone.md",
+   "status": "accepted",
+   "context": [
+    "An end of day changes every account of the bank. In one transaction it would hold its locks for the whole run, and a failure in the last step would throw away the work of all others. In many transactions without a record, nobody could say after a failure what has been done, and a second start would post interest twice."
+   ],
+   "decision": [
+    "A batch is a run of named steps. A step commits its effect together with its markers and its own record. A step with journals per branch and currency commits in as many parts. A restart is the same command again: it keeps the run, raises its attempt count, skips completed steps and goes on with the one that failed. A marker for each account, period or cycle keeps a repeated step from posting twice.",
+    "One lock covers the whole run, because the steps no longer share a transaction. It has to vanish with its process. PostgreSQL uses an advisory lock of an outer transaction that stays open while the steps commit in others, IBM i an exclusive object lock on a data area.",
+    "The end of day leaves the state `OPEN` in its first step, and only the last step of the start of day returns to it. Postings hold the day in share mode, so the first step waits for those that are under way, and none starts after it."
+   ],
+   "consequences": [
+    "Between two steps the bank is in a state that no single command produces. The day is not open then, so no posting sees it.",
+    "The books balance after every step, because a step posts whole journals.",
+    "A process that dies leaves a run in the state `RUNNING`. The next start finds the lock free and resumes the run.",
+    "A server that was only thought to be dead must not commit another step after its run was resumed. In the reference engine each step compares the attempt count for this reason.",
+    "The batch control is the one place in the native engine besides the command gate that commits."
+   ],
+   "title": {
+    "en": "Batch steps commit on their own",
+    "id": "Setiap langkah batch melakukan commit sendiri"
+   },
+   "about": {
+    "en": "An end of day saves its work step by step. After a failure the run goes on where it stopped, and no step posts twice.",
+    "id": "Akhir hari menyimpan pekerjaannya langkah demi langkah. Setelah kegagalan, proses dilanjutkan dari tempatnya berhenti, dan tidak ada langkah yang membukukan dua kali."
+   },
+   "rules": [
+    "BAT-RESTART",
+    "BAT-RUN-LOCK",
+    "BAT-DAY"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+create index AUDIT_LOG_BY_USER for system name AUDITUSER
+  on AUDIT_LOG (user_id, audit_no);

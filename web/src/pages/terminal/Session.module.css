@@ -1,0 +1,103 @@
+@layer page {
+  .area {
+    display: grid;
+    border-top: 2px solid var(--ink);
+    background: var(--term-screen);
+    scroll-margin-top: 8px;
+  }
+
+  .area:focus {
+    outline: none;
+  }
+
+  .contents {
+    display: contents;
+  }
+
+  /* A row with an option field is a little higher than the text beside it. */
+  .contents > * {
+    align-self: center;
+  }
+
+  .roll {
+    grid-area: var(--row) / var(--col) / auto / span var(--span);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 3ch;
+  }
+
+  .roll button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--blu);
+    font: inherit;
+  }
+
+  .roll button:disabled {
+    visibility: hidden;
+  }
+
+  .roll button:hover {
+    text-decoration: underline;
+  }
+
+  .roll button:focus-visible {
+    outline: 2px solid var(--wht);
+  }
+
+  /* Phone layout of a list: the option field, then one entry in two lines. */
+  .lines {
+    display: grid;
+    margin-top: 10px;
+  }
+
+  .lines li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 6px 0;
+    border-top: 1px solid var(--term-line);
+  }
+
+  .line {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--grn);
+    font: inherit;
+    text-align: start;
+  }
+
+  .lead {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 2ch;
+    color: var(--trq);
+  }
+
+  .rest {
+    font-size: 14px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  .about {
+    display: grid;
+    gap: 8px;
+  }
+
+  @media (max-width: 720px) {
+    .roll {
+      grid-area: auto;
+    }
+
+    .roll button {
+      min-height: 44px;
+    }
+  }
+}

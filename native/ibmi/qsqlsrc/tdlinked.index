@@ -1,0 +1,3 @@
+create index TERM_DEPOSIT_BY_LINKED for system name TDLINKED
+  on TERM_DEPOSIT (linked_account_no)
+  where status = 'ACTIVE';

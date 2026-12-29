@@ -1,0 +1,7 @@
+create or replace table BILLER (
+  biller_code for column BILLERCODE varchar(10) not null,
+  name varchar(60) ccsid 1208 not null,
+  constraint biller_pk primary key (biller_code)
+);
+
+label on table BILLER is 'Synthetic billers';

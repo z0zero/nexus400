@@ -1,0 +1,26 @@
+create or replace table EXCEPTION_ITEM for system name EXCITEM (
+  exception_id for column EXCID varchar(20) not null,
+  exception_type for column EXCTYPE varchar(24) not null,
+  business_date for column BUSDATE date not null,
+  branch_code for column BRANCHCODE varchar(3),
+  amount decimal(19, 2),
+  currency varchar(3),
+  source_ref varchar(40),
+  detail varchar(200) ccsid 1208 not null,
+  unique_marker for column UNIQMARK varchar(60),
+  status varchar(8) not null default 'OPEN',
+  opened_at timestamp not null,
+  resolved_by for column RESOLVEDBY varchar(10),
+  resolved_at for column RESOLVEDAT timestamp,
+  resolution_note for column RESNOTE varchar(560) ccsid 1208,
+  constraint exception_item_pk primary key (exception_id),
+  -- Set for findings that may be raised only once, for example one per reconciliation check and business date.
+  constraint exception_item_marker unique (unique_marker),
+  constraint exception_item_branch foreign key (branch_code) references BRANCH (code),
+  constraint exception_item_currency foreign key (currency) references CURRENCY (code),
+  constraint exception_item_amount check (amount is null or amount >= 0),
+  constraint exception_item_status check ((status = 'OPEN' and resolved_by is null and resolved_at is null)
+    or (status = 'RESOLVED' and resolved_by is not null and resolved_at is not null))
+);
+
+label on table EXCEPTION_ITEM is 'Reconciliation exceptions';

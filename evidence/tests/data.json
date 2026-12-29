@@ -1,0 +1,33 @@
+{
+ "evidence": "tests",
+ "suite": "data",
+ "evidenceClass": "TESTS",
+ "passed": true,
+ "startedAt": "2026-12-29T13:44:15+00:00",
+ "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+ "digests": {
+  "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+  "sources": "04637ef62a1cc18363d600af213609ac27f03117fa311535aec4289686b6e4e5"
+ },
+ "sources": [
+  "tools/datagen",
+  "tools/oracle",
+  "native/ibmi/qsqlsrc",
+  "contracts"
+ ],
+ "environment": {
+  "processors": 4,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryMiB": 16087,
+  "system": "Linux 6.18.44-fc-v5796"
+ },
+ "finishedAt": "2026-12-29T13:44:28+00:00",
+ "command": "node tools/evidence/tests.mjs data",
+ "suiteCommand": "cd tools/datagen && python3 -B -m unittest",
+ "counts": {
+  "tests": 34,
+  "passed": 34,
+  "failed": 0,
+  "skipped": 0
+ }
+}

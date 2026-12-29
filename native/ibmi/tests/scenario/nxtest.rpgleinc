@@ -1,0 +1,109 @@
+**free
+/if defined(NXTEST_INC)
+/eof
+/endif
+/define NXTEST_INC
+
+/include 'qrpgleref/nxtypes.rpgleinc'
+
+dcl-s scenario_t varchar(6) template;
+
+// Side of a set of facts.
+dcl-c TST_EXPECTED 'E';
+dcl-c TST_SEED     'S';
+dcl-c TST_ACTUAL   'A';
+
+// ------------------------------------------------------------------ Module NXTSTEP
+
+// Sends the requests of one step through the gate. Of several workers each one sends every
+// workers-th request, starting with its own number.
+dcl-pr tstRunStep;
+  scenario like(scenario_t) const;
+  stepNo   int(10) const;
+  worker   int(10) const;
+  workers  int(10) const;
+end-pr;
+
+// ------------------------------------------------------------------ Module NXTFACT
+
+dcl-pr tstLastJournal int(20) end-pr;
+
+// Writes the state of the database as facts. Journals up to lastJournal belong to the seed.
+dcl-pr tstCollect;
+  scenario    like(scenario_t) const;
+  side        char(1) const;
+  lastJournal int(20) const;
+end-pr;
+
+dcl-pr tstForgetUnchanged;
+  scenario like(scenario_t) const;
+end-pr;
+
+// Reports one test: both sides hold the same facts. The first differences follow as notes.
+dcl-pr tstCompare;
+  scenario   like(scenario_t) const;
+  wantedSide char(1) const;
+  foundSide  char(1) const;
+  testName   varchar(110) const;
+end-pr;
+
+dcl-pr tstReport;
+  passed   ind const;
+  testName varchar(110) const;
+end-pr;
+
+dcl-pr tstNote;
+  text varchar(1600) const;
+end-pr;
+
+// Ends the program with an escape message.
+dcl-pr tstFail;
+  text varchar(100) const;
+end-pr;
+
+// ------------------------------------------------------------------ Programs, called from CL
+
+// Moves scenario on to the next one that matches wanted, which is *ALL or one number. It becomes
+// blank when there is none. businessDate is the day that the scenario starts with, blank for the
+// day of the data.
+dcl-pr nxNextScenario extpgm('NXTNEXT');
+  wanted       char(6) const;
+  scenario     char(6);
+  businessDate char(10);
+end-pr;
+
+// Runs one scenario and reports it. Steps with many requests run in the given number of jobs.
+dcl-pr nxTestScenario extpgm('NXTST01');
+  wanted char(6) const;
+  jobs   char(3) const;
+end-pr;
+
+// One of several jobs that send the requests of a step at the same time. reportTo names a message
+// queue in the library list, or is blank when nobody waits for the report that the worker started.
+dcl-pr nxTestWorker extpgm('NXTSTW');
+  scenario char(6) const;
+  stepNo   char(4) const;
+  worker   char(3) const;
+  workers  char(3) const;
+  reportTo char(10) const;
+end-pr;
+
+// Submits the workers of one step and waits for them. ended is Y when all of them ended.
+dcl-pr nxTestFanOut extpgm('NXTFAN');
+  scenario char(6) const;
+  stepNo   char(4) const;
+  workers  char(3) const;
+  ended    char(1);
+end-pr;
+
+// Parts of the interruption test. action is SEED, HELD or UNDONE. answer is Y or N.
+dcl-pr nxTestInterrupt extpgm('NXTST02');
+  action   char(6) const;
+  scenario char(6) const;
+  answer   char(1);
+end-pr;
+
+// Prints the report as TAP and ends with an escape message when a test failed.
+dcl-pr nxTestReport extpgm('NXTTAP');
+  complete char(1) const;
+end-pr;

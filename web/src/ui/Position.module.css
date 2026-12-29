@@ -1,0 +1,83 @@
+@layer ui {
+  .equation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 20px;
+  }
+
+  .term {
+    display: grid;
+    align-items: baseline;
+  }
+
+  /* The sign belongs to the figure behind it and wraps with it. The list itself is read as label and amount. */
+  .term[data-sign] {
+    grid-template-columns: auto auto;
+    column-gap: 20px;
+  }
+
+  .term[data-sign]::before {
+    content: attr(data-sign) / '';
+    grid-row: 2;
+    color: var(--ink-3);
+    font-size: 22px;
+    line-height: 30px;
+  }
+
+  .term[data-sign] > * {
+    grid-column: 2;
+  }
+
+  .label {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .figure {
+    font-size: 22px;
+    line-height: 30px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .total .figure {
+    border-top: 1px solid var(--ink);
+    border-bottom: 4px double var(--ink);
+    font-size: 30px;
+    line-height: 38px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  /* One line per term: on a small screen, and where the equation stands beside a form. */
+  .equation.stacked {
+    display: grid;
+    gap: 0;
+  }
+
+  .stacked .term,
+  .stacked .term[data-sign] {
+    grid-template-columns: 14px 1fr auto;
+    column-gap: 6px;
+  }
+
+  .stacked .label {
+    grid-column: 2;
+  }
+
+  .stacked .figure {
+    grid-column: 3;
+  }
+
+  .stacked .term[data-sign]::before {
+    grid-row: 1;
+    font-size: 16px;
+  }
+
+  .stacked .total .figure {
+    font-size: 22px;
+    line-height: 32px;
+  }
+}

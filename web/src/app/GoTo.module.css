@@ -1,0 +1,34 @@
+@layer ui {
+  .list {
+    margin-top: 12px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .option {
+    display: grid;
+    grid-template-columns: minmax(44px, auto) 1fr;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--rule);
+    cursor: pointer;
+  }
+
+  @media (pointer: coarse) {
+    .option {
+      padding-block: 12px;
+    }
+  }
+
+  .option[aria-selected='true'] {
+    background: var(--action-tint);
+    box-shadow: inset 3px 0 0 var(--action);
+  }
+
+  @media (forced-colors: active) {
+    .option[aria-selected='true'] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+}

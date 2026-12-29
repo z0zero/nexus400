@@ -1,0 +1,243 @@
+{
+ "id": "SC-022-validation-matrix",
+ "title": "Permission, shape, amount and account check order",
+ "description": "Every command before the close is rejected, so balances keep their seeded values. Journals: one till close and eight accrual journals.",
+ "seed": "core",
+ "tags": ["validation", "permissions", "precedence"],
+ "steps": [
+  {
+   "id": "customer-service-posts",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-customer-service-posts",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {"id": "auditor-reconciles", "actor": "AUDITOR01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc022-auditor-reconciles", "payload": {}, "expect": {"status": "REJECTED", "error": "FORBIDDEN"}},
+  {
+   "id": "teller-runs-batch",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "BATCH_RUN",
+   "requestKey": "sc022-teller-runs-batch",
+   "payload": {"kind": "EOD", "businessDate": "2026-01-30"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {"id": "permission-before-key", "actor": "CSR01", "channel": "TELLER", "operation": "TRANSFER_INTERNAL", "requestKey": null, "payload": {}, "expect": {"status": "REJECTED", "error": "FORBIDDEN"}},
+  {"id": "key-before-shape", "actor": "TELLER01", "channel": "TELLER", "operation": "TRANSFER_INTERNAL", "requestKey": null, "payload": {}, "expect": {"status": "REJECTED", "error": "IDEMPOTENCY_KEY_REQUIRED"}},
+  {
+   "id": "staff-on-web",
+   "actor": "TELLER01",
+   "channel": "WEB",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-staff-on-web",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "service-on-teller",
+   "actor": "SVCCHNL",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-service-on-teller",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "missing-target",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-missing-target",
+   "payload": {"fromAccountNo": "001400000001", "amount": "0.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {"id": "bad-date", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc022-bad-date", "payload": {"kind": "EOD", "businessDate": "2026-02-30"}, "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}},
+  {"id": "bad-kind", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc022-bad-kind", "payload": {"kind": "EOW", "businessDate": "2026-01-30"}, "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}},
+  {
+   "id": "amount-zero",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-amount-zero",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "0.00"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "amount-negative",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-amount-negative",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "-1000.00"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "amount-words",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-amount-words",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "ten"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "amount-grouped",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-amount-grouped",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1,000.00"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "amount-above-maximum",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-amount-above-maximum",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "1000000000000.00"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "amount-before-account",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-amount-before-account",
+   "payload": {"fromAccountNo": "001400009999", "toAccountNo": "001400000002", "amount": "0.00"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "source-missing",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-source-missing",
+   "payload": {"fromAccountNo": "001400009998", "toAccountNo": "001400009999", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_NOT_FOUND"}
+  },
+  {
+   "id": "same-missing-account",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-same-missing-account",
+   "payload": {"fromAccountNo": "001400009999", "toAccountNo": "001400009999", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_NOT_FOUND"}
+  },
+  {
+   "id": "same-account",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-same-account",
+   "payload": {"fromAccountNo": "001400000007", "toAccountNo": "001400000007", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "SAME_ACCOUNT"}
+  },
+  {
+   "id": "loan-as-target",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-loan-as-target",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001700000001", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "PRODUCT_NOT_ELIGIBLE"}
+  },
+  {
+   "id": "restricted-before-target",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-restricted-before-target",
+   "payload": {"fromAccountNo": "001400000007", "toAccountNo": "001400000006", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_RESTRICTED"}
+  },
+  {
+   "id": "dormant-source",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-dormant-source",
+   "payload": {"fromAccountNo": "001400000006", "toAccountNo": "001400000001", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_DORMANT"}
+  },
+  {
+   "id": "dormant-target",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-dormant-target",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000006", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_DORMANT"}
+  },
+  {
+   "id": "currency-before-scale",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-currency-before-scale",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001420000001", "amount": "1000.50"},
+   "expect": {"status": "REJECTED", "error": "CURRENCY_MISMATCH"}
+  },
+  {
+   "id": "scale-before-funds",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-scale-before-funds",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "99999999.50"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_SCALE"}
+  },
+  {
+   "id": "usd-third-decimal",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-usd-third-decimal",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "002420000001", "amount": "10.005"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_SCALE"}
+  },
+  {
+   "id": "funds-before-authority",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-funds-before-authority",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "60000000.00"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {"id": "till-close", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc022-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED"}},
+  {"id": "eod", "actor": "OPER01", "channel": "TELLER", "operation": "BATCH_RUN", "requestKey": "sc022-eod", "payload": {"kind": "EOD", "businessDate": "2026-01-30"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "closed-day",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-closed-day",
+   "payload": {"fromAccountNo": "001400009999", "toAccountNo": "001400000002", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "BUSINESS_DAY_CLOSED"}
+  },
+  {
+   "id": "shape-before-closed-day",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc022-shape-before-closed-day",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "0.00"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {"id": "replay-on-closed-day", "actor": "TELLER01", "channel": "TELLER", "operation": "TILL_CLOSE", "requestKey": "sc022-till-close", "payload": {"countedAmount": "100000000.00"}, "expect": {"status": "POSTED", "replayed": true}},
+  {
+   "id": "customer-file-on-closed-day",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "CIF_CREATE",
+   "requestKey": "sc022-customer-file-on-closed-day",
+   "payload": {"name": "Synthetic Person", "type": "INDIVIDUAL", "branch": "001", "riskRating": "LOW"},
+   "expect": {"status": "COMPLETED"}
+  }
+ ],
+ "anchors": {"ledger": {"001400000001": "12500000.00", "001400000002": "7800000.00", "001420000001": "1000.00", "001400000007": "3000000.00"}, "journalCount": 9}
+}

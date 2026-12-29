@@ -1,0 +1,975 @@
+{
+ "rules": {
+  "LOAN-TERMS": {
+   "why": {
+    "en": "Instalments are collected from the settlement account, so an account that cannot be debited is refused at the start.",
+    "id": "Angsuran ditagih dari rekening itu, jadi rekening yang tidak bisa didebit ditolak sejak awal."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 162,
+     "before": "",
+     "text": "**LOAN_ORIGINATE.** `CUSTOMER_NOT_FOUND`, `CUSTOMER_INACTIVE`, product is a loan, settlement account exists, belongs to the customer (`PRODUCT_NOT_ELIGIBLE`), passes credit checks, has no debit restriction (`ACCOUNT_RESTRICTED`) and is IDR, scale, principal and term within the product range (`LOAN_TERMS_INVALID`), own branch of the settlement account for branch-scoped makers (`BRANCH_SCOPE`). The loan account opens at the settlement account's branch.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxloan.sqlrpgle#nxLoanOpen",
+     "native/ibmi/qrpglesrc/ops/nxloan.sqlrpgle#loadSettlement"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/loan/LoanOriginateHandler.java#prepare",
+     "server/src/main/java/io/nexus400/reference/loan/LoanOriginateHandler.java#requireOfferedTerms"
+    ],
+    "ts": [
+     "web/src/engine/handlers/products.ts#productHandlers.LOAN_ORIGINATE"
+    ]
+   },
+   "example": {
+    "scenario": "SC-016",
+    "steps": [
+     {
+      "id": "short-term",
+      "operation": "LOAN_ORIGINATE",
+      "actor": "LOANOFC01",
+      "channel": "TELLER",
+      "amount": "6000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "LOAN_TERMS_INVALID",
+      "replayed": false
+     },
+     {
+      "id": "small-principal",
+      "operation": "LOAN_ORIGINATE",
+      "actor": "LOANOFC01",
+      "channel": "TELLER",
+      "amount": "999999.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "LOAN_TERMS_INVALID",
+      "replayed": false
+     },
+     {
+      "id": "eur-settlement",
+      "operation": "LOAN_ORIGINATE",
+      "actor": "LOANOFC01",
+      "channel": "TELLER",
+      "amount": "6000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "CURRENCY_MISMATCH",
+      "replayed": false
+     },
+     {
+      "id": "other-branch",
+      "operation": "LOAN_ORIGINATE",
+      "actor": "LOANOFC01",
+      "channel": "TELLER",
+      "amount": "6000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "BRANCH_SCOPE",
+      "replayed": false
+     },
+     {
+      "id": "originate-approve",
+      "operation": "APPROVE",
+      "actor": "BRMGR01",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "LND",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "1200",
+       "accountNo": "001700000002",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "6000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000003",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "60000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000003",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "6000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4010",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "60000.00"
+      }
+     ]
+    }
+   }
+  },
+  "LOAN-ANNUITY": {
+   "why": {
+    "en": "The formula is written down step by step, because another order of rounding would give another payment.",
+    "id": "Rumusnya ditulis langkah demi langkah, karena urutan pembulatan lain akan memberi angsuran lain."
+   },
+   "decisions": [],
+   "work": {
+    "en": [
+     "Annuity for 12,000,000 at 12 percent over 12 months"
+    ],
+    "id": [
+     "Anuitas untuk 12.000.000 dengan 12 persen selama 12 bulan"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "7",
+     "title": "Loans",
+     "line": 185,
+     "before": "",
+     "text": "`i = round12(rate / 1200)`. `f = 1`, repeated `n` times `f = round12(f * (1 + i))`. `payment = round(round6(principal * i * f) / (f - 1))`. For a zero rate, `payment = round(principal / n)`.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxloanr.rpgle#nxAnnuityPayment",
+     "native/ibmi/qrpglesrc/rules/nxloanr.rpgle#nxPeriodicRate"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/RepaymentPlan.java#payment",
+     "server/src/main/java/io/nexus400/rules/RepaymentPlan.java#annuity"
+    ],
+    "ts": [
+     "web/src/engine/rules/loans.ts#annuityPayment",
+     "web/src/engine/rules/loans.ts#growthFactor"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "eod-february",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "LNR",
+     "businessDate": "2026-02-02",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000002",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1066185.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1200",
+       "accountNo": "001700000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "946185.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1210",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "120000.00"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "annuity",
+       "(",
+       "12000000",
+       ",",
+       "12",
+       ",",
+       "12",
+       ")"
+      ],
+      "result": "1066185"
+     }
+    ]
+   }
+  },
+  "LOAN-SCHEDULE": {
+   "why": {
+    "en": "The share of interest falls from month to month. The last instalment absorbs the rounding of all earlier ones.",
+    "id": "Porsi bunga menurun dari bulan ke bulan. Angsuran terakhir menampung pembulatan semua angsuran sebelumnya."
+   },
+   "decisions": [],
+   "work": {
+    "en": [
+     "Interest of the first month",
+     "Principal of the first month"
+    ],
+    "id": [
+     "Bunga bulan pertama",
+     "Pokok bulan pertama"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "7",
+     "title": "Loans",
+     "line": 186,
+     "before": "",
+     "text": "Instalment `k`: `interest = round(outstanding * i)`, `principal = payment - interest`. The last instalment takes the remaining principal. Due date is the start plus `k` months, clamped to month end.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxloanr.rpgle#nxBuildSchedule"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/RepaymentPlan.java#annuity"
+    ],
+    "ts": [
+     "web/src/engine/rules/loans.ts#instalmentPlan"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "eod-february",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "LNR",
+     "businessDate": "2026-02-02",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000002",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1066185.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1200",
+       "accountNo": "001700000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "946185.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1210",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "120000.00"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "round",
+       "(",
+       "12000000",
+       "*",
+       "12",
+       "/",
+       "1200",
+       ")"
+      ],
+      "result": "120000"
+     },
+     {
+      "terms": [
+       "1066185",
+       "-",
+       "120000"
+      ],
+      "result": "946185"
+     }
+    ]
+   }
+  },
+  "LOAN-DUE": {
+   "why": {
+    "en": "A due date on a holiday is recognised on the next business day. Penalty days count from there.",
+    "id": "Jatuh tempo pada hari libur diakui pada hari kerja berikutnya. Hari denda dihitung dari sana."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "7",
+     "title": "Loans",
+     "line": 188,
+     "before": "",
+     "text": "Instalment states: `SCHEDULED`, `DUE`, `PAID`, `CANCELLED`. At SOD each scheduled instalment with due date on or before the business date becomes `DUE`, records the recognition date and posts LNI, ascending by loan and number.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#nxLoanDue",
+     "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#recogniseInterest"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/loan/LoanDueStep.java#run"
+    ],
+    "ts": [
+     "web/src/engine/batch/steps.ts#recogniseInstalments"
+    ]
+   },
+   "example": {
+    "scenario": "SC-012",
+    "steps": [
+     {
+      "id": "sod-february",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "LNI",
+     "businessDate": "2026-02-02",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "1210",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "120000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4020",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "120000.00"
+      }
+     ]
+    }
+   }
+  },
+  "LOAN-COLLECTION": {
+   "why": {
+    "en": "A later instalment is never paid before an earlier one, even if only the later one would fit.",
+    "id": "Angsuran yang lebih baru tidak pernah dibayar sebelum yang lebih lama, walaupun hanya yang baru yang cukup dananya."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "7",
+     "title": "Loans",
+     "line": 189,
+     "before": "",
+     "text": "At EOD each due instalment, ascending by loan and number, is collected from the settlement account when that account is active, has no debit restriction and has enough available balance. Otherwise it stays due and collection stops for that loan, so a later instalment is never paid before an earlier one.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#nxLoanAutodebit",
+     "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#collectLoan"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/loan/LoanAutodebitStep.java#collect",
+     "server/src/main/java/io/nexus400/reference/loan/LoanAutodebitStep.java#canPay"
+    ],
+    "ts": [
+     "web/src/engine/batch/steps.ts#collectDueInstalments",
+     "web/src/engine/loans.ts#oldestDue"
+    ]
+   },
+   "example": {
+    "scenario": "SC-048",
+    "steps": [
+     {
+      "id": "second-only",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "276356.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eod-0302",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "both",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1066700.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "eod-0303",
+      "operation": "BATCH_RUN",
+      "actor": "OPER01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "LNR",
+     "businessDate": "2026-03-03",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000002",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1066769.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1200",
+       "accountNo": "001700000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "946185.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1210",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "120000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4030",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "584.00"
+      }
+     ]
+    }
+   }
+  },
+  "LOAN-PENALTY": {
+   "why": {
+    "en": "An instalment paid on its due date has zero days and therefore no penalty.",
+    "id": "Angsuran yang dibayar pada tanggal jatuh temponya terlambat nol hari, jadi tanpa denda."
+   },
+   "decisions": [],
+   "work": {
+    "en": [
+     "One day late at 5 percent"
+    ],
+    "id": [
+     "Terlambat satu hari dengan 5 persen"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "7",
+     "title": "Loans",
+     "line": 190,
+     "before": "",
+     "text": "Penalty at collection is `round((principal + interest) * penaltyRate * days / 36500)` with `days` from the recognition date to the business date.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/rules/nxloanr.rpgle#nxPenalty"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/LoanCharges.java#penalty"
+    ],
+    "ts": [
+     "web/src/engine/rules/loans.ts#penaltyFor",
+     "web/src/engine/loans.ts#collectionAmount"
+    ]
+   },
+   "example": {
+    "scenario": "SC-016",
+    "steps": [
+     {
+      "id": "repay-late",
+      "operation": "LOAN_REPAY",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "LNR",
+     "businessDate": "2026-02-03",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2020",
+       "accountNo": "001410000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1066331.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1200",
+       "accountNo": "001700000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "946185.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1210",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "120000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4030",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "146.00"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "round",
+       "(",
+       "(",
+       "946185",
+       "+",
+       "120000",
+       ")",
+       "*",
+       "5",
+       "*",
+       "1",
+       "/",
+       "36500",
+       ")"
+      ],
+      "result": "146"
+     }
+    ]
+   }
+  },
+  "LOAN-PAYOFF": {
+   "why": {
+    "en": "The customer pays interest for the days the money was used, not for the months that no longer happen.",
+    "id": "Nasabah membayar bunga untuk hari-hari dananya dipakai, bukan untuk bulan yang tidak lagi terjadi."
+   },
+   "decisions": [],
+   "work": {
+    "en": [
+     "Interest of one day",
+     "Total to pay"
+    ],
+    "id": [
+     "Bunga satu hari",
+     "Total yang dibayar"
+    ]
+   },
+   "notes": {},
+   "spec": [
+    {
+     "section": "7",
+     "title": "Loans",
+     "line": 191,
+     "before": "",
+     "text": "Payoff: principal is the whole outstanding balance. Interest due and penalties cover due instalments. Accrued interest is `round(scheduledPrincipal * rate * days / 36500)`, where `scheduledPrincipal` is the principal of instalments still scheduled and `days` runs from the due date of the last recognised instalment, or the start date, to the business date (not below zero). Due instalments become paid and scheduled ones cancelled. A loan with nothing outstanding closes with its account.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxloan.sqlrpgle#nxLoanPayoff",
+     "native/ibmi/qrpglesrc/rules/nxloanr.rpgle#nxPayoffAccrual"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/rules/LoanCharges.java#payoff",
+     "server/src/main/java/io/nexus400/rules/LoanCharges.java#Payoff"
+    ],
+    "ts": [
+     "web/src/engine/rules/loans.ts#payoffQuote",
+     "web/src/engine/loans.ts#payOffLoan"
+    ]
+   },
+   "example": {
+    "scenario": "SC-016",
+    "steps": [
+     {
+      "id": "payoff",
+      "operation": "LOAN_PAYOFF",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "LNO",
+     "businessDate": "2026-02-03",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2020",
+       "accountNo": "001410000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "11057449.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1200",
+       "accountNo": "001700000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "11053815.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4020",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "3634.00"
+      }
+     ]
+    },
+    "work": [
+     {
+      "terms": [
+       "round",
+       "(",
+       "11053815",
+       "*",
+       "12",
+       "*",
+       "1",
+       "/",
+       "36500",
+       ")"
+      ],
+      "result": "3634"
+     },
+     {
+      "terms": [
+       "11053815",
+       "+",
+       "3634"
+      ],
+      "result": "11057449"
+     }
+    ]
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/ops/nxloan.sqlrpgle#nxLoanOpen": {
+   "file": "native/ibmi/qrpglesrc/ops/nxloan.sqlrpgle",
+   "symbol": "nxLoanOpen",
+   "start": 22,
+   "end": 75,
+   "text": "dcl-proc nxLoanOpen export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds product likeds(product_t);\n  dcl-ds settlement likeds(account_t);\n  dcl-ds account likeds(account_t);\n  dcl-ds plan likeds(plan_t) inz(*likeds);\n  dcl-ds terms likeds(terms_t);\n  dcl-ds draft likeds(draft_t);\n  dcl-s cifNo like(ref_t);\n  dcl-s settlementNo like(ref_t);\n  dcl-s fee like(money_t);\n\n  cifNo = nxRef(payload: 'cifNo');\n  settlementNo = nxRef(payload: 'settlementAccountNo');\n  // The account lock comes before the customer lock, although the customer is judged first.\n  if not nxLockAccounts(settlementNo: '': res)\n     or not nxCheckCustomer(cifNo: 'cifNo': res)\n     or not nxFindProduct(nxRef(payload: 'productCode'): NX_IDR: product: res);\n    return;\n  endif;\n  if product.kind <> 'LOAN';\n    nxFail(res: NXE_PRODUCT_NOT_ELIGIBLE: 'productCode');\n    return;\n  endif;\n  if not loadSettlement(settlementNo: cifNo: settlement: res)\n     or not planLoan(ctx: payload: product: plan: res)\n     or not nxCheckBranch(ctx: settlement.branchCode: 'settlementAccountNo': res);\n    return;\n  endif;\n\n  terms = rupiahTerms(ctx: settlement: plan.principal\n                      : 'Loan ' + product.code + ' of ' + nxMoneyText(plan.principal) + ' IDR over '\n                      + %char(plan.termMonths) + ' months to ' + settlement.accountNo);\n  if not nxAuthorise(ctx: payload: terms: res)\n     or not nxOpenAccountRow(ctx: cifNo: product.code: NX_IDR: settlement.branchCode: account: res)\n     or not insertLoan(ctx: account.accountNo: settlement.accountNo: product: plan: res);\n    return;\n  endif;\n\n  fee = nxProvisionFee(plan.principal: product.provisionFeeRate: settlement.postingScale);\n  nxDraftOpen(draft: 'LND': terms.originBranch: '');\n  nxDraftAccount(draft: account: NX_DEBIT: plan.principal);\n  nxDraftAccount(draft: settlement: NX_CREDIT: plan.principal);\n  nxDraftAccount(draft: settlement: NX_DEBIT: fee);\n  nxDraftGl(draft: settlement.branchCode: NX_GL_FEE: NX_IDR: NX_CREDIT: fee);\n  if nxPost(ctx: draft: res) > 0;\n    nxAddDetail(res: 'accountNo': account.accountNo);\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxloan.sqlrpgle#loadSettlement": {
+   "file": "native/ibmi/qrpglesrc/ops/nxloan.sqlrpgle",
+   "symbol": "loadSettlement",
+   "start": 77,
+   "end": 113,
+   "text": "// The account that receives the loan and later pays the instalments.\ndcl-proc loadSettlement;\n  dcl-pi *n ind;\n    accountNo  like(ref_t) const;\n    cifNo      like(ref_t) const;\n    settlement likeds(account_t);\n    res        likeds(result_t);\n  end-pi;\n\n  dcl-s ownerNo like(ref_t);\n\n  // The borrower is locked already. NXLOADACCOUNT reads the customer of the account too, and a\n  // second customer could be the borrower of a request that waits for this one.\n  exec sql\n    select cif_no\n      into :ownerNo\n      from ACCOUNT\n     where account_no = :accountNo;\n  if not nxSqlOk(sqlstate: sqlcode: 'read owner of account': res);\n    return *off;\n  endif;\n  if sqlcode <> 100 and ownerNo <> cifNo;\n    nxFail(res: NXE_PRODUCT_NOT_ELIGIBLE: 'settlementAccountNo'\n           : 'The account belongs to another customer.');\n    return *off;\n  endif;\n  if not nxLoadAccount(accountNo: 'settlementAccountNo': settlement: res)\n     or not nxCheckCredit(settlement: 'settlementAccountNo': res)\n     or not nxCheckUsable(settlement: 'DEBIT': 'settlementAccountNo': res);\n    return *off;\n  endif;\n  if settlement.currency <> NX_IDR;\n    nxFail(res: NXE_CURRENCY_MISMATCH: 'settlementAccountNo');\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/loan/LoanOriginateHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/loan/LoanOriginateHandler.java",
+   "symbol": "prepare",
+   "start": 60,
+   "end": 84,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        // Accounts are locked before customers, but the contract wants the customer judged first.\n        Map<String, Account> locked = accounts.lock(payload.settlementAccountNo());\n        opening.requireActiveCustomer(payload.cifNo(), \"cifNo\");\n        Product product = catalog.findProduct(payload.productCode()).filter(found -> found.kind() == ProductKind.LOAN)\n                .orElseThrow(() -> NxException.onField(ErrorCode.PRODUCT_NOT_ELIGIBLE, \"productCode\"));\n        Account settlement = AccountRules.existing(locked, payload.settlementAccountNo(), \"settlementAccountNo\");\n        if (!settlement.cifNo().equals(payload.cifNo())) {\n            throw new NxException(ErrorCode.PRODUCT_NOT_ELIGIBLE, \"settlementAccountNo\", \"The account belongs to another customer.\");\n        }\n        AccountRules.requireCreditable(settlement, \"settlementAccountNo\");\n        AccountRules.requireUnrestrictedDebit(settlement, \"settlementAccountNo\");\n        Currency rupiah = catalog.baseCurrency();\n        AccountRules.requireCurrency(settlement, rupiah, \"settlementAccountNo\");\n        AccountRules.requireScale(payload.principal(), rupiah, \"principal\");\n        requireOfferedTerms(product, payload);\n        context.requireBranch(settlement.branch(), \"settlementAccountNo\");\n\n        String origin = context.originBranch(null);\n        String summary = \"Lend \" + Money.text(payload.principal()) + \" \" + rupiah.code() + \" for \" + payload.termMonths()\n                + \" months to customer \" + payload.cifNo();\n        return new Prepared(new ApprovalTerms(origin, payload.principal(), rupiah.code(), summary),\n                () -> disburse(context, origin, settlement, product, payload));\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/loan/LoanOriginateHandler.java#requireOfferedTerms": {
+   "file": "server/src/main/java/io/nexus400/reference/loan/LoanOriginateHandler.java",
+   "symbol": "requireOfferedTerms",
+   "start": 86,
+   "end": 95,
+   "text": "    private static void requireOfferedTerms(Product product, Payload payload) {\n        if (payload.principal().compareTo(product.minPrincipal()) < 0 || payload.principal().compareTo(product.maxPrincipal()) > 0) {\n            throw new NxException(ErrorCode.LOAN_TERMS_INVALID, \"principal\", \"Between \" + Money.text(product.minPrincipal()) + \" and \"\n                    + Money.text(product.maxPrincipal()) + \".\");\n        }\n        if (payload.termMonths() < product.minTermMonths() || payload.termMonths() > product.maxTermMonths()) {\n            throw new NxException(ErrorCode.LOAN_TERMS_INVALID, \"termMonths\",\n                    \"Between \" + product.minTermMonths() + \" and \" + product.maxTermMonths() + \" months.\");\n        }\n    }"
+  },
+  "web/src/engine/handlers/products.ts#productHandlers.LOAN_ORIGINATE": {
+   "file": "web/src/engine/handlers/products.ts",
+   "symbol": "productHandlers.LOAN_ORIGINATE",
+   "start": 81,
+   "end": 123,
+   "text": "  LOAN_ORIGINATE: (context, payload) => {\n    const { state, work, user } = context\n    const customer = recordOf(state.customers, payload.cifNo) ?? reject('CUSTOMER_NOT_FOUND', { field: 'cifNo', detail: payload.cifNo })\n    if (customer.status !== 'ACTIVE') reject('CUSTOMER_INACTIVE', { field: 'cifNo', detail: payload.cifNo })\n    const item = products.get(payload.productCode)\n    if (!item || item.kind !== 'LOAN') return reject('PRODUCT_NOT_ELIGIBLE', { field: 'productCode', detail: payload.productCode })\n    const settlement = requireAccount(state, payload.settlementAccountNo, 'settlementAccountNo')\n    if (settlement.cifNo !== customer.cifNo) reject('PRODUCT_NOT_ELIGIBLE', { field: 'settlementAccountNo', detail: 'the account belongs to another customer' })\n    checkCredit(settlement, 'settlementAccountNo')\n    // Instalments are collected from this account, so it must allow debits as well.\n    if (settlement.restriction === 'DEBIT') reject('ACCOUNT_RESTRICTED', { field: 'settlementAccountNo', detail: settlement.accountNo })\n    requireCurrency(settlement, BASE_CURRENCY, 'settlementAccountNo')\n    const principal = postingAmount(payload.principal, BASE_CURRENCY, 'principal')\n    if (principal < parseMoney(item.minPrincipal ?? '0.00') || principal > parseMoney(item.maxPrincipal ?? '0.00')) reject('LOAN_TERMS_INVALID', { field: 'principal' })\n    if (payload.termMonths < (item.minTermMonths ?? 1) || payload.termMonths > (item.maxTermMonths ?? 0)) reject('LOAN_TERMS_INVALID', { field: 'termMonths' })\n    if (isBranchScoped(user) && settlement.branch !== user.branch) reject('BRANCH_SCOPE', { field: 'settlementAccountNo', detail: settlement.branch })\n    const originBranch = originFor(context)\n    return {\n      originBranch,\n      summary: `${item.name} ${amountText(principal, BASE_CURRENCY)} for ${customer.name}, ${payload.termMonths} months`,\n      authority: { amount: principal, currency: BASE_CURRENCY },\n      post: () => {\n        const charge = percentOf(principal, parseRate(item.provisionFeeRate ?? '0'), postingScale(BASE_CURRENCY))\n        const startDate = state.day.businessDate\n        const plan = instalmentPlan(principal, parseRate(item.rate ?? '0'), payload.termMonths, startDate)\n        const account = openAccount(context, { cifNo: customer.cifNo, branch: settlement.branch, productCode: item.code, currency: BASE_CURRENCY })\n        const journal = postRequired(context, {\n          txnCode: 'LND', originBranch,\n          lines: [\n            onAccount(account, 'D', principal),\n            onAccount(settlement, 'C', principal),\n            onAccount(settlement, 'D', charge),\n            onGl(settlement.branch, '4010', BASE_CURRENCY, 'C', charge),\n          ],\n        })\n        work.put(state.loans, account.accountNo, {\n          accountNo: account.accountNo, settlementAccountNo: settlement.accountNo, principal: formatMoney(principal), rate: item.rate ?? '0.000000',\n          penaltyRate: item.penaltyRate ?? '0.000000', termMonths: payload.termMonths, startDate, payment: formatMoney(plan.payment), status: 'ACTIVE', instalments: plan.instalments,\n        })\n        return posted(journal, { accountNo: account.accountNo })\n      },\n    }\n  },"
+  },
+  "native/ibmi/qrpglesrc/rules/nxloanr.rpgle#nxAnnuityPayment": {
+   "file": "native/ibmi/qrpglesrc/rules/nxloanr.rpgle",
+   "symbol": "nxAnnuityPayment",
+   "start": 21,
+   "end": 55,
+   "text": "dcl-proc nxAnnuityPayment export;\n  dcl-pi *n like(nxrMoney_t);\n    principal  like(nxrMoney_t) const;\n    annualRate like(nxrRate_t) const;\n    termMonths int(10) const;\n    scale      int(10) const;\n  end-pi;\n\n  dcl-s periodicRate like(nxrPeriodRate_t);\n  dcl-s compounding like(nxrPeriodRate_t);\n  dcl-s factor like(nxrFactor_t) inz(1);\n  dcl-s growth like(nxrFactor_t);\n  dcl-s financed like(nxrRound6_t);\n  dcl-s month int(10);\n\n  if termMonths < 1;\n    return 0;\n  endif;\n  periodicRate = nxPeriodicRate(annualRate);\n  if periodicRate = 0;\n    return nxRound(%dec(principal / termMonths: 43: 24): scale);\n  endif;\n\n  compounding = 1 + periodicRate;\n  for month = 1 to termMonths;\n    // 27 + 13 digits with 24 decimals: exact before the single rounding.\n    eval(h) factor = factor * compounding;\n  endfor;\n\n  // 59 digits with 26 decimals: exact before the single rounding.\n  eval(h) financed = principal * periodicRate * factor;\n  growth = factor - 1;\n  // 19 integer digits over 12 decimals leave 63 - 31 = 32 decimals for the quotient.\n  return nxRound(%dec(financed / growth: 43: 24): scale);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/rules/nxloanr.rpgle#nxPeriodicRate": {
+   "file": "native/ibmi/qrpglesrc/rules/nxloanr.rpgle",
+   "symbol": "nxPeriodicRate",
+   "start": 12,
+   "end": 19,
+   "text": "dcl-proc nxPeriodicRate export;\n  dcl-pi *n like(nxrPeriodRate_t);\n    annualRate like(nxrRate_t) const;\n  end-pi;\n\n  // 3 integer digits leave 60 decimals for the quotient, far beyond the 12 returned.\n  return(h) annualRate / MONTHLY_BASIS_PERCENT;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/RepaymentPlan.java#payment": {
+   "file": "server/src/main/java/io/nexus400/rules/RepaymentPlan.java",
+   "symbol": "payment",
+   "start": 40,
+   "end": 50,
+   "text": "    private static BigDecimal payment(BigDecimal principal, BigDecimal monthlyRate, int months, Currency currency) {\n        if (monthlyRate.signum() == 0) {\n            return quotient(principal, BigDecimal.valueOf(months), currency);\n        }\n        BigDecimal growth = BigDecimal.ONE.add(monthlyRate);\n        BigDecimal factor = BigDecimal.ONE;\n        for (int month = 0; month < months; month++) {\n            factor = Rounding.round12(factor.multiply(growth));\n        }\n        return quotient(Rounding.round6(principal.multiply(monthlyRate).multiply(factor)), factor.subtract(BigDecimal.ONE), currency);\n    }"
+  },
+  "server/src/main/java/io/nexus400/rules/RepaymentPlan.java#annuity": {
+   "file": "server/src/main/java/io/nexus400/rules/RepaymentPlan.java",
+   "symbol": "annuity",
+   "start": 25,
+   "end": 38,
+   "text": "    public static RepaymentPlan annuity(BigDecimal principal, BigDecimal ratePercent, int months, LocalDate startDate, Currency currency) {\n        BigDecimal monthlyRate = ratePercent.divide(PERCENT_MONTHS_PER_YEAR, FACTOR_SCALE, RoundingMode.HALF_UP);\n        BigDecimal payment = payment(principal, monthlyRate, months, currency);\n        List<Line> lines = new ArrayList<>(months);\n        BigDecimal outstanding = principal;\n        for (int number = 1; number <= months; number++) {\n            BigDecimal interest = Rounding.round(outstanding.multiply(monthlyRate), currency);\n            BigDecimal repaid = number == months ? outstanding : payment.subtract(interest);\n            // Counting from the start keeps the 31st: a month end reached in February does not shorten the later due dates.\n            lines.add(new Line(number, startDate.plusMonths(number), repaid, interest));\n            outstanding = outstanding.subtract(repaid);\n        }\n        return new RepaymentPlan(payment, List.copyOf(lines));\n    }"
+  },
+  "web/src/engine/rules/loans.ts#annuityPayment": {
+   "file": "web/src/engine/rules/loans.ts",
+   "symbol": "annuityPayment",
+   "start": 24,
+   "end": 31,
+   "text": "/** payment = round(round6(principal * i * f) / (f - 1)), or round(principal / n) for a zero rate. */\nexport function annuityPayment(principal: Minor, annualRate: bigint, months: number, scale = LOAN_SCALE): Minor {\n  const rate = monthlyRate(annualRate)\n  if (rate === 0n) return roundToPosting(principal, BigInt(months) * pow10(STORAGE_SCALE), scale)\n  const factor = growthFactor(rate, months)\n  const product6 = divideHalfUp(principal * rate * factor, pow10(STORAGE_SCALE + 2 * FACTOR_SCALE - 6))\n  return roundToPosting(product6 * pow10(FACTOR_SCALE - 6), factor - ONE, scale)\n}"
+  },
+  "web/src/engine/rules/loans.ts#growthFactor": {
+   "file": "web/src/engine/rules/loans.ts",
+   "symbol": "growthFactor",
+   "start": 17,
+   "end": 22,
+   "text": "/** f = 1, repeated n times f = round12(f * (1 + i)) */\nexport function growthFactor(rate: bigint, months: number): bigint {\n  let factor = ONE\n  for (let month = 0; month < months; month += 1) factor = divideHalfUp(factor * (ONE + rate), ONE)\n  return factor\n}"
+  },
+  "native/ibmi/qrpglesrc/rules/nxloanr.rpgle#nxBuildSchedule": {
+   "file": "native/ibmi/qrpglesrc/rules/nxloanr.rpgle",
+   "symbol": "nxBuildSchedule",
+   "start": 57,
+   "end": 100,
+   "text": "dcl-proc nxBuildSchedule export;\n  dcl-pi *n int(10);\n    principal  like(nxrMoney_t) const;\n    annualRate like(nxrRate_t) const;\n    termMonths int(10) const;\n    startDate  date(*iso) const;\n    scale      int(10) const;\n    schedule   likeds(nxrInstalment_t) dim(NXR_MAX_INSTALMENTS);\n    payment    like(nxrMoney_t);\n  end-pi;\n\n  dcl-s periodicRate like(nxrPeriodRate_t);\n  dcl-s outstanding like(nxrMoney_t);\n  dcl-s principalPart like(nxrMoney_t);\n  dcl-s interestPart like(nxrMoney_t);\n  dcl-s k int(10);\n\n  payment = 0;\n  if principal <= 0 or annualRate < 0 or termMonths < 1 or termMonths > NXR_MAX_INSTALMENTS;\n    return 0;\n  endif;\n\n  payment = nxAnnuityPayment(principal: annualRate: termMonths: scale);\n  periodicRate = nxPeriodicRate(annualRate);\n  outstanding = principal;\n  for k = 1 to termMonths;\n    interestPart = nxRound(outstanding * periodicRate: scale);\n    if k = termMonths;\n      principalPart = outstanding;\n    else;\n      principalPart = payment - interestPart;\n    endif;\n    if principalPart <= 0 or principalPart > outstanding;\n      payment = 0;\n      return 0;\n    endif;\n    schedule(k).number = k;\n    schedule(k).dueDate = nxAddMonths(startDate: k);\n    schedule(k).principal = principalPart;\n    schedule(k).interest = interestPart;\n    outstanding -= principalPart;\n  endfor;\n  return termMonths;\nend-proc;"
+  },
+  "web/src/engine/rules/loans.ts#instalmentPlan": {
+   "file": "web/src/engine/rules/loans.ts",
+   "symbol": "instalmentPlan",
+   "start": 33,
+   "end": 48,
+   "text": "export function instalmentPlan(principal: Minor, annualRate: bigint, months: number, start: string, scale = LOAN_SCALE): { payment: Minor; instalments: Instalment[] } {\n  const rate = monthlyRate(annualRate)\n  const payment = annuityPayment(principal, annualRate, months, scale)\n  const instalments: Instalment[] = []\n  let outstanding = principal\n  for (let number = 1; number <= months; number += 1) {\n    const interest = roundToPosting(outstanding * rate, pow10(STORAGE_SCALE + FACTOR_SCALE), scale)\n    const share = number === months ? outstanding : payment - interest\n    outstanding -= share\n    instalments.push({\n      number, dueDate: addMonths(start, number), principal: formatMoney(share), interest: formatMoney(interest),\n      penalty: null, status: 'SCHEDULED', recognisedOn: null, paidOn: null, paidReference: null,\n    })\n  }\n  return { payment, instalments }\n}"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#nxLoanDue": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle",
+   "symbol": "nxLoanDue",
+   "start": 232,
+   "end": 269,
+   "text": "// Recognises the interest of every instalment that is due. The collection follows at end of day.\ndcl-proc nxLoanDue export;\n  dcl-pi *n ind;\n    ctx   likeds(ctx_t) const;\n    run   likeds(run_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-ds item likeds(dueInstalment_t) inz(*likeds);\n\n  exec sql declare scheduleCursor insensitive cursor for\n    select i.account_no, i.instalment_no, i.interest, a.branch_code\n      from LOAN_INSTALMENT i\n      join ACCOUNT a on a.account_no = i.account_no\n     where i.status = 'SCHEDULED'\n       and i.due_date <= :run.businessDate\n     order by i.account_no, i.instalment_no\n     for read only;\n  exec sql open scheduleCursor;\n  if not nxSqlOk(sqlstate: sqlcode: 'open schedule': res);\n    return *off;\n  endif;\n  dow *on;\n    exec sql fetch next from scheduleCursor into :item;\n    if not nxRowRead(sqlcode);\n      leave;\n    endif;\n    if not recogniseInterest(ctx: run: item: tally: res);\n      return *off;\n    endif;\n  enddo;\n  if not nxSqlOk(sqlstate: sqlcode: 'fetch schedule': res);\n    return *off;\n  endif;\n  exec sql close scheduleCursor;\n  return nxSqlOk(sqlstate: sqlcode: 'close schedule': res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle#recogniseInterest": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbsod.sqlrpgle",
+   "symbol": "recogniseInterest",
+   "start": 271,
+   "end": 300,
+   "text": "dcl-proc recogniseInterest;\n  dcl-pi *n ind;\n    ctx   likeds(ctx_t) const;\n    run   likeds(run_t) const;\n    item  likeds(dueInstalment_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-ds draft likeds(draft_t);\n\n  exec sql\n    update LOAN_INSTALMENT\n       set status = 'DUE',\n           recognised_on = :run.businessDate\n     where account_no = :item.accountNo\n       and instalment_no = :item.number;\n  if not nxSqlOk(sqlstate: sqlcode: 'mark instalment due': res);\n    return *off;\n  endif;\n\n  nxDraftOpen(draft: 'LNI': NX_CENTRAL: '');\n  nxDraftGl(draft: item.branchCode: NX_GL_LOAN_INTEREST: NX_IDR: NX_DEBIT: item.interest);\n  nxDraftGl(draft: item.branchCode: NX_GL_LOAN_INCOME: NX_IDR: NX_CREDIT: item.interest);\n  if nxPost(ctx: draft: res) > 0;\n    tally.journals += 1;\n  endif;\n  tally.items += 1;\n  return res.errorSymbol = '' and not res.retry;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/loan/LoanDueStep.java#run": {
+   "file": "server/src/main/java/io/nexus400/reference/loan/LoanDueStep.java",
+   "symbol": "run",
+   "start": 32,
+   "end": 46,
+   "text": "    @Override\n    public Tally run(BatchContext context, Part part) {\n        loans.lockAccounts(Instalment.State.SCHEDULED, context.businessDate());\n        List<Instalment> fallingDue = loans.instalments(Instalment.State.SCHEDULED, context.businessDate());\n        int journals = 0;\n        for (Instalment instalment : fallingDue) {\n            Account loan = accounts.lock(instalment.accountNo()).get(instalment.accountNo());\n            boolean posted = ledger.post(context.journalHeader(), ledger.draft(\"LNI\")\n                    .debitGl(Gl.LOAN_INTEREST_RECEIVABLE, loan.branch(), loan.currency(), instalment.interest())\n                    .creditGl(Gl.LOAN_INTEREST_INCOME, loan.branch(), loan.currency(), instalment.interest())).isPresent();\n            loans.markDue(instalment, context.businessDate());\n            journals += posted ? 1 : 0;\n        }\n        return new Tally(fallingDue.size(), journals);\n    }"
+  },
+  "web/src/engine/batch/steps.ts#recogniseInstalments": {
+   "file": "web/src/engine/batch/steps.ts",
+   "symbol": "recogniseInstalments",
+   "start": 197,
+   "end": 217,
+   "text": "const recogniseInstalments: StepWork = (context) => {\n  const { state, work } = context\n  const today = state.day.businessDate\n  let count = 0\n  for (const loan of loansAscending(context)) {\n    if (loan.status !== 'ACTIVE') continue\n    const { branch, currency } = accountByNo(state, loan.accountNo)\n    const due = loan.instalments.filter((item) => item.status === 'SCHEDULED' && item.dueDate <= today)\n    if (due.length === 0) continue\n    for (const item of due) {\n      const interest = parseMoney(item.interest)\n      postJournal(context, {\n        txnCode: 'LNI', originBranch: HEAD_OFFICE,\n        lines: [onGl(branch, '1210', currency, 'D', interest), onGl(branch, '4020', currency, 'C', interest)],\n      })\n    }\n    work.patch(loan, { instalments: loan.instalments.map((item) => (due.includes(item) ? { ...item, status: 'DUE', recognisedOn: today } : item)) })\n    count += due.length\n  }\n  return count\n}"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#nxLoanAutodebit": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle",
+   "symbol": "nxLoanAutodebit",
+   "start": 124,
+   "end": 162,
+   "text": "dcl-proc nxLoanAutodebit export;\n  dcl-pi *n ind;\n    ctx   likeds(ctx_t) const;\n    tally likeds(tally_t);\n    res   likeds(result_t);\n  end-pi;\n\n  dcl-s loanNo varchar(12);\n  dcl-s settlementNo varchar(12);\n\n  exec sql declare arrearsCursor insensitive cursor for\n    select l.account_no, l.settlement_account_no\n      from LOAN l\n     where l.status = 'ACTIVE'\n       and exists (select 1\n                     from LOAN_INSTALMENT i\n                    where i.account_no = l.account_no\n                      and i.status = 'DUE')\n     order by l.account_no\n     for read only;\n  exec sql open arrearsCursor;\n  if not nxSqlOk(sqlstate: sqlcode: 'open due loans': res);\n    return *off;\n  endif;\n  dow *on;\n    exec sql fetch next from arrearsCursor into :loanNo, :settlementNo;\n    if not nxRowRead(sqlcode);\n      leave;\n    endif;\n    if not collectLoan(ctx: loanNo: settlementNo: tally: res);\n      return *off;\n    endif;\n  enddo;\n  if not nxSqlOk(sqlstate: sqlcode: 'fetch due loans': res);\n    return *off;\n  endif;\n  exec sql close arrearsCursor;\n  return nxSqlOk(sqlstate: sqlcode: 'close due loans': res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle#collectLoan": {
+   "file": "native/ibmi/qrpglesrc/batch/nxbeod.sqlrpgle",
+   "symbol": "collectLoan",
+   "start": 164,
+   "end": 201,
+   "text": "// Collects the due instalments of one loan, oldest first. It stops at the first one that the\n// settlement account cannot pay, so a later instalment is never paid before an earlier one.\ndcl-proc collectLoan;\n  dcl-pi *n ind;\n    ctx          likeds(ctx_t) const;\n    loanNo       varchar(12) const;\n    settlementNo varchar(12) const;\n    tally        likeds(tally_t);\n    res          likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n  dcl-ds source likeds(account_t);\n  dcl-ds loan likeds(loan_t);\n  dcl-s index int(10);\n\n  if not nxLockAccounts(loanNo: settlementNo: res)\n     or not nxLoadAccount(loanNo: '': account: res)\n     or not nxLoadLoan(ctx: loanNo: '': loan: res);\n    return *off;\n  endif;\n  for index = 1 to loan.dueCount;\n    // Read again for every instalment, because the one before has changed the balance.\n    if not nxLoadAccount(settlementNo: '': source: res);\n      return *off;\n    endif;\n    if source.status <> 'ACTIVE' or source.restriction = 'DEBIT' or source.restriction = 'ALL'\n       or source.available < loan.due(index).total;\n      leave;\n    endif;\n    if not nxCollectInstalment(ctx: account: source: loan.due(index): NX_CENTRAL: res);\n      return *off;\n    endif;\n    tally.items += 1;\n    tally.journals += 1;\n  endfor;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/loan/LoanAutodebitStep.java#collect": {
+   "file": "server/src/main/java/io/nexus400/reference/loan/LoanAutodebitStep.java",
+   "symbol": "collect",
+   "start": 48,
+   "end": 63,
+   "text": "    /** Stops at the first instalment that cannot be paid, so that a later one is never paid before it. */\n    private int collect(BatchContext context, Loan loan, List<Instalment> due) {\n        int collected = 0;\n        for (Instalment instalment : due) {\n            Claim claim = payments.claim(loan, instalment, context.businessDate());\n            // Asked again for every instalment, because the one before has changed both balances.\n            Map<String, Account> locked = accounts.lock(loan.accountNo(), loan.settlementAccountNo());\n            Account settlement = locked.get(loan.settlementAccountNo());\n            if (!canPay(settlement, claim.total())) {\n                break;\n            }\n            payments.post(context.journalHeader(), locked.get(loan.accountNo()), settlement, claim);\n            collected++;\n        }\n        return collected;\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/loan/LoanAutodebitStep.java#canPay": {
+   "file": "server/src/main/java/io/nexus400/reference/loan/LoanAutodebitStep.java",
+   "symbol": "canPay",
+   "start": 65,
+   "end": 68,
+   "text": "    private static boolean canPay(Account settlement, BigDecimal amount) {\n        return settlement.status() == AccountStatus.ACTIVE && !settlement.restriction().blocksDebit()\n                && settlement.available().compareTo(amount) >= 0;\n    }"
+  },
+  "web/src/engine/batch/steps.ts#collectDueInstalments": {
+   "file": "web/src/engine/batch/steps.ts",
+   "symbol": "collectDueInstalments",
+   "start": 39,
+   "end": 53,
+   "text": "const collectDueInstalments: StepWork = (context) => {\n  const { state } = context\n  let collected = 0\n  for (const loan of loansAscending(context)) {\n    for (const instalment of loan.instalments.filter((item) => item.status === 'DUE')) {\n      const settlement = accountByNo(state, loan.settlementAccountNo)\n      const blocked = settlement.status !== 'ACTIVE' || settlement.restriction === 'DEBIT' || settlement.restriction === 'ALL'\n      // A later instalment is never paid before an earlier one.\n      if (blocked || availableBalance(state, settlement) < collectionAmount(loan, instalment, state.day.businessDate).total) break\n      collectInstalment(context, loan, instalment, settlement, HEAD_OFFICE)\n      collected += 1\n    }\n  }\n  return collected\n}"
+  },
+  "web/src/engine/loans.ts#oldestDue": {
+   "file": "web/src/engine/loans.ts",
+   "symbol": "oldestDue",
+   "start": 18,
+   "end": 20,
+   "text": "export function oldestDue(loan: Loan): Instalment | null {\n  return loan.instalments.find((instalment) => instalment.status === 'DUE') ?? null\n}"
+  },
+  "native/ibmi/qrpglesrc/rules/nxloanr.rpgle#nxPenalty": {
+   "file": "native/ibmi/qrpglesrc/rules/nxloanr.rpgle",
+   "symbol": "nxPenalty",
+   "start": 102,
+   "end": 113,
+   "text": "dcl-proc nxPenalty export;\n  dcl-pi *n like(nxrMoney_t);\n    principalDue like(nxrMoney_t) const;\n    interestDue  like(nxrMoney_t) const;\n    penaltyRate  like(nxrRate_t) const;\n    days         int(10) const;\n    scale        int(10) const;\n  end-pi;\n\n  // The unrounded quotient avoids a second rounding: 0.4999996 must give 0, not 1.\n  return nxRound(nxInterestQuotient(principalDue + interestDue: penaltyRate: days): scale);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/LoanCharges.java#penalty": {
+   "file": "server/src/main/java/io/nexus400/rules/LoanCharges.java",
+   "symbol": "penalty",
+   "start": 39,
+   "end": 42,
+   "text": "    /** @param instalment unpaid principal and interest */\n    public BigDecimal penalty(BigDecimal instalment, LocalDate recognisedOn, LocalDate businessDate) {\n        return SimpleInterestBasis.between(recognisedOn, businessDate, instalment, penaltyRate).toPosting(currency);\n    }"
+  },
+  "web/src/engine/rules/loans.ts#penaltyFor": {
+   "file": "web/src/engine/rules/loans.ts",
+   "symbol": "penaltyFor",
+   "start": 50,
+   "end": 55,
+   "text": "/** Penalty at collection, for the days since the instalment was recognised as due. */\nexport function penaltyFor(loan: Loan, instalment: Instalment, businessDate: string): Minor {\n  if (instalment.recognisedOn === null) return 0n\n  const days = Math.max(daysBetween(instalment.recognisedOn, businessDate), 0)\n  return simpleInterest(parseMoney(instalment.principal) + parseMoney(instalment.interest), parseRate(loan.penaltyRate), days, LOAN_SCALE)\n}"
+  },
+  "web/src/engine/loans.ts#collectionAmount": {
+   "file": "web/src/engine/loans.ts",
+   "symbol": "collectionAmount",
+   "start": 11,
+   "end": 16,
+   "text": "export function collectionAmount(loan: Loan, instalment: Instalment, businessDate: string): { principal: Minor; interest: Minor; penalty: Minor; total: Minor } {\n  const principal = parseMoney(instalment.principal)\n  const interest = parseMoney(instalment.interest)\n  const penalty = penaltyFor(loan, instalment, businessDate)\n  return { principal, interest, penalty, total: principal + interest + penalty }\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxloan.sqlrpgle#nxLoanPayoff": {
+   "file": "native/ibmi/qrpglesrc/ops/nxloan.sqlrpgle",
+   "symbol": "nxLoanPayoff",
+   "start": 215,
+   "end": 278,
+   "text": "dcl-proc nxLoanPayoff export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds account likeds(account_t);\n  dcl-ds loan likeds(loan_t);\n  dcl-ds source likeds(account_t);\n  dcl-ds terms likeds(terms_t);\n  dcl-ds draft likeds(draft_t);\n  dcl-s interestDue like(money_t);\n  dcl-s penalty like(money_t);\n  dcl-s accrued like(money_t);\n  dcl-s total like(money_t);\n  dcl-s journalNo int(20);\n  dcl-s index int(10);\n  dcl-s closed ind;\n\n  if not lockLoan(ctx: payload: account: loan: res);\n    return;\n  endif;\n  for index = 1 to loan.dueCount;\n    interestDue += loan.due(index).interest;\n    penalty += loan.due(index).penalty;\n  endfor;\n  accrued = nxPayoffAccrual(loan.scheduledPrincipal: loan.rate: loan.recognisedUpTo\n                            : ctx.businessDate: account.postingScale);\n  total = account.ledger + interestDue + accrued + penalty;\n  if not loadPayer(payload: total: source: res);\n    return;\n  endif;\n\n  terms = rupiahTerms(ctx: source: total: 'Payoff of loan ' + account.accountNo + ', '\n                      + nxMoneyText(total) + ' IDR from ' + source.accountNo);\n  if not nxAuthorise(ctx: payload: terms: res);\n    return;\n  endif;\n\n  nxDraftOpen(draft: 'LNO': terms.originBranch: '');\n  nxDraftAccount(draft: source: NX_DEBIT: total);\n  nxDraftAccount(draft: account: NX_CREDIT: account.ledger);\n  nxDraftGl(draft: account.branchCode: NX_GL_LOAN_INTEREST: NX_IDR: NX_CREDIT: interestDue);\n  nxDraftGl(draft: account.branchCode: NX_GL_LOAN_INCOME: NX_IDR: NX_CREDIT: accrued);\n  nxDraftGl(draft: account.branchCode: NX_GL_PENALTY: NX_IDR: NX_CREDIT: penalty);\n  journalNo = nxPost(ctx: draft: res);\n  if journalNo = 0;\n    return;\n  endif;\n  for index = 1 to loan.dueCount;\n    if not markPaid(ctx: loan.due(index): journalNo: res);\n      return;\n    endif;\n  endfor;\n  exec sql\n    update LOAN_INSTALMENT\n       set status = 'CANCELLED'\n     where account_no = :account.accountNo\n       and status = 'SCHEDULED';\n  if nxSqlOk(sqlstate: sqlcode: 'cancel instalments': res);\n    closed = closeIfSettled(ctx: account.accountNo: res);\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/rules/nxloanr.rpgle#nxPayoffAccrual": {
+   "file": "native/ibmi/qrpglesrc/rules/nxloanr.rpgle",
+   "symbol": "nxPayoffAccrual",
+   "start": 115,
+   "end": 128,
+   "text": "dcl-proc nxPayoffAccrual export;\n  dcl-pi *n like(nxrMoney_t);\n    scheduledPrincipal like(nxrMoney_t) const;\n    annualRate         like(nxrRate_t) const;\n    accrualStart       date(*iso) const;\n    businessDate       date(*iso) const;\n    scale              int(10) const;\n  end-pi;\n\n  dcl-s days int(10);\n\n  days = nxDaysBetween(accrualStart: businessDate);\n  return nxRound(nxInterestQuotient(scheduledPrincipal: annualRate: days): scale);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/rules/LoanCharges.java#payoff": {
+   "file": "server/src/main/java/io/nexus400/rules/LoanCharges.java",
+   "symbol": "payoff",
+   "start": 44,
+   "end": 58,
+   "text": "    /**\n     * Interest of an instalment that fell due is income already. Only the principal that is still scheduled earns interest for the\n     * days since the last due date.\n     *\n     * @param outstanding balance of the loan account\n     */\n    public Payoff payoff(BigDecimal outstanding, LocalDate startDate, List<Position> plan, LocalDate businessDate) {\n        LocalDate interestSettledUntil = plan.stream().filter(position -> !position.scheduled()).map(Position::dueDate)\n                .max(Comparator.naturalOrder()).orElse(startDate);\n        BigDecimal scheduledPrincipal = sum(plan, Position::scheduled, Position::principal);\n        BigDecimal accrued = SimpleInterestBasis.between(interestSettledUntil, businessDate, scheduledPrincipal, rate).toPosting(currency);\n        BigDecimal penalties = sum(plan, Position::due,\n                position -> penalty(position.principal().add(position.interest()), position.recognisedOn(), businessDate));\n        return new Payoff(outstanding, sum(plan, Position::due, Position::interest), accrued, penalties);\n    }"
+  },
+  "server/src/main/java/io/nexus400/rules/LoanCharges.java#Payoff": {
+   "file": "server/src/main/java/io/nexus400/rules/LoanCharges.java",
+   "symbol": "Payoff",
+   "start": 31,
+   "end": 37,
+   "text": "    /** The parts of the amount that ends a loan. */\n    public record Payoff(BigDecimal principal, BigDecimal interestDue, BigDecimal accruedInterest, BigDecimal penalty) {\n\n        public BigDecimal total() {\n            return principal.add(interestDue).add(accruedInterest).add(penalty);\n        }\n    }"
+  },
+  "web/src/engine/rules/loans.ts#payoffQuote": {
+   "file": "web/src/engine/rules/loans.ts",
+   "symbol": "payoffQuote",
+   "start": 65,
+   "end": 80,
+   "text": "export function payoffQuote(loan: Loan, account: Account, businessDate: string): PayoffQuote {\n  const principal = ledger(account)\n  let interestDue = 0n\n  let penalty = 0n\n  let scheduled = 0n\n  let accrualStart = loan.startDate\n  for (const instalment of loan.instalments) {\n    if (instalment.status === 'SCHEDULED') scheduled += parseMoney(instalment.principal)\n    else accrualStart = instalment.dueDate\n    if (instalment.status !== 'DUE') continue\n    interestDue += parseMoney(instalment.interest)\n    penalty += penaltyFor(loan, instalment, businessDate)\n  }\n  const accruedInterest = simpleInterest(scheduled, parseRate(loan.rate), Math.max(daysBetween(accrualStart, businessDate), 0), LOAN_SCALE)\n  return { principal, interestDue, accruedInterest, penalty, total: principal + interestDue + accruedInterest + penalty }\n}"
+  },
+  "web/src/engine/loans.ts#payOffLoan": {
+   "file": "web/src/engine/loans.ts",
+   "symbol": "payOffLoan",
+   "start": 51,
+   "end": 74,
+   "text": "export function payOffLoan(context: CommandContext, loan: Loan, from: Account, originBranch: string): Journal {\n  const today = context.state.day.businessDate\n  const account = accountByNo(context.state, loan.accountNo)\n  const quote = payoffQuote(loan, account, today)\n  const journal = postRequired(context, {\n    txnCode: 'LNO', originBranch,\n    lines: [\n      onAccount(from, 'D', quote.total),\n      onAccount(account, 'C', quote.principal),\n      onGl(account.branch, '1210', BASE_CURRENCY, 'C', quote.interestDue),\n      onGl(account.branch, '4020', BASE_CURRENCY, 'C', quote.accruedInterest),\n      onGl(account.branch, '4030', BASE_CURRENCY, 'C', quote.penalty),\n    ],\n  })\n  context.work.patch(loan, {\n    instalments: loan.instalments.map((item) => {\n      if (item.status === 'SCHEDULED') return { ...item, status: 'CANCELLED' }\n      if (item.status !== 'DUE') return item\n      return { ...item, status: 'PAID', penalty: formatMoney(penaltyFor(loan, item, today)), paidOn: today, paidReference: journal.reference }\n    }),\n  })\n  closeWhenSettled(context, loan)\n  return journal\n}"
+  }
+ }
+}

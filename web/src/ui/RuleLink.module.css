@@ -1,0 +1,10 @@
+@layer ui {
+  .link {
+    white-space: nowrap;
+  }
+
+  /* The longest ids are wider than the stub of a section. There they break after a hyphen. */
+  h2 + p > .link {
+    white-space: normal;
+  }
+}

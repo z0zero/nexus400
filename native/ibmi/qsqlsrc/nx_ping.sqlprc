@@ -1,0 +1,17 @@
+-- Health probe that proves a round trip through RPG and Db2 for i.
+create or replace procedure NX_PING (
+  out p_build_id      varchar(40),
+  out p_system_level  varchar(10),
+  out p_business_date date,
+  out p_day_state     varchar(7)
+)
+  language rpgle
+  specific NX_PING
+  not deterministic
+  reads sql data
+  called on null input
+  commit on return no
+  program type main
+  external name 'NEXUS400/NXPING'
+  parameter style general with nulls;
+

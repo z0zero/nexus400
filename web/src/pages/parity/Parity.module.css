@@ -1,0 +1,327 @@
+@layer page {
+  .prose,
+  .list {
+    max-width: 78ch;
+    color: var(--ink-2);
+  }
+
+  .lead,
+  .below,
+  .quoted {
+    max-width: 96ch;
+    padding: var(--pad) 12px 12px;
+    color: var(--ink-2);
+  }
+
+  .below,
+  .quoted {
+    padding-top: 12px;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .heading {
+    margin: 18px 0 6px;
+  }
+
+  .filter {
+    padding: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .digest,
+  .small {
+    font-family: var(--mono);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .small {
+    display: block;
+    color: var(--ink-3);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .reason {
+    display: grid;
+    gap: 2px;
+    margin-top: 8px;
+    color: var(--ink-3);
+  }
+
+  .command {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--rule);
+    background: var(--band);
+    color: var(--ink);
+    text-align: start;
+  }
+
+  .command pre,
+  .payload {
+    flex: 1 1 260px;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 20px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* A space at the end of a wrapped line goes, instead of hanging over the edge. */
+  .command pre {
+    white-space: pre-line;
+  }
+
+  .command code {
+    font: inherit;
+  }
+
+  /* When, where and with which limits, under the figures they belong to. */
+  .source {
+    display: grid;
+    gap: 10px;
+    padding: 12px 12px var(--pad);
+    border-top: 1px solid var(--rule);
+  }
+
+  .sourceActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+  }
+
+  .limits {
+    display: grid;
+    gap: 4px;
+    max-width: 96ch;
+    color: var(--ink-2);
+  }
+
+  .list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .batches {
+    display: grid;
+    gap: 6px;
+    padding: 14px 12px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .batches ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 24px;
+    color: var(--ink-2);
+  }
+
+  .steps {
+    display: grid;
+    gap: 22px;
+    counter-reset: step;
+  }
+
+  .steps li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    max-width: 96ch;
+    counter-increment: step;
+  }
+
+  .steps h3::before {
+    content: counter(step) '. ';
+  }
+
+  .steps p {
+    color: var(--ink-2);
+  }
+
+  .whole {
+    white-space: nowrap;
+  }
+
+  .wide {
+    display: block;
+    min-width: 112px;
+  }
+
+  /* In a table that scrolls sideways a name gets room for two or three words. */
+  @container sheet (max-width: 960px) {
+    .wide {
+      min-width: 168px;
+    }
+  }
+
+  .digests {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px 16px;
+    margin-top: 14px;
+  }
+
+  .digests dt {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+
+  .digests dd {
+    font-family: var(--mono);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .found {
+    margin-top: 6px;
+  }
+
+  .compared {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .compared th,
+  .compared td {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--rule);
+    text-align: start;
+    vertical-align: top;
+    font-weight: 400;
+  }
+
+  .compared thead th {
+    background: var(--head);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+  }
+
+  .compared thead th:first-child {
+    width: 40%;
+  }
+
+  .compared .right,
+  .narrowRow .right {
+    text-align: end;
+  }
+
+  .compared .group th,
+  .group {
+    background: var(--band);
+    font-weight: 600;
+  }
+
+  .compared .differs > *,
+  .narrowRow.differs {
+    background: var(--fail-tint);
+  }
+
+  .answer,
+  .detail,
+  .mark {
+    display: block;
+  }
+
+  .answer + .answer {
+    margin-top: 4px;
+  }
+
+  .detail {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .differs .detail {
+    color: var(--ink-2);
+  }
+
+  .absent {
+    color: var(--ink-3);
+  }
+
+  .single {
+    padding: 10px var(--pad);
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .rows > li {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* The section ends with a line of its own. */
+  .compared tbody tr:last-child > *,
+  .rows > li:last-child {
+    border-bottom: 0;
+  }
+
+  .rows .group {
+    padding: 8px var(--pad);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* A value stands beside its name when both fit on one line, and below it otherwise. */
+  .narrowRow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding: 10px var(--pad);
+  }
+
+  .narrowRow > * {
+    max-width: 100%;
+  }
+
+  /* An answer has several lines. All of them start at the edge, whatever the length of the name. */
+  .narrowRow:has(.answer, .both) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .both {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 16px;
+  }
+
+  .both dt {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+
+  @media (max-width: 720px) {
+    .digests {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .digests dt:not(:first-child) {
+      margin-top: 8px;
+    }
+
+    .lead,
+    .below,
+    .quoted,
+    .source,
+    .batches,
+    .filter {
+      padding-inline: var(--pad);
+    }
+  }
+}

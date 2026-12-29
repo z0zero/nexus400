@@ -1,0 +1,16 @@
+/* Red Hat Text and Red Hat Mono, SIL Open Font License 1.1 (public/licenses). Latin subset only. */
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('../../node_modules/@fontsource-variable/red-hat-text/files/red-hat-text-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('../../node_modules/@fontsource-variable/red-hat-mono/files/red-hat-mono-latin-wght-normal.woff2') format('woff2');
+}

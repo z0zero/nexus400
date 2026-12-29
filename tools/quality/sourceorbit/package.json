@@ -1,0 +1,11 @@
+{
+  "name": "@nexus400/build-order",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pins sourceorbit and everything it brings for tools/native-check.sh",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "devDependencies": {
+    "@ibm/sourceorbit": "1.4.1"
+  }
+}

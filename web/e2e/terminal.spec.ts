@@ -1,0 +1,100 @@
+import { nav } from '../src/i18n/nav.id'
+import { session } from '../src/i18n/session.id'
+import { terminal } from '../src/i18n/terminal.id'
+import { transfer } from '../src/i18n/transfer.id'
+import { closeTill, openAfter } from './history'
+import { expect, test } from './support'
+
+test('a teller works a whole session without leaving the terminal', async ({ page, bank, say }) => {
+  await bank.open('/')
+  await bank.choose(say(nav, 'terminal'))
+  const panel = (code: string) => page.getByRole('region', { name: new RegExp(code) })
+  await expect(panel('NXSGN01')).toBeVisible()
+  await bank.inspect('terminal-sign-on')
+  // A phone has no Enter key, so the dock offers what the screen waits for.
+  await page.locator('footer').getByRole('button', { name: say(session, 'continue') }).click()
+
+  const option = page.locator('#session-option')
+  await expect(panel('NXMENU')).toBeVisible()
+  if (!bank.narrow) await expect(option).toBeFocused()
+  await bank.inspect('terminal-menu')
+  await option.pressSequentially('1x')
+  await expect(panel('NXMENU')).toContainText(say(session, 'lock.digits'))
+  await bank.inspect('terminal-locked')
+  await expect(page.locator('footer [data-look=primary]')).toHaveText(say(terminal, 'reset'))
+  await panel('NXMENU').getByRole('button', { name: /^Ctrl=/ }).click()
+  await option.press('Enter')
+
+  await expect(panel('NXTRF01')).toBeVisible()
+  await page.getByLabel(say(transfer, 'from')).fill('001400000001')
+  await page.getByLabel(say(transfer, 'to')).fill('001400000002')
+  await page.locator('#transfer-5250-amount').fill('500000')
+  await page.locator('#transfer-5250-amount').press('Enter')
+  await expect(panel('NXTRF02')).toBeVisible()
+  await bank.inspect('terminal-review')
+  await page.keyboard.press('Enter')
+  await expect(panel('NXINQ01')).toContainText(say(session, 'inquiry.posted', { reference: 'NX40019' }))
+  await expect(panel('NXINQ01')).toContainText('12.000.000')
+  await bank.inspect('terminal-posted')
+
+  await page.keyboard.press('Escape')
+  await option.fill('2')
+  await option.press('Enter')
+  await page.locator('#session-search').fill('001-400-000001')
+  await page.locator('#session-search').press('Enter')
+  await expect(panel('NXINQ01')).toContainText('NX40014')
+  await bank.inspect('terminal-account')
+
+  await page.keyboard.press('F3')
+  await option.fill('3')
+  await option.press('Enter')
+  await expect(page.locator('#option-NX40019')).toBeVisible()
+  await page.locator('#option-NX40018').fill('7')
+  await page.locator('#option-NX40018').press('Enter')
+  await bank.inspect('terminal-journal')
+})
+
+test('approval requests fill two screens of a list', async ({ page, bank, say }) => {
+  await openAfter(bank, 'HEADTLR01', '/terminal', ({ run }) => {
+    for (let count = 1; count <= 12; count += 1) run('TELLER01', 'TRANSFER_INTERNAL', { fromAccountNo: '003410000001', toAccountNo: '001400000002', amount: `${50 + count}000000.00` })
+  })
+  const panel = (code: string) => page.getByRole('region', { name: new RegExp(code) })
+  await page.keyboard.press('Enter')
+  await page.locator('#session-option').fill('4')
+  await page.locator('#session-option').press('Enter')
+  await expect(page.locator('#option-AP12')).toBeVisible()
+  if (!bank.narrow) await expect(page.locator('#option-AP12')).toBeFocused()
+  await bank.inspect('terminal-approvals')
+  if (bank.narrow) await page.getByRole('button', { name: /^PageDown=/ }).click()
+  else await page.keyboard.press('PageDown')
+  await expect(page.locator('#option-AP1')).toBeVisible()
+  if (!bank.narrow) await expect(page.locator('#option-AP2')).toBeFocused()
+  await bank.inspect('terminal-approvals-end')
+  await page.locator('#option-AP1').fill('5')
+  await page.locator('#option-AP1').press('Enter')
+  await expect(panel('NXAPR02')).toContainText('51.000.000')
+  await expect(panel('NXAPR02')).toContainText(say(session, 'approval.pending'))
+  await bank.inspect('terminal-request')
+})
+
+test('an operator sees the steps of a batch but may not post', async ({ page, bank, say }) => {
+  await openAfter(bank, 'OPER01', '/terminal', ({ run }) => {
+    closeTill({ run })
+    run('OPER01', 'BATCH_RUN', { kind: 'EOD', businessDate: '2026-01-30' })
+  })
+  const panel = (code: string) => page.getByRole('region', { name: new RegExp(code) })
+  await page.keyboard.press('Enter')
+  const option = page.locator('#session-option')
+  await option.fill('1')
+  await option.press('Enter')
+  await expect(panel('NXMENU')).toContainText('NXB1301')
+  await bank.inspect('terminal-forbidden')
+  await option.fill('5')
+  await option.press('Enter')
+  await expect(page.locator('#option-EOD')).toBeVisible()
+  await bank.inspect('terminal-batch')
+  await page.locator('#option-EOD').fill('5')
+  await page.locator('#option-EOD').press('Enter')
+  await expect(panel('NXBAT02')).toContainText(say(session, 'steps.message.COMPLETED'))
+  await bank.inspect('terminal-steps')
+})

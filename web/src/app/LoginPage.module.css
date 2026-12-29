@@ -1,0 +1,58 @@
+@layer ui {
+  .login {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 32px var(--gutter) 48px;
+  }
+
+  .form {
+    display: grid;
+    gap: 16px;
+    max-width: 560px;
+  }
+
+  /* The button stands under the fields, and the answer of the server beside it. */
+  .send {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 8px 16px;
+    align-items: center;
+  }
+
+  .send [role='status'] {
+    grid-row: 1;
+    grid-column: 2;
+    padding: 0;
+    border: 0;
+  }
+
+  .send button {
+    justify-self: start;
+  }
+
+  .engine {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    max-width: 68ch;
+  }
+
+  .ended {
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 720px) {
+    .login {
+      padding-top: 20px;
+    }
+
+    .send {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .send [role='status'] {
+      grid-row: auto;
+      grid-column: 1;
+    }
+  }
+}

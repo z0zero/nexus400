@@ -1,0 +1,883 @@
+{
+ "rules": {
+  "PAY-RAIL-RANGE": {
+   "why": {
+    "en": "Large value transfers belong on RTGS, small ones on BI-FAST or SKNBI. The amounts are those of the catalogue of this sandbox.",
+    "id": "Transfer bernilai besar lewat RTGS, yang kecil lewat BI-FAST atau SKNBI. Batasnya adalah batas katalog sandbox ini."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 154,
+     "before": "",
+     "text": "**EXTERNAL_TRANSFER.** Debit checks, IDR only, scale, `RAIL_AMOUNT_RANGE`, limits, funds including fee. Post EXO and create an order. The synthetic adapter decides by the destination account suffix: `999` rejected (REV of EXO, order `REJECTED`), `888` timeout (order `IN_DOUBT`, `RAIL_TIMEOUT` exception), anything else accepted (EXS, order `SETTLED`). The command status is `POSTED`, its reference is the EXO reference and `result` has `orderId` and `orderStatus`.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#nxReadRail",
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailOut"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/rail/RailRules.java#requireInRange"
+    ],
+    "ts": [
+     "web/src/engine/handlers/payments.ts#requireRailRange"
+    ]
+   },
+   "example": {
+    "scenario": "SC-019",
+    "steps": [
+     {
+      "id": "rtgs-below-minimum",
+      "operation": "EXTERNAL_TRANSFER",
+      "actor": "TELLER31",
+      "channel": "TELLER",
+      "amount": "100000000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "RAIL_AMOUNT_RANGE",
+      "replayed": false
+     },
+     {
+      "id": "bifast-above-maximum",
+      "operation": "EXTERNAL_TRANSFER",
+      "actor": "TELLER31",
+      "channel": "TELLER",
+      "amount": "250000001.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "RAIL_AMOUNT_RANGE",
+      "replayed": false
+     },
+     {
+      "id": "rtgs-minimum",
+      "operation": "EXTERNAL_TRANSFER",
+      "actor": "TELLER31",
+      "channel": "TELLER",
+      "amount": "100000001.00",
+      "currency": "IDR",
+      "status": "PENDING_APPROVAL",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "PAY-ORDER": {
+   "why": {
+    "en": "The rail is synthetic: the last three digits of the target account decide its answer, so every case can be shown on purpose.",
+    "id": "Jalur pembayarannya sintetis: tiga angka terakhir rekening tujuan menentukan jawabannya, jadi setiap kasus bisa diperlihatkan dengan sengaja."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 154,
+     "before": "**EXTERNAL_TRANSFER.** Debit checks, IDR only, scale, `RAIL_AMOUNT_RANGE`, limits, funds including fee. ",
+     "text": "Post EXO and create an order. The synthetic adapter decides by the destination account suffix: `999` rejected (REV of EXO, order `REJECTED`), `888` timeout (order `IN_DOUBT`, `RAIL_TIMEOUT` exception), anything else accepted (EXS, order `SETTLED`). The command status is `POSTED`, its reference is the EXO reference and `result` has `orderId` and `orderStatus`.",
+     "after": ""
+    },
+    {
+     "section": "4",
+     "title": "Command processing",
+     "line": 110,
+     "before": "**Atomicity.** Business change, journal, balances, limits, till, idempotency record and success audit commit together or not at all. ",
+     "text": "Rail delivery is the exception: the outgoing journal commits before the synthetic adapter is called.",
+     "after": " Sandbox faults `AFTER_DEBIT` and `BEFORE_COMMIT` roll the command back and give `FAILED` with `FAULT_INJECTED`. `AFTER_OUTGOING_COMMIT` stops before the adapter call and leaves the order `SENT`; the command is `POSTED`. `BEFORE_COMMIT` also fails a command that would only store an approval request; `AFTER_DEBIT` has no effect on a command that posts nothing. Neither is used with `BATCH_RUN`, which has `failAtStep`."
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxAskRail",
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#createOrder"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/rail/SyntheticRailAdapter.java#send",
+     "server/src/main/java/io/nexus400/reference/rail/ExternalTransferHandler.java#prepare"
+    ],
+    "ts": [
+     "web/src/engine/handlers/rails.ts#deliver",
+     "web/src/engine/handlers/rails.ts#createOrder"
+    ]
+   },
+   "example": {
+    "scenario": "SC-019",
+    "steps": [
+     {
+      "id": "accepted",
+      "operation": "EXTERNAL_TRANSFER",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "rejected",
+      "operation": "EXTERNAL_TRANSFER",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "2000000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "timeout-one",
+      "operation": "EXTERNAL_TRANSFER",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "500000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "EXO",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2900.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2000000.00"
+      },
+      {
+       "branch": "000",
+       "gl": "2310",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4010",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2900.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2000000.00"
+      }
+     ]
+    }
+   }
+  },
+  "PAY-ANSWER": {
+   "why": {
+    "en": "An answer can be late. It must never undo what two people have decided meanwhile.",
+    "id": "Jawaban bisa terlambat. Jawaban itu tidak boleh membatalkan keputusan yang sudah diambil dua orang."
+   },
+   "decisions": [
+    "0007"
+   ],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 155,
+     "before": "",
+     "text": "**Adapter answer.** It is applied in a second transaction that holds the business day shared and locks the order. It posts EXS or REV, sets the order status and updates the stored result of the command that posted the EXO, which is the `APPROVE` command for an approved transfer, but only when the day is `OPEN` and the order is still `SENT`. Otherwise the answer is stored as the adapter message of the order and nothing is posted; an answer that contradicts a resolution already made opens a `RAIL_MISMATCH` exception. If the second transaction cannot commit, the order stays `SENT` and the command is `POSTED` with `orderStatus` `SENT`. EOD PRECHECK turns every `SENT` order into `IN_DOUBT` with a `RAIL_TIMEOUT` exception in the same transaction that moves the day to `CLOSING`. There is no sweep at engine start. A `RAIL_TIMEOUT` exception belongs to the head office branch and has the amount of the order; its source is the order. The adapter message holds what the adapter reported, a timeout included, and is null before that. ORDER_RESOLVE does not change it. An EXS or REV caused by the adapter keeps maker, checker, channel, request key and origin branch of the EXO. ORDER_RESOLVE and the EOD sweep do not change stored results.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailAnswer",
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#compareAnswer",
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#leaveInDoubt"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/rail/RailDelivery.java#apply",
+     "server/src/main/java/io/nexus400/reference/rail/RailDelivery.java#reportContradiction",
+     "server/src/main/java/io/nexus400/reference/rail/RailDelivery.java#putInDoubt"
+    ],
+    "ts": [
+     "web/src/engine/handlers/rails.ts#deliver",
+     "web/src/engine/orders.ts#leaveInDoubt"
+    ]
+   },
+   "example": {
+    "scenario": "SC-058",
+    "steps": [
+     {
+      "id": "sent",
+      "operation": "EXTERNAL_TRANSFER",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000000.00",
+      "currency": "IDR",
+      "fault": "AFTER_OUTGOING_COMMIT",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "sent-replay",
+      "operation": "EXTERNAL_TRANSFER",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "1000000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": true
+     },
+     {
+      "id": "close-blocked",
+      "operation": "ACCOUNT_CLOSE",
+      "actor": "CSR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BALANCE_NOT_ZERO",
+      "replayed": false
+     },
+     {
+      "id": "settle-approve",
+      "operation": "APPROVE",
+      "actor": "BACKOFC02",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "EXS",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "000",
+       "gl": "2310",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "1000000.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1110",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "1000000.00"
+      }
+     ]
+    }
+   }
+  },
+  "PAY-RESOLVE": {
+   "why": {
+    "en": "Whoever sent the money must not be the one who declares it returned.",
+    "id": "Orang yang mengirim uang tidak boleh menjadi orang yang menyatakannya kembali."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 156,
+     "before": "",
+     "text": "**ORDER_RESOLVE.** `ORDER_NOT_FOUND`, the user who made the order cannot resolve it (`SELF_APPROVAL_FORBIDDEN`), `ORDER_NOT_IN_DOUBT` unless the order is `SENT` or `IN_DOUBT`. A rejected outcome applies the closed-account check of REVERSAL. Settled posts EXS, rejected posts REV of the EXO. The matching exception is resolved without a note. The reference is that journal. `REJECTED` also accepts a `SETTLED` order with an open `RAIL_MISMATCH` exception: it posts the REV of the EXS and then the REV of the EXO, which is the reference.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailResolve",
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#checkResolvable",
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#closeOrder"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/payment/OrderResolveHandler.java#prepare",
+     "server/src/main/java/io/nexus400/reference/payment/OrderResolveHandler.java#end"
+    ],
+    "ts": [
+     "web/src/engine/handlers/rails.ts#railHandlers.ORDER_RESOLVE",
+     "web/src/engine/handlers/rails.ts#finishOrder"
+    ]
+   },
+   "example": {
+    "scenario": "SC-019",
+    "steps": [
+     {
+      "id": "timeout-one",
+      "operation": "EXTERNAL_TRANSFER",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "500000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "resolve-settled",
+      "operation": "ORDER_RESOLVE",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "status": "PENDING_APPROVAL",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "resolve-settled-approve",
+      "operation": "APPROVE",
+      "actor": "BACKOFC02",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "resolve-again",
+      "operation": "ORDER_RESOLVE",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "ORDER_NOT_IN_DOUBT",
+      "replayed": false
+     },
+     {
+      "id": "resolve-rejected-approve",
+      "operation": "APPROVE",
+      "actor": "BACKOFC02",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "REV",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "000",
+       "gl": "2310",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "700000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "4010",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2900.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000003",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2900.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000003",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "700000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "700000.00"
+      },
+      {
+       "branch": "000",
+       "gl": "1900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "700000.00"
+      }
+     ]
+    }
+   }
+  },
+  "PAY-INCOMING": {
+   "why": {
+    "en": "The sender's bank has paid. Refusing would leave money without a booking.",
+    "id": "Bank pengirim sudah membayar. Menolak berarti ada uang tanpa pembukuan."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 157,
+     "before": "",
+     "text": "**INCOMING_CREDIT.** Amount scale IDR, rail range is not applied. The account is checked in this order: exists, kind, IDR (`CURRENCY_MISMATCH`), then the remaining credit checks, so a currency that can never fit is named before a state that can change. When it passes: EXI. Otherwise SUS and an open suspense item with the symbol of the first failed check as reason. Status is `POSTED` in both cases.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailIn",
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#findPayee",
+     "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#openSuspense"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java#destination",
+     "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java#park"
+    ],
+    "ts": [
+     "web/src/engine/handlers/rails.ts#incomingTarget",
+     "web/src/engine/handlers/rails.ts#creditIncoming"
+    ]
+   },
+   "example": {
+    "scenario": "SC-020",
+    "steps": [
+     {
+      "id": "matched",
+      "operation": "INCOMING_CREDIT",
+      "actor": "SVCCHNL",
+      "channel": "RAIL",
+      "amount": "1250000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "unknown-account",
+      "operation": "INCOMING_CREDIT",
+      "actor": "SVCCHNL",
+      "channel": "RAIL",
+      "amount": "300000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "dormant-account",
+      "operation": "INCOMING_CREDIT",
+      "actor": "SVCCHNL",
+      "channel": "RAIL",
+      "amount": "400000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "usd-account",
+      "operation": "INCOMING_CREDIT",
+      "actor": "SVCCHNL",
+      "channel": "RAIL",
+      "amount": "500000.00",
+      "currency": "USD",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "debit-restricted-account",
+      "operation": "INCOMING_CREDIT",
+      "actor": "SVCCHNL",
+      "channel": "RAIL",
+      "amount": "200000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ]
+   }
+  },
+  "PAY-ALL-OR-NOTHING": {
+   "why": {
+    "en": "A half-paid payroll has to be sorted out by hand. A refused file is corrected and sent again.",
+    "id": "Gaji yang terbayar separuh harus dibereskan dengan tangan. Berkas yang ditolak cukup diperbaiki dan dikirim lagi."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 152,
+     "before": "",
+     "text": "**PAYROLL_BATCH.** 1 to 500 lines (`VALIDATION_FAILED`), each amount valid (`AMOUNT_INVALID`). All or nothing: the first failing line rejects the batch. Debit checks on the source, then per line in order: exists, `SAME_ACCOUNT`, credit checks, currency, scale. Then funds including fees.",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#draftCredits",
+     "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#checkLine"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/payment/PayrollBatchHandler.java#credits"
+    ],
+    "ts": [
+     "web/src/engine/handlers/transfers.ts#transferHandlers.PAYROLL_BATCH"
+    ]
+   },
+   "example": {
+    "scenario": "SC-018",
+    "steps": [
+     {
+      "id": "payroll-unknown-line",
+      "operation": "PAYROLL_BATCH",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "amount": "2001000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "ACCOUNT_NOT_FOUND",
+      "replayed": false
+     },
+     {
+      "id": "payroll-dormant-line",
+      "operation": "PAYROLL_BATCH",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "amount": "2001000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "ACCOUNT_DORMANT",
+      "replayed": false
+     },
+     {
+      "id": "payroll-own-account",
+      "operation": "PAYROLL_BATCH",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "amount": "2001000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "SAME_ACCOUNT",
+      "replayed": false
+     },
+     {
+      "id": "payroll-usd-line",
+      "operation": "PAYROLL_BATCH",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "amount": "2000010.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "CURRENCY_MISMATCH",
+      "replayed": false
+     },
+     {
+      "id": "payroll-fee-not-covered",
+      "operation": "PAYROLL_BATCH",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "amount": "29300000.00",
+      "currency": "IDR",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     }
+    ]
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#nxReadRail": {
+   "file": "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle",
+   "symbol": "nxReadRail",
+   "start": 163,
+   "end": 186,
+   "text": "dcl-proc nxReadRail export;\n  dcl-pi *n ind;\n    code like(ref_t) const;\n    rail likeds(rail_t);\n    res  likeds(result_t);\n  end-pi;\n\n  dcl-ds found likeds(rail_t) inz(*likeds);\n\n  exec sql\n    select code, settlement_gl, min_amount, max_amount, fee\n      into :found.code, :found.settlementGl, :found.minAmount, :found.maxAmount, :found.fee\n      from RAIL\n     where code = :code;\n  if not nxSqlOk(sqlstate: sqlcode: 'read rail': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The rail is not in the catalogue.');\n    return *off;\n  endif;\n  rail = found;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailOut": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "nxRailOut",
+   "start": 53,
+   "end": 76,
+   "text": "dcl-proc nxRailOut export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds charge likeds(charge_t) inz(*likeds);\n  dcl-s journalNo int(20);\n\n  if not nxReadRail(nxRef(payload: 'rail'): charge.rail: res);\n    return;\n  endif;\n  charge.txnCode = 'EXO';\n  charge.title = 'External transfer by ' + charge.rail.code;\n  charge.payerField = 'fromAccountNo';\n  charge.creditGl = NX_GL_CLEARING;\n  charge.fee = charge.rail.fee;\n  charge.narrative = nxText(payload: 'beneficiaryName');\n  journalNo = nxChargeAccount(ctx: payload: charge: res);\n  if journalNo <> 0;\n    createOrder(ctx: payload: charge.rail: journalNo: res);\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/rail/RailRules.java#requireInRange": {
+   "file": "server/src/main/java/io/nexus400/reference/rail/RailRules.java",
+   "symbol": "requireInRange",
+   "start": 15,
+   "end": 20,
+   "text": "    public static void requireInRange(BigDecimal amount, Rail rail, String field) {\n        if (amount.compareTo(rail.minAmount()) < 0 || amount.compareTo(rail.maxAmount()) > 0) {\n            throw new NxException(ErrorCode.RAIL_AMOUNT_RANGE, field,\n                    rail.name() + \" takes \" + Money.text(rail.minAmount()) + \" to \" + Money.text(rail.maxAmount()) + \".\");\n        }\n    }"
+  },
+  "web/src/engine/handlers/payments.ts#requireRailRange": {
+   "file": "web/src/engine/handlers/payments.ts",
+   "symbol": "requireRailRange",
+   "start": 50,
+   "end": 53,
+   "text": "export function requireRailRange(code: Parameters<typeof rail>[0], amount: Minor): void {\n  const { min, max } = rail(code)\n  if (amount < min || amount > max) reject('RAIL_AMOUNT_RANGE', { field: 'amount', detail: `${formatMoney(min)} to ${formatMoney(max)}` })\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxAskRail": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "nxAskRail",
+   "start": 120,
+   "end": 149,
+   "text": "// The synthetic rail adapter. It decides by the end of the destination account: 999 is rejected,\n// 888 never answers and leaves the outcome empty, any other transfer is accepted.\ndcl-proc nxAskRail export;\n  dcl-pi *n ind;\n    transferRef like(id_t) const;\n    answer      likeds(railAnswer_t);\n    res         likeds(result_t);\n  end-pi;\n\n  dcl-ds said likeds(railAnswer_t) inz(*likeds);\n\n  exec sql\n    select o.order_id,\n           case when o.to_account_no like '%999' then 'REJECTED'\n                when o.to_account_no like '%888' then ''\n                else 'SETTLED' end\n      into :said.orderId, :said.outcome\n      from PAYMENT_ORDER o\n      join JOURNAL j on j.journal_no = o.journal_no\n     where j.reference = :transferRef;\n  if not nxSqlOk(sqlstate: sqlcode: 'read sent order': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The transfer has no payment order.');\n    return *off;\n  endif;\n  answer = said;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#createOrder": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "createOrder",
+   "start": 78,
+   "end": 116,
+   "text": "// The rail is asked after the commit, so the order starts as sent.\ndcl-proc createOrder;\n  dcl-pi *n;\n    ctx       likeds(ctx_t) const;\n    payload   likeds(payload_t) const;\n    carrier   likeds(rail_t) const;\n    journalNo int(20) const;\n    res       likeds(result_t);\n  end-pi;\n\n  dcl-s orderId like(id_t);\n  dcl-s accountNo like(ref_t);\n  dcl-s toBank like(text_t);\n  dcl-s toAccountNo like(text_t);\n  dcl-s beneficiaryName like(text_t);\n  dcl-s amount like(money_t);\n  dcl-s createdAt timestamp;\n\n  orderId = nxNextId('PO': res);\n  if orderId = '';\n    return;\n  endif;\n  accountNo = nxRef(payload: 'fromAccountNo');\n  toBank = nxText(payload: 'toBank');\n  toAccountNo = nxText(payload: 'toAccountNo');\n  beneficiaryName = nxText(payload: 'beneficiaryName');\n  amount = nxAmount(payload: 'amount');\n  createdAt = nxNow();\n  exec sql\n    insert into PAYMENT_ORDER\n           (order_id, rail, account_no, to_bank, to_account_no, beneficiary_name, amount, fee,\n            journal_no, business_date, created_at)\n    values (:orderId, :carrier.code, :accountNo, :toBank, :toAccountNo, :beneficiaryName, :amount,\n            :carrier.fee, :journalNo, :ctx.businessDate, :createdAt);\n  if nxSqlOk(sqlstate: sqlcode: 'insert payment order': res);\n    reportOrder(res: orderId: ORDER_SENT);\n    res.followUp = *on;\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/rail/SyntheticRailAdapter.java#send": {
+   "file": "server/src/main/java/io/nexus400/reference/rail/SyntheticRailAdapter.java",
+   "symbol": "send",
+   "start": 12,
+   "end": 18,
+   "text": "    @Override\n    public RailAnswer send(PaymentOrder order) {\n        if (order.toAccountNo().endsWith(REJECTING)) {\n            return RailAnswer.REJECTED;\n        }\n        return order.toAccountNo().endsWith(SILENT) ? RailAnswer.NO_ANSWER : RailAnswer.ACCEPTED;\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/rail/ExternalTransferHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/rail/ExternalTransferHandler.java",
+   "symbol": "prepare",
+   "start": 59,
+   "end": 83,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        Rail rail = catalog.rail(payload.rail());\n        Currency rupiah = catalog.baseCurrency();\n        Account from = AccountRules.existing(accounts.lock(payload.fromAccountNo()), payload.fromAccountNo(), \"fromAccountNo\");\n        AccountRules.requireDebitable(from, \"fromAccountNo\");\n        AccountRules.requireCurrency(from, rupiah, \"fromAccountNo\");\n        AccountRules.requireScale(payload.amount(), rupiah, \"amount\");\n        RailRules.requireInRange(payload.amount(), rail, \"amount\");\n        limits.check(context.channel(), operation(), context.businessDate(), from, payload.amount());\n        AccountRules.requireFunds(from, payload.amount().add(rail.fee()), \"amount\");\n\n        String origin = context.originBranch(from.branch());\n        String summary = rail.name() + \" transfer \" + Money.text(payload.amount()) + \" \" + rupiah.code() + \" from \" + from.accountNo();\n        return new Prepared(new ApprovalTerms(origin, payload.amount(), rupiah.code(), summary), () -> {\n            Posting outgoing = ledger.post(context.journalHeader(origin), ledger.draft(\"EXO\").narrative(payload.beneficiaryName())\n                    .debit(from, payload.amount())\n                    .creditGl(Gl.OUTGOING_CLEARING, Branch.HEAD_OFFICE, rupiah.code(), payload.amount())\n                    .fee(from, rail.fee())).orElseThrow();\n            String orderId = orders.insert(new NewOrder(rail.code(), from.accountNo(), payload.toBank(), payload.toAccountNo(),\n                    payload.beneficiaryName(), payload.amount(), rail.fee(), context.maker().userId()), outgoing);\n            return Effect.posted(outgoing).with(\"orderId\", orderId).with(RailDelivery.ORDER_STATUS, PaymentOrder.Status.SENT.name())\n                    .then(delivery.of(orderId));\n        });\n    }"
+  },
+  "web/src/engine/handlers/rails.ts#deliver": {
+   "file": "web/src/engine/handlers/rails.ts",
+   "symbol": "deliver",
+   "start": 50,
+   "end": 67,
+   "text": "/**\n * Synthetic adapter: 999 is rejected, 888 times out, any other destination is accepted. The answer\n * arrives inside the same call, so the day is still OPEN and nobody can have resolved the order:\n * the late and contradicting answers of the contract (RAIL_MISMATCH) cannot occur here.\n */\nfunction deliver(context: CommandContext, orderId: string, originBranch: string): Record<string, unknown> {\n  context.fault('AFTER_OUTGOING_COMMIT')\n  const order = orderById(context.state, orderId)\n  const answered = (adapterMessage: string) => context.work.patch(order, { adapterMessage })\n  if (order.toAccountNo.endsWith('888')) {\n    answered('No answer before the timeout')\n    return { exceptionId: leaveInDoubt(context, order), orderStatus: order.status }\n  }\n  const rejected = order.toAccountNo.endsWith('999')\n  answered(rejected ? 'Rejected by the destination bank' : 'Accepted')\n  finishOrder(context, order, rejected ? 'REJECTED' : 'SETTLED', originBranch)\n  return { orderStatus: order.status }\n}"
+  },
+  "web/src/engine/handlers/rails.ts#createOrder": {
+   "file": "web/src/engine/handlers/rails.ts",
+   "symbol": "createOrder",
+   "start": 69,
+   "end": 78,
+   "text": "function createOrder(context: CommandContext, order: Pick<PaymentOrder, 'rail' | 'accountNo' | 'toBank' | 'toAccountNo' | 'beneficiaryName' | 'amount' | 'fee' | 'reference'>): string {\n  const number = context.state.sequences.order + 1\n  const orderId = `PO${number}`\n  context.work.patch(context.state.sequences, { order: number })\n  context.work.put(context.state.orders, orderId, {\n    ...order, orderId, maker: context.user.userId, status: 'SENT', settlementReference: null, businessDate: context.state.day.businessDate,\n    createdAt: context.now(), resolvedAt: null, adapterMessage: null,\n  })\n  return orderId\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailAnswer": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "nxRailAnswer",
+   "start": 151,
+   "end": 181,
+   "text": "dcl-proc nxRailAnswer export;\n  dcl-pi *n;\n    ctx    likeds(ctx_t) const;\n    answer likeds(railAnswer_t) const;\n    res    likeds(result_t);\n  end-pi;\n\n  dcl-ds author likeds(ctx_t);\n  dcl-ds order likeds(order_t);\n  dcl-s transferRef like(id_t);\n  dcl-s dayOpen ind;\n\n  transferRef = res.reference;\n  author = ctx;\n  if not nxSetOperation(author: 'EXTERNAL_TRANSFER': res)\n     or not holdDay(author: dayOpen: res)\n     or not lockOrder(answer.orderId: order: res)\n     or not actAsAuthor(order.journalNo: author: res)\n     or not nxKeepAnswer(answer: res);\n    return;\n  endif;\n\n  reportOrder(res: order.orderId: ORDER_SENT);\n  if dayOpen and order.status = ORDER_SENT;\n    applyAnswer(author: order: answer.outcome: res);\n  else;\n    compareAnswer(author: order: answer.outcome: res);\n  endif;\n  // The command keeps the reference of the transfer, not the one of the journal that closed it.\n  res.reference = transferRef;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#compareAnswer": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "compareAnswer",
+   "start": 329,
+   "end": 346,
+   "text": "// The order was resolved, or taken into doubt by the end of day, before the answer came. The first\n// result of the command stays as it is.\ndcl-proc compareAnswer;\n  dcl-pi *n;\n    author likeds(ctx_t) const;\n    order  likeds(order_t) const;\n    answer varchar(8) const;\n    res    likeds(result_t);\n  end-pi;\n\n  dcl-s exceptionId like(id_t);\n\n  if answer <> '' and answer <> order.status\n     and (order.status = ORDER_SETTLED or order.status = ORDER_REJECTED);\n    exceptionId = openOrderException(author: order: RAIL_MISMATCH: 'Order is ' + order.status\n                                     + ', the rail answered ' + answer + '.': res);\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#leaveInDoubt": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "leaveInDoubt",
+   "start": 274,
+   "end": 288,
+   "text": "dcl-proc leaveInDoubt;\n  dcl-pi *n;\n    author likeds(ctx_t) const;\n    order  likeds(order_t) const;\n    res    likeds(result_t);\n  end-pi;\n\n  dcl-s exceptionId like(id_t);\n\n  exceptionId = markInDoubt(author: order: res);\n  if exceptionId <> '';\n    reportOrder(res: order.orderId: ORDER_IN_DOUBT);\n    nxAddDetail(res: 'exceptionId': exceptionId);\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/rail/RailDelivery.java#apply": {
+   "file": "server/src/main/java/io/nexus400/reference/rail/RailDelivery.java",
+   "symbol": "apply",
+   "start": 56,
+   "end": 75,
+   "text": "    private Map<String, String> apply(String orderId, RailAnswer answer) {\n        BusinessDay day = days.hold();\n        PaymentOrder order = orders.lock(orderId).orElseThrow();\n        orders.remember(orderId, answer);\n        if (day.state() != BusinessDay.State.OPEN || order.status() != Status.SENT) {\n            reportContradiction(order, answer, day);\n            return Map.of();\n        }\n        return switch (answer) {\n            case ACCEPTED -> {\n                settlement.settle(order, settlement.outgoing(order).header());\n                yield Map.of(ORDER_STATUS, Status.SETTLED.name());\n            }\n            case REJECTED -> {\n                settlement.reject(order, settlement.outgoing(order).header());\n                yield Map.of(ORDER_STATUS, Status.REJECTED.name());\n            }\n            case NO_ANSWER -> Map.of(ORDER_STATUS, Status.IN_DOUBT.name(), \"exceptionId\", putInDoubt(order, day));\n        };\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/rail/RailDelivery.java#reportContradiction": {
+   "file": "server/src/main/java/io/nexus400/reference/rail/RailDelivery.java",
+   "symbol": "reportContradiction",
+   "start": 77,
+   "end": 83,
+   "text": "    private void reportContradiction(PaymentOrder order, RailAnswer answer, BusinessDay day) {\n        boolean contradiction = order.status() == Status.SETTLED && answer == RailAnswer.REJECTED\n                || order.status() == Status.REJECTED && answer == RailAnswer.ACCEPTED;\n        if (contradiction) {\n            exceptions.open(exception(MISMATCH, order, day, \"Order is \" + order.status() + \". \" + answer.message() + \".\"));\n        }\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/rail/RailDelivery.java#putInDoubt": {
+   "file": "server/src/main/java/io/nexus400/reference/rail/RailDelivery.java",
+   "symbol": "putInDoubt",
+   "start": 92,
+   "end": 95,
+   "text": "    private String putInDoubt(PaymentOrder order, BusinessDay day) {\n        orders.markInDoubt(order.orderId());\n        return exceptions.open(exception(TIMEOUT, order, day, \"No answer from \" + order.rail() + \".\")).orElseThrow();\n    }"
+  },
+  "web/src/engine/orders.ts#leaveInDoubt": {
+   "file": "web/src/engine/orders.ts",
+   "symbol": "leaveInDoubt",
+   "start": 8,
+   "end": 14,
+   "text": "export function leaveInDoubt(context: ExceptionContext, order: PaymentOrder): string {\n  context.work.patch(order, { status: 'IN_DOUBT' })\n  return openException(context, {\n    type: 'RAIL_TIMEOUT', branch: HEAD_OFFICE, amount: order.amount, currency: BASE_CURRENCY, sourceRef: order.orderId,\n    detail: `${rail(order.rail).name} did not confirm ${order.orderId}`,\n  })\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailResolve": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "nxRailResolve",
+   "start": 382,
+   "end": 416,
+   "text": "dcl-proc nxRailResolve export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds order likeds(order_t);\n  dcl-ds closing likeds(closing_t) inz(*likeds);\n  dcl-s correcting ind;\n\n  closing.outcome = nxRef(payload: 'outcome');\n  if not lockOrder(nxRef(payload: 'orderId'): order: res)\n     or not checkResolvable(ctx: order: closing.outcome: res);\n    return;\n  endif;\n  if closing.outcome = ORDER_REJECTED\n     and not nxLockJournalAccounts(order.journalNo: 'orderId': *off: res);\n    return;\n  endif;\n\n  if not nxAuthoriseService(ctx: payload:\n                            'Order ' + order.orderId + ' resolved as ' + closing.outcome + ', '\n                            + nxMoneyText(order.amount) + ' ' + NX_IDR + ' by ' + order.rail:\n                            res);\n    return;\n  endif;\n\n  correcting = (order.status = ORDER_SETTLED);\n  closing.originBranch = nxOriginBranch(ctx: '');\n  if closeOrder(ctx: order: closing: res)\n     and resolveException(ctx: order.orderId: correcting: res);\n    reportOrder(res: order.orderId: closing.outcome);\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#checkResolvable": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "checkResolvable",
+   "start": 418,
+   "end": 463,
+   "text": "dcl-proc checkResolvable;\n  dcl-pi *n ind;\n    ctx     likeds(ctx_t) const;\n    order   likeds(order_t) const;\n    outcome varchar(8) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s maker varchar(10);\n  dcl-s mismatches int(10);\n\n  if order.orderId = '';\n    nxFail(res: NXE_ORDER_NOT_FOUND: 'orderId');\n    return *off;\n  endif;\n  exec sql\n    select j.maker,\n           (select count(*)\n              from EXCEPTION_ITEM e\n             where e.exception_type = 'RAIL_MISMATCH'\n               and e.source_ref = :order.orderId\n               and e.status = 'OPEN')\n      into :maker, :mismatches\n      from JOURNAL j\n     where j.journal_no = :order.journalNo;\n  if not nxSqlOk(sqlstate: sqlcode: 'read maker of order': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The payment order has no journal.');\n    return *off;\n  endif;\n\n  select;\n    when maker = ctx.userId;\n      nxFail(res: NXE_SELF_APPROVAL_FORBIDDEN: 'orderId');\n    when order.status = ORDER_SENT or order.status = ORDER_IN_DOUBT;\n      return *on;\n    // The bank booked a settlement and the rail said no. Only this contradiction can be corrected.\n    when order.status = ORDER_SETTLED and outcome = ORDER_REJECTED and mismatches > 0;\n      return *on;\n    other;\n      nxFail(res: NXE_ORDER_NOT_IN_DOUBT: 'orderId');\n  endsl;\n  return *off;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#closeOrder": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "closeOrder",
+   "start": 533,
+   "end": 576,
+   "text": "// Posts what the outcome needs and closes the order. For a rejection lock the accounts of the\n// transfer first.\ndcl-proc closeOrder;\n  dcl-pi *n ind;\n    ctx     likeds(ctx_t) const;\n    order   likeds(order_t) const;\n    closing likeds(closing_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s narrative like(text_t);\n  dcl-s journalNo int(20);\n  dcl-s resolvedAt timestamp;\n\n  // A settlement posts nothing to the payer. The lock is for ACCOUNT_CLOSE, which reads the orders\n  // of its account without waiting and relies on none of them ending meanwhile.\n  if not nxLockAccounts(order.accountNo: '': res)\n     or not readNarrative(order.journalNo: narrative: res);\n    return *off;\n  endif;\n\n  if closing.outcome = ORDER_SETTLED;\n    journalNo = postSettlement(ctx: order: closing.originBranch: narrative: res);\n  else;\n    // A settlement booked by mistake goes back before the transfer itself.\n    if order.settlementNo <> 0\n       and postReversal(ctx: order.settlementNo: closing.originBranch: narrative: res) = 0;\n      return *off;\n    endif;\n    journalNo = postReversal(ctx: order.journalNo: closing.originBranch: narrative: res);\n  endif;\n  if journalNo = 0;\n    return *off;\n  endif;\n\n  resolvedAt = nxNow();\n  exec sql\n    update PAYMENT_ORDER\n       set status = :closing.outcome,\n           settlement_journal_no = :journalNo,\n           resolved_at = :resolvedAt\n     where order_id = :order.orderId;\n  return nxSqlOk(sqlstate: sqlcode: 'close payment order': res);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/payment/OrderResolveHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/payment/OrderResolveHandler.java",
+   "symbol": "prepare",
+   "start": 55,
+   "end": 78,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        PaymentOrder order = orders.lock(payload.orderId())\n                .orElseThrow(() -> NxException.onField(ErrorCode.ORDER_NOT_FOUND, \"orderId\"));\n        if (order.maker().equals(context.maker().userId())) {\n            throw NxException.onField(ErrorCode.SELF_APPROVAL_FORBIDDEN, \"orderId\");\n        }\n        boolean contradicted = order.status() == Status.SETTLED && payload.outcome() == Status.REJECTED\n                && exceptions.isOpen(RailDelivery.MISMATCH, order.orderId());\n        if (order.status() != Status.SENT && order.status() != Status.IN_DOUBT && !contradicted) {\n            throw notInDoubt(order);\n        }\n        if (payload.outcome() == Status.REJECTED) {\n            AccountRules.requireNotClosed(AccountRules.existing(accounts.lock(order.accountNo()), order.accountNo(), \"orderId\"), \"orderId\");\n        }\n\n        String origin = context.originBranch(null);\n        String summary = \"Resolve \" + order.rail() + \" order \" + order.orderId() + \" as \" + payload.outcome();\n        return new Prepared(ApprovalTerms.withoutAmount(origin, summary).notDecidedBy(order.maker()), () -> {\n            Posting posting = end(order, payload.outcome(), context.journalHeader(origin));\n            closeException(order, contradicted, context.maker().userId());\n            return Effect.posted(posting).with(\"orderId\", order.orderId()).with(\"orderStatus\", payload.outcome().name());\n        });\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/payment/OrderResolveHandler.java#end": {
+   "file": "server/src/main/java/io/nexus400/reference/payment/OrderResolveHandler.java",
+   "symbol": "end",
+   "start": 80,
+   "end": 82,
+   "text": "    private Posting end(PaymentOrder order, Status outcome, JournalHeader header) {\n        return outcome == Status.SETTLED ? settlement.settle(order, header) : settlement.reject(order, header);\n    }"
+  },
+  "web/src/engine/handlers/rails.ts#railHandlers.ORDER_RESOLVE": {
+   "file": "web/src/engine/handlers/rails.ts",
+   "symbol": "railHandlers.ORDER_RESOLVE",
+   "start": 135,
+   "end": 153,
+   "text": "  ORDER_RESOLVE: (context, payload) => {\n    const order = orderById(context.state, payload.orderId)\n    if (order.maker === context.user.userId) reject('SELF_APPROVAL_FORBIDDEN', { field: 'orderId', detail: 'the maker of an order cannot resolve it' })\n    // The rail rejected an order that people had settled: the only way back from SETTLED.\n    const contradicted = payload.outcome === 'REJECTED' && order.status === 'SETTLED' && hasOpenException(context.state, 'RAIL_MISMATCH', order.orderId)\n    if (!isUnresolved(order) && !contradicted) reject('ORDER_NOT_IN_DOUBT', { field: 'orderId', detail: order.status })\n    if (payload.outcome === 'REJECTED') requireOpenAccounts(context.state, journalOf(context.state, order.reference), 'orderId')\n    const originBranch = originFor(context)\n    return {\n      originBranch,\n      summary: `Resolve ${order.orderId} as ${payload.outcome}`,\n      authority: null,\n      post: () => {\n        const journal = finishOrder(context, order, payload.outcome, originBranch)\n        resolveExceptions(context, contradicted ? 'RAIL_MISMATCH' : 'RAIL_TIMEOUT', order.orderId)\n        return posted(journal, { orderId: order.orderId, orderStatus: payload.outcome })\n      },\n    }\n  },"
+  },
+  "web/src/engine/handlers/rails.ts#finishOrder": {
+   "file": "web/src/engine/handlers/rails.ts",
+   "symbol": "finishOrder",
+   "start": 30,
+   "end": 48,
+   "text": "/**\n * Settles the order against the rail or reverses the outgoing journal, after its settlement if there is one. Every journal repeats\n * the narrative of the outgoing one, and all are posted before the order gets its final status.\n */\nfunction finishOrder(context: CommandContext, order: PaymentOrder, outcome: Outcome, originBranch: string): Journal {\n  const original = journalOf(context.state, order.reference)\n  if (outcome === 'REJECTED' && order.status === 'SETTLED') {\n    postReversal(context, journalOf(context.state, order.settlementReference), originBranch, original.narrative)\n  }\n  const amount = parseMoney(order.amount)\n  const journal = outcome === 'SETTLED'\n    ? postRequired(context, {\n        txnCode: 'EXS', originBranch, narrative: original.narrative,\n        lines: [onGl(HEAD_OFFICE, '2310', BASE_CURRENCY, 'D', amount), onGl(HEAD_OFFICE, rail(order.rail).settlementGl, BASE_CURRENCY, 'C', amount)],\n      })\n    : postReversal(context, original, originBranch, original.narrative)\n  context.work.patch(order, { status: outcome, settlementReference: journal.reference, resolvedAt: context.now() })\n  return journal\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#nxRailIn": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "nxRailIn",
+   "start": 658,
+   "end": 701,
+   "text": "dcl-proc nxRailIn export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds rail likeds(rail_t);\n  dcl-ds account likeds(account_t);\n  dcl-ds terms likeds(terms_t) inz(*likeds);\n  dcl-ds draft likeds(draft_t);\n  dcl-s amount like(money_t);\n  dcl-s reason like(symbol_t);\n  dcl-s journalNo int(20);\n\n  if not nxCheckScale(payload: 'amount': nxPostingScale(NX_IDR): res)\n     or not nxReadRail(nxRef(payload: 'rail'): rail: res)\n     or not findPayee(nxText(payload: 'toAccountNo'): account: reason: res);\n    return;\n  endif;\n\n  amount = nxAmount(payload: 'amount');\n  terms.hasAmount = *on;\n  terms.amount = amount;\n  terms.currency = NX_IDR;\n  terms.originBranch = nxOriginBranch(ctx: '');\n  terms.summary = 'Incoming credit by ' + rail.code + ', ' + nxMoneyText(amount) + ' ' + NX_IDR;\n  if not nxAuthorise(ctx: payload: terms: res);\n    return;\n  endif;\n\n  nxDraftOpen(draft: 'EXI': terms.originBranch: nxText(payload: 'senderName'));\n  nxDraftGl(draft: NX_CENTRAL: rail.settlementGl: NX_IDR: NX_DEBIT: amount);\n  if reason = '';\n    nxDraftAccount(draft: account: NX_CREDIT: amount);\n  else;\n    draft.txnCode = 'SUS';\n    nxDraftGl(draft: NX_CENTRAL: NX_GL_SUSPENSE: NX_IDR: NX_CREDIT: amount);\n  endif;\n  journalNo = nxPost(ctx: draft: res);\n  if journalNo <> 0 and reason <> '';\n    openSuspense(ctx: payload: reason: journalNo: res);\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#findPayee": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "findPayee",
+   "start": 703,
+   "end": 740,
+   "text": "// Locks the account to credit. reason stays empty when the credit is possible. Otherwise it is the\n// error symbol under which the money waits in suspense: an incoming credit is never refused.\ndcl-proc findPayee;\n  dcl-pi *n ind;\n    toAccountNo like(text_t) const;\n    account     likeds(account_t);\n    reason      like(symbol_t);\n    res         likeds(result_t);\n  end-pi;\n\n  dcl-ds attempt likeds(result_t) inz(*likeds);\n  dcl-s accountNo like(ref_t);\n  dcl-s creditable ind;\n\n  clear account;\n  reason = '';\n  // The sender may write any text. A longer one must not be cut into the number of an account.\n  if %len(toAccountNo) > %len(account.accountNo: *max);\n    reason = NXE_ACCOUNT_NOT_FOUND;\n    return *on;\n  endif;\n  accountNo = toAccountNo;\n  creditable = nxLoadAccount(accountNo: 'toAccountNo': account: attempt)\n               and nxCheckCredit(account: 'toAccountNo': attempt);\n  if attempt.retry or attempt.errorSymbol = NXE_INTERNAL_ERROR;\n    res = attempt;\n    return *off;\n  endif;\n  if not creditable;\n    reason = attempt.errorSymbol;\n  endif;\n  // The currency is judged after the kind of account and before its state.\n  if account.accountNo <> '' and account.currency <> NX_IDR\n     and reason <> NXE_PRODUCT_NOT_ELIGIBLE;\n    reason = NXE_CURRENCY_MISMATCH;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle#openSuspense": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrail.sqlrpgle",
+   "symbol": "openSuspense",
+   "start": 742,
+   "end": 778,
+   "text": "dcl-proc openSuspense;\n  dcl-pi *n;\n    ctx       likeds(ctx_t) const;\n    payload   likeds(payload_t) const;\n    reason    like(symbol_t) const;\n    journalNo int(20) const;\n    res       likeds(result_t);\n  end-pi;\n\n  dcl-s suspenseId like(id_t);\n  dcl-s rail like(ref_t);\n  dcl-s toAccountNo like(text_t);\n  dcl-s senderBank like(text_t);\n  dcl-s senderName like(text_t);\n  dcl-s amount like(money_t);\n  dcl-s createdAt timestamp;\n\n  suspenseId = nxNextId('SU': res);\n  if suspenseId = '';\n    return;\n  endif;\n  rail = nxRef(payload: 'rail');\n  toAccountNo = nxText(payload: 'toAccountNo');\n  senderBank = nxText(payload: 'senderBank');\n  senderName = nxText(payload: 'senderName');\n  amount = nxAmount(payload: 'amount');\n  createdAt = nxNow();\n  exec sql\n    insert into SUSPENSE_ITEM\n           (suspense_id, rail, to_account_no, amount, currency, reason, sender_bank, sender_name,\n            journal_no, business_date, created_at)\n    values (:suspenseId, :rail, :toAccountNo, :amount, 'IDR', :reason, :senderBank, :senderName,\n            :journalNo, :ctx.businessDate, :createdAt);\n  if nxSqlOk(sqlstate: sqlcode: 'insert suspense item': res);\n    nxAddDetail(res: 'suspenseId': suspenseId);\n  endif;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java#destination": {
+   "file": "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java",
+   "symbol": "destination",
+   "start": 71,
+   "end": 82,
+   "text": "    /** An account that can never take rupiah is named as such, whatever else stands against the credit. */\n    private static Destination destination(Map<String, Account> locked, String accountNo, Currency rupiah) {\n        try {\n            Account account = AccountRules.existing(locked, accountNo, \"toAccountNo\");\n            AccountRules.requireTransactional(account, \"toAccountNo\");\n            AccountRules.requireCurrency(account, rupiah, \"toAccountNo\");\n            AccountRules.requireCreditable(account, \"toAccountNo\");\n            return new Destination(account, null);\n        } catch (NxException refusal) {\n            return new Destination(null, refusal.code());\n        }\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java#park": {
+   "file": "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java",
+   "symbol": "park",
+   "start": 84,
+   "end": 90,
+   "text": "    private Effect park(CommandContext context, Payload payload, Currency rupiah, ErrorCode reason) {\n        Posting parked = post(context, payload, received(\"SUS\", payload, rupiah)\n                .creditGl(Gl.SUSPENSE, Branch.HEAD_OFFICE, rupiah.code(), payload.amount()));\n        String suspenseId = suspense.insert(new NewItem(payload.rail(), payload.toAccountNo(), payload.amount(), rupiah.code(), reason,\n                payload.senderBank(), payload.senderName()), parked);\n        return Effect.posted(parked).with(\"suspenseId\", suspenseId);\n    }"
+  },
+  "web/src/engine/handlers/rails.ts#incomingTarget": {
+   "file": "web/src/engine/handlers/rails.ts",
+   "symbol": "incomingTarget",
+   "start": 80,
+   "end": 92,
+   "text": "/** The account to credit, or the error symbol that sends the money to suspense. */\nfunction incomingTarget(state: EngineState, accountNo: string): { account: Account } | { reason: string } {\n  try {\n    const account = requireAccount(state, accountNo)\n    if (!isTransactional(account)) reject('PRODUCT_NOT_ELIGIBLE')\n    requireCurrency(account, BASE_CURRENCY)\n    checkCredit(account)\n    return { account }\n  } catch (error) {\n    if (error instanceof EngineError) return { reason: error.symbol }\n    throw error\n  }\n}"
+  },
+  "web/src/engine/handlers/rails.ts#creditIncoming": {
+   "file": "web/src/engine/handlers/rails.ts",
+   "symbol": "creditIncoming",
+   "start": 94,
+   "end": 99,
+   "text": "function creditIncoming(context: CommandContext, account: Account, settlementGl: string, amount: Minor, narrative: string): Journal {\n  return postRequired(context, {\n    txnCode: 'EXI', originBranch: originFor(context), narrative,\n    lines: [onGl(HEAD_OFFICE, settlementGl, BASE_CURRENCY, 'D', amount), onAccount(account, 'C', amount)],\n  })\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#draftCredits": {
+   "file": "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle",
+   "symbol": "draftCredits",
+   "start": 298,
+   "end": 320,
+   "text": "// Checks the lines in payload order and adds a credit for each. The first failing line refuses the\n// whole payroll.\ndcl-proc draftCredits;\n  dcl-pi *n ind;\n    payload likeds(payload_t) const;\n    payer   likeds(account_t) const;\n    draft   likeds(draft_t);\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds credited likeds(account_t);\n  dcl-s rowNo int(10);\n\n  for rowNo = 1 to payload.rowCount;\n    if not nxLoadAccount(payload.rows(rowNo).accountNo: nxLineField(rowNo: 'accountNo'): credited\n                         : res)\n       or not checkLine(payload.rows(rowNo): rowNo: payer: credited: res);\n      return *off;\n    endif;\n    nxDraftAccount(draft: credited: NX_CREDIT: payload.rows(rowNo).amount);\n  endfor;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle#checkLine": {
+   "file": "native/ibmi/qrpglesrc/ops/nxpay.sqlrpgle",
+   "symbol": "checkLine",
+   "start": 322,
+   "end": 350,
+   "text": "dcl-proc checkLine;\n  dcl-pi *n ind;\n    line     likeds(row_t) const;\n    rowNo    int(10) const;\n    payer    likeds(account_t) const;\n    credited likeds(account_t) const;\n    res      likeds(result_t);\n  end-pi;\n\n  dcl-s field varchar(40);\n\n  field = nxLineField(rowNo: 'accountNo');\n  if credited.accountNo = payer.accountNo;\n    nxFail(res: NXE_SAME_ACCOUNT: field);\n    return *off;\n  endif;\n  if not nxCheckCredit(credited: field: res);\n    return *off;\n  endif;\n  if credited.currency <> payer.currency;\n    nxFail(res: NXE_CURRENCY_MISMATCH: field);\n    return *off;\n  endif;\n  if line.decimals > payer.postingScale;\n    nxFail(res: NXE_AMOUNT_SCALE: nxLineField(rowNo: 'amount'));\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/payment/PayrollBatchHandler.java#credits": {
+   "file": "server/src/main/java/io/nexus400/reference/payment/PayrollBatchHandler.java",
+   "symbol": "credits",
+   "start": 88,
+   "end": 103,
+   "text": "    private static List<Credit> credits(List<Line> lines, Map<String, Account> locked, Account from, Currency currency) {\n        List<Credit> credits = new ArrayList<>(lines.size());\n        for (int index = 0; index < lines.size(); index++) {\n            Line line = lines.get(index);\n            String accountField = \"lines[\" + index + \"].accountNo\";\n            Account employee = AccountRules.existing(locked, line.accountNo(), accountField);\n            if (employee.accountNo().equals(from.accountNo())) {\n                throw NxException.onField(ErrorCode.SAME_ACCOUNT, accountField);\n            }\n            AccountRules.requireCreditable(employee, accountField);\n            AccountRules.requireCurrency(employee, currency, accountField);\n            AccountRules.requireScale(line.amount(), currency, \"lines[\" + index + \"].amount\");\n            credits.add(new Credit(employee, line.amount()));\n        }\n        return credits;\n    }"
+  },
+  "web/src/engine/handlers/transfers.ts#transferHandlers.PAYROLL_BATCH": {
+   "file": "web/src/engine/handlers/transfers.ts",
+   "symbol": "transferHandlers.PAYROLL_BATCH",
+   "start": 69,
+   "end": 100,
+   "text": "  PAYROLL_BATCH: (context, payload) => {\n    const { state } = context\n    const from = requireDebitAccount(state, payload.fromAccountNo)\n    const credits = payload.lines.map((line, index) => {\n      const field = `lines[${index}].accountNo`\n      const to = requireAccount(state, line.accountNo, field)\n      if (to.accountNo === from.accountNo) reject('SAME_ACCOUNT', { field })\n      checkCredit(to, field)\n      requireCurrency(to, from.currency, field)\n      return { to, amount: postingAmount(line.amount, from.currency, `lines[${index}].amount`) }\n    })\n    const total = sum(credits.map((credit) => credit.amount))\n    const charge = fee('PAYROLL_LINE', from.currency) * BigInt(credits.length)\n    requireFunds(state, from, total + charge, 'fromAccountNo')\n    const originBranch = originFor(context, from)\n    return {\n      originBranch,\n      summary: `Payroll ${payload.batchName}, ${credits.length} lines, ${amountText(total, from.currency)}`,\n      authority: { amount: total, currency: from.currency },\n      post: () => {\n        const lines: DraftLine[] = [\n          onAccount(from, 'D', total),\n          ...credits.map((credit) => onAccount(credit.to, 'C', credit.amount)),\n          onAccount(from, 'D', charge),\n          onGl(from.branch, '4010', from.currency, 'C', charge),\n        ]\n        const journal = postRequired(context, { txnCode: 'PAY', originBranch, narrative: payload.batchName, lines })\n        recordUsage(context, from, total)\n        return posted(journal)\n      },\n    }\n  },"
+  }
+ }
+}

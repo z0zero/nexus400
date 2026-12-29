@@ -1,0 +1,57 @@
+{
+ "id": "SC-003-cross-branch-transfer",
+ "title": "Cross-branch transfer with inter-branch lines",
+ "description": "001 pays 750000 to 002, so 1900 is credited at 001 and debited at 002. The 100000 from 002 to 003 is reversed with its 1900 lines. Hand: 12500000 - 750000 = 11750000; 15000000 + 750000 - 100000 + 100000 = 15750000.",
+ "seed": "core",
+ "tags": ["transfer", "interbranch", "reversal"],
+ "steps": [
+  {
+   "id": "bandung-jakarta",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc003-bandung-jakarta",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "002400000001", "amount": "750000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "jakarta-surabaya",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc003-jakarta-surabaya",
+   "payload": {"fromAccountNo": "002400000001", "toAccountNo": "003400000001", "amount": "100000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "other-branch-maker",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc003-other-branch-maker",
+   "payload": {"reference": "${jakarta-surabaya.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {
+   "id": "reversal-request",
+   "actor": "TELLER21",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc003-reversal-request",
+   "payload": {"reference": "${jakarta-surabaya.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "other-branch-checker",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc003-other-branch-checker",
+   "payload": {"approvalId": "${reversal-request.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "BRANCH_SCOPE"}
+  },
+  {"id": "reversal-approve", "actor": "HEADTLR21", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc003-reversal-approve", "payload": {"approvalId": "${reversal-request.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc003-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"ledger": {"001400000001": "11750000.00", "002400000001": "15750000.00", "003400000001": "6400000.00"}, "gl": {"001/1900/IDR": "-750000.00", "002/1900/IDR": "750000.00", "003/1900/IDR": "0.00"}, "journalCount": 3}
+}

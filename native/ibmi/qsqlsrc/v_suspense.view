@@ -1,0 +1,13 @@
+create or replace view V_SUSPENSE (
+  suspense_id for column SUSPID, rail, to_account_no for column TOACCTNO, amount, currency, reason,
+  sender_bank for column SENDBANK, sender_name for column SENDNAME, suspense_status for column SUSPSTS,
+  reference, resolution_reference for column RESREF, business_date for column BUSDATE, created_at,
+  resolved_at for column RESOLVEDAT
+) as
+select i.suspense_id, i.rail, i.to_account_no, i.amount, i.currency, i.reason, i.sender_bank, i.sender_name, i.status,
+       j.reference, r.reference, i.business_date, i.created_at, i.resolved_at
+  from SUSPENSE_ITEM i
+  join JOURNAL j on j.journal_no = i.journal_no
+  left join JOURNAL r on r.journal_no = i.resolution_journal_no;
+
+label on table V_SUSPENSE is 'Suspense items';

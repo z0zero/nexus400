@@ -1,0 +1,227 @@
+{
+ "id": "SC-041-order-maker",
+ "title": "The maker of an order cannot resolve it",
+ "description": "The first order returns 1000000 + 2500, so 001400000001 keeps 12500000. RTGS 300000000 + 30000 leaves 850000000 - 300030000 = 549970000. The mobile order leaves 7800000 - 502500 = 7297500. The rule names the maker, who may neither request nor decide a resolution, also after another user approved the order and after the order was resolved. The second request for the mobile order comes too late. The head teller is refused as the maker of the order before the role is looked at, and 001400000003 gets 300000 + 2500 back.",
+ "seed": "core",
+ "tags": ["rails", "exceptions", "maker-checker"],
+ "steps": [
+  {
+   "id": "timeout",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc041-timeout",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000888", "beneficiaryName": "Synthetic Beneficiary", "amount": "1000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "own-refund",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-own-refund",
+   "payload": {"orderId": "${timeout.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "own-settlement",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-own-settlement",
+   "payload": {"orderId": "${timeout.result.orderId}", "outcome": "SETTLED"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {"id": "refund", "actor": "BACKOFC02", "channel": "TELLER", "operation": "ORDER_RESOLVE", "requestKey": "sc041-refund", "payload": {"orderId": "${timeout.result.orderId}", "outcome": "REJECTED"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {
+   "id": "refund-by-maker",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc041-refund-by-maker",
+   "payload": {"approvalId": "${refund.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "refund-by-maker-reject",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc041-refund-by-maker-reject",
+   "payload": {"approvalId": "${refund.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "refund-self",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc041-refund-self",
+   "payload": {"approvalId": "${refund.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "refund-manager",
+   "actor": "BRMGR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc041-refund-manager",
+   "payload": {"approvalId": "${refund.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "refund-approve", "actor": "FINANCE01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc041-refund-approve", "payload": {"approvalId": "${refund.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "own-after-refund",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-own-after-refund",
+   "payload": {"orderId": "${timeout.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "refund-again",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-refund-again",
+   "payload": {"orderId": "${timeout.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT"}
+  },
+  {
+   "id": "large",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc041-large",
+   "payload": {"rail": "RTGS", "fromAccountNo": "003410000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000888", "beneficiaryName": "Synthetic Beneficiary", "amount": "300000000.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "large-approve", "actor": "BRMGR31", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc041-large-approve", "payload": {"approvalId": "${large.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "own-large",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-own-large",
+   "payload": {"orderId": "${large-approve.result.orderId}", "outcome": "SETTLED"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "settle-large",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-settle-large",
+   "payload": {"orderId": "${large-approve.result.orderId}", "outcome": "SETTLED"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "settle-large-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc041-settle-large-approve", "payload": {"approvalId": "${settle-large.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "mobile-timeout",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc041-mobile-timeout",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000002", "toBank": "Synthetic Bank", "toAccountNo": "7700000888", "beneficiaryName": "Synthetic Beneficiary", "amount": "500000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "finance-request",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-finance-request",
+   "payload": {"orderId": "${mobile-timeout.result.orderId}", "outcome": "SETTLED"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "settle-mobile",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-settle-mobile",
+   "payload": {"orderId": "${mobile-timeout.result.orderId}", "outcome": "SETTLED"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "refund-mobile",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-refund-mobile",
+   "payload": {"orderId": "${mobile-timeout.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "settle-mobile-approve", "actor": "BACKOFC02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc041-settle-mobile-approve", "payload": {"approvalId": "${settle-mobile.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "refund-mobile-late",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc041-refund-mobile-late",
+   "payload": {"approvalId": "${refund-mobile.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT"}
+  },
+  {
+   "id": "refund-mobile-reject",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "REJECT",
+   "requestKey": "sc041-refund-mobile-reject",
+   "payload": {"approvalId": "${refund-mobile.approvalId}", "reason": "Not supported by documents"},
+   "expect": {"status": "COMPLETED"}
+  },
+  {
+   "id": "head-teller-order",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc041-head-teller-order",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000003", "toBank": "Synthetic Bank", "toAccountNo": "7700000888", "beneficiaryName": "Synthetic Beneficiary", "amount": "300000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "refund-head-teller",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc041-refund-head-teller",
+   "payload": {"orderId": "${head-teller-order.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "refund-by-head-teller",
+   "actor": "HEADTLR01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc041-refund-by-head-teller",
+   "payload": {"approvalId": "${refund-head-teller.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "refund-by-other-head-teller",
+   "actor": "HEADTLR02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc041-refund-by-other-head-teller",
+   "payload": {"approvalId": "${refund-head-teller.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {
+   "id": "refund-head-teller-approve",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc041-refund-head-teller-approve",
+   "payload": {"approvalId": "${refund-head-teller.approvalId}"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc041-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001400000001": "12500000.00", "001400000002": "7297500.00", "001400000003": "5600000.00", "003410000001": "549970000.00"},
+  "gl": {"000/2310/IDR": "0.00", "000/1130/IDR": "49700000000.00", "000/1110/IDR": "19999500000.00", "001/4010/IDR": "-2500.00", "003/4010/IDR": "-30000.00"},
+  "journalCount": 8
+ }
+}

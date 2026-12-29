@@ -1,0 +1,14 @@
+create or replace table IDEMPOTENCY_RECORD for system name IDEMREC (
+  request_key for column REQKEY varchar(64) not null,
+  user_id varchar(10) not null,
+  operation varchar(24) not null,
+  channel varchar(10) not null,
+  business_date for column BUSDATE date not null,
+  fingerprint for column FINGERPRT char(64) not null,
+  result_json for column RESULTJSON clob(131072) ccsid 1208 not null,
+  created_at timestamp not null,
+  constraint idempotency_record_pk primary key (request_key),
+  constraint idempotency_record_operation foreign key (operation) references OPERATION (code)
+);
+
+label on table IDEMPOTENCY_RECORD is 'Stored results by request key';

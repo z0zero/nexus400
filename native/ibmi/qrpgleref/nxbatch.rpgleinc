@@ -1,0 +1,46 @@
+**free
+/if defined(NXBATCH_INC)
+/eof
+/endif
+/define NXBATCH_INC
+
+/include 'qrpgleref/nxops.rpgleinc'
+
+// Service program NXBATCH: restartable SOD, EOD, EOM and EOY steps.
+
+// The sandbox fault failAtStep belongs to the payload check of the gate, before the idempotency
+// check. VALIDATION_FAILED when the step is not one of the kind or the sandbox controls are off.
+dcl-pr nxCheckBatchFault ind;
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// BATCH_RUN. Commits its records and every step with nxCommit, so the lock that the gate took for
+// the request key is gone after the first one. An object lock on data area NXBCHRUN keeps every
+// other batch command out (BATCH_SEQUENCE). Once the run has started or resumed, ctx.businessDate
+// is its date. With BATCH_STEP_FAILED res.detail holds the run and its steps.
+// The completion of the run is left to the commit of the gate, so the gate also ends the lock.
+dcl-pr nxBatchRun;
+  ctx     likeds(ctx_t);
+  payload likeds(payload_t) const;
+  res     likeds(result_t);
+end-pr;
+
+// Lets the next batch command in. The gate calls it when its last transaction has ended. It does
+// nothing when this job holds no run lock.
+dcl-pr nxReleaseBatch end-pr;
+
+dcl-ds dueBatch_t qualified template inz;
+  kind         varchar(3);
+  businessDate date(*iso);
+  // Empty for a batch that has not started, otherwise RUNNING or FAILED.
+  status       varchar(9);
+  runId        varchar(20);
+end-ds;
+
+// The batch that has to run next: an unfinished one, otherwise the first of EOD, EOM, EOY and SOD
+// that the current business date still needs. It reads only and holds nothing.
+dcl-pr nxNextBatch ind;
+  due likeds(dueBatch_t);
+  res likeds(result_t);
+end-pr;

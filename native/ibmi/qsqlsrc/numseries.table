@@ -1,0 +1,8 @@
+create or replace table NUMBER_SERIES for system name NUMSERIES (
+  series varchar(12) not null,
+  last_number for column LASTNBR bigint not null,
+  constraint number_series_pk primary key (series),
+  constraint number_series_positive check (last_number >= 0)
+);
+
+label on table NUMBER_SERIES is 'Gap-free numbers per branch and class';

@@ -1,0 +1,95 @@
+{
+ "evidence": "data-profile",
+ "profile": "stress",
+ "evidenceClass": "REFERENCE",
+ "passed": true,
+ "startedAt": "2026-12-29T12:03:45+00:00",
+ "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+ "digests": {
+  "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+  "sources": "7ca5d4af1ffc3c56e04123c650f9b75080218bcd668781e2570e7b2ca7530591"
+ },
+ "sources": [
+  "tools/datagen",
+  "tools/evidence/data.mjs",
+  "server",
+  "deploy",
+  "contracts"
+ ],
+ "environment": {
+  "processors": 4,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryMiB": 16087,
+  "system": "Linux 6.18.44-fc-v5796",
+  "python": "3.13.18",
+  "java": "21.0.13.1",
+  "database": "postgres (PostgreSQL) 17.12"
+ },
+ "finishedAt": "2026-12-29T12:08:42+00:00",
+ "loadAverage": {
+  "before": [
+   1.63,
+   2.98,
+   3.2
+  ],
+  "after": [
+   1.54,
+   1.9,
+   2.65
+  ]
+ },
+ "command": "node tools/evidence/data.mjs stress --customers=20000 --accounts=30000 --transactions=300000",
+ "trialCommand": "python3 tools/datagen/trial.py stress --customers=20000 --accounts=30000 --transactions=300000",
+ "size": {
+  "customers": 20000,
+  "accounts": 30000,
+  "transactions": 300000
+ },
+ "measured": {
+  "generate first": {
+   "seconds": 14.1,
+   "peakMiB": 83
+  },
+  "generate second": {
+   "seconds": 14,
+   "peakMiB": 83
+  },
+  "manifestSha256": "104826123925f2a12375bb16b83a19ac19fb5a31444c814320b84f8ce126ac00",
+  "rows": 2958769,
+  "csvBytes": 203338350,
+  "verify": {
+   "seconds": 23.2,
+   "peakMiB": 94
+  },
+  "load": {
+   "seconds": {
+    "remove": 0.04,
+    "copy": 176.81,
+    "constraints": 35.66,
+    "analyze": 1.21,
+    "validate": 6.54,
+    "commit": 0.02,
+    "vacuum": 0.5
+   },
+   "peakMiB": 25,
+   "databaseBytes": 571397811
+  },
+  "databasePeakMiB": 1881,
+  "reconcileSeconds": [
+   1.412,
+   1.254,
+   1.259
+  ],
+  "querySeconds": {
+   "overview": 0.186,
+   "customers": 0.044,
+   "statement": 0.049,
+   "journals": 0.082,
+   "trial balance": 0.347,
+   "balance sheet": 0.346,
+   "income statement": 0.179,
+   "payment orders": 0.206,
+   "approvals": 0.036
+  }
+ }
+}

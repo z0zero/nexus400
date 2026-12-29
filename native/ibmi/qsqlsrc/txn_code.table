@@ -1,0 +1,10 @@
+create or replace table TXN_CODE (
+  code varchar(3) not null,
+  name varchar(60) ccsid 1208 not null,
+  customer_initiated for column CUSTINIT char(1) not null,
+  reversible char(1) not null,
+  constraint txn_code_pk primary key (code),
+  constraint txn_code_flags check (customer_initiated in ('Y', 'N') and reversible in ('Y', 'N'))
+);
+
+label on table TXN_CODE is 'Transaction codes';

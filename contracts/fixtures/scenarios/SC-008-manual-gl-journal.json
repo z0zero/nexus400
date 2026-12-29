@@ -1,0 +1,140 @@
+{
+ "id": "SC-008-manual-gl-journal",
+ "title": "Manual GL journal checks, approval and reversal",
+ "description": "Expense 1000000 at 001 against a sundry liability at 002 needs 1900: credit at 001, debit at 002. The USD journal is reversed to zero by two finance users; a teller may not reverse a manual journal.",
+ "seed": "core",
+ "tags": ["gl", "maker-checker", "interbranch"],
+ "steps": [
+  {
+   "id": "unbalanced",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc008-unbalanced",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "5900", "currency": "IDR", "drCr": "D", "amount": "1000000.00"}, {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "C", "amount": "900000.00"}]},
+   "expect": {"status": "REJECTED", "error": "UNBALANCED_JOURNAL"}
+  },
+  {
+   "id": "unbalanced-by-currency",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc008-unbalanced-by-currency",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "1990", "currency": "USD", "drCr": "D", "amount": "100.00"}, {"branch": "001", "gl": "2990", "currency": "SGD", "drCr": "C", "amount": "100.00"}]},
+   "expect": {"status": "REJECTED", "error": "UNBALANCED_JOURNAL"}
+  },
+  {
+   "id": "single-line",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc008-single-line",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "5900", "currency": "IDR", "drCr": "D", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "unknown-branch",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc008-unknown-branch",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "009", "gl": "5900", "currency": "IDR", "drCr": "D", "amount": "1000.00"}, {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "C", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "control-account",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc008-control-account",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "5900", "currency": "IDR", "drCr": "D", "amount": "1000.00"}, {"branch": "001", "gl": "2010", "currency": "IDR", "drCr": "C", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "GL_ACCOUNT_INVALID"}
+  },
+  {
+   "id": "unknown-account",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc008-unknown-account",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "5999", "currency": "IDR", "drCr": "D", "amount": "1000.00"}, {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "C", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "GL_ACCOUNT_INVALID"}
+  },
+  {
+   "id": "fraction-of-rupiah",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc008-fraction-of-rupiah",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "5900", "currency": "IDR", "drCr": "D", "amount": "1000.50"}, {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "C", "amount": "1000.50"}]},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_SCALE"}
+  },
+  {
+   "id": "zero-line",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc008-zero-line",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "5900", "currency": "IDR", "drCr": "D", "amount": "0.00"}, {"branch": "001", "gl": "2990", "currency": "IDR", "drCr": "C", "amount": "0.00"}]},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "balanced",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc008-balanced",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "5900", "currency": "IDR", "drCr": "D", "amount": "1000000.00"}, {"branch": "002", "gl": "2990", "currency": "IDR", "drCr": "C", "amount": "1000000.00"}]},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "self-approval",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc008-self-approval",
+   "payload": {"approvalId": "${balanced.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {
+   "id": "admin-approval",
+   "actor": "ADMIN01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc008-admin-approval",
+   "payload": {"approvalId": "${balanced.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "AUTHORITY_INSUFFICIENT"}
+  },
+  {"id": "balanced-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc008-balanced-approve", "payload": {"approvalId": "${balanced.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "usd",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "GL_JOURNAL",
+   "requestKey": "sc008-usd",
+   "payload": {"narrative": "Manual entry", "lines": [{"branch": "001", "gl": "1990", "currency": "USD", "drCr": "D", "amount": "25.50"}, {"branch": "001", "gl": "4010", "currency": "USD", "drCr": "C", "amount": "25.50"}]},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "usd-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc008-usd-approve", "payload": {"approvalId": "${usd.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "usd-reversal-by-branch",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc008-usd-reversal-by-branch",
+   "payload": {"reference": "${usd-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "REJECTED", "error": "FORBIDDEN"}
+  },
+  {
+   "id": "usd-reversal",
+   "actor": "FINANCE01",
+   "channel": "TELLER",
+   "operation": "REVERSAL",
+   "requestKey": "sc008-usd-reversal",
+   "payload": {"reference": "${usd-approve.reference}", "reason": "Customer correction"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "usd-reversal-approve", "actor": "FINANCE02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc008-usd-reversal-approve", "payload": {"approvalId": "${usd-reversal.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc008-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {"gl": {"001/5900/IDR": "1000000.00", "002/2990/IDR": "-1000000.00", "001/1900/IDR": "-1000000.00", "002/1900/IDR": "1000000.00", "001/1990/USD": "0.00", "001/4010/USD": "0.00"}, "journalCount": 3}
+}

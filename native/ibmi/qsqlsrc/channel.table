@@ -1,0 +1,9 @@
+create or replace table CHANNEL (
+  code varchar(10) not null,
+  name varchar(60) ccsid 1208 not null,
+  branch_counter for column COUNTER char(1) not null,
+  constraint channel_pk primary key (code),
+  constraint channel_counter check (branch_counter in ('Y', 'N'))
+);
+
+label on table CHANNEL is 'Command channels';

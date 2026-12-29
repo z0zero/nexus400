@@ -1,0 +1,10 @@
+create or replace table BRANCH (
+  code varchar(3) not null,
+  name varchar(60) ccsid 1208 not null,
+  city varchar(40) ccsid 1208 not null,
+  kind varchar(12) not null,
+  constraint branch_pk primary key (code),
+  constraint branch_kind check (kind in ('HEAD_OFFICE', 'BRANCH'))
+);
+
+label on table BRANCH is 'Branches';

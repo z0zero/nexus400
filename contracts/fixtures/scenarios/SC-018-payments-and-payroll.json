@@ -1,0 +1,174 @@
+{
+ "id": "SC-018-payments-and-payroll",
+ "title": "Virtual account, bill, QRIS and payroll",
+ "description": "001400000001: 12500000 - 1000000 - 350000 - 2500 + 2000000 = 13147500. Payroll 7500000 + 3 * 1000 leaves the giro 29300000 - 7503000 = 21797000. 997500 + 2500 empties 001400000005. Billers 350000 + 997500 = 1347500. Fees 2500 + 2500 + 3000 = 8000. Failed payrolls post nothing.",
+ "seed": "core",
+ "tags": ["payments", "payroll", "fees", "maker-checker"],
+ "steps": [
+  {
+   "id": "virtual-account",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "VA_PAYMENT",
+   "requestKey": "sc018-virtual-account",
+   "payload": {"vaNo": "88003000000001", "fromAccountNo": "001400000001", "amount": "1000000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "unknown-virtual-account",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "VA_PAYMENT",
+   "requestKey": "sc018-unknown-virtual-account",
+   "payload": {"vaNo": "88009999999999", "fromAccountNo": "001400000001", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "VA_NOT_FOUND"}
+  },
+  {
+   "id": "own-virtual-account",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "VA_PAYMENT",
+   "requestKey": "sc018-own-virtual-account",
+   "payload": {"vaNo": "88001000000001", "fromAccountNo": "001410000001", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "SAME_ACCOUNT"}
+  },
+  {
+   "id": "bill",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "BILL_PAYMENT",
+   "requestKey": "sc018-bill",
+   "payload": {"billerCode": "PWR01", "billReference": "SYN-2026-01", "fromAccountNo": "001400000001", "amount": "350000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "unknown-biller",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "BILL_PAYMENT",
+   "requestKey": "sc018-unknown-biller",
+   "payload": {"billerCode": "GAS99", "billReference": "SYN-2026-01", "fromAccountNo": "001400000001", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "BILLER_NOT_FOUND"}
+  },
+  {
+   "id": "bill-fee-not-covered",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "BILL_PAYMENT",
+   "requestKey": "sc018-bill-fee-not-covered",
+   "payload": {"billerCode": "WTR01", "billReference": "SYN-2026-01", "fromAccountNo": "001400000005", "amount": "997501.00"},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "bill-exact-balance",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "BILL_PAYMENT",
+   "requestKey": "sc018-bill-exact-balance",
+   "payload": {"billerCode": "WTR01", "billReference": "SYN-2026-01", "fromAccountNo": "001400000005", "amount": "997500.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "qris", "actor": "SVCCHNL", "channel": "MOBILE", "operation": "QRIS_PAYMENT", "requestKey": "sc018-qris", "payload": {"merchantId": "QR0001", "fromAccountNo": "001400000003", "amount": "75000.00"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "unknown-merchant",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "QRIS_PAYMENT",
+   "requestKey": "sc018-unknown-merchant",
+   "payload": {"merchantId": "QR9999", "fromAccountNo": "001400000003", "amount": "1000.00"},
+   "expect": {"status": "REJECTED", "error": "MERCHANT_NOT_FOUND"}
+  },
+  {
+   "id": "qris-over-range",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "QRIS_PAYMENT",
+   "requestKey": "sc018-qris-over-range",
+   "payload": {"merchantId": "QR0002", "fromAccountNo": "001400000001", "amount": "10000001.00"},
+   "expect": {"status": "REJECTED", "error": "RAIL_AMOUNT_RANGE"}
+  },
+  {
+   "id": "payroll-unknown-line",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "PAYROLL_BATCH",
+   "requestKey": "sc018-payroll-unknown-line",
+   "payload": {"fromAccountNo": "001410000001", "batchName": "January payroll", "lines": [{"accountNo": "001400000001", "amount": "2000000.00"}, {"accountNo": "001400009999", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_NOT_FOUND"}
+  },
+  {
+   "id": "payroll-dormant-line",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "PAYROLL_BATCH",
+   "requestKey": "sc018-payroll-dormant-line",
+   "payload": {"fromAccountNo": "001410000001", "batchName": "January payroll", "lines": [{"accountNo": "001400000001", "amount": "2000000.00"}, {"accountNo": "001400000006", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "ACCOUNT_DORMANT"}
+  },
+  {
+   "id": "payroll-own-account",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "PAYROLL_BATCH",
+   "requestKey": "sc018-payroll-own-account",
+   "payload": {"fromAccountNo": "001410000001", "batchName": "January payroll", "lines": [{"accountNo": "001400000001", "amount": "2000000.00"}, {"accountNo": "001410000001", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "SAME_ACCOUNT"}
+  },
+  {
+   "id": "payroll-usd-line",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "PAYROLL_BATCH",
+   "requestKey": "sc018-payroll-usd-line",
+   "payload": {"fromAccountNo": "001410000001", "batchName": "January payroll", "lines": [{"accountNo": "001400000001", "amount": "2000000.00"}, {"accountNo": "001420000001", "amount": "10.00"}]},
+   "expect": {"status": "REJECTED", "error": "CURRENCY_MISMATCH"}
+  },
+  {
+   "id": "payroll-zero-line",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "PAYROLL_BATCH",
+   "requestKey": "sc018-payroll-zero-line",
+   "payload": {"fromAccountNo": "001410000001", "batchName": "January payroll", "lines": [{"accountNo": "001400000001", "amount": "2000000.00"}, {"accountNo": "001400000002", "amount": "0.00"}]},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_INVALID"}
+  },
+  {
+   "id": "payroll-fee-not-covered",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "PAYROLL_BATCH",
+   "requestKey": "sc018-payroll-fee-not-covered",
+   "payload": {"fromAccountNo": "001410000001", "batchName": "January payroll", "lines": [{"accountNo": "001400000001", "amount": "29299000.00"}, {"accountNo": "001400000002", "amount": "1000.00"}]},
+   "expect": {"status": "REJECTED", "error": "INSUFFICIENT_FUNDS"}
+  },
+  {
+   "id": "payroll",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "PAYROLL_BATCH",
+   "requestKey": "sc018-payroll",
+   "payload": {
+    "fromAccountNo": "001410000001",
+    "batchName": "January payroll",
+    "lines": [{"accountNo": "001400000001", "amount": "2000000.00"}, {"accountNo": "001400000002", "amount": "2500000.00"}, {"accountNo": "002400000001", "amount": "3000000.00"}]
+   },
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "payroll-self-approval",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc018-payroll-self-approval",
+   "payload": {"approvalId": "${payroll.approvalId}"},
+   "expect": {"status": "REJECTED", "error": "SELF_APPROVAL_FORBIDDEN"}
+  },
+  {"id": "payroll-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc018-payroll-approve", "payload": {"approvalId": "${payroll.approvalId}"}, "expect": {"status": "POSTED"}},
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc018-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001400000001": "13147500.00", "001400000002": "10300000.00", "002400000001": "18000000.00", "001410000001": "21797000.00", "003410000001": "851000000.00", "001400000005": "0.00", "001400000003": "5525000.00"},
+  "gl": {"000/2400/IDR": "-1347500.00", "001/4010/IDR": "-8000.00", "000/1140/IDR": "999925000.00"},
+  "journalCount": 5
+ }
+}

@@ -1,0 +1,154 @@
+@layer ui {
+  .dock {
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-top: 2px solid var(--ink);
+    background: var(--sheet);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* A low window, such as a large zoom or a phone on its side, belongs to the work. The keys then stand at the end of the page. */
+  @media (max-height: 480px) {
+    .dock {
+      position: static;
+    }
+  }
+
+  .message {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    padding: 5px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .mark {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    background: currentColor;
+    forced-color-adjust: none;
+  }
+
+  .code {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .ok {
+    color: var(--posted);
+    font-weight: 600;
+  }
+
+  .wait {
+    color: var(--wait);
+    font-weight: 600;
+  }
+
+  .fail {
+    color: var(--fail);
+    font-weight: 600;
+  }
+
+  .unknown {
+    color: var(--unknown);
+    font-weight: 600;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 6px 12px 6px 6px;
+  }
+
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .key {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-height: 36px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 2px;
+    background: none;
+    text-align: start;
+  }
+
+  .key:hover {
+    background: var(--action-tint);
+  }
+
+  .key kbd {
+    color: var(--action-strong);
+    font: 650 13px/20px var(--mono);
+  }
+
+  /* The keys may take a second line, the command does not. */
+  .primary {
+    flex: none;
+    margin-left: auto;
+  }
+
+  .primary kbd {
+    font: 650 13px/20px var(--mono);
+  }
+
+  .more {
+    display: none;
+  }
+
+  .sheetKeys {
+    display: grid;
+    gap: 4px;
+  }
+
+  .sheetKeys .key {
+    min-height: 48px;
+    align-items: center;
+    border-bottom: 1px solid var(--rule);
+    font-size: 16px;
+  }
+
+  .sheetKeys kbd {
+    min-width: 44px;
+  }
+
+  @media (pointer: coarse) {
+    .key {
+      min-height: 44px;
+      padding-block: 12px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .keys,
+    .primary kbd {
+      display: none;
+    }
+
+    .bar {
+      gap: 8px;
+      padding: 8px 16px;
+    }
+
+    .more {
+      display: inline-flex;
+    }
+
+    .primary {
+      flex: 1;
+      margin: 0;
+    }
+  }
+}

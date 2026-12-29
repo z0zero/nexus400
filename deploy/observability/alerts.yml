@@ -1,0 +1,83 @@
+# What an operator has to know without looking. Every rule is tried in alerts.test.yml.
+#
+# A series appears with its first event. "x unless x offset 10m" finds that first event, "increase(x) > 0" the ones after it. Without
+# "> 0" the zero of a series that does not grow would hide the first event.
+groups:
+  - name: nexus400
+    rules:
+      - alert: ServerDoesNotAnswer
+        expr: up{job="nexus400"} == 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: The server does not answer on its management port.
+          action: Read the last lines of its log. No command is lost, clients repeat with the same request key.
+
+      - alert: OutcomeUnknown
+        expr: |
+          sum by (operation) (
+            increase(nexus_command_outcomes_total{outcome="OUTCOME_UNKNOWN"}[10m]) > 0
+            or (nexus_command_outcomes_total{outcome="OUTCOME_UNKNOWN"} unless nexus_command_outcomes_total offset 10m)
+          ) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "The connection broke during {{ $labels.operation }}. The command may be posted."
+          action: Find the correlation id in the log, then the audit record and the journal with this id.
+
+      - alert: CommandFailedInside
+        expr: |
+          sum by (operation) (
+            increase(nexus_command_outcomes_total{outcome="INTERNAL_ERROR"}[10m]) > 0
+            or (nexus_command_outcomes_total{outcome="INTERNAL_ERROR"} unless nexus_command_outcomes_total offset 10m)
+          ) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.operation }} failed for a reason the contract does not know. Nothing was posted."
+          action: The log holds the cause next to the correlation id.
+
+      - alert: BooksDoNotAgree
+        expr: |
+          sum (
+            increase(nexus_reconciliations_total{result="FAIL"}[1h]) > 0
+            or (nexus_reconciliations_total{result="FAIL"} unless nexus_reconciliations_total offset 1h)
+          ) > 0
+        labels: { severity: page }
+        annotations:
+          summary: A control total does not agree.
+          action: Open the reconciliation page. It shows both sides of the check and the exception.
+
+      - alert: BatchStopped
+        expr: |
+          sum by (kind, step) (
+            increase(nexus_batch_steps_seconds_count{outcome="FAILED"}[1h]) > 0
+            or (nexus_batch_steps_seconds_count{outcome="FAILED"} unless nexus_batch_steps_seconds_count offset 1h)
+          ) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.kind }} stopped at {{ $labels.step }}."
+          action: Remove the cause and start the same batch again. It continues at the step that failed.
+
+      - alert: LocksExhausted
+        expr: sum(increase(nexus_command_outcomes_total{outcome="CONCURRENCY_EXHAUSTED"}[10m])) > 5
+        labels: { severity: ticket }
+        annotations:
+          summary: Commands give up because others hold their locks or every connection is in use.
+          action: Look at connections in use and at retries by operation.
+
+      - alert: CommandsAreSlow
+        # Batches are left out, because they take as long as the bank is large.
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(nexus_commands_seconds_bucket{operation!="BATCH_RUN"}[5m]))) > 1
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: One command in twenty takes longer than a second.
+          action: Compare the time by operation with connections in use and garbage collection.
+
+      - alert: ConnectionsRunOut
+        expr: hikaricp_connections_pending > 0
+        for: 2m
+        labels: { severity: ticket }
+        annotations:
+          summary: Requests wait for a connection to the database.
+          action: Look for a long query or a batch. A request gives up after a few seconds and may be repeated.

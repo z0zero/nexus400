@@ -1,0 +1,12 @@
+create or replace table MONTHLY_FEE for system name MTHFEE (
+  account_no varchar(12) not null,
+  period_end date not null,
+  amount decimal(19, 2) not null,
+  journal_no bigint,
+  constraint monthly_fee_pk primary key (account_no, period_end),
+  constraint monthly_fee_account foreign key (account_no) references ACCOUNT (account_no),
+  constraint monthly_fee_journal foreign key (journal_no) references JOURNAL (journal_no),
+  constraint monthly_fee_amount check (amount >= 0)
+);
+
+label on table MONTHLY_FEE is 'Monthly account fees';

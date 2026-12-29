@@ -1,0 +1,8 @@
+create or replace table MERCHANT (
+  merchant_id for column MERCHID varchar(10) not null,
+  name varchar(60) ccsid 1208 not null,
+  city varchar(40) ccsid 1208 not null,
+  constraint merchant_pk primary key (merchant_id)
+);
+
+label on table MERCHANT is 'Synthetic QRIS merchants';

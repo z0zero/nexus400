@@ -1,0 +1,12 @@
+{
+  "parameters": [
+    { "key": "tax.interest.ratePercent", "value": "20.000000", "type": "RATE", "description": "Final withholding tax on deposit interest" },
+    { "key": "tax.interest.exemptUpTo", "value": "7500000.00", "type": "MONEY_IDR", "description": "IDR balance or placement at or below which deposit interest is exempt" },
+    { "key": "fx.rate.maxAgeDays", "value": "3", "type": "INTEGER", "min": 0, "max": 30, "description": "Oldest usable FX rate in calendar days" },
+    { "key": "risk.largeCash.idr", "value": "500000000.00", "type": "MONEY_IDR", "description": "Large cash and structuring threshold" },
+    { "key": "risk.highRiskCif.idr", "value": "100000000.00", "type": "MONEY_IDR", "description": "High-risk customer amount threshold" },
+    { "key": "risk.velocity.count", "value": "10", "type": "INTEGER", "min": 1, "max": 9999, "description": "Customer debits per account per business date" },
+    { "key": "risk.reactivated.idr", "value": "10000000.00", "type": "MONEY_IDR", "description": "Same-day debit threshold after dormant reactivation" },
+    { "key": "retry.maxAttempts", "value": "3", "type": "INTEGER", "min": 1, "max": 10, "description": "Bounded attempts for deadlock or serialization victims" }
+  ]
+}

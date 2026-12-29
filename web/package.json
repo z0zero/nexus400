@@ -1,0 +1,66 @@
+{
+  "name": "nexus400-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "build:site": "tsc -b && vite build --config vite.site.config.ts && node ../tools/site/check.mjs",
+    "preview:site": "node ../tools/site/serve.mjs --port 4500",
+    "preview": "vite preview --host 127.0.0.1 --port 4400 --strictPort",
+    "typecheck": "tsc -b",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "api:types": "openapi-typescript ../contracts/openapi/nexus400.yaml -o src/data/api.d.ts",
+    "parity": "vitest run --config vitest.parity.config.ts",
+    "e2e": "playwright test",
+    "e2e:site": "playwright test --config playwright.site.config.ts",
+    "e2e:server": "playwright test --config playwright.server.config.ts",
+    "quality": "playwright test --config playwright.quality.config.ts",
+    "visual": "playwright test --config playwright.visual.config.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/red-hat-mono": "6.0.0",
+    "@fontsource-variable/red-hat-text": "6.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "overrides": {
+    "@axe-core/playwright": {
+      "playwright-core": "1.63.0"
+    },
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.63.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "fast-check": "5.0.1",
+    "globals": "17.15.1",
+    "jsdom": "31.3.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,303 @@
+{
+ "id": "SC-036-service-channels",
+ "title": "Channels of the service identity and currencies without a limit rule",
+ "description": "001400000001: 12500000 - 100000 - 200000 - (300000 + 2500) - 50000 - (400000 + 2500) - 500000 + 1000000 = 11945000. The second channel of each payment takes 10000, 20000 + 2500 and 30000 + 2500 more: 11880000. USD 10.01 passes only at the teller: 1000 - 10.01 = 989.99. The same key with 10.005 is other content, because amounts are not rounded before the comparison.",
+ "seed": "core",
+ "tags": ["channels", "limits", "permissions", "idempotency"],
+ "steps": [
+  {
+   "id": "transfer-on-rail",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc036-transfer-on-rail",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "transfer-on-atm",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc036-transfer-on-atm",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "cash-on-mobile",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc036-cash-on-mobile",
+   "payload": {"accountNo": "001400000001", "amount": "500000.00", "terminalId": "SYN-ATM-01"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "cash-on-rail",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc036-cash-on-rail",
+   "payload": {"accountNo": "001400000001", "amount": "500000.00", "terminalId": "SYN-ATM-01"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "incoming-on-web",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "INCOMING_CREDIT",
+   "requestKey": "sc036-incoming-on-web",
+   "payload": {"rail": "BIFAST", "toAccountNo": "001400000001", "amount": "1000000.00", "senderBank": "Synthetic Bank", "senderName": "Synthetic Sender"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "virtual-account-on-atm",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "VA_PAYMENT",
+   "requestKey": "sc036-virtual-account-on-atm",
+   "payload": {"vaNo": "88001000000001", "fromAccountNo": "001400000001", "amount": "200000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "bill-on-rail",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "BILL_PAYMENT",
+   "requestKey": "sc036-bill-on-rail",
+   "payload": {"billerCode": "PWR01", "billReference": "SYN-2026-01", "fromAccountNo": "001400000001", "amount": "300000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "qris-on-atm",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "QRIS_PAYMENT",
+   "requestKey": "sc036-qris-on-atm",
+   "payload": {"merchantId": "QR0001", "fromAccountNo": "001400000001", "amount": "50000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "external-on-rail",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc036-external-on-rail",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "400000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "cash-on-web",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc036-cash-on-web",
+   "payload": {"accountNo": "001400000001", "amount": "500000.00", "terminalId": "SYN-ATM-01"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "virtual-account-on-rail",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "VA_PAYMENT",
+   "requestKey": "sc036-virtual-account-on-rail",
+   "payload": {"vaNo": "88001000000001", "fromAccountNo": "001400000001", "amount": "200000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "bill-on-atm",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "BILL_PAYMENT",
+   "requestKey": "sc036-bill-on-atm",
+   "payload": {"billerCode": "PWR01", "billReference": "SYN-2026-01", "fromAccountNo": "001400000001", "amount": "300000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "qris-on-rail",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "QRIS_PAYMENT",
+   "requestKey": "sc036-qris-on-rail",
+   "payload": {"merchantId": "QR0001", "fromAccountNo": "001400000001", "amount": "50000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "external-on-atm",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc036-external-on-atm",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "400000.00"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "incoming-on-mobile",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "INCOMING_CREDIT",
+   "requestKey": "sc036-incoming-on-mobile",
+   "payload": {"rail": "BIFAST", "toAccountNo": "001400000001", "amount": "1000000.00", "senderBank": "Synthetic Bank", "senderName": "Synthetic Sender"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "incoming-on-atm",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "INCOMING_CREDIT",
+   "requestKey": "sc036-incoming-on-atm",
+   "payload": {"rail": "BIFAST", "toAccountNo": "001400000001", "amount": "1000000.00", "senderBank": "Synthetic Bank", "senderName": "Synthetic Sender"},
+   "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
+  },
+  {
+   "id": "transfer-on-web",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc036-transfer-on-web",
+   "payload": {"fromAccountNo": "001400000001", "toAccountNo": "001400000002", "amount": "100000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "virtual-account-on-mobile",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "VA_PAYMENT",
+   "requestKey": "sc036-virtual-account-on-mobile",
+   "payload": {"vaNo": "88001000000001", "fromAccountNo": "001400000001", "amount": "200000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "bill-on-web",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "BILL_PAYMENT",
+   "requestKey": "sc036-bill-on-web",
+   "payload": {"billerCode": "PWR01", "billReference": "SYN-2026-01", "fromAccountNo": "001400000001", "amount": "300000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "qris-on-web",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "QRIS_PAYMENT",
+   "requestKey": "sc036-qris-on-web",
+   "payload": {"merchantId": "QR0001", "fromAccountNo": "001400000001", "amount": "50000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "external-on-mobile",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc036-external-on-mobile",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "400000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "virtual-account-on-web",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "VA_PAYMENT",
+   "requestKey": "sc036-virtual-account-on-web",
+   "payload": {"vaNo": "88001000000001", "fromAccountNo": "001400000001", "amount": "10000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "bill-on-mobile",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "BILL_PAYMENT",
+   "requestKey": "sc036-bill-on-mobile",
+   "payload": {"billerCode": "PWR01", "billReference": "SYN-2026-01", "fromAccountNo": "001400000001", "amount": "20000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "external-on-web",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc036-external-on-web",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "30000.00"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "cash-on-atm",
+   "actor": "SVCCHNL",
+   "channel": "ATM",
+   "operation": "ATM_WITHDRAWAL",
+   "requestKey": "sc036-cash-on-atm",
+   "payload": {"accountNo": "001400000001", "amount": "500000.00", "terminalId": "SYN-ATM-01"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "incoming-on-rail",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "INCOMING_CREDIT",
+   "requestKey": "sc036-incoming-on-rail",
+   "payload": {"rail": "BIFAST", "toAccountNo": "001400000001", "amount": "1000000.00", "senderBank": "Synthetic Bank", "senderName": "Synthetic Sender"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "usd-on-mobile",
+   "actor": "SVCCHNL",
+   "channel": "MOBILE",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc036-usd-on-mobile",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "002420000001", "amount": "10.00"},
+   "expect": {"status": "REJECTED", "error": "LIMIT_TXN_EXCEEDED"}
+  },
+  {
+   "id": "usd-on-web",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc036-usd-on-web",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "002420000001", "amount": "10.00"},
+   "expect": {"status": "REJECTED", "error": "LIMIT_TXN_EXCEEDED"}
+  },
+  {
+   "id": "usd-scale-before-limit",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc036-usd-scale-before-limit",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "002420000001", "amount": "10.005"},
+   "expect": {"status": "REJECTED", "error": "AMOUNT_SCALE"}
+  },
+  {
+   "id": "usd-limit-before-funds",
+   "actor": "SVCCHNL",
+   "channel": "WEB",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc036-usd-limit-before-funds",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "002420000001", "amount": "5000.00"},
+   "expect": {"status": "REJECTED", "error": "LIMIT_TXN_EXCEEDED"}
+  },
+  {
+   "id": "usd-at-teller",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc036-usd-at-teller",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "002420000001", "amount": "10.01"},
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "usd-key-other-amount",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "TRANSFER_INTERNAL",
+   "requestKey": "sc036-usd-at-teller",
+   "payload": {"fromAccountNo": "001420000001", "toAccountNo": "002420000001", "amount": "10.005"},
+   "expect": {"status": "REJECTED", "error": "IDEMPOTENCY_KEY_REUSED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc036-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001400000001": "11880000.00", "001400000002": "7900000.00", "001410000001": "29510000.00", "001420000001": "989.99", "002420000001": "5010.01"},
+  "gl": {"001/4010/IDR": "-10000.00", "000/2310/IDR": "0.00", "000/1110/IDR": "20000570000.00"},
+  "journalCount": 13
+ }
+}

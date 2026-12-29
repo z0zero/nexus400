@@ -1,0 +1,617 @@
+{
+ "rules": {
+  "RISK-LARGE-CASH": {
+   "why": {
+    "en": "The threshold is inspired by the public rule on cash reports. The flag is no report to an authority.",
+    "id": "Ambangnya terinspirasi aturan publik tentang laporan transaksi tunai. Tanda ini bukan laporan ke otoritas."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "10",
+     "title": "Risk flags",
+     "line": 238,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "R01_LARGE_CASH",
+      "cash deposit or withdrawal at or above `risk.largeCash.idr`"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#assessCash",
+     "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#nxAssessRisk"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/risk/LargeCashRule.java#evaluate"
+    ],
+    "ts": [
+     "web/src/engine/risk.ts#cashRules"
+    ]
+   },
+   "example": {
+    "scenario": "SC-021",
+    "steps": [
+     {
+      "id": "large-cash",
+      "operation": "CASH_DEPOSIT",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "500000000.00",
+      "currency": "IDR",
+      "status": "PENDING_APPROVAL",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "large-cash-approve",
+      "operation": "APPROVE",
+      "actor": "BRMGR01",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "DEP",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "1020",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "500000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000005",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "500000000.00"
+      }
+     ]
+    }
+   }
+  },
+  "RISK-STRUCTURING": {
+   "why": {
+    "en": "Splitting is the obvious way around a threshold.",
+    "id": "Memecah jumlah adalah cara paling mudah menghindari ambang."
+   },
+   "decisions": [],
+   "work": {
+    "en": [
+     "Ten deposits reach the threshold"
+    ],
+    "id": [
+     "Sepuluh setoran mencapai ambang"
+    ]
+   },
+   "notes": {
+    "en": {
+     "java": "The total is read under the lock of the customer record, so two tills cannot miss each other."
+    },
+    "id": {
+     "java": "Totalnya dibaca di bawah kunci berkas nasabah, jadi dua laci kas tidak bisa saling melewatkan."
+    }
+   },
+   "spec": [
+    {
+     "section": "10",
+     "title": "Risk flags",
+     "line": 239,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "R02_STRUCTURING",
+      "the customer's total of cash deposits, or separately of cash withdrawals, for the business date reaches the threshold while every single cash journal in that total is below it"
+     ]
+    },
+    {
+     "section": "10",
+     "title": "Risk flags",
+     "line": 244,
+     "before": "R01 and R02 look at `DEP` and `WDL`. R03 to R05 look at customer-initiated codes and transactional accounts, with the sum of the account's debit lines in the journal, fees included. Seeded journals of the business date count. Every journal that meets a condition is flagged, also after the threshold was first reached. The amount of a flag is the cash of the journal for R01, the total of the business date for R02 and the debits of the account in the journal, in its currency, for R03 to R05. R01, R02, R04 and R05 look at IDR amounts only; R03 counts journals of any currency. Reversed journals still count, because a reversal does not remove the original event. ",
+     "text": "R02 is evaluated under the lock of the customer record, which `DEP` and `WDL` postings take after their account locks.",
+     "after": " The threshold for large cash is inspired by the public cash transaction reporting threshold and is not a reporting implementation."
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#assessCash"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/risk/StructuringRule.java#evaluate"
+    ],
+    "ts": [
+     "web/src/engine/risk.ts#cashRules",
+     "web/src/engine/risk.ts#cashAmount"
+    ]
+   },
+   "example": {
+    "scenario": "SC-021",
+    "steps": [
+     {
+      "id": "structured",
+      "operation": "CASH_DEPOSIT",
+      "actor": "TELLER21",
+      "channel": "TELLER",
+      "amount": "50000000.00",
+      "currency": "IDR",
+      "repeat": 10,
+      "counts": {
+       "POSTED": 10
+      }
+     },
+     {
+      "id": "withdrawal-separate",
+      "operation": "CASH_WITHDRAWAL",
+      "actor": "TELLER21",
+      "channel": "TELLER",
+      "amount": "20000000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "work": [
+     {
+      "terms": [
+       "10",
+       "*",
+       "50000000"
+      ],
+      "result": "500000000"
+     }
+    ]
+   }
+  },
+  "RISK-VELOCITY": {
+   "why": {
+    "en": "Many small debits in a short time can mean that somebody else is using the account.",
+    "id": "Banyak debit kecil dalam waktu singkat bisa berarti orang lain memakai rekening itu."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "10",
+     "title": "Risk flags",
+     "line": 240,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "R03_VELOCITY",
+      "the account's customer-initiated debit journals for the business date reach `risk.velocity.count`"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#assessDebits"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/risk/VelocityRule.java#evaluate"
+    ],
+    "ts": [
+     "web/src/engine/risk.ts#debitRules",
+     "web/src/engine/risk.ts#debitJournalCount"
+    ]
+   },
+   "example": {
+    "scenario": "SC-021",
+    "steps": [
+     {
+      "id": "velocity",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "SVCCHNL",
+      "channel": "MOBILE",
+      "amount": "10000.00",
+      "currency": "IDR",
+      "repeat": 8,
+      "counts": {
+       "POSTED": 8
+      }
+     }
+    ]
+   }
+  },
+  "RISK-REACTIVATED": {
+   "why": {
+    "en": "Waking a dormant account and emptying it the same day is a known pattern of internal fraud.",
+    "id": "Membangunkan rekening dorman lalu mengosongkannya pada hari yang sama adalah pola penipuan internal yang dikenal."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "10",
+     "title": "Risk flags",
+     "line": 241,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "R04_REACTIVATED",
+      "debit at or above `risk.reactivated.idr` on the business date the account was reactivated"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#assessDebits"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/risk/ReactivatedAccountRule.java#evaluate"
+    ],
+    "ts": [
+     "web/src/engine/risk.ts#debitRules"
+    ]
+   },
+   "example": {
+    "scenario": "SC-021",
+    "steps": [
+     {
+      "id": "reactivate-approve",
+      "operation": "APPROVE",
+      "actor": "HEADTLR01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "reactivated-below",
+      "operation": "CASH_WITHDRAWAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "9999999.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "reactivated-at",
+      "operation": "CASH_WITHDRAWAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "amount": "10000000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "WDL",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000006",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "10000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "1020",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "10000000.00"
+      }
+     ]
+    }
+   }
+  },
+  "RISK-HIGH-RISK": {
+   "why": {
+    "en": "The rating of the customer lowers the amount that deserves a look.",
+    "id": "Penilaian nasabah menurunkan jumlah yang patut diperiksa."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "10",
+     "title": "Risk flags",
+     "line": 242,
+     "before": "",
+     "text": "",
+     "after": "",
+     "cells": [
+      "R05_HIGH_RISK_CIF",
+      "customer rated `HIGH` debits at or above `risk.highRiskCif.idr`"
+     ]
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#assessDebits"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/risk/HighRiskCustomerRule.java#evaluate"
+    ],
+    "ts": [
+     "web/src/engine/risk.ts#debitRules",
+     "web/src/engine/risk.ts#accountDebits"
+    ]
+   },
+   "example": {
+    "scenario": "SC-021",
+    "steps": [
+     {
+      "id": "high-risk-below",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "SVCCHNL",
+      "channel": "MOBILE",
+      "amount": "99999999.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "high-risk-at",
+      "operation": "TRANSFER_INTERNAL",
+      "actor": "SVCCHNL",
+      "channel": "MOBILE",
+      "amount": "100000000.00",
+      "currency": "IDR",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "TRF",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "003",
+       "gl": "2020",
+       "accountNo": "003410000001",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "100000000.00"
+      },
+      {
+       "branch": "003",
+       "gl": "2010",
+       "accountNo": "003400000001",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "100000000.00"
+      }
+     ]
+    }
+   }
+  },
+  "RISK-DISPOSITION": {
+   "why": {
+    "en": "A rule can suspect, only a person can judge. A reversed journal still counts, because the event took place.",
+    "id": "Aturan bisa mencurigai, hanya manusia yang bisa menilai. Jurnal yang dibalik tetap dihitung, karena peristiwanya terjadi."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "10",
+     "title": "Risk flags",
+     "line": 234,
+     "before": "",
+     "text": "Flags never block a posting. They are created with the posting, at most one per rule and journal.",
+     "after": ""
+    },
+    {
+     "section": "10",
+     "title": "Risk flags",
+     "line": 244,
+     "before": "R01 and R02 look at `DEP` and `WDL`. R03 to R05 look at customer-initiated codes and transactional accounts, with the sum of the account's debit lines in the journal, fees included. Seeded journals of the business date count. ",
+     "text": "Every journal that meets a condition is flagged, also after the threshold was first reached. The amount of a flag is the cash of the journal for R01, the total of the business date for R02 and the debits of the account in the journal, in its currency, for R03 to R05. R01, R02, R04 and R05 look at IDR amounts only; R03 counts journals of any currency. Reversed journals still count, because a reversal does not remove the original event.",
+     "after": " R02 is evaluated under the lock of the customer record, which `DEP` and `WDL` postings take after their account locks. The threshold for large cash is inspired by the public cash transaction reporting threshold and is not a reporting implementation."
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle#nxRiskDispose",
+     "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#addFlag"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/risk/RiskMonitor.java#inspect",
+     "server/src/main/java/io/nexus400/reference/risk/RiskDispositionHandler.java#prepare"
+    ],
+    "ts": [
+     "web/src/engine/risk.ts#raiseRiskFlags",
+     "web/src/engine/handlers/control.ts#controlHandlers.RISK_DISPOSITION"
+    ]
+   },
+   "example": {
+    "scenario": "SC-021",
+    "steps": [
+     {
+      "id": "clear",
+      "operation": "RISK_DISPOSITION",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "escalate",
+      "operation": "RISK_DISPOSITION",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "status": "COMPLETED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "clear-again",
+      "operation": "RISK_DISPOSITION",
+      "actor": "BACKOFC01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "RISK_FLAG_NOT_OPEN",
+      "replayed": false
+     }
+    ]
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#assessCash": {
+   "file": "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle",
+   "symbol": "assessCash",
+   "start": 42,
+   "end": 101,
+   "text": "dcl-proc assessCash;\n  dcl-pi *n ind;\n    ctx       likeds(ctx_t) const;\n    draft     likeds(draft_t) const;\n    journalNo int(20) const;\n    res       likeds(result_t);\n  end-pi;\n\n  dcl-ds item likeds(assessment_t) inz(*likeds);\n  dcl-s threshold like(money_t);\n  dcl-s total like(money_t);\n  dcl-s largest like(money_t);\n\n  threshold = %dech(nxParameterNumber('risk.largeCash.idr': res): 19: 2);\n  if res.errorSymbol <> '' or res.retry;\n    return *off;\n  endif;\n\n  item.journalNo = journalNo;\n  exec sql\n    select a.account_no, a.cif_no, l.amount\n      into :item.accountNo, :item.cifNo, :item.amount\n      from JOURNAL_LINE l\n      join ACCOUNT a on a.account_no = l.account_no\n     where l.journal_no = :journalNo\n     fetch first 1 row only;\n  if not nxSqlOk(sqlstate: sqlcode: 'read cash journal': res);\n    return *off;\n  endif;\n  if sqlcode = 100;\n    nxFail(res: NXE_INTERNAL_ERROR: '': 'The cash journal has no account line.');\n    return *off;\n  endif;\n\n  if item.amount >= threshold;\n    return addFlag(ctx: 'R01_LARGE_CASH': 'Cash at or above the reporting threshold.': item: res);\n  endif;\n\n  // Two tills can serve one customer at the same time. The operation holds the customer row, so the\n  // second posting sees the first.\n  exec sql\n    select coalesce(sum(l.amount), 0), coalesce(max(l.amount), 0)\n      into :total, :largest\n      from JOURNAL j\n      join JOURNAL_LINE l on l.journal_no = j.journal_no\n      join ACCOUNT a on a.account_no = l.account_no\n     where j.business_date = :ctx.businessDate\n       and j.txn_code = :draft.txnCode\n       and j.currency = 'IDR'\n       and a.cif_no = :item.cifNo;\n  if not nxSqlOk(sqlstate: sqlcode: 'sum cash of customer': res);\n    return *off;\n  endif;\n  if total >= threshold and largest < threshold;\n    item.amount = total;\n    return addFlag(ctx: 'R02_STRUCTURING':\n                   'Smaller cash amounts reach the threshold together.': item: res);\n  endif;\n  return *on;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#nxAssessRisk": {
+   "file": "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle",
+   "symbol": "nxAssessRisk",
+   "start": 26,
+   "end": 40,
+   "text": "dcl-proc nxAssessRisk export;\n  dcl-pi *n ind;\n    ctx       likeds(ctx_t) const;\n    draft     likeds(draft_t) const;\n    journalNo int(20) const;\n    res       likeds(result_t);\n  end-pi;\n\n  if draft.txnCode = 'DEP' or draft.txnCode = 'WDL';\n    if not assessCash(ctx: draft: journalNo: res);\n      return *off;\n    endif;\n  endif;\n  return assessDebits(ctx: draft: journalNo: res);\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/risk/LargeCashRule.java#evaluate": {
+   "file": "server/src/main/java/io/nexus400/reference/risk/LargeCashRule.java",
+   "symbol": "evaluate",
+   "start": 15,
+   "end": 20,
+   "text": "    @Override\n    public Optional<Finding> evaluate(Posting posting, Thresholds thresholds) {\n        return Movement.cash(posting)\n                .filter(cash -> cash.amount().compareTo(thresholds.largeCash()) >= 0)\n                .map(cash -> cash.finding(cash.amount(), \"Cash of \" + cash.amount() + \" IDR in one journal\"));\n    }"
+  },
+  "web/src/engine/risk.ts#cashRules": {
+   "file": "web/src/engine/risk.ts",
+   "symbol": "cashRules",
+   "start": 62,
+   "end": 82,
+   "text": "function cashRules(context: CommandContext, journal: Journal): void {\n  const { state } = context\n  const cash = cashAmount(journal)\n  if (!cash) return\n  const threshold = parameterMoney(state, 'risk.largeCash.idr')\n  const cifNo = state.accounts[cash.accountNo]?.cifNo ?? null\n  if (cash.amount >= threshold) {\n    raise(context, 'R01_LARGE_CASH', journal, { ...cash, cifNo, detail: 'Cash amount reached the large cash threshold' })\n  }\n  let total = 0n\n  for (const other of today(state)) {\n    if (other.txnCode !== journal.txnCode) continue\n    const amount = cashAmount(other)\n    if (!amount || state.accounts[amount.accountNo]?.cifNo !== cifNo) continue\n    if (amount.amount >= threshold) return\n    total += amount.amount\n  }\n  if (total >= threshold) {\n    raise(context, 'R02_STRUCTURING', journal, { accountNo: cash.accountNo, cifNo, amount: total, detail: 'Several smaller cash amounts together reached the threshold' })\n  }\n}"
+  },
+  "server/src/main/java/io/nexus400/reference/risk/StructuringRule.java#evaluate": {
+   "file": "server/src/main/java/io/nexus400/reference/risk/StructuringRule.java",
+   "symbol": "evaluate",
+   "start": 23,
+   "end": 33,
+   "text": "    @Override\n    public Optional<Finding> evaluate(Posting posting, Thresholds thresholds) {\n        return Movement.cash(posting).flatMap(cash -> {\n            BigDecimal threshold = thresholds.largeCash();\n            RiskFacts.CashDay day = facts.cashDay(cash.account().cifNo(), posting.txnCode().code(), posting.header().businessDate());\n            boolean structured = day.total().compareTo(threshold) >= 0 && day.largest().compareTo(threshold) < 0;\n            return structured\n                    ? Optional.of(cash.finding(day.total(), \"Cash of \" + day.total() + \" IDR in journals below the threshold\"))\n                    : Optional.empty();\n        });\n    }"
+  },
+  "web/src/engine/risk.ts#cashAmount": {
+   "file": "web/src/engine/risk.ts",
+   "symbol": "cashAmount",
+   "start": 57,
+   "end": 60,
+   "text": "function cashAmount(journal: Journal): { accountNo: string; amount: Minor } | null {\n  const line = journal.lines.find((item) => item.accountNo !== null)\n  return line?.accountNo ? { accountNo: line.accountNo, amount: parseMoney(line.amount) } : null\n}"
+  },
+  "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#assessDebits": {
+   "file": "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle",
+   "symbol": "assessDebits",
+   "start": 103,
+   "end": 214,
+   "text": "dcl-proc assessDebits;\n  dcl-pi *n ind;\n    ctx       likeds(ctx_t) const;\n    draft     likeds(draft_t) const;\n    journalNo int(20) const;\n    res       likeds(result_t);\n  end-pi;\n\n  dcl-ds item likeds(assessment_t) inz(*likeds);\n  dcl-ds debits likeds(assessment_t) dim(10) inz(*likeds);\n  dcl-s accountNo varchar(12);\n  dcl-s cifNo varchar(10);\n  dcl-s currency varchar(3);\n  dcl-s amount like(money_t);\n  dcl-s reactivated int(10);\n  dcl-s highRisk int(10);\n  dcl-s count int(10);\n  dcl-s index int(10);\n  dcl-s velocity int(10);\n  dcl-s velocityLimit int(10);\n  dcl-s reactivatedLimit like(money_t);\n  dcl-s highRiskLimit like(money_t);\n  dcl-s raised ind dim(3);\n\n  exec sql declare debitCursor cursor for\n    select a.account_no, a.cif_no, a.currency, sum(l.amount),\n           max(case when a.reactivated_on = date(:ctx.businessDate) then 1 else 0 end),\n           max(case when u.risk_rating = 'HIGH' then 1 else 0 end)\n      from JOURNAL_LINE l\n      join ACCOUNT a on a.account_no = l.account_no\n      join PRODUCT p on p.code = a.product_code\n      join CUSTOMER u on u.cif_no = a.cif_no\n      join TXN_CODE t on t.code = :draft.txnCode\n     where l.journal_no = :journalNo\n       and l.dr_cr = 'D'\n       and p.kind in ('SAVINGS', 'GIRO')\n       and t.customer_initiated = 'Y'\n     group by a.account_no, a.cif_no, a.currency\n     order by a.account_no;\n  exec sql open debitCursor;\n  if not nxSqlOk(sqlstate: sqlcode: 'open debits': res);\n    return *off;\n  endif;\n  dow count < %elem(debits);\n    exec sql\n      fetch next from debitCursor\n       into :accountNo, :cifNo, :currency, :amount, :reactivated, :highRisk;\n    if not nxRowRead(sqlcode);\n      leave;\n    endif;\n    count += 1;\n    debits(count).journalNo = journalNo;\n    debits(count).accountNo = accountNo;\n    debits(count).cifNo = cifNo;\n    debits(count).amount = amount;\n    debits(count).isIdr = (currency = NX_IDR);\n    debits(count).reactivated = (reactivated = 1);\n    debits(count).highRisk = (highRisk = 1);\n  enddo;\n  if not nxSqlOk(sqlstate: sqlcode: 'fetch debits': res);\n    return *off;\n  endif;\n  exec sql close debitCursor;\n  if count = 0;\n    return *on;\n  endif;\n\n  velocityLimit = %int(nxParameterNumber('risk.velocity.count': res));\n  reactivatedLimit = %dech(nxParameterNumber('risk.reactivated.idr': res): 19: 2);\n  highRiskLimit = %dech(nxParameterNumber('risk.highRiskCif.idr': res): 19: 2);\n  if res.errorSymbol <> '' or res.retry;\n    return *off;\n  endif;\n\n  for index = 1 to count;\n    item = debits(index);\n    exec sql\n      select count(distinct j.journal_no)\n        into :velocity\n        from JOURNAL j\n        join JOURNAL_LINE l on l.journal_no = j.journal_no\n        join TXN_CODE t on t.code = j.txn_code\n       where l.account_no = :item.accountNo\n         and l.dr_cr = 'D'\n         and j.business_date = :ctx.businessDate\n         and t.customer_initiated = 'Y';\n    if not nxSqlOk(sqlstate: sqlcode: 'count debits': res);\n      return *off;\n    endif;\n\n    // At most one flag per rule and journal, also when a journal debits two accounts.\n    if velocity >= velocityLimit and not raised(1);\n      raised(1) = *on;\n      if not addFlag(ctx: 'R03_VELOCITY': 'Many debits on one business date.': item: res);\n        return *off;\n      endif;\n    endif;\n    if item.isIdr and item.reactivated and item.amount >= reactivatedLimit and not raised(2);\n      raised(2) = *on;\n      if not addFlag(ctx: 'R04_REACTIVATED': 'Large debit on the day of reactivation.': item: res);\n        return *off;\n      endif;\n    endif;\n    if item.isIdr and item.highRisk and item.amount >= highRiskLimit and not raised(3);\n      raised(3) = *on;\n      if not addFlag(ctx: 'R05_HIGH_RISK_CIF': 'Large debit of a high-risk customer.': item: res);\n        return *off;\n      endif;\n    endif;\n  endfor;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/risk/VelocityRule.java#evaluate": {
+   "file": "server/src/main/java/io/nexus400/reference/risk/VelocityRule.java",
+   "symbol": "evaluate",
+   "start": 21,
+   "end": 27,
+   "text": "    @Override\n    public Optional<Finding> evaluate(Posting posting, Thresholds thresholds) {\n        return Movement.debits(posting)\n                .filter(debit -> facts.debitJournals(debit.account().accountNo(), posting.header().businessDate()) >= thresholds.velocity())\n                .map(debit -> debit.finding(debit.amount(), \"At least \" + thresholds.velocity() + \" customer debits on one business date\"))\n                .findFirst();\n    }"
+  },
+  "web/src/engine/risk.ts#debitRules": {
+   "file": "web/src/engine/risk.ts",
+   "symbol": "debitRules",
+   "start": 93,
+   "end": 110,
+   "text": "function debitRules(context: CommandContext, journal: Journal): void {\n  const { state } = context\n  for (const [accountNo, amount] of accountDebits(state, journal)) {\n    const account = state.accounts[accountNo]\n    if (!account) continue\n    const about = { accountNo, cifNo: account.cifNo, amount }\n    if (debitJournalCount(state, accountNo) >= parameterInteger(state, 'risk.velocity.count')) {\n      raise(context, 'R03_VELOCITY', journal, { ...about, detail: 'Customer debits on this account reached the daily count' })\n    }\n    if (account.currency !== BASE_CURRENCY) continue\n    if (account.reactivatedOn === state.day.businessDate && amount >= parameterMoney(state, 'risk.reactivated.idr')) {\n      raise(context, 'R04_REACTIVATED', journal, { ...about, detail: 'Large debit on the day the account was reactivated' })\n    }\n    if (state.customers[account.cifNo]?.riskRating === 'HIGH' && amount >= parameterMoney(state, 'risk.highRiskCif.idr')) {\n      raise(context, 'R05_HIGH_RISK_CIF', journal, { ...about, detail: 'Large debit by a customer rated high risk' })\n    }\n  }\n}"
+  },
+  "web/src/engine/risk.ts#debitJournalCount": {
+   "file": "web/src/engine/risk.ts",
+   "symbol": "debitJournalCount",
+   "start": 84,
+   "end": 91,
+   "text": "function debitJournalCount(state: EngineState, accountNo: string): number {\n  let count = 0\n  for (const journal of today(state)) {\n    if (!txnCodes.get(journal.txnCode)?.customerInitiated) continue\n    if (journal.lines.some((line) => line.accountNo === accountNo && line.drCr === 'D')) count += 1\n  }\n  return count\n}"
+  },
+  "server/src/main/java/io/nexus400/reference/risk/ReactivatedAccountRule.java#evaluate": {
+   "file": "server/src/main/java/io/nexus400/reference/risk/ReactivatedAccountRule.java",
+   "symbol": "evaluate",
+   "start": 15,
+   "end": 22,
+   "text": "    @Override\n    public Optional<Finding> evaluate(Posting posting, Thresholds thresholds) {\n        return Movement.rupiahDebits(posting)\n                .filter(debit -> posting.header().businessDate().equals(debit.account().reactivatedOn()))\n                .filter(debit -> debit.amount().compareTo(thresholds.reactivated()) >= 0)\n                .map(debit -> debit.finding(debit.amount(), \"Debit on the day the account was reactivated\"))\n                .findFirst();\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/risk/HighRiskCustomerRule.java#evaluate": {
+   "file": "server/src/main/java/io/nexus400/reference/risk/HighRiskCustomerRule.java",
+   "symbol": "evaluate",
+   "start": 21,
+   "end": 28,
+   "text": "    @Override\n    public Optional<Finding> evaluate(Posting posting, Thresholds thresholds) {\n        return Movement.rupiahDebits(posting)\n                .filter(debit -> debit.amount().compareTo(thresholds.highRiskCustomer()) >= 0)\n                .filter(debit -> facts.ratedHigh(debit.account().cifNo()))\n                .map(debit -> debit.finding(debit.amount(), \"Large debit of a customer rated HIGH\"))\n                .findFirst();\n    }"
+  },
+  "web/src/engine/risk.ts#accountDebits": {
+   "file": "web/src/engine/risk.ts",
+   "symbol": "accountDebits",
+   "start": 46,
+   "end": 55,
+   "text": "/** Debits of the journal per transactional account. */\nfunction accountDebits(state: EngineState, journal: Journal): Map<string, Minor> {\n  const debits = new Map<string, Minor>()\n  for (const line of journal.lines) {\n    if (line.accountNo === null || line.drCr !== 'D') continue\n    const account = state.accounts[line.accountNo]\n    if (account && isTransactional(account)) debits.set(line.accountNo, (debits.get(line.accountNo) ?? 0n) + parseMoney(line.amount))\n  }\n  return debits\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle#nxRiskDispose": {
+   "file": "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle",
+   "symbol": "nxRiskDispose",
+   "start": 158,
+   "end": 204,
+   "text": "dcl-proc nxRiskDispose export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-s flagId like(ref_t);\n  dcl-s disposition like(ref_t);\n  dcl-s note like(text_t);\n  dcl-s status varchar(9);\n  dcl-s disposedAt timestamp;\n\n  flagId = nxRef(payload: 'flagId');\n  exec sql\n    select status\n      into :status\n      from RISK_FLAG\n     where flag_id = :flagId\n      with rs use and keep exclusive locks;\n  if not nxSqlOk(sqlstate: sqlcode: 'lock risk flag': res);\n    return;\n  endif;\n  if sqlcode = 100 or status <> 'OPEN';\n    nxFail(res: NXE_RISK_FLAG_NOT_OPEN: 'flagId');\n    return;\n  endif;\n\n  // CLEARED or ESCALATED, which are also the states of a flag.\n  disposition = nxRef(payload: 'disposition');\n  if not nxAuthoriseService(ctx: payload: 'Risk flag ' + flagId + ' to ' + disposition: res);\n    return;\n  endif;\n\n  note = nxText(payload: 'note');\n  disposedAt = nxNow();\n  exec sql\n    update RISK_FLAG\n       set status = :disposition,\n           disposed_by = :ctx.userId,\n           disposed_at = :disposedAt,\n           disposition_note = :note\n     where flag_id = :flagId;\n  if nxSqlOk(sqlstate: sqlcode: 'dispose risk flag': res);\n    res.status = NX_COMPLETED;\n  endif;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle#addFlag": {
+   "file": "native/ibmi/qrpglesrc/core/nxrisk.sqlrpgle",
+   "symbol": "addFlag",
+   "start": 216,
+   "end": 247,
+   "text": "dcl-proc addFlag;\n  dcl-pi *n ind;\n    ctx      likeds(ctx_t) const;\n    ruleCode varchar(20) const;\n    detail   varchar(200) const;\n    item     likeds(assessment_t) const;\n    res      likeds(result_t);\n  end-pi;\n\n  dcl-s flagId like(id_t);\n  dcl-s createdAt timestamp;\n\n  flagId = nxNextId('RF': res);\n  if flagId = '';\n    return *off;\n  endif;\n  createdAt = nxNow();\n  exec sql\n    insert into RISK_FLAG\n           (flag_id, rule_code, journal_no, account_no, cif_no, amount, business_date, detail,\n            created_at)\n    values (:flagId, :ruleCode, :item.journalNo, :item.accountNo, :item.cifNo, :item.amount,\n            :ctx.businessDate, :detail, :createdAt);\n  if not nxSqlOk(sqlstate: sqlcode: 'insert risk flag': res);\n    return *off;\n  endif;\n  if res.riskFlags <> '';\n    res.riskFlags += ',';\n  endif;\n  res.riskFlags += '\"' + flagId + '\"';\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/risk/RiskMonitor.java#inspect": {
+   "file": "server/src/main/java/io/nexus400/reference/risk/RiskMonitor.java",
+   "symbol": "inspect",
+   "start": 26,
+   "end": 30,
+   "text": "    @Override\n    public List<String> inspect(Posting posting) {\n        Thresholds thresholds = Thresholds.of(parameters.all());\n        return rules.stream().flatMap(rule -> flag(rule, posting, thresholds).stream()).toList();\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/risk/RiskDispositionHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/risk/RiskDispositionHandler.java",
+   "symbol": "prepare",
+   "start": 35,
+   "end": 44,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        if (!flags.lockOpen(payload.flagId())) {\n            throw NxException.onField(ErrorCode.RISK_FLAG_NOT_OPEN, \"flagId\");\n        }\n        return Prepared.direct(() -> {\n            flags.dispose(payload.flagId(), payload.disposition(), context.maker().userId(), payload.note());\n            return Effect.completed();\n        });\n    }"
+  },
+  "web/src/engine/risk.ts#raiseRiskFlags": {
+   "file": "web/src/engine/risk.ts",
+   "symbol": "raiseRiskFlags",
+   "start": 112,
+   "end": 116,
+   "text": "/** Called after the journal is appended, so counts and totals include it. */\nexport function raiseRiskFlags(context: CommandContext, journal: Journal): void {\n  if (journal.txnCode === 'DEP' || journal.txnCode === 'WDL') cashRules(context, journal)\n  debitRules(context, journal)\n}"
+  },
+  "web/src/engine/handlers/control.ts#controlHandlers.RISK_DISPOSITION": {
+   "file": "web/src/engine/handlers/control.ts",
+   "symbol": "controlHandlers.RISK_DISPOSITION",
+   "start": 118,
+   "end": 125,
+   "text": "  RISK_DISPOSITION: (context, payload) => {\n    const flag = recordOf(context.state.riskFlags, payload.flagId)\n    if (!flag || flag.status !== 'OPEN') return reject('RISK_FLAG_NOT_OPEN', { field: 'flagId', detail: payload.flagId })\n    return completed(originFor(context), `Disposition of ${flag.flagId}: ${payload.disposition}`, () => {\n      const { by, at, note } = decide(context, payload.note)\n      context.work.patch(flag, { status: payload.disposition, disposedBy: by, disposedAt: at, note })\n    })\n  },"
+  }
+ }
+}

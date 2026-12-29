@@ -1,0 +1,21 @@
+@layer ui {
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .pagination span {
+    margin-right: 8px;
+  }
+
+  .pagination button:disabled {
+    color: var(--ink-3);
+    border-color: var(--rule);
+    background: none;
+    cursor: default;
+  }
+}

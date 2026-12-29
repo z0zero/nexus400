@@ -1,0 +1,2 @@
+create index VIRTUAL_ACCOUNT_BY_ACCOUNT for system name VIRTACCTI
+  on VIRTUAL_ACCOUNT (account_no);

@@ -1,0 +1,12 @@
+{
+  "storageScale": 2,
+  "accrualScale": 6,
+  "rounding": "HALF_UP",
+  "maxCommandAmount": "999999999999.99",
+  "currencies": [
+    { "code": "IDR", "name": "Indonesian rupiah", "postingScale": 0, "symbol": "Rp", "base": true },
+    { "code": "USD", "name": "US dollar", "postingScale": 2, "symbol": "US$", "base": false },
+    { "code": "SGD", "name": "Singapore dollar", "postingScale": 2, "symbol": "S$", "base": false },
+    { "code": "EUR", "name": "Euro", "postingScale": 2, "symbol": "€", "base": false }
+  ]
+}

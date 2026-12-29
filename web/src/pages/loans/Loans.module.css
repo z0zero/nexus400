@@ -1,0 +1,40 @@
+@layer page {
+  .schedule tfoot td {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .schedule tfoot > tr > * {
+    border-bottom: 3px double var(--ink);
+  }
+
+  .bar {
+    padding: var(--pad);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .explain {
+    display: grid;
+    gap: 6px;
+    max-width: 96ch;
+    padding: 12px;
+  }
+
+  .explain h3 {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .stack {
+    display: grid;
+    gap: 6px;
+    max-width: 88ch;
+  }
+}
+
+@layer page {
+  .lead {
+    font-size: 20px;
+    line-height: 26px;
+  }
+}

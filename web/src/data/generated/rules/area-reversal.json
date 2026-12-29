@@ -1,0 +1,353 @@
+{
+ "rules": {
+  "REV-CONDITIONS": {
+   "why": {
+    "en": "A reversal undoes an entry in the books. It cannot bring back cash or a payment that has already gone out.",
+    "id": "Pembalikan membatalkan entri di buku. Uang tunai atau pembayaran yang sudah keluar tidak bisa ditarik kembali."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 149,
+     "before": "",
+     "text": "**REVERSAL.** `JOURNAL_NOT_FOUND`, `NOT_REVERSIBLE` (code not reversible), `ALREADY_REVERSED`, only `FINANCE` reverses a `GLJ` and `FINANCE` reverses nothing else (`FORBIDDEN`), `BRANCH_SCOPE` (branch-scoped maker and other origin branch), cash journals (`DEP` and `WDL`) only on their own business date while the original till session is open, `BIL` and `QRP` only on their own business date (`NOT_REVERSIBLE`), no customer account of the journal closed (`ACCOUNT_CLOSED`), accounts to be debited with sufficient available balance (`INSUFFICIENT_FUNDS`), cash till sufficiency, and for a `GLJ` the vault rule of GL_JOURNAL. Restrictions, inactivity and dormancy do not block a reversal. Cash reversals update the original till. The reversal of a `GLJ` is approved or rejected only by `FINANCE`, and `FINANCE` decides no other reversal (`AUTHORITY_INSUFFICIENT`).",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#checkOriginal",
+     "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#isSameDayOnly",
+     "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#checkTill"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java#prepare",
+     "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java#reversible",
+     "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java#originalTill"
+    ],
+    "ts": [
+     "web/src/engine/handlers/reversal.ts#reversalHandlers.REVERSAL",
+     "web/src/engine/handlers/reversal.ts#requireOriginalTill"
+    ]
+   },
+   "example": {
+    "scenario": "SC-025",
+    "steps": [
+     {
+      "id": "unknown",
+      "operation": "REVERSAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "JOURNAL_NOT_FOUND",
+      "replayed": false
+     },
+     {
+      "id": "till-open-code",
+      "operation": "REVERSAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "NOT_REVERSIBLE",
+      "replayed": false
+     },
+     {
+      "id": "other-branch",
+      "operation": "REVERSAL",
+      "actor": "TELLER21",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "BRANCH_SCOPE",
+      "replayed": false
+     },
+     {
+      "id": "seeded-one-approve",
+      "operation": "APPROVE",
+      "actor": "HEADTLR01",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "seeded-two-approve",
+      "operation": "APPROVE",
+      "actor": "HEADTLR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "ALREADY_REVERSED",
+      "replayed": false
+     },
+     {
+      "id": "reverse-reversal",
+      "operation": "REVERSAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "NOT_REVERSIBLE",
+      "replayed": false
+     },
+     {
+      "id": "spent-reversal",
+      "operation": "REVERSAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "INSUFFICIENT_FUNDS",
+      "replayed": false
+     },
+     {
+      "id": "till-closed",
+      "operation": "REVERSAL",
+      "actor": "TELLER02",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "NOT_REVERSIBLE",
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "REV",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000003",
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "2500000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "2010",
+       "accountNo": "001400000002",
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "2500000.00"
+      }
+     ]
+    }
+   }
+  },
+  "REV-MANUAL": {
+   "why": {
+    "en": "The branch knows its customers, finance knows the ledger. Neither corrects the work of the other.",
+    "id": "Cabang mengenal nasabahnya, keuangan mengenal buku besarnya. Tidak ada yang mengoreksi pekerjaan pihak lain."
+   },
+   "decisions": [],
+   "work": {},
+   "notes": {},
+   "spec": [
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 149,
+     "before": "**REVERSAL.** `JOURNAL_NOT_FOUND`, `NOT_REVERSIBLE` (code not reversible), `ALREADY_REVERSED`, ",
+     "text": "only `FINANCE` reverses a `GLJ` and `FINANCE` reverses nothing else (`FORBIDDEN`), `BRANCH_SCOPE` (branch-scoped maker and other origin branch), cash journals (`DEP` and `WDL`) only on their own business date while the original till session is open, `BIL` and `QRP` only on their own business date (`NOT_REVERSIBLE`), no customer account of the journal closed (`ACCOUNT_CLOSED`), accounts to be debited with sufficient available balance (`INSUFFICIENT_FUNDS`), cash till sufficiency, and for a `GLJ` the vault rule of GL_JOURNAL.",
+     "after": " Restrictions, inactivity and dormancy do not block a reversal. Cash reversals update the original till. The reversal of a `GLJ` is approved or rejected only by `FINANCE`, and `FINANCE` decides no other reversal (`AUTHORITY_INSUFFICIENT`)."
+    },
+    {
+     "section": "5",
+     "title": "Operations",
+     "line": 149,
+     "before": "**REVERSAL.** `JOURNAL_NOT_FOUND`, `NOT_REVERSIBLE` (code not reversible), `ALREADY_REVERSED`, only `FINANCE` reverses a `GLJ` and `FINANCE` reverses nothing else (`FORBIDDEN`), `BRANCH_SCOPE` (branch-scoped maker and other origin branch), cash journals (`DEP` and `WDL`) only on their own business date while the original till session is open, `BIL` and `QRP` only on their own business date (`NOT_REVERSIBLE`), no customer account of the journal closed (`ACCOUNT_CLOSED`), accounts to be debited with sufficient available balance (`INSUFFICIENT_FUNDS`), cash till sufficiency, and for a `GLJ` the vault rule of GL_JOURNAL. Restrictions, inactivity and dormancy do not block a reversal. Cash reversals update the original till. ",
+     "text": "The reversal of a `GLJ` is approved or rejected only by `FINANCE`, and `FINANCE` decides no other reversal (`AUTHORITY_INSUFFICIENT`).",
+     "after": ""
+    }
+   ],
+   "code": {
+    "rpg": [
+     "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#nxReverse",
+     "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#originalTotal"
+    ],
+    "java": [
+     "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java#isManual",
+     "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java#terms"
+    ],
+    "ts": [
+     "web/src/engine/handlers/reversal.ts#reversalAuthority",
+     "web/src/engine/handlers/reversal.ts#reversalHandlers.REVERSAL"
+    ]
+   },
+   "example": {
+    "scenario": "SC-042",
+    "steps": [
+     {
+      "id": "by-teller",
+      "operation": "REVERSAL",
+      "actor": "TELLER01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "FORBIDDEN",
+      "replayed": false
+     },
+     {
+      "id": "finance-on-transfer",
+      "operation": "REVERSAL",
+      "actor": "FINANCE01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "FORBIDDEN",
+      "replayed": false
+     },
+     {
+      "id": "reversal",
+      "operation": "REVERSAL",
+      "actor": "FINANCE02",
+      "channel": "TELLER",
+      "status": "PENDING_APPROVAL",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "reversal-manager",
+      "operation": "APPROVE",
+      "actor": "BRMGR01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "AUTHORITY_INSUFFICIENT",
+      "replayed": false
+     },
+     {
+      "id": "reversal-approve",
+      "operation": "APPROVE",
+      "actor": "FINANCE01",
+      "channel": "TELLER",
+      "status": "POSTED",
+      "error": null,
+      "replayed": false
+     },
+     {
+      "id": "transfer-reversal-finance",
+      "operation": "APPROVE",
+      "actor": "FINANCE01",
+      "channel": "TELLER",
+      "status": "REJECTED",
+      "error": "AUTHORITY_INSUFFICIENT",
+      "replayed": false
+     }
+    ],
+    "journal": {
+     "txnCode": "REV",
+     "businessDate": "2026-01-30",
+     "lines": [
+      {
+       "branch": "001",
+       "gl": "2990",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "D",
+       "amount": "6000000000.00"
+      },
+      {
+       "branch": "001",
+       "gl": "5900",
+       "accountNo": null,
+       "currency": "IDR",
+       "drCr": "C",
+       "amount": "6000000000.00"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "sources": {
+  "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#checkOriginal": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle",
+   "symbol": "checkOriginal",
+   "start": 113,
+   "end": 135,
+   "text": "dcl-proc checkOriginal;\n  dcl-pi *n ind;\n    ctx      likeds(ctx_t) const;\n    original likeds(original_t) const;\n    res      likeds(result_t);\n  end-pi;\n\n  select;\n    when not original.reversible;\n      nxFail(res: NXE_NOT_REVERSIBLE: 'reference');\n    when original.reversed;\n      nxFail(res: NXE_ALREADY_REVERSED: 'reference');\n    when (original.txnCode = 'GLJ') <> (ctx.roleCode = 'FINANCE');\n      nxFail(res: NXE_FORBIDDEN: 'reference');\n    when not ctx.bankScope and ctx.branchCode <> original.originBranch;\n      nxFail(res: NXE_BRANCH_SCOPE: 'reference');\n    when isSameDayOnly(original.txnCode) and original.businessDate <> ctx.businessDate;\n      nxFail(res: NXE_NOT_REVERSIBLE: 'reference');\n    other;\n      return *on;\n  endsl;\n  return *off;\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#isSameDayOnly": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle",
+   "symbol": "isSameDayOnly",
+   "start": 137,
+   "end": 144,
+   "text": "// Cash and payments that leave the bank the same day.\ndcl-proc isSameDayOnly;\n  dcl-pi *n ind;\n    txnCode varchar(3) const;\n  end-pi;\n\n  return (txnCode = 'DEP' or txnCode = 'WDL' or txnCode = 'BIL' or txnCode = 'QRP');\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#checkTill": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle",
+   "symbol": "checkTill",
+   "start": 146,
+   "end": 164,
+   "text": "// Cash can go back only through the till session that moved it. Opening data has cash journals\n// without a session.\ndcl-proc checkTill;\n  dcl-pi *n ind;\n    original likeds(original_t) const;\n    till     likeds(till_t);\n    res      likeds(result_t);\n  end-pi;\n\n  clear till;\n  if original.tillId <> '' and not nxLockTill(original.tillId: till: res);\n    return *off;\n  endif;\n  if till.status <> 'OPEN';\n    nxFail(res: NXE_NOT_REVERSIBLE: 'reference');\n    return *off;\n  endif;\n  return *on;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java#prepare": {
+   "file": "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java",
+   "symbol": "prepare",
+   "start": 70,
+   "end": 86,
+   "text": "    @Override\n    public Prepared prepare(CommandContext context, Payload payload) {\n        PostedJournal original = reversible(context, payload.reference());\n        ReversalImpact impact = ReversalImpact.of(original);\n        vault.lock(original.lines());\n        Optional<Till> till = originalTill(context, original);\n        requireAccountsCanFollow(accounts.lock(impact.accountChanges().keySet()), impact);\n        till.ifPresent(session -> TillStore.requireCash(session, impact.cashOut(), \"reference\"));\n        vault.requireCash(original.mirrored(), \"reference\");\n\n        String origin = context.originBranch(null);\n        return new Prepared(terms(original, origin), () -> {\n            till.ifPresent(session -> tills.move(session.tillId(), impact.cashIn(), impact.cashOut()));\n            JournalDraft draft = ledger.draft(\"REV\").narrative(payload.reason()).till(original.tillId()).reverse(original);\n            return Effect.postedOrCompleted(ledger.post(context.journalHeader(origin), draft));\n        });\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java#reversible": {
+   "file": "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java",
+   "symbol": "reversible",
+   "start": 88,
+   "end": 105,
+   "text": "    private PostedJournal reversible(CommandContext context, String reference) {\n        PostedJournal original = journals.lock(reference)\n                .orElseThrow(() -> NxException.onField(ErrorCode.JOURNAL_NOT_FOUND, \"reference\"));\n        if (!catalog.txnCode(original.txnCode()).reversible()) {\n            throw new NxException(ErrorCode.NOT_REVERSIBLE, \"reference\", \"Transaction code \" + original.txnCode() + \".\");\n        }\n        if (original.reversed()) {\n            throw NxException.onField(ErrorCode.ALREADY_REVERSED, \"reference\");\n        }\n        if (isManual(original) != FINANCE.equals(context.maker().role().code())) {\n            throw new NxException(ErrorCode.FORBIDDEN, \"reference\", FINANCE + \" reverses manual journals and nobody else does.\");\n        }\n        context.requireBranch(original.header().originBranch(), \"reference\");\n        if (SETTLED_DAILY.contains(original.txnCode()) && !original.header().businessDate().equals(context.businessDate())) {\n            throw new NxException(ErrorCode.NOT_REVERSIBLE, \"reference\", \"The journal was settled at the end of its business day.\");\n        }\n        return original;\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java#originalTill": {
+   "file": "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java",
+   "symbol": "originalTill",
+   "start": 111,
+   "end": 124,
+   "text": "    /** Cash can go back only into the drawer it came from, on the same business date, before that drawer is counted. */\n    private Optional<Till> originalTill(CommandContext context, PostedJournal original) {\n        if (!CASH.contains(original.txnCode())) {\n            return Optional.empty();\n        }\n        if (original.tillId() == null) {\n            throw new NxException(ErrorCode.NOT_REVERSIBLE, \"reference\", \"The cash was not moved in a till session.\");\n        }\n        Till till = tills.lock(original.tillId());\n        if (!original.header().businessDate().equals(context.businessDate()) || !till.open()) {\n            throw new NxException(ErrorCode.NOT_REVERSIBLE, \"reference\", \"The original till session is over.\");\n        }\n        return Optional.of(till);\n    }"
+  },
+  "web/src/engine/handlers/reversal.ts#reversalHandlers.REVERSAL": {
+   "file": "web/src/engine/handlers/reversal.ts",
+   "symbol": "reversalHandlers.REVERSAL",
+   "start": 73,
+   "end": 98,
+   "text": "  REVERSAL: (context, payload) => {\n    const { state } = context\n    const original = findJournal(state, payload.reference) ?? reject('JOURNAL_NOT_FOUND', { field: 'reference', detail: payload.reference })\n    if (!txnCodes.get(original.txnCode)?.reversible) reject('NOT_REVERSIBLE', { field: 'reference', detail: original.txnCode })\n    if (state.reversals[original.reference] !== undefined) reject('ALREADY_REVERSED', { field: 'reference', detail: state.reversals[original.reference] })\n    if (isFinance(context.user) !== isManualJournal(original)) reject('FORBIDDEN', { field: 'reference', detail: `${context.user.role} may not reverse ${original.txnCode}` })\n    requireBranch(context, original.originBranch, 'reference')\n    const till = requireOriginalTill(context, original)\n    requireOpenAccounts(state, original, 'reference')\n    checkFunds(context, original)\n    const { amount, currency } = reversalAuthority(original)\n    if (till && original.txnCode === 'DEP' && expectedCash(till) < amount) reject('TILL_INSUFFICIENT_CASH', { field: 'reference', detail: formatMoney(expectedCash(till)) })\n    if (isManualJournal(original)) requireVaultCash(state, reversedLines(original), 'reference')\n\n    const originBranch = originFor(context)\n    return {\n      originBranch,\n      summary: `Reversal of ${original.reference} ${original.txnCode} ${amountText(amount, currency)}`,\n      authority: isManualJournal(original) ? null : { amount, currency },\n      post: () => {\n        const journal = postReversal(context, original, originBranch, payload.reason)\n        if (till) moveCash(context, till, original.txnCode === 'DEP' ? 'OUT' : 'IN', amount)\n        return posted(journal)\n      },\n    }\n  },"
+  },
+  "web/src/engine/handlers/reversal.ts#requireOriginalTill": {
+   "file": "web/src/engine/handlers/reversal.ts",
+   "symbol": "requireOriginalTill",
+   "start": 30,
+   "end": 41,
+   "text": "/** Cash journals are reversible only on their own date while the original till session is open. */\nfunction requireOriginalTill(context: CommandContext, original: Journal): Till | null {\n  if (SAME_DAY_ONLY.has(original.txnCode) && original.businessDate !== context.state.day.businessDate) {\n    return reject('NOT_REVERSIBLE', { field: 'reference', detail: `${original.txnCode} is reversible on ${original.businessDate} only` })\n  }\n  if (original.txnCode !== 'DEP' && original.txnCode !== 'WDL') return null\n  const till = original.tillId === null ? undefined : context.state.tills[original.tillId]\n  if (!till || till.status !== 'OPEN' || original.businessDate !== context.state.day.businessDate) {\n    return reject('NOT_REVERSIBLE', { field: 'reference', detail: 'the original till session is no longer open' })\n  }\n  return till\n}"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#nxReverse": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle",
+   "symbol": "nxReverse",
+   "start": 23,
+   "end": 78,
+   "text": "dcl-proc nxReverse export;\n  dcl-pi *n;\n    ctx     likeds(ctx_t);\n    payload likeds(payload_t) const;\n    res     likeds(result_t);\n  end-pi;\n\n  dcl-ds original likeds(original_t);\n  dcl-ds till likeds(till_t);\n  dcl-ds draft likeds(draft_t);\n  dcl-ds terms likeds(terms_t) inz(*likeds);\n  dcl-s usesTill ind;\n  dcl-s cashAmount like(money_t);\n  dcl-s journalNo int(20);\n\n  if not readOriginal(nxRef(payload: 'reference'): original: res)\n     or not checkOriginal(ctx: original: res);\n    return;\n  endif;\n  // Till and vault come before the accounts in the lock order. A manual journal has no account\n  // lines, so its vault check can come first without changing which error is reported.\n  usesTill = (original.txnCode = 'DEP' or original.txnCode = 'WDL');\n  if (usesTill and not checkTill(original: till: res))\n     or not nxDraftReversal(original.journalNo: draft: res)\n     or (original.txnCode = 'GLJ' and not nxCheckVault(draft: 'reference': res))\n     or not nxLockJournalAccounts(original.journalNo: 'reference': *on: res);\n    return;\n  endif;\n  if usesTill;\n    cashAmount = tillMovement(draft);\n    if till.expected + cashAmount < 0;\n      nxFail(res: NXE_TILL_INSUFFICIENT_CASH: 'reference');\n      return;\n    endif;\n  endif;\n\n  // A manual journal goes to a second person of FINANCE whatever its amount.\n  terms.hasAmount = (original.txnCode <> 'GLJ');\n  terms.currency = firstCurrency(draft);\n  terms.amount = originalTotal(draft: terms.currency);\n  terms.originBranch = nxOriginBranch(ctx: '');\n  terms.tillId = original.tillId;\n  terms.summary = 'Reversal of ' + nxRef(payload: 'reference') + ', '\n                + nxMoneyText(terms.amount) + ' ' + terms.currency;\n  if not nxAuthorise(ctx: payload: terms: res);\n    return;\n  endif;\n\n  draft.originBranch = terms.originBranch;\n  draft.narrative = nxText(payload: 'reason');\n  draft.tillId = original.tillId;\n  if usesTill and not nxMoveTill(original.tillId: cashAmount: res);\n    return;\n  endif;\n  journalNo = nxPost(ctx: draft: res);\nend-proc;"
+  },
+  "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle#originalTotal": {
+   "file": "native/ibmi/qrpglesrc/ops/nxrev.sqlrpgle",
+   "symbol": "originalTotal",
+   "start": 296,
+   "end": 313,
+   "text": "// What the original debited outside the inter-branch account.\ndcl-proc originalTotal;\n  dcl-pi *n like(money_t);\n    draft    likeds(draft_t) const;\n    currency varchar(3) const;\n  end-pi;\n\n  dcl-s index int(10);\n  dcl-s total like(money_t);\n\n  for index = 1 to draft.lineCount;\n    if draft.lines(index).side = NX_CREDIT and draft.lines(index).currency = currency\n       and draft.lines(index).glCode <> NX_GL_INTERBRANCH;\n      total += draft.lines(index).amount;\n    endif;\n  endfor;\n  return total;\nend-proc;"
+  },
+  "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java#isManual": {
+   "file": "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java",
+   "symbol": "isManual",
+   "start": 107,
+   "end": 109,
+   "text": "    private static boolean isManual(PostedJournal journal) {\n        return MANUAL_JOURNAL.equals(journal.txnCode());\n    }"
+  },
+  "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java#terms": {
+   "file": "server/src/main/java/io/nexus400/reference/reversal/ReversalHandler.java",
+   "symbol": "terms",
+   "start": 137,
+   "end": 146,
+   "text": "    /** Finance decides on manual journals and on nothing else. A manual journal has no amount that authorities could cover. */\n    private ApprovalTerms terms(PostedJournal original, String origin) {\n        JournalAmount amount = JournalAmount.of(original.lines());\n        String summary = \"Reversal of \" + original.reference() + \" (\" + Money.text(amount.amount()) + \" \" + amount.currency() + \")\";\n        if (isManual(original)) {\n            return ApprovalTerms.withoutAmount(origin, summary).decidedBy(List.of(FINANCE));\n        }\n        List<String> approvers = catalog.approverRoles(operation().name()).stream().filter(role -> !FINANCE.equals(role)).toList();\n        return new ApprovalTerms(origin, amount.amount(), amount.currency(), summary).decidedBy(approvers);\n    }"
+  },
+  "web/src/engine/handlers/reversal.ts#reversalAuthority": {
+   "file": "web/src/engine/handlers/reversal.ts",
+   "symbol": "reversalAuthority",
+   "start": 59,
+   "end": 64,
+   "text": "/** Debits outside GL 1900 in the currency of the first debit line. */\nfunction reversalAuthority(original: Journal): { amount: Minor; currency: string } {\n  const debits = original.lines.filter((line) => line.drCr === 'D')\n  const currency = debits[0]?.currency ?? BASE_CURRENCY\n  return { currency, amount: sum(debits.filter((line) => line.gl !== INTER_BRANCH_GL && line.currency === currency).map((line) => parseMoney(line.amount))) }\n}"
+  }
+ }
+}

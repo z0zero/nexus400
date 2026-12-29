@@ -1,0 +1,199 @@
+{
+  "evidence": "contention",
+  "passed": true,
+  "startedAt": "2026-12-29T11:56:57+00:00",
+  "finishedAt": "2026-12-29T11:57:01+00:00",
+  "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+  "digests": {
+    "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+    "sources": "d90e09388448aec2b9cdc06efa5e82b79ec7015ff81d9f3c9316d776b90189fe"
+  },
+  "sources": [
+    "compose.yaml",
+    "contracts",
+    "deploy",
+    "server",
+    "tools/evidence"
+  ],
+  "executionMode": "REFERENCE",
+  "command": "python3 tools/evidence/contention.py",
+  "versions": {
+    "server": "1.0.0-SNAPSHOT",
+    "java": "openjdk 21.0.13.1 2026-11-17 LTS",
+    "springBoot": "4.2.1",
+    "database": "PostgreSQL 17.12",
+    "docker": "29.10.2",
+    "python": "3.13.18"
+  },
+  "hardware": {
+    "processors": 4,
+    "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "memoryMiB": 16087,
+    "kernel": "6.18.44-fc-v5796"
+  },
+  "loadAverage": {
+    "before": [
+      3.21,
+      2.88,
+      3.01
+    ],
+    "after": [
+      3.12,
+      2.87,
+      3.01
+    ]
+  },
+  "checks": [
+    {
+      "check": "balance before the withdrawals",
+      "expected": "1000000.00",
+      "actual": "1000000.00",
+      "passed": true
+    },
+    {
+      "check": "100 withdrawals of 100000 from a balance of 1000000",
+      "expected": {
+        "INSUFFICIENT_FUNDS": 90,
+        "POSTED": 10
+      },
+      "actual": {
+        "INSUFFICIENT_FUNDS": 90,
+        "POSTED": 10
+      },
+      "passed": true
+    },
+    {
+      "check": "balance after them",
+      "expected": "0.00",
+      "actual": "0.00",
+      "passed": true
+    },
+    {
+      "check": "withdrawals in the journal",
+      "expected": 10,
+      "actual": 10,
+      "passed": true
+    },
+    {
+      "check": "reconciliation after the withdrawals",
+      "expected": "COMPLETED, all PASS",
+      "actual": "COMPLETED, all PASS",
+      "passed": true
+    },
+    {
+      "check": "journals whose debits and credits differ after the withdrawals",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "accounts whose balance differs from the sum of their lines after the withdrawals",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "request keys with two journals of one kind after the withdrawals",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "balance before the identical requests",
+      "expected": "12500000.00",
+      "actual": "12500000.00",
+      "passed": true
+    },
+    {
+      "check": "50 identical requests",
+      "expected": {
+        "POSTED": 50
+      },
+      "actual": {
+        "POSTED": 50
+      },
+      "passed": true
+    },
+    {
+      "check": "answers that say they repeat a stored result",
+      "expected": 49,
+      "actual": 49,
+      "passed": true
+    },
+    {
+      "check": "different references in the answers",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "check": "journals with this key",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "check": "balance after them",
+      "expected": "12400000.00",
+      "actual": "12400000.00",
+      "passed": true
+    },
+    {
+      "check": "the lookup by key gives the same reference",
+      "expected": "NX40032",
+      "actual": "NX40032",
+      "passed": true
+    },
+    {
+      "check": "the key with another amount",
+      "expected": {
+        "IDEMPOTENCY_KEY_REUSED": 1
+      },
+      "actual": {
+        "IDEMPOTENCY_KEY_REUSED": 1
+      },
+      "passed": true
+    },
+    {
+      "check": "reconciliation after the identical requests",
+      "expected": "COMPLETED, all PASS",
+      "actual": "COMPLETED, all PASS",
+      "passed": true
+    },
+    {
+      "check": "journals whose debits and credits differ after the identical requests",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "accounts whose balance differs from the sum of their lines after the identical requests",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "request keys with two journals of one kind after the identical requests",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "check": "the server was built from the commit of this file",
+      "expected": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+      "actual": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+      "passed": true
+    }
+  ],
+  "observed": {
+    "withdrawals": {
+      "tills": 4,
+      "inFlightTogether": 100,
+      "seconds": 0.745
+    },
+    "identicalRequests": {
+      "inFlightTogether": 50,
+      "seconds": 0.257
+    }
+  }
+}

@@ -1,0 +1,11 @@
+create or replace view V_LOAN_INSTALMENT for system name VLOANINST (
+  account_no, instalment_no for column INSTALNO, due_date, principal, interest, penalty,
+  instalment_status for column INSTALSTS, recognised_on for column RECOGON, paid_on,
+  paid_reference for column PAIDREF
+) as
+select i.account_no, i.instalment_no, i.due_date, i.principal, i.interest, i.penalty, i.status, i.recognised_on, i.paid_on,
+       j.reference
+  from LOAN_INSTALMENT i
+  left join JOURNAL j on j.journal_no = i.paid_journal_no;
+
+label on table V_LOAN_INSTALMENT is 'Loan instalments';

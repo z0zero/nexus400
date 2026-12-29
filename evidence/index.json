@@ -1,0 +1,1028 @@
+{
+ "note": "Written by node tools/evidence/index.mjs from the evidence files. Do not edit.",
+ "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+ "scenarios": [
+  {
+   "id": "SC-001-bandung-transfer",
+   "title": "Bandung transfer with reversal and re-entry",
+   "tags": [
+    "slice",
+    "transfer",
+    "reversal",
+    "maker-checker"
+   ],
+   "steps": 5
+  },
+  {
+   "id": "SC-002-bandung-transfer-5250",
+   "title": "Bandung transfer entered on the 5250 channel",
+   "tags": [
+    "slice",
+    "transfer",
+    "reversal",
+    "5250"
+   ],
+   "steps": 5
+  },
+  {
+   "id": "SC-003-cross-branch-transfer",
+   "title": "Cross-branch transfer with inter-branch lines",
+   "tags": [
+    "transfer",
+    "interbranch",
+    "reversal"
+   ],
+   "steps": 7
+  },
+  {
+   "id": "SC-004-repeated-withdrawals",
+   "title": "One hundred withdrawals against a balance for ten",
+   "tags": [
+    "concurrency",
+    "cash",
+    "funds",
+    "risk"
+   ],
+   "steps": 1
+  },
+  {
+   "id": "SC-005-identical-requests",
+   "title": "Fifty identical requests with one key post once",
+   "tags": [
+    "concurrency",
+    "idempotency",
+    "transfer"
+   ],
+   "steps": 1
+  },
+  {
+   "id": "SC-006-request-key-rules",
+   "title": "Request key reuse, replay and retry",
+   "tags": [
+    "idempotency"
+   ],
+   "steps": 15
+  },
+  {
+   "id": "SC-007-approval-controls",
+   "title": "Self approval, wrong role, wrong branch and low authority",
+   "tags": [
+    "maker-checker",
+    "authority",
+    "risk"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-008-manual-gl-journal",
+   "title": "Manual GL journal checks, approval and reversal",
+   "tags": [
+    "gl",
+    "maker-checker",
+    "interbranch"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-009-cash-cycle",
+   "title": "Till open and close with shortage and overage",
+   "tags": [
+    "cash",
+    "till",
+    "exceptions"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-010-channel-limits",
+   "title": "ATM and mobile limits per transaction and per day",
+   "tags": [
+    "limits",
+    "atm",
+    "mobile",
+    "reversal"
+   ],
+   "steps": 16
+  },
+  {
+   "id": "SC-011-account-lifecycle",
+   "title": "Open, hold, restrict, reactivate and close accounts",
+   "tags": [
+    "accounts",
+    "holds",
+    "maker-checker"
+   ],
+   "steps": 32
+  },
+  {
+   "id": "SC-012-month-end",
+   "title": "January close, February open and instalment collection",
+   "tags": [
+    "batch",
+    "interest",
+    "tax",
+    "fees",
+    "term-deposit",
+    "loan"
+   ],
+   "steps": 6
+  },
+  {
+   "id": "SC-013-repeated-interest-batch",
+   "title": "A completed end of day cannot run twice",
+   "tags": [
+    "batch",
+    "interest",
+    "idempotency"
+   ],
+   "steps": 7
+  },
+  {
+   "id": "SC-014-batch-restart",
+   "title": "End of day fails at the accrual step and resumes",
+   "tags": [
+    "batch",
+    "interest",
+    "recovery"
+   ],
+   "steps": 9
+  },
+  {
+   "id": "SC-015-term-deposits",
+   "title": "Place deposits with each instruction and break one",
+   "tags": [
+    "term-deposit",
+    "maker-checker"
+   ],
+   "steps": 15
+  },
+  {
+   "id": "SC-016-loans",
+   "title": "Originate, collect late with penalty and pay off",
+   "tags": [
+    "loan",
+    "batch",
+    "maker-checker"
+   ],
+   "steps": 27
+  },
+  {
+   "id": "SC-017-foreign-exchange",
+   "title": "Customer sells and buys foreign currency",
+   "tags": [
+    "fx",
+    "rounding",
+    "interbranch",
+    "maker-checker"
+   ],
+   "steps": 11
+  },
+  {
+   "id": "SC-018-payments-and-payroll",
+   "title": "Virtual account, bill, QRIS and payroll",
+   "tags": [
+    "payments",
+    "payroll",
+    "fees",
+    "maker-checker"
+   ],
+   "steps": 20
+  },
+  {
+   "id": "SC-019-outgoing-rails",
+   "title": "Outgoing rails accepted, rejected, timed out and resolved",
+   "tags": [
+    "rails",
+    "fees",
+    "exceptions",
+    "risk",
+    "maker-checker"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-020-incoming-and-suspense",
+   "title": "Incoming credits matched, held in suspense and resolved",
+   "tags": [
+    "rails",
+    "suspense",
+    "maker-checker"
+   ],
+   "steps": 21
+  },
+  {
+   "id": "SC-021-risk-flags",
+   "title": "Every risk rule at its boundary",
+   "tags": [
+    "risk",
+    "cash",
+    "velocity"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-022-validation-matrix",
+   "title": "Permission, shape, amount and account check order",
+   "tags": [
+    "validation",
+    "permissions",
+    "precedence"
+   ],
+   "steps": 33
+  },
+  {
+   "id": "SC-023-year-end",
+   "title": "Year end close into retained earnings",
+   "tags": [
+    "batch",
+    "year-end",
+    "gl",
+    "loan",
+    "term-deposit"
+   ],
+   "steps": 14
+  },
+  {
+   "id": "SC-024-tax-parameter",
+   "title": "Tax rate change under maker-checker applies at month end",
+   "tags": [
+    "parameters",
+    "maker-checker",
+    "tax",
+    "batch"
+   ],
+   "steps": 14
+  },
+  {
+   "id": "SC-025-reversal-rules",
+   "title": "Reversal limits for codes, cash, funds and repeats",
+   "tags": [
+    "reversal",
+    "cash",
+    "maker-checker"
+   ],
+   "steps": 29
+  },
+  {
+   "id": "SC-026-february-cycle",
+   "title": "Daily cycle through February to deposit maturity",
+   "tags": [
+    "batch",
+    "term-deposit",
+    "loan",
+    "interest",
+    "calendar"
+   ],
+   "steps": 46
+  },
+  {
+   "id": "SC-027-period-restart",
+   "title": "Month end and start of day resume after a failure",
+   "tags": [
+    "batch",
+    "recovery",
+    "loan",
+    "term-deposit"
+   ],
+   "steps": 15
+  },
+  {
+   "id": "SC-028-customer-files",
+   "title": "Customer files and account opening",
+   "tags": [
+    "customers",
+    "accounts",
+    "branch-scope"
+   ],
+   "steps": 14
+  },
+  {
+   "id": "SC-029-holiday-calendar",
+   "title": "Accrual and roll over a long weekend with holidays",
+   "tags": [
+    "batch",
+    "calendar",
+    "interest"
+   ],
+   "steps": 10
+  },
+  {
+   "id": "SC-030-inactive-account",
+   "title": "An account turns inactive and is reactivated",
+   "tags": [
+    "accounts",
+    "batch",
+    "loan",
+    "maker-checker"
+   ],
+   "steps": 15
+  },
+  {
+   "id": "SC-031-approval-expiry",
+   "title": "Pending approvals across the end of day",
+   "tags": [
+    "maker-checker",
+    "batch",
+    "recovery"
+   ],
+   "steps": 8
+  },
+  {
+   "id": "SC-032-close-with-interest",
+   "title": "Close accounts with accrued interest and obligations",
+   "tags": [
+    "accounts",
+    "interest",
+    "tax",
+    "interbranch"
+   ],
+   "steps": 16
+  },
+  {
+   "id": "SC-033-fx-rate-age",
+   "title": "FX rate usable for three days and then stale",
+   "tags": [
+    "fx",
+    "batch",
+    "calendar"
+   ],
+   "steps": 5
+  },
+  {
+   "id": "SC-034-loan-arrears",
+   "title": "Many instalments due, partial collection and full repayment",
+   "tags": [
+    "loan",
+    "batch",
+    "year-end"
+   ],
+   "steps": 17
+  },
+  {
+   "id": "SC-035-field-and-closure-rules",
+   "title": "Field rules, open orders at closure and closed-account reversal",
+   "tags": [
+    "validation",
+    "accounts",
+    "rails",
+    "reversal",
+    "idempotency"
+   ],
+   "steps": 25
+  },
+  {
+   "id": "SC-036-service-channels",
+   "title": "Channels of the service identity and currencies without a limit rule",
+   "tags": [
+    "channels",
+    "limits",
+    "permissions",
+    "idempotency"
+   ],
+   "steps": 33
+  },
+  {
+   "id": "SC-037-account-service-branches",
+   "title": "Account services stay inside the branch of the user",
+   "tags": [
+    "accounts",
+    "holds",
+    "branch-scope",
+    "maker-checker"
+   ],
+   "steps": 24
+  },
+  {
+   "id": "SC-038-loan-approval",
+   "title": "Loan repayment and payoff above the authority of the maker",
+   "tags": [
+    "loan",
+    "maker-checker",
+    "authority",
+    "batch"
+   ],
+   "steps": 29
+  },
+  {
+   "id": "SC-039-till-authority",
+   "title": "Till opening and closing above authority and the vault balance",
+   "tags": [
+    "till",
+    "cash",
+    "maker-checker",
+    "authority",
+    "exceptions"
+   ],
+   "steps": 26
+  },
+  {
+   "id": "SC-040-till-supervision",
+   "title": "A head teller closes the till of another teller",
+   "tags": [
+    "till",
+    "cash",
+    "maker-checker",
+    "branch-scope"
+   ],
+   "steps": 28
+  },
+  {
+   "id": "SC-041-order-maker",
+   "title": "The maker of an order cannot resolve it",
+   "tags": [
+    "rails",
+    "exceptions",
+    "maker-checker"
+   ],
+   "steps": 29
+  },
+  {
+   "id": "SC-042-manual-journal-reversal",
+   "title": "Only finance reverses manual journals and nothing else",
+   "tags": [
+    "gl",
+    "reversal",
+    "maker-checker",
+    "permissions"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-043-settlement-journals",
+   "title": "Tax remittance, biller settlement and funding by manual journal",
+   "tags": [
+    "gl",
+    "tax",
+    "payments",
+    "batch",
+    "interbranch"
+   ],
+   "steps": 16
+  },
+  {
+   "id": "SC-044-fx-rate-maintenance",
+   "title": "FX rates set by finance and used by later deals",
+   "tags": [
+    "fx",
+    "maker-checker",
+    "authority",
+    "validation"
+   ],
+   "steps": 36
+  },
+  {
+   "id": "SC-045-virtual-accounts",
+   "title": "Virtual accounts opened, paid, closed and blocking an account closing",
+   "tags": [
+    "payments",
+    "accounts",
+    "maker-checker"
+   ],
+   "steps": 29
+  },
+  {
+   "id": "SC-046-maturity-instruction",
+   "title": "A changed maturity instruction takes effect at maturity",
+   "tags": [
+    "term-deposit",
+    "batch",
+    "tax"
+   ],
+   "steps": 12
+  },
+  {
+   "id": "SC-047-inactive-customer",
+   "title": "A customer without open accounts is made inactive and active again",
+   "tags": [
+    "customers",
+    "accounts",
+    "branch-scope"
+   ],
+   "steps": 17
+  },
+  {
+   "id": "SC-048-instalment-order",
+   "title": "Collection stops at the first instalment that is not covered",
+   "tags": [
+    "loan",
+    "batch"
+   ],
+   "steps": 13
+  },
+  {
+   "id": "SC-049-inactivity-boundary",
+   "title": "An account is active on day 360 and inactive on day 361",
+   "tags": [
+    "accounts",
+    "batch",
+    "calendar"
+   ],
+   "steps": 10
+  },
+  {
+   "id": "SC-050-dormancy-boundary",
+   "title": "An account turns dormant on day 1801, after the last listed holiday",
+   "tags": [
+    "accounts",
+    "batch",
+    "calendar",
+    "term-deposit",
+    "loan"
+   ],
+   "steps": 8
+  },
+  {
+   "id": "SC-051-terms-at-period-end",
+   "title": "Parameters and rates cannot change between end of day and the period end",
+   "tags": [
+    "parameters",
+    "fx",
+    "batch",
+    "recovery",
+    "year-end"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-052-parameter-range-and-risk",
+   "title": "Integer parameter limits, velocity in foreign currency and reversed cash",
+   "tags": [
+    "parameters",
+    "risk",
+    "velocity",
+    "cash",
+    "fees",
+    "payroll"
+   ],
+   "steps": 26
+  },
+  {
+   "id": "SC-053-loan-repayment-authority",
+   "title": "Penalty and interest count for the authority of loan payments",
+   "tags": [
+    "loan",
+    "maker-checker",
+    "authority",
+    "batch"
+   ],
+   "steps": 51
+  },
+  {
+   "id": "SC-054-till-difference-day",
+   "title": "Small till differences of one day add up",
+   "tags": [
+    "till",
+    "cash",
+    "maker-checker",
+    "authority",
+    "batch"
+   ],
+   "steps": 20
+  },
+  {
+   "id": "SC-055-vault-in-manual-journals",
+   "title": "Manual journals and their reversals respect the vault cash",
+   "tags": [
+    "gl",
+    "cash",
+    "reversal",
+    "maker-checker"
+   ],
+   "steps": 27
+  },
+  {
+   "id": "SC-056-payment-reversal-date",
+   "title": "Bill and merchant payments are reversed on their own date only",
+   "tags": [
+    "reversal",
+    "payments",
+    "maker-checker",
+    "branch-scope",
+    "batch"
+   ],
+   "steps": 25
+  },
+  {
+   "id": "SC-057-fault-and-retry",
+   "title": "A command that fails half way leaves nothing and is retried with its key",
+   "tags": [
+    "recovery",
+    "idempotency",
+    "rails",
+    "maker-checker",
+    "cash"
+   ],
+   "steps": 15
+  },
+  {
+   "id": "SC-058-order-without-answer",
+   "title": "An order without an answer stays sent until it is resolved",
+   "tags": [
+    "rails",
+    "recovery",
+    "idempotency",
+    "maker-checker"
+   ],
+   "steps": 16
+  },
+  {
+   "id": "SC-059-order-swept-at-end-of-day",
+   "title": "The end of day turns orders without an answer into doubtful ones",
+   "tags": [
+    "rails",
+    "recovery",
+    "batch",
+    "exceptions",
+    "maker-checker"
+   ],
+   "steps": 15
+  },
+  {
+   "id": "SC-060-closing-and-suspense-authority",
+   "title": "Payout totals and suspense credits count for the authority of the checker",
+   "tags": [
+    "accounts",
+    "suspense",
+    "maker-checker",
+    "authority"
+   ],
+   "steps": 21
+  },
+  {
+   "id": "SC-061-closed-day-services",
+   "title": "Services without a posting stay available after the end of day",
+   "tags": [
+    "batch",
+    "accounts",
+    "holds",
+    "customers"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-062-value-limits",
+   "title": "Highest and lowest values of rates and parameters",
+   "tags": [
+    "parameters",
+    "fx",
+    "validation",
+    "risk"
+   ],
+   "steps": 30
+  },
+  {
+   "id": "SC-063-approver-roles",
+   "title": "Only the listed roles decide, and only finance changes rates",
+   "tags": [
+    "maker-checker",
+    "permissions",
+    "till",
+    "holds",
+    "gl",
+    "reversal"
+   ],
+   "steps": 33
+  },
+  {
+   "id": "SC-064-cross-branch-services",
+   "title": "A customer of another branch is served, an account of another branch is not",
+   "tags": [
+    "accounts",
+    "branch-scope",
+    "term-deposit",
+    "till"
+   ],
+   "steps": 9
+  },
+  {
+   "id": "SC-065-weekend-after-calendar",
+   "title": "After the last listed year only weekends are excluded",
+   "tags": [
+    "calendar",
+    "batch",
+    "year-end",
+    "validation"
+   ],
+   "steps": 11
+  },
+  {
+   "id": "SC-066-risk-in-rupiah-only",
+   "title": "Amount rules for risk look at rupiah amounts only",
+   "tags": [
+    "risk",
+    "accounts",
+    "parameters",
+    "batch"
+   ],
+   "steps": 19
+  },
+  {
+   "id": "SC-067-text-handling",
+   "title": "Whitespace and control characters in request text",
+   "tags": [
+    "validation",
+    "idempotency"
+   ],
+   "steps": 16
+  },
+  {
+   "id": "SC-068-accrual-before-the-seed",
+   "title": "A day before the seeded accrual takes interest back and the next day returns it",
+   "tags": [
+    "batch",
+    "deposits",
+    "interest"
+   ],
+   "steps": 4
+  },
+  {
+   "id": "SC-069-exact-money-rules",
+   "title": "Rounding at a half, a hold against the fee and a payoff after a weekend",
+   "tags": [
+    "batch",
+    "interest",
+    "tax",
+    "fees",
+    "loan",
+    "accounts"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-070-flag-in-a-batch",
+   "title": "The collection of an instalment raises a risk flag that the batch run does not name",
+   "tags": [
+    "risk",
+    "batch",
+    "loan"
+   ],
+   "steps": 7
+  }
+ ],
+ "files": [
+  {
+   "path": "evidence/data/demo.json",
+   "bytes": 2164,
+   "sha256": "75aa3fe590cbab75bd80efe1c3c51bc6fb999678aff6eb2a6e8dc8463b40e6dd",
+   "evidence": "data-profile",
+   "evidenceClass": "REFERENCE",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T12:00:04+00:00",
+   "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/data/large.json",
+   "bytes": 2208,
+   "sha256": "1e60f65baea51d3354a950f32272ecd54f16eef23063d27287efa34cac8ff9e0",
+   "evidence": "data-profile",
+   "evidenceClass": "REFERENCE",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T12:39:56+00:00",
+   "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/data/medium.json",
+   "bytes": 2189,
+   "sha256": "418497968b9f44e5c3e82c0e799d31a73ad11cc1dcee5f9951c76eb4240f3fb7",
+   "evidence": "data-profile",
+   "evidenceClass": "REFERENCE",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T12:03:45+00:00",
+   "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/data/small.json",
+   "bytes": 2172,
+   "sha256": "139693f8809ce709d34a358085762a03d8110787a9e920a282bb3f879ebaf9d6",
+   "evidence": "data-profile",
+   "evidenceClass": "REFERENCE",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T12:00:42+00:00",
+   "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/data/stress.json",
+   "bytes": 2086,
+   "sha256": "7362b03635bc91c2bc24d9c810ae7124fb91d7d853774505a2d4bf762926487d",
+   "evidence": "data-profile",
+   "evidenceClass": "REFERENCE",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T12:08:42+00:00",
+   "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/parity/native.json",
+   "bytes": 17930,
+   "sha256": "60ba6e2350142c07703604d08fd3d238705688b1d99b4061ad4526b57bff42c1",
+   "evidence": "parity",
+   "evidenceClass": "NATIVE",
+   "result": "PENDING",
+   "finishedAt": "2026-12-29T13:24:48+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/parity/oracle.json",
+   "bytes": 17693,
+   "sha256": "1022b183c65792a6d977535ae48089089051d4942d01b960256052a2b9db9e6c",
+   "evidence": "parity",
+   "evidenceClass": "ORACLE",
+   "result": "MATCH",
+   "finishedAt": "2026-12-29T13:23:06+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/parity/reference.json",
+   "bytes": 17882,
+   "sha256": "9df245d3cc645de0b7e8b89bd8b587d40fd042c15173bb0737b2f9e1fdca1751",
+   "evidence": "parity",
+   "evidenceClass": "REFERENCE",
+   "result": "MATCH",
+   "finishedAt": "2026-12-29T13:23:52+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/parity/simulation.json",
+   "bytes": 17940,
+   "sha256": "79a3ad11fdc3ba0e7550dccb84fd6bbe245c9d7c092cf29aee983b78cf433164",
+   "evidence": "parity",
+   "evidenceClass": "SIMULATION",
+   "result": "MATCH",
+   "finishedAt": "2026-12-29T13:23:08+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/parity/stand-in.json",
+   "bytes": 18043,
+   "sha256": "0be5108c36d1535f371739d35390ce5c06791a50674aa39ac962a995badd9f66",
+   "evidence": "parity",
+   "evidenceClass": "INTERPRETED_STAND_IN",
+   "result": "MATCH",
+   "finishedAt": "2026-12-29T13:24:48+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/quality/browser-quality.json",
+   "bytes": 3620,
+   "sha256": "1b8bc68d26c006f0b5e4bff8f272ee59be5bee82b9d1978d0ab879d13ad49989",
+   "evidence": "browser-quality",
+   "evidenceClass": "SIMULATION",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T14:07:48+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/reference/benchmark-transfers.json",
+   "bytes": 4422,
+   "sha256": "7e51ce165f31fb1af5330fc8930f207f1a94c088fba2001199e20f03801f28e0",
+   "evidence": "benchmark-transfers",
+   "evidenceClass": "REFERENCE",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T11:59:39+00:00",
+   "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/reference/contention.json",
+   "bytes": 4719,
+   "sha256": "57f4ea8ff4fc71d9eca37ede719ab9d666d140b43814fbe51709fc103b3c2beb",
+   "evidence": "contention",
+   "evidenceClass": "REFERENCE",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T11:57:01+00:00",
+   "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/reference/recovery.json",
+   "bytes": 12144,
+   "sha256": "74ea7c26da0ce4ae20f90ef5a75bf01fc19bfbf64c323bd8f9304c3febfd03d6",
+   "evidence": "recovery",
+   "evidenceClass": "REFERENCE",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T11:56:40+00:00",
+   "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/browser.json",
+   "bytes": 1015,
+   "sha256": "faebf9b03a36eee07307850dc200d6b880a9ba8abe6c71f3ac9ba7c173a30120",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T13:35:41+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/data.json",
+   "bytes": 846,
+   "sha256": "fa37be343aec9570a6b7515d732b339e8debb78efbcc283522d9726936a55e1d",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T13:44:28+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/oracle.json",
+   "bytes": 805,
+   "sha256": "da17cd33d57cecac6ad8bdadb3d7957fabc4f9049ab8e608000199912cf196ed",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T13:44:14+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/parity.json",
+   "bytes": 1084,
+   "sha256": "78914210ec5e683935573fbc07582b3f64af848338e08e8e2c9822f9635ac422",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T13:45:02+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/rpg-checker.json",
+   "bytes": 937,
+   "sha256": "481ac95958e7258c127300e14d8daebe7a85681328575ba0f157f99f36b8f140",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T13:44:33+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/rpg-stand-in.json",
+   "bytes": 953,
+   "sha256": "f3a89a742425191bea97c2857d2c4e035a6ca85fca033451a589927d25885314",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T13:45:00+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/server.json",
+   "bytes": 825,
+   "sha256": "13956cb06f5e6662602904f3e92b11fbea08d9f706e4e5e769fb284c5932cb55",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T11:53:29+00:00",
+   "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/site.json",
+   "bytes": 1012,
+   "sha256": "f17062b21b67aae5ad1bdcc0dce9f485a9ce389c12a795bfacaa8ce278ac9274",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T13:36:13+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/web-server.json",
+   "bytes": 1070,
+   "sha256": "03709169744911f24b0937923d33b7333c24f32cb451c152011d38a162f874db",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T13:44:12+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  },
+  {
+   "path": "evidence/tests/web.json",
+   "bytes": 996,
+   "sha256": "aff3f51113a801fc15b34b93c8e351689031817a16a38eecdb1d3d86644c7040",
+   "evidence": "tests",
+   "evidenceClass": "TESTS",
+   "result": "PASSED",
+   "finishedAt": "2026-12-29T13:25:39+00:00",
+   "commit": "865477bf83ea53ae5f0c6541662c8ebc03e74757",
+   "contract": "CURRENT"
+  }
+ ]
+}

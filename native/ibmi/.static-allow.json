@@ -1,0 +1,74 @@
+{
+  "config": {
+    "commitModules": [
+      "qrpglesrc/core/nxctx.sqlrpgle"
+    ],
+    "commitProcedures": [
+      "nxCommit",
+      "nxRollback"
+    ],
+    "statusProcedures": [
+      "nxSqlOk",
+      "nxRowRead"
+    ],
+    "rowProcedures": [
+      "nxRowRead"
+    ],
+    "noReturn": [
+      "rejectScale"
+    ],
+    "setOption": {
+      "COMMIT": "*CS",
+      "NAMING": "*SQL",
+      "DATFMT": "*ISO",
+      "CLOSQLCSR": [
+        "*ENDACTGRP",
+        "*ENDMOD"
+      ]
+    },
+    "servicePrograms": {
+      "NXRULES": "qrpglesrc/rules",
+      "NXCORE": "qrpglesrc/core",
+      "NXOPS": "qrpglesrc/ops",
+      "NXBATCH": "qrpglesrc/batch"
+    },
+    "errorConstantPrefix": "NXE_",
+    "messageCatalog": {
+      "NXMSGF": "en",
+      "NXMSGFID": "id"
+    },
+    "messageSymbolInSecondLevel": true,
+    "ownObject": "nxOwnObject",
+    "systemProcedures": {
+      "usleep": "Service program QP0SSRV1, https://www.ibm.com/docs/en/ssw_ibm_i_75/apis/usleep.htm"
+    }
+  },
+  "allow": [
+    {
+      "rule": "SQL-APPENDONLY",
+      "file": "qsqlsrc/reset.sql",
+      "reason": "NXRESET disables the append-only triggers around this script and enables them again."
+    },
+    {
+      "rule": "SQL-NOWHERE",
+      "file": "qsqlsrc/reset.sql",
+      "reason": "A reset empties whole tables by design."
+    },
+    {
+      "rule": "SQL-NOWHERE",
+      "file": "qrpglesrc/ops/nxrecon.sqlrpgle",
+      "match": "RECON_LEDGER",
+      "reason": "The rows of this work table belong to one reconciliation, which removes them all."
+    },
+    {
+      "rule": "SQL-NOWHERE",
+      "file": "tests/scenario/nxfixt.sql",
+      "reason": "The script loads all scenarios again, so it empties the test tables first."
+    },
+    {
+      "rule": "TXN-OWNER",
+      "file": "qrpglesrc/spike/nxspike.pgm.sqlrpgle",
+      "reason": "The toolchain proof tests commit and rollback on its own table and is not part of the application."
+    }
+  ]
+}

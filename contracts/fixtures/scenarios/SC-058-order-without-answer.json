@@ -1,0 +1,114 @@
+{
+ "id": "SC-058-order-without-answer",
+ "title": "An order without an answer stays sent until it is resolved",
+ "description": "The adapter is never called, so the destination ending in 999 is not refused either. 12500000 - 1000000 - 2500 = 11497500. The second order returns 700000 + 2900. RTGS 300000000 + 30000 leaves 549970000; its resolution has no amount, so a back office user with an authority of 250000000 decides it. A replay returns the stored result, and an open order blocks the closing of its account. The last order is left sent: 7800000 - 500000 - 2500 = 7297500 and 500000 in clearing.",
+ "seed": "core",
+ "tags": ["rails", "recovery", "idempotency", "maker-checker"],
+ "steps": [
+  {
+   "id": "sent",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc058-sent",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "1000000.00"},
+   "fault": "AFTER_OUTGOING_COMMIT",
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "sent-replay",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc058-sent",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "1000000.00"},
+   "expect": {"status": "POSTED", "replayed": true}
+  },
+  {
+   "id": "sent-other",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc058-sent-other",
+   "payload": {"rail": "SKNBI", "fromAccountNo": "001400000003", "toBank": "Synthetic Bank", "toAccountNo": "7700000999", "beneficiaryName": "Synthetic Beneficiary", "amount": "700000.00"},
+   "fault": "AFTER_OUTGOING_COMMIT",
+   "expect": {"status": "POSTED"}
+  },
+  {
+   "id": "close-blocked",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_CLOSE",
+   "requestKey": "sc058-close-blocked",
+   "payload": {"accountNo": "001400000003", "payoutAccountNo": "001400000005", "reason": "Customer request"},
+   "expect": {"status": "REJECTED", "error": "BALANCE_NOT_ZERO"}
+  },
+  {
+   "id": "large",
+   "actor": "TELLER31",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc058-large",
+   "payload": {"rail": "RTGS", "fromAccountNo": "003410000001", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "300000000.00"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {
+   "id": "large-approve",
+   "actor": "BRMGR31",
+   "channel": "TELLER",
+   "operation": "APPROVE",
+   "requestKey": "sc058-large-approve",
+   "payload": {"approvalId": "${large.approvalId}"},
+   "fault": "AFTER_OUTGOING_COMMIT",
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile-sent", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc058-reconcile-sent", "payload": {}, "expect": {"status": "COMPLETED"}},
+  {"id": "settle", "actor": "BACKOFC01", "channel": "TELLER", "operation": "ORDER_RESOLVE", "requestKey": "sc058-settle", "payload": {"orderId": "${sent.result.orderId}", "outcome": "SETTLED"}, "expect": {"status": "PENDING_APPROVAL"}},
+  {"id": "settle-approve", "actor": "BACKOFC02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc058-settle-approve", "payload": {"approvalId": "${settle.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "settle-again",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc058-settle-again",
+   "payload": {"orderId": "${sent.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "REJECTED", "error": "ORDER_NOT_IN_DOUBT"}
+  },
+  {
+   "id": "refund",
+   "actor": "BACKOFC02",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc058-refund",
+   "payload": {"orderId": "${sent-other.result.orderId}", "outcome": "REJECTED"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "refund-approve", "actor": "FINANCE01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc058-refund-approve", "payload": {"approvalId": "${refund.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "settle-large",
+   "actor": "BACKOFC01",
+   "channel": "TELLER",
+   "operation": "ORDER_RESOLVE",
+   "requestKey": "sc058-settle-large",
+   "payload": {"orderId": "${large-approve.result.orderId}", "outcome": "SETTLED"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "settle-large-approve", "actor": "BACKOFC02", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc058-settle-large-approve", "payload": {"approvalId": "${settle-large.approvalId}"}, "expect": {"status": "POSTED"}},
+  {
+   "id": "left-sent",
+   "actor": "TELLER01",
+   "channel": "TELLER",
+   "operation": "EXTERNAL_TRANSFER",
+   "requestKey": "sc058-left-sent",
+   "payload": {"rail": "BIFAST", "fromAccountNo": "001400000002", "toBank": "Synthetic Bank", "toAccountNo": "7700000001", "beneficiaryName": "Synthetic Beneficiary", "amount": "500000.00"},
+   "fault": "AFTER_OUTGOING_COMMIT",
+   "expect": {"status": "POSTED"}
+  },
+  {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc058-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
+ ],
+ "anchors": {
+  "ledger": {"001400000001": "11497500.00", "001400000003": "5600000.00", "003410000001": "549970000.00", "001400000002": "7297500.00"},
+  "gl": {"000/2310/IDR": "-500000.00", "000/1110/IDR": "19999000000.00", "000/1120/IDR": "20000000000.00", "000/1130/IDR": "49700000000.00", "001/4010/IDR": "-5000.00", "003/4010/IDR": "-30000.00"},
+  "journalCount": 7
+ }
+}

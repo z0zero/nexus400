@@ -1,0 +1,7 @@
+create or replace view V_MERCHANT (
+  merchant_id for column MERCHID, merchant_name for column MERCHNAME, city
+) as
+select merchant_id, name, city
+  from MERCHANT;
+
+label on table V_MERCHANT is 'Merchants';

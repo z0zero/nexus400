@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "composite": true, "tsBuildInfoFile": "./node_modules/.cache/node.tsbuildinfo", "noEmit": true,
+    "target": "ES2023", "lib": ["ES2023", "DOM", "DOM.Iterable"], "module": "ESNext", "moduleResolution": "bundler", "jsx": "react-jsx",
+    "strict": true, "noUncheckedIndexedAccess": true, "verbatimModuleSyntax": true, "isolatedModules": true, "resolveJsonModule": true,
+    "allowImportingTsExtensions": true, "allowJs": true, "skipLibCheck": true, "types": ["node", "vite/client"],
+    "paths": { "@/*": ["./src/*"], "@contracts/*": ["../contracts/*"] }
+  },
+  "include": ["*.config.ts", "vite.notices.ts", "test", "e2e", "e2e-server", "src", "../tools/evidence/record.mjs", "../tools/evidence/tests.mjs", "../contracts/catalog/*.json", "../contracts/fixtures/seed-core.json", "../evidence/parity/reference.json", "../evidence/reference/*.json"]
+}

@@ -1,0 +1,2 @@
+create index ACCOUNT_BY_CUSTOMER for system name ACCTCIF
+  on ACCOUNT (cif_no);

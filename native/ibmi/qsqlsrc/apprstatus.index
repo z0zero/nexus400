@@ -1,0 +1,2 @@
+create index APPROVAL_BY_STATUS for system name APPRSTATUS
+  on APPROVAL (status, requested_at);

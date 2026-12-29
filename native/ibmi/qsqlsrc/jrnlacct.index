@@ -1,0 +1,3 @@
+create index JOURNAL_LINE_BY_ACCOUNT for system name JRNLACCT
+  on JOURNAL_LINE (account_no, journal_no)
+  where account_no is not null;

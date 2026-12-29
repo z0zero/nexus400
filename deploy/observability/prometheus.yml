@@ -1,0 +1,15 @@
+# Reads the management port of the server inside the compose network. That port is never published to a network.
+global:
+  scrape_interval: 15s
+  # A scrape asks no database, so an answer that takes longer means a server in trouble.
+  scrape_timeout: 5s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: nexus400
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["server:8081"]

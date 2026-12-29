@@ -1,0 +1,18 @@
+create or replace table CUSTOMER (
+  cif_no varchar(10) not null,
+  branch_code for column BRANCHCODE varchar(3) not null,
+  name varchar(560) ccsid 1208 not null,
+  customer_type for column CUSTTYPE varchar(10) not null,
+  risk_rating for column RISKRATE varchar(6) not null,
+  status varchar(8) not null default 'ACTIVE',
+  email varchar(560) ccsid 1208,
+  phone varchar(560) ccsid 1208,
+  opened_on date not null,
+  constraint customer_pk primary key (cif_no),
+  constraint customer_branch foreign key (branch_code) references BRANCH (code),
+  constraint customer_type_known check (customer_type in ('INDIVIDUAL', 'CORPORATE')),
+  constraint customer_risk check (risk_rating in ('LOW', 'MEDIUM', 'HIGH')),
+  constraint customer_status check (status in ('ACTIVE', 'INACTIVE'))
+);
+
+label on table CUSTOMER is 'Synthetic customer files';
