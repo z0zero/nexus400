@@ -75,12 +75,14 @@ both special authorities or that group, because `CHGPGM` asks for them before it
 
 1. **Prove the toolchain:** `build/build.sh spike`. It compiles the smallest program that uses the SQL precompiler, commits
    one row and rolls one back. Expected: `NXSPIKE passed: one row committed, one row rolled back`. Stop here if it fails.
-   Remove it with `system "RUNSQL SQL('drop schema NXSPIKELIB') COMMIT(*NONE) NAMING(*SQL)"`. The step does not run again
-   before that. If the command waits, answer `I` to message CPA7025 (receiver never saved) in message queue QSYSOPR.
-2. **Build:** `build/build.sh build`. Libraries `NEXUS400` and `NXDATA` come from `PGMLIB` and `DTALIB`. `DATA=*NO` leaves out
-   the synthetic data, the scenario tests and the fault data area. The step can be repeated, also after it stopped halfway:
-   missing objects are created, the entries of the subsystem are set again, programs, views and triggers are replaced, rows and
-   the numbers of sequences stay, and the synthetic data is loaded only while there is no business day.
+   Remove it with `system "RUNSQL SQL('drop schema NXSPIKELIB') COMMIT(*NONE) NAMING(*SQL)"`, or with the name in
+   `SPIKELIB`. The step does not run again before that. If the command waits, answer `I` to message CPA7025 (receiver never saved)
+   in message queue QSYSOPR.
+2. **Build:** `build/build.sh build`. Libraries `NEXUS400` and `NXDATA` come from `PGMLIB` and `DTALIB`, and `QGPL`, which holds
+   `NXBUILD` in this text, from `TOOLLIB`. On a shared system set them as [the guide](../../docs/native-operations.md) shows.
+   `DATA=*NO` leaves out the synthetic data, the scenario tests and the fault data area. The step can be repeated, also after it
+   stopped halfway: missing objects are created, the entries of the subsystem are set again, programs, views and triggers are
+   replaced, rows and the numbers of sequences stay, and the synthetic data is loaded only while there is no business day.
    An index that exists stays as it is, because `CREATE INDEX` has no `OR REPLACE`: drop it first when its source changed.
    A schema from another version of the table sources is not converted, and its catalogue rows are not loaded again. Run
    `clean` before `build` when a file `*.table` or `seed-catalog.sql` changed.
