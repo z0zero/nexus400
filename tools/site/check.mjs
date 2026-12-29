@@ -44,8 +44,11 @@ for (const [path, { dev, optional, devOptional }] of Object.entries(JSON.parse(r
   const licence = words(readFileSync(join(web, path, 'LICENSE'), 'utf8'))
   if (!notices.some((notice) => notice.includes(licence))) problems.push(`The licence of ${path.split('node_modules/').at(-1)} is not in licenses/.`)
 }
-// Vite is a development package, but its code for loading parts of the pages is in the scripts. This event is part of it.
-if (files.some((name) => name.endsWith('.js') && read(name).includes('vite:preloadError')) && !notices.some((notice) => notice.includes('Vite contributors'))) problems.push('The licence of vite is not in licenses/.')
+// The build tools are development packages, but some of their code is in the scripts. These words are in the code and in the licence.
+const TOOLS = { vite: ['vite:preloadError', 'Vite contributors'], rolldown: ['={exports:{}}).exports', 'VoidZero Inc. & Contributors'] }
+for (const [tool, [code, owner]] of Object.entries(TOOLS)) {
+  if (files.some((name) => name.endsWith('.js') && read(name).includes(code)) && !notices.some((notice) => notice.includes(owner))) problems.push(`The licence of ${tool} is not in licenses/.`)
+}
 
 if (problems.length) {
   console.error(problems.join('\n'))

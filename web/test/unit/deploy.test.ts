@@ -28,13 +28,14 @@ describe('the licences of the packages in the pages', () => {
   const check = () => spawnSync('node', ['../tools/site/check.mjs', site], { encoding: 'utf8' })
 
   it('are collected once per text, with every package that has it', () => {
-    const text = noticesOf([...inPages, join(process.cwd(), 'src/main.tsx'), '\0vite/preload-helper.js'])
+    const text = noticesOf([...inPages, join(process.cwd(), 'src/main.tsx'), '\0vite/preload-helper.js', '\0rolldown/runtime.js'])
     expect(text).toMatch(/^react 19\.\S+\nreact-dom 19\.\S+\nscheduler \S+\n\nMIT License\n/)
     expect(text.match(/Copyright \(c\) Meta Platforms/g)).toHaveLength(1)
     expect(text).toContain('The above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.')
     // Vite adds code of its own under this name. What its command contains is not in the pages.
     expect(text).toMatch(/\nvite \d\S+\n\n# Vite core license\n/)
     expect(text).not.toContain('Bundled dependencies')
+    expect(text).toMatch(/\nrolldown \d\S+\n\nMIT License\n/)
     // The fonts have a file of their own.
     expect(text).not.toContain('Open Font License')
   })
@@ -43,6 +44,7 @@ describe('the licences of the packages in the pages', () => {
     const bare = join(site, 'node_modules/bare')
     mkdirSync(bare, { recursive: true })
     expect(() => noticesOf([join(bare, 'index.js')])).toThrow('bare goes into the pages, but its package holds no licence.')
+    expect(() => noticesOf(['\0another/helper.js'])).toThrow('another/helper.js goes into the pages, but nobody said whose it is.')
   })
 
   it('are missed by the check of the site', () => {
@@ -51,10 +53,10 @@ describe('the licences of the packages in the pages', () => {
     writeFileSync(join(site, NOTICES), noticesOf(inPages))
     expect(check()).toMatchObject({ status: 0, stderr: '' })
     mkdirSync(join(site, 'assets'))
-    writeFileSync(join(site, 'assets/index-12345678.js'), 'new Event("vite:preloadError")')
+    writeFileSync(join(site, 'assets/index-12345678.js'), 'new Event("vite:preloadError");e((t={exports:{}}).exports,t)')
     writeFileSync(join(site, 'sw.js'), 'const FILES = ["./assets/index-12345678.js"]')
-    expect(check().stderr.trim()).toBe('The licence of vite is not in licenses/.')
-    writeFileSync(join(site, NOTICES), noticesOf([...inPages, '\0vite/preload-helper.js']))
+    expect(check().stderr.trim().split('\n')).toEqual(['vite', 'rolldown'].map((name) => `The licence of ${name} is not in licenses/.`))
+    writeFileSync(join(site, NOTICES), noticesOf([...inPages, '\0vite/preload-helper.js', '\0rolldown/runtime.js']))
     expect(check()).toMatchObject({ status: 0, stderr: '' })
   })
 })

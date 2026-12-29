@@ -63,7 +63,8 @@ node tools/docs/notices.mjs server/target/generated-sources/license/SHIPPED.txt
 
 <!-- end of shipped -->
 
-The build tool of the pages, Vite (MIT), adds a few lines of its own code for loading parts of the pages.
+The build tools of the pages, Vite and Rolldown (both MIT), add a few lines of their own code for loading parts of the pages and
+older modules.
 
 ## JTOpen
 

@@ -7,11 +7,16 @@ export const NOTICES = 'licenses/packages.txt'
 /** The font files are not scripts. Their licence is a file of its own, which the build copies. */
 const FONTS = readFileSync(join(import.meta.dirname, 'public/licenses/red-hat-fonts-OFL-1.1.txt'), 'utf8')
 
-/** Vite brings a little code of its own for loading parts of the pages. Its modules have no path. */
-const VITE = `${join(import.meta.dirname, 'node_modules/vite')}/`
+/** The build tools bring a little code of their own, for loading parts of the pages and older modules. These modules have no path. */
+const TOOLS = /^\0(vite|rolldown)\//
+const pathOf = (module: string) => {
+  const [, tool] = TOOLS.exec(module) ?? []
+  if (!tool && module.startsWith('\0')) throw new Error(`${module.slice(1)} goes into the pages, but nobody said whose it is.`)
+  return tool ? `${join(import.meta.dirname, 'node_modules', tool)}/` : module
+}
 
 /** The folder and the name of the package a module comes from. A package inside another one is the inner one. */
-const packageOf = (module: string) => /^(.*\/node_modules\/((?:@[^/]+\/)?[^/]+))\//.exec(module.startsWith('\0vite/') ? VITE : module)
+const packageOf = (module: string) => /^(.*\/node_modules\/((?:@[^/]+\/)?[^/]+))\//.exec(pathOf(module))
 
 /** The licence of Vite goes on with those of the packages in its command, which is not in the pages. */
 const own = (licence: string) => licence.split(/^# Licenses of bundled dependencies$/m)[0]!.trim()
