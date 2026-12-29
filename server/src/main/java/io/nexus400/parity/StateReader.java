@@ -7,6 +7,7 @@ import static java.util.stream.Collectors.toCollection;
 import io.nexus400.core.command.BankingEngine;
 import io.nexus400.core.command.EngineInfo;
 import io.nexus400.parity.NormalisedState.Account;
+import io.nexus400.parity.NormalisedState.Batch;
 import io.nexus400.parity.NormalisedState.Day;
 import io.nexus400.parity.NormalisedState.Engine;
 import io.nexus400.parity.NormalisedState.Line;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -27,7 +29,7 @@ import org.springframework.stereotype.Component;
 public class StateReader {
 
     private record Header(long journalNo, String reference, String txnCode, LocalDate businessDate, String originBranch,
-            String reversalOf) {
+            String narrative, String reversalOf) {
     }
 
     private record StoredLine(long journalNo, String branch, String gl, String accountNo, String currency, String drCr,
@@ -55,7 +57,8 @@ public class StateReader {
                         .sorted(Comparator.comparingInt(journal -> labels.position(journal.reference())))
                         .map(journal -> journal.labelled(labels))
                         .toList(),
-                accounts(jdbc), generalLedger(jdbc), differences.termDeposits(jdbc), differences.loans(jdbc), openItems(jdbc), day(jdbc)));
+                accounts(jdbc), generalLedger(jdbc), differences.termDeposits(jdbc), differences.loans(jdbc), batches(jdbc),
+                openItems(jdbc), day(jdbc)));
     }
 
     private Engine provenance() {
@@ -65,6 +68,12 @@ public class StateReader {
 
     long lastJournalNo() {
         return database.read(jdbc -> jdbc.sql("select max(journal_no) from v_journal").query(Long.class).single());
+    }
+
+    /** Business date of the newest audit record. */
+    String lastAuditDate() {
+        return database.read(jdbc -> jdbc.sql("select business_date from v_audit order by audit_no desc fetch first 1 row only")
+                .query((row, number) -> Objects.toString(row.getObject("business_date", LocalDate.class), null)).single());
     }
 
     List<PostedJournal> journalsAfter(long journalNo) {
@@ -82,14 +91,15 @@ public class StateReader {
                     .collect(groupingBy(StoredLine::journalNo, mapping(StateReader::line,
                             toCollection(ArrayList::new))));
             return jdbc.sql("""
-                            select journal_no, reference, txn_code, business_date, origin_branch, reversal_of
+                            select journal_no, reference, txn_code, business_date, origin_branch, narrative, reversal_of
                             from v_journal where journal_no > ? order by journal_no
                             """)
                     .param(journalNo)
                     .query(Header.class)
                     .stream()
                     .map(header -> new PostedJournal(header.journalNo(), header.reference(), header.txnCode(),
-                            header.businessDate().toString(), header.originBranch(), header.reversalOf(), lines.get(header.journalNo())))
+                            header.businessDate().toString(), header.originBranch(), header.narrative(), header.reversalOf(),
+                            lines.get(header.journalNo())))
                     .toList();
         });
     }
@@ -127,13 +137,32 @@ public class StateReader {
         return positions;
     }
 
+    /** Batch runs in the order in which they first started. */
+    private static List<Batch> batches(JdbcClient jdbc) {
+        Map<String, List<String>> steps = jdbc.sql("""
+                        select run_id, step_name, step_status, item_count, journal_count from v_batch_step order by run_id, step_no
+                        """)
+                .query((row, number) -> Map.entry(row.getString("run_id"), String.join(":", row.getString("step_name"),
+                        row.getString("step_status"), row.getString("item_count"), row.getString("journal_count"))))
+                .stream()
+                .collect(groupingBy(Map.Entry::getKey, mapping(Map.Entry::getValue, toCollection(ArrayList::new))));
+        return jdbc.sql("""
+                        select run_id, batch_kind, business_date, run_status, attempt_count
+                        from v_batch_run order by started_at, length(run_id), run_id
+                        """)
+                .query((row, number) -> new Batch(row.getString("batch_kind"),
+                        row.getObject("business_date", LocalDate.class).toString(), row.getString("run_status"),
+                        row.getInt("attempt_count"), steps.getOrDefault(row.getString("run_id"), List.of())))
+                .list();
+    }
+
     private static OpenItems openItems(JdbcClient jdbc) {
         return new OpenItems(
                 items(jdbc, "select operation from v_approval where approval_status = 'PENDING'"),
                 items(jdbc, "select exception_type from v_exception where exception_status = 'OPEN'"),
                 items(jdbc, "select amount, reason from v_suspense where suspense_status = 'OPEN'"),
                 items(jdbc, "select rail, amount, order_status from v_payment_order"),
-                items(jdbc, "select rule_code from v_risk_flag where flag_status = 'OPEN'"),
+                items(jdbc, "select rule_code, amount from v_risk_flag where flag_status = 'OPEN'"),
                 items(jdbc, "select account_no, amount from v_hold where hold_status = 'ACTIVE'"),
                 items(jdbc, "select user_id, expected_amount from v_till where till_status = 'OPEN'"));
     }
