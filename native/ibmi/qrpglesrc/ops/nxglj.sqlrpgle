@@ -75,11 +75,12 @@ dcl-proc checkPlaces;
       return *off;
     endif;
     if known = 0;
-      nxFail(res: NXE_VALIDATION_FAILED: 'lines.branch': 'There is no such branch.');
+      nxFail(res: NXE_VALIDATION_FAILED: nxLineField(index: 'branch'): 'There is no such branch.');
       return *off;
     endif;
     if nxPostingScale(payload.rows(index).currency) = NXR_SCALE_UNKNOWN;
-      nxFail(res: NXE_VALIDATION_FAILED: 'lines.currency': 'There is no such currency.');
+      nxFail(res: NXE_VALIDATION_FAILED: nxLineField(index: 'currency'):
+             'There is no such currency.');
       return *off;
     endif;
   endfor;
@@ -111,7 +112,7 @@ dcl-proc draftLines;
       return *off;
     endif;
     if sqlcode = 100;
-      nxFail(res: NXE_GL_ACCOUNT_INVALID: 'lines.gl');
+      nxFail(res: NXE_GL_ACCOUNT_INVALID: nxLineField(index: 'gl'));
       return *off;
     endif;
     // The catalogue knows all three codes by now, so nothing is cut.
@@ -179,7 +180,7 @@ dcl-proc checkScales;
 
   for index = 1 to payload.rowCount;
     if payload.rows(index).decimals > nxPostingScale(payload.rows(index).currency);
-      nxFail(res: NXE_AMOUNT_SCALE: 'lines.amount');
+      nxFail(res: NXE_AMOUNT_SCALE: nxLineField(index: 'amount'));
       return *off;
     endif;
   endfor;

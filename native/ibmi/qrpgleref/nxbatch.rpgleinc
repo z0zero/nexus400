@@ -17,7 +17,8 @@ end-pr;
 
 // BATCH_RUN. Commits its records and every step with nxCommit, so the lock that the gate took for
 // the request key is gone after the first one. An object lock on data area NXBCHRUN keeps every
-// other batch command out (BATCH_SEQUENCE). Moves ctx.businessDate with the day.
+// other batch command out (BATCH_SEQUENCE). Once the run has started or resumed, ctx.businessDate
+// is its date. With BATCH_STEP_FAILED res.detail holds the run and its steps.
 // The completion of the run is left to the commit of the gate, so the gate also ends the lock.
 dcl-pr nxBatchRun;
   ctx     likeds(ctx_t);

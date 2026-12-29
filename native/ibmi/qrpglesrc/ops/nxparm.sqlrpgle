@@ -31,14 +31,16 @@ dcl-proc nxParmUpdate export;
   end-pi;
 
   dcl-ds parameter likeds(parameter_t);
+  dcl-s wanted varchar(140);
   dcl-s value varchar(140);
   dcl-s changedAt timestamp;
 
-  value = nxText(payload: 'value');
+  wanted = nxText(payload: 'value');
   if not readParameter(nxRef(payload: 'key'): parameter: res);
     return;
   endif;
-  if not isAllowed(parameter: value);
+  value = storedForm(parameter: wanted);
+  if value = '';
     nxFail(res: NXE_VALIDATION_FAILED: 'value': 'The value is not valid for this parameter.');
     return;
   endif;
@@ -87,8 +89,9 @@ dcl-proc readParameter;
   return *on;
 end-proc;
 
-dcl-proc isAllowed;
-  dcl-pi *n ind;
+// The value in the one form of its type, or empty text when it is not allowed.
+dcl-proc storedForm;
+  dcl-pi *n varchar(140);
     parameter likeds(parameter_t) const;
     value     varchar(140) const;
   end-pi;
@@ -99,26 +102,22 @@ dcl-proc isAllowed;
 
   select;
     when parameter.kind = 'RATE';
-      if not nxReadRate(value: rate);
-        return *off;
+      if nxReadRate(value: rate) and rate <= MAX_PERCENT;
+        return %char(rate);
       endif;
-      return (rate <= MAX_PERCENT);
 
     when parameter.kind = 'MONEY_IDR';
-      if not nxReadAmount(value: *on: amount: decimals);
-        return *off;
+      if nxReadAmount(value: *on: amount: decimals) and decimals <= nxPostingScale(NX_IDR);
+        return nxMoneyText(amount);
       endif;
-      return (decimals <= nxPostingScale(NX_IDR));
 
     when parameter.kind = 'INTEGER';
-      if %len(value) > MAX_INTEGER_SIZE or %check(DIGITS: value) > 0;
-        return *off;
+      if %len(value) <= MAX_INTEGER_SIZE and %check(DIGITS: value) = 0
+         and %int(value) >= parameter.minimum and %int(value) <= parameter.maximum;
+        return %char(%int(value));
       endif;
-      return (%int(value) >= parameter.minimum and %int(value) <= parameter.maximum);
-
-    other;
-      return *off;
   endsl;
+  return '';
 end-proc;
 
 dcl-proc nxExcResolve export;

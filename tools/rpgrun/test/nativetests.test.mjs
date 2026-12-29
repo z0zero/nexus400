@@ -38,6 +38,18 @@ test('NXTST01 reports a wrong balance, a missing fact and a surplus one', () => 
   assert.equal(fact("insert into test_fact (scenario, side, kind, item, fact_value) values ('SC-001', 'E', 'JOURNAL', 'J9', 'TRF')").outcome, 'failed');
 });
 
+test('NXTST01 compares what the answers, journals and batch runs say, and the amounts of risk flags', () => {
+  const differences = (scenario, change) => {
+    const { outcome, lines } = tests.run({ scenario, businessDate: '' }, 1, { prepare: (s) => s.client.script(`${change} and scenario = '${scenario}'`) });
+    assert.equal(outcome, 'failed');
+    return lines.filter((l) => /^# [A-Z]+ /.test(l));
+  };
+  for (const [scenario, kind, item] of [['SC-001', 'RESULT', 'reversal-approve'], ['SC-001', 'DATES', 'transfer'], ['SC-008', 'FIELD', 'unbalanced'], ['SC-008', 'NARRATIVE', 'J1'], ['SC-027', 'BATCH', '1']]) {
+    assert.deepEqual(differences(scenario, `update test_fact set fact_value = (fact_value || ' wrong')::bpchar where kind = '${kind}' and item = '${item}'`), [`# ${kind} ${item}`]);
+  }
+  assert.deepEqual(differences('SC-021', "update test_fact set item = replace(item, ':500000000.00', ':50000000.00')::bpchar where item like 'riskFlags R02%'"), ['# OPEN riskFlags R02_STRUCTURING:50000000.00', '# OPEN riskFlags R02_STRUCTURING:500000000.00']);
+});
+
 test('a scenario without data in the test tables ends the test program', () => {
   const r = tests.run({ scenario: 'SC-999', businessDate: '' });
   assert.equal(r.outcome, 'failed');

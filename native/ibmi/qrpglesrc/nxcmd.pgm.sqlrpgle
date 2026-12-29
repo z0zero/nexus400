@@ -279,17 +279,29 @@ dcl-proc successReply;
   reply.status = res.status;
   reply.reference = res.reference;
   reply.approvalId = res.approvalId;
-  if res.detail <> '' or res.riskFlags <> '';
-    reply.result = '{' + res.detail;
-    if res.riskFlags <> '';
-      if res.detail <> '';
-        reply.result += ',';
-      endif;
-      reply.result += '"riskFlags":[' + res.riskFlags + ']';
-    endif;
-    reply.result += '}';
-  endif;
+  reply.result = resultOf(res);
   return reply;
+end-proc;
+
+// The result object, or empty text for a command that has none.
+dcl-proc resultOf;
+  dcl-pi *n varchar(16500) ccsid(*utf8);
+    res likeds(result_t) const;
+  end-pi;
+
+  dcl-s members varchar(16500) ccsid(*utf8);
+
+  members = res.detail;
+  if res.riskFlags <> '';
+    if members <> '';
+      members += ',';
+    endif;
+    members += '"riskFlags":[' + res.riskFlags + ']';
+  endif;
+  if members = '';
+    return '';
+  endif;
+  return '{' + members + '}';
 end-proc;
 
 dcl-proc commonReply;
@@ -412,6 +424,10 @@ dcl-proc answerFailure;
   reply.status = NX_REJECTED;
   if httpStatus >= 500;
     reply.status = NX_FAILED;
+  endif;
+  // A stopped batch run is the only failure that leaves something behind.
+  if failure.errorSymbol = NXE_BATCH_STEP_FAILED;
+    reply.result = resultOf(failure);
   endif;
 
   exec sql

@@ -31,18 +31,19 @@ dcl-ds order_t qualified template inz;
   settlementNo int(20);
 end-ds;
 
-// How an order is closed: SETTLED or REJECTED, and the origin branch and narrative of the journals.
+// How an order is closed: SETTLED or REJECTED, and the origin branch of the journals.
 dcl-ds closing_t qualified template inz;
   outcome      varchar(8);
   originBranch varchar(3);
-  narrative    varchar(560) ccsid(*utf8);
 end-ds;
 
+// journalNo is the credit that waits in suspense.
 dcl-ds item_t qualified template inz;
   suspenseId varchar(20);
   rail       varchar(6);
   amount     packed(19: 2);
   status     varchar(8);
+  journalNo  int(20);
 end-ds;
 
 exec sql set option commit = *cs, naming = *sql, datfmt = *iso, closqlcsr = *endactgrp;
@@ -67,7 +68,7 @@ dcl-proc nxRailOut export;
   charge.payerField = 'fromAccountNo';
   charge.creditGl = NX_GL_CLEARING;
   charge.fee = charge.rail.fee;
-  charge.narrative = nxJoinText(charge.rail.code: nxText(payload: 'beneficiaryName'));
+  charge.narrative = nxText(payload: 'beneficiaryName');
   journalNo = nxChargeAccount(ctx: payload: charge: res);
   if journalNo <> 0;
     createOrder(ctx: payload: charge.rail: journalNo: res);
@@ -265,7 +266,6 @@ dcl-proc applyAnswer;
   endif;
   closing.outcome = answer;
   closing.originBranch = author.originBranch;
-  closing.narrative = 'Rail answer for order ' + order.orderId;
   if closeOrder(author: order: closing: res);
     reportOrder(res: order.orderId: answer);
   endif;
@@ -409,7 +409,6 @@ dcl-proc nxRailResolve export;
 
   correcting = (order.status = ORDER_SETTLED);
   closing.originBranch = nxOriginBranch(ctx: '');
-  closing.narrative = 'Resolution of order ' + order.orderId;
   if closeOrder(ctx: order: closing: res)
      and resolveException(ctx: order.orderId: correcting: res);
     reportOrder(res: order.orderId: closing.outcome);
@@ -494,7 +493,7 @@ dcl-proc resolveException;
     return *off;
   endif;
   if sqlcode <> 100 and status = 'OPEN';
-    return nxCloseException(ctx: exceptionId: 'Order resolved with ' + res.reference: res);
+    return nxCloseException(ctx: exceptionId: '': res);
   endif;
   // A correction rests on the open contradiction. An order in doubt can do without its exception.
   if correcting;
@@ -541,24 +540,26 @@ dcl-proc closeOrder;
     res     likeds(result_t);
   end-pi;
 
+  dcl-s narrative like(text_t);
   dcl-s journalNo int(20);
   dcl-s resolvedAt timestamp;
 
   // A settlement posts nothing to the payer. The lock is for ACCOUNT_CLOSE, which reads the orders
   // of its account without waiting and relies on none of them ending meanwhile.
-  if not nxLockAccounts(order.accountNo: '': res);
+  if not nxLockAccounts(order.accountNo: '': res)
+     or not readNarrative(order.journalNo: narrative: res);
     return *off;
   endif;
 
   if closing.outcome = ORDER_SETTLED;
-    journalNo = postSettlement(ctx: order: closing: res);
+    journalNo = postSettlement(ctx: order: closing.originBranch: narrative: res);
   else;
     // A settlement booked by mistake goes back before the transfer itself.
     if order.settlementNo <> 0
-       and postReversal(ctx: order.settlementNo: closing: res) = 0;
+       and postReversal(ctx: order.settlementNo: closing.originBranch: narrative: res) = 0;
       return *off;
     endif;
-    journalNo = postReversal(ctx: order.journalNo: closing: res);
+    journalNo = postReversal(ctx: order.journalNo: closing.originBranch: narrative: res);
   endif;
   if journalNo = 0;
     return *off;
@@ -574,12 +575,39 @@ dcl-proc closeOrder;
   return nxSqlOk(sqlstate: sqlcode: 'close payment order': res);
 end-proc;
 
+// The narrative of the first journal, which the journals that follow from it repeat.
+dcl-proc readNarrative;
+  dcl-pi *n ind;
+    journalNo int(20) const;
+    narrative like(text_t);
+    res       likeds(result_t);
+  end-pi;
+
+  dcl-s found like(text_t);
+
+  exec sql
+    select coalesce(narrative, '')
+      into :found
+      from JOURNAL
+     where journal_no = :journalNo;
+  if not nxSqlOk(sqlstate: sqlcode: 'read narrative': res);
+    return *off;
+  endif;
+  if sqlcode = 100;
+    nxFail(res: NXE_INTERNAL_ERROR: '': 'The first journal does not exist.');
+    return *off;
+  endif;
+  narrative = found;
+  return *on;
+end-proc;
+
 dcl-proc postSettlement;
   dcl-pi *n int(20);
-    ctx     likeds(ctx_t) const;
-    order   likeds(order_t) const;
-    closing likeds(closing_t) const;
-    res     likeds(result_t);
+    ctx          likeds(ctx_t) const;
+    order        likeds(order_t) const;
+    originBranch varchar(3) const;
+    narrative    like(text_t) const;
+    res          likeds(result_t);
   end-pi;
 
   dcl-ds rail likeds(rail_t);
@@ -588,7 +616,7 @@ dcl-proc postSettlement;
   if not nxReadRail(order.rail: rail: res);
     return 0;
   endif;
-  nxDraftOpen(draft: 'EXS': closing.originBranch: closing.narrative);
+  nxDraftOpen(draft: 'EXS': originBranch: narrative);
   nxDraftGl(draft: NX_CENTRAL: NX_GL_CLEARING: NX_IDR: NX_DEBIT: order.amount);
   nxDraftGl(draft: NX_CENTRAL: rail.settlementGl: NX_IDR: NX_CREDIT: order.amount);
   return nxPost(ctx: draft: res);
@@ -596,10 +624,11 @@ end-proc;
 
 dcl-proc postReversal;
   dcl-pi *n int(20);
-    ctx       likeds(ctx_t) const;
-    journalNo int(20) const;
-    closing   likeds(closing_t) const;
-    res       likeds(result_t);
+    ctx          likeds(ctx_t) const;
+    journalNo    int(20) const;
+    originBranch varchar(3) const;
+    narrative    like(text_t) const;
+    res          likeds(result_t);
   end-pi;
 
   dcl-ds draft likeds(draft_t);
@@ -607,8 +636,8 @@ dcl-proc postReversal;
   if not nxDraftReversal(journalNo: draft: res);
     return 0;
   endif;
-  draft.originBranch = closing.originBranch;
-  draft.narrative = closing.narrative;
+  draft.originBranch = originBranch;
+  draft.narrative = narrative;
   return nxPost(ctx: draft: res);
 end-proc;
 
@@ -657,8 +686,7 @@ dcl-proc nxRailIn export;
     return;
   endif;
 
-  nxDraftOpen(draft: 'EXI': terms.originBranch:
-              nxJoinText(rail.code: nxText(payload: 'senderName')));
+  nxDraftOpen(draft: 'EXI': terms.originBranch: nxText(payload: 'senderName'));
   nxDraftGl(draft: NX_CENTRAL: rail.settlementGl: NX_IDR: NX_DEBIT: amount);
   if reason = '';
     nxDraftAccount(draft: account: NX_CREDIT: amount);
@@ -761,7 +789,9 @@ dcl-proc nxSuspResolve export;
   dcl-ds account likeds(account_t);
   dcl-ds terms likeds(terms_t) inz(*likeds);
   dcl-ds draft likeds(draft_t);
+  dcl-s narrative like(text_t);
   dcl-s crediting ind;
+  dcl-s closed ind;
   dcl-s journalNo int(20);
 
   if not lockItem(nxRef(payload: 'suspenseId'): item: res);
@@ -787,11 +817,12 @@ dcl-proc nxSuspResolve export;
   terms.originBranch = nxOriginBranch(ctx: '');
   terms.summary = 'Suspense item ' + item.suspenseId + terms.summary + ', '
                 + nxMoneyText(item.amount) + ' ' + NX_IDR;
-  if not nxAuthorise(ctx: payload: terms: res);
+  if not nxAuthorise(ctx: payload: terms: res)
+     or not readNarrative(item.journalNo: narrative: res);
     return;
   endif;
 
-  nxDraftOpen(draft: 'SUR': terms.originBranch: 'Suspense item ' + item.suspenseId);
+  nxDraftOpen(draft: 'SUR': terms.originBranch: narrative);
   nxDraftGl(draft: NX_CENTRAL: NX_GL_SUSPENSE: NX_IDR: NX_DEBIT: item.amount);
   if crediting;
     nxDraftAccount(draft: account: NX_CREDIT: item.amount);
@@ -799,8 +830,8 @@ dcl-proc nxSuspResolve export;
     nxDraftGl(draft: NX_CENTRAL: rail.settlementGl: NX_IDR: NX_CREDIT: item.amount);
   endif;
   journalNo = nxPost(ctx: draft: res);
-  if journalNo <> 0 and closeItem(item.suspenseId: journalNo: res);
-    nxAddDetail(res: 'suspenseId': item.suspenseId);
+  if journalNo <> 0;
+    closed = closeItem(item.suspenseId: journalNo: res);
   endif;
 end-proc;
 
@@ -814,8 +845,8 @@ dcl-proc lockItem;
   dcl-ds found likeds(item_t) inz(*likeds);
 
   exec sql
-    select suspense_id, rail, amount, status
-      into :found.suspenseId, :found.rail, :found.amount, :found.status
+    select suspense_id, rail, amount, status, journal_no
+      into :found.suspenseId, :found.rail, :found.amount, :found.status, :found.journalNo
       from SUSPENSE_ITEM
      where suspense_id = :suspenseId
       with rs use and keep exclusive locks;

@@ -1224,19 +1224,28 @@ insert into TEST_STEP (
     , '{"kind":"SOD","businessDate":"2026-02-02"}', null, 1, 'N'),
   ('SC-027', 6, 'eom-resumes', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc027-eom-resumes'
     , '{"kind":"EOM","businessDate":"2026-01-30"}', null, 1, 'N'),
-  ('SC-027', 7, 'sod-fails', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc027-sod-fails'
+  ('SC-027', 7, 'sod-fails-before-roll', 'BATCH_RUN', 'OPER01', 'TELLER'
+    , 'sc027-sod-fails-before-roll'
+    , '{"kind":"SOD","businessDate":"2026-02-02","failAtStep":"PRECHECK"}', null, 1, 'N'),
+  ('SC-027', 8, 'transfer-before-roll', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER'
+    , 'sc027-transfer-before-roll'
+    , '{"fromAccountNo":"001400000001","toAccountNo":"001400000002","amount":"1000.00"}', null, 1
+    , 'N'),
+  ('SC-027', 9, 'sod-fails', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc027-sod-fails'
     , '{"kind":"SOD","businessDate":"2026-02-02","failAtStep":"LOAN_DUE"}', null, 1, 'N'),
-  ('SC-027', 8, 'transfer-while-opening', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER'
+  ('SC-027', 10, 'transfer-while-opening', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER'
     , 'sc027-transfer-while-opening'
     , '{"fromAccountNo":"001400000001","toAccountNo":"001400000002","amount":"1000.00"}', null, 1
     , 'N'),
-  ('SC-027', 9, 'eod-while-opening', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc027-eod-while-opening'
+  ('SC-027', 11, 'eod-while-opening', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc027-eod-while-opening'
     , '{"kind":"EOD","businessDate":"2026-02-02"}', null, 1, 'N'),
-  ('SC-027', 10, 'sod-resumes', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc027-sod-resumes'
+  ('SC-027', 12, 'sod-resumes', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc027-sod-resumes'
     , '{"kind":"SOD","businessDate":"2026-02-02"}', null, 1, 'N'),
-  ('SC-027', 11, 'sod-done', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc027-sod-done'
+  ('SC-027', 13, 'sod-done', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc027-sod-done'
     , '{"kind":"SOD","businessDate":"2026-02-02"}', null, 1, 'N'),
-  ('SC-027', 12, 'reconcile', 'RECONCILE', 'OPER01', 'TELLER', 'sc027-reconcile', '{}', null, 1
+  ('SC-027', 14, 'eom-replayed-next-day', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc027-eom-resumes'
+    , '{"kind":"EOM","businessDate":"2026-01-30"}', null, 1, 'N'),
+  ('SC-027', 15, 'reconcile', 'RECONCILE', 'OPER01', 'TELLER', 'sc027-reconcile', '{}', null, 1
     , 'N'),
   ('SC-028', 1, 'create', 'CIF_CREATE', 'CSR01', 'TELLER', 'sc028-create'
     , '{"name":"Synthetic Person","type":"INDIVIDUAL","branch":"001","riskRating":"HIGH'
@@ -1687,7 +1696,12 @@ insert into TEST_STEP (
   ('SC-038', 1, 'settlement-of-other-customer', 'LOAN_ORIGINATE', 'LOANOFC01', 'TELLER'
     , 'sc038-settlement-of-other-customer'
     , '{"cifNo":"0010000004","productCode":"LN-ANN","principal":"999.50","termMonths":1'
-    concat '2,"settlementAccountNo":"001400000007"}', null, 1, 'N'),
+    concat '2,"settlementAccountNo":"001400000007"}', null, 1, 'N');
+
+insert into TEST_STEP (
+  scenario, step_no, step_id, operation, user_id, channel, request_key, payload, fault, requests,
+  distinct_keys
+) values
   ('SC-038', 2, 'restricted-settlement', 'LOAN_ORIGINATE', 'LOANOFC01', 'TELLER'
     , 'sc038-restricted-settlement'
     , '{"cifNo":"0010000007","productCode":"LN-ANN","principal":"999.50","termMonths":1'
@@ -1699,12 +1713,7 @@ insert into TEST_STEP (
   ('SC-038', 4, 'terms-before-branch', 'LOAN_ORIGINATE', 'LOANOFC21', 'TELLER'
     , 'sc038-terms-before-branch'
     , '{"cifNo":"0010000004","productCode":"LN-ANN","principal":"999.00","termMonths":1'
-    concat '2,"settlementAccountNo":"001410000001"}', null, 1, 'N');
-
-insert into TEST_STEP (
-  scenario, step_no, step_id, operation, user_id, channel, request_key, payload, fault, requests,
-  distinct_keys
-) values
+    concat '2,"settlementAccountNo":"001410000001"}', null, 1, 'N'),
   ('SC-038', 5, 'other-branch', 'LOAN_ORIGINATE', 'LOANOFC21', 'TELLER', 'sc038-other-branch'
     , '{"cifNo":"0010000004","productCode":"LN-ANN","principal":"5000000.00","termMonth'
     concat 's":12,"settlementAccountNo":"001410000001"}', null, 1, 'N'),
@@ -2207,18 +2216,18 @@ insert into TEST_STEP (
     , '{"accountNo":"001400000005","payoutAccountNo":"001400000003","reason":"Customer '
     concat 'request"}', null, 1, 'N'),
   ('SC-045', 19, 'open-meanwhile', 'VA_OPEN', 'CSR01', 'TELLER', 'sc045-open-meanwhile'
-    , '{"accountNo":"001400000005","name":"Synthetic invoices"}', null, 1, 'N'),
-  ('SC-045', 20, 'close-approve-blocked', 'APPROVE', 'BRMGR01', 'TELLER'
-    , 'sc045-close-approve-blocked', '{"approvalId":"${close.approvalId}"}', null, 1, 'N'),
-  ('SC-045', 21, 'close-meanwhile', 'VA_CLOSE', 'CSR01', 'TELLER', 'sc045-close-meanwhile'
-    , '{"vaNo":"88001000000003"}', null, 1, 'N'),
-  ('SC-045', 22, 'close-approve', 'APPROVE', 'BRMGR01', 'TELLER', 'sc045-close-approve'
-    , '{"approvalId":"${close.approvalId}"}', null, 1, 'N');
+    , '{"accountNo":"001400000005","name":"Synthetic invoices"}', null, 1, 'N');
 
 insert into TEST_STEP (
   scenario, step_no, step_id, operation, user_id, channel, request_key, payload, fault, requests,
   distinct_keys
 ) values
+  ('SC-045', 20, 'close-approve-blocked', 'APPROVE', 'BRMGR01', 'TELLER'
+    , 'sc045-close-approve-blocked', '{"approvalId":"${close.approvalId}"}', null, 1, 'N'),
+  ('SC-045', 21, 'close-meanwhile', 'VA_CLOSE', 'CSR01', 'TELLER', 'sc045-close-meanwhile'
+    , '{"vaNo":"88001000000003"}', null, 1, 'N'),
+  ('SC-045', 22, 'close-approve', 'APPROVE', 'BRMGR01', 'TELLER', 'sc045-close-approve'
+    , '{"approvalId":"${close.approvalId}"}', null, 1, 'N'),
   ('SC-045', 23, 'open-on-closed', 'VA_OPEN', 'CSR01', 'TELLER', 'sc045-open-on-closed'
     , '{"accountNo":"001400000005","name":"Synthetic invoices"}', null, 1, 'N'),
   ('SC-045', 24, 'close-closed-other-branch', 'ACCOUNT_CLOSE', 'CSR21', 'TELLER'
@@ -2687,7 +2696,12 @@ insert into TEST_STEP (
   ('SC-055', 14, 'all-approve', 'APPROVE', 'FINANCE02', 'TELLER', 'sc055-all-approve'
     , '{"approvalId":"${all.approvalId}"}', null, 1, 'N'),
   ('SC-055', 15, 'empty-vault', 'TILL_OPEN', 'TELLER02', 'TELLER', 'sc055-empty-vault'
-    , '{"amount":"1.00"}', null, 1, 'N'),
+    , '{"amount":"1.00"}', null, 1, 'N');
+
+insert into TEST_STEP (
+  scenario, step_no, step_id, operation, user_id, channel, request_key, payload, fault, requests,
+  distinct_keys
+) values
   ('SC-055', 16, 'all-reversal', 'REVERSAL', 'FINANCE01', 'TELLER', 'sc055-all-reversal'
     , '{"reference":"${all-approve.reference}","reason":"Customer correction"}', null, 1, 'N'),
   ('SC-055', 17, 'all-reversal-approve', 'APPROVE', 'FINANCE02', 'TELLER'
@@ -2695,12 +2709,7 @@ insert into TEST_STEP (
   ('SC-055', 18, 'bring-in', 'GL_JOURNAL', 'FINANCE01', 'TELLER', 'sc055-bring-in'
     , '{"narrative":"Manual entry","lines":[{"branch":"001","gl":"1010","currency":"IDR'
     concat '","drCr":"D","amount":"500000000.00"},{"branch":"000","gl":"1110","currency":"ID'
-    concat 'R","drCr":"C","amount":"500000000.00"}]}', null, 1, 'N');
-
-insert into TEST_STEP (
-  scenario, step_no, step_id, operation, user_id, channel, request_key, payload, fault, requests,
-  distinct_keys
-) values
+    concat 'R","drCr":"C","amount":"500000000.00"}]}', null, 1, 'N'),
   ('SC-055', 19, 'bring-in-approve', 'APPROVE', 'FINANCE02', 'TELLER', 'sc055-bring-in-approve'
     , '{"approvalId":"${bring-in.approvalId}"}', null, 1, 'N'),
   ('SC-055', 20, 'bring-in-reversal', 'REVERSAL', 'FINANCE01', 'TELLER'
@@ -3182,18 +3191,18 @@ insert into TEST_STEP (
   ('SC-065', 5, 'eom', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc065-eom'
     , '{"kind":"EOM","businessDate":"2027-12-31"}', null, 1, 'N'),
   ('SC-065', 6, 'eoy', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc065-eoy'
-    , '{"kind":"EOY","businessDate":"2027-12-31"}', null, 1, 'N'),
-  ('SC-065', 7, 'step-before-date', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc065-step-before-date'
-    , '{"kind":"SOD","businessDate":"2028-01-01","failAtStep":"MONTHLY_FEE"}', null, 1, 'N'),
-  ('SC-065', 8, 'saturday', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc065-saturday'
-    , '{"kind":"SOD","businessDate":"2028-01-01"}', null, 1, 'N'),
-  ('SC-065', 9, 'sunday', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc065-sunday'
-    , '{"kind":"SOD","businessDate":"2028-01-02"}', null, 1, 'N');
+    , '{"kind":"EOY","businessDate":"2027-12-31"}', null, 1, 'N');
 
 insert into TEST_STEP (
   scenario, step_no, step_id, operation, user_id, channel, request_key, payload, fault, requests,
   distinct_keys
 ) values
+  ('SC-065', 7, 'step-before-date', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc065-step-before-date'
+    , '{"kind":"SOD","businessDate":"2028-01-01","failAtStep":"MONTHLY_FEE"}', null, 1, 'N'),
+  ('SC-065', 8, 'saturday', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc065-saturday'
+    , '{"kind":"SOD","businessDate":"2028-01-01"}', null, 1, 'N'),
+  ('SC-065', 9, 'sunday', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc065-sunday'
+    , '{"kind":"SOD","businessDate":"2028-01-02"}', null, 1, 'N'),
   ('SC-065', 10, 'sod', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc065-sod'
     , '{"kind":"SOD","businessDate":"2028-01-03"}', null, 1, 'N'),
   ('SC-065', 11, 'reconcile', 'RECONCILE', 'OPER01', 'TELLER', 'sc065-reconcile', '{}', null, 1
@@ -3358,10 +3367,17 @@ insert into TEST_FACT (
   scenario, side, kind, item, fact_value
 ) values
   ('SC-001', 'E', 'STEP', 'transfer', 'POSTED J1'),
+  ('SC-001', 'E', 'DATES', 'transfer', '2026-01-30 2026-01-30'),
   ('SC-001', 'E', 'STEP', 'reversal-request', 'PENDING_APPROVAL'),
+  ('SC-001', 'E', 'DATES', 'reversal-request', '2026-01-30 2026-01-30'),
   ('SC-001', 'E', 'STEP', 'reversal-approve', 'POSTED J2'),
+  ('SC-001', 'E', 'DATES', 'reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-001', 'E', 'RESULT', 'reversal-approve', 'approvalStatus'),
   ('SC-001', 'E', 'STEP', 'transfer-again', 'POSTED J3'),
+  ('SC-001', 'E', 'DATES', 'transfer-again', '2026-01-30 2026-01-30'),
   ('SC-001', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-001', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-001', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-001', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 001 001/2010/001400000001/IDR/D/500000.00 001/2010/001400000002/I'
     concat 'DR/C/500000.00'),
@@ -3371,6 +3387,7 @@ insert into TEST_FACT (
   ('SC-001', 'E', 'JOURNAL', 'J3'
     , 'TRF 2026-01-30 001 001/2010/001400000001/IDR/D/500000.00 001/2010/001400000002/I'
     concat 'DR/C/500000.00'),
+  ('SC-001', 'E', 'NARRATIVE', 'J2', 'Customer correction'),
   ('SC-001', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12000000.00 12000000.00 .000000 .00'),
   ('SC-001', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 8300000.00 8300000.00 .000000 .00'),
@@ -3426,10 +3443,17 @@ insert into TEST_FACT (
   ('SC-001', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-001', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-002', 'E', 'STEP', 'transfer', 'POSTED J1'),
+  ('SC-002', 'E', 'DATES', 'transfer', '2026-01-30 2026-01-30'),
   ('SC-002', 'E', 'STEP', 'reversal-request', 'PENDING_APPROVAL'),
+  ('SC-002', 'E', 'DATES', 'reversal-request', '2026-01-30 2026-01-30'),
   ('SC-002', 'E', 'STEP', 'reversal-approve', 'POSTED J2'),
+  ('SC-002', 'E', 'DATES', 'reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-002', 'E', 'RESULT', 'reversal-approve', 'approvalStatus'),
   ('SC-002', 'E', 'STEP', 'transfer-again', 'POSTED J3'),
+  ('SC-002', 'E', 'DATES', 'transfer-again', '2026-01-30 2026-01-30'),
   ('SC-002', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-002', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-002', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-002', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 001 001/2010/001400000001/IDR/D/500000.00 001/2010/001400000002/I'
     concat 'DR/C/500000.00'),
@@ -3439,6 +3463,7 @@ insert into TEST_FACT (
   ('SC-002', 'E', 'JOURNAL', 'J3'
     , 'TRF 2026-01-30 001 001/2010/001400000001/IDR/D/500000.00 001/2010/001400000002/I'
     concat 'DR/C/500000.00'),
+  ('SC-002', 'E', 'NARRATIVE', 'J2', 'Customer correction'),
   ('SC-002', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12000000.00 12000000.00 .000000 .00'),
   ('SC-002', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 8300000.00 8300000.00 .000000 .00'),
@@ -3494,12 +3519,23 @@ insert into TEST_FACT (
   ('SC-002', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-002', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-003', 'E', 'STEP', 'bandung-jakarta', 'POSTED J1'),
+  ('SC-003', 'E', 'DATES', 'bandung-jakarta', '2026-01-30 2026-01-30'),
   ('SC-003', 'E', 'STEP', 'jakarta-surabaya', 'POSTED J2'),
+  ('SC-003', 'E', 'DATES', 'jakarta-surabaya', '2026-01-30 2026-01-30'),
   ('SC-003', 'E', 'STEP', 'other-branch-maker', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-003', 'E', 'DATES', 'other-branch-maker', '2026-01-30 2026-01-30'),
+  ('SC-003', 'E', 'FIELD', 'other-branch-maker', 'reference'),
   ('SC-003', 'E', 'STEP', 'reversal-request', 'PENDING_APPROVAL'),
+  ('SC-003', 'E', 'DATES', 'reversal-request', '2026-01-30 2026-01-30'),
   ('SC-003', 'E', 'STEP', 'other-branch-checker', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-003', 'E', 'DATES', 'other-branch-checker', '2026-01-30 2026-01-30'),
+  ('SC-003', 'E', 'FIELD', 'other-branch-checker', 'approvalId'),
   ('SC-003', 'E', 'STEP', 'reversal-approve', 'POSTED J3'),
+  ('SC-003', 'E', 'DATES', 'reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-003', 'E', 'RESULT', 'reversal-approve', 'approvalStatus'),
   ('SC-003', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-003', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-003', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-003', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 001 001/1900/-/IDR/C/750000.00 001/2010/001400000001/IDR/D/750000'
     concat '.00 002/1900/-/IDR/D/750000.00 002/2010/002400000001/IDR/C/750000.00'),
@@ -3509,6 +3545,7 @@ insert into TEST_FACT (
   ('SC-003', 'E', 'JOURNAL', 'J3'
     , 'REV 2026-01-30 002 reverses J2 002/1900/-/IDR/D/100000.00 002/2010/002400000001/'
     concat 'IDR/C/100000.00 003/1900/-/IDR/C/100000.00 003/2010/003400000001/IDR/D/100000.00'),
+  ('SC-003', 'E', 'NARRATIVE', 'J3', 'Customer correction'),
   ('SC-003', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 11750000.00 11750000.00 .000000 .00'),
   ('SC-003', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -3561,7 +3598,11 @@ insert into TEST_FACT (
   ('SC-003', 'E', 'GL', '002/3010/IDR', '-4980750000.00'),
   ('SC-003', 'E', 'GL', '003/1010/IDR', '1500000000.00'),
   ('SC-003', 'E', 'GL', '003/2010/IDR', '-6400000.00'),
-  ('SC-003', 'E', 'GL', '003/2020/IDR', '-850000000.00'),
+  ('SC-003', 'E', 'GL', '003/2020/IDR', '-850000000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-003', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-003', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-003', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
@@ -3613,11 +3654,7 @@ insert into TEST_FACT (
     , 'IDR ACTIVE NONE 10000000.00 .00 24931.506849 24932.00'),
   ('SC-004', 'E', 'ACCOUNT', '001700000001', 'IDR ACTIVE NONE 12000000.00 .00 .000000 .00'),
   ('SC-004', 'E', 'ACCOUNT', '002400000001'
-    , 'IDR ACTIVE NONE 15000000.00 15000000.00 .000000 .00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    , 'IDR ACTIVE NONE 15000000.00 15000000.00 .000000 .00'),
   ('SC-004', 'E', 'ACCOUNT', '002400000002', 'IDR ACTIVE NONE 4250000.00 4250000.00 .000000 .00'),
   ('SC-004', 'E', 'ACCOUNT', '002420000001', 'USD ACTIVE NONE 5000.00 5000.00 .000000 .00'),
   ('SC-004', 'E', 'ACCOUNT', '003400000001', 'IDR ACTIVE NONE 6400000.00 6400000.00 .000000 .00'),
@@ -3653,7 +3690,7 @@ insert into TEST_FACT (
   ('SC-004', 'E', 'GL', '003/2010/IDR', '-6400000.00'),
   ('SC-004', 'E', 'GL', '003/2020/IDR', '-850000000.00'),
   ('SC-004', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
-  ('SC-004', 'E', 'OPEN', 'riskFlags R03_VELOCITY', '1'),
+  ('SC-004', 'E', 'OPEN', 'riskFlags R03_VELOCITY:100000.00', '1'),
   ('SC-004', 'E', 'OPEN', 'tills TELLER01:99000000.00', '1'),
   ('SC-004', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-005', 'E', 'STEP', 'transfer POSTED', '1'),
@@ -3716,20 +3753,44 @@ insert into TEST_FACT (
   ('SC-005', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-005', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-006', 'E', 'STEP', 'first', 'POSTED J1'),
+  ('SC-006', 'E', 'DATES', 'first', '2026-01-30 2026-01-30'),
   ('SC-006', 'E', 'STEP', 'changed-amount', 'REJECTED:IDEMPOTENCY_KEY_REUSED'),
+  ('SC-006', 'E', 'DATES', 'changed-amount', '2026-01-30 2026-01-30'),
+  ('SC-006', 'E', 'FIELD', 'changed-amount', 'requestKey'),
   ('SC-006', 'E', 'STEP', 'other-user', 'REJECTED:IDEMPOTENCY_KEY_REUSED'),
+  ('SC-006', 'E', 'DATES', 'other-user', '2026-01-30 2026-01-30'),
+  ('SC-006', 'E', 'FIELD', 'other-user', 'requestKey'),
   ('SC-006', 'E', 'STEP', 'other-channel', 'REJECTED:IDEMPOTENCY_KEY_REUSED'),
+  ('SC-006', 'E', 'DATES', 'other-channel', '2026-01-30 2026-01-30'),
+  ('SC-006', 'E', 'FIELD', 'other-channel', 'requestKey'),
   ('SC-006', 'E', 'STEP', 'same-content', 'POSTED:replayed J1'),
+  ('SC-006', 'E', 'DATES', 'same-content', '2026-01-30 2026-01-30'),
   ('SC-006', 'E', 'STEP', 'rejected', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-006', 'E', 'DATES', 'rejected', '2026-01-30 2026-01-30'),
+  ('SC-006', 'E', 'FIELD', 'rejected', 'amount'),
   ('SC-006', 'E', 'STEP', 'retry-rejected-key', 'POSTED J2'),
+  ('SC-006', 'E', 'DATES', 'retry-rejected-key', '2026-01-30 2026-01-30'),
   ('SC-006', 'E', 'STEP', 'missing-key', 'REJECTED:IDEMPOTENCY_KEY_REQUIRED'),
+  ('SC-006', 'E', 'DATES', 'missing-key', '2026-01-30 2026-01-30'),
+  ('SC-006', 'E', 'FIELD', 'missing-key', 'requestKey'),
   ('SC-006', 'E', 'STEP', 'short-key', 'REJECTED:IDEMPOTENCY_KEY_REQUIRED'),
+  ('SC-006', 'E', 'DATES', 'short-key', '2026-01-30 2026-01-30'),
+  ('SC-006', 'E', 'FIELD', 'short-key', 'requestKey'),
   ('SC-006', 'E', 'STEP', 'bad-characters', 'REJECTED:IDEMPOTENCY_KEY_REQUIRED'),
+  ('SC-006', 'E', 'DATES', 'bad-characters', '2026-01-30 2026-01-30'),
+  ('SC-006', 'E', 'FIELD', 'bad-characters', 'requestKey'),
   ('SC-006', 'E', 'STEP', 'request', 'PENDING_APPROVAL'),
+  ('SC-006', 'E', 'DATES', 'request', '2026-01-30 2026-01-30'),
   ('SC-006', 'E', 'STEP', 'request-replay', 'PENDING_APPROVAL:replayed'),
+  ('SC-006', 'E', 'DATES', 'request-replay', '2026-01-30 2026-01-30'),
   ('SC-006', 'E', 'STEP', 'approve', 'POSTED J3'),
+  ('SC-006', 'E', 'DATES', 'approve', '2026-01-30 2026-01-30'),
+  ('SC-006', 'E', 'RESULT', 'approve', 'approvalStatus'),
   ('SC-006', 'E', 'STEP', 'approve-replay', 'POSTED:replayed J3'),
+  ('SC-006', 'E', 'DATES', 'approve-replay', '2026-01-30 2026-01-30'),
+  ('SC-006', 'E', 'RESULT', 'approve-replay', 'approvalStatus'),
   ('SC-006', 'E', 'STEP', 'request-after-decision', 'PENDING_APPROVAL:replayed'),
+  ('SC-006', 'E', 'DATES', 'request-after-decision', '2026-01-30 2026-01-30'),
   ('SC-006', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 001 001/2010/001400000001/IDR/D/100000.00 001/2010/001400000002/I'
     concat 'DR/C/100000.00'),
@@ -3739,6 +3800,7 @@ insert into TEST_FACT (
   ('SC-006', 'E', 'JOURNAL', 'J3'
     , 'REV 2026-01-30 001 reverses J1 001/2010/001400000001/IDR/C/100000.00 001/2010/00'
     concat '1400000002/IDR/D/100000.00'),
+  ('SC-006', 'E', 'NARRATIVE', 'J3', 'Customer correction'),
   ('SC-006', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12450000.00 12450000.00 .000000 .00'),
   ('SC-006', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7850000.00 7850000.00 .000000 .00'),
@@ -3783,7 +3845,11 @@ insert into TEST_FACT (
   ('SC-006', 'E', 'GL', '001/3010/IDR', '-1950800000.00'),
   ('SC-006', 'E', 'GL', '001/5020/IDR', '24932.00'),
   ('SC-006', 'E', 'GL', '002/1010/IDR', '5000000000.00'),
-  ('SC-006', 'E', 'GL', '002/1010/USD', '5000.00'),
+  ('SC-006', 'E', 'GL', '002/1010/USD', '5000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-006', 'E', 'GL', '002/2010/IDR', '-19250000.00'),
   ('SC-006', 'E', 'GL', '002/2010/USD', '-5000.00'),
   ('SC-006', 'E', 'GL', '002/3010/IDR', '-4980750000.00'),
@@ -3794,23 +3860,54 @@ insert into TEST_FACT (
   ('SC-006', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-006', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-007', 'E', 'STEP', 'large', 'PENDING_APPROVAL'),
+  ('SC-007', 'E', 'DATES', 'large', '2026-01-30 2026-01-30'),
   ('SC-007', 'E', 'STEP', 'teller-decides', 'REJECTED:FORBIDDEN'),
+  ('SC-007', 'E', 'DATES', 'teller-decides', '2026-01-30 2026-01-30'),
   ('SC-007', 'E', 'STEP', 'wrong-role', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-007', 'E', 'DATES', 'wrong-role', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'FIELD', 'wrong-role', 'approvalId'),
   ('SC-007', 'E', 'STEP', 'wrong-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-007', 'E', 'DATES', 'wrong-branch', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'FIELD', 'wrong-branch', 'approvalId'),
   ('SC-007', 'E', 'STEP', 'low-authority', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-007', 'E', 'DATES', 'low-authority', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'FIELD', 'low-authority', 'approvalId'),
   ('SC-007', 'E', 'STEP', 'manager-approves', 'POSTED J1'),
+  ('SC-007', 'E', 'DATES', 'manager-approves', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'RESULT', 'manager-approves', 'approvalStatus riskFlags'),
   ('SC-007', 'E', 'STEP', 'already-decided', 'REJECTED:APPROVAL_NOT_PENDING'),
+  ('SC-007', 'E', 'DATES', 'already-decided', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'FIELD', 'already-decided', 'approvalId'),
   ('SC-007', 'E', 'STEP', 'unknown', 'REJECTED:APPROVAL_NOT_FOUND'),
+  ('SC-007', 'E', 'DATES', 'unknown', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'FIELD', 'unknown', 'approvalId'),
   ('SC-007', 'E', 'STEP', 'own-request', 'PENDING_APPROVAL'),
+  ('SC-007', 'E', 'DATES', 'own-request', '2026-01-30 2026-01-30'),
   ('SC-007', 'E', 'STEP', 'self-approval', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-007', 'E', 'DATES', 'self-approval', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'FIELD', 'self-approval', 'approvalId'),
   ('SC-007', 'E', 'STEP', 'self-rejection', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-007', 'E', 'DATES', 'self-rejection', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'FIELD', 'self-rejection', 'approvalId'),
   ('SC-007', 'E', 'STEP', 'second-head-rejects', 'COMPLETED'),
+  ('SC-007', 'E', 'DATES', 'second-head-rejects', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'RESULT', 'second-head-rejects', 'approvalStatus'),
   ('SC-007', 'E', 'STEP', 'approve-rejected', 'REJECTED:APPROVAL_NOT_PENDING'),
+  ('SC-007', 'E', 'DATES', 'approve-rejected', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'FIELD', 'approve-rejected', 'approvalId'),
   ('SC-007', 'E', 'STEP', 'usd-one', 'PENDING_APPROVAL'),
+  ('SC-007', 'E', 'DATES', 'usd-one', '2026-01-30 2026-01-30'),
   ('SC-007', 'E', 'STEP', 'usd-two', 'PENDING_APPROVAL'),
+  ('SC-007', 'E', 'DATES', 'usd-two', '2026-01-30 2026-01-30'),
   ('SC-007', 'E', 'STEP', 'usd-one-approve', 'POSTED J2'),
+  ('SC-007', 'E', 'DATES', 'usd-one-approve', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'RESULT', 'usd-one-approve', 'approvalStatus'),
   ('SC-007', 'E', 'STEP', 'usd-two-approve', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-007', 'E', 'DATES', 'usd-two-approve', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'FIELD', 'usd-two-approve', 'amount'),
   ('SC-007', 'E', 'STEP', 'usd-two-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-007', 'E', 'DATES', 'usd-two-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-007', 'E', 'FIELD', 'usd-two-other-branch', 'approvalId'),
   ('SC-007', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 003 003/2010/003400000001/IDR/C/300000000.00 003/2020/00341000000'
     concat '1/IDR/D/300000000.00'),
@@ -3846,11 +3943,7 @@ insert into TEST_FACT (
   ('SC-007', 'E', 'GL', '000/1130/IDR', '50000000000.00'),
   ('SC-007', 'E', 'GL', '000/1140/IDR', '1000000000.00'),
   ('SC-007', 'E', 'GL', '000/3010/IDR', '-93000000000.00'),
-  ('SC-007', 'E', 'GL', '001/1010/EUR', '300.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-007', 'E', 'GL', '001/1010/EUR', '300.00'),
   ('SC-007', 'E', 'GL', '001/1010/IDR', '1910000000.00'),
   ('SC-007', 'E', 'GL', '001/1010/SGD', '500.00'),
   ('SC-007', 'E', 'GL', '001/1010/USD', '1000.00'),
@@ -3877,27 +3970,60 @@ insert into TEST_FACT (
   ('SC-007', 'E', 'GL', '003/2020/IDR', '-550000000.00'),
   ('SC-007', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-007', 'E', 'OPEN', 'approvals TRANSFER_INTERNAL', '1'),
-  ('SC-007', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF', '1'),
+  ('SC-007', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF:300000000.00', '1'),
   ('SC-007', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-007', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-008', 'E', 'STEP', 'unbalanced', 'REJECTED:UNBALANCED_JOURNAL'),
+  ('SC-008', 'E', 'DATES', 'unbalanced', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'unbalanced', 'lines'),
   ('SC-008', 'E', 'STEP', 'unbalanced-by-currency', 'REJECTED:UNBALANCED_JOURNAL'),
+  ('SC-008', 'E', 'DATES', 'unbalanced-by-currency', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'unbalanced-by-currency', 'lines'),
   ('SC-008', 'E', 'STEP', 'single-line', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-008', 'E', 'DATES', 'single-line', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'single-line', 'lines'),
   ('SC-008', 'E', 'STEP', 'unknown-branch', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-008', 'E', 'DATES', 'unknown-branch', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'unknown-branch', 'lines[0].branch'),
   ('SC-008', 'E', 'STEP', 'control-account', 'REJECTED:GL_ACCOUNT_INVALID'),
+  ('SC-008', 'E', 'DATES', 'control-account', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'control-account', 'lines[1].gl'),
   ('SC-008', 'E', 'STEP', 'unknown-account', 'REJECTED:GL_ACCOUNT_INVALID'),
+  ('SC-008', 'E', 'DATES', 'unknown-account', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'unknown-account', 'lines[0].gl'),
   ('SC-008', 'E', 'STEP', 'fraction-of-rupiah', 'REJECTED:AMOUNT_SCALE'),
+  ('SC-008', 'E', 'DATES', 'fraction-of-rupiah', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'fraction-of-rupiah', 'lines[0].amount'),
   ('SC-008', 'E', 'STEP', 'zero-line', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-008', 'E', 'DATES', 'zero-line', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'zero-line', 'lines[0].amount'),
   ('SC-008', 'E', 'STEP', 'balanced', 'PENDING_APPROVAL'),
+  ('SC-008', 'E', 'DATES', 'balanced', '2026-01-30 2026-01-30'),
   ('SC-008', 'E', 'STEP', 'self-approval', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-008', 'E', 'DATES', 'self-approval', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'self-approval', 'approvalId'),
   ('SC-008', 'E', 'STEP', 'admin-approval', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-008', 'E', 'DATES', 'admin-approval', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'admin-approval', 'approvalId'),
   ('SC-008', 'E', 'STEP', 'balanced-approve', 'POSTED J1'),
+  ('SC-008', 'E', 'DATES', 'balanced-approve', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'RESULT', 'balanced-approve', 'approvalStatus'),
   ('SC-008', 'E', 'STEP', 'usd', 'PENDING_APPROVAL'),
+  ('SC-008', 'E', 'DATES', 'usd', '2026-01-30 2026-01-30'),
   ('SC-008', 'E', 'STEP', 'usd-approve', 'POSTED J2'),
+  ('SC-008', 'E', 'DATES', 'usd-approve', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'RESULT', 'usd-approve', 'approvalStatus'),
   ('SC-008', 'E', 'STEP', 'usd-reversal-by-branch', 'REJECTED:FORBIDDEN'),
+  ('SC-008', 'E', 'DATES', 'usd-reversal-by-branch', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'FIELD', 'usd-reversal-by-branch', 'reference'),
   ('SC-008', 'E', 'STEP', 'usd-reversal', 'PENDING_APPROVAL'),
+  ('SC-008', 'E', 'DATES', 'usd-reversal', '2026-01-30 2026-01-30'),
   ('SC-008', 'E', 'STEP', 'usd-reversal-approve', 'POSTED J3'),
+  ('SC-008', 'E', 'DATES', 'usd-reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'RESULT', 'usd-reversal-approve', 'approvalStatus'),
   ('SC-008', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-008', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-008', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-008', 'E', 'JOURNAL', 'J1'
     , 'GLJ 2026-01-30 000 001/1900/-/IDR/C/1000000.00 001/5900/-/IDR/D/1000000.00 002/1'
     concat '900/-/IDR/D/1000000.00 002/2990/-/IDR/C/1000000.00'),
@@ -3905,6 +4031,9 @@ insert into TEST_FACT (
     , 'GLJ 2026-01-30 000 001/1990/-/USD/D/25.50 001/4010/-/USD/C/25.50'),
   ('SC-008', 'E', 'JOURNAL', 'J3'
     , 'REV 2026-01-30 000 reverses J2 001/1990/-/USD/C/25.50 001/4010/-/USD/D/25.50'),
+  ('SC-008', 'E', 'NARRATIVE', 'J1', 'Manual entry'),
+  ('SC-008', 'E', 'NARRATIVE', 'J2', 'Manual entry'),
+  ('SC-008', 'E', 'NARRATIVE', 'J3', 'Customer correction'),
   ('SC-008', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12500000.00 12500000.00 .000000 .00'),
   ('SC-008', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -3939,7 +4068,11 @@ insert into TEST_FACT (
   ('SC-008', 'E', 'GL', '001/1010/USD', '1000.00'),
   ('SC-008', 'E', 'GL', '001/1020/IDR', '100000000.00'),
   ('SC-008', 'E', 'GL', '001/1200/IDR', '12000000.00'),
-  ('SC-008', 'E', 'GL', '001/1900/IDR', '-1000000.00'),
+  ('SC-008', 'E', 'GL', '001/1900/IDR', '-1000000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-008', 'E', 'GL', '001/2010/EUR', '-300.00'),
   ('SC-008', 'E', 'GL', '001/2010/IDR', '-31900000.00'),
   ('SC-008', 'E', 'GL', '001/2010/SGD', '-500.00'),
@@ -3964,23 +4097,48 @@ insert into TEST_FACT (
   ('SC-008', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-008', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-009', 'E', 'STEP', 'second-till', 'REJECTED:TILL_ALREADY_OPEN'),
+  ('SC-009', 'E', 'DATES', 'second-till', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'without-till', 'REJECTED:TILL_NOT_OPEN'),
+  ('SC-009', 'E', 'DATES', 'without-till', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'open', 'POSTED J1'),
+  ('SC-009', 'E', 'DATES', 'open', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'deposit', 'POSTED J2'),
+  ('SC-009', 'E', 'DATES', 'deposit', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'usd-account', 'REJECTED:CURRENCY_MISMATCH'),
+  ('SC-009', 'E', 'DATES', 'usd-account', '2026-01-30 2026-01-30'),
+  ('SC-009', 'E', 'FIELD', 'usd-account', 'accountNo'),
   ('SC-009', 'E', 'STEP', 'more-than-till', 'REJECTED:TILL_INSUFFICIENT_CASH'),
+  ('SC-009', 'E', 'DATES', 'more-than-till', '2026-01-30 2026-01-30'),
+  ('SC-009', 'E', 'FIELD', 'more-than-till', 'amount'),
   ('SC-009', 'E', 'STEP', 'withdraw', 'POSTED J3'),
+  ('SC-009', 'E', 'DATES', 'withdraw', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'other-branch-account', 'POSTED J4'),
+  ('SC-009', 'E', 'DATES', 'other-branch-account', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'close-short', 'POSTED J5'),
+  ('SC-009', 'E', 'DATES', 'close-short', '2026-01-30 2026-01-30'),
+  ('SC-009', 'E', 'RESULT', 'close-short', 'exceptionId tillDifference'),
   ('SC-009', 'E', 'STEP', 'close-again', 'REJECTED:TILL_NOT_OPEN'),
+  ('SC-009', 'E', 'DATES', 'close-again', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'large-deposit', 'PENDING_APPROVAL'),
+  ('SC-009', 'E', 'DATES', 'large-deposit', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'close-over', 'POSTED J6'),
+  ('SC-009', 'E', 'DATES', 'close-over', '2026-01-30 2026-01-30'),
+  ('SC-009', 'E', 'RESULT', 'close-over', 'exceptionId tillDifference'),
   ('SC-009', 'E', 'STEP', 'large-deposit-approve', 'REJECTED:TILL_NOT_OPEN'),
+  ('SC-009', 'E', 'DATES', 'large-deposit-approve', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'resolve', 'COMPLETED'),
+  ('SC-009', 'E', 'DATES', 'resolve', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'resolve-again', 'REJECTED:EXCEPTION_NOT_OPEN'),
+  ('SC-009', 'E', 'DATES', 'resolve-again', '2026-01-30 2026-01-30'),
+  ('SC-009', 'E', 'FIELD', 'resolve-again', 'exceptionId'),
   ('SC-009', 'E', 'STEP', 'reopen', 'POSTED J7'),
+  ('SC-009', 'E', 'DATES', 'reopen', '2026-01-30 2026-01-30'),
   ('SC-009', 'E', 'STEP', 'close-exact', 'POSTED J8'),
+  ('SC-009', 'E', 'DATES', 'close-exact', '2026-01-30 2026-01-30'),
+  ('SC-009', 'E', 'RESULT', 'close-exact', 'tillDifference'),
   ('SC-009', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-009', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-009', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-009', 'E', 'JOURNAL', 'J1'
     , 'TIL 2026-01-30 001 001/1010/-/IDR/C/2000000.00 001/1020/-/IDR/D/2000000.00'),
   ('SC-009', 'E', 'JOURNAL', 'J2'
@@ -4061,31 +4219,51 @@ insert into TEST_FACT (
   ('SC-009', 'E', 'OPEN', 'exceptions CASH_DIFFERENCE', '1'),
   ('SC-009', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-010', 'E', 'STEP', 'atm-over-transaction', 'REJECTED:LIMIT_TXN_EXCEEDED'),
+  ('SC-010', 'E', 'DATES', 'atm-over-transaction', '2026-01-30 2026-01-30'),
+  ('SC-010', 'E', 'FIELD', 'atm-over-transaction', 'amount'),
   ('SC-010', 'E', 'STEP', 'atm-first', 'POSTED J1'),
+  ('SC-010', 'E', 'DATES', 'atm-first', '2026-01-30 2026-01-30'),
   ('SC-010', 'E', 'STEP', 'atm-three-more POSTED', '3'),
   ('SC-010', 'E', 'STEP', 'atm-over-day', 'REJECTED:LIMIT_DAILY_EXCEEDED'),
+  ('SC-010', 'E', 'DATES', 'atm-over-day', '2026-01-30 2026-01-30'),
+  ('SC-010', 'E', 'FIELD', 'atm-over-day', 'amount'),
   ('SC-010', 'E', 'STEP', 'atm-reversal', 'PENDING_APPROVAL'),
+  ('SC-010', 'E', 'DATES', 'atm-reversal', '2026-01-30 2026-01-30'),
   ('SC-010', 'E', 'STEP', 'atm-reversal-approve', 'POSTED J5'),
+  ('SC-010', 'E', 'DATES', 'atm-reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-010', 'E', 'RESULT', 'atm-reversal-approve', 'approvalStatus'),
   ('SC-010', 'E', 'STEP', 'atm-usage-kept', 'REJECTED:LIMIT_DAILY_EXCEEDED'),
+  ('SC-010', 'E', 'DATES', 'atm-usage-kept', '2026-01-30 2026-01-30'),
+  ('SC-010', 'E', 'FIELD', 'atm-usage-kept', 'amount'),
   ('SC-010', 'E', 'STEP', 'atm-no-funds', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-010', 'E', 'DATES', 'atm-no-funds', '2026-01-30 2026-01-30'),
+  ('SC-010', 'E', 'FIELD', 'atm-no-funds', 'amount'),
   ('SC-010', 'E', 'STEP', 'atm-foreign-account', 'REJECTED:CURRENCY_MISMATCH'),
+  ('SC-010', 'E', 'DATES', 'atm-foreign-account', '2026-01-30 2026-01-30'),
+  ('SC-010', 'E', 'FIELD', 'atm-foreign-account', 'accountNo'),
   ('SC-010', 'E', 'STEP', 'mobile-over-transaction', 'REJECTED:LIMIT_TXN_EXCEEDED'),
+  ('SC-010', 'E', 'DATES', 'mobile-over-transaction', '2026-01-30 2026-01-30'),
+  ('SC-010', 'E', 'FIELD', 'mobile-over-transaction', 'amount'),
   ('SC-010', 'E', 'STEP', 'mobile-one', 'POSTED J6'),
+  ('SC-010', 'E', 'DATES', 'mobile-one', '2026-01-30 2026-01-30'),
   ('SC-010', 'E', 'STEP', 'mobile-two', 'POSTED J7'),
+  ('SC-010', 'E', 'DATES', 'mobile-two', '2026-01-30 2026-01-30'),
   ('SC-010', 'E', 'STEP', 'mobile-over-day', 'REJECTED:LIMIT_DAILY_EXCEEDED'),
+  ('SC-010', 'E', 'DATES', 'mobile-over-day', '2026-01-30 2026-01-30'),
+  ('SC-010', 'E', 'FIELD', 'mobile-over-day', 'amount'),
   ('SC-010', 'E', 'STEP', 'mobile-exact-day', 'POSTED J8'),
+  ('SC-010', 'E', 'DATES', 'mobile-exact-day', '2026-01-30 2026-01-30'),
   ('SC-010', 'E', 'STEP', 'mobile-qris-over-day', 'REJECTED:LIMIT_DAILY_EXCEEDED'),
+  ('SC-010', 'E', 'DATES', 'mobile-qris-over-day', '2026-01-30 2026-01-30'),
+  ('SC-010', 'E', 'FIELD', 'mobile-qris-over-day', 'amount'),
   ('SC-010', 'E', 'STEP', 'web-own-limit', 'POSTED J9'),
+  ('SC-010', 'E', 'DATES', 'web-own-limit', '2026-01-30 2026-01-30'),
   ('SC-010', 'E', 'JOURNAL', 'J1'
     , 'ATM 2026-01-30 001 000/1030/-/IDR/C/2500000.00 000/1900/-/IDR/D/2500000.00 001/1'
     concat '900/-/IDR/C/2500000.00 001/2010/001400000001/IDR/D/2500000.00'),
   ('SC-010', 'E', 'JOURNAL', 'J2'
     , 'ATM 2026-01-30 001 000/1030/-/IDR/C/2500000.00 000/1900/-/IDR/D/2500000.00 001/1'
-    concat '900/-/IDR/C/2500000.00 001/2010/001400000001/IDR/D/2500000.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    concat '900/-/IDR/C/2500000.00 001/2010/001400000001/IDR/D/2500000.00'),
   ('SC-010', 'E', 'JOURNAL', 'J3'
     , 'ATM 2026-01-30 001 000/1030/-/IDR/C/2500000.00 000/1900/-/IDR/D/2500000.00 001/1'
     concat '900/-/IDR/C/2500000.00 001/2010/001400000001/IDR/D/2500000.00'),
@@ -4107,6 +4285,11 @@ insert into TEST_FACT (
   ('SC-010', 'E', 'JOURNAL', 'J9'
     , 'TRF 2026-01-30 003 003/2010/003400000001/IDR/C/1000000.00 003/2020/003410000001/'
     concat 'IDR/D/1000000.00'),
+  ('SC-010', 'E', 'NARRATIVE', 'J1', 'SYN-ATM-01'),
+  ('SC-010', 'E', 'NARRATIVE', 'J2', 'SYN-ATM-01'),
+  ('SC-010', 'E', 'NARRATIVE', 'J3', 'SYN-ATM-01'),
+  ('SC-010', 'E', 'NARRATIVE', 'J4', 'SYN-ATM-01'),
+  ('SC-010', 'E', 'NARRATIVE', 'J5', 'Customer correction'),
   ('SC-010', 'E', 'ACCOUNT', '001400000001', 'IDR ACTIVE NONE 5000000.00 5000000.00 .000000 .00'),
   ('SC-010', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
   ('SC-010', 'E', 'ACCOUNT', '001400000003', 'IDR ACTIVE NONE 5600000.00 5600000.00 .000000 .00'),
@@ -4130,7 +4313,11 @@ insert into TEST_FACT (
   ('SC-010', 'E', 'ACCOUNT', '003410000001'
     , 'IDR ACTIVE NONE 649000000.00 649000000.00 .000000 .00'),
   ('SC-010', 'E', 'GL', '000/1030/IDR', '1992500000.00'),
-  ('SC-010', 'E', 'GL', '000/1110/IDR', '20000000000.00'),
+  ('SC-010', 'E', 'GL', '000/1110/IDR', '20000000000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-010', 'E', 'GL', '000/1120/IDR', '20000000000.00'),
   ('SC-010', 'E', 'GL', '000/1130/IDR', '50000000000.00'),
   ('SC-010', 'E', 'GL', '000/1140/IDR', '1000000000.00'),
@@ -4164,37 +4351,92 @@ insert into TEST_FACT (
   ('SC-010', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-010', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-011', 'E', 'STEP', 'open', 'COMPLETED'),
+  ('SC-011', 'E', 'DATES', 'open', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'RESULT', 'open', 'accountNo'),
   ('SC-011', 'E', 'STEP', 'deposit', 'POSTED J1'),
+  ('SC-011', 'E', 'DATES', 'deposit', '2026-01-30 2026-01-30'),
   ('SC-011', 'E', 'STEP', 'hold', 'COMPLETED'),
+  ('SC-011', 'E', 'DATES', 'hold', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'RESULT', 'hold', 'holdId'),
   ('SC-011', 'E', 'STEP', 'hold-over-available', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-011', 'E', 'DATES', 'hold-over-available', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'hold-over-available', 'amount'),
   ('SC-011', 'E', 'STEP', 'withdraw-held', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-011', 'E', 'DATES', 'withdraw-held', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'withdraw-held', 'amount'),
   ('SC-011', 'E', 'STEP', 'close-with-hold', 'REJECTED:BALANCE_NOT_ZERO'),
+  ('SC-011', 'E', 'DATES', 'close-with-hold', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'close-with-hold', 'accountNo'),
   ('SC-011', 'E', 'STEP', 'release', 'PENDING_APPROVAL'),
+  ('SC-011', 'E', 'DATES', 'release', '2026-01-30 2026-01-30'),
   ('SC-011', 'E', 'STEP', 'release-approve', 'COMPLETED'),
+  ('SC-011', 'E', 'DATES', 'release-approve', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'RESULT', 'release-approve', 'approvalStatus holdId'),
   ('SC-011', 'E', 'STEP', 'release-again', 'REJECTED:HOLD_NOT_FOUND'),
+  ('SC-011', 'E', 'DATES', 'release-again', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'release-again', 'holdId'),
   ('SC-011', 'E', 'STEP', 'restrict', 'PENDING_APPROVAL'),
+  ('SC-011', 'E', 'DATES', 'restrict', '2026-01-30 2026-01-30'),
   ('SC-011', 'E', 'STEP', 'restrict-low-role', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-011', 'E', 'DATES', 'restrict-low-role', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'restrict-low-role', 'approvalId'),
   ('SC-011', 'E', 'STEP', 'restrict-approve', 'COMPLETED'),
+  ('SC-011', 'E', 'DATES', 'restrict-approve', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'RESULT', 'restrict-approve', 'approvalStatus'),
   ('SC-011', 'E', 'STEP', 'credit-blocked', 'REJECTED:ACCOUNT_RESTRICTED'),
+  ('SC-011', 'E', 'DATES', 'credit-blocked', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'credit-blocked', 'accountNo'),
   ('SC-011', 'E', 'STEP', 'debit-allowed', 'POSTED J2'),
+  ('SC-011', 'E', 'DATES', 'debit-allowed', '2026-01-30 2026-01-30'),
   ('SC-011', 'E', 'STEP', 'unrestrict', 'PENDING_APPROVAL'),
+  ('SC-011', 'E', 'DATES', 'unrestrict', '2026-01-30 2026-01-30'),
   ('SC-011', 'E', 'STEP', 'unrestrict-approve', 'COMPLETED'),
+  ('SC-011', 'E', 'DATES', 'unrestrict-approve', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'RESULT', 'unrestrict-approve', 'approvalStatus'),
   ('SC-011', 'E', 'STEP', 'close-without-payout', 'REJECTED:BALANCE_NOT_ZERO'),
+  ('SC-011', 'E', 'DATES', 'close-without-payout', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'close-without-payout', 'payoutAccountNo'),
   ('SC-011', 'E', 'STEP', 'close-to-itself', 'REJECTED:SAME_ACCOUNT'),
+  ('SC-011', 'E', 'DATES', 'close-to-itself', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'close-to-itself', 'payoutAccountNo'),
   ('SC-011', 'E', 'STEP', 'close-to-usd', 'REJECTED:CURRENCY_MISMATCH'),
+  ('SC-011', 'E', 'DATES', 'close-to-usd', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'close-to-usd', 'payoutAccountNo'),
   ('SC-011', 'E', 'STEP', 'close', 'PENDING_APPROVAL'),
+  ('SC-011', 'E', 'DATES', 'close', '2026-01-30 2026-01-30'),
   ('SC-011', 'E', 'STEP', 'close-approve', 'POSTED J3'),
+  ('SC-011', 'E', 'DATES', 'close-approve', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'RESULT', 'close-approve', 'approvalStatus'),
   ('SC-011', 'E', 'STEP', 'deposit-closed', 'REJECTED:ACCOUNT_CLOSED'),
+  ('SC-011', 'E', 'DATES', 'deposit-closed', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'deposit-closed', 'accountNo'),
   ('SC-011', 'E', 'STEP', 'restrict-closed', 'REJECTED:ACCOUNT_CLOSED'),
+  ('SC-011', 'E', 'DATES', 'restrict-closed', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'restrict-closed', 'accountNo'),
   ('SC-011', 'E', 'STEP', 'open-empty', 'COMPLETED'),
+  ('SC-011', 'E', 'DATES', 'open-empty', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'RESULT', 'open-empty', 'accountNo'),
   ('SC-011', 'E', 'STEP', 'close-empty', 'PENDING_APPROVAL'),
+  ('SC-011', 'E', 'DATES', 'close-empty', '2026-01-30 2026-01-30'),
   ('SC-011', 'E', 'STEP', 'close-empty-approve', 'COMPLETED'),
+  ('SC-011', 'E', 'DATES', 'close-empty-approve', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'RESULT', 'close-empty-approve', 'approvalStatus'),
   ('SC-011', 'E', 'STEP', 'dormant-debit', 'REJECTED:ACCOUNT_DORMANT'),
+  ('SC-011', 'E', 'DATES', 'dormant-debit', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'dormant-debit', 'accountNo'),
   ('SC-011', 'E', 'STEP', 'dormant-credit', 'REJECTED:ACCOUNT_DORMANT'),
+  ('SC-011', 'E', 'DATES', 'dormant-credit', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'dormant-credit', 'accountNo'),
   ('SC-011', 'E', 'STEP', 'reactivate', 'PENDING_APPROVAL'),
+  ('SC-011', 'E', 'DATES', 'reactivate', '2026-01-30 2026-01-30'),
   ('SC-011', 'E', 'STEP', 'reactivate-approve', 'COMPLETED'),
+  ('SC-011', 'E', 'DATES', 'reactivate-approve', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'RESULT', 'reactivate-approve', 'approvalStatus'),
   ('SC-011', 'E', 'STEP', 'reactivated-debit', 'POSTED J4'),
+  ('SC-011', 'E', 'DATES', 'reactivated-debit', '2026-01-30 2026-01-30'),
   ('SC-011', 'E', 'STEP', 'reactivate-active', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-011', 'E', 'DATES', 'reactivate-active', '2026-01-30 2026-01-30'),
+  ('SC-011', 'E', 'FIELD', 'reactivate-active', 'accountNo'),
   ('SC-011', 'E', 'JOURNAL', 'J1'
     , 'DEP 2026-01-30 001 001/1020/-/IDR/D/2000000.00 001/2010/001400000008/IDR/C/20000'
     concat '00.00'),
@@ -4207,6 +4449,7 @@ insert into TEST_FACT (
   ('SC-011', 'E', 'JOURNAL', 'J4'
     , 'WDL 2026-01-30 001 001/1020/-/IDR/C/500000.00 001/2010/001400000006/IDR/D/500000'
     concat '.00'),
+  ('SC-011', 'E', 'NARRATIVE', 'J3', 'Customer request'),
   ('SC-011', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12500000.00 12500000.00 .000000 .00'),
   ('SC-011', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -4264,11 +4507,23 @@ insert into TEST_FACT (
   ('SC-011', 'E', 'OPEN', 'tills TELLER01:101400000.00', '1'),
   ('SC-011', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-012', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-012', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-012', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-012', 'E', 'STEP', 'eod-january', 'COMPLETED'),
+  ('SC-012', 'E', 'DATES', 'eod-january', '2026-01-30 2026-01-30'),
+  ('SC-012', 'E', 'RESULT', 'eod-january', 'runId runStatus steps'),
   ('SC-012', 'E', 'STEP', 'eom-january', 'COMPLETED'),
+  ('SC-012', 'E', 'DATES', 'eom-january', '2026-01-30 2026-01-30'),
+  ('SC-012', 'E', 'RESULT', 'eom-january', 'runId runStatus steps'),
   ('SC-012', 'E', 'STEP', 'sod-february', 'COMPLETED'),
+  ('SC-012', 'E', 'DATES', 'sod-february', '2026-02-02 2026-02-02'),
+  ('SC-012', 'E', 'RESULT', 'sod-february', 'runId runStatus steps'),
   ('SC-012', 'E', 'STEP', 'eod-february', 'COMPLETED'),
+  ('SC-012', 'E', 'DATES', 'eod-february', '2026-02-02 2026-02-02'),
+  ('SC-012', 'E', 'RESULT', 'eod-february', 'runId runStatus steps'),
   ('SC-012', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-012', 'E', 'DATES', 'reconcile', '2026-02-02 2026-02-02'),
+  ('SC-012', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-012', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-012', 'E', 'JOURNAL', 'J2', 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -4278,7 +4533,11 @@ insert into TEST_FACT (
   ('SC-012', 'E', 'JOURNAL', 'J5', 'ACS 2026-01-30 000 001/2100/-/USD/C/.02 001/5010/-/USD/D/.02'),
   ('SC-012', 'E', 'JOURNAL', 'J6'
     , 'ACS 2026-01-30 000 002/2100/-/IDR/C/2024.00 002/5010/-/IDR/D/2024.00'),
-  ('SC-012', 'E', 'JOURNAL', 'J7', 'ACS 2026-01-30 000 002/2100/-/USD/C/.10 002/5010/-/USD/D/.10'),
+  ('SC-012', 'E', 'JOURNAL', 'J7', 'ACS 2026-01-30 000 002/2100/-/USD/C/.10 002/5010/-/USD/D/.10');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-012', 'E', 'JOURNAL', 'J8'
     , 'ACS 2026-01-30 000 003/2100/-/IDR/C/35195.00 003/5010/-/IDR/D/35195.00'),
   ('SC-012', 'E', 'JOURNAL', 'J9'
@@ -4379,11 +4638,7 @@ insert into TEST_FACT (
   ('SC-012', 'E', 'ACCOUNT', '001400000007'
     , 'IDR ACTIVE DEBIT 2990123.00 2990123.00 40.960589 41.00'),
   ('SC-012', 'E', 'ACCOUNT', '001410000001'
-    , 'IDR ACTIVE NONE 29275963.00 29275963.00 401.040589 401.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    , 'IDR ACTIVE NONE 29275963.00 29275963.00 401.040589 401.00'),
   ('SC-012', 'E', 'ACCOUNT', '001420000001', 'USD ACTIVE NONE 1000.02 1000.02 .006849 .01'),
   ('SC-012', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.01 500.01 .003425 .00'),
   ('SC-012', 'E', 'ACCOUNT', '001420000003', 'EUR ACTIVE NONE 300.01 300.01 .002055 .00'),
@@ -4456,14 +4711,42 @@ insert into TEST_FACT (
     concat 'ED:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:'
     concat 'SCHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:2100'
     concat '8.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-012', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:1:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-012', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:43:0'),
+  ('SC-012', 'E', 'BATCH', '3'
+    , 'SOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-012', 'E', 'BATCH', '4'
+    , 'EOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:1:1 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:48:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
   ('SC-012', 'E', 'DAY', 'day', '2026-02-02 CLOSED'),
   ('SC-013', 'E', 'STEP', 'till-still-open', 'REJECTED:TILLS_STILL_OPEN'),
+  ('SC-013', 'E', 'DATES', 'till-still-open', '2026-01-30 2026-01-30'),
   ('SC-013', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-013', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-013', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-013', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-013', 'E', 'DATES', 'eod', '2026-01-30 2026-01-30'),
+  ('SC-013', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-013', 'E', 'STEP', 'eod-new-key', 'REJECTED:BATCH_ALREADY_COMPLETED'),
+  ('SC-013', 'E', 'DATES', 'eod-new-key', '2026-01-30 2026-01-30'),
   ('SC-013', 'E', 'STEP', 'eod-same-key', 'COMPLETED:replayed'),
+  ('SC-013', 'E', 'DATES', 'eod-same-key', '2026-01-30 2026-01-30'),
+  ('SC-013', 'E', 'RESULT', 'eod-same-key', 'runId runStatus steps'),
   ('SC-013', 'E', 'STEP', 'transfer-closed-day', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-013', 'E', 'DATES', 'transfer-closed-day', '2026-01-30 2026-01-30'),
   ('SC-013', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-013', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-013', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-013', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-013', 'E', 'JOURNAL', 'J2', 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -4549,16 +4832,40 @@ insert into TEST_FACT (
   ('SC-013', 'E', 'GL', '003/2100/IDR', '-35195.00'),
   ('SC-013', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-013', 'E', 'GL', '003/5010/IDR', '35195.00'),
+  ('SC-013', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
   ('SC-013', 'E', 'DAY', 'day', '2026-01-30 CLOSED'),
   ('SC-014', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-014', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-014', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-014', 'E', 'STEP', 'unknown-step', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-014', 'E', 'DATES', 'unknown-step', '2026-01-30 2026-01-30');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
+  ('SC-014', 'E', 'FIELD', 'unknown-step', 'failAtStep'),
   ('SC-014', 'E', 'STEP', 'eod-fails', 'FAILED:BATCH_STEP_FAILED'),
+  ('SC-014', 'E', 'DATES', 'eod-fails', '2026-01-30 2026-01-30'),
+  ('SC-014', 'E', 'RESULT', 'eod-fails', 'runId runStatus steps'),
   ('SC-014', 'E', 'STEP', 'transfer-while-closing', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-014', 'E', 'DATES', 'transfer-while-closing', '2026-01-30 2026-01-30'),
   ('SC-014', 'E', 'STEP', 'eom-too-early', 'REJECTED:BATCH_SEQUENCE'),
+  ('SC-014', 'E', 'DATES', 'eom-too-early', '2026-01-30 2026-01-30'),
   ('SC-014', 'E', 'STEP', 'eod-fails-later', 'FAILED:BATCH_STEP_FAILED'),
+  ('SC-014', 'E', 'DATES', 'eod-fails-later', '2026-01-30 2026-01-30'),
+  ('SC-014', 'E', 'RESULT', 'eod-fails-later', 'runId runStatus steps'),
   ('SC-014', 'E', 'STEP', 'eod-resumes', 'COMPLETED'),
+  ('SC-014', 'E', 'DATES', 'eod-resumes', '2026-01-30 2026-01-30'),
+  ('SC-014', 'E', 'RESULT', 'eod-resumes', 'runId runStatus steps'),
   ('SC-014', 'E', 'STEP', 'eod-done', 'REJECTED:BATCH_ALREADY_COMPLETED'),
+  ('SC-014', 'E', 'DATES', 'eod-done', '2026-01-30 2026-01-30'),
   ('SC-014', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-014', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-014', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-014', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-014', 'E', 'JOURNAL', 'J2', 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -4629,11 +4936,7 @@ insert into TEST_FACT (
   ('SC-014', 'E', 'GL', '001/5010/SGD', '.01'),
   ('SC-014', 'E', 'GL', '001/5010/USD', '.02'),
   ('SC-014', 'E', 'GL', '001/5020/IDR', '27603.00'),
-  ('SC-014', 'E', 'GL', '002/1010/IDR', '5000000000.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-014', 'E', 'GL', '002/1010/IDR', '5000000000.00'),
   ('SC-014', 'E', 'GL', '002/1010/USD', '5000.00'),
   ('SC-014', 'E', 'GL', '002/2010/IDR', '-19250000.00'),
   ('SC-014', 'E', 'GL', '002/2010/USD', '-5000.00'),
@@ -4648,22 +4951,55 @@ insert into TEST_FACT (
   ('SC-014', 'E', 'GL', '003/2100/IDR', '-35195.00'),
   ('SC-014', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-014', 'E', 'GL', '003/5010/IDR', '35195.00'),
+  ('SC-014', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 3 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:6:0 CLOSE_DAY:COMPLETED:1:0'),
   ('SC-014', 'E', 'DAY', 'day', '2026-01-30 CLOSED'),
   ('SC-015', 'E', 'STEP', 'rollover-all', 'POSTED J1'),
+  ('SC-015', 'E', 'DATES', 'rollover-all', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'RESULT', 'rollover-all', 'accountNo'),
   ('SC-015', 'E', 'STEP', 'payout-minimum', 'POSTED J2'),
+  ('SC-015', 'E', 'DATES', 'payout-minimum', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'RESULT', 'payout-minimum', 'accountNo'),
   ('SC-015', 'E', 'STEP', 'customer-service', 'PENDING_APPROVAL'),
+  ('SC-015', 'E', 'DATES', 'customer-service', '2026-01-30 2026-01-30'),
   ('SC-015', 'E', 'STEP', 'customer-service-approve', 'POSTED J3'),
+  ('SC-015', 'E', 'DATES', 'customer-service-approve', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'RESULT', 'customer-service-approve', 'accountNo approvalStatus'),
   ('SC-015', 'E', 'STEP', 'below-minimum', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-015', 'E', 'DATES', 'below-minimum', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'FIELD', 'below-minimum', 'amount'),
   ('SC-015', 'E', 'STEP', 'savings-product', 'REJECTED:PRODUCT_NOT_ELIGIBLE'),
+  ('SC-015', 'E', 'DATES', 'savings-product', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'FIELD', 'savings-product', 'productCode'),
   ('SC-015', 'E', 'STEP', 'usd-source', 'REJECTED:CURRENCY_MISMATCH'),
+  ('SC-015', 'E', 'DATES', 'usd-source', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'FIELD', 'usd-source', 'fromAccountNo'),
   ('SC-015', 'E', 'STEP', 'no-funds', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-015', 'E', 'DATES', 'no-funds', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'FIELD', 'no-funds', 'amount'),
   ('SC-015', 'E', 'STEP', 'bad-instruction', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-015', 'E', 'DATES', 'bad-instruction', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'FIELD', 'bad-instruction', 'instruction'),
   ('SC-015', 'E', 'STEP', 'transfer-from-deposit', 'REJECTED:PRODUCT_NOT_ELIGIBLE'),
+  ('SC-015', 'E', 'DATES', 'transfer-from-deposit', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'FIELD', 'transfer-from-deposit', 'fromAccountNo'),
   ('SC-015', 'E', 'STEP', 'break', 'PENDING_APPROVAL'),
+  ('SC-015', 'E', 'DATES', 'break', '2026-01-30 2026-01-30'),
   ('SC-015', 'E', 'STEP', 'break-approve', 'POSTED J4'),
+  ('SC-015', 'E', 'DATES', 'break-approve', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'RESULT', 'break-approve', 'approvalStatus'),
   ('SC-015', 'E', 'STEP', 'break-again', 'REJECTED:TD_NOT_ACTIVE'),
+  ('SC-015', 'E', 'DATES', 'break-again', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'FIELD', 'break-again', 'accountNo'),
   ('SC-015', 'E', 'STEP', 'break-unknown', 'REJECTED:ACCOUNT_NOT_FOUND'),
+  ('SC-015', 'E', 'DATES', 'break-unknown', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'FIELD', 'break-unknown', 'accountNo'),
   ('SC-015', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-015', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-015', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-015', 'E', 'JOURNAL', 'J1'
     , 'TDO 2026-01-30 001 001/2020/001410000001/IDR/D/10000000.00 001/2030/001500000002'
     concat '/IDR/C/10000000.00'),
@@ -4676,6 +5012,7 @@ insert into TEST_FACT (
   ('SC-015', 'E', 'JOURNAL', 'J4'
     , 'TDB 2026-01-30 001 001/2010/001400000001/IDR/C/10000000.00 001/2030/001500000001'
     concat '/IDR/D/10000000.00 001/2100/-/IDR/D/24932.00 001/5020/-/IDR/C/24932.00'),
+  ('SC-015', 'E', 'NARRATIVE', 'J4', 'Customer request'),
   ('SC-015', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 14500000.00 14500000.00 .000000 .00'),
   ('SC-015', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -4739,32 +5076,85 @@ insert into TEST_FACT (
   ('SC-015', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-015', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-016', 'E', 'STEP', 'short-term', 'REJECTED:LOAN_TERMS_INVALID'),
+  ('SC-016', 'E', 'DATES', 'short-term', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'FIELD', 'short-term', 'termMonths'),
   ('SC-016', 'E', 'STEP', 'small-principal', 'REJECTED:LOAN_TERMS_INVALID'),
+  ('SC-016', 'E', 'DATES', 'small-principal', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'FIELD', 'small-principal', 'principal'),
   ('SC-016', 'E', 'STEP', 'unknown-customer', 'REJECTED:CUSTOMER_NOT_FOUND'),
+  ('SC-016', 'E', 'DATES', 'unknown-customer', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'FIELD', 'unknown-customer', 'cifNo');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-016', 'E', 'STEP', 'savings-product', 'REJECTED:PRODUCT_NOT_ELIGIBLE'),
+  ('SC-016', 'E', 'DATES', 'savings-product', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'FIELD', 'savings-product', 'productCode'),
   ('SC-016', 'E', 'STEP', 'foreign-settlement', 'REJECTED:PRODUCT_NOT_ELIGIBLE'),
+  ('SC-016', 'E', 'DATES', 'foreign-settlement', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'FIELD', 'foreign-settlement', 'settlementAccountNo'),
   ('SC-016', 'E', 'STEP', 'eur-settlement', 'REJECTED:CURRENCY_MISMATCH'),
+  ('SC-016', 'E', 'DATES', 'eur-settlement', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'FIELD', 'eur-settlement', 'settlementAccountNo'),
   ('SC-016', 'E', 'STEP', 'other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-016', 'E', 'DATES', 'other-branch', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'FIELD', 'other-branch', 'settlementAccountNo'),
   ('SC-016', 'E', 'STEP', 'originate', 'PENDING_APPROVAL'),
+  ('SC-016', 'E', 'DATES', 'originate', '2026-01-30 2026-01-30'),
   ('SC-016', 'E', 'STEP', 'originate-approve', 'POSTED J1'),
+  ('SC-016', 'E', 'DATES', 'originate-approve', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'RESULT', 'originate-approve', 'accountNo approvalStatus'),
   ('SC-016', 'E', 'STEP', 'nothing-due', 'REJECTED:NO_INSTALMENT_DUE'),
+  ('SC-016', 'E', 'DATES', 'nothing-due', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'FIELD', 'nothing-due', 'loanAccountNo'),
   ('SC-016', 'E', 'STEP', 'not-a-loan', 'REJECTED:ACCOUNT_NOT_FOUND'),
+  ('SC-016', 'E', 'DATES', 'not-a-loan', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'FIELD', 'not-a-loan', 'loanAccountNo'),
   ('SC-016', 'E', 'STEP', 'drain-settlement', 'POSTED J2'),
+  ('SC-016', 'E', 'DATES', 'drain-settlement', '2026-01-30 2026-01-30'),
   ('SC-016', 'E', 'STEP', 'till-close', 'POSTED J3'),
+  ('SC-016', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-016', 'E', 'STEP', 'eod-january', 'COMPLETED'),
+  ('SC-016', 'E', 'DATES', 'eod-january', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'RESULT', 'eod-january', 'runId runStatus steps'),
   ('SC-016', 'E', 'STEP', 'eom-january', 'COMPLETED'),
+  ('SC-016', 'E', 'DATES', 'eom-january', '2026-01-30 2026-01-30'),
+  ('SC-016', 'E', 'RESULT', 'eom-january', 'runId runStatus steps'),
   ('SC-016', 'E', 'STEP', 'sod-february-2', 'COMPLETED'),
+  ('SC-016', 'E', 'DATES', 'sod-february-2', '2026-02-02 2026-02-02'),
+  ('SC-016', 'E', 'RESULT', 'sod-february-2', 'runId runStatus steps'),
   ('SC-016', 'E', 'STEP', 'repay-no-funds', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-016', 'E', 'DATES', 'repay-no-funds', '2026-02-02 2026-02-02'),
+  ('SC-016', 'E', 'FIELD', 'repay-no-funds', 'fromAccountNo'),
   ('SC-016', 'E', 'STEP', 'eod-february-2', 'COMPLETED'),
+  ('SC-016', 'E', 'DATES', 'eod-february-2', '2026-02-02 2026-02-02'),
+  ('SC-016', 'E', 'RESULT', 'eod-february-2', 'runId runStatus steps'),
   ('SC-016', 'E', 'STEP', 'sod-february-3', 'COMPLETED'),
+  ('SC-016', 'E', 'DATES', 'sod-february-3', '2026-02-03 2026-02-03'),
+  ('SC-016', 'E', 'RESULT', 'sod-february-3', 'runId runStatus steps'),
   ('SC-016', 'E', 'STEP', 'repay-late', 'POSTED J44'),
+  ('SC-016', 'E', 'DATES', 'repay-late', '2026-02-03 2026-02-03'),
   ('SC-016', 'E', 'STEP', 'repay-again', 'REJECTED:NO_INSTALMENT_DUE'),
+  ('SC-016', 'E', 'DATES', 'repay-again', '2026-02-03 2026-02-03'),
+  ('SC-016', 'E', 'FIELD', 'repay-again', 'loanAccountNo'),
   ('SC-016', 'E', 'STEP', 'payoff-no-funds', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-016', 'E', 'DATES', 'payoff-no-funds', '2026-02-03 2026-02-03'),
+  ('SC-016', 'E', 'FIELD', 'payoff-no-funds', 'fromAccountNo'),
   ('SC-016', 'E', 'STEP', 'payoff', 'POSTED J45'),
+  ('SC-016', 'E', 'DATES', 'payoff', '2026-02-03 2026-02-03'),
   ('SC-016', 'E', 'STEP', 'payoff-again', 'REJECTED:LOAN_NOT_ACTIVE'),
+  ('SC-016', 'E', 'DATES', 'payoff-again', '2026-02-03 2026-02-03'),
+  ('SC-016', 'E', 'FIELD', 'payoff-again', 'loanAccountNo'),
   ('SC-016', 'E', 'STEP', 'repay-closed', 'REJECTED:LOAN_NOT_ACTIVE'),
+  ('SC-016', 'E', 'DATES', 'repay-closed', '2026-02-03 2026-02-03'),
+  ('SC-016', 'E', 'FIELD', 'repay-closed', 'loanAccountNo'),
   ('SC-016', 'E', 'STEP', 'payoff-new-loan', 'POSTED J46'),
+  ('SC-016', 'E', 'DATES', 'payoff-new-loan', '2026-02-03 2026-02-03'),
   ('SC-016', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-016', 'E', 'DATES', 'reconcile', '2026-02-03 2026-02-03'),
+  ('SC-016', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-016', 'E', 'JOURNAL', 'J1'
     , 'LND 2026-01-30 001 001/1200/001700000002/IDR/D/6000000.00 001/2010/001400000003/'
     concat 'IDR/C/6000000.00 001/2010/001400000003/IDR/D/60000.00 001/4010/-/IDR/C/60000.00'),
@@ -4924,11 +5314,7 @@ insert into TEST_FACT (
   ('SC-016', 'E', 'GL', '001/2100/USD', '-.01'),
   ('SC-016', 'E', 'GL', '001/2200/IDR', '-6421.00'),
   ('SC-016', 'E', 'GL', '001/3010/IDR', '-1950800000.00'),
-  ('SC-016', 'E', 'GL', '001/4010/IDR', '-135000.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-016', 'E', 'GL', '001/4010/IDR', '-135000.00'),
   ('SC-016', 'E', 'GL', '001/4020/IDR', '-131524.00'),
   ('SC-016', 'E', 'GL', '001/4030/IDR', '-146.00'),
   ('SC-016', 'E', 'GL', '001/5010/EUR', '.01'),
@@ -4969,18 +5355,63 @@ insert into TEST_FACT (
   ('SC-016', 'E', 'LOAN', '001700000002'
     , 'PAID_OFF 2040133.00 1:CANCELLED:2026-02-28:1980133.00:60000.00 2:CANCELLED:2026-'
     concat '03-30:1999934.00:40199.00 3:CANCELLED:2026-04-30:2019933.00:20199.00'),
+  ('SC-016', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:43:0 '
+    concat 'AUDIT_SEAL:COMPLETED:13:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-016', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:43:0'),
+  ('SC-016', 'E', 'BATCH', '3'
+    , 'SOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-016', 'E', 'BATCH', '4'
+    , 'EOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:49:0 '
+    concat 'AUDIT_SEAL:COMPLETED:4:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-016', 'E', 'BATCH', '5'
+    , 'SOD 2026-02-03 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
   ('SC-016', 'E', 'DAY', 'day', '2026-02-03 OPEN'),
   ('SC-017', 'E', 'STEP', 'sell-usd', 'POSTED J1'),
+  ('SC-017', 'E', 'DATES', 'sell-usd', '2026-01-30 2026-01-30'),
+  ('SC-017', 'E', 'RESULT', 'sell-usd', 'idrAmount rate'),
   ('SC-017', 'E', 'STEP', 'buy-sgd', 'POSTED J2'),
+  ('SC-017', 'E', 'DATES', 'buy-sgd', '2026-01-30 2026-01-30'),
+  ('SC-017', 'E', 'RESULT', 'buy-sgd', 'idrAmount rate'),
   ('SC-017', 'E', 'STEP', 'sell-eur', 'POSTED J3'),
+  ('SC-017', 'E', 'DATES', 'sell-eur', '2026-01-30 2026-01-30'),
+  ('SC-017', 'E', 'RESULT', 'sell-eur', 'idrAmount rate'),
   ('SC-017', 'E', 'STEP', 'foreign-to-foreign', 'REJECTED:FX_PAIR_UNSUPPORTED'),
+  ('SC-017', 'E', 'DATES', 'foreign-to-foreign', '2026-01-30 2026-01-30'),
+  ('SC-017', 'E', 'FIELD', 'foreign-to-foreign', 'toAccountNo');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-017', 'E', 'STEP', 'rupiah-to-rupiah', 'REJECTED:FX_PAIR_UNSUPPORTED'),
+  ('SC-017', 'E', 'DATES', 'rupiah-to-rupiah', '2026-01-30 2026-01-30'),
+  ('SC-017', 'E', 'FIELD', 'rupiah-to-rupiah', 'toAccountNo'),
   ('SC-017', 'E', 'STEP', 'same-account', 'REJECTED:SAME_ACCOUNT'),
+  ('SC-017', 'E', 'DATES', 'same-account', '2026-01-30 2026-01-30'),
+  ('SC-017', 'E', 'FIELD', 'same-account', 'toAccountNo'),
   ('SC-017', 'E', 'STEP', 'third-decimal', 'REJECTED:AMOUNT_SCALE'),
+  ('SC-017', 'E', 'DATES', 'third-decimal', '2026-01-30 2026-01-30'),
+  ('SC-017', 'E', 'FIELD', 'third-decimal', 'foreignAmount'),
   ('SC-017', 'E', 'STEP', 'no-funds', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-017', 'E', 'DATES', 'no-funds', '2026-01-30 2026-01-30'),
+  ('SC-017', 'E', 'FIELD', 'no-funds', 'foreignAmount'),
   ('SC-017', 'E', 'STEP', 'large', 'PENDING_APPROVAL'),
+  ('SC-017', 'E', 'DATES', 'large', '2026-01-30 2026-01-30'),
   ('SC-017', 'E', 'STEP', 'large-approve', 'POSTED J4'),
+  ('SC-017', 'E', 'DATES', 'large-approve', '2026-01-30 2026-01-30'),
+  ('SC-017', 'E', 'RESULT', 'large-approve', 'approvalStatus idrAmount rate'),
   ('SC-017', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-017', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-017', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-017', 'E', 'JOURNAL', 'J1'
     , 'FXD 2026-01-30 001 000/1300/-/USD/C/500.00 000/1310/-/IDR/D/8325000.00 000/1900/'
     concat '-/IDR/C/8325000.00 000/1900/-/USD/D/500.00 001/1900/-/IDR/D/8325000.00 001/1900/'
@@ -5070,25 +5501,60 @@ insert into TEST_FACT (
   ('SC-017', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-017', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-018', 'E', 'STEP', 'virtual-account', 'POSTED J1'),
+  ('SC-018', 'E', 'DATES', 'virtual-account', '2026-01-30 2026-01-30'),
   ('SC-018', 'E', 'STEP', 'unknown-virtual-account', 'REJECTED:VA_NOT_FOUND'),
+  ('SC-018', 'E', 'DATES', 'unknown-virtual-account', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'unknown-virtual-account', 'vaNo'),
   ('SC-018', 'E', 'STEP', 'own-virtual-account', 'REJECTED:SAME_ACCOUNT'),
+  ('SC-018', 'E', 'DATES', 'own-virtual-account', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'own-virtual-account', 'vaNo'),
   ('SC-018', 'E', 'STEP', 'bill', 'POSTED J2'),
+  ('SC-018', 'E', 'DATES', 'bill', '2026-01-30 2026-01-30'),
   ('SC-018', 'E', 'STEP', 'unknown-biller', 'REJECTED:BILLER_NOT_FOUND'),
+  ('SC-018', 'E', 'DATES', 'unknown-biller', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'unknown-biller', 'billerCode'),
   ('SC-018', 'E', 'STEP', 'bill-fee-not-covered', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-018', 'E', 'DATES', 'bill-fee-not-covered', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'bill-fee-not-covered', 'amount'),
   ('SC-018', 'E', 'STEP', 'bill-exact-balance', 'POSTED J3'),
+  ('SC-018', 'E', 'DATES', 'bill-exact-balance', '2026-01-30 2026-01-30'),
   ('SC-018', 'E', 'STEP', 'qris', 'POSTED J4'),
+  ('SC-018', 'E', 'DATES', 'qris', '2026-01-30 2026-01-30'),
   ('SC-018', 'E', 'STEP', 'unknown-merchant', 'REJECTED:MERCHANT_NOT_FOUND'),
+  ('SC-018', 'E', 'DATES', 'unknown-merchant', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'unknown-merchant', 'merchantId'),
   ('SC-018', 'E', 'STEP', 'qris-over-range', 'REJECTED:RAIL_AMOUNT_RANGE'),
+  ('SC-018', 'E', 'DATES', 'qris-over-range', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'qris-over-range', 'amount'),
   ('SC-018', 'E', 'STEP', 'payroll-unknown-line', 'REJECTED:ACCOUNT_NOT_FOUND'),
+  ('SC-018', 'E', 'DATES', 'payroll-unknown-line', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'payroll-unknown-line', 'lines[1].accountNo'),
   ('SC-018', 'E', 'STEP', 'payroll-dormant-line', 'REJECTED:ACCOUNT_DORMANT'),
+  ('SC-018', 'E', 'DATES', 'payroll-dormant-line', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'payroll-dormant-line', 'lines[1].accountNo'),
   ('SC-018', 'E', 'STEP', 'payroll-own-account', 'REJECTED:SAME_ACCOUNT'),
+  ('SC-018', 'E', 'DATES', 'payroll-own-account', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'payroll-own-account', 'lines[1].accountNo'),
   ('SC-018', 'E', 'STEP', 'payroll-usd-line', 'REJECTED:CURRENCY_MISMATCH'),
+  ('SC-018', 'E', 'DATES', 'payroll-usd-line', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'payroll-usd-line', 'lines[1].accountNo'),
   ('SC-018', 'E', 'STEP', 'payroll-zero-line', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-018', 'E', 'DATES', 'payroll-zero-line', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'payroll-zero-line', 'lines[1].amount'),
   ('SC-018', 'E', 'STEP', 'payroll-fee-not-covered', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-018', 'E', 'DATES', 'payroll-fee-not-covered', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'payroll-fee-not-covered', 'fromAccountNo'),
   ('SC-018', 'E', 'STEP', 'payroll', 'PENDING_APPROVAL'),
+  ('SC-018', 'E', 'DATES', 'payroll', '2026-01-30 2026-01-30'),
   ('SC-018', 'E', 'STEP', 'payroll-self-approval', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-018', 'E', 'DATES', 'payroll-self-approval', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'FIELD', 'payroll-self-approval', 'approvalId'),
   ('SC-018', 'E', 'STEP', 'payroll-approve', 'POSTED J5'),
+  ('SC-018', 'E', 'DATES', 'payroll-approve', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'RESULT', 'payroll-approve', 'approvalStatus'),
   ('SC-018', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-018', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-018', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-018', 'E', 'JOURNAL', 'J1'
     , 'VAP 2026-01-30 001 001/1900/-/IDR/C/1000000.00 001/2010/001400000001/IDR/D/10000'
     concat '00.00 003/1900/-/IDR/D/1000000.00 003/2020/003410000001/IDR/C/1000000.00'),
@@ -5108,6 +5574,11 @@ insert into TEST_FACT (
     concat '00.00 001/2010/001400000002/IDR/C/2500000.00 001/2020/001410000001/IDR/D/3000.00'
     concat ' 001/2020/001410000001/IDR/D/7500000.00 001/4010/-/IDR/C/3000.00 002/1900/-/IDR/'
     concat 'D/3000000.00 002/2010/002400000001/IDR/C/3000000.00'),
+  ('SC-018', 'E', 'NARRATIVE', 'J1', '88003000000001'),
+  ('SC-018', 'E', 'NARRATIVE', 'J2', 'SYN-2026-01'),
+  ('SC-018', 'E', 'NARRATIVE', 'J3', 'SYN-2026-01'),
+  ('SC-018', 'E', 'NARRATIVE', 'J4', 'QR0001'),
+  ('SC-018', 'E', 'NARRATIVE', 'J5', 'January payroll'),
   ('SC-018', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 13147500.00 13147500.00 .000000 .00'),
   ('SC-018', 'E', 'ACCOUNT', '001400000002'
@@ -5161,7 +5632,11 @@ insert into TEST_FACT (
   ('SC-018', 'E', 'GL', '002/1900/IDR', '3000000.00'),
   ('SC-018', 'E', 'GL', '002/2010/IDR', '-22250000.00'),
   ('SC-018', 'E', 'GL', '002/2010/USD', '-5000.00'),
-  ('SC-018', 'E', 'GL', '002/3010/IDR', '-4980750000.00'),
+  ('SC-018', 'E', 'GL', '002/3010/IDR', '-4980750000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-018', 'E', 'GL', '003/1010/IDR', '1500000000.00'),
   ('SC-018', 'E', 'GL', '003/1900/IDR', '1000000.00'),
   ('SC-018', 'E', 'GL', '003/2010/IDR', '-6400000.00'),
@@ -5170,27 +5645,56 @@ insert into TEST_FACT (
   ('SC-018', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-018', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-019', 'E', 'STEP', 'accepted', 'POSTED J1'),
+  ('SC-019', 'E', 'DATES', 'accepted', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'RESULT', 'accepted', 'orderId orderStatus'),
   ('SC-019', 'E', 'STEP', 'rejected', 'POSTED J3'),
+  ('SC-019', 'E', 'DATES', 'rejected', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'RESULT', 'rejected', 'orderId orderStatus'),
   ('SC-019', 'E', 'STEP', 'timeout-one', 'POSTED J5'),
+  ('SC-019', 'E', 'DATES', 'timeout-one', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'RESULT', 'timeout-one', 'exceptionId orderId orderStatus'),
   ('SC-019', 'E', 'STEP', 'timeout-two', 'POSTED J6'),
+  ('SC-019', 'E', 'DATES', 'timeout-two', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'RESULT', 'timeout-two', 'exceptionId orderId orderStatus'),
   ('SC-019', 'E', 'STEP', 'resolve-settled', 'PENDING_APPROVAL'),
+  ('SC-019', 'E', 'DATES', 'resolve-settled', '2026-01-30 2026-01-30'),
   ('SC-019', 'E', 'STEP', 'resolve-settled-approve', 'POSTED J7'),
+  ('SC-019', 'E', 'DATES', 'resolve-settled-approve', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'RESULT', 'resolve-settled-approve', 'approvalStatus orderId orderStatus'),
   ('SC-019', 'E', 'STEP', 'resolve-again', 'REJECTED:ORDER_NOT_IN_DOUBT'),
+  ('SC-019', 'E', 'DATES', 'resolve-again', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'FIELD', 'resolve-again', 'orderId'),
   ('SC-019', 'E', 'STEP', 'resolve-rejected', 'PENDING_APPROVAL'),
+  ('SC-019', 'E', 'DATES', 'resolve-rejected', '2026-01-30 2026-01-30'),
   ('SC-019', 'E', 'STEP', 'resolve-rejected-approve', 'POSTED J8'),
+  ('SC-019', 'E', 'DATES', 'resolve-rejected-approve', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'RESULT', 'resolve-rejected-approve', 'approvalStatus orderId orderStatus'),
   ('SC-019', 'E', 'STEP', 'resolve-unknown', 'REJECTED:ORDER_NOT_FOUND'),
-  ('SC-019', 'E', 'STEP', 'rtgs-below-minimum', 'REJECTED:RAIL_AMOUNT_RANGE');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-019', 'E', 'DATES', 'resolve-unknown', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'FIELD', 'resolve-unknown', 'orderId'),
+  ('SC-019', 'E', 'STEP', 'rtgs-below-minimum', 'REJECTED:RAIL_AMOUNT_RANGE'),
+  ('SC-019', 'E', 'DATES', 'rtgs-below-minimum', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'FIELD', 'rtgs-below-minimum', 'amount'),
   ('SC-019', 'E', 'STEP', 'bifast-above-maximum', 'REJECTED:RAIL_AMOUNT_RANGE'),
+  ('SC-019', 'E', 'DATES', 'bifast-above-maximum', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'FIELD', 'bifast-above-maximum', 'amount'),
   ('SC-019', 'E', 'STEP', 'rtgs-minimum', 'PENDING_APPROVAL'),
+  ('SC-019', 'E', 'DATES', 'rtgs-minimum', '2026-01-30 2026-01-30'),
   ('SC-019', 'E', 'STEP', 'rtgs-approve', 'POSTED J9'),
+  ('SC-019', 'E', 'DATES', 'rtgs-approve', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'RESULT', 'rtgs-approve', 'approvalStatus orderId orderStatus riskFlags'),
   ('SC-019', 'E', 'STEP', 'fee-not-covered', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-019', 'E', 'DATES', 'fee-not-covered', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'FIELD', 'fee-not-covered', 'amount'),
   ('SC-019', 'E', 'STEP', 'timeout-open', 'POSTED J11'),
+  ('SC-019', 'E', 'DATES', 'timeout-open', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'RESULT', 'timeout-open', 'exceptionId orderId orderStatus'),
   ('SC-019', 'E', 'STEP', 'reverse-rail-order', 'REJECTED:NOT_REVERSIBLE'),
+  ('SC-019', 'E', 'DATES', 'reverse-rail-order', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'FIELD', 'reverse-rail-order', 'reference'),
   ('SC-019', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-019', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-019', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-019', 'E', 'JOURNAL', 'J1'
     , 'EXO 2026-01-30 001 000/1900/-/IDR/D/1000000.00 000/2310/-/IDR/C/1000000.00 001/1'
     concat '900/-/IDR/C/1000000.00 001/2010/001400000001/IDR/D/2500.00 001/2010/001400000001'
@@ -5229,6 +5733,17 @@ insert into TEST_FACT (
     , 'EXO 2026-01-30 001 000/1900/-/IDR/D/100000.00 000/2310/-/IDR/C/100000.00 001/190'
     concat '0/-/IDR/C/100000.00 001/2020/001410000001/IDR/D/2500.00 001/2020/001410000001/ID'
     concat 'R/D/100000.00 001/4010/-/IDR/C/2500.00'),
+  ('SC-019', 'E', 'NARRATIVE', 'J1', 'Synthetic Beneficiary'),
+  ('SC-019', 'E', 'NARRATIVE', 'J2', 'Synthetic Beneficiary'),
+  ('SC-019', 'E', 'NARRATIVE', 'J3', 'Synthetic Beneficiary'),
+  ('SC-019', 'E', 'NARRATIVE', 'J4', 'Synthetic Beneficiary'),
+  ('SC-019', 'E', 'NARRATIVE', 'J5', 'Synthetic Beneficiary'),
+  ('SC-019', 'E', 'NARRATIVE', 'J6', 'Synthetic Beneficiary'),
+  ('SC-019', 'E', 'NARRATIVE', 'J7', 'Synthetic Beneficiary'),
+  ('SC-019', 'E', 'NARRATIVE', 'J8', 'Synthetic Beneficiary'),
+  ('SC-019', 'E', 'NARRATIVE', 'J9', 'Synthetic Beneficiary'),
+  ('SC-019', 'E', 'NARRATIVE', 'J10', 'Synthetic Beneficiary'),
+  ('SC-019', 'E', 'NARRATIVE', 'J11', 'Synthetic Beneficiary'),
   ('SC-019', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 11497500.00 11497500.00 .000000 .00'),
   ('SC-019', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7297500.00 7297500.00 .000000 .00'),
@@ -5294,27 +5809,59 @@ insert into TEST_FACT (
   ('SC-019', 'E', 'OPEN', 'orders RTGS:100000001.00:SETTLED', '1'),
   ('SC-019', 'E', 'OPEN', 'orders SKNBI:2000000.00:REJECTED', '1'),
   ('SC-019', 'E', 'OPEN', 'orders SKNBI:700000.00:REJECTED', '1'),
-  ('SC-019', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF', '1'),
+  ('SC-019', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF:100030001.00', '1'),
   ('SC-019', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-019', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-020', 'E', 'STEP', 'matched', 'POSTED J1'),
+  ('SC-020', 'E', 'DATES', 'matched', '2026-01-30 2026-01-30'),
   ('SC-020', 'E', 'STEP', 'unknown-account', 'POSTED J2'),
+  ('SC-020', 'E', 'DATES', 'unknown-account', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'RESULT', 'unknown-account', 'suspenseId'),
   ('SC-020', 'E', 'STEP', 'dormant-account', 'POSTED J3'),
+  ('SC-020', 'E', 'DATES', 'dormant-account', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'RESULT', 'dormant-account', 'suspenseId'),
   ('SC-020', 'E', 'STEP', 'usd-account', 'POSTED J4'),
+  ('SC-020', 'E', 'DATES', 'usd-account', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'RESULT', 'usd-account', 'suspenseId'),
   ('SC-020', 'E', 'STEP', 'deposit-account', 'POSTED J5'),
+  ('SC-020', 'E', 'DATES', 'deposit-account', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'RESULT', 'deposit-account', 'suspenseId'),
   ('SC-020', 'E', 'STEP', 'debit-restricted-account', 'POSTED J6'),
+  ('SC-020', 'E', 'DATES', 'debit-restricted-account', '2026-01-30 2026-01-30'),
   ('SC-020', 'E', 'STEP', 'fraction-of-rupiah', 'REJECTED:AMOUNT_SCALE'),
+  ('SC-020', 'E', 'DATES', 'fraction-of-rupiah', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'FIELD', 'fraction-of-rupiah', 'amount'),
   ('SC-020', 'E', 'STEP', 'credit-dormant', 'REJECTED:ACCOUNT_DORMANT'),
+  ('SC-020', 'E', 'DATES', 'credit-dormant', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'FIELD', 'credit-dormant', 'accountNo'),
   ('SC-020', 'E', 'STEP', 'credit-without-account', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-020', 'E', 'DATES', 'credit-without-account', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'FIELD', 'credit-without-account', 'accountNo'),
   ('SC-020', 'E', 'STEP', 'credit', 'PENDING_APPROVAL'),
+  ('SC-020', 'E', 'DATES', 'credit', '2026-01-30 2026-01-30'),
   ('SC-020', 'E', 'STEP', 'credit-self', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-020', 'E', 'DATES', 'credit-self', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'FIELD', 'credit-self', 'approvalId'),
   ('SC-020', 'E', 'STEP', 'credit-approve', 'POSTED J7'),
+  ('SC-020', 'E', 'DATES', 'credit-approve', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'RESULT', 'credit-approve', 'approvalStatus'),
   ('SC-020', 'E', 'STEP', 'return', 'PENDING_APPROVAL'),
+  ('SC-020', 'E', 'DATES', 'return', '2026-01-30 2026-01-30'),
   ('SC-020', 'E', 'STEP', 'return-approve', 'POSTED J8'),
+  ('SC-020', 'E', 'DATES', 'return-approve', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'RESULT', 'return-approve', 'approvalStatus'),
   ('SC-020', 'E', 'STEP', 'credit-again', 'REJECTED:SUSPENSE_NOT_OPEN'),
+  ('SC-020', 'E', 'DATES', 'credit-again', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'FIELD', 'credit-again', 'suspenseId'),
   ('SC-020', 'E', 'STEP', 'item-before-account', 'REJECTED:SUSPENSE_NOT_OPEN'),
+  ('SC-020', 'E', 'DATES', 'item-before-account', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'FIELD', 'item-before-account', 'suspenseId'),
   ('SC-020', 'E', 'STEP', 'unknown-item', 'REJECTED:SUSPENSE_NOT_OPEN'),
+  ('SC-020', 'E', 'DATES', 'unknown-item', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'FIELD', 'unknown-item', 'suspenseId'),
   ('SC-020', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-020', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-020', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-020', 'E', 'JOURNAL', 'J1'
     , 'EXI 2026-01-30 000 000/1110/-/IDR/D/1250000.00 000/1900/-/IDR/C/1250000.00 001/1'
     concat '900/-/IDR/D/1250000.00 001/2010/001400000002/IDR/C/1250000.00'),
@@ -5331,9 +5878,21 @@ insert into TEST_FACT (
     concat '0/-/IDR/D/200000.00 001/2010/001400000007/IDR/C/200000.00'),
   ('SC-020', 'E', 'JOURNAL', 'J7'
     , 'SUR 2026-01-30 000 000/1900/-/IDR/C/300000.00 000/2300/-/IDR/D/300000.00 001/190'
-    concat '0/-/IDR/D/300000.00 001/2010/001400000003/IDR/C/300000.00'),
+    concat '0/-/IDR/D/300000.00 001/2010/001400000003/IDR/C/300000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-020', 'E', 'JOURNAL', 'J8'
     , 'SUR 2026-01-30 000 000/1120/-/IDR/C/400000.00 000/2300/-/IDR/D/400000.00'),
+  ('SC-020', 'E', 'NARRATIVE', 'J1', 'Synthetic Sender'),
+  ('SC-020', 'E', 'NARRATIVE', 'J2', 'Synthetic Sender'),
+  ('SC-020', 'E', 'NARRATIVE', 'J3', 'Synthetic Sender'),
+  ('SC-020', 'E', 'NARRATIVE', 'J4', 'Synthetic Sender'),
+  ('SC-020', 'E', 'NARRATIVE', 'J5', 'Synthetic Sender'),
+  ('SC-020', 'E', 'NARRATIVE', 'J6', 'Synthetic Sender'),
+  ('SC-020', 'E', 'NARRATIVE', 'J7', 'Synthetic Sender'),
+  ('SC-020', 'E', 'NARRATIVE', 'J8', 'Synthetic Sender'),
   ('SC-020', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12500000.00 12500000.00 .000000 .00'),
   ('SC-020', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 9050000.00 9050000.00 .000000 .00'),
@@ -5394,23 +5953,46 @@ insert into TEST_FACT (
   ('SC-020', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-020', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-021', 'E', 'STEP', 'large-cash', 'PENDING_APPROVAL'),
+  ('SC-021', 'E', 'DATES', 'large-cash', '2026-01-30 2026-01-30'),
   ('SC-021', 'E', 'STEP', 'large-cash-head-teller', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-021', 'E', 'DATES', 'large-cash-head-teller', '2026-01-30 2026-01-30'),
+  ('SC-021', 'E', 'FIELD', 'large-cash-head-teller', 'approvalId'),
   ('SC-021', 'E', 'STEP', 'large-cash-approve', 'POSTED J1'),
+  ('SC-021', 'E', 'DATES', 'large-cash-approve', '2026-01-30 2026-01-30'),
+  ('SC-021', 'E', 'RESULT', 'large-cash-approve', 'approvalStatus riskFlags'),
   ('SC-021', 'E', 'STEP', 'till-jakarta', 'POSTED J2'),
+  ('SC-021', 'E', 'DATES', 'till-jakarta', '2026-01-30 2026-01-30'),
   ('SC-021', 'E', 'STEP', 'structured POSTED', '10'),
   ('SC-021', 'E', 'STEP', 'withdrawal-separate', 'POSTED J13'),
+  ('SC-021', 'E', 'DATES', 'withdrawal-separate', '2026-01-30 2026-01-30'),
   ('SC-021', 'E', 'STEP', 'velocity POSTED', '8'),
   ('SC-021', 'E', 'STEP', 'reactivate', 'PENDING_APPROVAL'),
+  ('SC-021', 'E', 'DATES', 'reactivate', '2026-01-30 2026-01-30'),
   ('SC-021', 'E', 'STEP', 'reactivate-approve', 'COMPLETED'),
+  ('SC-021', 'E', 'DATES', 'reactivate-approve', '2026-01-30 2026-01-30'),
+  ('SC-021', 'E', 'RESULT', 'reactivate-approve', 'approvalStatus'),
   ('SC-021', 'E', 'STEP', 'fund-reactivated', 'POSTED J22'),
+  ('SC-021', 'E', 'DATES', 'fund-reactivated', '2026-01-30 2026-01-30'),
   ('SC-021', 'E', 'STEP', 'reactivated-below', 'POSTED J23'),
+  ('SC-021', 'E', 'DATES', 'reactivated-below', '2026-01-30 2026-01-30'),
   ('SC-021', 'E', 'STEP', 'reactivated-at', 'POSTED J24'),
+  ('SC-021', 'E', 'DATES', 'reactivated-at', '2026-01-30 2026-01-30'),
+  ('SC-021', 'E', 'RESULT', 'reactivated-at', 'riskFlags'),
   ('SC-021', 'E', 'STEP', 'high-risk-below', 'POSTED J25'),
+  ('SC-021', 'E', 'DATES', 'high-risk-below', '2026-01-30 2026-01-30'),
   ('SC-021', 'E', 'STEP', 'high-risk-at', 'POSTED J26'),
+  ('SC-021', 'E', 'DATES', 'high-risk-at', '2026-01-30 2026-01-30'),
+  ('SC-021', 'E', 'RESULT', 'high-risk-at', 'riskFlags'),
   ('SC-021', 'E', 'STEP', 'clear', 'COMPLETED'),
+  ('SC-021', 'E', 'DATES', 'clear', '2026-01-30 2026-01-30'),
   ('SC-021', 'E', 'STEP', 'escalate', 'COMPLETED'),
+  ('SC-021', 'E', 'DATES', 'escalate', '2026-01-30 2026-01-30'),
   ('SC-021', 'E', 'STEP', 'clear-again', 'REJECTED:RISK_FLAG_NOT_OPEN'),
+  ('SC-021', 'E', 'DATES', 'clear-again', '2026-01-30 2026-01-30'),
+  ('SC-021', 'E', 'FIELD', 'clear-again', 'flagId'),
   ('SC-021', 'E', 'STEP', 'unknown-flag', 'REJECTED:RISK_FLAG_NOT_OPEN'),
+  ('SC-021', 'E', 'DATES', 'unknown-flag', '2026-01-30 2026-01-30'),
+  ('SC-021', 'E', 'FIELD', 'unknown-flag', 'flagId'),
   ('SC-021', 'E', 'JOURNAL', 'J1'
     , 'DEP 2026-01-30 001 001/1020/-/IDR/D/500000000.00 001/2010/001400000005/IDR/C/500'
     concat '000000.00'),
@@ -5472,11 +6054,7 @@ insert into TEST_FACT (
     concat 'R/C/10000.00'),
   ('SC-021', 'E', 'JOURNAL', 'J21'
     , 'TRF 2026-01-30 001 001/2010/001400000001/IDR/D/10000.00 001/2010/001400000002/ID'
-    concat 'R/C/10000.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    concat 'R/C/10000.00'),
   ('SC-021', 'E', 'JOURNAL', 'J22'
     , 'DEP 2026-01-30 001 001/1020/-/IDR/D/20000000.00 001/2010/001400000006/IDR/C/2000'
     concat '0000.00'),
@@ -5547,45 +6125,110 @@ insert into TEST_FACT (
   ('SC-021', 'E', 'GL', '003/2010/IDR', '-206399999.00'),
   ('SC-021', 'E', 'GL', '003/2020/IDR', '-650000001.00'),
   ('SC-021', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
-  ('SC-021', 'E', 'OPEN', 'riskFlags R02_STRUCTURING', '1'),
-  ('SC-021', 'E', 'OPEN', 'riskFlags R03_VELOCITY', '1'),
-  ('SC-021', 'E', 'OPEN', 'riskFlags R04_REACTIVATED', '1'),
+  ('SC-021', 'E', 'OPEN', 'riskFlags R02_STRUCTURING:500000000.00', '1'),
+  ('SC-021', 'E', 'OPEN', 'riskFlags R03_VELOCITY:10000.00', '1'),
+  ('SC-021', 'E', 'OPEN', 'riskFlags R04_REACTIVATED:10000000.00', '1'),
   ('SC-021', 'E', 'OPEN', 'tills TELLER01:600000001.00', '1'),
   ('SC-021', 'E', 'OPEN', 'tills TELLER21:490000000.00', '1'),
   ('SC-021', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-022', 'E', 'STEP', 'customer-service-posts', 'REJECTED:FORBIDDEN'),
+  ('SC-022', 'E', 'DATES', 'customer-service-posts', '2026-01-30 2026-01-30'),
   ('SC-022', 'E', 'STEP', 'auditor-reconciles', 'REJECTED:FORBIDDEN'),
+  ('SC-022', 'E', 'DATES', 'auditor-reconciles', '2026-01-30 2026-01-30'),
   ('SC-022', 'E', 'STEP', 'teller-runs-batch', 'REJECTED:FORBIDDEN'),
+  ('SC-022', 'E', 'DATES', 'teller-runs-batch', '2026-01-30 2026-01-30'),
   ('SC-022', 'E', 'STEP', 'permission-before-key', 'REJECTED:FORBIDDEN'),
+  ('SC-022', 'E', 'DATES', 'permission-before-key', '2026-01-30 2026-01-30'),
   ('SC-022', 'E', 'STEP', 'key-before-shape', 'REJECTED:IDEMPOTENCY_KEY_REQUIRED'),
+  ('SC-022', 'E', 'DATES', 'key-before-shape', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'key-before-shape', 'requestKey'),
   ('SC-022', 'E', 'STEP', 'staff-on-web', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-022', 'E', 'DATES', 'staff-on-web', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'staff-on-web', 'channel'),
   ('SC-022', 'E', 'STEP', 'service-on-teller', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-022', 'E', 'DATES', 'service-on-teller', '2026-01-30 2026-01-30');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
+  ('SC-022', 'E', 'FIELD', 'service-on-teller', 'channel'),
   ('SC-022', 'E', 'STEP', 'missing-target', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-022', 'E', 'DATES', 'missing-target', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'missing-target', 'toAccountNo'),
   ('SC-022', 'E', 'STEP', 'bad-date', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-022', 'E', 'DATES', 'bad-date', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'bad-date', 'businessDate'),
   ('SC-022', 'E', 'STEP', 'bad-kind', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-022', 'E', 'DATES', 'bad-kind', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'bad-kind', 'kind'),
   ('SC-022', 'E', 'STEP', 'amount-zero', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-022', 'E', 'DATES', 'amount-zero', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'amount-zero', 'amount'),
   ('SC-022', 'E', 'STEP', 'amount-negative', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-022', 'E', 'DATES', 'amount-negative', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'amount-negative', 'amount'),
   ('SC-022', 'E', 'STEP', 'amount-words', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-022', 'E', 'DATES', 'amount-words', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'amount-words', 'amount'),
   ('SC-022', 'E', 'STEP', 'amount-grouped', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-022', 'E', 'DATES', 'amount-grouped', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'amount-grouped', 'amount'),
   ('SC-022', 'E', 'STEP', 'amount-above-maximum', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-022', 'E', 'DATES', 'amount-above-maximum', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'amount-above-maximum', 'amount'),
   ('SC-022', 'E', 'STEP', 'amount-before-account', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-022', 'E', 'DATES', 'amount-before-account', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'amount-before-account', 'amount'),
   ('SC-022', 'E', 'STEP', 'source-missing', 'REJECTED:ACCOUNT_NOT_FOUND'),
+  ('SC-022', 'E', 'DATES', 'source-missing', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'source-missing', 'fromAccountNo'),
   ('SC-022', 'E', 'STEP', 'same-missing-account', 'REJECTED:ACCOUNT_NOT_FOUND'),
+  ('SC-022', 'E', 'DATES', 'same-missing-account', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'same-missing-account', 'fromAccountNo'),
   ('SC-022', 'E', 'STEP', 'same-account', 'REJECTED:SAME_ACCOUNT'),
+  ('SC-022', 'E', 'DATES', 'same-account', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'same-account', 'toAccountNo'),
   ('SC-022', 'E', 'STEP', 'loan-as-target', 'REJECTED:PRODUCT_NOT_ELIGIBLE'),
+  ('SC-022', 'E', 'DATES', 'loan-as-target', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'loan-as-target', 'toAccountNo'),
   ('SC-022', 'E', 'STEP', 'restricted-before-target', 'REJECTED:ACCOUNT_RESTRICTED'),
+  ('SC-022', 'E', 'DATES', 'restricted-before-target', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'restricted-before-target', 'fromAccountNo'),
   ('SC-022', 'E', 'STEP', 'dormant-source', 'REJECTED:ACCOUNT_DORMANT'),
+  ('SC-022', 'E', 'DATES', 'dormant-source', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'dormant-source', 'fromAccountNo'),
   ('SC-022', 'E', 'STEP', 'dormant-target', 'REJECTED:ACCOUNT_DORMANT'),
+  ('SC-022', 'E', 'DATES', 'dormant-target', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'dormant-target', 'toAccountNo'),
   ('SC-022', 'E', 'STEP', 'currency-before-scale', 'REJECTED:CURRENCY_MISMATCH'),
+  ('SC-022', 'E', 'DATES', 'currency-before-scale', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'currency-before-scale', 'toAccountNo'),
   ('SC-022', 'E', 'STEP', 'scale-before-funds', 'REJECTED:AMOUNT_SCALE'),
+  ('SC-022', 'E', 'DATES', 'scale-before-funds', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'scale-before-funds', 'amount'),
   ('SC-022', 'E', 'STEP', 'usd-third-decimal', 'REJECTED:AMOUNT_SCALE'),
+  ('SC-022', 'E', 'DATES', 'usd-third-decimal', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'usd-third-decimal', 'amount'),
   ('SC-022', 'E', 'STEP', 'funds-before-authority', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-022', 'E', 'DATES', 'funds-before-authority', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'funds-before-authority', 'amount'),
   ('SC-022', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-022', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-022', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-022', 'E', 'DATES', 'eod', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-022', 'E', 'STEP', 'closed-day', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-022', 'E', 'DATES', 'closed-day', '2026-01-30 2026-01-30'),
   ('SC-022', 'E', 'STEP', 'shape-before-closed-day', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-022', 'E', 'DATES', 'shape-before-closed-day', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'FIELD', 'shape-before-closed-day', 'amount'),
   ('SC-022', 'E', 'STEP', 'replay-on-closed-day', 'POSTED:replayed J1'),
+  ('SC-022', 'E', 'DATES', 'replay-on-closed-day', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'RESULT', 'replay-on-closed-day', 'tillDifference'),
   ('SC-022', 'E', 'STEP', 'customer-file-on-closed-day', 'COMPLETED'),
+  ('SC-022', 'E', 'DATES', 'customer-file-on-closed-day', '2026-01-30 2026-01-30'),
+  ('SC-022', 'E', 'RESULT', 'customer-file-on-closed-day', 'cifNo'),
   ('SC-022', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-022', 'E', 'JOURNAL', 'J2', 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -5671,21 +6314,48 @@ insert into TEST_FACT (
   ('SC-022', 'E', 'GL', '003/2100/IDR', '-35195.00'),
   ('SC-022', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-022', 'E', 'GL', '003/5010/IDR', '35195.00'),
+  ('SC-022', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:28:0 CLOSE_DAY:COMPLETED:1:0'),
   ('SC-022', 'E', 'DAY', 'day', '2026-01-30 CLOSED'),
   ('SC-023', 'E', 'STEP', 'payoff', 'POSTED J1'),
+  ('SC-023', 'E', 'DATES', 'payoff', '2026-12-31 2026-12-31'),
   ('SC-023', 'E', 'STEP', 'break', 'PENDING_APPROVAL'),
+  ('SC-023', 'E', 'DATES', 'break', '2026-12-31 2026-12-31'),
   ('SC-023', 'E', 'STEP', 'break-approve', 'POSTED J2'),
+  ('SC-023', 'E', 'DATES', 'break-approve', '2026-12-31 2026-12-31'),
+  ('SC-023', 'E', 'RESULT', 'break-approve', 'approvalStatus'),
   ('SC-023', 'E', 'STEP', 'till-close', 'POSTED J3'),
+  ('SC-023', 'E', 'DATES', 'till-close', '2026-12-31 2026-12-31'),
+  ('SC-023', 'E', 'RESULT', 'till-close', 'exceptionId tillDifference'),
   ('SC-023', 'E', 'STEP', 'eoy-before-eod', 'REJECTED:BATCH_SEQUENCE'),
+  ('SC-023', 'E', 'DATES', 'eoy-before-eod', '2026-12-31 2026-12-31'),
   ('SC-023', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-023', 'E', 'DATES', 'eod', '2026-12-31 2026-12-31'),
+  ('SC-023', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-023', 'E', 'STEP', 'eoy-before-eom', 'REJECTED:BATCH_SEQUENCE'),
+  ('SC-023', 'E', 'DATES', 'eoy-before-eom', '2026-12-31 2026-12-31'),
   ('SC-023', 'E', 'STEP', 'eom', 'COMPLETED'),
+  ('SC-023', 'E', 'DATES', 'eom', '2026-12-31 2026-12-31'),
+  ('SC-023', 'E', 'RESULT', 'eom', 'runId runStatus steps'),
   ('SC-023', 'E', 'STEP', 'sod-before-eoy', 'REJECTED:BATCH_SEQUENCE'),
+  ('SC-023', 'E', 'DATES', 'sod-before-eoy', '2026-12-31 2026-12-31'),
   ('SC-023', 'E', 'STEP', 'eoy', 'COMPLETED'),
+  ('SC-023', 'E', 'DATES', 'eoy', '2026-12-31 2026-12-31'),
+  ('SC-023', 'E', 'RESULT', 'eoy', 'runId runStatus steps'),
   ('SC-023', 'E', 'STEP', 'eoy-again', 'REJECTED:BATCH_ALREADY_COMPLETED'),
+  ('SC-023', 'E', 'DATES', 'eoy-again', '2026-12-31 2026-12-31'),
   ('SC-023', 'E', 'STEP', 'sod-on-holiday', 'REJECTED:NOT_BUSINESS_DAY'),
+  ('SC-023', 'E', 'DATES', 'sod-on-holiday', '2026-12-31 2026-12-31'),
+  ('SC-023', 'E', 'FIELD', 'sod-on-holiday', 'businessDate'),
   ('SC-023', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-023', 'E', 'DATES', 'sod', '2027-01-04 2027-01-04'),
+  ('SC-023', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-023', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-023', 'E', 'DATES', 'reconcile', '2027-01-04 2027-01-04'),
+  ('SC-023', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-023', 'E', 'JOURNAL', 'J1'
     , 'LNO 2026-12-31 001 001/1200/001700000001/IDR/C/12000000.00 001/2020/001410000001'
     concat '/IDR/D/13432110.00 001/4020/-/IDR/C/1432110.00'),
@@ -5718,7 +6388,11 @@ insert into TEST_FACT (
   ('SC-023', 'E', 'JOURNAL', 'J15'
     , 'INC 2026-12-31 000 001/2010/001400000006/IDR/C/110.00 001/2100/-/IDR/D/110.00'),
   ('SC-023', 'E', 'JOURNAL', 'J16'
-    , 'INC 2026-12-31 000 001/2010/001400000007/IDR/C/164.00 001/2100/-/IDR/D/164.00'),
+    , 'INC 2026-12-31 000 001/2010/001400000007/IDR/C/164.00 001/2100/-/IDR/D/164.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-023', 'E', 'JOURNAL', 'J17'
     , 'INC 2026-12-31 000 001/2010/001420000001/USD/C/.03 001/2010/001420000001/USD/D/.'
     concat '01 001/2100/-/USD/D/.03 001/2200/-/USD/C/.01'),
@@ -5741,11 +6415,7 @@ insert into TEST_FACT (
     concat 'R/D/9315.00 003/2100/-/IDR/D/46575.00 003/2200/-/IDR/C/9315.00'),
   ('SC-023', 'E', 'JOURNAL', 'J25'
     , 'FEE 2026-12-31 000 001/2010/001400000001/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
-    concat '0');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    concat '0'),
   ('SC-023', 'E', 'JOURNAL', 'J26'
     , 'FEE 2026-12-31 000 001/2010/001400000002/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
     concat '0'),
@@ -5787,6 +6457,7 @@ insert into TEST_FACT (
   ('SC-023', 'E', 'JOURNAL', 'J40'
     , 'YEC 2026-12-31 000 003/3020/-/IDR/D/11926.00 003/4010/-/IDR/D/35000.00 003/5010/'
     concat '-/IDR/C/46926.00'),
+  ('SC-023', 'E', 'NARRATIVE', 'J2', 'Customer request'),
   ('SC-023', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 22492959.00 22492959.00 .000000 .00'),
   ('SC-023', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7790342.00 7790342.00 .000000 .00'),
@@ -5856,22 +6527,60 @@ insert into TEST_FACT (
     concat 'CANCELLED:2026-09-02:1014438.00:51747.00 9:CANCELLED:2026-10-02:1024583.00:41602'
     concat '.00 10:CANCELLED:2026-11-02:1034829.00:31356.00 11:CANCELLED:2026-12-02:1045177.'
     concat '00:21008.00 12:CANCELLED:2027-01-02:1055635.00:10556.00'),
+  ('SC-023', 'E', 'BATCH', '1'
+    , 'EOD 2026-12-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:0:0 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:41:0 '
+    concat 'AUDIT_SEAL:COMPLETED:5:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-023', 'E', 'BATCH', '2'
+    , 'EOM 2026-12-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:14:14 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:42:0'),
+  ('SC-023', 'E', 'BATCH', '3'
+    , 'EOY 2026-12-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 PL_CLOSE:COMPLETED:12:7 RECONC'
+    concat 'ILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:37:0'),
+  ('SC-023', 'E', 'BATCH', '4'
+    , 'SOD 2027-01-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
   ('SC-023', 'E', 'OPEN', 'exceptions CASH_DIFFERENCE', '1'),
   ('SC-023', 'E', 'DAY', 'day', '2027-01-04 OPEN'),
   ('SC-024', 'E', 'STEP', 'finance-changes', 'REJECTED:FORBIDDEN'),
+  ('SC-024', 'E', 'DATES', 'finance-changes', '2026-01-30 2026-01-30'),
   ('SC-024', 'E', 'STEP', 'unknown-key', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-024', 'E', 'DATES', 'unknown-key', '2026-01-30 2026-01-30'),
+  ('SC-024', 'E', 'FIELD', 'unknown-key', 'key'),
   ('SC-024', 'E', 'STEP', 'not-a-number', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-024', 'E', 'DATES', 'not-a-number', '2026-01-30 2026-01-30'),
+  ('SC-024', 'E', 'FIELD', 'not-a-number', 'value'),
   ('SC-024', 'E', 'STEP', 'tax-rate', 'PENDING_APPROVAL'),
+  ('SC-024', 'E', 'DATES', 'tax-rate', '2026-01-30 2026-01-30'),
   ('SC-024', 'E', 'STEP', 'self-approval', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-024', 'E', 'DATES', 'self-approval', '2026-01-30 2026-01-30'),
+  ('SC-024', 'E', 'FIELD', 'self-approval', 'approvalId'),
   ('SC-024', 'E', 'STEP', 'tax-rate-approve', 'COMPLETED'),
+  ('SC-024', 'E', 'DATES', 'tax-rate-approve', '2026-01-30 2026-01-30'),
+  ('SC-024', 'E', 'RESULT', 'tax-rate-approve', 'approvalStatus'),
   ('SC-024', 'E', 'STEP', 'exemption', 'PENDING_APPROVAL'),
+  ('SC-024', 'E', 'DATES', 'exemption', '2026-01-30 2026-01-30'),
   ('SC-024', 'E', 'STEP', 'exemption-reject', 'COMPLETED'),
+  ('SC-024', 'E', 'DATES', 'exemption-reject', '2026-01-30 2026-01-30'),
+  ('SC-024', 'E', 'RESULT', 'exemption-reject', 'approvalStatus'),
   ('SC-024', 'E', 'STEP', 'to-tier-start', 'POSTED J1'),
+  ('SC-024', 'E', 'DATES', 'to-tier-start', '2026-01-30 2026-01-30'),
   ('SC-024', 'E', 'STEP', 'to-exemption-limit', 'POSTED J2'),
+  ('SC-024', 'E', 'DATES', 'to-exemption-limit', '2026-01-30 2026-01-30'),
   ('SC-024', 'E', 'STEP', 'till-close', 'POSTED J3'),
+  ('SC-024', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-024', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-024', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-024', 'E', 'DATES', 'eod', '2026-01-30 2026-01-30'),
+  ('SC-024', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-024', 'E', 'STEP', 'eom', 'COMPLETED'),
+  ('SC-024', 'E', 'DATES', 'eom', '2026-01-30 2026-01-30'),
+  ('SC-024', 'E', 'RESULT', 'eom', 'runId runStatus steps'),
   ('SC-024', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-024', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-024', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-024', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 001 001/2010/001400000001/IDR/D/2500000.00 001/2020/001410000001/'
     concat 'IDR/C/2500000.00'),
@@ -5999,7 +6708,11 @@ insert into TEST_FACT (
   ('SC-024', 'E', 'GL', '001/4010/IDR', '-75000.00'),
   ('SC-024', 'E', 'GL', '001/5010/EUR', '.01'),
   ('SC-024', 'E', 'GL', '001/5010/IDR', '3336.00'),
-  ('SC-024', 'E', 'GL', '001/5010/SGD', '.01'),
+  ('SC-024', 'E', 'GL', '001/5010/SGD', '.01');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-024', 'E', 'GL', '001/5010/USD', '.02'),
   ('SC-024', 'E', 'GL', '001/5020/IDR', '27603.00'),
   ('SC-024', 'E', 'GL', '002/1010/IDR', '5000000000.00'),
@@ -6019,40 +6732,90 @@ insert into TEST_FACT (
   ('SC-024', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-024', 'E', 'GL', '003/4010/IDR', '-35000.00'),
   ('SC-024', 'E', 'GL', '003/5010/IDR', '35195.00'),
+  ('SC-024', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:11:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-024', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:43:0'),
   ('SC-024', 'E', 'DAY', 'day', '2026-01-30 CLOSED'),
   ('SC-025', 'E', 'STEP', 'unknown', 'REJECTED:JOURNAL_NOT_FOUND'),
+  ('SC-025', 'E', 'DATES', 'unknown', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'FIELD', 'unknown', 'reference'),
   ('SC-025', 'E', 'STEP', 'till-open-code', 'REJECTED:NOT_REVERSIBLE'),
+  ('SC-025', 'E', 'DATES', 'till-open-code', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'FIELD', 'till-open-code', 'reference'),
   ('SC-025', 'E', 'STEP', 'other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-025', 'E', 'DATES', 'other-branch', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'FIELD', 'other-branch', 'reference'),
   ('SC-025', 'E', 'STEP', 'seeded-one', 'PENDING_APPROVAL'),
+  ('SC-025', 'E', 'DATES', 'seeded-one', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'seeded-two', 'PENDING_APPROVAL'),
+  ('SC-025', 'E', 'DATES', 'seeded-two', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'seeded-one-approve', 'POSTED J1'),
+  ('SC-025', 'E', 'DATES', 'seeded-one-approve', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'RESULT', 'seeded-one-approve', 'approvalStatus'),
   ('SC-025', 'E', 'STEP', 'seeded-two-approve', 'REJECTED:ALREADY_REVERSED'),
+  ('SC-025', 'E', 'DATES', 'seeded-two-approve', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'FIELD', 'seeded-two-approve', 'reference'),
   ('SC-025', 'E', 'STEP', 'seeded-two-reject', 'COMPLETED'),
+  ('SC-025', 'E', 'DATES', 'seeded-two-reject', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'RESULT', 'seeded-two-reject', 'approvalStatus'),
   ('SC-025', 'E', 'STEP', 'reverse-reversal', 'REJECTED:NOT_REVERSIBLE'),
+  ('SC-025', 'E', 'DATES', 'reverse-reversal', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'FIELD', 'reverse-reversal', 'reference'),
   ('SC-025', 'E', 'STEP', 'seeded-again', 'REJECTED:ALREADY_REVERSED'),
+  ('SC-025', 'E', 'DATES', 'seeded-again', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'FIELD', 'seeded-again', 'reference'),
   ('SC-025', 'E', 'STEP', 'deposit', 'POSTED J2'),
+  ('SC-025', 'E', 'DATES', 'deposit', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'deposit-reversal', 'PENDING_APPROVAL'),
+  ('SC-025', 'E', 'DATES', 'deposit-reversal', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'deposit-reversal-approve', 'POSTED J3'),
+  ('SC-025', 'E', 'DATES', 'deposit-reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'RESULT', 'deposit-reversal-approve', 'approvalStatus'),
   ('SC-025', 'E', 'STEP', 'withdrawal', 'POSTED J4'),
+  ('SC-025', 'E', 'DATES', 'withdrawal', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'withdrawal-reversal', 'PENDING_APPROVAL'),
+  ('SC-025', 'E', 'DATES', 'withdrawal-reversal', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'withdrawal-reversal-approve', 'POSTED J5'),
-  ('SC-025', 'E', 'STEP', 'spent-deposit', 'POSTED J6');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-025', 'E', 'DATES', 'withdrawal-reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'RESULT', 'withdrawal-reversal-approve', 'approvalStatus'),
+  ('SC-025', 'E', 'STEP', 'spent-deposit', 'POSTED J6'),
+  ('SC-025', 'E', 'DATES', 'spent-deposit', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'spend', 'POSTED J7'),
+  ('SC-025', 'E', 'DATES', 'spend', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'spent-reversal', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-025', 'E', 'DATES', 'spent-reversal', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'FIELD', 'spent-reversal', 'reference'),
   ('SC-025', 'E', 'STEP', 'second-till', 'POSTED J8'),
+  ('SC-025', 'E', 'DATES', 'second-till', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'second-deposit', 'POSTED J9'),
+  ('SC-025', 'E', 'DATES', 'second-deposit', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'second-withdrawal', 'POSTED J10'),
+  ('SC-025', 'E', 'DATES', 'second-withdrawal', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'till-short', 'REJECTED:TILL_INSUFFICIENT_CASH'),
+  ('SC-025', 'E', 'DATES', 'till-short', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'FIELD', 'till-short', 'reference'),
   ('SC-025', 'E', 'STEP', 'second-close', 'POSTED J11'),
+  ('SC-025', 'E', 'DATES', 'second-close', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'RESULT', 'second-close', 'tillDifference'),
   ('SC-025', 'E', 'STEP', 'till-closed', 'REJECTED:NOT_REVERSIBLE'),
+  ('SC-025', 'E', 'DATES', 'till-closed', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'FIELD', 'till-closed', 'reference'),
   ('SC-025', 'E', 'STEP', 'to-restricted', 'POSTED J12'),
+  ('SC-025', 'E', 'DATES', 'to-restricted', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'restricted-reversal', 'PENDING_APPROVAL'),
+  ('SC-025', 'E', 'DATES', 'restricted-reversal', '2026-01-30 2026-01-30'),
   ('SC-025', 'E', 'STEP', 'restricted-reversal-approve', 'POSTED J13'),
+  ('SC-025', 'E', 'DATES', 'restricted-reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'RESULT', 'restricted-reversal-approve', 'approvalStatus'),
   ('SC-025', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-025', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-025', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-025', 'E', 'JOURNAL', 'J1'
     , 'REV 2026-01-30 001 reverses NX40013 001/2010/001400000002/IDR/C/2500000.00 001/2'
     concat '010/001400000003/IDR/D/2500000.00'),
@@ -6090,6 +6853,10 @@ insert into TEST_FACT (
   ('SC-025', 'E', 'JOURNAL', 'J13'
     , 'REV 2026-01-30 001 reverses J12 001/2010/001400000003/IDR/C/100000.00 001/2010/0'
     concat '01400000007/IDR/D/100000.00'),
+  ('SC-025', 'E', 'NARRATIVE', 'J1', 'Customer correction'),
+  ('SC-025', 'E', 'NARRATIVE', 'J3', 'Customer correction'),
+  ('SC-025', 'E', 'NARRATIVE', 'J5', 'Customer correction'),
+  ('SC-025', 'E', 'NARRATIVE', 'J13', 'Customer correction'),
   ('SC-025', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 11100000.00 11100000.00 .000000 .00'),
   ('SC-025', 'E', 'ACCOUNT', '001400000002'
@@ -6146,51 +6913,145 @@ insert into TEST_FACT (
   ('SC-025', 'E', 'OPEN', 'tills TELLER01:99000000.00', '1'),
   ('SC-025', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-026', 'E', 'STEP', 'deposit-payout', 'POSTED J1'),
+  ('SC-026', 'E', 'DATES', 'deposit-payout', '2026-01-30 2026-01-30'),
+  ('SC-026', 'E', 'RESULT', 'deposit-payout', 'accountNo'),
   ('SC-026', 'E', 'STEP', 'deposit-rollover-all', 'POSTED J2'),
+  ('SC-026', 'E', 'DATES', 'deposit-rollover-all', '2026-01-30 2026-01-30'),
+  ('SC-026', 'E', 'RESULT', 'deposit-rollover-all', 'accountNo'),
   ('SC-026', 'E', 'STEP', 'drain-settlement', 'POSTED J3'),
+  ('SC-026', 'E', 'DATES', 'drain-settlement', '2026-01-30 2026-01-30'),
   ('SC-026', 'E', 'STEP', 'till-close', 'POSTED J4'),
+  ('SC-026', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-026', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-026', 'E', 'STEP', 'eod-0130', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0130', '2026-01-30 2026-01-30'),
+  ('SC-026', 'E', 'RESULT', 'eod-0130', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eom-january', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eom-january', '2026-01-30 2026-01-30'),
+  ('SC-026', 'E', 'RESULT', 'eom-january', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0202', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0202', '2026-02-02 2026-02-02'),
+  ('SC-026', 'E', 'RESULT', 'sod-0202', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0202', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0202', '2026-02-02 2026-02-02'),
+  ('SC-026', 'E', 'RESULT', 'eod-0202', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0203', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0203', '2026-02-03 2026-02-03'),
+  ('SC-026', 'E', 'RESULT', 'sod-0203', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0203', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0203', '2026-02-03 2026-02-03'),
+  ('SC-026', 'E', 'RESULT', 'eod-0203', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0204', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0204', '2026-02-04 2026-02-04'),
+  ('SC-026', 'E', 'RESULT', 'sod-0204', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0204', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0204', '2026-02-04 2026-02-04'),
+  ('SC-026', 'E', 'RESULT', 'eod-0204', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0205', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0205', '2026-02-05 2026-02-05'),
+  ('SC-026', 'E', 'RESULT', 'sod-0205', 'runId runStatus steps');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-026', 'E', 'STEP', 'eod-0205', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0205', '2026-02-05 2026-02-05'),
+  ('SC-026', 'E', 'RESULT', 'eod-0205', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0206', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0206', '2026-02-06 2026-02-06'),
+  ('SC-026', 'E', 'RESULT', 'sod-0206', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0206', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0206', '2026-02-06 2026-02-06'),
+  ('SC-026', 'E', 'RESULT', 'eod-0206', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0209', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0209', '2026-02-09 2026-02-09'),
+  ('SC-026', 'E', 'RESULT', 'sod-0209', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0209', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0209', '2026-02-09 2026-02-09'),
+  ('SC-026', 'E', 'RESULT', 'eod-0209', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0210', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0210', '2026-02-10 2026-02-10'),
+  ('SC-026', 'E', 'RESULT', 'sod-0210', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0210', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0210', '2026-02-10 2026-02-10'),
+  ('SC-026', 'E', 'RESULT', 'eod-0210', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0211', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0211', '2026-02-11 2026-02-11'),
+  ('SC-026', 'E', 'RESULT', 'sod-0211', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0211', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0211', '2026-02-11 2026-02-11'),
+  ('SC-026', 'E', 'RESULT', 'eod-0211', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0212', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0212', '2026-02-12 2026-02-12'),
+  ('SC-026', 'E', 'RESULT', 'sod-0212', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0212', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0212', '2026-02-12 2026-02-12'),
+  ('SC-026', 'E', 'RESULT', 'eod-0212', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0213', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0213', '2026-02-13 2026-02-13'),
+  ('SC-026', 'E', 'RESULT', 'sod-0213', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0213', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0213', '2026-02-13 2026-02-13'),
+  ('SC-026', 'E', 'RESULT', 'eod-0213', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0218', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0218', '2026-02-18 2026-02-18'),
+  ('SC-026', 'E', 'RESULT', 'sod-0218', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0218', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0218', '2026-02-18 2026-02-18'),
+  ('SC-026', 'E', 'RESULT', 'eod-0218', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0219', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0219', '2026-02-19 2026-02-19'),
+  ('SC-026', 'E', 'RESULT', 'sod-0219', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0219', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0219', '2026-02-19 2026-02-19'),
+  ('SC-026', 'E', 'RESULT', 'eod-0219', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0220', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0220', '2026-02-20 2026-02-20'),
+  ('SC-026', 'E', 'RESULT', 'sod-0220', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0220', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0220', '2026-02-20 2026-02-20'),
+  ('SC-026', 'E', 'RESULT', 'eod-0220', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0223', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0223', '2026-02-23 2026-02-23'),
+  ('SC-026', 'E', 'RESULT', 'sod-0223', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0223', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0223', '2026-02-23 2026-02-23'),
+  ('SC-026', 'E', 'RESULT', 'eod-0223', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0224', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0224', '2026-02-24 2026-02-24'),
+  ('SC-026', 'E', 'RESULT', 'sod-0224', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0224', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0224', '2026-02-24 2026-02-24'),
+  ('SC-026', 'E', 'RESULT', 'eod-0224', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0225', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0225', '2026-02-25 2026-02-25'),
+  ('SC-026', 'E', 'RESULT', 'sod-0225', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0225', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0225', '2026-02-25 2026-02-25'),
+  ('SC-026', 'E', 'RESULT', 'eod-0225', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0226', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0226', '2026-02-26 2026-02-26'),
+  ('SC-026', 'E', 'RESULT', 'sod-0226', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0226', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0226', '2026-02-26 2026-02-26'),
+  ('SC-026', 'E', 'RESULT', 'eod-0226', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0227', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0227', '2026-02-27 2026-02-27'),
+  ('SC-026', 'E', 'RESULT', 'sod-0227', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eod-0227', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eod-0227', '2026-02-27 2026-02-27'),
+  ('SC-026', 'E', 'RESULT', 'eod-0227', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'eom-february', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'eom-february', '2026-02-27 2026-02-27'),
+  ('SC-026', 'E', 'RESULT', 'eom-february', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'sod-0302', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'sod-0302', '2026-03-02 2026-03-02'),
+  ('SC-026', 'E', 'RESULT', 'sod-0302', 'runId runStatus steps'),
   ('SC-026', 'E', 'STEP', 'payoff-with-arrears', 'POSTED J204'),
+  ('SC-026', 'E', 'DATES', 'payoff-with-arrears', '2026-03-02 2026-03-02'),
   ('SC-026', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-026', 'E', 'DATES', 'reconcile', '2026-03-02 2026-03-02'),
+  ('SC-026', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-026', 'E', 'JOURNAL', 'J1'
     , 'TDO 2026-01-30 001 001/2020/001410000001/IDR/D/8000000.00 001/2030/001500000002/'
     concat 'IDR/C/8000000.00'),
@@ -6364,11 +7225,7 @@ insert into TEST_FACT (
   ('SC-026', 'E', 'JOURNAL', 'J79'
     , 'ACS 2026-02-09 000 002/2100/-/IDR/C/126.00 002/5010/-/IDR/D/126.00'),
   ('SC-026', 'E', 'JOURNAL', 'J80'
-    , 'ACS 2026-02-09 000 002/2100/-/USD/C/.03 002/5010/-/USD/D/.03');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    , 'ACS 2026-02-09 000 002/2100/-/USD/C/.03 002/5010/-/USD/D/.03'),
   ('SC-026', 'E', 'JOURNAL', 'J81'
     , 'ACS 2026-02-09 000 003/2100/-/IDR/C/11731.00 003/5010/-/IDR/D/11731.00'),
   ('SC-026', 'E', 'JOURNAL', 'J82'
@@ -6412,7 +7269,11 @@ insert into TEST_FACT (
   ('SC-026', 'E', 'JOURNAL', 'J101'
     , 'ACS 2026-02-12 000 002/2100/-/IDR/C/126.00 002/5010/-/IDR/D/126.00'),
   ('SC-026', 'E', 'JOURNAL', 'J102'
-    , 'ACS 2026-02-12 000 002/2100/-/USD/C/.04 002/5010/-/USD/D/.04'),
+    , 'ACS 2026-02-12 000 002/2100/-/USD/C/.04 002/5010/-/USD/D/.04');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-026', 'E', 'JOURNAL', 'J103'
     , 'ACS 2026-02-12 000 003/2100/-/IDR/C/11732.00 003/5010/-/IDR/D/11732.00'),
   ('SC-026', 'E', 'JOURNAL', 'J104'
@@ -6723,23 +7584,210 @@ insert into TEST_FACT (
     concat '2026-09-02:1014438.00:51747.00 9:CANCELLED:2026-10-02:1024583.00:41602.00 10:CAN'
     concat 'CELLED:2026-11-02:1034829.00:31356.00 11:CANCELLED:2026-12-02:1045177.00:21008.0'
     concat '0 12:CANCELLED:2027-01-02:1055635.00:10556.00'),
-  ('SC-026', 'E', 'DAY', 'day', '2026-03-02 OPEN'),
-  ('SC-027', 'E', 'STEP', 'till-close', 'POSTED J1'),
-  ('SC-027', 'E', 'STEP', 'eod', 'COMPLETED'),
-  ('SC-027', 'E', 'STEP', 'sod-before-eom', 'REJECTED:BATCH_SEQUENCE'),
-  ('SC-027', 'E', 'STEP', 'eom-fails', 'FAILED:BATCH_STEP_FAILED');
+  ('SC-026', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:44:0 '
+    concat 'AUDIT_SEAL:COMPLETED:4:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:14:14 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:45:0'),
+  ('SC-026', 'E', 'BATCH', '3'
+    , 'SOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '4'
+    , 'EOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:50:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '5'
+    , 'SOD 2026-02-03 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '6'
+    , 'EOD 2026-02-03 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:51:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '7'
+    , 'SOD 2026-02-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '8'
+    , 'EOD 2026-02-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '9'
+    , 'SOD 2026-02-05 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '10'
+    , 'EOD 2026-02-05 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '11'
+    , 'SOD 2026-02-06 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '12'
+    , 'EOD 2026-02-06 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '13'
+    , 'SOD 2026-02-09 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '14'
+    , 'EOD 2026-02-09 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '15'
+    , 'SOD 2026-02-10 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '16'
+    , 'EOD 2026-02-10 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '17'
+    , 'SOD 2026-02-11 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '18'
+    , 'EOD 2026-02-11 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '19'
+    , 'SOD 2026-02-12 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '20'
+    , 'EOD 2026-02-12 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '21'
+    , 'SOD 2026-02-13 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '22'
+    , 'EOD 2026-02-13 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '23'
+    , 'SOD 2026-02-18 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '24'
+    , 'EOD 2026-02-18 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '25'
+    , 'SOD 2026-02-19 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '26'
+    , 'EOD 2026-02-19 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '27'
+    , 'SOD 2026-02-20 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0');
 
 insert into TEST_FACT (
   scenario, side, kind, item, fact_value
 ) values
+  ('SC-026', 'E', 'BATCH', '28'
+    , 'EOD 2026-02-20 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '29'
+    , 'SOD 2026-02-23 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '30'
+    , 'EOD 2026-02-23 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '31'
+    , 'SOD 2026-02-24 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '32'
+    , 'EOD 2026-02-24 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '33'
+    , 'SOD 2026-02-25 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '34'
+    , 'EOD 2026-02-25 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:4 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '35'
+    , 'SOD 2026-02-26 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '36'
+    , 'EOD 2026-02-26 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '37'
+    , 'SOD 2026-02-27 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '38'
+    , 'EOD 2026-02-27 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:3:2 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'BATCH', '39'
+    , 'EOM 2026-02-27 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:14:14 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:50:0'),
+  ('SC-026', 'E', 'BATCH', '40'
+    , 'SOD 2026-03-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:3:3 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-026', 'E', 'DAY', 'day', '2026-03-02 OPEN'),
+  ('SC-027', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-027', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-027', 'E', 'RESULT', 'till-close', 'tillDifference'),
+  ('SC-027', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-027', 'E', 'DATES', 'eod', '2026-01-30 2026-01-30'),
+  ('SC-027', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
+  ('SC-027', 'E', 'STEP', 'sod-before-eom', 'REJECTED:BATCH_SEQUENCE'),
+  ('SC-027', 'E', 'DATES', 'sod-before-eom', '2026-01-30 2026-01-30'),
+  ('SC-027', 'E', 'STEP', 'eom-fails', 'FAILED:BATCH_STEP_FAILED'),
+  ('SC-027', 'E', 'DATES', 'eom-fails', '2026-01-30 2026-01-30'),
+  ('SC-027', 'E', 'RESULT', 'eom-fails', 'runId runStatus steps'),
   ('SC-027', 'E', 'STEP', 'sod-after-failure', 'REJECTED:BATCH_SEQUENCE'),
+  ('SC-027', 'E', 'DATES', 'sod-after-failure', '2026-01-30 2026-01-30'),
   ('SC-027', 'E', 'STEP', 'eom-resumes', 'COMPLETED'),
+  ('SC-027', 'E', 'DATES', 'eom-resumes', '2026-01-30 2026-01-30'),
+  ('SC-027', 'E', 'RESULT', 'eom-resumes', 'runId runStatus steps'),
+  ('SC-027', 'E', 'STEP', 'sod-fails-before-roll', 'FAILED:BATCH_STEP_FAILED'),
+  ('SC-027', 'E', 'DATES', 'sod-fails-before-roll', '2026-02-02 2026-02-02'),
+  ('SC-027', 'E', 'RESULT', 'sod-fails-before-roll', 'runId runStatus steps'),
+  ('SC-027', 'E', 'STEP', 'transfer-before-roll', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-027', 'E', 'DATES', 'transfer-before-roll', '2026-01-30 2026-01-30'),
   ('SC-027', 'E', 'STEP', 'sod-fails', 'FAILED:BATCH_STEP_FAILED'),
+  ('SC-027', 'E', 'DATES', 'sod-fails', '2026-02-02 2026-02-02'),
+  ('SC-027', 'E', 'RESULT', 'sod-fails', 'runId runStatus steps'),
   ('SC-027', 'E', 'STEP', 'transfer-while-opening', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-027', 'E', 'DATES', 'transfer-while-opening', '2026-02-02 2026-02-02'),
   ('SC-027', 'E', 'STEP', 'eod-while-opening', 'REJECTED:BATCH_SEQUENCE'),
+  ('SC-027', 'E', 'DATES', 'eod-while-opening', '2026-02-02 2026-02-02'),
   ('SC-027', 'E', 'STEP', 'sod-resumes', 'COMPLETED'),
+  ('SC-027', 'E', 'DATES', 'sod-resumes', '2026-02-02 2026-02-02'),
+  ('SC-027', 'E', 'RESULT', 'sod-resumes', 'runId runStatus steps'),
   ('SC-027', 'E', 'STEP', 'sod-done', 'REJECTED:BATCH_ALREADY_COMPLETED'),
+  ('SC-027', 'E', 'DATES', 'sod-done', '2026-02-02 2026-02-02'),
+  ('SC-027', 'E', 'STEP', 'eom-replayed-next-day', 'COMPLETED:replayed'),
+  ('SC-027', 'E', 'DATES', 'eom-replayed-next-day', '2026-01-30 2026-02-02'),
+  ('SC-027', 'E', 'RESULT', 'eom-replayed-next-day', 'runId runStatus steps'),
   ('SC-027', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-027', 'E', 'DATES', 'reconcile', '2026-02-02 2026-02-02'),
+  ('SC-027', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-027', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-027', 'E', 'JOURNAL', 'J2', 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -6898,26 +7946,69 @@ insert into TEST_FACT (
     concat 'D:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:S'
     concat 'CHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008'
     concat '.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-027', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:1:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-027', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 2 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:43:0'),
+  ('SC-027', 'E', 'BATCH', '3'
+    , 'SOD 2026-02-02 COMPLETED 3 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
   ('SC-027', 'E', 'DAY', 'day', '2026-02-02 OPEN'),
   ('SC-028', 'E', 'STEP', 'create', 'COMPLETED'),
+  ('SC-028', 'E', 'DATES', 'create', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'RESULT', 'create', 'cifNo'),
   ('SC-028', 'E', 'STEP', 'create-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-028', 'E', 'DATES', 'create-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'FIELD', 'create-other-branch', 'branch'),
   ('SC-028', 'E', 'STEP', 'create-by-teller', 'REJECTED:FORBIDDEN'),
+  ('SC-028', 'E', 'DATES', 'create-by-teller', '2026-01-30 2026-01-30'),
   ('SC-028', 'E', 'STEP', 'bad-rating', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-028', 'E', 'DATES', 'bad-rating', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'FIELD', 'bad-rating', 'riskRating'),
   ('SC-028', 'E', 'STEP', 'update', 'COMPLETED'),
+  ('SC-028', 'E', 'DATES', 'update', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'RESULT', 'update', 'cifNo'),
   ('SC-028', 'E', 'STEP', 'update-missing', 'REJECTED:CUSTOMER_NOT_FOUND'),
+  ('SC-028', 'E', 'DATES', 'update-missing', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'FIELD', 'update-missing', 'cifNo'),
   ('SC-028', 'E', 'STEP', 'update-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-028', 'E', 'DATES', 'update-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'FIELD', 'update-other-branch', 'cifNo'),
   ('SC-028', 'E', 'STEP', 'open-giro', 'COMPLETED'),
+  ('SC-028', 'E', 'DATES', 'open-giro', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'RESULT', 'open-giro', 'accountNo'),
   ('SC-028', 'E', 'STEP', 'open-foreign', 'COMPLETED'),
+  ('SC-028', 'E', 'DATES', 'open-foreign', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'RESULT', 'open-foreign', 'accountNo'),
   ('SC-028', 'E', 'STEP', 'open-jakarta', 'COMPLETED'),
+  ('SC-028', 'E', 'DATES', 'open-jakarta', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'RESULT', 'open-jakarta', 'accountNo'),
   ('SC-028', 'E', 'STEP', 'currency-not-offered', 'REJECTED:PRODUCT_NOT_ELIGIBLE'),
+  ('SC-028', 'E', 'DATES', 'currency-not-offered', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'FIELD', 'currency-not-offered', 'productCode'),
   ('SC-028', 'E', 'STEP', 'deposit-product', 'REJECTED:PRODUCT_NOT_ELIGIBLE'),
+  ('SC-028', 'E', 'DATES', 'deposit-product', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'FIELD', 'deposit-product', 'productCode'),
   ('SC-028', 'E', 'STEP', 'open-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-028', 'E', 'DATES', 'open-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'FIELD', 'open-other-branch', 'branch'),
   ('SC-028', 'E', 'STEP', 'open-missing-customer', 'REJECTED:CUSTOMER_NOT_FOUND'),
+  ('SC-028', 'E', 'DATES', 'open-missing-customer', '2026-01-30 2026-01-30'),
+  ('SC-028', 'E', 'FIELD', 'open-missing-customer', 'cifNo'),
   ('SC-028', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12500000.00 12500000.00 .000000 .00'),
   ('SC-028', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
   ('SC-028', 'E', 'ACCOUNT', '001400000003', 'IDR ACTIVE NONE 5600000.00 5600000.00 .000000 .00'),
-  ('SC-028', 'E', 'ACCOUNT', '001400000005', 'IDR ACTIVE NONE 1000000.00 1000000.00 .000000 .00'),
+  ('SC-028', 'E', 'ACCOUNT', '001400000005', 'IDR ACTIVE NONE 1000000.00 1000000.00 .000000 .00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-028', 'E', 'ACCOUNT', '001400000006', 'IDR DORMANT NONE 2000000.00 2000000.00 .000000 .00'),
   ('SC-028', 'E', 'ACCOUNT', '001400000007', 'IDR ACTIVE DEBIT 3000000.00 3000000.00 .000000 .00'),
   ('SC-028', 'E', 'ACCOUNT', '001410000001'
@@ -6971,15 +8062,33 @@ insert into TEST_FACT (
   ('SC-028', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-028', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-029', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-029', 'E', 'DATES', 'till-close', '2026-02-13 2026-02-13'),
+  ('SC-029', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-029', 'E', 'STEP', 'eod-weekend', 'REJECTED:NOT_BUSINESS_DAY'),
+  ('SC-029', 'E', 'DATES', 'eod-weekend', '2026-02-13 2026-02-13'),
+  ('SC-029', 'E', 'FIELD', 'eod-weekend', 'businessDate'),
   ('SC-029', 'E', 'STEP', 'eod-other-day', 'REJECTED:NOT_BUSINESS_DAY'),
+  ('SC-029', 'E', 'DATES', 'eod-other-day', '2026-02-13 2026-02-13'),
+  ('SC-029', 'E', 'FIELD', 'eod-other-day', 'businessDate'),
   ('SC-029', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-029', 'E', 'DATES', 'eod', '2026-02-13 2026-02-13'),
+  ('SC-029', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-029', 'E', 'STEP', 'eom-inside-month', 'REJECTED:BATCH_SEQUENCE'),
+  ('SC-029', 'E', 'DATES', 'eom-inside-month', '2026-02-13 2026-02-13'),
   ('SC-029', 'E', 'STEP', 'eoy-inside-year', 'REJECTED:BATCH_SEQUENCE'),
+  ('SC-029', 'E', 'DATES', 'eoy-inside-year', '2026-02-13 2026-02-13'),
   ('SC-029', 'E', 'STEP', 'sod-on-leave-day', 'REJECTED:NOT_BUSINESS_DAY'),
+  ('SC-029', 'E', 'DATES', 'sod-on-leave-day', '2026-02-13 2026-02-13'),
+  ('SC-029', 'E', 'FIELD', 'sod-on-leave-day', 'businessDate'),
   ('SC-029', 'E', 'STEP', 'sod-skipping-a-day', 'REJECTED:NOT_BUSINESS_DAY'),
+  ('SC-029', 'E', 'DATES', 'sod-skipping-a-day', '2026-02-13 2026-02-13'),
+  ('SC-029', 'E', 'FIELD', 'sod-skipping-a-day', 'businessDate'),
   ('SC-029', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-029', 'E', 'DATES', 'sod', '2026-02-18 2026-02-18'),
+  ('SC-029', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-029', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-029', 'E', 'DATES', 'reconcile', '2026-02-18 2026-02-18'),
+  ('SC-029', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-029', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-02-13 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-029', 'E', 'JOURNAL', 'J2', 'ACS 2026-02-13 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -7010,11 +8119,7 @@ insert into TEST_FACT (
   ('SC-029', 'E', 'ACCOUNT', '001400000006'
     , 'IDR DORMANT NONE 2000000.00 2000000.00 136.986301 137.00'),
   ('SC-029', 'E', 'ACCOUNT', '001400000007'
-    , 'IDR ACTIVE DEBIT 3000000.00 3000000.00 205.479452 205.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    , 'IDR ACTIVE DEBIT 3000000.00 3000000.00 205.479452 205.00'),
   ('SC-029', 'E', 'ACCOUNT', '001410000001'
     , 'IDR ACTIVE NONE 29300000.00 29300000.00 2006.849315 2007.00'),
   ('SC-029', 'E', 'ACCOUNT', '001420000001', 'USD ACTIVE NONE 1000.00 1000.00 .034247 .03'),
@@ -7086,29 +8191,67 @@ insert into TEST_FACT (
     concat 'D:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:S'
     concat 'CHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008'
     concat '.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-029', 'E', 'BATCH', '1'
+    , 'EOD 2026-02-13 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-029', 'E', 'BATCH', '2'
+    , 'SOD 2026-02-18 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
   ('SC-029', 'E', 'DAY', 'day', '2026-02-18 OPEN'),
   ('SC-030', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-030', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-030', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-030', 'E', 'STEP', 'eod-january', 'COMPLETED'),
+  ('SC-030', 'E', 'DATES', 'eod-january', '2026-01-30 2026-01-30'),
+  ('SC-030', 'E', 'RESULT', 'eod-january', 'runId runStatus steps'),
   ('SC-030', 'E', 'STEP', 'eom-january', 'COMPLETED'),
+  ('SC-030', 'E', 'DATES', 'eom-january', '2026-01-30 2026-01-30'),
+  ('SC-030', 'E', 'RESULT', 'eom-january', 'runId runStatus steps'),
   ('SC-030', 'E', 'STEP', 'sod-february', 'COMPLETED'),
+  ('SC-030', 'E', 'DATES', 'sod-february', '2026-02-02 2026-02-02'),
+  ('SC-030', 'E', 'RESULT', 'sod-february', 'runId runStatus steps'),
   ('SC-030', 'E', 'STEP', 'inactive-debit', 'REJECTED:ACCOUNT_INACTIVE'),
+  ('SC-030', 'E', 'DATES', 'inactive-debit', '2026-02-02 2026-02-02'),
+  ('SC-030', 'E', 'FIELD', 'inactive-debit', 'fromAccountNo'),
   ('SC-030', 'E', 'STEP', 'inactive-credit', 'POSTED J36'),
+  ('SC-030', 'E', 'DATES', 'inactive-credit', '2026-02-02 2026-02-02'),
   ('SC-030', 'E', 'STEP', 'still-inactive', 'REJECTED:ACCOUNT_INACTIVE'),
+  ('SC-030', 'E', 'DATES', 'still-inactive', '2026-02-02 2026-02-02'),
+  ('SC-030', 'E', 'FIELD', 'still-inactive', 'fromAccountNo'),
   ('SC-030', 'E', 'STEP', 'reactivate', 'PENDING_APPROVAL'),
+  ('SC-030', 'E', 'DATES', 'reactivate', '2026-02-02 2026-02-02'),
   ('SC-030', 'E', 'STEP', 'reactivate-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-030', 'E', 'DATES', 'reactivate-other-branch', '2026-02-02 2026-02-02'),
+  ('SC-030', 'E', 'FIELD', 'reactivate-other-branch', 'approvalId'),
   ('SC-030', 'E', 'STEP', 'reactivate-approve', 'COMPLETED'),
+  ('SC-030', 'E', 'DATES', 'reactivate-approve', '2026-02-02 2026-02-02'),
+  ('SC-030', 'E', 'RESULT', 'reactivate-approve', 'approvalStatus'),
   ('SC-030', 'E', 'STEP', 'debit-after-reactivation', 'POSTED J37'),
+  ('SC-030', 'E', 'DATES', 'debit-after-reactivation', '2026-02-02 2026-02-02'),
   ('SC-030', 'E', 'STEP', 'restrict-settlement', 'PENDING_APPROVAL'),
+  ('SC-030', 'E', 'DATES', 'restrict-settlement', '2026-02-02 2026-02-02'),
   ('SC-030', 'E', 'STEP', 'restrict-settlement-approve', 'COMPLETED'),
+  ('SC-030', 'E', 'DATES', 'restrict-settlement-approve', '2026-02-02 2026-02-02'),
+  ('SC-030', 'E', 'RESULT', 'restrict-settlement-approve', 'approvalStatus'),
   ('SC-030', 'E', 'STEP', 'eod-february', 'COMPLETED'),
+  ('SC-030', 'E', 'DATES', 'eod-february', '2026-02-02 2026-02-02'),
+  ('SC-030', 'E', 'RESULT', 'eod-february', 'runId runStatus steps'),
   ('SC-030', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-030', 'E', 'DATES', 'reconcile', '2026-02-02 2026-02-02'),
+  ('SC-030', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-030', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-030', 'E', 'JOURNAL', 'J2', 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
   ('SC-030', 'E', 'JOURNAL', 'J3'
     , 'ACS 2026-01-30 000 001/2100/-/IDR/C/3542.00 001/5010/-/IDR/D/3542.00'),
   ('SC-030', 'E', 'JOURNAL', 'J4', 'ACS 2026-01-30 000 001/2100/-/SGD/C/.01 001/5010/-/SGD/D/.01'),
-  ('SC-030', 'E', 'JOURNAL', 'J5', 'ACS 2026-01-30 000 001/2100/-/USD/C/.02 001/5010/-/USD/D/.02'),
+  ('SC-030', 'E', 'JOURNAL', 'J5', 'ACS 2026-01-30 000 001/2100/-/USD/C/.02 001/5010/-/USD/D/.02');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-030', 'E', 'JOURNAL', 'J6'
     , 'ACS 2026-01-30 000 002/2100/-/IDR/C/2024.00 002/5010/-/IDR/D/2024.00'),
   ('SC-030', 'E', 'JOURNAL', 'J7', 'ACS 2026-01-30 000 002/2100/-/USD/C/.10 002/5010/-/USD/D/.10'),
@@ -7289,15 +8432,45 @@ insert into TEST_FACT (
     concat 'D:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:S'
     concat 'CHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008'
     concat '.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-030', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:1:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-030', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:43:0'),
+  ('SC-030', 'E', 'BATCH', '3'
+    , 'SOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-030', 'E', 'BATCH', '4'
+    , 'EOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:49:0 '
+    concat 'AUDIT_SEAL:COMPLETED:12:0 CLOSE_DAY:COMPLETED:1:0'),
   ('SC-030', 'E', 'DAY', 'day', '2026-02-02 CLOSED'),
   ('SC-031', 'E', 'STEP', 'reversal-request', 'PENDING_APPROVAL'),
+  ('SC-031', 'E', 'DATES', 'reversal-request', '2026-01-30 2026-01-30'),
   ('SC-031', 'E', 'STEP', 'restrict', 'PENDING_APPROVAL'),
+  ('SC-031', 'E', 'DATES', 'restrict', '2026-01-30 2026-01-30'),
   ('SC-031', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-031', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-031', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-031', 'E', 'STEP', 'eod-fails', 'FAILED:BATCH_STEP_FAILED'),
+  ('SC-031', 'E', 'DATES', 'eod-fails', '2026-01-30 2026-01-30'),
+  ('SC-031', 'E', 'RESULT', 'eod-fails', 'runId runStatus steps'),
   ('SC-031', 'E', 'STEP', 'approve-while-closing', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-031', 'E', 'DATES', 'approve-while-closing', '2026-01-30 2026-01-30'),
   ('SC-031', 'E', 'STEP', 'restrict-approve', 'COMPLETED'),
+  ('SC-031', 'E', 'DATES', 'restrict-approve', '2026-01-30 2026-01-30'),
+  ('SC-031', 'E', 'RESULT', 'restrict-approve', 'approvalStatus'),
   ('SC-031', 'E', 'STEP', 'eod-resumes', 'COMPLETED'),
+  ('SC-031', 'E', 'DATES', 'eod-resumes', '2026-01-30 2026-01-30'),
+  ('SC-031', 'E', 'RESULT', 'eod-resumes', 'runId runStatus steps'),
   ('SC-031', 'E', 'STEP', 'approve-expired', 'REJECTED:APPROVAL_NOT_PENDING'),
+  ('SC-031', 'E', 'DATES', 'approve-expired', '2026-01-30 2026-01-30'),
+  ('SC-031', 'E', 'FIELD', 'approve-expired', 'approvalId'),
   ('SC-031', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-031', 'E', 'JOURNAL', 'J2', 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -7306,11 +8479,7 @@ insert into TEST_FACT (
   ('SC-031', 'E', 'JOURNAL', 'J4', 'ACS 2026-01-30 000 001/2100/-/SGD/C/.01 001/5010/-/SGD/D/.01'),
   ('SC-031', 'E', 'JOURNAL', 'J5', 'ACS 2026-01-30 000 001/2100/-/USD/C/.02 001/5010/-/USD/D/.02'),
   ('SC-031', 'E', 'JOURNAL', 'J6'
-    , 'ACS 2026-01-30 000 002/2100/-/IDR/C/2024.00 002/5010/-/IDR/D/2024.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    , 'ACS 2026-01-30 000 002/2100/-/IDR/C/2024.00 002/5010/-/IDR/D/2024.00'),
   ('SC-031', 'E', 'JOURNAL', 'J7', 'ACS 2026-01-30 000 002/2100/-/USD/C/.10 002/5010/-/USD/D/.10'),
   ('SC-031', 'E', 'JOURNAL', 'J8'
     , 'ACS 2026-01-30 000 003/2100/-/IDR/C/35195.00 003/5010/-/IDR/D/35195.00'),
@@ -7386,24 +8555,61 @@ insert into TEST_FACT (
   ('SC-031', 'E', 'GL', '003/2020/IDR', '-850000000.00'),
   ('SC-031', 'E', 'GL', '003/2100/IDR', '-35195.00'),
   ('SC-031', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
-  ('SC-031', 'E', 'GL', '003/5010/IDR', '35195.00'),
+  ('SC-031', 'E', 'GL', '003/5010/IDR', '35195.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
+  ('SC-031', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 2 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:1:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:6:0 CLOSE_DAY:COMPLETED:1:0'),
   ('SC-031', 'E', 'DAY', 'day', '2026-01-30 CLOSED'),
   ('SC-032', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-032', 'E', 'DATES', 'till-close', '2026-02-04 2026-02-04'),
+  ('SC-032', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-032', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-032', 'E', 'DATES', 'eod', '2026-02-04 2026-02-04'),
+  ('SC-032', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-032', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-032', 'E', 'DATES', 'sod', '2026-02-05 2026-02-05'),
+  ('SC-032', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-032', 'E', 'STEP', 'linked-deposit', 'REJECTED:BALANCE_NOT_ZERO'),
+  ('SC-032', 'E', 'DATES', 'linked-deposit', '2026-02-05 2026-02-05'),
+  ('SC-032', 'E', 'FIELD', 'linked-deposit', 'accountNo'),
   ('SC-032', 'E', 'STEP', 'loan-settlement', 'REJECTED:BALANCE_NOT_ZERO'),
+  ('SC-032', 'E', 'DATES', 'loan-settlement', '2026-02-05 2026-02-05'),
+  ('SC-032', 'E', 'FIELD', 'loan-settlement', 'accountNo'),
   ('SC-032', 'E', 'STEP', 'virtual-account-target', 'REJECTED:BALANCE_NOT_ZERO'),
+  ('SC-032', 'E', 'DATES', 'virtual-account-target', '2026-02-05 2026-02-05'),
+  ('SC-032', 'E', 'FIELD', 'virtual-account-target', 'accountNo'),
   ('SC-032', 'E', 'STEP', 'restricted', 'REJECTED:ACCOUNT_RESTRICTED'),
+  ('SC-032', 'E', 'DATES', 'restricted', '2026-02-05 2026-02-05'),
+  ('SC-032', 'E', 'FIELD', 'restricted', 'accountNo'),
   ('SC-032', 'E', 'STEP', 'untaxed', 'PENDING_APPROVAL'),
+  ('SC-032', 'E', 'DATES', 'untaxed', '2026-02-05 2026-02-05'),
   ('SC-032', 'E', 'STEP', 'untaxed-approve', 'POSTED J10'),
+  ('SC-032', 'E', 'DATES', 'untaxed-approve', '2026-02-05 2026-02-05'),
+  ('SC-032', 'E', 'RESULT', 'untaxed-approve', 'approvalStatus'),
   ('SC-032', 'E', 'STEP', 'taxed', 'PENDING_APPROVAL'),
+  ('SC-032', 'E', 'DATES', 'taxed', '2026-02-05 2026-02-05'),
   ('SC-032', 'E', 'STEP', 'taxed-approve', 'POSTED J11'),
+  ('SC-032', 'E', 'DATES', 'taxed-approve', '2026-02-05 2026-02-05'),
+  ('SC-032', 'E', 'RESULT', 'taxed-approve', 'approvalStatus'),
   ('SC-032', 'E', 'STEP', 'dormant', 'PENDING_APPROVAL'),
+  ('SC-032', 'E', 'DATES', 'dormant', '2026-02-05 2026-02-05'),
   ('SC-032', 'E', 'STEP', 'dormant-approve', 'POSTED J12'),
+  ('SC-032', 'E', 'DATES', 'dormant-approve', '2026-02-05 2026-02-05'),
+  ('SC-032', 'E', 'RESULT', 'dormant-approve', 'approvalStatus'),
   ('SC-032', 'E', 'STEP', 'foreign', 'PENDING_APPROVAL'),
+  ('SC-032', 'E', 'DATES', 'foreign', '2026-02-05 2026-02-05'),
   ('SC-032', 'E', 'STEP', 'foreign-approve', 'POSTED J13'),
+  ('SC-032', 'E', 'DATES', 'foreign-approve', '2026-02-05 2026-02-05'),
+  ('SC-032', 'E', 'RESULT', 'foreign-approve', 'approvalStatus'),
   ('SC-032', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-032', 'E', 'DATES', 'reconcile', '2026-02-05 2026-02-05'),
+  ('SC-032', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-032', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-02-04 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-032', 'E', 'JOURNAL', 'J2'
@@ -7438,6 +8644,10 @@ insert into TEST_FACT (
     concat '002/1900/-/USD/C/5000.02 002/2010/002420000001/USD/C/.03 002/2010/002420000001/U'
     concat 'SD/D/.01 002/2010/002420000001/USD/D/5000.02 002/2100/-/USD/D/.03 002/2200/-/USD'
     concat '/C/.01'),
+  ('SC-032', 'E', 'NARRATIVE', 'J10', 'Customer request'),
+  ('SC-032', 'E', 'NARRATIVE', 'J11', 'Customer request'),
+  ('SC-032', 'E', 'NARRATIVE', 'J12', 'Customer request'),
+  ('SC-032', 'E', 'NARRATIVE', 'J13', 'Customer request'),
   ('SC-032', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12522082.00 12522082.00 513.698630 514.00'),
   ('SC-032', 'E', 'ACCOUNT', '001400000002'
@@ -7518,12 +8728,29 @@ insert into TEST_FACT (
     concat 'D:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:S'
     concat 'CHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008'
     concat '.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-032', 'E', 'BATCH', '1'
+    , 'EOD 2026-02-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:38:0 '
+    concat 'AUDIT_SEAL:COMPLETED:1:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-032', 'E', 'BATCH', '2'
+    , 'SOD 2026-02-05 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
   ('SC-032', 'E', 'DAY', 'day', '2026-02-05 OPEN'),
   ('SC-033', 'E', 'STEP', 'three-days-old', 'POSTED J1'),
+  ('SC-033', 'E', 'DATES', 'three-days-old', '2026-02-02 2026-02-02'),
+  ('SC-033', 'E', 'RESULT', 'three-days-old', 'idrAmount rate'),
   ('SC-033', 'E', 'STEP', 'till-close', 'POSTED J2'),
+  ('SC-033', 'E', 'DATES', 'till-close', '2026-02-02 2026-02-02'),
+  ('SC-033', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-033', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-033', 'E', 'DATES', 'eod', '2026-02-02 2026-02-02'),
+  ('SC-033', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-033', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-033', 'E', 'DATES', 'sod', '2026-02-03 2026-02-03'),
+  ('SC-033', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-033', 'E', 'STEP', 'four-days-old', 'REJECTED:FX_RATE_UNAVAILABLE'),
+  ('SC-033', 'E', 'DATES', 'four-days-old', '2026-02-03 2026-02-03'),
   ('SC-033', 'E', 'JOURNAL', 'J1'
     , 'FXD 2026-02-02 001 000/1300/-/USD/C/100.00 000/1310/-/IDR/D/1665000.00 000/1900/'
     concat '-/IDR/C/1665000.00 000/1900/-/USD/D/100.00 001/1900/-/IDR/D/1665000.00 001/1900/'
@@ -7584,11 +8811,7 @@ insert into TEST_FACT (
   ('SC-033', 'E', 'GL', '000/1900/IDR', '-1665000.00'),
   ('SC-033', 'E', 'GL', '000/1900/USD', '100.00'),
   ('SC-033', 'E', 'GL', '000/3010/IDR', '-93000000000.00'),
-  ('SC-033', 'E', 'GL', '001/1010/EUR', '300.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-033', 'E', 'GL', '001/1010/EUR', '300.00'),
   ('SC-033', 'E', 'GL', '001/1010/IDR', '2010000000.00'),
   ('SC-033', 'E', 'GL', '001/1010/SGD', '500.00'),
   ('SC-033', 'E', 'GL', '001/1010/USD', '1000.00'),
@@ -7606,7 +8829,11 @@ insert into TEST_FACT (
   ('SC-033', 'E', 'GL', '001/2100/USD', '-.01'),
   ('SC-033', 'E', 'GL', '001/2200/IDR', '-5521.00'),
   ('SC-033', 'E', 'GL', '001/3010/IDR', '-1950800000.00'),
-  ('SC-033', 'E', 'GL', '001/4020/IDR', '-120000.00'),
+  ('SC-033', 'E', 'GL', '001/4020/IDR', '-120000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-033', 'E', 'GL', '001/5010/IDR', '1249.00'),
   ('SC-033', 'E', 'GL', '001/5010/USD', '.01'),
   ('SC-033', 'E', 'GL', '001/5020/IDR', '27603.00'),
@@ -7635,24 +8862,60 @@ insert into TEST_FACT (
     concat 'D:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:S'
     concat 'CHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008'
     concat '.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-033', 'E', 'BATCH', '1'
+    , 'EOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:44:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-033', 'E', 'BATCH', '2'
+    , 'SOD 2026-02-03 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
   ('SC-033', 'E', 'DAY', 'day', '2026-02-03 OPEN'),
   ('SC-034', 'E', 'STEP', 'break-deposit', 'PENDING_APPROVAL'),
+  ('SC-034', 'E', 'DATES', 'break-deposit', '2026-12-31 2026-12-31'),
   ('SC-034', 'E', 'STEP', 'break-approve', 'POSTED J1'),
+  ('SC-034', 'E', 'DATES', 'break-approve', '2026-12-31 2026-12-31'),
+  ('SC-034', 'E', 'RESULT', 'break-approve', 'approvalStatus'),
   ('SC-034', 'E', 'STEP', 'till-close', 'POSTED J2'),
+  ('SC-034', 'E', 'DATES', 'till-close', '2026-12-31 2026-12-31'),
+  ('SC-034', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-034', 'E', 'STEP', 'eod-2026', 'COMPLETED'),
+  ('SC-034', 'E', 'DATES', 'eod-2026', '2026-12-31 2026-12-31'),
+  ('SC-034', 'E', 'RESULT', 'eod-2026', 'runId runStatus steps'),
   ('SC-034', 'E', 'STEP', 'eom-2026', 'COMPLETED'),
+  ('SC-034', 'E', 'DATES', 'eom-2026', '2026-12-31 2026-12-31'),
+  ('SC-034', 'E', 'RESULT', 'eom-2026', 'runId runStatus steps'),
   ('SC-034', 'E', 'STEP', 'eoy-2026', 'COMPLETED'),
+  ('SC-034', 'E', 'DATES', 'eoy-2026', '2026-12-31 2026-12-31'),
+  ('SC-034', 'E', 'RESULT', 'eoy-2026', 'runId runStatus steps'),
   ('SC-034', 'E', 'STEP', 'sod-0104', 'COMPLETED'),
+  ('SC-034', 'E', 'DATES', 'sod-0104', '2027-01-04 2027-01-04'),
+  ('SC-034', 'E', 'RESULT', 'sod-0104', 'runId runStatus steps'),
   ('SC-034', 'E', 'STEP', 'eod-0104', 'COMPLETED'),
+  ('SC-034', 'E', 'DATES', 'eod-0104', '2027-01-04 2027-01-04'),
+  ('SC-034', 'E', 'RESULT', 'eod-0104', 'runId runStatus steps'),
   ('SC-034', 'E', 'STEP', 'sod-holiday', 'REJECTED:NOT_BUSINESS_DAY'),
+  ('SC-034', 'E', 'DATES', 'sod-holiday', '2027-01-04 2027-01-04'),
+  ('SC-034', 'E', 'FIELD', 'sod-holiday', 'businessDate'),
   ('SC-034', 'E', 'STEP', 'sod-0106', 'COMPLETED'),
+  ('SC-034', 'E', 'DATES', 'sod-0106', '2027-01-06 2027-01-06'),
+  ('SC-034', 'E', 'RESULT', 'sod-0106', 'runId runStatus steps'),
   ('SC-034', 'E', 'STEP', 'repay-8', 'POSTED J66'),
+  ('SC-034', 'E', 'DATES', 'repay-8', '2027-01-06 2027-01-06'),
   ('SC-034', 'E', 'STEP', 'repay-9', 'POSTED J67'),
+  ('SC-034', 'E', 'DATES', 'repay-9', '2027-01-06 2027-01-06'),
   ('SC-034', 'E', 'STEP', 'repay-10', 'POSTED J68'),
+  ('SC-034', 'E', 'DATES', 'repay-10', '2027-01-06 2027-01-06'),
   ('SC-034', 'E', 'STEP', 'repay-11', 'POSTED J69'),
+  ('SC-034', 'E', 'DATES', 'repay-11', '2027-01-06 2027-01-06'),
   ('SC-034', 'E', 'STEP', 'repay-12', 'POSTED J70'),
+  ('SC-034', 'E', 'DATES', 'repay-12', '2027-01-06 2027-01-06'),
   ('SC-034', 'E', 'STEP', 'repay-after-close', 'REJECTED:LOAN_NOT_ACTIVE'),
+  ('SC-034', 'E', 'DATES', 'repay-after-close', '2027-01-06 2027-01-06'),
+  ('SC-034', 'E', 'FIELD', 'repay-after-close', 'loanAccountNo'),
   ('SC-034', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-034', 'E', 'DATES', 'reconcile', '2027-01-06 2027-01-06'),
+  ('SC-034', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-034', 'E', 'JOURNAL', 'J1'
     , 'TDB 2026-12-31 001 001/2010/001400000001/IDR/C/10000000.00 001/2030/001500000001'
     concat '/IDR/D/10000000.00 001/2100/-/IDR/D/24932.00 001/5020/-/IDR/C/24932.00'),
@@ -7821,6 +9084,7 @@ insert into TEST_FACT (
   ('SC-034', 'E', 'JOURNAL', 'J70'
     , 'LNR 2027-01-06 001 001/1200/001700000001/IDR/C/1055635.00 001/1210/-/IDR/C/10556'
     concat '.00 001/2020/001410000001/IDR/D/1066483.00 001/4030/-/IDR/C/292.00'),
+  ('SC-034', 'E', 'NARRATIVE', 'J1', 'Customer request'),
   ('SC-034', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 22492959.00 22492959.00 1848.736356 1849.00'),
   ('SC-034', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 327047.00 327047.00 8.960192 9.00'),
@@ -7891,7 +9155,11 @@ insert into TEST_FACT (
   ('SC-034', 'E', 'GL', '002/3020/USD', '.14'),
   ('SC-034', 'E', 'GL', '002/5010/IDR', '1348.00'),
   ('SC-034', 'E', 'GL', '002/5010/USD', '.07'),
-  ('SC-034', 'E', 'GL', '003/1010/IDR', '1500000000.00'),
+  ('SC-034', 'E', 'GL', '003/1010/IDR', '1500000000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-034', 'E', 'GL', '003/2010/IDR', '-6390351.00'),
   ('SC-034', 'E', 'GL', '003/2020/IDR', '-850012260.00'),
   ('SC-034', 'E', 'GL', '003/2100/IDR', '-23463.00'),
@@ -7908,32 +9176,88 @@ insert into TEST_FACT (
     concat '5.00 7:PAID:2026-08-02:1004394.00:61791.00 8:PAID:2026-09-02:1014438.00:51747.00'
     concat ' 9:PAID:2026-10-02:1024583.00:41602.00 10:PAID:2026-11-02:1034829.00:31356.00 11'
     concat ':PAID:2026-12-02:1045177.00:21008.00 12:PAID:2027-01-02:1055635.00:10556.00'),
+  ('SC-034', 'E', 'BATCH', '1'
+    , 'EOD 2026-12-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:0:0 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:40:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-034', 'E', 'BATCH', '2'
+    , 'EOM 2026-12-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:41:0'),
+  ('SC-034', 'E', 'BATCH', '3'
+    , 'EOY 2026-12-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 PL_CLOSE:COMPLETED:10:7 RECONC'
+    concat 'ILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:38:0'),
+  ('SC-034', 'E', 'BATCH', '4'
+    , 'SOD 2027-01-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:12:12 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-034', 'E', 'BATCH', '5'
+    , 'EOD 2027-01-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:7:7 SAVINGS_ACCRUAL:COMPLETED:15:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:0:0 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:52:0 '
+    concat 'AUDIT_SEAL:COMPLETED:4:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-034', 'E', 'BATCH', '6'
+    , 'SOD 2027-01-06 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
   ('SC-034', 'E', 'DAY', 'day', '2027-01-06 OPEN'),
   ('SC-035', 'E', 'STEP', 'inactive-customer-account', 'REJECTED:CUSTOMER_INACTIVE'),
+  ('SC-035', 'E', 'DATES', 'inactive-customer-account', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'inactive-customer-account', 'cifNo'),
   ('SC-035', 'E', 'STEP', 'unknown-field', 'REJECTED:VALIDATION_FAILED'),
-  ('SC-035', 'E', 'STEP', 'narrative-too-long', 'REJECTED:VALIDATION_FAILED');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-035', 'E', 'DATES', 'unknown-field', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'unknown-field', 'note'),
+  ('SC-035', 'E', 'STEP', 'narrative-too-long', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-035', 'E', 'DATES', 'narrative-too-long', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'narrative-too-long', 'narrative'),
   ('SC-035', 'E', 'STEP', 'amount-as-number', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-035', 'E', 'DATES', 'amount-as-number', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'amount-as-number', 'amount'),
   ('SC-035', 'E', 'STEP', 'blank-amount', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-035', 'E', 'DATES', 'blank-amount', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'blank-amount', 'amount'),
   ('SC-035', 'E', 'STEP', 'blank-narrative', 'POSTED J1'),
+  ('SC-035', 'E', 'DATES', 'blank-narrative', '2026-01-30 2026-01-30'),
   ('SC-035', 'E', 'STEP', 'same-without-narrative', 'POSTED:replayed J1'),
+  ('SC-035', 'E', 'DATES', 'same-without-narrative', '2026-01-30 2026-01-30'),
   ('SC-035', 'E', 'STEP', 'longest-narrative', 'POSTED J2'),
+  ('SC-035', 'E', 'DATES', 'longest-narrative', '2026-01-30 2026-01-30'),
   ('SC-035', 'E', 'STEP', 'timeout', 'POSTED J3'),
+  ('SC-035', 'E', 'DATES', 'timeout', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'RESULT', 'timeout', 'exceptionId orderId orderStatus'),
   ('SC-035', 'E', 'STEP', 'close-with-open-order', 'REJECTED:BALANCE_NOT_ZERO'),
+  ('SC-035', 'E', 'DATES', 'close-with-open-order', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'close-with-open-order', 'accountNo'),
   ('SC-035', 'E', 'STEP', 'resolve', 'PENDING_APPROVAL'),
+  ('SC-035', 'E', 'DATES', 'resolve', '2026-01-30 2026-01-30'),
   ('SC-035', 'E', 'STEP', 'resolve-approve', 'POSTED J4'),
+  ('SC-035', 'E', 'DATES', 'resolve-approve', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'RESULT', 'resolve-approve', 'approvalStatus orderId orderStatus'),
   ('SC-035', 'E', 'STEP', 'close', 'PENDING_APPROVAL'),
+  ('SC-035', 'E', 'DATES', 'close', '2026-01-30 2026-01-30'),
   ('SC-035', 'E', 'STEP', 'close-approve', 'POSTED J5'),
+  ('SC-035', 'E', 'DATES', 'close-approve', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'RESULT', 'close-approve', 'approvalStatus'),
   ('SC-035', 'E', 'STEP', 'reverse-closed-payer', 'REJECTED:ACCOUNT_CLOSED'),
+  ('SC-035', 'E', 'DATES', 'reverse-closed-payer', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'reverse-closed-payer', 'reference'),
   ('SC-035', 'E', 'STEP', 'rate-decimals', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-035', 'E', 'DATES', 'rate-decimals', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'rate-decimals', 'value'),
   ('SC-035', 'E', 'STEP', 'rate-range', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-035', 'E', 'DATES', 'rate-range', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'rate-range', 'value'),
   ('SC-035', 'E', 'STEP', 'integer-decimals', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-035', 'E', 'DATES', 'integer-decimals', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'integer-decimals', 'value'),
   ('SC-035', 'E', 'STEP', 'integer-length', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-035', 'E', 'DATES', 'integer-length', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'integer-length', 'value'),
   ('SC-035', 'E', 'STEP', 'money-scale', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-035', 'E', 'DATES', 'money-scale', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'money-scale', 'value'),
   ('SC-035', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-035', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-035', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 001 001/2010/001400000003/IDR/D/100000.00 001/2010/001400000005/I'
     concat 'DR/C/100000.00'),
@@ -7949,6 +9273,12 @@ insert into TEST_FACT (
   ('SC-035', 'E', 'JOURNAL', 'J5'
     , 'CLS 2026-01-30 001 001/2010/001400000003/IDR/D/4697100.00 001/2010/001400000007/'
     concat 'IDR/C/4697100.00'),
+  ('SC-035', 'E', 'NARRATIVE', 'J2'
+    , 'NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN'
+    concat 'NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN'),
+  ('SC-035', 'E', 'NARRATIVE', 'J3', 'Synthetic Beneficiary'),
+  ('SC-035', 'E', 'NARRATIVE', 'J4', 'Synthetic Beneficiary'),
+  ('SC-035', 'E', 'NARRATIVE', 'J5', 'Customer request'),
   ('SC-035', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12500000.00 12500000.00 .000000 .00'),
   ('SC-035', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -8008,38 +9338,100 @@ insert into TEST_FACT (
   ('SC-035', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-035', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-036', 'E', 'STEP', 'transfer-on-rail', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'transfer-on-rail', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'transfer-on-rail', 'channel'),
   ('SC-036', 'E', 'STEP', 'transfer-on-atm', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'transfer-on-atm', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'transfer-on-atm', 'channel'),
   ('SC-036', 'E', 'STEP', 'cash-on-mobile', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'cash-on-mobile', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'cash-on-mobile', 'channel'),
   ('SC-036', 'E', 'STEP', 'cash-on-rail', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'cash-on-rail', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'cash-on-rail', 'channel'),
   ('SC-036', 'E', 'STEP', 'incoming-on-web', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'incoming-on-web', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'incoming-on-web', 'channel'),
   ('SC-036', 'E', 'STEP', 'virtual-account-on-atm', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'virtual-account-on-atm', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'virtual-account-on-atm', 'channel'),
   ('SC-036', 'E', 'STEP', 'bill-on-rail', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'bill-on-rail', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'bill-on-rail', 'channel'),
   ('SC-036', 'E', 'STEP', 'qris-on-atm', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'qris-on-atm', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'qris-on-atm', 'channel'),
   ('SC-036', 'E', 'STEP', 'external-on-rail', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'external-on-rail', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'external-on-rail', 'channel'),
   ('SC-036', 'E', 'STEP', 'cash-on-web', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'cash-on-web', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'cash-on-web', 'channel'),
   ('SC-036', 'E', 'STEP', 'virtual-account-on-rail', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'virtual-account-on-rail', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'virtual-account-on-rail', 'channel'),
   ('SC-036', 'E', 'STEP', 'bill-on-atm', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'bill-on-atm', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'bill-on-atm', 'channel'),
   ('SC-036', 'E', 'STEP', 'qris-on-rail', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'qris-on-rail', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'qris-on-rail', 'channel'),
   ('SC-036', 'E', 'STEP', 'external-on-atm', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'external-on-atm', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'external-on-atm', 'channel'),
   ('SC-036', 'E', 'STEP', 'incoming-on-mobile', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'incoming-on-mobile', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'incoming-on-mobile', 'channel'),
   ('SC-036', 'E', 'STEP', 'incoming-on-atm', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-036', 'E', 'DATES', 'incoming-on-atm', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'incoming-on-atm', 'channel'),
   ('SC-036', 'E', 'STEP', 'transfer-on-web', 'POSTED J1'),
+  ('SC-036', 'E', 'DATES', 'transfer-on-web', '2026-01-30 2026-01-30'),
   ('SC-036', 'E', 'STEP', 'virtual-account-on-mobile', 'POSTED J2'),
+  ('SC-036', 'E', 'DATES', 'virtual-account-on-mobile', '2026-01-30 2026-01-30'),
   ('SC-036', 'E', 'STEP', 'bill-on-web', 'POSTED J3'),
+  ('SC-036', 'E', 'DATES', 'bill-on-web', '2026-01-30 2026-01-30'),
   ('SC-036', 'E', 'STEP', 'qris-on-web', 'POSTED J4'),
+  ('SC-036', 'E', 'DATES', 'qris-on-web', '2026-01-30 2026-01-30'),
   ('SC-036', 'E', 'STEP', 'external-on-mobile', 'POSTED J5'),
+  ('SC-036', 'E', 'DATES', 'external-on-mobile', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'RESULT', 'external-on-mobile', 'orderId orderStatus'),
   ('SC-036', 'E', 'STEP', 'virtual-account-on-web', 'POSTED J7'),
+  ('SC-036', 'E', 'DATES', 'virtual-account-on-web', '2026-01-30 2026-01-30'),
   ('SC-036', 'E', 'STEP', 'bill-on-mobile', 'POSTED J8'),
-  ('SC-036', 'E', 'STEP', 'external-on-web', 'POSTED J9'),
+  ('SC-036', 'E', 'DATES', 'bill-on-mobile', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'STEP', 'external-on-web', 'POSTED J9');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
+  ('SC-036', 'E', 'DATES', 'external-on-web', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'RESULT', 'external-on-web', 'orderId orderStatus riskFlags'),
   ('SC-036', 'E', 'STEP', 'cash-on-atm', 'POSTED J11'),
+  ('SC-036', 'E', 'DATES', 'cash-on-atm', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'RESULT', 'cash-on-atm', 'riskFlags'),
   ('SC-036', 'E', 'STEP', 'incoming-on-rail', 'POSTED J12'),
+  ('SC-036', 'E', 'DATES', 'incoming-on-rail', '2026-01-30 2026-01-30'),
   ('SC-036', 'E', 'STEP', 'usd-on-mobile', 'REJECTED:LIMIT_TXN_EXCEEDED'),
+  ('SC-036', 'E', 'DATES', 'usd-on-mobile', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'usd-on-mobile', 'amount'),
   ('SC-036', 'E', 'STEP', 'usd-on-web', 'REJECTED:LIMIT_TXN_EXCEEDED'),
+  ('SC-036', 'E', 'DATES', 'usd-on-web', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'usd-on-web', 'amount'),
   ('SC-036', 'E', 'STEP', 'usd-scale-before-limit', 'REJECTED:AMOUNT_SCALE'),
+  ('SC-036', 'E', 'DATES', 'usd-scale-before-limit', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'usd-scale-before-limit', 'amount'),
   ('SC-036', 'E', 'STEP', 'usd-limit-before-funds', 'REJECTED:LIMIT_TXN_EXCEEDED'),
+  ('SC-036', 'E', 'DATES', 'usd-limit-before-funds', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'usd-limit-before-funds', 'amount'),
   ('SC-036', 'E', 'STEP', 'usd-at-teller', 'POSTED J13'),
+  ('SC-036', 'E', 'DATES', 'usd-at-teller', '2026-01-30 2026-01-30'),
   ('SC-036', 'E', 'STEP', 'usd-key-other-amount', 'REJECTED:IDEMPOTENCY_KEY_REUSED'),
+  ('SC-036', 'E', 'DATES', 'usd-key-other-amount', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'FIELD', 'usd-key-other-amount', 'requestKey'),
   ('SC-036', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-036', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-036', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-036', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 001 001/2010/001400000001/IDR/D/100000.00 001/2010/001400000002/I'
     concat 'DR/C/100000.00'),
@@ -8081,6 +9473,17 @@ insert into TEST_FACT (
   ('SC-036', 'E', 'JOURNAL', 'J13'
     , 'TRF 2026-01-30 001 001/1900/-/USD/C/10.01 001/2010/001420000001/USD/D/10.01 002/'
     concat '1900/-/USD/D/10.01 002/2010/002420000001/USD/C/10.01'),
+  ('SC-036', 'E', 'NARRATIVE', 'J2', '88001000000001'),
+  ('SC-036', 'E', 'NARRATIVE', 'J3', 'SYN-2026-01'),
+  ('SC-036', 'E', 'NARRATIVE', 'J4', 'QR0001'),
+  ('SC-036', 'E', 'NARRATIVE', 'J5', 'Synthetic Beneficiary'),
+  ('SC-036', 'E', 'NARRATIVE', 'J6', 'Synthetic Beneficiary'),
+  ('SC-036', 'E', 'NARRATIVE', 'J7', '88001000000001'),
+  ('SC-036', 'E', 'NARRATIVE', 'J8', 'SYN-2026-01'),
+  ('SC-036', 'E', 'NARRATIVE', 'J9', 'Synthetic Beneficiary'),
+  ('SC-036', 'E', 'NARRATIVE', 'J10', 'Synthetic Beneficiary'),
+  ('SC-036', 'E', 'NARRATIVE', 'J11', 'SYN-ATM-01'),
+  ('SC-036', 'E', 'NARRATIVE', 'J12', 'Synthetic Sender'),
   ('SC-036', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 11880000.00 11880000.00 .000000 .00'),
   ('SC-036', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7900000.00 7900000.00 .000000 .00'),
@@ -8141,37 +9544,78 @@ insert into TEST_FACT (
   ('SC-036', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-036', 'E', 'OPEN', 'orders BIFAST:30000.00:SETTLED', '1'),
   ('SC-036', 'E', 'OPEN', 'orders BIFAST:400000.00:SETTLED', '1'),
-  ('SC-036', 'E', 'OPEN', 'riskFlags R03_VELOCITY', '2'),
+  ('SC-036', 'E', 'OPEN', 'riskFlags R03_VELOCITY:32500.00', '1'),
+  ('SC-036', 'E', 'OPEN', 'riskFlags R03_VELOCITY:500000.00', '1'),
   ('SC-036', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-036', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-037', 'E', 'STEP', 'restrict-unknown', 'REJECTED:ACCOUNT_NOT_FOUND'),
+  ('SC-037', 'E', 'DATES', 'restrict-unknown', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'restrict-unknown', 'accountNo'),
   ('SC-037', 'E', 'STEP', 'restrict-loan', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'restrict-loan', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'restrict-loan', 'accountNo'),
   ('SC-037', 'E', 'STEP', 'reactivate-active', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'reactivate-active', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'reactivate-active', 'accountNo'),
   ('SC-037', 'E', 'STEP', 'close-with-deposit', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'close-with-deposit', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'close-with-deposit', 'accountNo'),
   ('SC-037', 'E', 'STEP', 'close-restricted', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'close-restricted', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'close-restricted', 'accountNo'),
   ('SC-037', 'E', 'STEP', 'hold-restricted', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'hold-restricted', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'hold-restricted', 'accountNo'),
   ('SC-037', 'E', 'STEP', 'virtual-account-usd', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'virtual-account-usd', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'virtual-account-usd', 'accountNo'),
   ('SC-037', 'E', 'STEP', 'virtual-account-close', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'virtual-account-close', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'virtual-account-close', 'vaNo'),
   ('SC-037', 'E', 'STEP', 'break-savings', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'break-savings', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'break-savings', 'accountNo'),
   ('SC-037', 'E', 'STEP', 'break-deposit', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'break-deposit', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'break-deposit', 'accountNo'),
   ('SC-037', 'E', 'STEP', 'instruction', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'instruction', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'instruction', 'accountNo'),
   ('SC-037', 'E', 'STEP', 'hold', 'COMPLETED'),
+  ('SC-037', 'E', 'DATES', 'hold', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'RESULT', 'hold', 'holdId'),
   ('SC-037', 'E', 'STEP', 'hold-kept', 'COMPLETED'),
+  ('SC-037', 'E', 'DATES', 'hold-kept', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'RESULT', 'hold-kept', 'holdId'),
   ('SC-037', 'E', 'STEP', 'release-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'release-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'release-other-branch', 'holdId'),
   ('SC-037', 'E', 'STEP', 'release', 'PENDING_APPROVAL'),
+  ('SC-037', 'E', 'DATES', 'release', '2026-01-30 2026-01-30'),
   ('SC-037', 'E', 'STEP', 'release-twice', 'PENDING_APPROVAL'),
+  ('SC-037', 'E', 'DATES', 'release-twice', '2026-01-30 2026-01-30'),
   ('SC-037', 'E', 'STEP', 'release-other-checker', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-037', 'E', 'DATES', 'release-other-checker', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'release-other-checker', 'approvalId'),
   ('SC-037', 'E', 'STEP', 'release-approve', 'COMPLETED'),
+  ('SC-037', 'E', 'DATES', 'release-approve', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'RESULT', 'release-approve', 'approvalStatus holdId'),
   ('SC-037', 'E', 'STEP', 'release-twice-approve', 'REJECTED:HOLD_NOT_FOUND'),
-  ('SC-037', 'E', 'STEP', 'release-twice-reject', 'COMPLETED');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-037', 'E', 'DATES', 'release-twice-approve', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'release-twice-approve', 'holdId'),
+  ('SC-037', 'E', 'STEP', 'release-twice-reject', 'COMPLETED'),
+  ('SC-037', 'E', 'DATES', 'release-twice-reject', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'RESULT', 'release-twice-reject', 'approvalStatus'),
   ('SC-037', 'E', 'STEP', 'release-gone-other-branch', 'REJECTED:HOLD_NOT_FOUND'),
+  ('SC-037', 'E', 'DATES', 'release-gone-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'FIELD', 'release-gone-other-branch', 'holdId'),
   ('SC-037', 'E', 'STEP', 'release-by-teller', 'REJECTED:FORBIDDEN'),
+  ('SC-037', 'E', 'DATES', 'release-by-teller', '2026-01-30 2026-01-30'),
   ('SC-037', 'E', 'STEP', 'transfer-other-branch', 'POSTED J1'),
+  ('SC-037', 'E', 'DATES', 'transfer-other-branch', '2026-01-30 2026-01-30'),
   ('SC-037', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-037', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-037', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-037', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 002 001/1900/-/IDR/C/1000000.00 001/2010/001400000001/IDR/D/10000'
     concat '00.00 002/1900/-/IDR/D/1000000.00 002/2010/002400000001/IDR/C/1000000.00'),
@@ -8200,7 +9644,11 @@ insert into TEST_FACT (
   ('SC-037', 'E', 'GL', '000/1030/IDR', '2000000000.00'),
   ('SC-037', 'E', 'GL', '000/1110/IDR', '20000000000.00'),
   ('SC-037', 'E', 'GL', '000/1120/IDR', '20000000000.00'),
-  ('SC-037', 'E', 'GL', '000/1130/IDR', '50000000000.00'),
+  ('SC-037', 'E', 'GL', '000/1130/IDR', '50000000000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-037', 'E', 'GL', '000/1140/IDR', '1000000000.00'),
   ('SC-037', 'E', 'GL', '000/3010/IDR', '-93000000000.00'),
   ('SC-037', 'E', 'GL', '001/1010/EUR', '300.00'),
@@ -8233,34 +9681,83 @@ insert into TEST_FACT (
   ('SC-037', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-037', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-038', 'E', 'STEP', 'settlement-of-other-customer', 'REJECTED:PRODUCT_NOT_ELIGIBLE'),
+  ('SC-038', 'E', 'DATES', 'settlement-of-other-customer', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'FIELD', 'settlement-of-other-customer', 'settlementAccountNo'),
   ('SC-038', 'E', 'STEP', 'restricted-settlement', 'REJECTED:ACCOUNT_RESTRICTED'),
+  ('SC-038', 'E', 'DATES', 'restricted-settlement', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'FIELD', 'restricted-settlement', 'settlementAccountNo'),
   ('SC-038', 'E', 'STEP', 'scale-before-terms', 'REJECTED:AMOUNT_SCALE'),
+  ('SC-038', 'E', 'DATES', 'scale-before-terms', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'FIELD', 'scale-before-terms', 'principal'),
   ('SC-038', 'E', 'STEP', 'terms-before-branch', 'REJECTED:LOAN_TERMS_INVALID'),
+  ('SC-038', 'E', 'DATES', 'terms-before-branch', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'FIELD', 'terms-before-branch', 'principal'),
   ('SC-038', 'E', 'STEP', 'other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-038', 'E', 'DATES', 'other-branch', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'FIELD', 'other-branch', 'settlementAccountNo'),
   ('SC-038', 'E', 'STEP', 'loan-one', 'PENDING_APPROVAL'),
+  ('SC-038', 'E', 'DATES', 'loan-one', '2026-01-30 2026-01-30'),
   ('SC-038', 'E', 'STEP', 'loan-one-approve', 'POSTED J1'),
+  ('SC-038', 'E', 'DATES', 'loan-one-approve', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'RESULT', 'loan-one-approve', 'accountNo approvalStatus'),
   ('SC-038', 'E', 'STEP', 'loan-two', 'PENDING_APPROVAL'),
+  ('SC-038', 'E', 'DATES', 'loan-two', '2026-01-30 2026-01-30'),
   ('SC-038', 'E', 'STEP', 'loan-two-approve', 'POSTED J2'),
+  ('SC-038', 'E', 'DATES', 'loan-two-approve', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'RESULT', 'loan-two-approve', 'accountNo approvalStatus'),
   ('SC-038', 'E', 'STEP', 'loan-three', 'PENDING_APPROVAL'),
+  ('SC-038', 'E', 'DATES', 'loan-three', '2026-01-30 2026-01-30'),
   ('SC-038', 'E', 'STEP', 'loan-three-approve', 'POSTED J3'),
+  ('SC-038', 'E', 'DATES', 'loan-three-approve', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'RESULT', 'loan-three-approve', 'accountNo approvalStatus'),
   ('SC-038', 'E', 'STEP', 'payoff-at-authority', 'POSTED J4'),
+  ('SC-038', 'E', 'DATES', 'payoff-at-authority', '2026-01-30 2026-01-30'),
   ('SC-038', 'E', 'STEP', 'payoff-above', 'PENDING_APPROVAL'),
+  ('SC-038', 'E', 'DATES', 'payoff-above', '2026-01-30 2026-01-30'),
   ('SC-038', 'E', 'STEP', 'payoff-above-officer', 'PENDING_APPROVAL'),
+  ('SC-038', 'E', 'DATES', 'payoff-above-officer', '2026-01-30 2026-01-30'),
   ('SC-038', 'E', 'STEP', 'payoff-above-back-office', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-038', 'E', 'DATES', 'payoff-above-back-office', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'FIELD', 'payoff-above-back-office', 'approvalId'),
   ('SC-038', 'E', 'STEP', 'payoff-above-approve', 'POSTED J5'),
+  ('SC-038', 'E', 'DATES', 'payoff-above-approve', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'RESULT', 'payoff-above-approve', 'approvalStatus'),
   ('SC-038', 'E', 'STEP', 'payoff-above-officer-approve', 'REJECTED:LOAN_NOT_ACTIVE'),
+  ('SC-038', 'E', 'DATES', 'payoff-above-officer-approve', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'FIELD', 'payoff-above-officer-approve', 'loanAccountNo'),
   ('SC-038', 'E', 'STEP', 'payoff-above-officer-reject', 'COMPLETED'),
+  ('SC-038', 'E', 'DATES', 'payoff-above-officer-reject', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'RESULT', 'payoff-above-officer-reject', 'approvalStatus'),
   ('SC-038', 'E', 'STEP', 'payoff-large', 'PENDING_APPROVAL'),
+  ('SC-038', 'E', 'DATES', 'payoff-large', '2026-01-30 2026-01-30'),
   ('SC-038', 'E', 'STEP', 'payoff-large-head-teller', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-038', 'E', 'DATES', 'payoff-large-head-teller', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'FIELD', 'payoff-large-head-teller', 'approvalId'),
   ('SC-038', 'E', 'STEP', 'payoff-large-approve', 'POSTED J6'),
+  ('SC-038', 'E', 'DATES', 'payoff-large-approve', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'RESULT', 'payoff-large-approve', 'approvalStatus'),
   ('SC-038', 'E', 'STEP', 'till-close', 'POSTED J7'),
+  ('SC-038', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-038', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-038', 'E', 'DATES', 'eod', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-038', 'E', 'STEP', 'eom', 'COMPLETED'),
+  ('SC-038', 'E', 'DATES', 'eom', '2026-01-30 2026-01-30'),
+  ('SC-038', 'E', 'RESULT', 'eom', 'runId runStatus steps'),
   ('SC-038', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-038', 'E', 'DATES', 'sod', '2026-02-02 2026-02-02'),
+  ('SC-038', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-038', 'E', 'STEP', 'repay-one', 'POSTED J42'),
+  ('SC-038', 'E', 'DATES', 'repay-one', '2026-02-02 2026-02-02'),
   ('SC-038', 'E', 'STEP', 'repay-two', 'REJECTED:NO_INSTALMENT_DUE'),
+  ('SC-038', 'E', 'DATES', 'repay-two', '2026-02-02 2026-02-02'),
+  ('SC-038', 'E', 'FIELD', 'repay-two', 'loanAccountNo'),
   ('SC-038', 'E', 'STEP', 'payoff-by-officer', 'POSTED J43'),
+  ('SC-038', 'E', 'DATES', 'payoff-by-officer', '2026-02-02 2026-02-02'),
   ('SC-038', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-038', 'E', 'DATES', 'reconcile', '2026-02-02 2026-02-02'),
+  ('SC-038', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-038', 'E', 'JOURNAL', 'J1'
     , 'LND 2026-01-30 001 001/1200/001700000002/IDR/D/50000000.00 001/2020/001410000001'
     concat '/IDR/C/50000000.00 001/2020/001410000001/IDR/D/500000.00 001/4010/-/IDR/C/500000'
@@ -8425,7 +9922,11 @@ insert into TEST_FACT (
   ('SC-038', 'E', 'GL', '001/5020/IDR', '27603.00'),
   ('SC-038', 'E', 'GL', '002/1010/IDR', '5000000000.00'),
   ('SC-038', 'E', 'GL', '002/1010/USD', '5000.00'),
-  ('SC-038', 'E', 'GL', '002/2010/IDR', '-19241654.00'),
+  ('SC-038', 'E', 'GL', '002/2010/IDR', '-19241654.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-038', 'E', 'GL', '002/2010/USD', '-5000.08'),
   ('SC-038', 'E', 'GL', '002/2200/IDR', '-370.00'),
   ('SC-038', 'E', 'GL', '002/2200/USD', '-.02'),
@@ -8475,37 +9976,87 @@ insert into TEST_FACT (
     concat ':2026-10-30:25614582.00:1040055.00 10:CANCELLED:2026-11-30:25870728.00:783909.00'
     concat ' 11:CANCELLED:2026-12-30:26129435.00:525202.00 12:CANCELLED:2027-01-30:26390726.'
     concat '00:263907.00'),
+  ('SC-038', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:43:0 '
+    concat 'AUDIT_SEAL:COMPLETED:22:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-038', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:43:0'),
+  ('SC-038', 'E', 'BATCH', '3'
+    , 'SOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
   ('SC-038', 'E', 'DAY', 'day', '2026-02-02 OPEN'),
   ('SC-039', 'E', 'STEP', 'vault-short', 'REJECTED:VAULT_INSUFFICIENT_CASH'),
+  ('SC-039', 'E', 'DATES', 'vault-short', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'FIELD', 'vault-short', 'amount'),
   ('SC-039', 'E', 'STEP', 'scale-before-vault', 'REJECTED:AMOUNT_SCALE'),
-  ('SC-039', 'E', 'STEP', 'open-above', 'PENDING_APPROVAL');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-039', 'E', 'DATES', 'scale-before-vault', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'FIELD', 'scale-before-vault', 'amount'),
+  ('SC-039', 'E', 'STEP', 'open-above', 'PENDING_APPROVAL'),
+  ('SC-039', 'E', 'DATES', 'open-above', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'open-above-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-039', 'E', 'DATES', 'open-above-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'FIELD', 'open-above-other-branch', 'approvalId'),
   ('SC-039', 'E', 'STEP', 'open-above-approve', 'POSTED J1'),
+  ('SC-039', 'E', 'DATES', 'open-above-approve', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'RESULT', 'open-above-approve', 'approvalStatus'),
   ('SC-039', 'E', 'STEP', 'whole-vault', 'PENDING_APPROVAL'),
+  ('SC-039', 'E', 'DATES', 'whole-vault', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'open-small', 'POSTED J2'),
+  ('SC-039', 'E', 'DATES', 'open-small', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'whole-vault-head-teller', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-039', 'E', 'DATES', 'whole-vault-head-teller', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'FIELD', 'whole-vault-head-teller', 'approvalId'),
   ('SC-039', 'E', 'STEP', 'whole-vault-approve', 'REJECTED:VAULT_INSUFFICIENT_CASH'),
+  ('SC-039', 'E', 'DATES', 'whole-vault-approve', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'FIELD', 'whole-vault-approve', 'amount'),
   ('SC-039', 'E', 'STEP', 'whole-vault-reject', 'COMPLETED'),
+  ('SC-039', 'E', 'DATES', 'whole-vault-reject', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'RESULT', 'whole-vault-reject', 'approvalStatus'),
   ('SC-039', 'E', 'STEP', 'rest-of-vault', 'PENDING_APPROVAL'),
+  ('SC-039', 'E', 'DATES', 'rest-of-vault', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'rest-of-vault-approve', 'POSTED J3'),
+  ('SC-039', 'E', 'DATES', 'rest-of-vault-approve', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'RESULT', 'rest-of-vault-approve', 'approvalStatus'),
   ('SC-039', 'E', 'STEP', 'close-short', 'PENDING_APPROVAL'),
+  ('SC-039', 'E', 'DATES', 'close-short', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'deposit-meanwhile', 'POSTED J4'),
+  ('SC-039', 'E', 'DATES', 'deposit-meanwhile', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'eod-refused', 'REJECTED:TILLS_STILL_OPEN'),
+  ('SC-039', 'E', 'DATES', 'eod-refused', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'close-short-approve', 'POSTED J5'),
+  ('SC-039', 'E', 'DATES', 'close-short-approve', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'RESULT', 'close-short-approve', 'approvalStatus exceptionId tillDifference'),
   ('SC-039', 'E', 'STEP', 'close-over', 'PENDING_APPROVAL'),
+  ('SC-039', 'E', 'DATES', 'close-over', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'close-over-approve', 'POSTED J6'),
+  ('SC-039', 'E', 'DATES', 'close-over-approve', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'RESULT', 'close-over-approve', 'approvalStatus exceptionId tillDifference'),
   ('SC-039', 'E', 'STEP', 'open-at-authority', 'POSTED J7'),
+  ('SC-039', 'E', 'DATES', 'open-at-authority', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'close-at-authority', 'PENDING_APPROVAL'),
+  ('SC-039', 'E', 'DATES', 'close-at-authority', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'close-at-authority-approve', 'POSTED J8'),
+  ('SC-039', 'E', 'DATES', 'close-at-authority-approve', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'RESULT', 'close-at-authority-approve'
+    , 'approvalStatus exceptionId tillDifference'),
   ('SC-039', 'E', 'STEP', 'close-rest', 'PENDING_APPROVAL'),
+  ('SC-039', 'E', 'DATES', 'close-rest', '2026-01-30 2026-01-30'),
   ('SC-039', 'E', 'STEP', 'close-rest-head-teller', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-039', 'E', 'DATES', 'close-rest-head-teller', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'FIELD', 'close-rest-head-teller', 'approvalId'),
   ('SC-039', 'E', 'STEP', 'close-rest-approve', 'POSTED J9'),
+  ('SC-039', 'E', 'DATES', 'close-rest-approve', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'RESULT', 'close-rest-approve', 'approvalStatus exceptionId tillDifference'),
   ('SC-039', 'E', 'STEP', 'close-small', 'POSTED J10'),
+  ('SC-039', 'E', 'DATES', 'close-small', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'RESULT', 'close-small', 'tillDifference'),
   ('SC-039', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-039', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-039', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-039', 'E', 'JOURNAL', 'J1'
     , 'TIL 2026-01-30 001 001/1010/-/IDR/C/50000001.00 001/1020/-/IDR/D/50000001.00'),
   ('SC-039', 'E', 'JOURNAL', 'J2'
@@ -8585,33 +10136,85 @@ insert into TEST_FACT (
   ('SC-039', 'E', 'OPEN', 'exceptions CASH_DIFFERENCE', '4'),
   ('SC-039', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-040', 'E', 'STEP', 'teller-closes-other', 'REJECTED:FORBIDDEN'),
+  ('SC-040', 'E', 'DATES', 'teller-closes-other', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'FIELD', 'teller-closes-other', 'tellerId'),
   ('SC-040', 'E', 'STEP', 'permission-before-till', 'REJECTED:FORBIDDEN'),
+  ('SC-040', 'E', 'DATES', 'permission-before-till', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'FIELD', 'permission-before-till', 'tellerId'),
   ('SC-040', 'E', 'STEP', 'no-open-till', 'REJECTED:TILL_NOT_OPEN'),
+  ('SC-040', 'E', 'DATES', 'no-open-till', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'FIELD', 'no-open-till', 'tellerId'),
   ('SC-040', 'E', 'STEP', 'no-open-till-other-branch', 'REJECTED:TILL_NOT_OPEN'),
+  ('SC-040', 'E', 'DATES', 'no-open-till-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'FIELD', 'no-open-till-other-branch', 'tellerId'),
   ('SC-040', 'E', 'STEP', 'other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-040', 'E', 'DATES', 'other-branch', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'FIELD', 'other-branch', 'tellerId'),
   ('SC-040', 'E', 'STEP', 'branch-before-scale', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-040', 'E', 'DATES', 'branch-before-scale', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'FIELD', 'branch-before-scale', 'tellerId'),
   ('SC-040', 'E', 'STEP', 'deposit', 'PENDING_APPROVAL'),
+  ('SC-040', 'E', 'DATES', 'deposit', '2026-01-30 2026-01-30'),
   ('SC-040', 'E', 'STEP', 'close-for-teller', 'PENDING_APPROVAL'),
+  ('SC-040', 'E', 'DATES', 'close-for-teller', '2026-01-30 2026-01-30'),
   ('SC-040', 'E', 'STEP', 'close-for-teller-self', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-040', 'E', 'DATES', 'close-for-teller-self', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'FIELD', 'close-for-teller-self', 'approvalId'),
   ('SC-040', 'E', 'STEP', 'close-for-teller-approve', 'POSTED J1'),
+  ('SC-040', 'E', 'DATES', 'close-for-teller-approve', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'RESULT', 'close-for-teller-approve'
+    , 'approvalStatus exceptionId tillDifference'),
   ('SC-040', 'E', 'STEP', 'reopen', 'POSTED J2'),
+  ('SC-040', 'E', 'DATES', 'reopen', '2026-01-30 2026-01-30'),
   ('SC-040', 'E', 'STEP', 'deposit-approve', 'REJECTED:TILL_NOT_OPEN'),
+  ('SC-040', 'E', 'DATES', 'deposit-approve', '2026-01-30 2026-01-30'),
   ('SC-040', 'E', 'STEP', 'deposit-reject', 'COMPLETED'),
+  ('SC-040', 'E', 'DATES', 'deposit-reject', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'RESULT', 'deposit-reject', 'approvalStatus'),
   ('SC-040', 'E', 'STEP', 'close-own-id', 'POSTED J3'),
+  ('SC-040', 'E', 'DATES', 'close-own-id', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'RESULT', 'close-own-id', 'tillDifference'),
   ('SC-040', 'E', 'STEP', 'open-third', 'POSTED J4'),
+  ('SC-040', 'E', 'DATES', 'open-third', '2026-01-30 2026-01-30'),
   ('SC-040', 'E', 'STEP', 'close-large', 'PENDING_APPROVAL'),
+  ('SC-040', 'E', 'DATES', 'close-large', '2026-01-30 2026-01-30'),
   ('SC-040', 'E', 'STEP', 'close-large-head-teller', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-040', 'E', 'DATES', 'close-large-head-teller', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'FIELD', 'close-large-head-teller', 'approvalId'),
   ('SC-040', 'E', 'STEP', 'close-large-approve', 'POSTED J5'),
+  ('SC-040', 'E', 'DATES', 'close-large-approve', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'RESULT', 'close-large-approve', 'approvalStatus exceptionId tillDifference'),
   ('SC-040', 'E', 'STEP', 'head-teller-open', 'POSTED J6'),
+  ('SC-040', 'E', 'DATES', 'head-teller-open', '2026-01-30 2026-01-30');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-040', 'E', 'STEP', 'head-teller-close', 'PENDING_APPROVAL'),
+  ('SC-040', 'E', 'DATES', 'head-teller-close', '2026-01-30 2026-01-30'),
   ('SC-040', 'E', 'STEP', 'head-teller-close-owner', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-040', 'E', 'DATES', 'head-teller-close-owner', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'FIELD', 'head-teller-close-owner', 'approvalId'),
   ('SC-040', 'E', 'STEP', 'head-teller-close-owner-reject', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-040', 'E', 'DATES', 'head-teller-close-owner-reject', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'FIELD', 'head-teller-close-owner-reject', 'approvalId'),
   ('SC-040', 'E', 'STEP', 'head-teller-close-approve', 'POSTED J7'),
+  ('SC-040', 'E', 'DATES', 'head-teller-close-approve', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'RESULT', 'head-teller-close-approve'
+    , 'approvalStatus exceptionId tillDifference'),
   ('SC-040', 'E', 'STEP', 'head-teller-reopen', 'POSTED J8'),
+  ('SC-040', 'E', 'DATES', 'head-teller-reopen', '2026-01-30 2026-01-30'),
   ('SC-040', 'E', 'STEP', 'head-teller-exact', 'POSTED J9'),
+  ('SC-040', 'E', 'DATES', 'head-teller-exact', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'RESULT', 'head-teller-exact', 'tillDifference'),
   ('SC-040', 'E', 'STEP', 'absent-open', 'POSTED J10'),
+  ('SC-040', 'E', 'DATES', 'absent-open', '2026-01-30 2026-01-30'),
   ('SC-040', 'E', 'STEP', 'absent-close', 'POSTED J11'),
+  ('SC-040', 'E', 'DATES', 'absent-close', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'RESULT', 'absent-close', 'tillDifference'),
   ('SC-040', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-040', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-040', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-040', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/99990000.00 001/1020/-/IDR/C/100000000.00 00'
     concat '1/5030/-/IDR/D/10000.00'),
@@ -8693,38 +10296,86 @@ insert into TEST_FACT (
   ('SC-040', 'E', 'OPEN', 'exceptions CASH_DIFFERENCE', '3'),
   ('SC-040', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-041', 'E', 'STEP', 'timeout', 'POSTED J1'),
+  ('SC-041', 'E', 'DATES', 'timeout', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'RESULT', 'timeout', 'exceptionId orderId orderStatus'),
   ('SC-041', 'E', 'STEP', 'own-refund', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-041', 'E', 'DATES', 'own-refund', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'own-refund', 'orderId'),
   ('SC-041', 'E', 'STEP', 'own-settlement', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-041', 'E', 'DATES', 'own-settlement', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'own-settlement', 'orderId'),
   ('SC-041', 'E', 'STEP', 'refund', 'PENDING_APPROVAL'),
+  ('SC-041', 'E', 'DATES', 'refund', '2026-01-30 2026-01-30'),
   ('SC-041', 'E', 'STEP', 'refund-by-maker', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-041', 'E', 'DATES', 'refund-by-maker', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'refund-by-maker', 'approvalId'),
   ('SC-041', 'E', 'STEP', 'refund-by-maker-reject', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-041', 'E', 'DATES', 'refund-by-maker-reject', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'refund-by-maker-reject', 'approvalId'),
   ('SC-041', 'E', 'STEP', 'refund-self', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-041', 'E', 'DATES', 'refund-self', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'refund-self', 'approvalId'),
   ('SC-041', 'E', 'STEP', 'refund-manager', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-041', 'E', 'DATES', 'refund-manager', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'refund-manager', 'approvalId'),
   ('SC-041', 'E', 'STEP', 'refund-approve', 'POSTED J2'),
+  ('SC-041', 'E', 'DATES', 'refund-approve', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'RESULT', 'refund-approve', 'approvalStatus orderId orderStatus'),
   ('SC-041', 'E', 'STEP', 'own-after-refund', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-041', 'E', 'DATES', 'own-after-refund', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'own-after-refund', 'orderId'),
   ('SC-041', 'E', 'STEP', 'refund-again', 'REJECTED:ORDER_NOT_IN_DOUBT'),
+  ('SC-041', 'E', 'DATES', 'refund-again', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'refund-again', 'orderId'),
   ('SC-041', 'E', 'STEP', 'large', 'PENDING_APPROVAL'),
+  ('SC-041', 'E', 'DATES', 'large', '2026-01-30 2026-01-30'),
   ('SC-041', 'E', 'STEP', 'large-approve', 'POSTED J3'),
+  ('SC-041', 'E', 'DATES', 'large-approve', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'RESULT', 'large-approve'
+    , 'approvalStatus exceptionId orderId orderStatus riskFlags'),
   ('SC-041', 'E', 'STEP', 'own-large', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-041', 'E', 'DATES', 'own-large', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'own-large', 'orderId'),
   ('SC-041', 'E', 'STEP', 'settle-large', 'PENDING_APPROVAL'),
+  ('SC-041', 'E', 'DATES', 'settle-large', '2026-01-30 2026-01-30'),
   ('SC-041', 'E', 'STEP', 'settle-large-approve', 'POSTED J4'),
+  ('SC-041', 'E', 'DATES', 'settle-large-approve', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'RESULT', 'settle-large-approve', 'approvalStatus orderId orderStatus'),
   ('SC-041', 'E', 'STEP', 'mobile-timeout', 'POSTED J5'),
+  ('SC-041', 'E', 'DATES', 'mobile-timeout', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'RESULT', 'mobile-timeout', 'exceptionId orderId orderStatus'),
   ('SC-041', 'E', 'STEP', 'finance-request', 'REJECTED:FORBIDDEN'),
+  ('SC-041', 'E', 'DATES', 'finance-request', '2026-01-30 2026-01-30'),
   ('SC-041', 'E', 'STEP', 'settle-mobile', 'PENDING_APPROVAL'),
+  ('SC-041', 'E', 'DATES', 'settle-mobile', '2026-01-30 2026-01-30'),
   ('SC-041', 'E', 'STEP', 'refund-mobile', 'PENDING_APPROVAL'),
+  ('SC-041', 'E', 'DATES', 'refund-mobile', '2026-01-30 2026-01-30'),
   ('SC-041', 'E', 'STEP', 'settle-mobile-approve', 'POSTED J6'),
+  ('SC-041', 'E', 'DATES', 'settle-mobile-approve', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'RESULT', 'settle-mobile-approve', 'approvalStatus orderId orderStatus'),
   ('SC-041', 'E', 'STEP', 'refund-mobile-late', 'REJECTED:ORDER_NOT_IN_DOUBT'),
+  ('SC-041', 'E', 'DATES', 'refund-mobile-late', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'refund-mobile-late', 'orderId'),
   ('SC-041', 'E', 'STEP', 'refund-mobile-reject', 'COMPLETED'),
+  ('SC-041', 'E', 'DATES', 'refund-mobile-reject', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'RESULT', 'refund-mobile-reject', 'approvalStatus'),
   ('SC-041', 'E', 'STEP', 'head-teller-order', 'POSTED J7'),
+  ('SC-041', 'E', 'DATES', 'head-teller-order', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'RESULT', 'head-teller-order', 'exceptionId orderId orderStatus'),
   ('SC-041', 'E', 'STEP', 'refund-head-teller', 'PENDING_APPROVAL'),
+  ('SC-041', 'E', 'DATES', 'refund-head-teller', '2026-01-30 2026-01-30'),
   ('SC-041', 'E', 'STEP', 'refund-by-head-teller', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-041', 'E', 'DATES', 'refund-by-head-teller', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'refund-by-head-teller', 'approvalId'),
   ('SC-041', 'E', 'STEP', 'refund-by-other-head-teller', 'REJECTED:AUTHORITY_INSUFFICIENT'),
-  ('SC-041', 'E', 'STEP', 'refund-head-teller-approve', 'POSTED J8');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-041', 'E', 'DATES', 'refund-by-other-head-teller', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'FIELD', 'refund-by-other-head-teller', 'approvalId'),
+  ('SC-041', 'E', 'STEP', 'refund-head-teller-approve', 'POSTED J8'),
+  ('SC-041', 'E', 'DATES', 'refund-head-teller-approve', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'RESULT', 'refund-head-teller-approve', 'approvalStatus orderId orderStatus'),
   ('SC-041', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-041', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-041', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-041', 'E', 'JOURNAL', 'J1'
     , 'EXO 2026-01-30 001 000/1900/-/IDR/D/1000000.00 000/2310/-/IDR/C/1000000.00 001/1'
     concat '900/-/IDR/C/1000000.00 001/2010/001400000001/IDR/D/2500.00 001/2010/001400000001'
@@ -8753,6 +10404,14 @@ insert into TEST_FACT (
     , 'REV 2026-01-30 000 reverses J7 000/1900/-/IDR/C/300000.00 000/2310/-/IDR/D/30000'
     concat '0.00 001/1900/-/IDR/D/300000.00 001/2010/001400000003/IDR/C/2500.00 001/2010/001'
     concat '400000003/IDR/C/300000.00 001/4010/-/IDR/D/2500.00'),
+  ('SC-041', 'E', 'NARRATIVE', 'J1', 'Synthetic Beneficiary'),
+  ('SC-041', 'E', 'NARRATIVE', 'J2', 'Synthetic Beneficiary'),
+  ('SC-041', 'E', 'NARRATIVE', 'J3', 'Synthetic Beneficiary'),
+  ('SC-041', 'E', 'NARRATIVE', 'J4', 'Synthetic Beneficiary'),
+  ('SC-041', 'E', 'NARRATIVE', 'J5', 'Synthetic Beneficiary'),
+  ('SC-041', 'E', 'NARRATIVE', 'J6', 'Synthetic Beneficiary'),
+  ('SC-041', 'E', 'NARRATIVE', 'J7', 'Synthetic Beneficiary'),
+  ('SC-041', 'E', 'NARRATIVE', 'J8', 'Synthetic Beneficiary'),
   ('SC-041', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12500000.00 12500000.00 .000000 .00'),
   ('SC-041', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7297500.00 7297500.00 .000000 .00'),
@@ -8776,7 +10435,11 @@ insert into TEST_FACT (
   ('SC-041', 'E', 'ACCOUNT', '003410000001'
     , 'IDR ACTIVE NONE 549970000.00 549970000.00 .000000 .00'),
   ('SC-041', 'E', 'GL', '000/1030/IDR', '2000000000.00'),
-  ('SC-041', 'E', 'GL', '000/1110/IDR', '19999500000.00'),
+  ('SC-041', 'E', 'GL', '000/1110/IDR', '19999500000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-041', 'E', 'GL', '000/1120/IDR', '20000000000.00'),
   ('SC-041', 'E', 'GL', '000/1130/IDR', '49700000000.00'),
   ('SC-041', 'E', 'GL', '000/1140/IDR', '1000000000.00'),
@@ -8814,27 +10477,60 @@ insert into TEST_FACT (
   ('SC-041', 'E', 'OPEN', 'orders BIFAST:300000.00:REJECTED', '1'),
   ('SC-041', 'E', 'OPEN', 'orders BIFAST:500000.00:SETTLED', '1'),
   ('SC-041', 'E', 'OPEN', 'orders RTGS:300000000.00:SETTLED', '1'),
-  ('SC-041', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF', '1'),
+  ('SC-041', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF:300030000.00', '1'),
   ('SC-041', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-041', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-042', 'E', 'STEP', 'entry', 'PENDING_APPROVAL'),
+  ('SC-042', 'E', 'DATES', 'entry', '2026-01-30 2026-01-30'),
   ('SC-042', 'E', 'STEP', 'entry-approve', 'POSTED J1'),
+  ('SC-042', 'E', 'DATES', 'entry-approve', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'RESULT', 'entry-approve', 'approvalStatus'),
   ('SC-042', 'E', 'STEP', 'by-teller', 'REJECTED:FORBIDDEN'),
+  ('SC-042', 'E', 'DATES', 'by-teller', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'by-teller', 'reference'),
   ('SC-042', 'E', 'STEP', 'by-back-office', 'REJECTED:FORBIDDEN'),
+  ('SC-042', 'E', 'DATES', 'by-back-office', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'by-back-office', 'reference'),
   ('SC-042', 'E', 'STEP', 'finance-on-transfer', 'REJECTED:FORBIDDEN'),
+  ('SC-042', 'E', 'DATES', 'finance-on-transfer', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'finance-on-transfer', 'reference'),
   ('SC-042', 'E', 'STEP', 'finance-on-till-code', 'REJECTED:NOT_REVERSIBLE'),
+  ('SC-042', 'E', 'DATES', 'finance-on-till-code', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'finance-on-till-code', 'reference'),
   ('SC-042', 'E', 'STEP', 'reversal', 'PENDING_APPROVAL'),
+  ('SC-042', 'E', 'DATES', 'reversal', '2026-01-30 2026-01-30'),
   ('SC-042', 'E', 'STEP', 'reversal-back-office', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-042', 'E', 'DATES', 'reversal-back-office', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'reversal-back-office', 'approvalId'),
   ('SC-042', 'E', 'STEP', 'reversal-back-office-reject', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-042', 'E', 'DATES', 'reversal-back-office-reject', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'reversal-back-office-reject', 'approvalId'),
   ('SC-042', 'E', 'STEP', 'reversal-manager', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-042', 'E', 'DATES', 'reversal-manager', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'reversal-manager', 'approvalId'),
   ('SC-042', 'E', 'STEP', 'reversal-self', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-042', 'E', 'DATES', 'reversal-self', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'reversal-self', 'approvalId'),
   ('SC-042', 'E', 'STEP', 'reversal-approve', 'POSTED J2'),
+  ('SC-042', 'E', 'DATES', 'reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'RESULT', 'reversal-approve', 'approvalStatus'),
   ('SC-042', 'E', 'STEP', 'already-reversed', 'REJECTED:ALREADY_REVERSED'),
+  ('SC-042', 'E', 'DATES', 'already-reversed', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'already-reversed', 'reference'),
   ('SC-042', 'E', 'STEP', 'transfer-reversal', 'PENDING_APPROVAL'),
+  ('SC-042', 'E', 'DATES', 'transfer-reversal', '2026-01-30 2026-01-30'),
   ('SC-042', 'E', 'STEP', 'transfer-reversal-finance', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-042', 'E', 'DATES', 'transfer-reversal-finance', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'transfer-reversal-finance', 'approvalId'),
   ('SC-042', 'E', 'STEP', 'transfer-reversal-finance-reject', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-042', 'E', 'DATES', 'transfer-reversal-finance-reject', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'FIELD', 'transfer-reversal-finance-reject', 'approvalId'),
   ('SC-042', 'E', 'STEP', 'transfer-reversal-approve', 'POSTED J3'),
+  ('SC-042', 'E', 'DATES', 'transfer-reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'RESULT', 'transfer-reversal-approve', 'approvalStatus'),
   ('SC-042', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-042', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-042', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-042', 'E', 'JOURNAL', 'J1'
     , 'GLJ 2026-01-30 000 001/2990/-/IDR/C/6000000000.00 001/5900/-/IDR/D/6000000000.00'),
   ('SC-042', 'E', 'JOURNAL', 'J2'
@@ -8843,6 +10539,9 @@ insert into TEST_FACT (
   ('SC-042', 'E', 'JOURNAL', 'J3'
     , 'REV 2026-01-30 001 reverses NX40018 001/2010/001400000001/IDR/C/250000.00 001/20'
     concat '10/001400000002/IDR/D/250000.00'),
+  ('SC-042', 'E', 'NARRATIVE', 'J1', 'Manual entry'),
+  ('SC-042', 'E', 'NARRATIVE', 'J2', 'Customer correction'),
+  ('SC-042', 'E', 'NARRATIVE', 'J3', 'Customer correction'),
   ('SC-042', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12750000.00 12750000.00 .000000 .00'),
   ('SC-042', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7550000.00 7550000.00 .000000 .00'),
@@ -8898,21 +10597,49 @@ insert into TEST_FACT (
   ('SC-042', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-042', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-043', 'E', 'STEP', 'bill', 'POSTED J1'),
+  ('SC-043', 'E', 'DATES', 'bill', '2026-01-30 2026-01-30'),
   ('SC-043', 'E', 'STEP', 'till-close', 'POSTED J2'),
+  ('SC-043', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-043', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-043', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-043', 'E', 'DATES', 'eod', '2026-01-30 2026-01-30'),
+  ('SC-043', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-043', 'E', 'STEP', 'eom', 'COMPLETED'),
+  ('SC-043', 'E', 'DATES', 'eom', '2026-01-30 2026-01-30'),
+  ('SC-043', 'E', 'RESULT', 'eom', 'runId runStatus steps'),
   ('SC-043', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-043', 'E', 'DATES', 'sod', '2026-02-02 2026-02-02'),
+  ('SC-043', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-043', 'E', 'STEP', 'tax', 'PENDING_APPROVAL'),
+  ('SC-043', 'E', 'DATES', 'tax', '2026-02-02 2026-02-02'),
   ('SC-043', 'E', 'STEP', 'tax-approve', 'POSTED J37'),
+  ('SC-043', 'E', 'DATES', 'tax-approve', '2026-02-02 2026-02-02'),
+  ('SC-043', 'E', 'RESULT', 'tax-approve', 'approvalStatus'),
   ('SC-043', 'E', 'STEP', 'biller', 'PENDING_APPROVAL'),
+  ('SC-043', 'E', 'DATES', 'biller', '2026-02-02 2026-02-02'),
   ('SC-043', 'E', 'STEP', 'biller-approve', 'POSTED J38'),
+  ('SC-043', 'E', 'DATES', 'biller-approve', '2026-02-02 2026-02-02'),
+  ('SC-043', 'E', 'RESULT', 'biller-approve', 'approvalStatus'),
   ('SC-043', 'E', 'STEP', 'funding', 'PENDING_APPROVAL'),
+  ('SC-043', 'E', 'DATES', 'funding', '2026-02-02 2026-02-02'),
   ('SC-043', 'E', 'STEP', 'funding-approve', 'POSTED J39'),
+  ('SC-043', 'E', 'DATES', 'funding-approve', '2026-02-02 2026-02-02'),
+  ('SC-043', 'E', 'RESULT', 'funding-approve', 'approvalStatus'),
   ('SC-043', 'E', 'STEP', 'suspense', 'REJECTED:GL_ACCOUNT_INVALID'),
+  ('SC-043', 'E', 'DATES', 'suspense', '2026-02-02 2026-02-02'),
+  ('SC-043', 'E', 'FIELD', 'suspense', 'lines[0].gl'),
   ('SC-043', 'E', 'STEP', 'clearing', 'REJECTED:GL_ACCOUNT_INVALID'),
+  ('SC-043', 'E', 'DATES', 'clearing', '2026-02-02 2026-02-02'),
+  ('SC-043', 'E', 'FIELD', 'clearing', 'lines[0].gl'),
   ('SC-043', 'E', 'STEP', 'fx-position', 'REJECTED:GL_ACCOUNT_INVALID'),
+  ('SC-043', 'E', 'DATES', 'fx-position', '2026-02-02 2026-02-02'),
+  ('SC-043', 'E', 'FIELD', 'fx-position', 'lines[0].gl'),
   ('SC-043', 'E', 'STEP', 'interest-payable', 'REJECTED:GL_ACCOUNT_INVALID'),
+  ('SC-043', 'E', 'DATES', 'interest-payable', '2026-02-02 2026-02-02'),
+  ('SC-043', 'E', 'FIELD', 'interest-payable', 'lines[0].gl'),
   ('SC-043', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-043', 'E', 'DATES', 'reconcile', '2026-02-02 2026-02-02'),
+  ('SC-043', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-043', 'E', 'JOURNAL', 'J1'
     , 'BIL 2026-01-30 001 000/1900/-/IDR/D/350000.00 000/2400/-/IDR/C/350000.00 001/190'
     concat '0/-/IDR/C/350000.00 001/2010/001400000003/IDR/D/2500.00 001/2010/001400000003/ID'
@@ -8930,7 +10657,11 @@ insert into TEST_FACT (
   ('SC-043', 'E', 'JOURNAL', 'J9'
     , 'ACS 2026-01-30 000 003/2100/-/IDR/C/35195.00 003/5010/-/IDR/D/35195.00'),
   ('SC-043', 'E', 'JOURNAL', 'J10'
-    , 'ACT 2026-01-30 000 001/2100/-/IDR/C/2671.00 001/5020/-/IDR/D/2671.00'),
+    , 'ACT 2026-01-30 000 001/2100/-/IDR/C/2671.00 001/5020/-/IDR/D/2671.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-043', 'E', 'JOURNAL', 'J11'
     , 'INC 2026-01-30 000 001/2010/001400000001/IDR/C/1541.00 001/2010/001400000001/IDR'
     concat '/D/308.00 001/2100/-/IDR/D/1541.00 001/2200/-/IDR/C/308.00'),
@@ -9007,6 +10738,10 @@ insert into TEST_FACT (
     , 'GLJ 2026-02-02 000 000/1130/-/IDR/C/350000.00 000/2400/-/IDR/D/350000.00'),
   ('SC-043', 'E', 'JOURNAL', 'J39'
     , 'GLJ 2026-02-02 000 000/1110/-/IDR/D/250000000.00 000/1130/-/IDR/C/250000000.00'),
+  ('SC-043', 'E', 'NARRATIVE', 'J1', 'SYN-2026-01'),
+  ('SC-043', 'E', 'NARRATIVE', 'J37', 'Manual entry'),
+  ('SC-043', 'E', 'NARRATIVE', 'J38', 'Manual entry'),
+  ('SC-043', 'E', 'NARRATIVE', 'J39', 'Manual entry'),
   ('SC-043', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12513315.00 12513315.00 .000000 .00'),
   ('SC-043', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7790257.00 7790257.00 .000000 .00'),
@@ -9015,11 +10750,7 @@ insert into TEST_FACT (
   ('SC-043', 'E', 'ACCOUNT', '001400000006', 'IDR DORMANT NONE 2000082.00 2000082.00 .000000 .00'),
   ('SC-043', 'E', 'ACCOUNT', '001400000007', 'IDR ACTIVE DEBIT 2990123.00 2990123.00 .000000 .00'),
   ('SC-043', 'E', 'ACCOUNT', '001410000001'
-    , 'IDR ACTIVE NONE 29275963.00 29275963.00 .000000 .00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    , 'IDR ACTIVE NONE 29275963.00 29275963.00 .000000 .00'),
   ('SC-043', 'E', 'ACCOUNT', '001420000001', 'USD ACTIVE NONE 1000.02 1000.02 .000000 .00'),
   ('SC-043', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.01 500.01 .000000 .00'),
   ('SC-043', 'E', 'ACCOUNT', '001420000003', 'EUR ACTIVE NONE 300.01 300.01 .000000 .00'),
@@ -9088,48 +10819,126 @@ insert into TEST_FACT (
     concat 'D:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:S'
     concat 'CHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008'
     concat '.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-043', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:46:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-043', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:46:0'),
+  ('SC-043', 'E', 'BATCH', '3'
+    , 'SOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
   ('SC-043', 'E', 'DAY', 'day', '2026-02-02 OPEN'),
   ('SC-044', 'E', 'STEP', 'stale', 'REJECTED:FX_RATE_UNAVAILABLE'),
+  ('SC-044', 'E', 'DATES', 'stale', '2026-02-03 2026-02-03'),
   ('SC-044', 'E', 'STEP', 'by-teller', 'REJECTED:FORBIDDEN'),
+  ('SC-044', 'E', 'DATES', 'by-teller', '2026-02-03 2026-02-03'),
   ('SC-044', 'E', 'STEP', 'rupiah', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'rupiah', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'rupiah', 'currency'),
   ('SC-044', 'E', 'STEP', 'unknown-currency', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'unknown-currency', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'unknown-currency', 'currency'),
   ('SC-044', 'E', 'STEP', 'future-date', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'future-date', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'future-date', 'rateDate'),
   ('SC-044', 'E', 'STEP', 'short-date', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'short-date', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'short-date', 'rateDate'),
   ('SC-044', 'E', 'STEP', 'buy-above-mid', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'buy-above-mid', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'buy-above-mid', 'mid'),
   ('SC-044', 'E', 'STEP', 'mid-above-sell', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'mid-above-sell', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'mid-above-sell', 'mid'),
   ('SC-044', 'E', 'STEP', 'zero-buy', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'zero-buy', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'zero-buy', 'buy'),
   ('SC-044', 'E', 'STEP', 'above-maximum', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'above-maximum', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'above-maximum', 'sell'),
   ('SC-044', 'E', 'STEP', 'seven-decimals', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'seven-decimals', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'seven-decimals', 'buy'),
   ('SC-044', 'E', 'STEP', 'grouped', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'grouped', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'grouped', 'buy'),
   ('SC-044', 'E', 'STEP', 'missing-mid', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-044', 'E', 'DATES', 'missing-mid', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'missing-mid', 'mid'),
   ('SC-044', 'E', 'STEP', 'first', 'PENDING_APPROVAL'),
+  ('SC-044', 'E', 'DATES', 'first', '2026-02-03 2026-02-03'),
   ('SC-044', 'E', 'STEP', 'first-self', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-044', 'E', 'DATES', 'first-self', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'first-self', 'approvalId'),
   ('SC-044', 'E', 'STEP', 'first-manager', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-044', 'E', 'DATES', 'first-manager', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'first-manager', 'approvalId'),
   ('SC-044', 'E', 'STEP', 'before-approval', 'REJECTED:FX_RATE_UNAVAILABLE'),
+  ('SC-044', 'E', 'DATES', 'before-approval', '2026-02-03 2026-02-03'),
   ('SC-044', 'E', 'STEP', 'first-approve', 'COMPLETED'),
+  ('SC-044', 'E', 'DATES', 'first-approve', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'first-approve', 'approvalStatus'),
   ('SC-044', 'E', 'STEP', 'deal-one', 'POSTED J1'),
+  ('SC-044', 'E', 'DATES', 'deal-one', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'deal-one', 'idrAmount rate'),
   ('SC-044', 'E', 'STEP', 'large', 'PENDING_APPROVAL'),
+  ('SC-044', 'E', 'DATES', 'large', '2026-02-03 2026-02-03'),
   ('SC-044', 'E', 'STEP', 'second', 'PENDING_APPROVAL'),
+  ('SC-044', 'E', 'DATES', 'second', '2026-02-03 2026-02-03'),
   ('SC-044', 'E', 'STEP', 'second-approve', 'COMPLETED'),
+  ('SC-044', 'E', 'DATES', 'second-approve', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'second-approve', 'approvalStatus'),
   ('SC-044', 'E', 'STEP', 'deal-two', 'POSTED J2'),
+  ('SC-044', 'E', 'DATES', 'deal-two', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'deal-two', 'idrAmount rate'),
   ('SC-044', 'E', 'STEP', 'large-head-teller', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-044', 'E', 'DATES', 'large-head-teller', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'large-head-teller', 'approvalId'),
   ('SC-044', 'E', 'STEP', 'large-approve', 'POSTED J3'),
+  ('SC-044', 'E', 'DATES', 'large-approve', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'large-approve', 'approvalStatus idrAmount rate riskFlags'),
   ('SC-044', 'E', 'STEP', 'falling', 'PENDING_APPROVAL'),
+  ('SC-044', 'E', 'DATES', 'falling', '2026-02-03 2026-02-03'),
   ('SC-044', 'E', 'STEP', 'replacement', 'PENDING_APPROVAL'),
+  ('SC-044', 'E', 'DATES', 'replacement', '2026-02-03 2026-02-03'),
   ('SC-044', 'E', 'STEP', 'replacement-approve', 'COMPLETED'),
+  ('SC-044', 'E', 'DATES', 'replacement-approve', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'replacement-approve', 'approvalStatus'),
   ('SC-044', 'E', 'STEP', 'deal-three', 'POSTED J4'),
+  ('SC-044', 'E', 'DATES', 'deal-three', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'deal-three', 'idrAmount rate'),
   ('SC-044', 'E', 'STEP', 'falling-head-teller', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-044', 'E', 'DATES', 'falling-head-teller', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'FIELD', 'falling-head-teller', 'approvalId'),
   ('SC-044', 'E', 'STEP', 'falling-approve', 'POSTED J5'),
+  ('SC-044', 'E', 'DATES', 'falling-approve', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'falling-approve', 'approvalStatus idrAmount rate riskFlags'),
   ('SC-044', 'E', 'STEP', 'older', 'PENDING_APPROVAL'),
+  ('SC-044', 'E', 'DATES', 'older', '2026-02-03 2026-02-03'),
   ('SC-044', 'E', 'STEP', 'older-approve', 'COMPLETED'),
+  ('SC-044', 'E', 'DATES', 'older-approve', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'older-approve', 'approvalStatus'),
   ('SC-044', 'E', 'STEP', 'deal-four', 'POSTED J6'),
+  ('SC-044', 'E', 'DATES', 'deal-four', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'deal-four', 'idrAmount rate'),
   ('SC-044', 'E', 'STEP', 'other-currency', 'REJECTED:FX_RATE_UNAVAILABLE'),
+  ('SC-044', 'E', 'DATES', 'other-currency', '2026-02-03 2026-02-03'),
   ('SC-044', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-044', 'E', 'DATES', 'reconcile', '2026-02-03 2026-02-03'),
+  ('SC-044', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-044', 'E', 'JOURNAL', 'J1'
     , 'FXD 2026-02-03 001 000/1300/-/USD/C/100.00 000/1310/-/IDR/D/1660000.00 000/1900/'
     concat '-/IDR/C/1660000.00 000/1900/-/USD/D/100.00 001/1900/-/IDR/D/1660000.00 001/1900/'
     concat '-/USD/C/100.00 001/2010/001400000001/IDR/C/1660000.00 001/2010/001420000001/USD/'
-    concat 'D/100.00'),
+    concat 'D/100.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-044', 'E', 'JOURNAL', 'J2'
     , 'FXD 2026-02-03 001 000/1300/-/USD/C/100.00 000/1310/-/IDR/D/1670050.00 000/1900/'
     concat '-/IDR/C/1670050.00 000/1900/-/USD/D/100.00 001/1900/-/IDR/D/1670050.00 001/1900/'
@@ -9214,38 +11023,90 @@ insert into TEST_FACT (
   ('SC-044', 'E', 'GL', '003/2010/IDR', '-6400000.00'),
   ('SC-044', 'E', 'GL', '003/2020/IDR', '-354936300.00'),
   ('SC-044', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
-  ('SC-044', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF', '2'),
+  ('SC-044', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF:244200000.00', '1'),
+  ('SC-044', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF:250863700.00', '1'),
   ('SC-044', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-044', 'E', 'DAY', 'day', '2026-02-03 OPEN'),
   ('SC-045', 'E', 'STEP', 'by-teller', 'REJECTED:FORBIDDEN'),
+  ('SC-045', 'E', 'DATES', 'by-teller', '2026-01-30 2026-01-30'),
   ('SC-045', 'E', 'STEP', 'unknown-account', 'REJECTED:ACCOUNT_NOT_FOUND'),
+  ('SC-045', 'E', 'DATES', 'unknown-account', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'unknown-account', 'accountNo'),
   ('SC-045', 'E', 'STEP', 'deposit-account', 'REJECTED:PRODUCT_NOT_ELIGIBLE'),
+  ('SC-045', 'E', 'DATES', 'deposit-account', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'deposit-account', 'accountNo'),
   ('SC-045', 'E', 'STEP', 'dormant-account', 'REJECTED:ACCOUNT_DORMANT'),
+  ('SC-045', 'E', 'DATES', 'dormant-account', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'dormant-account', 'accountNo'),
   ('SC-045', 'E', 'STEP', 'usd-account', 'REJECTED:CURRENCY_MISMATCH'),
+  ('SC-045', 'E', 'DATES', 'usd-account', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'usd-account', 'accountNo'),
   ('SC-045', 'E', 'STEP', 'restrict-usd', 'PENDING_APPROVAL'),
+  ('SC-045', 'E', 'DATES', 'restrict-usd', '2026-01-30 2026-01-30'),
   ('SC-045', 'E', 'STEP', 'restrict-usd-approve', 'COMPLETED'),
+  ('SC-045', 'E', 'DATES', 'restrict-usd-approve', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'RESULT', 'restrict-usd-approve', 'approvalStatus'),
   ('SC-045', 'E', 'STEP', 'restriction-before-currency', 'REJECTED:ACCOUNT_RESTRICTED'),
+  ('SC-045', 'E', 'DATES', 'restriction-before-currency', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'restriction-before-currency', 'accountNo'),
   ('SC-045', 'E', 'STEP', 'close-by-teller', 'REJECTED:FORBIDDEN'),
+  ('SC-045', 'E', 'DATES', 'close-by-teller', '2026-01-30 2026-01-30'),
   ('SC-045', 'E', 'STEP', 'open', 'COMPLETED'),
+  ('SC-045', 'E', 'DATES', 'open', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'RESULT', 'open', 'vaNo'),
   ('SC-045', 'E', 'STEP', 'pay', 'POSTED J1'),
+  ('SC-045', 'E', 'DATES', 'pay', '2026-01-30 2026-01-30'),
   ('SC-045', 'E', 'STEP', 'close-blocked', 'REJECTED:BALANCE_NOT_ZERO'),
+  ('SC-045', 'E', 'DATES', 'close-blocked', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'close-blocked', 'accountNo'),
   ('SC-045', 'E', 'STEP', 'close-virtual', 'COMPLETED'),
+  ('SC-045', 'E', 'DATES', 'close-virtual', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'RESULT', 'close-virtual', 'vaNo'),
   ('SC-045', 'E', 'STEP', 'close-virtual-again', 'REJECTED:VA_NOT_FOUND'),
+  ('SC-045', 'E', 'DATES', 'close-virtual-again', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'close-virtual-again', 'vaNo'),
   ('SC-045', 'E', 'STEP', 'close-virtual-gone-other-branch', 'REJECTED:VA_NOT_FOUND'),
+  ('SC-045', 'E', 'DATES', 'close-virtual-gone-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'close-virtual-gone-other-branch', 'vaNo'),
   ('SC-045', 'E', 'STEP', 'close-virtual-unknown', 'REJECTED:VA_NOT_FOUND'),
+  ('SC-045', 'E', 'DATES', 'close-virtual-unknown', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'close-virtual-unknown', 'vaNo'),
   ('SC-045', 'E', 'STEP', 'pay-closed', 'REJECTED:VA_NOT_FOUND'),
+  ('SC-045', 'E', 'DATES', 'pay-closed', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'pay-closed', 'vaNo'),
   ('SC-045', 'E', 'STEP', 'close', 'PENDING_APPROVAL'),
+  ('SC-045', 'E', 'DATES', 'close', '2026-01-30 2026-01-30'),
   ('SC-045', 'E', 'STEP', 'open-meanwhile', 'COMPLETED'),
+  ('SC-045', 'E', 'DATES', 'open-meanwhile', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'RESULT', 'open-meanwhile', 'vaNo'),
   ('SC-045', 'E', 'STEP', 'close-approve-blocked', 'REJECTED:BALANCE_NOT_ZERO'),
+  ('SC-045', 'E', 'DATES', 'close-approve-blocked', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'close-approve-blocked', 'accountNo'),
   ('SC-045', 'E', 'STEP', 'close-meanwhile', 'COMPLETED'),
+  ('SC-045', 'E', 'DATES', 'close-meanwhile', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'RESULT', 'close-meanwhile', 'vaNo'),
   ('SC-045', 'E', 'STEP', 'close-approve', 'POSTED J2'),
+  ('SC-045', 'E', 'DATES', 'close-approve', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'RESULT', 'close-approve', 'approvalStatus'),
   ('SC-045', 'E', 'STEP', 'open-on-closed', 'REJECTED:ACCOUNT_CLOSED'),
+  ('SC-045', 'E', 'DATES', 'open-on-closed', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'open-on-closed', 'accountNo'),
   ('SC-045', 'E', 'STEP', 'close-closed-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-045', 'E', 'DATES', 'close-closed-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'FIELD', 'close-closed-other-branch', 'accountNo'),
   ('SC-045', 'E', 'STEP', 'open-debit-restricted', 'COMPLETED'),
+  ('SC-045', 'E', 'DATES', 'open-debit-restricted', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'RESULT', 'open-debit-restricted', 'vaNo'),
   ('SC-045', 'E', 'STEP', 'pay-debit-restricted', 'POSTED J3'),
+  ('SC-045', 'E', 'DATES', 'pay-debit-restricted', '2026-01-30 2026-01-30'),
   ('SC-045', 'E', 'STEP', 'open-jakarta', 'COMPLETED'),
+  ('SC-045', 'E', 'DATES', 'open-jakarta', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'RESULT', 'open-jakarta', 'vaNo'),
   ('SC-045', 'E', 'STEP', 'pay-jakarta', 'POSTED J4'),
+  ('SC-045', 'E', 'DATES', 'pay-jakarta', '2026-01-30 2026-01-30'),
   ('SC-045', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-045', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-045', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-045', 'E', 'JOURNAL', 'J1'
     , 'VAP 2026-01-30 001 001/2010/001400000001/IDR/D/250000.00 001/2010/001400000005/I'
     concat 'DR/C/250000.00'),
@@ -9258,6 +11119,10 @@ insert into TEST_FACT (
   ('SC-045', 'E', 'JOURNAL', 'J4'
     , 'VAP 2026-01-30 001 001/1900/-/IDR/C/75000.00 001/2010/001400000001/IDR/D/75000.0'
     concat '0 002/1900/-/IDR/D/75000.00 002/2010/002400000001/IDR/C/75000.00'),
+  ('SC-045', 'E', 'NARRATIVE', 'J1', '88001000000002'),
+  ('SC-045', 'E', 'NARRATIVE', 'J2', 'Customer request'),
+  ('SC-045', 'E', 'NARRATIVE', 'J3', '88001000000004'),
+  ('SC-045', 'E', 'NARRATIVE', 'J4', '88002000000001'),
   ('SC-045', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12075000.00 12075000.00 .000000 .00'),
   ('SC-045', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -9268,11 +11133,7 @@ insert into TEST_FACT (
   ('SC-045', 'E', 'ACCOUNT', '001410000001'
     , 'IDR ACTIVE NONE 29300000.00 29300000.00 .000000 .00'),
   ('SC-045', 'E', 'ACCOUNT', '001420000001', 'USD ACTIVE CREDIT 1000.00 1000.00 .000000 .00'),
-  ('SC-045', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.00 500.00 .000000 .00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-045', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.00 500.00 .000000 .00'),
   ('SC-045', 'E', 'ACCOUNT', '001420000003', 'EUR ACTIVE NONE 300.00 300.00 .000000 .00'),
   ('SC-045', 'E', 'ACCOUNT', '001500000001'
     , 'IDR ACTIVE NONE 10000000.00 .00 24931.506849 24932.00'),
@@ -9314,22 +11175,49 @@ insert into TEST_FACT (
   ('SC-045', 'E', 'GL', '002/3010/IDR', '-4980750000.00'),
   ('SC-045', 'E', 'GL', '003/1010/IDR', '1500000000.00'),
   ('SC-045', 'E', 'GL', '003/2010/IDR', '-6400000.00'),
-  ('SC-045', 'E', 'GL', '003/2020/IDR', '-850000000.00'),
+  ('SC-045', 'E', 'GL', '003/2020/IDR', '-850000000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-045', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-045', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-045', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-046', 'E', 'STEP', 'unknown', 'REJECTED:ACCOUNT_NOT_FOUND'),
+  ('SC-046', 'E', 'DATES', 'unknown', '2026-01-30 2026-01-30'),
+  ('SC-046', 'E', 'FIELD', 'unknown', 'accountNo'),
   ('SC-046', 'E', 'STEP', 'savings-account', 'REJECTED:TD_NOT_ACTIVE'),
+  ('SC-046', 'E', 'DATES', 'savings-account', '2026-01-30 2026-01-30'),
+  ('SC-046', 'E', 'FIELD', 'savings-account', 'accountNo'),
   ('SC-046', 'E', 'STEP', 'bad-instruction', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-046', 'E', 'DATES', 'bad-instruction', '2026-01-30 2026-01-30'),
+  ('SC-046', 'E', 'FIELD', 'bad-instruction', 'instruction'),
   ('SC-046', 'E', 'STEP', 'by-loan-officer', 'REJECTED:FORBIDDEN'),
+  ('SC-046', 'E', 'DATES', 'by-loan-officer', '2026-01-30 2026-01-30'),
   ('SC-046', 'E', 'STEP', 'to-rollover-all', 'COMPLETED'),
+  ('SC-046', 'E', 'DATES', 'to-rollover-all', '2026-01-30 2026-01-30'),
+  ('SC-046', 'E', 'RESULT', 'to-rollover-all', 'accountNo'),
   ('SC-046', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-046', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-046', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-046', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-046', 'E', 'DATES', 'eod', '2026-01-30 2026-01-30'),
+  ('SC-046', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-046', 'E', 'STEP', 'eom', 'COMPLETED'),
+  ('SC-046', 'E', 'DATES', 'eom', '2026-01-30 2026-01-30'),
+  ('SC-046', 'E', 'RESULT', 'eom', 'runId runStatus steps'),
   ('SC-046', 'E', 'STEP', 'to-payout', 'COMPLETED'),
+  ('SC-046', 'E', 'DATES', 'to-payout', '2026-01-30 2026-01-30'),
+  ('SC-046', 'E', 'RESULT', 'to-payout', 'accountNo'),
   ('SC-046', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-046', 'E', 'DATES', 'sod', '2026-02-02 2026-02-02'),
+  ('SC-046', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-046', 'E', 'STEP', 'after-maturity', 'REJECTED:TD_NOT_ACTIVE'),
+  ('SC-046', 'E', 'DATES', 'after-maturity', '2026-02-02 2026-02-02'),
+  ('SC-046', 'E', 'FIELD', 'after-maturity', 'accountNo'),
   ('SC-046', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-046', 'E', 'DATES', 'reconcile', '2026-02-02 2026-02-02'),
+  ('SC-046', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-046', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-046', 'E', 'JOURNAL', 'J2', 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -9488,24 +11376,69 @@ insert into TEST_FACT (
     concat 'D:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:S'
     concat 'CHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008'
     concat '.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-046', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:6:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-046', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:43:0'),
+  ('SC-046', 'E', 'BATCH', '3'
+    , 'SOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
   ('SC-046', 'E', 'DAY', 'day', '2026-02-02 OPEN'),
   ('SC-047', 'E', 'STEP', 'has-account', 'REJECTED:CUSTOMER_HAS_ACCOUNTS'),
+  ('SC-047', 'E', 'DATES', 'has-account', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'FIELD', 'has-account', 'status'),
   ('SC-047', 'E', 'STEP', 'other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-047', 'E', 'DATES', 'other-branch', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'FIELD', 'other-branch', 'cifNo'),
   ('SC-047', 'E', 'STEP', 'bad-status', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-047', 'E', 'DATES', 'bad-status', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'FIELD', 'bad-status', 'status'),
   ('SC-047', 'E', 'STEP', 'create', 'COMPLETED'),
+  ('SC-047', 'E', 'DATES', 'create', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'RESULT', 'create', 'cifNo'),
   ('SC-047', 'E', 'STEP', 'open', 'COMPLETED'),
+  ('SC-047', 'E', 'DATES', 'open', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'RESULT', 'open', 'accountNo'),
   ('SC-047', 'E', 'STEP', 'has-empty-account', 'REJECTED:CUSTOMER_HAS_ACCOUNTS'),
+  ('SC-047', 'E', 'DATES', 'has-empty-account', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'FIELD', 'has-empty-account', 'status'),
   ('SC-047', 'E', 'STEP', 'close', 'PENDING_APPROVAL'),
+  ('SC-047', 'E', 'DATES', 'close', '2026-01-30 2026-01-30'),
   ('SC-047', 'E', 'STEP', 'close-approve', 'COMPLETED'),
+  ('SC-047', 'E', 'DATES', 'close-approve', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'RESULT', 'close-approve', 'approvalStatus'),
   ('SC-047', 'E', 'STEP', 'make-inactive', 'COMPLETED'),
+  ('SC-047', 'E', 'DATES', 'make-inactive', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'RESULT', 'make-inactive', 'cifNo'),
   ('SC-047', 'E', 'STEP', 'open-inactive', 'REJECTED:CUSTOMER_INACTIVE'),
+  ('SC-047', 'E', 'DATES', 'open-inactive', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'FIELD', 'open-inactive', 'cifNo'),
   ('SC-047', 'E', 'STEP', 'loan-inactive', 'REJECTED:CUSTOMER_INACTIVE'),
+  ('SC-047', 'E', 'DATES', 'loan-inactive', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'FIELD', 'loan-inactive', 'cifNo'),
   ('SC-047', 'E', 'STEP', 'update-name', 'COMPLETED'),
+  ('SC-047', 'E', 'DATES', 'update-name', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'RESULT', 'update-name', 'cifNo'),
   ('SC-047', 'E', 'STEP', 'still-inactive', 'REJECTED:CUSTOMER_INACTIVE'),
+  ('SC-047', 'E', 'DATES', 'still-inactive', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'FIELD', 'still-inactive', 'cifNo'),
   ('SC-047', 'E', 'STEP', 'make-active', 'COMPLETED'),
+  ('SC-047', 'E', 'DATES', 'make-active', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'RESULT', 'make-active', 'cifNo'),
   ('SC-047', 'E', 'STEP', 'open-active', 'COMPLETED'),
+  ('SC-047', 'E', 'DATES', 'open-active', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'RESULT', 'open-active', 'accountNo'),
   ('SC-047', 'E', 'STEP', 'seeded-active', 'COMPLETED'),
+  ('SC-047', 'E', 'DATES', 'seeded-active', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'RESULT', 'seeded-active', 'cifNo'),
   ('SC-047', 'E', 'STEP', 'seeded-open', 'COMPLETED'),
+  ('SC-047', 'E', 'DATES', 'seeded-open', '2026-01-30 2026-01-30'),
+  ('SC-047', 'E', 'RESULT', 'seeded-open', 'accountNo'),
   ('SC-047', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12500000.00 12500000.00 .000000 .00'),
   ('SC-047', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -9518,7 +11451,11 @@ insert into TEST_FACT (
   ('SC-047', 'E', 'ACCOUNT', '001410000001'
     , 'IDR ACTIVE NONE 29300000.00 29300000.00 .000000 .00'),
   ('SC-047', 'E', 'ACCOUNT', '001420000001', 'USD ACTIVE NONE 1000.00 1000.00 .000000 .00'),
-  ('SC-047', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.00 500.00 .000000 .00'),
+  ('SC-047', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.00 500.00 .000000 .00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-047', 'E', 'ACCOUNT', '001420000003', 'EUR ACTIVE NONE 300.00 300.00 .000000 .00'),
   ('SC-047', 'E', 'ACCOUNT', '001500000001'
     , 'IDR ACTIVE NONE 10000000.00 .00 24931.506849 24932.00'),
@@ -9541,11 +11478,7 @@ insert into TEST_FACT (
   ('SC-047', 'E', 'GL', '001/1010/IDR', '1910000000.00'),
   ('SC-047', 'E', 'GL', '001/1010/SGD', '500.00'),
   ('SC-047', 'E', 'GL', '001/1010/USD', '1000.00'),
-  ('SC-047', 'E', 'GL', '001/1020/IDR', '100000000.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-047', 'E', 'GL', '001/1020/IDR', '100000000.00'),
   ('SC-047', 'E', 'GL', '001/1200/IDR', '12000000.00'),
   ('SC-047', 'E', 'GL', '001/2010/EUR', '-300.00'),
   ('SC-047', 'E', 'GL', '001/2010/IDR', '-31900000.00'),
@@ -9568,18 +11501,41 @@ insert into TEST_FACT (
   ('SC-047', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-047', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-048', 'E', 'STEP', 'drain', 'POSTED J1'),
+  ('SC-048', 'E', 'DATES', 'drain', '2026-02-26 2026-02-26'),
   ('SC-048', 'E', 'STEP', 'till-close', 'POSTED J2'),
+  ('SC-048', 'E', 'DATES', 'till-close', '2026-02-26 2026-02-26'),
+  ('SC-048', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-048', 'E', 'STEP', 'eod-0226', 'COMPLETED'),
+  ('SC-048', 'E', 'DATES', 'eod-0226', '2026-02-26 2026-02-26'),
+  ('SC-048', 'E', 'RESULT', 'eod-0226', 'runId runStatus steps'),
   ('SC-048', 'E', 'STEP', 'sod-0227', 'COMPLETED'),
+  ('SC-048', 'E', 'DATES', 'sod-0227', '2026-02-27 2026-02-27'),
+  ('SC-048', 'E', 'RESULT', 'sod-0227', 'runId runStatus steps'),
   ('SC-048', 'E', 'STEP', 'eod-0227', 'COMPLETED'),
+  ('SC-048', 'E', 'DATES', 'eod-0227', '2026-02-27 2026-02-27'),
+  ('SC-048', 'E', 'RESULT', 'eod-0227', 'runId runStatus steps'),
   ('SC-048', 'E', 'STEP', 'eom', 'COMPLETED'),
+  ('SC-048', 'E', 'DATES', 'eom', '2026-02-27 2026-02-27'),
+  ('SC-048', 'E', 'RESULT', 'eom', 'runId runStatus steps'),
   ('SC-048', 'E', 'STEP', 'sod-0302', 'COMPLETED'),
+  ('SC-048', 'E', 'DATES', 'sod-0302', '2026-03-02 2026-03-02'),
+  ('SC-048', 'E', 'RESULT', 'sod-0302', 'runId runStatus steps'),
   ('SC-048', 'E', 'STEP', 'second-only', 'POSTED J45'),
+  ('SC-048', 'E', 'DATES', 'second-only', '2026-03-02 2026-03-02'),
   ('SC-048', 'E', 'STEP', 'eod-0302', 'COMPLETED'),
+  ('SC-048', 'E', 'DATES', 'eod-0302', '2026-03-02 2026-03-02'),
+  ('SC-048', 'E', 'RESULT', 'eod-0302', 'runId runStatus steps'),
   ('SC-048', 'E', 'STEP', 'sod-0303', 'COMPLETED'),
+  ('SC-048', 'E', 'DATES', 'sod-0303', '2026-03-03 2026-03-03'),
+  ('SC-048', 'E', 'RESULT', 'sod-0303', 'runId runStatus steps'),
   ('SC-048', 'E', 'STEP', 'both', 'POSTED J52'),
+  ('SC-048', 'E', 'DATES', 'both', '2026-03-03 2026-03-03'),
   ('SC-048', 'E', 'STEP', 'eod-0303', 'COMPLETED'),
+  ('SC-048', 'E', 'DATES', 'eod-0303', '2026-03-03 2026-03-03'),
+  ('SC-048', 'E', 'RESULT', 'eod-0303', 'runId runStatus steps'),
   ('SC-048', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-048', 'E', 'DATES', 'reconcile', '2026-03-03 2026-03-03'),
+  ('SC-048', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-048', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-02-26 001 001/2010/001400000002/IDR/D/7000000.00 001/2010/001400000003/'
     concat 'IDR/C/7000000.00'),
@@ -9794,7 +11750,11 @@ insert into TEST_FACT (
   ('SC-048', 'E', 'GL', '002/5010/USD', '.21'),
   ('SC-048', 'E', 'GL', '003/1010/IDR', '1500000000.00'),
   ('SC-048', 'E', 'GL', '003/2010/IDR', '-6390351.00'),
-  ('SC-048', 'E', 'GL', '003/2020/IDR', '-850012260.00'),
+  ('SC-048', 'E', 'GL', '003/2020/IDR', '-850012260.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-048', 'E', 'GL', '003/2100/IDR', '-23463.00'),
   ('SC-048', 'E', 'GL', '003/2200/IDR', '-9315.00'),
   ('SC-048', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
@@ -9810,17 +11770,69 @@ insert into TEST_FACT (
     concat '26-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:SCHED'
     concat 'ULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008.00 '
     concat '12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-048', 'E', 'BATCH', '1'
+    , 'EOD 2026-02-26 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:38:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-048', 'E', 'BATCH', '2'
+    , 'SOD 2026-02-27 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-048', 'E', 'BATCH', '3'
+    , 'EOD 2026-02-27 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:45:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-048', 'E', 'BATCH', '4'
+    , 'EOM 2026-02-27 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:46:0'),
+  ('SC-048', 'E', 'BATCH', '5'
+    , 'SOD 2026-03-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-048', 'E', 'BATCH', '6'
+    , 'EOD 2026-03-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:50:0 '
+    concat 'AUDIT_SEAL:COMPLETED:4:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-048', 'E', 'BATCH', '7'
+    , 'SOD 2026-03-03 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-048', 'E', 'BATCH', '8'
+    , 'EOD 2026-03-03 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:2:2 SAVINGS_ACCRUAL:COMPLETED:14:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:51:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
   ('SC-048', 'E', 'DAY', 'day', '2026-03-03 CLOSED'),
   ('SC-049', 'E', 'STEP', 'break', 'PENDING_APPROVAL'),
+  ('SC-049', 'E', 'DATES', 'break', '2026-01-28 2026-01-28'),
   ('SC-049', 'E', 'STEP', 'break-approve', 'POSTED J1'),
+  ('SC-049', 'E', 'DATES', 'break-approve', '2026-01-28 2026-01-28'),
+  ('SC-049', 'E', 'RESULT', 'break-approve', 'approvalStatus'),
   ('SC-049', 'E', 'STEP', 'till-close', 'POSTED J2'),
+  ('SC-049', 'E', 'DATES', 'till-close', '2026-01-28 2026-01-28'),
+  ('SC-049', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-049', 'E', 'STEP', 'eod-day-360', 'COMPLETED'),
+  ('SC-049', 'E', 'DATES', 'eod-day-360', '2026-01-28 2026-01-28'),
+  ('SC-049', 'E', 'RESULT', 'eod-day-360', 'runId runStatus steps'),
   ('SC-049', 'E', 'STEP', 'sod-0129', 'COMPLETED'),
+  ('SC-049', 'E', 'DATES', 'sod-0129', '2026-01-29 2026-01-29'),
+  ('SC-049', 'E', 'RESULT', 'sod-0129', 'runId runStatus steps'),
   ('SC-049', 'E', 'STEP', 'active', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-049', 'E', 'DATES', 'active', '2026-01-29 2026-01-29'),
+  ('SC-049', 'E', 'FIELD', 'active', 'amount'),
   ('SC-049', 'E', 'STEP', 'eod-day-361', 'COMPLETED'),
+  ('SC-049', 'E', 'DATES', 'eod-day-361', '2026-01-29 2026-01-29'),
+  ('SC-049', 'E', 'RESULT', 'eod-day-361', 'runId runStatus steps'),
   ('SC-049', 'E', 'STEP', 'sod-0130', 'COMPLETED'),
+  ('SC-049', 'E', 'DATES', 'sod-0130', '2026-01-30 2026-01-30'),
+  ('SC-049', 'E', 'RESULT', 'sod-0130', 'runId runStatus steps'),
   ('SC-049', 'E', 'STEP', 'inactive', 'REJECTED:ACCOUNT_INACTIVE'),
+  ('SC-049', 'E', 'DATES', 'inactive', '2026-01-30 2026-01-30'),
+  ('SC-049', 'E', 'FIELD', 'inactive', 'fromAccountNo'),
   ('SC-049', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-049', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-049', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-049', 'E', 'JOURNAL', 'J1'
     , 'TDB 2026-01-28 001 001/2010/001400000001/IDR/C/10000000.00 001/2030/001500000001'
     concat '/IDR/D/10000000.00 001/2100/-/IDR/D/24932.00 001/5020/-/IDR/C/24932.00'),
@@ -9843,6 +11855,7 @@ insert into TEST_FACT (
     , 'ACS 2026-01-29 000 002/2100/-/USD/C/.04 002/5010/-/USD/D/.04'),
   ('SC-049', 'E', 'JOURNAL', 'J12'
     , 'ACS 2026-01-29 000 003/2100/-/IDR/C/11731.00 003/5010/-/IDR/D/11731.00'),
+  ('SC-049', 'E', 'NARRATIVE', 'J1', 'Customer request'),
   ('SC-049', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 22500000.00 22500000.00 1849.315068 1849.00'),
   ('SC-049', 'E', 'ACCOUNT', '001400000002'
@@ -9863,11 +11876,7 @@ insert into TEST_FACT (
   ('SC-049', 'E', 'ACCOUNT', '001500000001', 'IDR CLOSED NONE .00 .00 .000000 .00'),
   ('SC-049', 'E', 'ACCOUNT', '001700000001', 'IDR ACTIVE NONE 12000000.00 .00 .000000 .00'),
   ('SC-049', 'E', 'ACCOUNT', '002400000001'
-    , 'IDR ACTIVE NONE 15000000.00 15000000.00 1232.876712 1233.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    , 'IDR ACTIVE NONE 15000000.00 15000000.00 1232.876712 1233.00'),
   ('SC-049', 'E', 'ACCOUNT', '002400000002'
     , 'IDR INACTIVE NONE 4250000.00 4250000.00 116.438356 116.00'),
   ('SC-049', 'E', 'ACCOUNT', '002420000001', 'USD ACTIVE NONE 5000.00 5000.00 .068494 .07'),
@@ -9915,15 +11924,47 @@ insert into TEST_FACT (
   ('SC-049', 'E', 'GL', '003/5010/IDR', '23463.00'),
   ('SC-049', 'E', 'DEPOSIT', '001500000001'
     , 'BROKEN 10000000.00 3.250000 2026-01-02 2026-02-02 ROLLOVER_PRINCIPAL'),
+  ('SC-049', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-28 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:0:0 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:36:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-049', 'E', 'BATCH', '2'
+    , 'SOD 2026-01-29 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-049', 'E', 'BATCH', '3'
+    , 'EOD 2026-01-29 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:0:0 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:38:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-049', 'E', 'BATCH', '4'
+    , 'SOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
   ('SC-049', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-050', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-050', 'E', 'DATES', 'till-close', '2030-01-07 2030-01-07'),
+  ('SC-050', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-050', 'E', 'STEP', 'eod-day-1800', 'COMPLETED'),
+  ('SC-050', 'E', 'DATES', 'eod-day-1800', '2030-01-07 2030-01-07'),
+  ('SC-050', 'E', 'RESULT', 'eod-day-1800', 'runId runStatus steps'),
   ('SC-050', 'E', 'STEP', 'sod-0108', 'COMPLETED'),
+  ('SC-050', 'E', 'DATES', 'sod-0108', '2030-01-08 2030-01-08'),
+  ('SC-050', 'E', 'RESULT', 'sod-0108', 'runId runStatus steps'),
   ('SC-050', 'E', 'STEP', 'inactive', 'REJECTED:ACCOUNT_INACTIVE'),
+  ('SC-050', 'E', 'DATES', 'inactive', '2030-01-08 2030-01-08'),
+  ('SC-050', 'E', 'FIELD', 'inactive', 'fromAccountNo'),
   ('SC-050', 'E', 'STEP', 'eod-day-1801', 'COMPLETED'),
+  ('SC-050', 'E', 'DATES', 'eod-day-1801', '2030-01-08 2030-01-08'),
+  ('SC-050', 'E', 'RESULT', 'eod-day-1801', 'runId runStatus steps'),
   ('SC-050', 'E', 'STEP', 'sod-0109', 'COMPLETED'),
+  ('SC-050', 'E', 'DATES', 'sod-0109', '2030-01-09 2030-01-09'),
+  ('SC-050', 'E', 'RESULT', 'sod-0109', 'runId runStatus steps'),
   ('SC-050', 'E', 'STEP', 'dormant', 'REJECTED:ACCOUNT_DORMANT'),
+  ('SC-050', 'E', 'DATES', 'dormant', '2030-01-09 2030-01-09'),
+  ('SC-050', 'E', 'FIELD', 'dormant', 'fromAccountNo'),
   ('SC-050', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-050', 'E', 'DATES', 'reconcile', '2030-01-09 2030-01-09'),
+  ('SC-050', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-050', 'E', 'JOURNAL', 'J1'
     , 'TIC 2030-01-07 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-050', 'E', 'JOURNAL', 'J2'
@@ -10018,7 +12059,11 @@ insert into TEST_FACT (
   ('SC-050', 'E', 'GL', '001/1010/USD', '1000.00'),
   ('SC-050', 'E', 'GL', '001/1200/IDR', '12000000.00'),
   ('SC-050', 'E', 'GL', '001/1210/IDR', '794226.00'),
-  ('SC-050', 'E', 'GL', '001/2010/EUR', '-300.00'),
+  ('SC-050', 'E', 'GL', '001/2010/EUR', '-300.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-050', 'E', 'GL', '001/2010/IDR', '-31942028.00'),
   ('SC-050', 'E', 'GL', '001/2010/SGD', '-500.00'),
   ('SC-050', 'E', 'GL', '001/2010/USD', '-1000.00'),
@@ -10058,25 +12103,70 @@ insert into TEST_FACT (
     concat 'UE:2026-08-02:1004394.00:61791.00 8:DUE:2026-09-02:1014438.00:51747.00 9:DUE:202'
     concat '6-10-02:1024583.00:41602.00 10:DUE:2026-11-02:1034829.00:31356.00 11:DUE:2026-12'
     concat '-02:1045177.00:21008.00 12:DUE:2027-01-02:1055635.00:10556.00'),
+  ('SC-050', 'E', 'BATCH', '1'
+    , 'EOD 2030-01-07 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:14:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:38:0'
+    concat ' AUDIT_SEAL:COMPLETED:1:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-050', 'E', 'BATCH', '2'
+    , 'SOD 2030-01-08 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:12:12 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-050', 'E', 'BATCH', '3'
+    , 'EOD 2030-01-08 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:43:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-050', 'E', 'BATCH', '4'
+    , 'SOD 2030-01-09 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
   ('SC-050', 'E', 'DAY', 'day', '2030-01-09 OPEN'),
   ('SC-051', 'E', 'STEP', 'tax-rate', 'PENDING_APPROVAL'),
+  ('SC-051', 'E', 'DATES', 'tax-rate', '2026-12-31 2026-12-31'),
   ('SC-051', 'E', 'STEP', 'fx-rate', 'PENDING_APPROVAL'),
+  ('SC-051', 'E', 'DATES', 'fx-rate', '2026-12-31 2026-12-31'),
   ('SC-051', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-051', 'E', 'DATES', 'till-close', '2026-12-31 2026-12-31'),
+  ('SC-051', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-051', 'E', 'STEP', 'eod-fails', 'FAILED:BATCH_STEP_FAILED'),
+  ('SC-051', 'E', 'DATES', 'eod-fails', '2026-12-31 2026-12-31'),
+  ('SC-051', 'E', 'RESULT', 'eod-fails', 'runId runStatus steps'),
   ('SC-051', 'E', 'STEP', 'tax-rate-closing', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-051', 'E', 'DATES', 'tax-rate-closing', '2026-12-31 2026-12-31'),
   ('SC-051', 'E', 'STEP', 'fx-rate-closing', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-051', 'E', 'DATES', 'fx-rate-closing', '2026-12-31 2026-12-31'),
   ('SC-051', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-051', 'E', 'DATES', 'eod', '2026-12-31 2026-12-31'),
+  ('SC-051', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-051', 'E', 'STEP', 'tax-rate-closed', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-051', 'E', 'DATES', 'tax-rate-closed', '2026-12-31 2026-12-31'),
   ('SC-051', 'E', 'STEP', 'fx-rate-closed', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-051', 'E', 'DATES', 'fx-rate-closed', '2026-12-31 2026-12-31'),
   ('SC-051', 'E', 'STEP', 'eom-fails', 'FAILED:BATCH_STEP_FAILED'),
+  ('SC-051', 'E', 'DATES', 'eom-fails', '2026-12-31 2026-12-31'),
+  ('SC-051', 'E', 'RESULT', 'eom-fails', 'runId runStatus steps'),
   ('SC-051', 'E', 'STEP', 'eom', 'COMPLETED'),
+  ('SC-051', 'E', 'DATES', 'eom', '2026-12-31 2026-12-31'),
+  ('SC-051', 'E', 'RESULT', 'eom', 'runId runStatus steps'),
   ('SC-051', 'E', 'STEP', 'eoy-fails', 'FAILED:BATCH_STEP_FAILED'),
+  ('SC-051', 'E', 'DATES', 'eoy-fails', '2026-12-31 2026-12-31'),
+  ('SC-051', 'E', 'RESULT', 'eoy-fails', 'runId runStatus steps'),
   ('SC-051', 'E', 'STEP', 'eoy', 'COMPLETED'),
+  ('SC-051', 'E', 'DATES', 'eoy', '2026-12-31 2026-12-31'),
+  ('SC-051', 'E', 'RESULT', 'eoy', 'runId runStatus steps'),
   ('SC-051', 'E', 'STEP', 'sod-without-reconcile', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-051', 'E', 'DATES', 'sod-without-reconcile', '2026-12-31 2026-12-31'),
+  ('SC-051', 'E', 'FIELD', 'sod-without-reconcile', 'failAtStep'),
   ('SC-051', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-051', 'E', 'DATES', 'sod', '2027-01-04 2027-01-04'),
+  ('SC-051', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-051', 'E', 'STEP', 'tax-rate-open', 'PENDING_APPROVAL'),
+  ('SC-051', 'E', 'DATES', 'tax-rate-open', '2027-01-04 2027-01-04'),
   ('SC-051', 'E', 'STEP', 'tax-rate-open-reject', 'COMPLETED'),
+  ('SC-051', 'E', 'DATES', 'tax-rate-open-reject', '2027-01-04 2027-01-04'),
+  ('SC-051', 'E', 'RESULT', 'tax-rate-open-reject', 'approvalStatus'),
   ('SC-051', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-051', 'E', 'DATES', 'reconcile', '2027-01-04 2027-01-04'),
+  ('SC-051', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-051', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-12-31 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-051', 'E', 'JOURNAL', 'J2', 'ACS 2026-12-31 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -10171,11 +12261,7 @@ insert into TEST_FACT (
     , 'YEC 2026-12-31 000 002/3020/-/USD/D/.14 002/5010/-/USD/C/.14'),
   ('SC-051', 'E', 'JOURNAL', 'J40'
     , 'YEC 2026-12-31 000 003/3020/-/IDR/D/11926.00 003/4010/-/IDR/D/35000.00 003/5010/'
-    concat '-/IDR/C/46926.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    concat '-/IDR/C/46926.00'),
   ('SC-051', 'E', 'JOURNAL', 'J41'
     , 'TDM 2027-01-04 000 001/2010/001400000001/IDR/C/27603.00 001/2010/001400000001/ID'
     concat 'R/D/5521.00 001/2100/-/IDR/D/27603.00 001/2200/-/IDR/C/5521.00'),
@@ -10275,33 +12361,94 @@ insert into TEST_FACT (
     concat 'UE:2026-08-02:1004394.00:61791.00 8:DUE:2026-09-02:1014438.00:51747.00 9:DUE:202'
     concat '6-10-02:1024583.00:41602.00 10:DUE:2026-11-02:1034829.00:31356.00 11:DUE:2026-12'
     concat '-02:1045177.00:21008.00 12:DUE:2027-01-02:1055635.00:10556.00'),
+  ('SC-051', 'E', 'BATCH', '1'
+    , 'EOD 2026-12-31 COMPLETED 2 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:2:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:6:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-051', 'E', 'BATCH', '2'
+    , 'EOM 2026-12-31 COMPLETED 2 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:44:0'),
+  ('SC-051', 'E', 'BATCH', '3'
+    , 'EOY 2026-12-31 COMPLETED 2 PRECHECK:COMPLETED:1:0 PL_CLOSE:COMPLETED:11:7 RECONC'
+    concat 'ILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:40:0');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
+  ('SC-051', 'E', 'BATCH', '4'
+    , 'SOD 2027-01-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:12:12 OPEN_DAY:COMPLETED:1:0'),
   ('SC-051', 'E', 'DAY', 'day', '2027-01-04 OPEN'),
   ('SC-052', 'E', 'STEP', 'count-zero', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-052', 'E', 'DATES', 'count-zero', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'FIELD', 'count-zero', 'value'),
   ('SC-052', 'E', 'STEP', 'count-high', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-052', 'E', 'DATES', 'count-high', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'FIELD', 'count-high', 'value'),
   ('SC-052', 'E', 'STEP', 'attempts-zero', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-052', 'E', 'DATES', 'attempts-zero', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'FIELD', 'attempts-zero', 'value'),
   ('SC-052', 'E', 'STEP', 'attempts-high', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-052', 'E', 'DATES', 'attempts-high', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'FIELD', 'attempts-high', 'value'),
   ('SC-052', 'E', 'STEP', 'age-high', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-052', 'E', 'DATES', 'age-high', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'FIELD', 'age-high', 'value'),
   ('SC-052', 'E', 'STEP', 'age', 'PENDING_APPROVAL'),
+  ('SC-052', 'E', 'DATES', 'age', '2026-01-30 2026-01-30'),
   ('SC-052', 'E', 'STEP', 'age-approve', 'COMPLETED'),
+  ('SC-052', 'E', 'DATES', 'age-approve', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'RESULT', 'age-approve', 'approvalStatus'),
   ('SC-052', 'E', 'STEP', 'count', 'PENDING_APPROVAL'),
+  ('SC-052', 'E', 'DATES', 'count', '2026-01-30 2026-01-30'),
   ('SC-052', 'E', 'STEP', 'count-approve', 'COMPLETED'),
+  ('SC-052', 'E', 'DATES', 'count-approve', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'RESULT', 'count-approve', 'approvalStatus'),
   ('SC-052', 'E', 'STEP', 'usd-one', 'POSTED J1'),
+  ('SC-052', 'E', 'DATES', 'usd-one', '2026-01-30 2026-01-30'),
   ('SC-052', 'E', 'STEP', 'usd-one-reversal', 'PENDING_APPROVAL'),
+  ('SC-052', 'E', 'DATES', 'usd-one-reversal', '2026-01-30 2026-01-30'),
   ('SC-052', 'E', 'STEP', 'usd-one-reversal-approve', 'POSTED J2'),
+  ('SC-052', 'E', 'DATES', 'usd-one-reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'RESULT', 'usd-one-reversal-approve', 'approvalStatus'),
   ('SC-052', 'E', 'STEP', 'usd-two', 'POSTED J3'),
+  ('SC-052', 'E', 'DATES', 'usd-two', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'RESULT', 'usd-two', 'riskFlags'),
   ('SC-052', 'E', 'STEP', 'clear-velocity', 'COMPLETED'),
+  ('SC-052', 'E', 'DATES', 'clear-velocity', '2026-01-30 2026-01-30'),
   ('SC-052', 'E', 'STEP', 'sell-usd', 'POSTED J4'),
+  ('SC-052', 'E', 'DATES', 'sell-usd', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'RESULT', 'sell-usd', 'idrAmount rate riskFlags'),
   ('SC-052', 'E', 'STEP', 'usd-payroll', 'PENDING_APPROVAL'),
+  ('SC-052', 'E', 'DATES', 'usd-payroll', '2026-01-30 2026-01-30'),
   ('SC-052', 'E', 'STEP', 'usd-payroll-approve', 'POSTED J5'),
+  ('SC-052', 'E', 'DATES', 'usd-payroll-approve', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'RESULT', 'usd-payroll-approve', 'approvalStatus'),
   ('SC-052', 'E', 'STEP', 'cash-one', 'PENDING_APPROVAL'),
+  ('SC-052', 'E', 'DATES', 'cash-one', '2026-01-30 2026-01-30'),
   ('SC-052', 'E', 'STEP', 'cash-one-approve', 'POSTED J6'),
+  ('SC-052', 'E', 'DATES', 'cash-one-approve', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'RESULT', 'cash-one-approve', 'approvalStatus'),
   ('SC-052', 'E', 'STEP', 'cash-one-reversal', 'PENDING_APPROVAL'),
+  ('SC-052', 'E', 'DATES', 'cash-one-reversal', '2026-01-30 2026-01-30'),
   ('SC-052', 'E', 'STEP', 'cash-one-reversal-head-teller', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-052', 'E', 'DATES', 'cash-one-reversal-head-teller', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'FIELD', 'cash-one-reversal-head-teller', 'approvalId'),
   ('SC-052', 'E', 'STEP', 'cash-one-reversal-approve', 'POSTED J7'),
+  ('SC-052', 'E', 'DATES', 'cash-one-reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'RESULT', 'cash-one-reversal-approve', 'approvalStatus'),
   ('SC-052', 'E', 'STEP', 'cash-two', 'PENDING_APPROVAL'),
+  ('SC-052', 'E', 'DATES', 'cash-two', '2026-01-30 2026-01-30'),
   ('SC-052', 'E', 'STEP', 'cash-two-approve', 'POSTED J8'),
+  ('SC-052', 'E', 'DATES', 'cash-two-approve', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'RESULT', 'cash-two-approve', 'approvalStatus riskFlags'),
   ('SC-052', 'E', 'STEP', 'escalate-structuring', 'COMPLETED'),
+  ('SC-052', 'E', 'DATES', 'escalate-structuring', '2026-01-30 2026-01-30'),
   ('SC-052', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-052', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-052', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-052', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 001 001/1900/-/USD/C/10.00 001/2010/001420000001/USD/D/10.00 002/'
     concat '1900/-/USD/D/10.00 002/2010/002420000001/USD/C/10.00'),
@@ -10328,6 +12475,9 @@ insert into TEST_FACT (
   ('SC-052', 'E', 'JOURNAL', 'J8'
     , 'DEP 2026-01-30 001 001/1020/-/IDR/D/200000000.00 001/2010/001400000005/IDR/C/200'
     concat '000000.00'),
+  ('SC-052', 'E', 'NARRATIVE', 'J2', 'Customer correction'),
+  ('SC-052', 'E', 'NARRATIVE', 'J5', 'January payroll'),
+  ('SC-052', 'E', 'NARRATIVE', 'J7', 'Customer correction'),
   ('SC-052', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 14165000.00 14165000.00 .000000 .00'),
   ('SC-052', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -10388,64 +12538,157 @@ insert into TEST_FACT (
   ('SC-052', 'E', 'GL', '003/2010/IDR', '-6400000.00'),
   ('SC-052', 'E', 'GL', '003/2020/IDR', '-850000000.00'),
   ('SC-052', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
-  ('SC-052', 'E', 'OPEN', 'riskFlags R03_VELOCITY', '1'),
+  ('SC-052', 'E', 'OPEN', 'riskFlags R03_VELOCITY:100.00', '1'),
   ('SC-052', 'E', 'OPEN', 'tills TELLER01:300000000.00', '1'),
   ('SC-052', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-053', 'E', 'STEP', 'loan-one', 'PENDING_APPROVAL'),
+  ('SC-053', 'E', 'DATES', 'loan-one', '2027-03-05 2027-03-05'),
   ('SC-053', 'E', 'STEP', 'loan-one-approve', 'POSTED J1'),
+  ('SC-053', 'E', 'DATES', 'loan-one-approve', '2027-03-05 2027-03-05'),
+  ('SC-053', 'E', 'RESULT', 'loan-one-approve', 'accountNo approvalStatus'),
   ('SC-053', 'E', 'STEP', 'loan-two', 'PENDING_APPROVAL'),
+  ('SC-053', 'E', 'DATES', 'loan-two', '2027-03-05 2027-03-05'),
   ('SC-053', 'E', 'STEP', 'loan-two-approve', 'POSTED J2'),
+  ('SC-053', 'E', 'DATES', 'loan-two-approve', '2027-03-05 2027-03-05'),
+  ('SC-053', 'E', 'RESULT', 'loan-two-approve', 'accountNo approvalStatus'),
   ('SC-053', 'E', 'STEP', 'loan-three', 'PENDING_APPROVAL'),
+  ('SC-053', 'E', 'DATES', 'loan-three', '2027-03-05 2027-03-05'),
   ('SC-053', 'E', 'STEP', 'loan-three-approve', 'POSTED J3'),
+  ('SC-053', 'E', 'DATES', 'loan-three-approve', '2027-03-05 2027-03-05'),
+  ('SC-053', 'E', 'RESULT', 'loan-three-approve', 'accountNo approvalStatus'),
   ('SC-053', 'E', 'STEP', 'empty', 'PENDING_APPROVAL'),
+  ('SC-053', 'E', 'DATES', 'empty', '2027-03-05 2027-03-05'),
   ('SC-053', 'E', 'STEP', 'empty-approve', 'POSTED J4'),
+  ('SC-053', 'E', 'DATES', 'empty-approve', '2027-03-05 2027-03-05'),
+  ('SC-053', 'E', 'RESULT', 'empty-approve', 'approvalStatus'),
   ('SC-053', 'E', 'STEP', 'till-close', 'POSTED J5'),
+  ('SC-053', 'E', 'DATES', 'till-close', '2027-03-05 2027-03-05'),
+  ('SC-053', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-053', 'E', 'STEP', 'eod-0305', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0305', '2027-03-05 2027-03-05'),
+  ('SC-053', 'E', 'RESULT', 'eod-0305', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'sod-0316', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0316', '2027-03-16 2027-03-16'),
+  ('SC-053', 'E', 'RESULT', 'sod-0316', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'early-payoff', 'PENDING_APPROVAL'),
+  ('SC-053', 'E', 'DATES', 'early-payoff', '2027-03-16 2027-03-16'),
   ('SC-053', 'E', 'STEP', 'early-payoff-approve', 'POSTED J27'),
+  ('SC-053', 'E', 'DATES', 'early-payoff-approve', '2027-03-16 2027-03-16'),
+  ('SC-053', 'E', 'RESULT', 'early-payoff-approve', 'approvalStatus'),
   ('SC-053', 'E', 'STEP', 'eod-0316', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0316', '2027-03-16 2027-03-16'),
+  ('SC-053', 'E', 'RESULT', 'eod-0316', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'sod-0317', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0317', '2027-03-17 2027-03-17'),
+  ('SC-053', 'E', 'RESULT', 'sod-0317', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'eod-0317', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0317', '2027-03-17 2027-03-17'),
+  ('SC-053', 'E', 'RESULT', 'eod-0317', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'sod-0318', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0318', '2027-03-18 2027-03-18'),
+  ('SC-053', 'E', 'RESULT', 'sod-0318', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'eod-0318', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0318', '2027-03-18 2027-03-18'),
+  ('SC-053', 'E', 'RESULT', 'eod-0318', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'sod-0319', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0319', '2027-03-19 2027-03-19'),
+  ('SC-053', 'E', 'RESULT', 'sod-0319', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'eod-0319', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0319', '2027-03-19 2027-03-19'),
+  ('SC-053', 'E', 'RESULT', 'eod-0319', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'sod-0322', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0322', '2027-03-22 2027-03-22'),
+  ('SC-053', 'E', 'RESULT', 'sod-0322', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'eod-0322', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'sod-0323', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'eod-0323', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'sod-0324', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'eod-0324', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'sod-0329', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'eod-0329', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'sod-0330', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'eod-0330', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'sod-0331', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'eod-0331', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'eom-0331', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'sod-0401', 'COMPLETED'),
-  ('SC-053', 'E', 'STEP', 'eod-0401', 'COMPLETED');
+  ('SC-053', 'E', 'DATES', 'eod-0322', '2027-03-22 2027-03-22'),
+  ('SC-053', 'E', 'RESULT', 'eod-0322', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'sod-0323', 'COMPLETED');
 
 insert into TEST_FACT (
   scenario, side, kind, item, fact_value
 ) values
+  ('SC-053', 'E', 'DATES', 'sod-0323', '2027-03-23 2027-03-23'),
+  ('SC-053', 'E', 'RESULT', 'sod-0323', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'eod-0323', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0323', '2027-03-23 2027-03-23'),
+  ('SC-053', 'E', 'RESULT', 'eod-0323', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'sod-0324', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0324', '2027-03-24 2027-03-24'),
+  ('SC-053', 'E', 'RESULT', 'sod-0324', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'eod-0324', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0324', '2027-03-24 2027-03-24'),
+  ('SC-053', 'E', 'RESULT', 'eod-0324', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'sod-0329', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0329', '2027-03-29 2027-03-29'),
+  ('SC-053', 'E', 'RESULT', 'sod-0329', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'eod-0329', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0329', '2027-03-29 2027-03-29'),
+  ('SC-053', 'E', 'RESULT', 'eod-0329', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'sod-0330', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0330', '2027-03-30 2027-03-30'),
+  ('SC-053', 'E', 'RESULT', 'sod-0330', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'eod-0330', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0330', '2027-03-30 2027-03-30'),
+  ('SC-053', 'E', 'RESULT', 'eod-0330', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'sod-0331', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0331', '2027-03-31 2027-03-31'),
+  ('SC-053', 'E', 'RESULT', 'sod-0331', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'eod-0331', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0331', '2027-03-31 2027-03-31'),
+  ('SC-053', 'E', 'RESULT', 'eod-0331', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'eom-0331', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eom-0331', '2027-03-31 2027-03-31'),
+  ('SC-053', 'E', 'RESULT', 'eom-0331', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'sod-0401', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0401', '2027-04-01 2027-04-01'),
+  ('SC-053', 'E', 'RESULT', 'sod-0401', 'runId runStatus steps'),
+  ('SC-053', 'E', 'STEP', 'eod-0401', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0401', '2027-04-01 2027-04-01'),
+  ('SC-053', 'E', 'RESULT', 'eod-0401', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'sod-0402', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0402', '2027-04-02 2027-04-02'),
+  ('SC-053', 'E', 'RESULT', 'sod-0402', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'eod-0402', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0402', '2027-04-02 2027-04-02'),
+  ('SC-053', 'E', 'RESULT', 'eod-0402', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'sod-0405', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0405', '2027-04-05 2027-04-05'),
+  ('SC-053', 'E', 'RESULT', 'sod-0405', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'repay-on-due-date', 'POSTED J137'),
+  ('SC-053', 'E', 'DATES', 'repay-on-due-date', '2027-04-05 2027-04-05'),
   ('SC-053', 'E', 'STEP', 'eod-0405', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'eod-0405', '2027-04-05 2027-04-05'),
+  ('SC-053', 'E', 'RESULT', 'eod-0405', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'sod-0406', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'sod-0406', '2027-04-06 2027-04-06'),
+  ('SC-053', 'E', 'RESULT', 'sod-0406', 'runId runStatus steps'),
   ('SC-053', 'E', 'STEP', 'repay-with-penalty', 'PENDING_APPROVAL'),
+  ('SC-053', 'E', 'DATES', 'repay-with-penalty', '2027-04-06 2027-04-06'),
   ('SC-053', 'E', 'STEP', 'repay-by-officer', 'PENDING_APPROVAL'),
+  ('SC-053', 'E', 'DATES', 'repay-by-officer', '2027-04-06 2027-04-06'),
   ('SC-053', 'E', 'STEP', 'repay-back-office', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-053', 'E', 'DATES', 'repay-back-office', '2027-04-06 2027-04-06'),
+  ('SC-053', 'E', 'FIELD', 'repay-back-office', 'approvalId'),
   ('SC-053', 'E', 'STEP', 'repay-finance', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-053', 'E', 'DATES', 'repay-finance', '2027-04-06 2027-04-06'),
+  ('SC-053', 'E', 'FIELD', 'repay-finance', 'approvalId'),
   ('SC-053', 'E', 'STEP', 'repay-approve', 'POSTED J145'),
+  ('SC-053', 'E', 'DATES', 'repay-approve', '2027-04-06 2027-04-06'),
+  ('SC-053', 'E', 'RESULT', 'repay-approve', 'approvalStatus'),
   ('SC-053', 'E', 'STEP', 'repay-by-officer-late', 'REJECTED:NO_INSTALMENT_DUE'),
+  ('SC-053', 'E', 'DATES', 'repay-by-officer-late', '2027-04-06 2027-04-06'),
+  ('SC-053', 'E', 'FIELD', 'repay-by-officer-late', 'loanAccountNo'),
   ('SC-053', 'E', 'STEP', 'repay-by-officer-reject', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'repay-by-officer-reject', '2027-04-06 2027-04-06'),
+  ('SC-053', 'E', 'RESULT', 'repay-by-officer-reject', 'approvalStatus'),
   ('SC-053', 'E', 'STEP', 'payoff', 'PENDING_APPROVAL'),
+  ('SC-053', 'E', 'DATES', 'payoff', '2027-04-06 2027-04-06'),
   ('SC-053', 'E', 'STEP', 'payoff-approve', 'POSTED J146'),
+  ('SC-053', 'E', 'DATES', 'payoff-approve', '2027-04-06 2027-04-06'),
+  ('SC-053', 'E', 'RESULT', 'payoff-approve', 'approvalStatus'),
   ('SC-053', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-053', 'E', 'DATES', 'reconcile', '2027-04-06 2027-04-06'),
+  ('SC-053', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-053', 'E', 'JOURNAL', 'J1'
     , 'LND 2027-03-05 003 003/1200/003700000001/IDR/D/147030000.00 003/2010/00340000000'
     concat '1/IDR/C/147030000.00 003/2010/003400000001/IDR/D/1470300.00 003/4010/-/IDR/C/147'
@@ -10707,7 +12950,11 @@ insert into TEST_FACT (
     concat '0'),
   ('SC-053', 'E', 'JOURNAL', 'J118'
     , 'TDM 2027-04-01 000 001/2010/001400000001/IDR/C/26712.00 001/2010/001400000001/ID'
-    concat 'R/D/5342.00 001/2100/-/IDR/D/26712.00 001/2200/-/IDR/C/5342.00'),
+    concat 'R/D/5342.00 001/2100/-/IDR/D/26712.00 001/2200/-/IDR/C/5342.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-053', 'E', 'JOURNAL', 'J119'
     , 'ACS 2027-04-01 000 001/2100/-/IDR/C/1191.00 001/5010/-/IDR/D/1191.00'),
   ('SC-053', 'E', 'JOURNAL', 'J120'
@@ -10817,11 +13064,7 @@ insert into TEST_FACT (
   ('SC-053', 'E', 'GL', '001/2010/SGD', '-500.07'),
   ('SC-053', 'E', 'GL', '001/2010/USD', '-1000.14'),
   ('SC-053', 'E', 'GL', '001/2020/IDR', '-29308670.00'),
-  ('SC-053', 'E', 'GL', '001/2030/IDR', '-10000000.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-053', 'E', 'GL', '001/2030/IDR', '-10000000.00'),
   ('SC-053', 'E', 'GL', '001/2100/EUR', '-.01'),
   ('SC-053', 'E', 'GL', '001/2100/IDR', '-5961.00'),
   ('SC-053', 'E', 'GL', '001/2100/SGD', '-.02'),
@@ -10876,27 +13119,175 @@ insert into TEST_FACT (
   ('SC-053', 'E', 'LOAN', '003700000003'
     , 'PAID_OFF 17001106.00 1:CANCELLED:2027-04-05:16501106.00:500000.00 2:CANCELLED:20'
     concat '27-05-05:16666117.00:334989.00 3:CANCELLED:2027-06-05:16832777.00:168328.00'),
+  ('SC-053', 'E', 'BATCH', '1'
+    , 'EOD 2027-03-05 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:12:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:43:0'
+    concat ' AUDIT_SEAL:COMPLETED:9:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '2'
+    , 'SOD 2027-03-16 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:12:12 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '3'
+    , 'EOD 2027-03-16 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:4 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:47:0 '
+    concat 'AUDIT_SEAL:COMPLETED:4:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '4'
+    , 'SOD 2027-03-17 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '5'
+    , 'EOD 2027-03-17 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:47:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '6'
+    , 'SOD 2027-03-18 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '7'
+    , 'EOD 2027-03-18 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:47:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '8'
+    , 'SOD 2027-03-19 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '9'
+    , 'EOD 2027-03-19 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:47:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '10'
+    , 'SOD 2027-03-22 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '11'
+    , 'EOD 2027-03-22 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:47:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '12'
+    , 'SOD 2027-03-23 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '13'
+    , 'EOD 2027-03-23 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:47:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '14'
+    , 'SOD 2027-03-24 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '15'
+    , 'EOD 2027-03-24 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:47:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '16'
+    , 'SOD 2027-03-29 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '17'
+    , 'EOD 2027-03-29 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:6 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:47:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '18'
+    , 'SOD 2027-03-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '19'
+    , 'EOD 2027-03-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:47:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '20'
+    , 'SOD 2027-03-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '21'
+    , 'EOD 2027-03-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:47:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '22'
+    , 'EOM 2027-03-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:14:14 MONTHLY_FEE:COMPLETED:2:1 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:47:0'),
+  ('SC-053', 'E', 'BATCH', '23'
+    , 'SOD 2027-04-01 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '24'
+    , 'EOD 2027-04-01 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:51:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '25'
+    , 'SOD 2027-04-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '26'
+    , 'EOD 2027-04-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:53:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '27'
+    , 'SOD 2027-04-05 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:2:2 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '28'
+    , 'EOD 2027-04-05 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:14:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:54:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-053', 'E', 'BATCH', '29'
+    , 'SOD 2027-04-06 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
   ('SC-053', 'E', 'DAY', 'day', '2027-04-06 OPEN'),
   ('SC-054', 'E', 'STEP', 'short', 'POSTED J1'),
+  ('SC-054', 'E', 'DATES', 'short', '2026-01-30 2026-01-30'),
+  ('SC-054', 'E', 'RESULT', 'short', 'exceptionId tillDifference'),
   ('SC-054', 'E', 'STEP', 'open-two', 'POSTED J2'),
+  ('SC-054', 'E', 'DATES', 'open-two', '2026-01-30 2026-01-30'),
   ('SC-054', 'E', 'STEP', 'over', 'POSTED J3'),
+  ('SC-054', 'E', 'DATES', 'over', '2026-01-30 2026-01-30'),
+  ('SC-054', 'E', 'RESULT', 'over', 'exceptionId tillDifference'),
   ('SC-054', 'E', 'STEP', 'open-three', 'POSTED J4'),
+  ('SC-054', 'E', 'DATES', 'open-three', '2026-01-30 2026-01-30'),
   ('SC-054', 'E', 'STEP', 'one-more', 'PENDING_APPROVAL'),
+  ('SC-054', 'E', 'DATES', 'one-more', '2026-01-30 2026-01-30'),
   ('SC-054', 'E', 'STEP', 'one-more-approve', 'POSTED J5'),
+  ('SC-054', 'E', 'DATES', 'one-more-approve', '2026-01-30 2026-01-30'),
+  ('SC-054', 'E', 'RESULT', 'one-more-approve', 'approvalStatus exceptionId tillDifference'),
   ('SC-054', 'E', 'STEP', 'open-four', 'POSTED J6'),
+  ('SC-054', 'E', 'DATES', 'open-four', '2026-01-30 2026-01-30'),
   ('SC-054', 'E', 'STEP', 'exact', 'POSTED J7'),
+  ('SC-054', 'E', 'DATES', 'exact', '2026-01-30 2026-01-30'),
+  ('SC-054', 'E', 'RESULT', 'exact', 'tillDifference'),
   ('SC-054', 'E', 'STEP', 'head-open', 'POSTED J8'),
+  ('SC-054', 'E', 'DATES', 'head-open', '2026-01-30 2026-01-30'),
   ('SC-054', 'E', 'STEP', 'head-short', 'POSTED J9'),
+  ('SC-054', 'E', 'DATES', 'head-short', '2026-01-30 2026-01-30'),
+  ('SC-054', 'E', 'RESULT', 'head-short', 'exceptionId tillDifference'),
   ('SC-054', 'E', 'STEP', 'head-open-two', 'POSTED J10'),
+  ('SC-054', 'E', 'DATES', 'head-open-two', '2026-01-30 2026-01-30'),
   ('SC-054', 'E', 'STEP', 'head-over', 'PENDING_APPROVAL'),
+  ('SC-054', 'E', 'DATES', 'head-over', '2026-01-30 2026-01-30'),
   ('SC-054', 'E', 'STEP', 'head-over-self', 'REJECTED:SELF_APPROVAL_FORBIDDEN'),
+  ('SC-054', 'E', 'DATES', 'head-over-self', '2026-01-30 2026-01-30'),
+  ('SC-054', 'E', 'FIELD', 'head-over-self', 'approvalId'),
   ('SC-054', 'E', 'STEP', 'head-over-approve', 'POSTED J11'),
+  ('SC-054', 'E', 'DATES', 'head-over-approve', '2026-01-30 2026-01-30'),
+  ('SC-054', 'E', 'RESULT', 'head-over-approve', 'approvalStatus exceptionId tillDifference'),
   ('SC-054', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-054', 'E', 'DATES', 'eod', '2026-01-30 2026-01-30'),
+  ('SC-054', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-054', 'E', 'STEP', 'eom', 'COMPLETED'),
+  ('SC-054', 'E', 'DATES', 'eom', '2026-01-30 2026-01-30'),
+  ('SC-054', 'E', 'RESULT', 'eom', 'runId runStatus steps'),
   ('SC-054', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-054', 'E', 'DATES', 'sod', '2026-02-02 2026-02-02'),
+  ('SC-054', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-054', 'E', 'STEP', 'next-day-open', 'POSTED J46'),
+  ('SC-054', 'E', 'DATES', 'next-day-open', '2026-02-02 2026-02-02'),
   ('SC-054', 'E', 'STEP', 'next-day-short', 'POSTED J47'),
+  ('SC-054', 'E', 'DATES', 'next-day-short', '2026-02-02 2026-02-02'),
+  ('SC-054', 'E', 'RESULT', 'next-day-short', 'exceptionId tillDifference'),
   ('SC-054', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-054', 'E', 'DATES', 'reconcile', '2026-02-02 2026-02-02'),
+  ('SC-054', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-054', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/99940000.00 001/1020/-/IDR/C/100000000.00 00'
     concat '1/5030/-/IDR/D/60000.00'),
@@ -10923,7 +13314,11 @@ insert into TEST_FACT (
     , 'TIL 2026-01-30 001 001/1010/-/IDR/C/1000000.00 001/1020/-/IDR/D/1000000.00'),
   ('SC-054', 'E', 'JOURNAL', 'J11'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/1000001.00 001/1020/-/IDR/C/1000000.00 001/4'
-    concat '040/-/IDR/C/1.00'),
+    concat '040/-/IDR/C/1.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-054', 'E', 'JOURNAL', 'J12'
     , 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
   ('SC-054', 'E', 'JOURNAL', 'J13'
@@ -11091,39 +13486,93 @@ insert into TEST_FACT (
     concat 'D:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:S'
     concat 'CHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008'
     concat '.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-054', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:44:0 '
+    concat 'AUDIT_SEAL:COMPLETED:14:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-054', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:45:0'),
+  ('SC-054', 'E', 'BATCH', '3'
+    , 'SOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
   ('SC-054', 'E', 'OPEN', 'exceptions CASH_DIFFERENCE', '6'),
   ('SC-054', 'E', 'DAY', 'day', '2026-02-02 OPEN'),
   ('SC-055', 'E', 'STEP', 'above-vault', 'REJECTED:VAULT_INSUFFICIENT_CASH'),
+  ('SC-055', 'E', 'DATES', 'above-vault', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'FIELD', 'above-vault', 'lines'),
   ('SC-055', 'E', 'STEP', 'scale-first', 'REJECTED:AMOUNT_SCALE'),
+  ('SC-055', 'E', 'DATES', 'scale-first', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'FIELD', 'scale-first', 'lines[0].amount'),
   ('SC-055', 'E', 'STEP', 'balance-first', 'REJECTED:UNBALANCED_JOURNAL'),
+  ('SC-055', 'E', 'DATES', 'balance-first', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'FIELD', 'balance-first', 'lines'),
   ('SC-055', 'E', 'STEP', 'other-branch', 'REJECTED:VAULT_INSUFFICIENT_CASH'),
+  ('SC-055', 'E', 'DATES', 'other-branch', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'FIELD', 'other-branch', 'lines'),
   ('SC-055', 'E', 'STEP', 'usd-above', 'REJECTED:VAULT_INSUFFICIENT_CASH'),
+  ('SC-055', 'E', 'DATES', 'usd-above', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'FIELD', 'usd-above', 'lines'),
   ('SC-055', 'E', 'STEP', 'usd-all', 'PENDING_APPROVAL'),
+  ('SC-055', 'E', 'DATES', 'usd-all', '2026-01-30 2026-01-30'),
   ('SC-055', 'E', 'STEP', 'usd-all-reject', 'COMPLETED'),
+  ('SC-055', 'E', 'DATES', 'usd-all-reject', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'RESULT', 'usd-all-reject', 'approvalStatus'),
   ('SC-055', 'E', 'STEP', 'net-all', 'PENDING_APPROVAL'),
+  ('SC-055', 'E', 'DATES', 'net-all', '2026-01-30 2026-01-30'),
   ('SC-055', 'E', 'STEP', 'net-all-reject', 'COMPLETED'),
+  ('SC-055', 'E', 'DATES', 'net-all-reject', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'RESULT', 'net-all-reject', 'approvalStatus'),
   ('SC-055', 'E', 'STEP', 'all', 'PENDING_APPROVAL'),
+  ('SC-055', 'E', 'DATES', 'all', '2026-01-30 2026-01-30'),
   ('SC-055', 'E', 'STEP', 'till-open', 'POSTED J1'),
+  ('SC-055', 'E', 'DATES', 'till-open', '2026-01-30 2026-01-30'),
   ('SC-055', 'E', 'STEP', 'all-too-late', 'REJECTED:VAULT_INSUFFICIENT_CASH'),
+  ('SC-055', 'E', 'DATES', 'all-too-late', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'FIELD', 'all-too-late', 'lines'),
   ('SC-055', 'E', 'STEP', 'till-close', 'POSTED J2'),
+  ('SC-055', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-055', 'E', 'STEP', 'all-approve', 'POSTED J3'),
+  ('SC-055', 'E', 'DATES', 'all-approve', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'RESULT', 'all-approve', 'approvalStatus'),
   ('SC-055', 'E', 'STEP', 'empty-vault', 'REJECTED:VAULT_INSUFFICIENT_CASH'),
+  ('SC-055', 'E', 'DATES', 'empty-vault', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'FIELD', 'empty-vault', 'amount'),
   ('SC-055', 'E', 'STEP', 'all-reversal', 'PENDING_APPROVAL'),
+  ('SC-055', 'E', 'DATES', 'all-reversal', '2026-01-30 2026-01-30'),
   ('SC-055', 'E', 'STEP', 'all-reversal-approve', 'POSTED J4'),
+  ('SC-055', 'E', 'DATES', 'all-reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'RESULT', 'all-reversal-approve', 'approvalStatus'),
   ('SC-055', 'E', 'STEP', 'bring-in', 'PENDING_APPROVAL'),
+  ('SC-055', 'E', 'DATES', 'bring-in', '2026-01-30 2026-01-30'),
   ('SC-055', 'E', 'STEP', 'bring-in-approve', 'POSTED J5'),
+  ('SC-055', 'E', 'DATES', 'bring-in-approve', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'RESULT', 'bring-in-approve', 'approvalStatus'),
   ('SC-055', 'E', 'STEP', 'bring-in-reversal', 'PENDING_APPROVAL'),
+  ('SC-055', 'E', 'DATES', 'bring-in-reversal', '2026-01-30 2026-01-30'),
   ('SC-055', 'E', 'STEP', 'large-till', 'PENDING_APPROVAL'),
+  ('SC-055', 'E', 'DATES', 'large-till', '2026-01-30 2026-01-30'),
   ('SC-055', 'E', 'STEP', 'large-till-approve', 'POSTED J6'),
+  ('SC-055', 'E', 'DATES', 'large-till-approve', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'RESULT', 'large-till-approve', 'approvalStatus'),
   ('SC-055', 'E', 'STEP', 'reversal-request-short', 'REJECTED:VAULT_INSUFFICIENT_CASH'),
-  ('SC-055', 'E', 'STEP', 'reversal-approve-short', 'REJECTED:VAULT_INSUFFICIENT_CASH');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-055', 'E', 'DATES', 'reversal-request-short', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'FIELD', 'reversal-request-short', 'reference'),
+  ('SC-055', 'E', 'STEP', 'reversal-approve-short', 'REJECTED:VAULT_INSUFFICIENT_CASH'),
+  ('SC-055', 'E', 'DATES', 'reversal-approve-short', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'FIELD', 'reversal-approve-short', 'reference'),
   ('SC-055', 'E', 'STEP', 'large-till-close', 'POSTED J7'),
+  ('SC-055', 'E', 'DATES', 'large-till-close', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'RESULT', 'large-till-close', 'tillDifference'),
   ('SC-055', 'E', 'STEP', 'reversal-approve', 'POSTED J8'),
+  ('SC-055', 'E', 'DATES', 'reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'RESULT', 'reversal-approve', 'approvalStatus'),
   ('SC-055', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-055', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-055', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-055', 'E', 'JOURNAL', 'J1'
     , 'TIL 2026-01-30 001 001/1010/-/IDR/C/1000000.00 001/1020/-/IDR/D/1000000.00'),
   ('SC-055', 'E', 'JOURNAL', 'J2'
@@ -11143,6 +13592,10 @@ insert into TEST_FACT (
   ('SC-055', 'E', 'JOURNAL', 'J8'
     , 'REV 2026-01-30 000 reverses J5 000/1110/-/IDR/D/500000000.00 000/1900/-/IDR/C/50'
     concat '0000000.00 001/1010/-/IDR/C/500000000.00 001/1900/-/IDR/D/500000000.00'),
+  ('SC-055', 'E', 'NARRATIVE', 'J3', 'Manual entry'),
+  ('SC-055', 'E', 'NARRATIVE', 'J4', 'Customer correction'),
+  ('SC-055', 'E', 'NARRATIVE', 'J5', 'Manual entry'),
+  ('SC-055', 'E', 'NARRATIVE', 'J8', 'Customer correction'),
   ('SC-055', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12500000.00 12500000.00 .000000 .00'),
   ('SC-055', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -11153,7 +13606,11 @@ insert into TEST_FACT (
   ('SC-055', 'E', 'ACCOUNT', '001410000001'
     , 'IDR ACTIVE NONE 29300000.00 29300000.00 .000000 .00'),
   ('SC-055', 'E', 'ACCOUNT', '001420000001', 'USD ACTIVE NONE 1000.00 1000.00 .000000 .00'),
-  ('SC-055', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.00 500.00 .000000 .00'),
+  ('SC-055', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.00 500.00 .000000 .00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-055', 'E', 'ACCOUNT', '001420000003', 'EUR ACTIVE NONE 300.00 300.00 .000000 .00'),
   ('SC-055', 'E', 'ACCOUNT', '001500000001'
     , 'IDR ACTIVE NONE 10000000.00 .00 24931.506849 24932.00'),
@@ -11198,30 +13655,71 @@ insert into TEST_FACT (
   ('SC-055', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-055', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-056', 'E', 'STEP', 'bill', 'POSTED J1'),
+  ('SC-056', 'E', 'DATES', 'bill', '2026-02-03 2026-02-03'),
   ('SC-056', 'E', 'STEP', 'bill-reversal', 'PENDING_APPROVAL'),
+  ('SC-056', 'E', 'DATES', 'bill-reversal', '2026-02-03 2026-02-03'),
   ('SC-056', 'E', 'STEP', 'bill-reversal-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-056', 'E', 'DATES', 'bill-reversal-other-branch', '2026-02-03 2026-02-03'),
+  ('SC-056', 'E', 'FIELD', 'bill-reversal-other-branch', 'approvalId'),
   ('SC-056', 'E', 'STEP', 'bill-reversal-approve', 'POSTED J2'),
+  ('SC-056', 'E', 'DATES', 'bill-reversal-approve', '2026-02-03 2026-02-03'),
+  ('SC-056', 'E', 'RESULT', 'bill-reversal-approve', 'approvalStatus'),
   ('SC-056', 'E', 'STEP', 'large-bill', 'PENDING_APPROVAL'),
+  ('SC-056', 'E', 'DATES', 'large-bill', '2026-02-03 2026-02-03'),
   ('SC-056', 'E', 'STEP', 'large-bill-approve', 'POSTED J3'),
+  ('SC-056', 'E', 'DATES', 'large-bill-approve', '2026-02-03 2026-02-03'),
+  ('SC-056', 'E', 'RESULT', 'large-bill-approve', 'approvalStatus'),
   ('SC-056', 'E', 'STEP', 'large-bill-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-056', 'E', 'DATES', 'large-bill-other-branch', '2026-02-03 2026-02-03'),
+  ('SC-056', 'E', 'FIELD', 'large-bill-other-branch', 'reference'),
   ('SC-056', 'E', 'STEP', 'large-bill-reversal', 'PENDING_APPROVAL'),
+  ('SC-056', 'E', 'DATES', 'large-bill-reversal', '2026-02-03 2026-02-03'),
   ('SC-056', 'E', 'STEP', 'large-bill-reversal-approve', 'POSTED J4'),
+  ('SC-056', 'E', 'DATES', 'large-bill-reversal-approve', '2026-02-03 2026-02-03'),
+  ('SC-056', 'E', 'RESULT', 'large-bill-reversal-approve', 'approvalStatus'),
   ('SC-056', 'E', 'STEP', 'late-bill', 'POSTED J5'),
+  ('SC-056', 'E', 'DATES', 'late-bill', '2026-02-03 2026-02-03'),
   ('SC-056', 'E', 'STEP', 'late-qris', 'POSTED J6'),
+  ('SC-056', 'E', 'DATES', 'late-qris', '2026-02-03 2026-02-03'),
   ('SC-056', 'E', 'STEP', 'late-virtual', 'POSTED J7'),
+  ('SC-056', 'E', 'DATES', 'late-virtual', '2026-02-03 2026-02-03'),
   ('SC-056', 'E', 'STEP', 'early-request', 'PENDING_APPROVAL'),
+  ('SC-056', 'E', 'DATES', 'early-request', '2026-02-03 2026-02-03'),
   ('SC-056', 'E', 'STEP', 'till-close', 'POSTED J8'),
+  ('SC-056', 'E', 'DATES', 'till-close', '2026-02-03 2026-02-03'),
+  ('SC-056', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-056', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-056', 'E', 'DATES', 'eod', '2026-02-03 2026-02-03'),
+  ('SC-056', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-056', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-056', 'E', 'DATES', 'sod', '2026-02-04 2026-02-04'),
+  ('SC-056', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-056', 'E', 'STEP', 'early-request-expired', 'REJECTED:APPROVAL_NOT_PENDING'),
+  ('SC-056', 'E', 'DATES', 'early-request-expired', '2026-02-04 2026-02-04'),
+  ('SC-056', 'E', 'FIELD', 'early-request-expired', 'approvalId'),
   ('SC-056', 'E', 'STEP', 'late-bill-reversal', 'REJECTED:NOT_REVERSIBLE'),
+  ('SC-056', 'E', 'DATES', 'late-bill-reversal', '2026-02-04 2026-02-04'),
+  ('SC-056', 'E', 'FIELD', 'late-bill-reversal', 'reference'),
   ('SC-056', 'E', 'STEP', 'late-qris-reversal', 'REJECTED:NOT_REVERSIBLE'),
+  ('SC-056', 'E', 'DATES', 'late-qris-reversal', '2026-02-04 2026-02-04'),
+  ('SC-056', 'E', 'FIELD', 'late-qris-reversal', 'reference'),
   ('SC-056', 'E', 'STEP', 'late-bill-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-056', 'E', 'DATES', 'late-bill-other-branch', '2026-02-04 2026-02-04'),
+  ('SC-056', 'E', 'FIELD', 'late-bill-other-branch', 'reference'),
   ('SC-056', 'E', 'STEP', 'late-bill-finance', 'REJECTED:FORBIDDEN'),
+  ('SC-056', 'E', 'DATES', 'late-bill-finance', '2026-02-04 2026-02-04'),
+  ('SC-056', 'E', 'FIELD', 'late-bill-finance', 'reference'),
   ('SC-056', 'E', 'STEP', 'bill-again', 'REJECTED:ALREADY_REVERSED'),
+  ('SC-056', 'E', 'DATES', 'bill-again', '2026-02-04 2026-02-04'),
+  ('SC-056', 'E', 'FIELD', 'bill-again', 'reference'),
   ('SC-056', 'E', 'STEP', 'late-virtual-reversal', 'PENDING_APPROVAL'),
+  ('SC-056', 'E', 'DATES', 'late-virtual-reversal', '2026-02-04 2026-02-04'),
   ('SC-056', 'E', 'STEP', 'late-virtual-reversal-approve', 'POSTED J17'),
+  ('SC-056', 'E', 'DATES', 'late-virtual-reversal-approve', '2026-02-04 2026-02-04'),
+  ('SC-056', 'E', 'RESULT', 'late-virtual-reversal-approve', 'approvalStatus'),
   ('SC-056', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-056', 'E', 'DATES', 'reconcile', '2026-02-04 2026-02-04'),
+  ('SC-056', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-056', 'E', 'JOURNAL', 'J1'
     , 'BIL 2026-02-03 001 000/1900/-/IDR/D/350000.00 000/2400/-/IDR/C/350000.00 001/190'
     concat '0/-/IDR/C/350000.00 001/2010/001400000003/IDR/D/2500.00 001/2010/001400000003/ID'
@@ -11270,6 +13768,14 @@ insert into TEST_FACT (
   ('SC-056', 'E', 'JOURNAL', 'J17'
     , 'REV 2026-02-04 001 reverses J7 001/2010/001400000003/IDR/C/100000.00 001/2020/00'
     concat '1410000001/IDR/D/100000.00'),
+  ('SC-056', 'E', 'NARRATIVE', 'J1', 'SYN-2026-02'),
+  ('SC-056', 'E', 'NARRATIVE', 'J2', 'Customer correction'),
+  ('SC-056', 'E', 'NARRATIVE', 'J3', 'SYN-2026-02'),
+  ('SC-056', 'E', 'NARRATIVE', 'J4', 'Customer correction'),
+  ('SC-056', 'E', 'NARRATIVE', 'J5', 'SYN-2026-02'),
+  ('SC-056', 'E', 'NARRATIVE', 'J6', 'QR0001'),
+  ('SC-056', 'E', 'NARRATIVE', 'J7', '88001000000001'),
+  ('SC-056', 'E', 'NARRATIVE', 'J17', 'Customer correction'),
   ('SC-056', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12522082.00 12522082.00 513.698630 514.00'),
   ('SC-056', 'E', 'ACCOUNT', '001400000002'
@@ -11353,22 +13859,54 @@ insert into TEST_FACT (
     concat 'D:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:S'
     concat 'CHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008'
     concat '.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-056', 'E', 'BATCH', '1'
+    , 'EOD 2026-02-03 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:1:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:14:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-056', 'E', 'BATCH', '2'
+    , 'SOD 2026-02-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
   ('SC-056', 'E', 'DAY', 'day', '2026-02-04 OPEN'),
   ('SC-057', 'E', 'STEP', 'transfer-fault', 'FAILED:FAULT_INJECTED'),
+  ('SC-057', 'E', 'DATES', 'transfer-fault', '2026-01-30 2026-01-30');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-057', 'E', 'STEP', 'transfer', 'POSTED J1'),
+  ('SC-057', 'E', 'DATES', 'transfer', '2026-01-30 2026-01-30'),
   ('SC-057', 'E', 'STEP', 'transfer-replay', 'POSTED:replayed J1'),
+  ('SC-057', 'E', 'DATES', 'transfer-replay', '2026-01-30 2026-01-30'),
   ('SC-057', 'E', 'STEP', 'deposit-fault', 'FAILED:FAULT_INJECTED'),
+  ('SC-057', 'E', 'DATES', 'deposit-fault', '2026-01-30 2026-01-30'),
   ('SC-057', 'E', 'STEP', 'deposit', 'POSTED J2'),
+  ('SC-057', 'E', 'DATES', 'deposit', '2026-01-30 2026-01-30'),
   ('SC-057', 'E', 'STEP', 'external-fault', 'FAILED:FAULT_INJECTED'),
+  ('SC-057', 'E', 'DATES', 'external-fault', '2026-01-30 2026-01-30'),
   ('SC-057', 'E', 'STEP', 'external', 'POSTED J3'),
+  ('SC-057', 'E', 'DATES', 'external', '2026-01-30 2026-01-30'),
+  ('SC-057', 'E', 'RESULT', 'external', 'orderId orderStatus'),
   ('SC-057', 'E', 'STEP', 'refused', 'REJECTED:INSUFFICIENT_FUNDS'),
+  ('SC-057', 'E', 'DATES', 'refused', '2026-01-30 2026-01-30'),
+  ('SC-057', 'E', 'FIELD', 'refused', 'amount'),
   ('SC-057', 'E', 'STEP', 'large-fault', 'FAILED:FAULT_INJECTED'),
+  ('SC-057', 'E', 'DATES', 'large-fault', '2026-01-30 2026-01-30'),
   ('SC-057', 'E', 'STEP', 'large', 'PENDING_APPROVAL'),
+  ('SC-057', 'E', 'DATES', 'large', '2026-01-30 2026-01-30'),
   ('SC-057', 'E', 'STEP', 'large-approve-fault', 'FAILED:FAULT_INJECTED'),
+  ('SC-057', 'E', 'DATES', 'large-approve-fault', '2026-01-30 2026-01-30'),
   ('SC-057', 'E', 'STEP', 'large-approve', 'POSTED J5'),
+  ('SC-057', 'E', 'DATES', 'large-approve', '2026-01-30 2026-01-30'),
+  ('SC-057', 'E', 'RESULT', 'large-approve', 'approvalStatus'),
   ('SC-057', 'E', 'STEP', 'hold-fault', 'FAILED:FAULT_INJECTED'),
+  ('SC-057', 'E', 'DATES', 'hold-fault', '2026-01-30 2026-01-30'),
   ('SC-057', 'E', 'STEP', 'hold', 'COMPLETED'),
+  ('SC-057', 'E', 'DATES', 'hold', '2026-01-30 2026-01-30'),
+  ('SC-057', 'E', 'RESULT', 'hold', 'holdId'),
   ('SC-057', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-057', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-057', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-057', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 001 001/1900/-/IDR/C/750000.00 001/2010/001400000001/IDR/D/750000'
     concat '.00 002/1900/-/IDR/D/750000.00 002/2010/002400000001/IDR/C/750000.00'),
@@ -11384,6 +13922,8 @@ insert into TEST_FACT (
   ('SC-057', 'E', 'JOURNAL', 'J5'
     , 'TRF 2026-01-30 003 002/1900/-/IDR/D/60000000.00 002/2010/002400000001/IDR/C/6000'
     concat '0000.00 003/1900/-/IDR/C/60000000.00 003/2020/003410000001/IDR/D/60000000.00'),
+  ('SC-057', 'E', 'NARRATIVE', 'J3', 'Synthetic Beneficiary'),
+  ('SC-057', 'E', 'NARRATIVE', 'J4', 'Synthetic Beneficiary'),
   ('SC-057', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 11647500.00 11647500.00 .000000 .00'),
   ('SC-057', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -11400,11 +13940,7 @@ insert into TEST_FACT (
     , 'IDR ACTIVE NONE 10000000.00 .00 24931.506849 24932.00'),
   ('SC-057', 'E', 'ACCOUNT', '001700000001', 'IDR ACTIVE NONE 12000000.00 .00 .000000 .00'),
   ('SC-057', 'E', 'ACCOUNT', '002400000001'
-    , 'IDR ACTIVE NONE 75750000.00 75750000.00 .000000 .00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    , 'IDR ACTIVE NONE 75750000.00 75750000.00 .000000 .00'),
   ('SC-057', 'E', 'ACCOUNT', '002400000002', 'IDR ACTIVE NONE 4250000.00 4250000.00 .000000 .00'),
   ('SC-057', 'E', 'ACCOUNT', '002420000001', 'USD ACTIVE NONE 5000.00 5000.00 .000000 .00'),
   ('SC-057', 'E', 'ACCOUNT', '003400000001', 'IDR ACTIVE NONE 6400000.00 6400000.00 .000000 .00'),
@@ -11450,21 +13986,49 @@ insert into TEST_FACT (
   ('SC-057', 'E', 'OPEN', 'tills TELLER01:100600000.00', '1'),
   ('SC-057', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-058', 'E', 'STEP', 'sent', 'POSTED J1'),
+  ('SC-058', 'E', 'DATES', 'sent', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'RESULT', 'sent', 'orderId orderStatus'),
   ('SC-058', 'E', 'STEP', 'sent-replay', 'POSTED:replayed J1'),
+  ('SC-058', 'E', 'DATES', 'sent-replay', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'RESULT', 'sent-replay', 'orderId orderStatus'),
   ('SC-058', 'E', 'STEP', 'sent-other', 'POSTED J2'),
+  ('SC-058', 'E', 'DATES', 'sent-other', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'RESULT', 'sent-other', 'orderId orderStatus'),
   ('SC-058', 'E', 'STEP', 'close-blocked', 'REJECTED:BALANCE_NOT_ZERO'),
+  ('SC-058', 'E', 'DATES', 'close-blocked', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'FIELD', 'close-blocked', 'accountNo'),
   ('SC-058', 'E', 'STEP', 'large', 'PENDING_APPROVAL'),
+  ('SC-058', 'E', 'DATES', 'large', '2026-01-30 2026-01-30'),
   ('SC-058', 'E', 'STEP', 'large-approve', 'POSTED J3'),
+  ('SC-058', 'E', 'DATES', 'large-approve', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'RESULT', 'large-approve', 'approvalStatus orderId orderStatus riskFlags'),
   ('SC-058', 'E', 'STEP', 'reconcile-sent', 'COMPLETED'),
+  ('SC-058', 'E', 'DATES', 'reconcile-sent', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'RESULT', 'reconcile-sent', 'checks'),
   ('SC-058', 'E', 'STEP', 'settle', 'PENDING_APPROVAL'),
+  ('SC-058', 'E', 'DATES', 'settle', '2026-01-30 2026-01-30'),
   ('SC-058', 'E', 'STEP', 'settle-approve', 'POSTED J4'),
+  ('SC-058', 'E', 'DATES', 'settle-approve', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'RESULT', 'settle-approve', 'approvalStatus orderId orderStatus'),
   ('SC-058', 'E', 'STEP', 'settle-again', 'REJECTED:ORDER_NOT_IN_DOUBT'),
+  ('SC-058', 'E', 'DATES', 'settle-again', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'FIELD', 'settle-again', 'orderId'),
   ('SC-058', 'E', 'STEP', 'refund', 'PENDING_APPROVAL'),
+  ('SC-058', 'E', 'DATES', 'refund', '2026-01-30 2026-01-30'),
   ('SC-058', 'E', 'STEP', 'refund-approve', 'POSTED J5'),
+  ('SC-058', 'E', 'DATES', 'refund-approve', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'RESULT', 'refund-approve', 'approvalStatus orderId orderStatus'),
   ('SC-058', 'E', 'STEP', 'settle-large', 'PENDING_APPROVAL'),
+  ('SC-058', 'E', 'DATES', 'settle-large', '2026-01-30 2026-01-30'),
   ('SC-058', 'E', 'STEP', 'settle-large-approve', 'POSTED J6'),
+  ('SC-058', 'E', 'DATES', 'settle-large-approve', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'RESULT', 'settle-large-approve', 'approvalStatus orderId orderStatus'),
   ('SC-058', 'E', 'STEP', 'left-sent', 'POSTED J7'),
+  ('SC-058', 'E', 'DATES', 'left-sent', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'RESULT', 'left-sent', 'orderId orderStatus'),
   ('SC-058', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-058', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-058', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-058', 'E', 'JOURNAL', 'J1'
     , 'EXO 2026-01-30 001 000/1900/-/IDR/D/1000000.00 000/2310/-/IDR/C/1000000.00 001/1'
     concat '900/-/IDR/C/1000000.00 001/2010/001400000001/IDR/D/2500.00 001/2010/001400000001'
@@ -11489,6 +14053,13 @@ insert into TEST_FACT (
     , 'EXO 2026-01-30 001 000/1900/-/IDR/D/500000.00 000/2310/-/IDR/C/500000.00 001/190'
     concat '0/-/IDR/C/500000.00 001/2010/001400000002/IDR/D/2500.00 001/2010/001400000002/ID'
     concat 'R/D/500000.00 001/4010/-/IDR/C/2500.00'),
+  ('SC-058', 'E', 'NARRATIVE', 'J1', 'Synthetic Beneficiary'),
+  ('SC-058', 'E', 'NARRATIVE', 'J2', 'Synthetic Beneficiary'),
+  ('SC-058', 'E', 'NARRATIVE', 'J3', 'Synthetic Beneficiary'),
+  ('SC-058', 'E', 'NARRATIVE', 'J4', 'Synthetic Beneficiary'),
+  ('SC-058', 'E', 'NARRATIVE', 'J5', 'Synthetic Beneficiary'),
+  ('SC-058', 'E', 'NARRATIVE', 'J6', 'Synthetic Beneficiary'),
+  ('SC-058', 'E', 'NARRATIVE', 'J7', 'Synthetic Beneficiary'),
   ('SC-058', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 11497500.00 11497500.00 .000000 .00'),
   ('SC-058', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7297500.00 7297500.00 .000000 .00'),
@@ -11539,7 +14110,11 @@ insert into TEST_FACT (
   ('SC-058', 'E', 'GL', '002/1010/IDR', '5000000000.00'),
   ('SC-058', 'E', 'GL', '002/1010/USD', '5000.00'),
   ('SC-058', 'E', 'GL', '002/2010/IDR', '-19250000.00'),
-  ('SC-058', 'E', 'GL', '002/2010/USD', '-5000.00'),
+  ('SC-058', 'E', 'GL', '002/2010/USD', '-5000.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-058', 'E', 'GL', '002/3010/IDR', '-4980750000.00'),
   ('SC-058', 'E', 'GL', '003/1010/IDR', '1500000000.00'),
   ('SC-058', 'E', 'GL', '003/1900/IDR', '-300000000.00'),
@@ -11551,24 +14126,50 @@ insert into TEST_FACT (
   ('SC-058', 'E', 'OPEN', 'orders BIFAST:500000.00:SENT', '1'),
   ('SC-058', 'E', 'OPEN', 'orders RTGS:300000000.00:SETTLED', '1'),
   ('SC-058', 'E', 'OPEN', 'orders SKNBI:700000.00:REJECTED', '1'),
-  ('SC-058', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF', '1'),
+  ('SC-058', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF:300030000.00', '1'),
   ('SC-058', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-058', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-059', 'E', 'STEP', 'sent', 'POSTED J1'),
+  ('SC-059', 'E', 'DATES', 'sent', '2026-02-03 2026-02-03'),
+  ('SC-059', 'E', 'RESULT', 'sent', 'orderId orderStatus'),
   ('SC-059', 'E', 'STEP', 'sent-giro', 'POSTED J2'),
+  ('SC-059', 'E', 'DATES', 'sent-giro', '2026-02-03 2026-02-03'),
+  ('SC-059', 'E', 'RESULT', 'sent-giro', 'orderId orderStatus'),
   ('SC-059', 'E', 'STEP', 'timeout', 'POSTED J3'),
+  ('SC-059', 'E', 'DATES', 'timeout', '2026-02-03 2026-02-03'),
+  ('SC-059', 'E', 'RESULT', 'timeout', 'exceptionId orderId orderStatus'),
   ('SC-059', 'E', 'STEP', 'sent-kept', 'POSTED J4'),
+  ('SC-059', 'E', 'DATES', 'sent-kept', '2026-02-03 2026-02-03'),
+  ('SC-059', 'E', 'RESULT', 'sent-kept', 'orderId orderStatus'),
   ('SC-059', 'E', 'STEP', 'early', 'PENDING_APPROVAL'),
+  ('SC-059', 'E', 'DATES', 'early', '2026-02-03 2026-02-03'),
   ('SC-059', 'E', 'STEP', 'till-close', 'POSTED J5'),
+  ('SC-059', 'E', 'DATES', 'till-close', '2026-02-03 2026-02-03'),
+  ('SC-059', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-059', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-059', 'E', 'DATES', 'eod', '2026-02-03 2026-02-03'),
+  ('SC-059', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-059', 'E', 'STEP', 'resolve-closed', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-059', 'E', 'DATES', 'resolve-closed', '2026-02-03 2026-02-03'),
   ('SC-059', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-059', 'E', 'DATES', 'sod', '2026-02-04 2026-02-04'),
+  ('SC-059', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-059', 'E', 'STEP', 'early-approve', 'REJECTED:APPROVAL_NOT_PENDING'),
+  ('SC-059', 'E', 'DATES', 'early-approve', '2026-02-04 2026-02-04'),
+  ('SC-059', 'E', 'FIELD', 'early-approve', 'approvalId'),
   ('SC-059', 'E', 'STEP', 'settle', 'PENDING_APPROVAL'),
+  ('SC-059', 'E', 'DATES', 'settle', '2026-02-04 2026-02-04'),
   ('SC-059', 'E', 'STEP', 'settle-approve', 'POSTED J14'),
+  ('SC-059', 'E', 'DATES', 'settle-approve', '2026-02-04 2026-02-04'),
+  ('SC-059', 'E', 'RESULT', 'settle-approve', 'approvalStatus orderId orderStatus'),
   ('SC-059', 'E', 'STEP', 'refund', 'PENDING_APPROVAL'),
+  ('SC-059', 'E', 'DATES', 'refund', '2026-02-04 2026-02-04'),
   ('SC-059', 'E', 'STEP', 'refund-approve', 'POSTED J15'),
+  ('SC-059', 'E', 'DATES', 'refund-approve', '2026-02-04 2026-02-04'),
+  ('SC-059', 'E', 'RESULT', 'refund-approve', 'approvalStatus orderId orderStatus'),
   ('SC-059', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-059', 'E', 'DATES', 'reconcile', '2026-02-04 2026-02-04'),
+  ('SC-059', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-059', 'E', 'JOURNAL', 'J1'
     , 'EXO 2026-02-03 001 000/1900/-/IDR/D/700000.00 000/2310/-/IDR/C/700000.00 001/190'
     concat '0/-/IDR/C/700000.00 001/2010/001400000003/IDR/D/2900.00 001/2010/001400000003/ID'
@@ -11608,6 +14209,12 @@ insert into TEST_FACT (
     , 'REV 2026-02-04 000 reverses J2 000/1900/-/IDR/C/2000000.00 000/2310/-/IDR/D/2000'
     concat '000.00 001/1900/-/IDR/D/2000000.00 001/2020/001410000001/IDR/C/2500.00 001/2020/'
     concat '001410000001/IDR/C/2000000.00 001/4010/-/IDR/D/2500.00'),
+  ('SC-059', 'E', 'NARRATIVE', 'J1', 'Synthetic Beneficiary'),
+  ('SC-059', 'E', 'NARRATIVE', 'J2', 'Synthetic Beneficiary'),
+  ('SC-059', 'E', 'NARRATIVE', 'J3', 'Synthetic Beneficiary'),
+  ('SC-059', 'E', 'NARRATIVE', 'J4', 'Synthetic Beneficiary'),
+  ('SC-059', 'E', 'NARRATIVE', 'J14', 'Synthetic Beneficiary'),
+  ('SC-059', 'E', 'NARRATIVE', 'J15', 'Synthetic Beneficiary'),
   ('SC-059', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12522082.00 12522082.00 513.698630 514.00'),
   ('SC-059', 'E', 'ACCOUNT', '001400000002'
@@ -11662,11 +14269,7 @@ insert into TEST_FACT (
   ('SC-059', 'E', 'GL', '001/2200/IDR', '-5521.00'),
   ('SC-059', 'E', 'GL', '001/3010/IDR', '-1950800000.00'),
   ('SC-059', 'E', 'GL', '001/4010/IDR', '-2900.00'),
-  ('SC-059', 'E', 'GL', '001/4020/IDR', '-120000.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-059', 'E', 'GL', '001/4020/IDR', '-120000.00'),
   ('SC-059', 'E', 'GL', '001/5010/IDR', '1144.00'),
   ('SC-059', 'E', 'GL', '001/5010/USD', '.01'),
   ('SC-059', 'E', 'GL', '001/5020/IDR', '27603.00'),
@@ -11697,6 +14300,14 @@ insert into TEST_FACT (
     concat 'D:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:S'
     concat 'CHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:21008'
     concat '.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-059', 'E', 'BATCH', '1'
+    , 'EOD 2026-02-03 COMPLETED 1 PRECHECK:COMPLETED:4:0 EXPIRE_APPROVALS:COMPLETED:1:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:44:0 '
+    concat 'AUDIT_SEAL:COMPLETED:6:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-059', 'E', 'BATCH', '2'
+    , 'SOD 2026-02-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
   ('SC-059', 'E', 'OPEN', 'exceptions RAIL_TIMEOUT', '2'),
   ('SC-059', 'E', 'OPEN', 'orders BIFAST:100000.00:IN_DOUBT', '1'),
   ('SC-059', 'E', 'OPEN', 'orders BIFAST:2000000.00:REJECTED', '1'),
@@ -11704,26 +14315,64 @@ insert into TEST_FACT (
   ('SC-059', 'E', 'OPEN', 'orders SKNBI:700000.00:SETTLED', '1'),
   ('SC-059', 'E', 'DAY', 'day', '2026-02-04 OPEN'),
   ('SC-060', 'E', 'STEP', 'large-credit', 'POSTED J1'),
+  ('SC-060', 'E', 'DATES', 'large-credit', '2026-01-30 2026-01-30'),
   ('SC-060', 'E', 'STEP', 'close', 'PENDING_APPROVAL'),
+  ('SC-060', 'E', 'DATES', 'close', '2026-01-30 2026-01-30'),
   ('SC-060', 'E', 'STEP', 'one-more', 'POSTED J2'),
+  ('SC-060', 'E', 'DATES', 'one-more', '2026-01-30 2026-01-30'),
   ('SC-060', 'E', 'STEP', 'close-grown', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-060', 'E', 'DATES', 'close-grown', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'FIELD', 'close-grown', 'approvalId'),
   ('SC-060', 'E', 'STEP', 'close-above', 'PENDING_APPROVAL'),
+  ('SC-060', 'E', 'DATES', 'close-above', '2026-01-30 2026-01-30'),
   ('SC-060', 'E', 'STEP', 'one-less', 'POSTED J3'),
+  ('SC-060', 'E', 'DATES', 'one-less', '2026-01-30 2026-01-30'),
   ('SC-060', 'E', 'STEP', 'close-above-approve', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-060', 'E', 'DATES', 'close-above-approve', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'FIELD', 'close-above-approve', 'approvalId'),
   ('SC-060', 'E', 'STEP', 'close-approve', 'POSTED J4'),
+  ('SC-060', 'E', 'DATES', 'close-approve', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'RESULT', 'close-approve', 'approvalStatus'),
   ('SC-060', 'E', 'STEP', 'close-above-reject', 'COMPLETED'),
+  ('SC-060', 'E', 'DATES', 'close-above-reject', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'RESULT', 'close-above-reject', 'approvalStatus'),
   ('SC-060', 'E', 'STEP', 'held-one', 'POSTED J5'),
+  ('SC-060', 'E', 'DATES', 'held-one', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'RESULT', 'held-one', 'suspenseId'),
   ('SC-060', 'E', 'STEP', 'held-two', 'POSTED J6'),
+  ('SC-060', 'E', 'DATES', 'held-two', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'RESULT', 'held-two', 'suspenseId'),
   ('SC-060', 'E', 'STEP', 'held-three', 'POSTED J7'),
+  ('SC-060', 'E', 'DATES', 'held-three', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'RESULT', 'held-three', 'suspenseId'),
   ('SC-060', 'E', 'STEP', 'credit-one', 'PENDING_APPROVAL'),
+  ('SC-060', 'E', 'DATES', 'credit-one', '2026-01-30 2026-01-30'),
   ('SC-060', 'E', 'STEP', 'credit-one-back-office', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-060', 'E', 'DATES', 'credit-one-back-office', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'FIELD', 'credit-one-back-office', 'approvalId'),
   ('SC-060', 'E', 'STEP', 'credit-one-manager', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-060', 'E', 'DATES', 'credit-one-manager', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'FIELD', 'credit-one-manager', 'approvalId'),
   ('SC-060', 'E', 'STEP', 'credit-one-approve', 'POSTED J8'),
+  ('SC-060', 'E', 'DATES', 'credit-one-approve', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'RESULT', 'credit-one-approve', 'approvalStatus'),
   ('SC-060', 'E', 'STEP', 'credit-two', 'PENDING_APPROVAL'),
+  ('SC-060', 'E', 'DATES', 'credit-two', '2026-01-30 2026-01-30'),
   ('SC-060', 'E', 'STEP', 'credit-two-approve', 'POSTED J9'),
+  ('SC-060', 'E', 'DATES', 'credit-two-approve', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'RESULT', 'credit-two-approve', 'approvalStatus'),
   ('SC-060', 'E', 'STEP', 'return-three', 'PENDING_APPROVAL'),
-  ('SC-060', 'E', 'STEP', 'return-three-approve', 'POSTED J10'),
+  ('SC-060', 'E', 'DATES', 'return-three', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'STEP', 'return-three-approve', 'POSTED J10');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
+  ('SC-060', 'E', 'DATES', 'return-three-approve', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'RESULT', 'return-three-approve', 'approvalStatus'),
   ('SC-060', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-060', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-060', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-060', 'E', 'JOURNAL', 'J1'
     , 'EXI 2026-01-30 000 000/1130/-/IDR/D/4999000000.00 000/1900/-/IDR/C/4999000000.00'
     concat ' 001/1900/-/IDR/D/4999000000.00 001/2010/001400000005/IDR/C/4999000000.00'),
@@ -11750,6 +14399,14 @@ insert into TEST_FACT (
     concat '01/1900/-/IDR/D/250000000.00 001/2010/001400000001/IDR/C/250000000.00'),
   ('SC-060', 'E', 'JOURNAL', 'J10'
     , 'SUR 2026-01-30 000 000/1130/-/IDR/C/300000000.00 000/2300/-/IDR/D/300000000.00'),
+  ('SC-060', 'E', 'NARRATIVE', 'J1', 'Synthetic Sender'),
+  ('SC-060', 'E', 'NARRATIVE', 'J4', 'Customer request'),
+  ('SC-060', 'E', 'NARRATIVE', 'J5', 'Synthetic Sender'),
+  ('SC-060', 'E', 'NARRATIVE', 'J6', 'Synthetic Sender'),
+  ('SC-060', 'E', 'NARRATIVE', 'J7', 'Synthetic Sender'),
+  ('SC-060', 'E', 'NARRATIVE', 'J8', 'Synthetic Sender'),
+  ('SC-060', 'E', 'NARRATIVE', 'J9', 'Synthetic Sender'),
+  ('SC-060', 'E', 'NARRATIVE', 'J10', 'Synthetic Sender'),
   ('SC-060', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 512500001.00 512500001.00 .000000 .00'),
   ('SC-060', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7800000.00 7800000.00 .000000 .00'),
@@ -11808,23 +14465,52 @@ insert into TEST_FACT (
   ('SC-060', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-060', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-061', 'E', 'STEP', 'hold', 'COMPLETED'),
+  ('SC-061', 'E', 'DATES', 'hold', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'hold', 'holdId'),
   ('SC-061', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-061', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-061', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-061', 'E', 'DATES', 'eod', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-061', 'E', 'STEP', 'till-open', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-061', 'E', 'DATES', 'till-open', '2026-01-30 2026-01-30'),
   ('SC-061', 'E', 'STEP', 'till-close-again', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-061', 'E', 'DATES', 'till-close-again', '2026-01-30 2026-01-30'),
   ('SC-061', 'E', 'STEP', 'repay', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-061', 'E', 'DATES', 'repay', '2026-01-30 2026-01-30'),
   ('SC-061', 'E', 'STEP', 'payoff', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-061', 'E', 'DATES', 'payoff', '2026-01-30 2026-01-30'),
   ('SC-061', 'E', 'STEP', 'close', 'REJECTED:BUSINESS_DAY_CLOSED'),
+  ('SC-061', 'E', 'DATES', 'close', '2026-01-30 2026-01-30'),
   ('SC-061', 'E', 'STEP', 'release', 'PENDING_APPROVAL'),
+  ('SC-061', 'E', 'DATES', 'release', '2026-01-30 2026-01-30'),
   ('SC-061', 'E', 'STEP', 'release-approve', 'COMPLETED'),
+  ('SC-061', 'E', 'DATES', 'release-approve', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'release-approve', 'approvalStatus holdId'),
   ('SC-061', 'E', 'STEP', 'hold-two', 'COMPLETED'),
+  ('SC-061', 'E', 'DATES', 'hold-two', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'hold-two', 'holdId'),
   ('SC-061', 'E', 'STEP', 'virtual-open', 'COMPLETED'),
+  ('SC-061', 'E', 'DATES', 'virtual-open', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'virtual-open', 'vaNo'),
   ('SC-061', 'E', 'STEP', 'virtual-close', 'COMPLETED'),
+  ('SC-061', 'E', 'DATES', 'virtual-close', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'virtual-close', 'vaNo'),
   ('SC-061', 'E', 'STEP', 'update', 'COMPLETED'),
+  ('SC-061', 'E', 'DATES', 'update', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'update', 'cifNo'),
   ('SC-061', 'E', 'STEP', 'open', 'COMPLETED'),
+  ('SC-061', 'E', 'DATES', 'open', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'open', 'accountNo'),
   ('SC-061', 'E', 'STEP', 'restrict', 'PENDING_APPROVAL'),
+  ('SC-061', 'E', 'DATES', 'restrict', '2026-01-30 2026-01-30'),
   ('SC-061', 'E', 'STEP', 'restrict-approve', 'COMPLETED'),
+  ('SC-061', 'E', 'DATES', 'restrict-approve', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'restrict-approve', 'approvalStatus'),
   ('SC-061', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-061', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-061', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-061', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-061', 'E', 'JOURNAL', 'J2', 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -11911,42 +14597,97 @@ insert into TEST_FACT (
   ('SC-061', 'E', 'GL', '003/2100/IDR', '-35195.00'),
   ('SC-061', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-061', 'E', 'GL', '003/5010/IDR', '35195.00'),
+  ('SC-061', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
   ('SC-061', 'E', 'OPEN', 'holds 001400000001:200000.00', '1'),
   ('SC-061', 'E', 'DAY', 'day', '2026-01-30 CLOSED'),
-  ('SC-062', 'E', 'STEP', 'money-above', 'REJECTED:VALIDATION_FAILED');
+  ('SC-062', 'E', 'STEP', 'money-above', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-062', 'E', 'DATES', 'money-above', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'FIELD', 'money-above', 'value'),
+  ('SC-062', 'E', 'STEP', 'money-fraction', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-062', 'E', 'DATES', 'money-fraction', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'FIELD', 'money-fraction', 'value'),
+  ('SC-062', 'E', 'STEP', 'rate-above', 'REJECTED:VALIDATION_FAILED');
 
 insert into TEST_FACT (
   scenario, side, kind, item, fact_value
 ) values
-  ('SC-062', 'E', 'STEP', 'money-fraction', 'REJECTED:VALIDATION_FAILED'),
-  ('SC-062', 'E', 'STEP', 'rate-above', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-062', 'E', 'DATES', 'rate-above', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'FIELD', 'rate-above', 'value'),
   ('SC-062', 'E', 'STEP', 'rate-seven-decimals', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-062', 'E', 'DATES', 'rate-seven-decimals', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'FIELD', 'rate-seven-decimals', 'value'),
   ('SC-062', 'E', 'STEP', 'age-above', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-062', 'E', 'DATES', 'age-above', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'FIELD', 'age-above', 'value'),
   ('SC-062', 'E', 'STEP', 'count-above', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-062', 'E', 'DATES', 'count-above', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'FIELD', 'count-above', 'value'),
   ('SC-062', 'E', 'STEP', 'attempts-above', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-062', 'E', 'DATES', 'attempts-above', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'FIELD', 'attempts-above', 'value'),
   ('SC-062', 'E', 'STEP', 'money', 'PENDING_APPROVAL'),
+  ('SC-062', 'E', 'DATES', 'money', '2026-03-02 2026-03-02'),
   ('SC-062', 'E', 'STEP', 'money-approve', 'COMPLETED'),
+  ('SC-062', 'E', 'DATES', 'money-approve', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'money-approve', 'approvalStatus'),
   ('SC-062', 'E', 'STEP', 'count', 'PENDING_APPROVAL'),
+  ('SC-062', 'E', 'DATES', 'count', '2026-03-02 2026-03-02'),
   ('SC-062', 'E', 'STEP', 'count-approve', 'COMPLETED'),
+  ('SC-062', 'E', 'DATES', 'count-approve', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'count-approve', 'approvalStatus'),
   ('SC-062', 'E', 'STEP', 'attempts', 'PENDING_APPROVAL'),
+  ('SC-062', 'E', 'DATES', 'attempts', '2026-03-02 2026-03-02'),
   ('SC-062', 'E', 'STEP', 'attempts-approve', 'COMPLETED'),
+  ('SC-062', 'E', 'DATES', 'attempts-approve', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'attempts-approve', 'approvalStatus'),
   ('SC-062', 'E', 'STEP', 'rate-high', 'PENDING_APPROVAL'),
+  ('SC-062', 'E', 'DATES', 'rate-high', '2026-03-02 2026-03-02'),
   ('SC-062', 'E', 'STEP', 'rate-high-approve', 'COMPLETED'),
+  ('SC-062', 'E', 'DATES', 'rate-high-approve', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'rate-high-approve', 'approvalStatus'),
   ('SC-062', 'E', 'STEP', 'rate-low', 'PENDING_APPROVAL'),
+  ('SC-062', 'E', 'DATES', 'rate-low', '2026-03-02 2026-03-02'),
   ('SC-062', 'E', 'STEP', 'rate-low-approve', 'COMPLETED'),
+  ('SC-062', 'E', 'DATES', 'rate-low-approve', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'rate-low-approve', 'approvalStatus'),
   ('SC-062', 'E', 'STEP', 'age', 'PENDING_APPROVAL'),
+  ('SC-062', 'E', 'DATES', 'age', '2026-03-02 2026-03-02'),
   ('SC-062', 'E', 'STEP', 'age-approve', 'COMPLETED'),
+  ('SC-062', 'E', 'DATES', 'age-approve', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'age-approve', 'approvalStatus'),
   ('SC-062', 'E', 'STEP', 'fx-seven-decimals', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-062', 'E', 'DATES', 'fx-seven-decimals', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'FIELD', 'fx-seven-decimals', 'buy'),
   ('SC-062', 'E', 'STEP', 'fx-above', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-062', 'E', 'DATES', 'fx-above', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'FIELD', 'fx-above', 'sell'),
   ('SC-062', 'E', 'STEP', 'fx-highest', 'PENDING_APPROVAL'),
+  ('SC-062', 'E', 'DATES', 'fx-highest', '2026-03-02 2026-03-02'),
   ('SC-062', 'E', 'STEP', 'fx-highest-approve', 'COMPLETED'),
+  ('SC-062', 'E', 'DATES', 'fx-highest-approve', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'fx-highest-approve', 'approvalStatus'),
   ('SC-062', 'E', 'STEP', 'deal-31-days', 'REJECTED:FX_RATE_UNAVAILABLE'),
+  ('SC-062', 'E', 'DATES', 'deal-31-days', '2026-03-02 2026-03-02'),
   ('SC-062', 'E', 'STEP', 'fx-30-days', 'PENDING_APPROVAL'),
+  ('SC-062', 'E', 'DATES', 'fx-30-days', '2026-03-02 2026-03-02'),
   ('SC-062', 'E', 'STEP', 'fx-30-days-approve', 'COMPLETED'),
+  ('SC-062', 'E', 'DATES', 'fx-30-days-approve', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'fx-30-days-approve', 'approvalStatus'),
   ('SC-062', 'E', 'STEP', 'deal-30-days', 'POSTED J1'),
+  ('SC-062', 'E', 'DATES', 'deal-30-days', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'deal-30-days', 'idrAmount rate'),
   ('SC-062', 'E', 'STEP', 'cash', 'PENDING_APPROVAL'),
+  ('SC-062', 'E', 'DATES', 'cash', '2026-03-02 2026-03-02'),
   ('SC-062', 'E', 'STEP', 'cash-approve', 'POSTED J2'),
+  ('SC-062', 'E', 'DATES', 'cash-approve', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'cash-approve', 'approvalStatus'),
   ('SC-062', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-062', 'E', 'DATES', 'reconcile', '2026-03-02 2026-03-02'),
+  ('SC-062', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-062', 'E', 'JOURNAL', 'J1'
     , 'FXD 2026-03-02 001 000/1300/-/USD/C/10.00 000/1310/-/IDR/D/160000.00 000/1900/-/'
     concat 'IDR/C/160000.00 000/1900/-/USD/D/10.00 001/1900/-/IDR/D/160000.00 001/1900/-/USD'
@@ -12016,38 +14757,98 @@ insert into TEST_FACT (
   ('SC-062', 'E', 'OPEN', 'tills TELLER01:600000000.00', '1'),
   ('SC-062', 'E', 'DAY', 'day', '2026-03-02 OPEN'),
   ('SC-063', 'E', 'STEP', 'hold', 'COMPLETED'),
+  ('SC-063', 'E', 'DATES', 'hold', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'RESULT', 'hold', 'holdId'),
   ('SC-063', 'E', 'STEP', 'release-by-teller', 'REJECTED:FORBIDDEN'),
+  ('SC-063', 'E', 'DATES', 'release-by-teller', '2026-01-30 2026-01-30'),
   ('SC-063', 'E', 'STEP', 'release', 'PENDING_APPROVAL'),
+  ('SC-063', 'E', 'DATES', 'release', '2026-01-30 2026-01-30'),
   ('SC-063', 'E', 'STEP', 'release-backofc01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'release-backofc01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'release-backofc01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'release-finance01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'release-finance01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'release-finance01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'release-admin01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'release-admin01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'release-admin01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'release-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-063', 'E', 'DATES', 'release-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'release-other-branch', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'release-approve', 'COMPLETED'),
+  ('SC-063', 'E', 'DATES', 'release-approve', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'RESULT', 'release-approve', 'approvalStatus holdId'),
   ('SC-063', 'E', 'STEP', 'till-open', 'PENDING_APPROVAL'),
+  ('SC-063', 'E', 'DATES', 'till-open', '2026-01-30 2026-01-30'),
   ('SC-063', 'E', 'STEP', 'till-open-backofc01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'till-open-backofc01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'till-open-backofc01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'till-open-finance01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'till-open-finance01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'till-open-finance01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'till-open-admin01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'till-open-admin01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'till-open-admin01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'till-open-approve', 'POSTED J1'),
+  ('SC-063', 'E', 'DATES', 'till-open-approve', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'RESULT', 'till-open-approve', 'approvalStatus'),
   ('SC-063', 'E', 'STEP', 'till-close', 'PENDING_APPROVAL'),
+  ('SC-063', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
   ('SC-063', 'E', 'STEP', 'till-close-backofc01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'till-close-backofc01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'till-close-backofc01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'till-close-finance01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'till-close-finance01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'till-close-finance01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'till-close-admin01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'till-close-admin01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'till-close-admin01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'till-close-approve', 'POSTED J2'),
+  ('SC-063', 'E', 'DATES', 'till-close-approve', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'RESULT', 'till-close-approve', 'approvalStatus exceptionId tillDifference'),
   ('SC-063', 'E', 'STEP', 'restrict', 'PENDING_APPROVAL'),
+  ('SC-063', 'E', 'DATES', 'restrict', '2026-01-30 2026-01-30'),
   ('SC-063', 'E', 'STEP', 'restrict-headtlr31', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'restrict-headtlr31', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'restrict-headtlr31', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'restrict-backofc01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'restrict-backofc01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'restrict-backofc01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'restrict-approve', 'COMPLETED'),
+  ('SC-063', 'E', 'DATES', 'restrict-approve', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'RESULT', 'restrict-approve', 'approvalStatus'),
   ('SC-063', 'E', 'STEP', 'reversal', 'PENDING_APPROVAL'),
+  ('SC-063', 'E', 'DATES', 'reversal', '2026-01-30 2026-01-30'),
   ('SC-063', 'E', 'STEP', 'reversal-admin01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'reversal-admin01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'reversal-admin01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'reversal-approve', 'POSTED J3'),
-  ('SC-063', 'E', 'STEP', 'rate-backofc01', 'REJECTED:FORBIDDEN'),
+  ('SC-063', 'E', 'DATES', 'reversal-approve', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'RESULT', 'reversal-approve', 'approvalStatus'),
+  ('SC-063', 'E', 'STEP', 'rate-backofc01', 'REJECTED:FORBIDDEN');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
+  ('SC-063', 'E', 'DATES', 'rate-backofc01', '2026-01-30 2026-01-30'),
   ('SC-063', 'E', 'STEP', 'rate-admin01', 'REJECTED:FORBIDDEN'),
+  ('SC-063', 'E', 'DATES', 'rate-admin01', '2026-01-30 2026-01-30'),
   ('SC-063', 'E', 'STEP', 'rate-brmgr01', 'REJECTED:FORBIDDEN'),
+  ('SC-063', 'E', 'DATES', 'rate-brmgr01', '2026-01-30 2026-01-30'),
   ('SC-063', 'E', 'STEP', 'settlement', 'PENDING_APPROVAL'),
+  ('SC-063', 'E', 'DATES', 'settlement', '2026-01-30 2026-01-30'),
   ('SC-063', 'E', 'STEP', 'settlement-backofc01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'settlement-backofc01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'settlement-backofc01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'settlement-brmgr01', 'REJECTED:AUTHORITY_INSUFFICIENT'),
+  ('SC-063', 'E', 'DATES', 'settlement-brmgr01', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'FIELD', 'settlement-brmgr01', 'approvalId'),
   ('SC-063', 'E', 'STEP', 'settlement-approve', 'POSTED J4'),
+  ('SC-063', 'E', 'DATES', 'settlement-approve', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'RESULT', 'settlement-approve', 'approvalStatus'),
   ('SC-063', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-063', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-063', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-063', 'E', 'JOURNAL', 'J1'
     , 'TIL 2026-01-30 003 003/1010/-/IDR/C/60000000.00 003/1020/-/IDR/D/60000000.00'),
   ('SC-063', 'E', 'JOURNAL', 'J2'
@@ -12059,6 +14860,8 @@ insert into TEST_FACT (
   ('SC-063', 'E', 'JOURNAL', 'J4'
     , 'GLJ 2026-01-30 000 000/1120/-/IDR/D/10000.00 000/1130/-/IDR/C/30000.00 000/1140/'
     concat '-/IDR/D/20000.00'),
+  ('SC-063', 'E', 'NARRATIVE', 'J3', 'Customer correction'),
+  ('SC-063', 'E', 'NARRATIVE', 'J4', 'Manual entry'),
   ('SC-063', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12750000.00 12750000.00 .000000 .00'),
   ('SC-063', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7550000.00 7550000.00 .000000 .00'),
@@ -12116,14 +14919,31 @@ insert into TEST_FACT (
   ('SC-063', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-063', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-064', 'E', 'STEP', 'open-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-064', 'E', 'DATES', 'open-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-064', 'E', 'FIELD', 'open-other-branch', 'branch'),
   ('SC-064', 'E', 'STEP', 'open', 'COMPLETED'),
+  ('SC-064', 'E', 'DATES', 'open', '2026-01-30 2026-01-30'),
+  ('SC-064', 'E', 'RESULT', 'open', 'accountNo'),
   ('SC-064', 'E', 'STEP', 'update-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-064', 'E', 'DATES', 'update-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-064', 'E', 'FIELD', 'update-other-branch', 'cifNo'),
   ('SC-064', 'E', 'STEP', 'place', 'POSTED J1'),
+  ('SC-064', 'E', 'DATES', 'place', '2026-01-30 2026-01-30'),
+  ('SC-064', 'E', 'RESULT', 'place', 'accountNo'),
   ('SC-064', 'E', 'STEP', 'break-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-064', 'E', 'DATES', 'break-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-064', 'E', 'FIELD', 'break-other-branch', 'accountNo'),
   ('SC-064', 'E', 'STEP', 'instruction-other-branch', 'REJECTED:BRANCH_SCOPE'),
+  ('SC-064', 'E', 'DATES', 'instruction-other-branch', '2026-01-30 2026-01-30'),
+  ('SC-064', 'E', 'FIELD', 'instruction-other-branch', 'accountNo'),
   ('SC-064', 'E', 'STEP', 'instruction', 'COMPLETED'),
+  ('SC-064', 'E', 'DATES', 'instruction', '2026-01-30 2026-01-30'),
+  ('SC-064', 'E', 'RESULT', 'instruction', 'accountNo'),
   ('SC-064', 'E', 'STEP', 'till-before-scale', 'REJECTED:TILL_ALREADY_OPEN'),
+  ('SC-064', 'E', 'DATES', 'till-before-scale', '2026-01-30 2026-01-30'),
   ('SC-064', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-064', 'E', 'DATES', 'reconcile', '2026-01-30 2026-01-30'),
+  ('SC-064', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-064', 'E', 'JOURNAL', 'J1'
     , 'TDO 2026-01-30 001 002/2010/002400000001/IDR/D/8000000.00 002/2030/002500000001/'
     concat 'IDR/C/8000000.00'),
@@ -12145,11 +14965,7 @@ insert into TEST_FACT (
   ('SC-064', 'E', 'ACCOUNT', '002400000001', 'IDR ACTIVE NONE 7000000.00 7000000.00 .000000 .00'),
   ('SC-064', 'E', 'ACCOUNT', '002400000002', 'IDR ACTIVE NONE 4250000.00 4250000.00 .000000 .00'),
   ('SC-064', 'E', 'ACCOUNT', '002420000001', 'USD ACTIVE NONE 5000.00 5000.00 .000000 .00'),
-  ('SC-064', 'E', 'ACCOUNT', '002500000001', 'IDR ACTIVE NONE 8000000.00 .00 .000000 .00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-064', 'E', 'ACCOUNT', '002500000001', 'IDR ACTIVE NONE 8000000.00 .00 .000000 .00'),
   ('SC-064', 'E', 'ACCOUNT', '003400000001', 'IDR ACTIVE NONE 6400000.00 6400000.00 .000000 .00'),
   ('SC-064', 'E', 'ACCOUNT', '003400000002', 'IDR ACTIVE NONE .00 .00 .000000 .00'),
   ('SC-064', 'E', 'ACCOUNT', '003410000001'
@@ -12190,16 +15006,37 @@ insert into TEST_FACT (
   ('SC-064', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-064', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-065', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-065', 'E', 'DATES', 'till-close', '2027-12-31 2027-12-31'),
+  ('SC-065', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-065', 'E', 'STEP', 'step-before-sequence', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-065', 'E', 'DATES', 'step-before-sequence', '2027-12-31 2027-12-31'),
+  ('SC-065', 'E', 'FIELD', 'step-before-sequence', 'failAtStep'),
   ('SC-065', 'E', 'STEP', 'eoy-early', 'REJECTED:BATCH_SEQUENCE'),
+  ('SC-065', 'E', 'DATES', 'eoy-early', '2027-12-31 2027-12-31'),
   ('SC-065', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-065', 'E', 'DATES', 'eod', '2027-12-31 2027-12-31'),
+  ('SC-065', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-065', 'E', 'STEP', 'eom', 'COMPLETED'),
+  ('SC-065', 'E', 'DATES', 'eom', '2027-12-31 2027-12-31'),
+  ('SC-065', 'E', 'RESULT', 'eom', 'runId runStatus steps'),
   ('SC-065', 'E', 'STEP', 'eoy', 'COMPLETED'),
+  ('SC-065', 'E', 'DATES', 'eoy', '2027-12-31 2027-12-31'),
+  ('SC-065', 'E', 'RESULT', 'eoy', 'runId runStatus steps'),
   ('SC-065', 'E', 'STEP', 'step-before-date', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-065', 'E', 'DATES', 'step-before-date', '2027-12-31 2027-12-31'),
+  ('SC-065', 'E', 'FIELD', 'step-before-date', 'failAtStep'),
   ('SC-065', 'E', 'STEP', 'saturday', 'REJECTED:NOT_BUSINESS_DAY'),
+  ('SC-065', 'E', 'DATES', 'saturday', '2027-12-31 2027-12-31'),
+  ('SC-065', 'E', 'FIELD', 'saturday', 'businessDate'),
   ('SC-065', 'E', 'STEP', 'sunday', 'REJECTED:NOT_BUSINESS_DAY'),
+  ('SC-065', 'E', 'DATES', 'sunday', '2027-12-31 2027-12-31'),
+  ('SC-065', 'E', 'FIELD', 'sunday', 'businessDate'),
   ('SC-065', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-065', 'E', 'DATES', 'sod', '2028-01-03 2028-01-03'),
+  ('SC-065', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-065', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-065', 'E', 'DATES', 'reconcile', '2028-01-03 2028-01-03'),
+  ('SC-065', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-065', 'E', 'JOURNAL', 'J1'
     , 'TIC 2027-12-31 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-065', 'E', 'JOURNAL', 'J2', 'ACS 2027-12-31 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
@@ -12221,7 +15058,11 @@ insert into TEST_FACT (
     , 'INC 2027-12-31 000 001/2010/001400000002/IDR/C/321.00 001/2010/001400000002/IDR/'
     concat 'D/64.00 001/2100/-/IDR/D/321.00 001/2200/-/IDR/C/64.00'),
   ('SC-065', 'E', 'JOURNAL', 'J12'
-    , 'INC 2027-12-31 000 001/2010/001400000003/IDR/C/230.00 001/2100/-/IDR/D/230.00'),
+    , 'INC 2027-12-31 000 001/2010/001400000003/IDR/C/230.00 001/2100/-/IDR/D/230.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-065', 'E', 'JOURNAL', 'J13'
     , 'INC 2027-12-31 000 001/2010/001400000005/IDR/C/41.00 001/2100/-/IDR/D/41.00'),
   ('SC-065', 'E', 'JOURNAL', 'J14'
@@ -12368,26 +15209,72 @@ insert into TEST_FACT (
     concat 'UE:2026-08-02:1004394.00:61791.00 8:DUE:2026-09-02:1014438.00:51747.00 9:DUE:202'
     concat '6-10-02:1024583.00:41602.00 10:DUE:2026-11-02:1034829.00:31356.00 11:DUE:2026-12'
     concat '-02:1045177.00:21008.00 12:DUE:2027-01-02:1055635.00:10556.00'),
+  ('SC-065', 'E', 'BATCH', '1'
+    , 'EOD 2027-12-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:14:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0'
+    concat ' AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-065', 'E', 'BATCH', '2'
+    , 'EOM 2027-12-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:40:0'),
+  ('SC-065', 'E', 'BATCH', '3'
+    , 'EOY 2027-12-31 COMPLETED 1 PRECHECK:COMPLETED:1:0 PL_CLOSE:COMPLETED:8:7 RECONCI'
+    concat 'LE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:39:0'),
+  ('SC-065', 'E', 'BATCH', '4'
+    , 'SOD 2028-01-03 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:12:12 OPEN_DAY:COMPLETED:1:0'),
   ('SC-065', 'E', 'DAY', 'day', '2028-01-03 OPEN'),
   ('SC-066', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-066', 'E', 'DATES', 'till-close', '2027-01-25 2027-01-25'),
+  ('SC-066', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-066', 'E', 'STEP', 'eod', 'COMPLETED'),
+  ('SC-066', 'E', 'DATES', 'eod', '2027-01-25 2027-01-25'),
+  ('SC-066', 'E', 'RESULT', 'eod', 'runId runStatus steps'),
   ('SC-066', 'E', 'STEP', 'sod', 'COMPLETED'),
+  ('SC-066', 'E', 'DATES', 'sod', '2027-01-26 2027-01-26'),
+  ('SC-066', 'E', 'RESULT', 'sod', 'runId runStatus steps'),
   ('SC-066', 'E', 'STEP', 'reactivated', 'PENDING_APPROVAL'),
+  ('SC-066', 'E', 'DATES', 'reactivated', '2027-01-26 2027-01-26'),
   ('SC-066', 'E', 'STEP', 'reactivated-approve', 'COMPLETED'),
+  ('SC-066', 'E', 'DATES', 'reactivated-approve', '2027-01-26 2027-01-26'),
+  ('SC-066', 'E', 'RESULT', 'reactivated-approve', 'approvalStatus'),
   ('SC-066', 'E', 'STEP', 'high-risk', 'PENDING_APPROVAL'),
+  ('SC-066', 'E', 'DATES', 'high-risk', '2027-01-26 2027-01-26'),
   ('SC-066', 'E', 'STEP', 'high-risk-approve', 'COMPLETED'),
+  ('SC-066', 'E', 'DATES', 'high-risk-approve', '2027-01-26 2027-01-26'),
+  ('SC-066', 'E', 'RESULT', 'high-risk-approve', 'approvalStatus'),
   ('SC-066', 'E', 'STEP', 'open-usd', 'COMPLETED'),
+  ('SC-066', 'E', 'DATES', 'open-usd', '2027-01-26 2027-01-26'),
+  ('SC-066', 'E', 'RESULT', 'open-usd', 'accountNo'),
   ('SC-066', 'E', 'STEP', 'reactivate-usd', 'PENDING_APPROVAL'),
+  ('SC-066', 'E', 'DATES', 'reactivate-usd', '2027-01-26 2027-01-26'),
   ('SC-066', 'E', 'STEP', 'reactivate-usd-approve', 'COMPLETED'),
+  ('SC-066', 'E', 'DATES', 'reactivate-usd-approve', '2027-01-26 2027-01-26'),
+  ('SC-066', 'E', 'RESULT', 'reactivate-usd-approve', 'approvalStatus'),
   ('SC-066', 'E', 'STEP', 'reactivate-savings', 'PENDING_APPROVAL'),
+  ('SC-066', 'E', 'DATES', 'reactivate-savings', '2027-01-26 2027-01-26'),
   ('SC-066', 'E', 'STEP', 'reactivate-savings-approve', 'COMPLETED'),
+  ('SC-066', 'E', 'DATES', 'reactivate-savings-approve', '2027-01-26 2027-01-26'),
+  ('SC-066', 'E', 'RESULT', 'reactivate-savings-approve', 'approvalStatus'),
   ('SC-066', 'E', 'STEP', 'reactivate-giro', 'PENDING_APPROVAL'),
+  ('SC-066', 'E', 'DATES', 'reactivate-giro', '2027-01-26 2027-01-26'),
   ('SC-066', 'E', 'STEP', 'reactivate-giro-approve', 'COMPLETED'),
+  ('SC-066', 'E', 'DATES', 'reactivate-giro-approve', '2027-01-26 2027-01-26'),
+  ('SC-066', 'E', 'RESULT', 'reactivate-giro-approve', 'approvalStatus'),
   ('SC-066', 'E', 'STEP', 'usd-reactivated', 'POSTED J21'),
+  ('SC-066', 'E', 'DATES', 'usd-reactivated', '2027-01-26 2027-01-26'),
   ('SC-066', 'E', 'STEP', 'usd-high-risk', 'POSTED J22'),
+  ('SC-066', 'E', 'DATES', 'usd-high-risk', '2027-01-26 2027-01-26'),
   ('SC-066', 'E', 'STEP', 'idr-reactivated', 'POSTED J23'),
+  ('SC-066', 'E', 'DATES', 'idr-reactivated', '2027-01-26 2027-01-26'),
+  ('SC-066', 'E', 'RESULT', 'idr-reactivated', 'riskFlags'),
   ('SC-066', 'E', 'STEP', 'idr-high-risk', 'POSTED J24'),
+  ('SC-066', 'E', 'DATES', 'idr-high-risk', '2027-01-26 2027-01-26'),
+  ('SC-066', 'E', 'RESULT', 'idr-high-risk', 'riskFlags'),
   ('SC-066', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-066', 'E', 'DATES', 'reconcile', '2027-01-26 2027-01-26'),
+  ('SC-066', 'E', 'RESULT', 'reconcile', 'checks'),
   ('SC-066', 'E', 'JOURNAL', 'J1'
     , 'TIC 2027-01-25 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-066', 'E', 'JOURNAL', 'J2'
@@ -12448,11 +15335,7 @@ insert into TEST_FACT (
   ('SC-066', 'E', 'ACCOUNT', '001400000005'
     , 'IDR INACTIVE NONE 1000000.00 1000000.00 13.698630 14.00'),
   ('SC-066', 'E', 'ACCOUNT', '001400000006'
-    , 'IDR DORMANT NONE 2000000.00 2000000.00 27.397260 27.00');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+    , 'IDR DORMANT NONE 2000000.00 2000000.00 27.397260 27.00'),
   ('SC-066', 'E', 'ACCOUNT', '001400000007'
     , 'IDR INACTIVE DEBIT 3000000.00 3000000.00 41.095890 41.00'),
   ('SC-066', 'E', 'ACCOUNT', '001410000001'
@@ -12483,7 +15366,11 @@ insert into TEST_FACT (
   ('SC-066', 'E', 'GL', '001/1010/SGD', '500.00'),
   ('SC-066', 'E', 'GL', '001/1010/USD', '1000.00'),
   ('SC-066', 'E', 'GL', '001/1200/IDR', '12000000.00'),
-  ('SC-066', 'E', 'GL', '001/1210/IDR', '794226.00'),
+  ('SC-066', 'E', 'GL', '001/1210/IDR', '794226.00');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-066', 'E', 'GL', '001/1900/IDR', '5.00'),
   ('SC-066', 'E', 'GL', '001/1900/USD', '-100.00'),
   ('SC-066', 'E', 'GL', '001/2010/EUR', '-300.00'),
@@ -12528,23 +15415,54 @@ insert into TEST_FACT (
     concat 'UE:2026-08-02:1004394.00:61791.00 8:DUE:2026-09-02:1014438.00:51747.00 9:DUE:202'
     concat '6-10-02:1024583.00:41602.00 10:DUE:2026-11-02:1034829.00:31356.00 11:DUE:2026-12'
     concat '-02:1045177.00:21008.00 12:DUE:2027-01-02:1055635.00:10556.00'),
-  ('SC-066', 'E', 'OPEN', 'riskFlags R04_REACTIVATED', '2'),
-  ('SC-066', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF', '1'),
+  ('SC-066', 'E', 'BATCH', '1'
+    , 'EOD 2027-01-25 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:14:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:38:0'
+    concat ' AUDIT_SEAL:COMPLETED:1:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-066', 'E', 'BATCH', '2'
+    , 'SOD 2027-01-26 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:12:12 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-066', 'E', 'OPEN', 'riskFlags R04_REACTIVATED:5.00', '2'),
+  ('SC-066', 'E', 'OPEN', 'riskFlags R05_HIGH_RISK_CIF:5.00', '1'),
   ('SC-066', 'E', 'DAY', 'day', '2027-01-26 OPEN'),
   ('SC-067', 'E', 'STEP', 'padded', 'POSTED J1'),
+  ('SC-067', 'E', 'DATES', 'padded', '2026-01-30 2026-01-30'),
   ('SC-067', 'E', 'STEP', 'same-without-padding', 'POSTED:replayed J1'),
+  ('SC-067', 'E', 'DATES', 'same-without-padding', '2026-01-30 2026-01-30'),
   ('SC-067', 'E', 'STEP', 'other-inner-space', 'REJECTED:IDEMPOTENCY_KEY_REUSED'),
+  ('SC-067', 'E', 'DATES', 'other-inner-space', '2026-01-30 2026-01-30'),
+  ('SC-067', 'E', 'FIELD', 'other-inner-space', 'requestKey'),
   ('SC-067', 'E', 'STEP', 'tab-inside', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-067', 'E', 'DATES', 'tab-inside', '2026-01-30 2026-01-30'),
+  ('SC-067', 'E', 'FIELD', 'tab-inside', 'narrative'),
   ('SC-067', 'E', 'STEP', 'delete-character', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-067', 'E', 'DATES', 'delete-character', '2026-01-30 2026-01-30'),
+  ('SC-067', 'E', 'FIELD', 'delete-character', 'narrative'),
   ('SC-067', 'E', 'STEP', 'c1-control', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-067', 'E', 'DATES', 'c1-control', '2026-01-30 2026-01-30'),
+  ('SC-067', 'E', 'FIELD', 'c1-control', 'narrative'),
   ('SC-067', 'E', 'STEP', 'line-feed-in-number', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-067', 'E', 'DATES', 'line-feed-in-number', '2026-01-30 2026-01-30'),
+  ('SC-067', 'E', 'FIELD', 'line-feed-in-number', 'fromAccountNo'),
   ('SC-067', 'E', 'STEP', 'padded-amount', 'REJECTED:AMOUNT_INVALID'),
+  ('SC-067', 'E', 'DATES', 'padded-amount', '2026-01-30 2026-01-30'),
+  ('SC-067', 'E', 'FIELD', 'padded-amount', 'amount'),
   ('SC-067', 'E', 'STEP', 'whitespace-only-account', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-067', 'E', 'DATES', 'whitespace-only-account', '2026-01-30 2026-01-30'),
+  ('SC-067', 'E', 'FIELD', 'whitespace-only-account', 'fromAccountNo'),
   ('SC-067', 'E', 'STEP', 'longest-text', 'POSTED J2'),
+  ('SC-067', 'E', 'DATES', 'longest-text', '2026-01-30 2026-01-30'),
   ('SC-067', 'E', 'STEP', 'longest-text-outside-the-basic-plane', 'POSTED J3'),
+  ('SC-067', 'E', 'DATES', 'longest-text-outside-the-basic-plane', '2026-01-30 2026-01-30'),
   ('SC-067', 'E', 'STEP', 'one-too-long-outside-the-basic-plane', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-067', 'E', 'DATES', 'one-too-long-outside-the-basic-plane', '2026-01-30 2026-01-30'),
+  ('SC-067', 'E', 'FIELD', 'one-too-long-outside-the-basic-plane', 'narrative'),
   ('SC-067', 'E', 'STEP', 'one-too-long', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-067', 'E', 'DATES', 'one-too-long', '2026-01-30 2026-01-30'),
+  ('SC-067', 'E', 'FIELD', 'one-too-long', 'narrative'),
   ('SC-067', 'E', 'STEP', 'padded-journal-line', 'PENDING_APPROVAL'),
+  ('SC-067', 'E', 'DATES', 'padded-journal-line', '2026-01-30 2026-01-30'),
   ('SC-067', 'E', 'JOURNAL', 'J1'
     , 'TRF 2026-01-30 001 001/2010/001400000001/IDR/D/100000.00 001/2010/001400000002/I'
     concat 'DR/C/100000.00'),
@@ -12554,6 +15472,33 @@ insert into TEST_FACT (
   ('SC-067', 'E', 'JOURNAL', 'J3'
     , 'TRF 2026-01-30 001 001/2010/001400000001/IDR/D/25000.00 001/2010/001400000002/ID'
     concat 'R/C/25000.00'),
+  ('SC-067', 'E', 'NARRATIVE', 'J1', 'Sewa Januari'),
+  ('SC-067', 'E', 'NARRATIVE', 'J2'
+    , 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    concat 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
+  ('SC-067', 'E', 'NARRATIVE', 'J3', json_value(
+    '{"text":"\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3'
+    concat 'e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\'
+    concat 'udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud'
+    concat '83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3'
+    concat 'e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\'
+    concat 'udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud'
+    concat '83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3'
+    concat 'e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\'
+    concat 'udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud'
+    concat '83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3'
+    concat 'e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\'
+    concat 'udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud'
+    concat '83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3'
+    concat 'e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\'
+    concat 'udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud'
+    concat '83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3'
+    concat 'e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\'
+    concat 'udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud'
+    concat '83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3'
+    concat 'e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\'
+    concat 'udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud83c\udf3e\ud'
+    concat '83c\udf3e"}', 'lax $.text' returning varchar(1500) ccsid 1208)),
   ('SC-067', 'E', 'ACCOUNT', '001400000001'
     , 'IDR ACTIVE NONE 12325000.00 12325000.00 .000000 .00'),
   ('SC-067', 'E', 'ACCOUNT', '001400000002', 'IDR ACTIVE NONE 7975000.00 7975000.00 .000000 .00'),
@@ -12610,9 +15555,17 @@ insert into TEST_FACT (
   ('SC-067', 'E', 'OPEN', 'tills TELLER01:100000000.00', '1'),
   ('SC-067', 'E', 'DAY', 'day', '2026-01-30 OPEN'),
   ('SC-068', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-068', 'E', 'DATES', 'till-close', '2026-01-28 2026-01-28'),
+  ('SC-068', 'E', 'RESULT', 'till-close', 'tillDifference'),
   ('SC-068', 'E', 'STEP', 'eod-0128', 'COMPLETED'),
+  ('SC-068', 'E', 'DATES', 'eod-0128', '2026-01-28 2026-01-28'),
+  ('SC-068', 'E', 'RESULT', 'eod-0128', 'runId runStatus steps'),
   ('SC-068', 'E', 'STEP', 'sod-0129', 'COMPLETED'),
+  ('SC-068', 'E', 'DATES', 'sod-0129', '2026-01-29 2026-01-29'),
+  ('SC-068', 'E', 'RESULT', 'sod-0129', 'runId runStatus steps'),
   ('SC-068', 'E', 'STEP', 'eod-0129', 'COMPLETED'),
+  ('SC-068', 'E', 'DATES', 'eod-0129', '2026-01-29 2026-01-29'),
+  ('SC-068', 'E', 'RESULT', 'eod-0129', 'runId runStatus steps'),
   ('SC-068', 'E', 'JOURNAL', 'J1'
     , 'TIC 2026-01-28 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
   ('SC-068', 'E', 'JOURNAL', 'J2'
@@ -12687,7 +15640,11 @@ insert into TEST_FACT (
   ('SC-068', 'E', 'GL', '001/2100/USD', '-.01'),
   ('SC-068', 'E', 'GL', '001/3010/IDR', '-1950800000.00'),
   ('SC-068', 'E', 'GL', '001/5010/IDR', '2361.00'),
-  ('SC-068', 'E', 'GL', '001/5010/SGD', '.01'),
+  ('SC-068', 'E', 'GL', '001/5010/SGD', '.01');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
   ('SC-068', 'E', 'GL', '001/5010/USD', '.01'),
   ('SC-068', 'E', 'GL', '001/5020/IDR', '24932.00'),
   ('SC-068', 'E', 'GL', '002/1010/IDR', '5000000000.00'),
@@ -12698,15 +15655,24 @@ insert into TEST_FACT (
   ('SC-068', 'E', 'GL', '002/2100/USD', '-.07'),
   ('SC-068', 'E', 'GL', '002/3010/IDR', '-4980750000.00'),
   ('SC-068', 'E', 'GL', '002/5010/IDR', '1349.00'),
-  ('SC-068', 'E', 'GL', '002/5010/USD', '.07');
-
-insert into TEST_FACT (
-  scenario, side, kind, item, fact_value
-) values
+  ('SC-068', 'E', 'GL', '002/5010/USD', '.07'),
   ('SC-068', 'E', 'GL', '003/1010/IDR', '1500000000.00'),
   ('SC-068', 'E', 'GL', '003/2010/IDR', '-6400000.00'),
   ('SC-068', 'E', 'GL', '003/2020/IDR', '-850000000.00'),
   ('SC-068', 'E', 'GL', '003/2100/IDR', '-23463.00'),
   ('SC-068', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
   ('SC-068', 'E', 'GL', '003/5010/IDR', '23463.00'),
+  ('SC-068', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-28 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:38:0 '
+    concat 'AUDIT_SEAL:COMPLETED:1:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-068', 'E', 'BATCH', '2'
+    , 'SOD 2026-01-29 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:0:0 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-068', 'E', 'BATCH', '3'
+    , 'EOD 2026-01-29 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:40:0 '
+    concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
   ('SC-068', 'E', 'DAY', 'day', '2026-01-29 CLOSED');

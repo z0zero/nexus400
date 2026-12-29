@@ -56,7 +56,8 @@ interpreted NXCMD and compare the state through the read views. The lines are th
 SC-005 run a second time with ten workers, one after the other.
 
 The CL is not interpreted: a copy of the database and an UPDATE replace NXRESET, and the runner does the work of
-NXTEST and NXTFAN. The interruption test NXTINT needs a job that is ended, so it has no counterpart here.
+NXTEST and NXTFAN. `test/reset.test.mjs` runs the UPDATE and the statement that NXRESET builds for every business day of the
+calendar and expects the same days from both. The interruption test NXTINT needs a job that is ended, so it has no counterpart here.
 
 ### Failing SQL statements
 
@@ -146,7 +147,7 @@ database copied from the seed.
 | `WITH RS` | `FOR SHARE` |
 | VARCHAR of a decimal has no zero before the point | The zero is removed |
 | LISTAGG WITHIN GROUP | `string_agg` with its ORDER BY |
-| JSON_TABLE, JSON_VALUE, JSON_QUERY, JSON_OBJECT | Functions in schema `db2` that keep the text of the document |
+| JSON_TABLE, JSON_VALUE, JSON_QUERY, JSON_OBJECT | Functions in schema `db2` that keep the text of the document. A column of JSON_TABLE without an ON ERROR clause follows the one of the table |
 | SIGNAL in a trigger | `RAISE` with the same state |
 | `NEXT VALUE FOR`, `FETCH FIRST`, `SYSIBM.SYSDUMMY1`, date arithmetic | The PostgreSQL form |
 

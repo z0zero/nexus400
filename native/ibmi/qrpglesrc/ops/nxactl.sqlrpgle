@@ -33,7 +33,6 @@ dcl-proc nxAcctRestrict export;
      where account_no = :account.accountNo;
   if nxSqlOk(sqlstate: sqlcode: 'restrict account': res);
     res.status = NX_COMPLETED;
-    nxAddDetail(res: 'accountNo': account.accountNo);
   endif;
 end-proc;
 
@@ -64,7 +63,6 @@ dcl-proc nxAcctReactivate export;
      where account_no = :account.accountNo;
   if nxSqlOk(sqlstate: sqlcode: 'reactivate account': res);
     res.status = NX_COMPLETED;
-    nxAddDetail(res: 'accountNo': account.accountNo);
   endif;
 end-proc;
 
@@ -85,6 +83,7 @@ dcl-proc nxAcctClose export;
   dcl-s tax like(money_t);
   dcl-s total like(money_t);
   dcl-s journalNo int(20);
+  dcl-s closed ind;
 
   accountNo = nxRef(payload: 'accountNo');
   payoutNo = nxRef(payload: 'payoutAccountNo');
@@ -104,11 +103,11 @@ dcl-proc nxAcctClose export;
       return;
     endif;
   elseif total <> 0;
-    nxFail(res: NXE_BALANCE_NOT_ZERO: 'accountNo': 'A payout account is needed.');
+    nxFail(res: NXE_BALANCE_NOT_ZERO: 'payoutAccountNo': 'A payout account is needed.');
     return;
   endif;
 
-  terms.hasAmount = (payoutNo <> '');
+  terms.hasAmount = *on;
   terms.amount = total;
   terms.currency = account.currency;
   terms.originBranch = nxOriginBranch(ctx: account.branchCode);
@@ -128,9 +127,8 @@ dcl-proc nxAcctClose export;
     nxDraftAccount(draft: payout: NX_CREDIT: total);
   endif;
   journalNo = nxPost(ctx: draft: res);
-  if res.errorSymbol = '' and not res.retry
-     and nxCloseAccount(ctx: account.accountNo: res);
-    nxAddDetail(res: 'accountNo': account.accountNo);
+  if res.errorSymbol = '' and not res.retry;
+    closed = nxCloseAccount(ctx: account.accountNo: res);
   endif;
 end-proc;
 

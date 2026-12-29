@@ -422,7 +422,7 @@ export class SqlParser {
   jsonOnClause() {
     const on = {};
     for (;;) {
-      const when = [['ERROR', 'ERROR'], ['NULL', 'ERROR'], ['EMPTY', 'ERROR'], ['NULL', 'EMPTY'], ['ERROR', 'EMPTY']].find(([what, event]) => this.acceptW(what, 'ON', event));
+      const when = ['ERROR', 'NULL', 'EMPTY ARRAY', 'EMPTY OBJECT', 'EMPTY'].flatMap((what) => [[what, 'ERROR'], [what, 'EMPTY']]).find(([what, event]) => this.acceptW(...what.split(' '), 'ON', event));
       if (when) { on[when[1]] = when[0]; continue; }
       if (this.isW('DEFAULT')) { this.next(); const e = this.primary(); this.expectW('ON'); on[(this.acceptW('EMPTY') ?? this.expectW('ERROR')).u] = e; continue; }
       return on;

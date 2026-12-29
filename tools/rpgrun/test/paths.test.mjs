@@ -24,7 +24,7 @@ const transfer = (toAccountNo, more = {}) => ({ rail: 'BIFAST', fromAccountNo: P
 const newestOrder = (job) => job.query('select order_id, order_status, reference, settlement_reference, adapter_message from v_payment_order order by created_at desc limit 1')[0];
 const exceptions = (job) => job.query("select exception_type || ' ' || exception_status || ' ' || coalesce(resolved_by, '-') as x from v_exception order by exception_id").map((r) => r.x);
 const lastJournal = (job) => Number(job.query('select max(journal_no)::text as n from v_journal')[0].n);
-const journalsAfter = (job, no) => job.query(`select txn_code, origin_branch, channel, maker, checker, request_key, reversal_of, reference from v_journal where journal_no > ${no} order by journal_no`);
+const journalsAfter = (job, no) => job.query(`select txn_code, origin_branch, channel, maker, checker, narrative, request_key, reversal_of, reference from v_journal where journal_no > ${no} order by journal_no`);
 const codes = (journals) => journals.map((j) => j.txn_code);
 
 /** Back office asks for the outcome and a second person approves it. */
@@ -55,9 +55,11 @@ test('a refusal after staff settled the order is a mismatch, and a correction ta
     assert.deepEqual([approved.status, approved.result.orderStatus, approved.result.approvalStatus], ['POSTED', 'REJECTED', 'APPROVED']);
     const [sent, settlement, ...reversals] = journalsAfter(job, start);
     assert.deepEqual(reversals.map((j) => [j.txn_code, j.reversal_of]), [['REV', settlement.reference], ['REV', sent.reference]]);
+    assert.deepEqual([...new Set([sent, settlement, ...reversals].map((j) => j.narrative))], ['Synthetic Beneficiary']);
     const corrected = newestOrder(job);
     assert.deepEqual([corrected.order_status, corrected.settlement_reference, approved.reference], ['REJECTED', reversals[1].reference, reversals[1].reference]);
     assert.deepEqual(exceptions(job), ['RAIL_MISMATCH RESOLVED BACKOFC01']);
+    assert.deepEqual(job.query('select resolution_note from v_exception'), [{ resolution_note: null }]);
     assert.equal(refusal('BACKOFC01', 'REJECTED'), 'ORDER_NOT_IN_DOUBT');
 
     const reconciled = command(job, 'OPER01', 'RECONCILE', {});
@@ -259,6 +261,6 @@ test('a payroll of 500 lines is one balanced journal, and a refusal names its li
     assert.deepEqual(job.query(`select sum(case dr_cr when 'D' then amount else -amount end)::text as difference, count(*)::text as lines from v_journal_line where journal_no > ${start}`), [{ difference: '0.00', lines: '506' }]);
     const wrong = { ...payroll, lines: [...lines.slice(0, 41), { accountNo: '001400000002', amount: '1.50' }, { accountNo: 'NOPE', amount: '1.00' }] };
     const { error } = command(job, 'BACKOFC01', 'PAYROLL_BATCH', wrong);
-    assert.deepEqual([error.symbol, error.field, error.detail], ['AMOUNT_SCALE', 'lines.amount', 'Line 42.']);
+    assert.deepEqual([error.symbol, error.field], ['AMOUNT_SCALE', 'lines[41].amount']);
   } finally { job.close(); }
 });

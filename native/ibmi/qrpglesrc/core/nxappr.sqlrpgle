@@ -20,6 +20,7 @@ dcl-proc nxAuthorise export;
     res     likeds(result_t);
   end-pi;
 
+  dcl-ds request likeds(jsonDoc_t);
   dcl-s covered ind;
   dcl-s approvalId like(id_t);
   dcl-s requestedAt timestamp;
@@ -54,6 +55,9 @@ dcl-proc nxAuthorise export;
     return *on;
   endif;
 
+  if not nxPayloadJson(payload: *off: request: res);
+    return *off;
+  endif;
   approvalId = nxNextId('AP': res);
   if approvalId = '';
     return *off;
@@ -62,8 +66,8 @@ dcl-proc nxAuthorise export;
   if not terms.hasAmount;
     withoutAmount = -1;
   endif;
-  doc_len = payload.json.length;
-  doc_data = payload.json.data;
+  doc_len = request.length;
+  doc_data = request.data;
   exec sql
     insert into APPROVAL
            (approval_id, operation, channel, origin_branch, maker, policy_reason, amount,
@@ -296,14 +300,12 @@ dcl-proc nxStoreDecision export;
     ctx        likeds(ctx_t) const;
     approvalId like(id_t) const;
     decision   varchar(8) const;
+    decidedAt  timestamp const;
     reason     like(text_t) const;
     reference  like(id_t) const;
     res        likeds(result_t);
   end-pi;
 
-  dcl-s decidedAt timestamp;
-
-  decidedAt = nxNow();
   exec sql
     update APPROVAL
        set status = :decision,

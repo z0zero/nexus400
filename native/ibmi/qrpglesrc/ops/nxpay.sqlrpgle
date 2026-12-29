@@ -24,7 +24,7 @@ dcl-proc nxAtmWithdraw export;
   charge.title = 'ATM withdrawal';
   charge.payerField = 'accountNo';
   charge.creditGl = NX_GL_ATM_CASH;
-  charge.narrative = nxJoinText('ATM': nxText(payload: 'terminalId'));
+  charge.narrative = nxText(payload: 'terminalId');
   journalNo = nxChargeAccount(ctx: payload: charge: res);
 end-proc;
 
@@ -58,7 +58,7 @@ dcl-proc nxBillPay export;
   charge.title = 'Bill payment to ' + billerCode;
   charge.payerField = 'fromAccountNo';
   charge.creditGl = NX_GL_BILLER;
-  charge.narrative = nxJoinText(billerCode: nxText(payload: 'billReference'));
+  charge.narrative = nxText(payload: 'billReference');
   journalNo = nxChargeAccount(ctx: payload: charge: res);
 end-proc;
 
@@ -71,19 +71,19 @@ dcl-proc nxQrisPay export;
 
   dcl-ds charge likeds(charge_t) inz(*likeds);
   dcl-s merchantId like(ref_t);
-  dcl-s merchantName like(text_t);
+  dcl-s listed int(10);
   dcl-s journalNo int(20);
 
   merchantId = nxRef(payload: 'merchantId');
   exec sql
-    select name
-      into :merchantName
+    select count(*)
+      into :listed
       from MERCHANT
      where merchant_id = :merchantId;
   if not nxSqlOk(sqlstate: sqlcode: 'read merchant': res);
     return;
   endif;
-  if sqlcode = 100;
+  if listed = 0;
     nxFail(res: NXE_MERCHANT_NOT_FOUND: 'merchantId');
     return;
   endif;
@@ -95,7 +95,7 @@ dcl-proc nxQrisPay export;
   charge.title = 'QRIS payment to ' + merchantId;
   charge.payerField = 'fromAccountNo';
   charge.creditGl = charge.rail.settlementGl;
-  charge.narrative = nxJoinText(merchantId: merchantName);
+  charge.narrative = merchantId;
   journalNo = nxChargeAccount(ctx: payload: charge: res);
 end-proc;
 
@@ -185,20 +185,6 @@ dcl-proc nxReadRail export;
   return *on;
 end-proc;
 
-dcl-proc nxJoinText export;
-  dcl-pi *n like(text_t);
-    first  like(text_t) const;
-    second like(text_t) const;
-  end-pi;
-
-  dcl-c SEPARATOR ' - ';
-
-  if %len(first) + %len(SEPARATOR) + %len(second) > %len(second: *max);
-    return second;
-  endif;
-  return first + SEPARATOR + second;
-end-proc;
-
 dcl-proc nxVaPay export;
   dcl-pi *n;
     ctx     likeds(ctx_t);
@@ -224,7 +210,7 @@ dcl-proc nxVaPay export;
   movement.txnCode = 'VAP';
   movement.title = 'Virtual account payment';
   movement.creditField = 'vaNo';
-  movement.narrative = 'Virtual account ' + vaNo;
+  movement.narrative = vaNo;
   nxMovePair(ctx: payload: movement: debited: credited: res);
 end-proc;
 
@@ -323,11 +309,9 @@ dcl-proc draftCredits;
   dcl-s rowNo int(10);
 
   for rowNo = 1 to payload.rowCount;
-    if not nxLoadAccount(payload.rows(rowNo).accountNo: 'lines.accountNo': credited: res)
-       or not checkLine(payload.rows(rowNo): payer: credited: res);
-      if res.errorDetail = '';
-        res.errorDetail = 'Line ' + %char(rowNo) + '.';
-      endif;
+    if not nxLoadAccount(payload.rows(rowNo).accountNo: nxLineField(rowNo: 'accountNo'): credited
+                         : res)
+       or not checkLine(payload.rows(rowNo): rowNo: payer: credited: res);
       return *off;
     endif;
     nxDraftAccount(draft: credited: NX_CREDIT: payload.rows(rowNo).amount);
@@ -338,24 +322,28 @@ end-proc;
 dcl-proc checkLine;
   dcl-pi *n ind;
     line     likeds(row_t) const;
+    rowNo    int(10) const;
     payer    likeds(account_t) const;
     credited likeds(account_t) const;
     res      likeds(result_t);
   end-pi;
 
+  dcl-s field varchar(40);
+
+  field = nxLineField(rowNo: 'accountNo');
   if credited.accountNo = payer.accountNo;
-    nxFail(res: NXE_SAME_ACCOUNT: 'lines.accountNo');
+    nxFail(res: NXE_SAME_ACCOUNT: field);
     return *off;
   endif;
-  if not nxCheckCredit(credited: 'lines.accountNo': res);
+  if not nxCheckCredit(credited: field: res);
     return *off;
   endif;
   if credited.currency <> payer.currency;
-    nxFail(res: NXE_CURRENCY_MISMATCH: 'lines.accountNo');
+    nxFail(res: NXE_CURRENCY_MISMATCH: field);
     return *off;
   endif;
   if line.decimals > payer.postingScale;
-    nxFail(res: NXE_AMOUNT_SCALE: 'lines.amount');
+    nxFail(res: NXE_AMOUNT_SCALE: nxLineField(rowNo: 'amount'));
     return *off;
   endif;
   return *on;

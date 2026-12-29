@@ -112,7 +112,7 @@ exception
   when sqlstate 'XRUN1' then raise;
   when data_exception then
     if on_error = 'ERROR' then raise; end if;
-    return null;
+    return case on_error when 'EMPTY ARRAY' then '[]' when 'EMPTY OBJECT' then '{}' end;
 end $$;
 
 create function db2.json_value(doc text, path text, bytes integer, on_empty text, on_error text) returns bpchar language plpgsql immutable

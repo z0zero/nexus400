@@ -148,7 +148,7 @@ This runs all scenarios of `contracts/fixtures/scenarios` against the RPG progra
 documents.
 
 1. Build and check the native side as `native/ibmi/README.md` describes: `spike`, `build`, `auth`, the rule test. Use the commit
-   whose server you run.
+   whose server you run. Libraries that were built from another commit need `clean` first, because `build` keeps existing rows.
 2. Create the reset profile above. End all other users of the schema.
 3. Build the server: `cd server && mvn -B package -DskipTests`.
 4. Set the variables. Passwords come from files that only you can read.

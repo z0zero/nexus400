@@ -1,6 +1,6 @@
 /* Append new exports at the end. A changed parameter list keeps the signature valid but     */
 /* breaks callers: give such a procedure a new name, or change the signature and rebind.     */
-STRPGMEXP PGMLVL(*CURRENT) SIGNATURE('NXOPS_V02')
+STRPGMEXP PGMLVL(*CURRENT) SIGNATURE('NXOPS_V03')
   EXPORT SYMBOL('NXDISPATCH')
   EXPORT SYMBOL('NXFOLLOWUP')
   EXPORT SYMBOL('NXRUNRECON')

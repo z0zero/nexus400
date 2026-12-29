@@ -10,6 +10,8 @@ ctl-opt nomain
 /include 'qrpgleref/nxcore.rpgleinc'
 /include 'qrpgleref/nxcmd.rpgleinc'
 
+dcl-c MAX_RESULT_NAMES 20;
+
 dcl-ds step_t qualified template inz;
   stepId       varchar(40);
   operation    varchar(24);
@@ -189,32 +191,39 @@ dcl-proc sendRequest;
     tstNote(correlation + ': the gate ended with status ' + %char(%status()));
     return;
   endmon;
-  storeAnswer(scenario: stepNo: requestNo: envelope);
+  storeAnswer(scenario: stepNo: requestNo: correlation: envelope);
 end-proc;
 
 dcl-proc storeAnswer;
   dcl-pi *n;
-    scenario  like(scenario_t) const;
-    stepNo    int(10) const;
-    requestNo int(10) const;
-    envelope  likeds(jsonDoc_t) const;
+    scenario    like(scenario_t) const;
+    stepNo      int(10) const;
+    requestNo   int(10) const;
+    correlation varchar(64) const;
+    envelope    likeds(jsonDoc_t) const;
   end-pi;
 
   dcl-ds res likeds(result_t) inz(*likeds);
+  dcl-s names varchar(200);
 
   doc_len = envelope.length;
   doc_data = envelope.data;
+  names = resultNames();
   // A replayed answer counts as such, whatever it was at first.
   exec sql
     insert into TEST_ANSWER
-           (scenario, step_no, request_no, outcome, reference, approval_id, account_no, cif_no,
-            hold_id, va_no, order_id, suspense_id, exception_id, risk_flag_id)
-    select :scenario, :stepNo, :requestNo,
+           (scenario, step_no, request_no, correlation_id, outcome, error_field, business_date,
+            result_names, reference, approval_id, account_no, cif_no, hold_id, va_no, order_id,
+            suspense_id, exception_id, risk_flag_id)
+    select :scenario, :stepNo, :requestNo, :correlation,
            coalesce(json_value(:doc, 'lax $.status' returning varchar(16)), 'NO_STATUS')
              concat case json_value(:doc, 'lax $.replayed' returning varchar(5))
                       when 'true' then ':replayed'
                       else coalesce(':' concat json_value(:doc, 'lax $.error.symbol'
                                                           returning varchar(40)), '') end,
+           json_value(:doc, 'lax $.error.field' returning varchar(64)),
+           json_value(:doc, 'lax $.businessDate' returning varchar(10)),
+           nullif(:names, ''),
            json_value(:doc, 'lax $.reference' returning varchar(20)),
            json_value(:doc, 'lax $.approvalId' returning varchar(20)),
            json_value(:doc, 'lax $.result.accountNo' returning varchar(20)),
@@ -230,4 +239,66 @@ dcl-proc storeAnswer;
     nxRollback();
     tstNote('The answer to ' + scenario + ' step ' + %char(stepNo) + ' could not be stored');
   endif;
+end-proc;
+
+// The names in the result of the envelope, sorted and separated by blanks. SQL cannot list them, so
+// the text of the object is walked.
+dcl-proc resultNames;
+  dcl-pi *n varchar(200) end-pi;
+
+  dcl-s object varchar(32000) ccsid(*utf8);
+  dcl-s quote char(1) ccsid(*utf8) inz('"');
+  dcl-s escape char(1) ccsid(*utf8) inz('\');
+  dcl-s colon char(1) ccsid(*utf8) inz(':');
+  dcl-s openers varchar(2) ccsid(*utf8) inz('{[');
+  dcl-s closers varchar(2) ccsid(*utf8) inz('}]');
+  dcl-s this char(1) ccsid(*utf8);
+  dcl-s names varchar(40) ccsid(*utf8) dim(MAX_RESULT_NAMES);
+  dcl-s position int(10);
+  dcl-s start int(10);
+  dcl-s last int(10);
+  dcl-s depth int(10);
+  dcl-s count int(10);
+  dcl-s inString ind;
+  dcl-s text varchar(200);
+
+  exec sql
+    select coalesce(json_query(:doc, 'lax $.result' returning varchar(32000) ccsid 1208
+                               null on empty error on error), '')
+      into :object
+      from SYSIBM.SYSDUMMY1;
+  if sqlcode < 0;
+    return 'unreadable, SQL ' + %char(sqlcode);
+  endif;
+  for position = 1 to %len(object);
+    this = %subst(object: position: 1);
+    select;
+      when inString and this = escape;
+        position += 1;
+      when inString and this = quote;
+        inString = *off;
+        last = position - 1;
+      when inString;
+        iter;
+      when this = quote;
+        inString = *on;
+        start = position + 1;
+      when %scan(this: openers) > 0;
+        depth += 1;
+      when %scan(this: closers) > 0;
+        depth -= 1;
+      when depth = 1 and this = colon;
+        count += 1;
+        names(count) = %subst(object: start: last - start + 1);
+    endsl;
+  endfor;
+
+  if count = 0;
+    return '';
+  endif;
+  sorta %subarr(names: 1: count);
+  for position = 1 to count;
+    text += names(position) + ' ';
+  endfor;
+  return %trimr(text);
 end-proc;

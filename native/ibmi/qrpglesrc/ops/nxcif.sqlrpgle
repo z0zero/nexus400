@@ -52,8 +52,8 @@ dcl-proc nxCifCreate export;
   exec sql
     insert into CUSTOMER
            (cif_no, branch_code, name, customer_type, risk_rating, email, phone, opened_on)
-    values (:cifNo, :ctx.branchCode, :name, :customerType, :riskRating, :email, :phone,
-            :ctx.businessDate);
+    values (:cifNo, :ctx.branchCode, :name, :customerType, :riskRating, nullif(:email, ''),
+            nullif(:phone, ''), :ctx.businessDate);
   if nxSqlOk(sqlstate: sqlcode: 'insert customer': res);
     res.status = NX_COMPLETED;
     nxAddDetail(res: 'cifNo': cifNo);

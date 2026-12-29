@@ -60,9 +60,14 @@ export class Contracts {
   expected(id) { return load(path.join(this.dir, 'fixtures/expected', `${id}.json`)); }
 }
 
-/** What CL program NXRESET does with a business date. SPEC section 11: only the open business day moves. */
+/**
+ * What CL program NXRESET does with a business date. SPEC section 11: only the open business day moves, and its previous
+ * date becomes the business day before it.
+ */
 export function openDay(session, businessDate) {
-  session.client.script(`update "business_day" set "business_date" = '${businessDate}', "previous_date" = least("previous_date", date '${businessDate}' - 1)`);
+  session.client.script(`update "business_day" set "business_date" = '${businessDate}', "previous_date" = (
+    select max(later - gap) from (select "holiday_date" from "holiday" union all select date '${businessDate}') as l(later), (values (1), (3)) as g(gap)
+     where later <= '${businessDate}' and extract(isodow from later - gap) < 6 and later - gap not in (select "holiday_date" from "holiday"))`);
 }
 
 /** The steps of one scenario in a session. */
