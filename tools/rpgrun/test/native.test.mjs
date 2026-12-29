@@ -97,6 +97,28 @@ test('a reset empties a used schema, keeps the profiles and loads the data again
   } finally { job.close(); }
 });
 
+// The server hands over a parsed document, so only a program that calls the gate itself can send such a name.
+test('a field name that is written with escapes is refused and audited, without the name of the field', () => {
+  const job = engine.session();
+  try {
+    const send = (name) => job.execute({ operation: 'CASH_DEPOSIT', channel: 'TELLER', userId: 'TELLER01', requestKey: 'ESCAPED-00000001', payload: `{"accountNo":"001400000001","${name}":"100000.00"}` }).envelope;
+    const refused = send('\\u0061mount');
+    assert.deepEqual([refused.status, refused.error.symbol, refused.error.field ?? null], ['REJECTED', 'VALIDATION_FAILED', null]);
+    assert.deepEqual(job.query(`select outcome from v_audit where correlation_id = '${refused.correlationId}'`).map((r) => r.outcome), ['REJECTED']);
+    assert.equal(send('amount').status, 'POSTED');
+  } finally { job.close(); }
+});
+
+test('the README names every program that the gate does not bring in, and counts the CL programs and display files', () => {
+  const readme = readFileSync(path.join(REPO, 'tools/rpgrun/README.md'), 'utf8');
+  const { project, modules } = engine;
+  const others = project.modules.filter((m) => m.program && !modules.includes(m)).map((m) => m.name);
+  assert.ok(others.length > 10);
+  assert.deepEqual(others.filter((name) => !new RegExp(`\\b${name}\\b`).test(readme)), []);
+  const section = /^### Not interpreted at all$([\s\S]*?)^### /m.exec(readme)[1];
+  assert.deepEqual(['CL programs', 'display files'].map((what) => Number(new RegExp(`(\\d+) ${what}`).exec(section)[1])), ['.clle', '.dspf'].map((e) => project.of(e).length));
+});
+
 test('a wrong program is found', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'rpgrun-test-'));
   try {

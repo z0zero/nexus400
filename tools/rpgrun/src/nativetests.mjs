@@ -52,7 +52,7 @@ export class NativeTests {
 
   /** Gives the test programs NXTFAN. */
   connect(session) {
-    const { programs } = session.machine.host;
+    const { programs } = session.caller.machine.host;
     programs.NXTFAN = ([scenario, step, jobs, ended]) => {
       const values = [scenario, step, jobs].map((r) => decode(load(r)).trimEnd());
       for (let n = 1; n <= Number(values[2]); n++) this.work(session, [values[0], values[1], String(n).padStart(3, '0'), values[2], 'NXT123456']);

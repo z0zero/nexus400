@@ -85,18 +85,37 @@ export class Engine {
   drop(database) { this.admin.script(`drop database ${database} with (force)`); }
 }
 
-/** One job on one database: the activation group of NXCMD lives as long as the session. */
+/**
+ * One job on one database. The gate and a program that calls it run in two activation groups, as NXBUILD creates them.
+ * Each has its own storage and its own commitment definition, which is a connection here.
+ */
 export class Session {
   constructor(engine, { trace, from = TEMPLATE, database } = {}) {
     this.engine = engine;
     this.database = database ?? `run_${++engine.sessions}`;
     this.guest = database !== undefined;
     if (!this.guest) engine.copy(from, this.database);
-    this.client = engine.server.connect(this.database);
+    this.trace = trace;
     this.system = new SystemStandIn({ library: LIBRARY, areas: engine.areas });
-    this.machine = new Machine(engine.modules, { ...this.system.host(), sql: (m) => new SqlRuntime(m, { model: engine.project.model, client: this.client, trace }) });
+    ({ client: this.client, machine: this.machine } = this.activationGroup());
     this.gate = this.machine.main(GATE);
-    this.machine.host.programs.NXCMD = (args, machine) => machine.invoke(this.gate.module, this.gate.proc, args, null);
+  }
+
+  activationGroup(programs = {}) {
+    const { engine, trace } = this;
+    const client = engine.server.connect(this.database);
+    const host = this.system.host();
+    const machine = new Machine(engine.modules, { ...host, programs: { ...host.programs, ...programs }, sql: (m) => new SqlRuntime(m, { model: engine.project.model, client, trace }) });
+    return { client, machine };
+  }
+
+  /** The activation group of the programs that call the gate, for `callProgram`. */
+  get caller() {
+    if (this.callerGroup) return this.callerGroup;
+    this.callerGroup = this.activationGroup({ NXCMD: (args) => this.machine.invoke(this.gate.module, this.gate.proc, args, null) });
+    // The caller goes on only after the gate, so a wait of the gate for a row of the caller has to end as a lock conflict.
+    this.client.script("set lock_timeout = '1s'");
+    return this.callerGroup;
   }
 
   /**
@@ -133,7 +152,8 @@ export class Session {
    * @returns {string[]} the parameters after the call, without trailing blanks
    */
   callProgram(file, values) {
-    const { args } = this.machine.enter(this.machine.main(file), (p) => {
+    const { machine } = this.caller;
+    const { args } = machine.enter(machine.main(file), (p) => {
       if (p.length !== values.length || p.some((r) => r.t.b !== 'char')) throw new Error(`${file} does not take ${values.length} character parameters`);
       values.forEach((v, i) => this.pass(p[i], v.padEnd(p[i].t.len)));
     });
@@ -156,6 +176,7 @@ export class Session {
 
   /** Ends the job. Its database stays for `session({from})` when it is kept. */
   close({ keep = false } = {}) {
+    this.callerGroup?.client.close();
     this.client.close();
     if (!keep && !this.guest) this.engine.drop(this.database);
   }

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { lexSql } from './lexer.mjs';
 
 const LANGUAGES = new Set(['C', 'C++', 'CL', 'COBOL', 'COBOLLE', 'FORTRAN', 'JAVA', 'PLI', 'PYTHON', 'REXX', 'RPG', 'RPGLE', 'SQL']);
@@ -8,6 +9,13 @@ export class SqlProblem extends Error {
 
 /** Words that cannot be taken as a correlation name or an unlabelled result column name. */
 const CLAUSE = new Set(['FROM', 'WHERE', 'GROUP', 'HAVING', 'ORDER', 'UNION', 'EXCEPT', 'INTERSECT', 'FETCH', 'OFFSET', 'LIMIT', 'FOR', 'WITH', 'ON', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS', 'EXCEPTION', 'SET', 'VALUES', 'USING', 'WHEN', 'THEN', 'ELSE', 'END', 'INTO', 'AND', 'OR', 'NOT', 'IS', 'IN', 'LIKE', 'BETWEEN', 'OPTIMIZE', 'SKIP', 'USE', 'WAIT', 'AS', 'DO', 'ASC', 'DESC', 'NULLS', 'OVERRIDING', 'RETURN', 'ATOMIC', 'BEGIN', 'SELECT', 'CASE', 'EXISTS', 'DISTINCT', 'ALL', 'MATCHED', 'UPDATE', 'DELETE', 'INSERT', 'PARTITION', 'ROWS', 'RANGE', 'BY', 'COLUMNS', 'NESTED', 'ERROR', 'NULL', 'EMPTY', 'ABSENT', 'SIGNAL', 'WINDOW', 'TABLE', 'LATERAL']);
+
+/**
+ * SQL reference of IBM i 7.5, appendix "Reserved schema names and reserved words": such a name needs quotes and upper case.
+ * ID is on the list, and the examples of the same book use it as the name of a column.
+ */
+const RESERVED = new Set(readFileSync(new URL('../../../../server/src/test/resources/db2-for-i-reserved-words.txt', import.meta.url), 'utf8').trim().split('\n'));
+RESERVED.delete('ID');
 
 const TYPES = new Set(['CHAR', 'CHARACTER', 'VARCHAR', 'CLOB', 'DECIMAL', 'DEC', 'NUMERIC', 'INTEGER', 'INT', 'SMALLINT', 'BIGINT', 'DATE', 'TIME', 'TIMESTAMP', 'BLOB', 'BINARY', 'VARBINARY', 'BOOLEAN', 'DOUBLE', 'REAL', 'FLOAT', 'DECFLOAT', 'ROWID', 'XML', 'GRAPHIC', 'VARGRAPHIC', 'DBCLOB', 'NCHAR', 'NVARCHAR']);
 
@@ -168,10 +176,17 @@ export class SqlParser {
     }
   }
 
-  ident(what = 'a name') {
+  /** A word that names a data type, an option or an item. */
+  word(what) {
     const t = this.tok;
     if (t.k !== 'id' && t.k !== 'qid') this.fail(`Expected ${what}, found ${this.show()}`);
     return this.next();
+  }
+
+  ident(what = 'a name') {
+    const t = this.word(what);
+    if (t.k === 'id' && RESERVED.has(t.u)) this.diags.error('SQL-RESERVED', t, `${t.v} is a reserved word of Db2 for i and cannot be ${what} without quotes`);
+    return t;
   }
 
   /** Possibly schema-qualified object name with "." or "/" as separator. */
@@ -320,7 +335,7 @@ export class SqlParser {
       const e = this.expr();
       let alias = null;
       if (this.acceptW('AS')) alias = this.ident('a column name');
-      else if ((this.tok.k === 'id' && !CLAUSE.has(this.tok.u)) || this.tok.k === 'qid') alias = this.next();
+      else if ((this.tok.k === 'id' && !CLAUSE.has(this.tok.u)) || this.tok.k === 'qid') alias = this.ident('a column name');
       s.items.push({ e, alias, pos: p });
     } while (this.acceptOp(','));
     if (this.acceptW('INTO')) s.into = this.hostList();
@@ -384,7 +399,7 @@ export class SqlParser {
     } else if (this.isW('JSON_TABLE') && this.peek().v === '(') ref = this.jsonTable();
     else if (this.isW('XMLTABLE')) this.fail('XMLTABLE is outside the subset');
     else ref = { t: 'table', name: this.name('a table or view name'), pos: p };
-    if (this.acceptW('AS')) { const a = this.ident('a correlation name'); ref.alias = a; } else if ((this.tok.k === 'id' && !CLAUSE.has(this.tok.u)) || this.tok.k === 'qid') ref.alias = this.next();
+    if (this.acceptW('AS')) { const a = this.ident('a correlation name'); ref.alias = a; } else if ((this.tok.k === 'id' && !CLAUSE.has(this.tok.u)) || this.tok.k === 'qid') ref.alias = this.ident('a correlation name');
     if (ref.alias && this.isOp('(') && ref.t !== 'table') ref.colNames = this.columnNames();
     if (!ref.alias && ref.t !== 'table' && ref.t !== 'datachange') this.fail('A derived table or table function needs a correlation name', p);
     return ref;
@@ -504,7 +519,7 @@ export class SqlParser {
 
   correlation() {
     if (this.acceptW('AS')) return this.ident('a correlation name');
-    if ((this.tok.k === 'id' && !CLAUSE.has(this.tok.u)) || this.tok.k === 'qid') return this.next();
+    if ((this.tok.k === 'id' && !CLAUSE.has(this.tok.u)) || this.tok.k === 'qid') return this.ident('a correlation name');
     return null;
   }
 
@@ -608,7 +623,7 @@ export class SqlParser {
     if (this.acceptW('OPTION')) {
       const options = [];
       do {
-        const n = this.ident('an option name');
+        const n = this.word('an option name');
         this.expectOp('=');
         let v = '';
         if (this.acceptOp('(')) { while (!this.isOp(')')) { if (this.tok.k === 'eof') this.fail('Option value is not closed'); v += this.next().v; } this.next(); } else { if (this.acceptOp('*')) v = '*'; v += this.next().v; }
@@ -665,7 +680,7 @@ export class SqlParser {
     do {
       const to = this.variableTarget();
       this.expectOp('=');
-      const what = this.ident('a diagnostics item');
+      const what = this.word('a diagnostics item');
       items.push({ to, item: what.u, pos: what });
     } while (this.acceptOp(','));
     return { t: 'getDiagnostics', condition, items, pos };
@@ -685,7 +700,7 @@ export class SqlParser {
   // ---------------------------------------------------------------- definitions
 
   type() {
-    const t = this.ident('a data type');
+    const t = this.word('a data type');
     if (!TYPES.has(t.u)) this.fail(`${t.v} is not a data type of this subset`, t);
     let b = { CHARACTER: 'CHAR', DEC: 'DECIMAL', INT: 'INTEGER' }[t.u] ?? t.u;
     if ((t.u === 'CHAR' || t.u === 'CHARACTER') && this.acceptW('VARYING')) b = 'VARCHAR';

@@ -56,8 +56,9 @@ interpreted NXCMD and compare the state through the read views. The lines are th
 SC-005 run a second time with ten workers, one after the other.
 
 The CL is not interpreted: a copy of the database and an UPDATE replace NXRESET, and the runner does the work of
-NXTEST and NXTFAN. `test/reset.test.mjs` runs the UPDATE and the statement that NXRESET builds for every business day of the
-calendar and expects the same days from both. The interruption test NXTINT needs a job that is ended, so it has no counterpart here.
+NXTEST and NXTFAN. `test/reset.test.mjs` runs the UPDATE and the statement that NXRESET builds for every day of the
+calendar. Both must open the same business days and refuse every other day. The interruption test NXTINT needs a job
+that is ended, so it has no counterpart here.
 
 ### Failing SQL statements
 
@@ -82,7 +83,8 @@ command is no part of `tools/native-check.sh`.
 
 `test/native.test.mjs` lets each statement behind a refused command meet a conflict, `test/recon.test.mjs` changes data
 behind the back of the gate, so that each check of a reconciliation fails once, and `test/callers.test.mjs` runs NXBSEND
-with the helpers of the screens. The screens themselves need a display file and are not interpreted.
+with the helpers of the screens. It also shows that the gate leaves the open transaction of its caller alone. The screens
+themselves need a display file and are not interpreted.
 
 `test/batch.test.mjs` runs the end of day where no scenario does: before the seeded accruals, so that the interest of
 a deposit shrinks, and while another job answers an order, rejects a request or uses an account.
@@ -104,7 +106,7 @@ the first one gives up.
 | `src/sql/runtime.mjs`, `src/sql/status.mjs` | Host variables, cursors, SQLCODE, SQLSTATE and the conditions of GET DIAGNOSTICS |
 | `src/pg/` | The private server and a client whose calls wait for the answer |
 | `src/system.mjs` | QMHSNDPM, QCMDEXC with DLYJOB, ALCOBJ, DLCOBJ, SNDMSG and CHGDTAARA, the hash APIs QC3CRTAX, QC3CALHA and QC3DESAX, `usleep`, data areas of the CL sources |
-| `src/engine.mjs` | NXCMD called with the parameters of procedure NX_COMMAND |
+| `src/engine.mjs` | NXCMD called with the parameters of procedure NX_COMMAND, or by a program in another activation group |
 | `src/nativetests.mjs` | NXTNEXT, NXTST01 and NXTSTW, called as CL calls them |
 | `src/scenario.mjs`, `src/state.mjs` | Steps, normalised state from the read views, audit records and seals, comparison |
 | `src/faults.mjs` | Commands with one failing SQL statement |
@@ -116,7 +118,8 @@ implemented stops the run. An answer of PostgreSQL that says something about the
 error, stops it too. It never becomes an SQLCODE.
 
 **Storage.** One machine is one activation group. Global and STATIC storage, open cursors and the transaction last
-from command to command, as they do in a job that calls NXCMD again. Each scenario starts with a new machine and a
+from command to command, as they do in a job that calls NXCMD again. NXCMD and a program that calls it have a machine
+and a connection each, so neither commits or rolls back for the other. Each scenario starts with a new machine and a
 database copied from the seed.
 
 **SQL errors.** A failed statement is rolled back alone and leaves the transaction open.
@@ -153,10 +156,55 @@ database copied from the seed.
 
 ## Limits
 
-- Assumed, not verified on Db2 for i: JSON_QUERY keeps the text of the document as it was written, JSON_VALUE of a
-  number returns its digits, JSON_OBJECT writes no blanks between members, an error in a trigger arrives as -723.
-- A cursor reads all rows when it is opened, as an INSENSITIVE cursor does on Db2 for i.
-- Jobs do not run at the same time. A test can let one job hold a lock that another one needs, but the rules are those
-  of PostgreSQL. How Db2 for i waits, escalates or detects a deadlock is not shown.
-- Compiler findings, activation, authority and performance are not shown.
-- The interpreter and the sources have the same author team. A wrong reading of the RPG reference can be in both.
+What a run shows is the logic of the RPG and SQL sources. The interpreter and the sources have the same author team, so a wrong
+reading of an IBM manual can be in both. Only a real run can show the rest: how the points below come out, and whether
+anything compiles.
+
+### Not interpreted at all
+
+| Sources | What looks at them instead |
+|---|---|
+| All 18 CL programs: build, authority, message files, reset, the batch of the day, submitted jobs, NXTEST, NXTFAN, NXTINT | `rpgcheck` reads them. Two parts are used here: the data areas they create, and the UPDATE of NXRESET |
+| The 6 display files and the screen programs NXMENU, NXTRF01, NXINQ01, NXAPR01, NXORD01 and NXBCH01 | `rpgcheck` reads them. Of NXSCREEN only the helpers that NXBSEND calls are run |
+| NXBDUE, NXPING, NXSPIKE and the procedures NX_COMMAND and NX_PING | `rpgcheck` reads them. The runner calls NXCMD itself |
+| NXTST02, which sees uncommitted rows from another job, and NXTTAP, which prints | They are loaded, but no run calls them |
+| NXRULET | The interpreter of `rpgcheck` runs it |
+| `SET OPTION`, `LABEL`, `GRANT`, `OR REPLACE`, system names, `CACHE` and `ORDER` of a sequence | Read and left out, see below for `SET OPTION` |
+| Binder source, commands of the build, compiler listings | `rpgcheck` compares names, exports and keywords |
+
+### Interpreted, but a real run can differ
+
+| Topic | Here | On an IBM i |
+|---|---|---|
+| Intermediate results in RPG | The published formulas for digits and decimals, applied to exact integers. A literal without decimals counts as an integer, see the [arithmetic rules](../rpgcheck/README.md#arithmetic-rules) | The compiler decides, also about the type of a literal |
+| Intermediate results in SQL | PostgreSQL keeps every digit of `+`, `-`, `*` and `SUM`. `/` stops the run | A decimal result has at most 31 digits and 31 decimals, or 63 digits for longer operands. `DECRESULT` can change that. A larger one is an error |
+| Overflow and half adjust | A number that does not fit raises status 103, also in 8-byte integers. Half adjust and cut are done on exact values | The same is documented. Which message arrives, and which SQLCODE a number too large for a column gives, is unseen |
+| Invalid data | Packed and zoned numbers in a structure without INZ raise status 907. An indicator that is neither `0` nor `1` stops the run, and so does an array that is assigned to a part of itself. A parameter that was not passed raises status 222 | The first can work with some bytes. The results of the others are unpredictable |
+| Storage | Bytes in the declared layout. A pointer is a number in a table, without arithmetic | Real addresses, alignment, and the limits of the system for storage |
+| Clock and time zone | `%TIMESTAMP`, `CURRENT TIMESTAMP` and the database use UTC. `CURRENT TIMEZONE`, which only NXCTX uses to find the bank's time, is always zero | The time zone of the system. A wrong setting shows only there |
+| Waiting | `DLYJOB` and `usleep` only add up the time | They wait |
+| Dates | ISO text, years 1 to 9999. A month that lacks the day gives its last day | The same is documented. A job with another date format is not tried |
+| Trailing blanks | Comparisons, unique keys and groups ignore them, and a stored value keeps them. Of values that differ only in blanks, PostgreSQL chooses the one that a group shows | The same is documented for character data. The choice can differ |
+| Varying fields | Length and content as bytes. A longer `%LEN` that would uncover old content stops the run | The old content shows |
+| Order of rows | A query without `ORDER BY` has the order of PostgreSQL | Any order. Code that relies on one would not be noticed here |
+| Cursors | All rows are read, checked and locked at OPEN | Rows can be read at each FETCH, so errors, locks and changes in between can come later. Without `INSENSITIVE` such a change can be seen |
+| `SET OPTION` | Ignored. Isolation level, `CONACC(*CURCMT)`, date format and the end of cursors have no effect here, only the clause `WITH RS` of a statement has | They decide what a statement reads and when it waits |
+| Isolation | `WITH UR` and `*CS` read the last committed rows and never wait. `WITH RS` locks the selected rows for sharing, and with `USE AND KEEP EXCLUSIVE LOCKS` for update | `UR` sees uncommitted rows. `CS` waits for a changed row, unless the committed version can be used, which needs the journal |
+| Record locks | The rules and the row locks of PostgreSQL. Tests let one job hold a lock, but jobs do not run at the same time. A wait of 60 seconds ends the run, and a gate waits one second for a row of its caller | Db2 for i chooses the rows and tables it locks. It waits as long as `WAITRCD` of the table says |
+| Timeout and deadlock | Both arrive as -913 | -911 is possible too, and which job loses is unseen |
+| Object locks | `ALCOBJ` counts the locks of its own job and never meets another one | The run lock and the fault area are shared by all jobs |
+| Commitment control | One connection for each activation group. A failed statement alone is undone. No journal is needed | A commitment definition for each activation group, or one for the whole job after `STRCMTCTL CMTSCOPE(*JOB)`. A table without a journal cannot take part |
+| Activation groups | New storage for each job. Service programs are found by the name of a procedure | Storage lasts until the group is reclaimed. Signature, library list and `ACTGRP` decide what is activated |
+| A job or system that ends | Not tried. A session is only closed | Recovery from the journal. NXTINT looks at it |
+| Errors in RPG | A failed call gives the caller status 202, and an escape message 9999. An error that nobody handles ends the program | It is percolated, then a function check, and an inquiry message can wait for an answer |
+| Program status | Only program, library, job, user and number are filled | Also the message, its data and the line |
+| Messages and job log | `QMHSNDPM` writes `*DIAG` and `*INFO` with their text into a list and raises `*ESCAPE`. `SNDMSG` fills another list | Message queues, message files and second-level text. RPG and SQL write messages of their own. Whether a caller receives a message is decided by its place in the call stack |
+| SQL answers | Only the codes of `src/sql/status.mjs`, warning 01004 and element 3 of `SQLERRD`. An error inside a trigger is -723 | Other warnings and codes are possible |
+| Triggers | Written again as functions of PostgreSQL | Programs of their own, with the rights of their owner |
+| Numbers from sequences | Never cached | An identity column or sequence can lose cached numbers when the system ends |
+| JSON | PostgreSQL decides what is well-formed and which names are equal. `JSON_QUERY` keeps the text as it was written, `JSON_VALUE` of a number returns its digits, `JSON_OBJECT` writes no blanks. A document with `\u0000` or half a surrogate pair is not accepted | Not verified in any of these points |
+| CCSID | The job has CCSID 37. A character outside it becomes X'3F' when it is stored in such a field. SQL sorts by the bytes of CCSID 37 | The CCSID and `SRTSEQ` of the job. In another CCSID some signs have other bytes, and the order can differ |
+| Upper and lower case | `%UPPER` and `%LOWER` follow Unicode. `UPPER` in SQL changes only A to Z | Each follows the CCSID, letters with accents included |
+| Precompiler, compiler, binder | Not run. Whether the sources are accepted is unknown, whatever `rpgcheck` says | The first result of a build |
+| Authority | Everything is allowed | Adopted authority, `*PUBLIC` and authorization lists decide |
+| Speed | Says nothing about an IBM i. A program stops after 200 million statements or 400 nested calls | Plans, indexes and journals decide |

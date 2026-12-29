@@ -40,6 +40,10 @@ Files carry their type in the name, as sourceorbit expects: `x.pgm.sqlrpgle` is 
    message, for the staff who resolve it on `NXORD01`.
 6. Every error is returned as a result, never as an exception. An operation without native code answers
    `NATIVE_OPERATION_UNSUPPORTED`.
+7. A payload field whose name is written with JSON escapes, such as `"\u0061mount"`, is refused with `VALIDATION_FAILED`, and the
+   answer does not say which field. The other engines read such a name. The server writes every name plainly before it calls, so
+   only a program that calls `NXCMD` or `NX_COMMAND` itself can meet this. The names are not decoded, because the SQL reference does
+   not say whether the JSON functions find and compare them as written.
 
 Every operation of the contract has native code: TRANSFER_INTERNAL, REVERSAL, APPROVE, REJECT, TILL_OPEN, TILL_CLOSE, CASH_DEPOSIT, CASH_WITHDRAWAL
 and RECONCILE; CIF_CREATE and CIF_UPDATE; ACCOUNT_OPEN, ACCOUNT_RESTRICT, ACCOUNT_REACTIVATE and ACCOUNT_CLOSE;
@@ -59,18 +63,24 @@ Copy the repository to the IFS and work in a PASE shell in directory `native/ibm
 and 1208 are both right as the tag of the stream files. `build.sh -n <step>` prints the CL commands without running them, on
 any system.
 
-The profile that builds needs the right to create libraries. Starting and ending a subsystem takes *JOBCTL. Step 3 needs
-*ALLOBJ and *SECADM and gives every object to `NXOWNER`. From then on `reset`, `test`, `testclean`, `diag` and `clean` need a
-profile with *ALLOBJ, or one of the group `NXOWNER`. `build` needs both special authorities or that group, because `CHGPGM`
-asks for them before it changes how a program adopts authority.
+The profile that builds needs the right to create libraries, and *USE authority to the commands `CRTJOBD` and `CRTSBSD`, which
+IBM ships with public authority *EXCLUDE. *ALLOBJ covers both. Otherwise an administrator grants them, for example with
+`GRTOBJAUT OBJ(QSYS/CRTJOBD) OBJTYPE(*CMD) USER(BUILDER) AUT(*USE)`. **On a shared system where nobody does that, this build
+cannot run**, not even with `DATA=*NO`: step 2 ends with `Build stopped while creating the subsystem`, before any table exists.
+Step 1 needs neither command.
+
+Starting and ending a subsystem takes *JOBCTL. Step 3 needs *ALLOBJ and *SECADM and gives every object to `NXOWNER`. From then
+on `reset`, `test`, `testclean`, `diag` and `clean` need a profile with *ALLOBJ, or one of the group `NXOWNER`. `build` needs
+both special authorities or that group, because `CHGPGM` asks for them before it changes how a program adopts authority.
 
 1. **Prove the toolchain:** `build/build.sh spike`. It compiles the smallest program that uses the SQL precompiler, commits
    one row and rolls one back. Expected: `NXSPIKE passed: one row committed, one row rolled back`. Stop here if it fails.
    Remove it with `system "RUNSQL SQL('drop schema NXSPIKELIB') COMMIT(*NONE) NAMING(*SQL)"`. The step does not run again
    before that. If the command waits, answer `I` to message CPA7025 (receiver never saved) in message queue QSYSOPR.
 2. **Build:** `build/build.sh build`. Libraries `NEXUS400` and `NXDATA` come from `PGMLIB` and `DTALIB`. `DATA=*NO` leaves out
-   the synthetic data, the scenario tests and the fault data area. The step can be repeated: programs, views and triggers are
-   replaced, rows and the numbers of sequences stay, and the synthetic data is loaded only while there is no business day.
+   the synthetic data, the scenario tests and the fault data area. The step can be repeated, also after it stopped halfway:
+   missing objects are created, the entries of the subsystem are set again, programs, views and triggers are replaced, rows and
+   the numbers of sequences stay, and the synthetic data is loaded only while there is no business day.
    An index that exists stays as it is, because `CREATE INDEX` has no `OR REPLACE`: drop it first when its source changed.
    A schema from another version of the table sources is not converted, and its catalogue rows are not loaded again. Run
    `clean` before `build` when a file `*.table` or `seed-catalog.sql` changed.
@@ -83,7 +93,7 @@ Other steps:
 
 | Step | Effect |
 | --- | --- |
-| `reset` | Empties a sandbox and loads the synthetic data. The profiles of `IBMI_PROFILE` stay. `BUSDATE=2026-02-13 build/build.sh reset` opens that business day, which must not be before 2026-01-02, when the seeded deposit starts. Its previous day becomes the business day before it in table `HOLIDAY`. Accounts, terms, rates and journals keep their dates, as the contract asks of `seedOverrides.businessDate`. |
+| `reset` | Empties a sandbox and loads the synthetic data. The profiles of `IBMI_PROFILE` stay. `BUSDATE=2026-02-13 build/build.sh reset` opens that business day, which must not be before 2026-01-02, when the seeded deposit starts. Its previous day becomes the business day before it in table `HOLIDAY`. A weekend or a holiday ends the step with an error: the data is loaded, and its own day stays open. Accounts, terms, rates and journals keep their dates, as the contract asks of `seedOverrides.businessDate`. |
 | `diag` | Prints jobs, commitment definitions, batch state and the job log, and writes the journal entries to file `NXDIAGJ` in `OUTLIB` (QGPL). |
 | `clean` | `CONFIRM=DELETE build/build.sh clean` deletes both libraries with all records. First `system "ENDSBS SBS(NXBATCHS) OPTION(*IMMED)"`. The profiles, the authorization lists, program `NXBUILD` in QGPL, file `NXDIAGJ` and the spooled files stay. |
 
@@ -246,10 +256,11 @@ files are ASCII. A text with other characters is written as `json_value` of an e
   `tools/rpgcheck/test` interpret the JSON sort of `core/nxsort.rpgle`. The interpreter covers a subset of RPG and no SQL.
 - `node tools/rpgrun/cli.mjs run-scenarios` interprets NXCMD and its modules with PostgreSQL in place of Db2 for i and
   compares the outcome of the contract scenarios. `run-tests` does the same with the test programs NXTNEXT, NXTST01 and NXTSTW,
-  one worker after the other. See `tools/rpgrun/README.md` for what this does not show.
+  one worker after the other. [Limits](../../tools/rpgrun/README.md#limits) lists what this does not show, point by point.
 
 `node tools/rpgrun/cli.mjs run-faults` is not part of the script, because it takes long. It lets each SQL statement of one command
 per operation and kind of batch fail and compares the answer and the rows with the contract.
 
-Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, submitted jobs
-and their messages, recovery after an interruption, screens on a terminal, and performance.
+Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, what `SET OPTION`
+says about isolation and committed reads, the time zone of the system, submitted jobs and their messages, recovery after an
+interruption, screens on a terminal, and performance.
