@@ -75,10 +75,10 @@ dcl-proc collectSteps;
   exec sql
     insert into TEST_FACT (scenario, side, kind, item, fact_value)
     select :scenario, :side, 'STEP', s.step_id,
-           a.outcome concat coalesce(' J' concat varchar(j.label), '')
+           a.outcome concat coalesce(' J' concat varchar(j.seq_no), '')
       from TEST_ANSWER a
       join TEST_STEP s on s.scenario = a.scenario and s.step_no = a.step_no
-      left join (select reference, row_number() over(order by journal_no) as label
+      left join (select reference, row_number() over(order by journal_no) as seq_no
                    from V_JOURNAL
                   where journal_no > :lastJournal) j on j.reference = a.reference
      where a.scenario = :scenario
@@ -134,13 +134,13 @@ dcl-proc collectJournals;
     insert into TEST_FACT (scenario, side, kind, item, fact_value)
     with NUMBERED as (
       select journal_no, reference, txn_code, business_date, origin_branch, reversal_of,
-             row_number() over(order by journal_no) as label
+             row_number() over(order by journal_no) as seq_no
         from V_JOURNAL
        where journal_no > :lastJournal)
-    select :scenario, :side, 'JOURNAL', 'J' concat varchar(j.label),
+    select :scenario, :side, 'JOURNAL', 'J' concat varchar(j.seq_no),
            j.txn_code concat ' ' concat char(j.business_date) concat ' '
              concat j.origin_branch
-             concat coalesce(' reverses ' concat coalesce('J' concat varchar(o.label),
+             concat coalesce(' reverses ' concat coalesce('J' concat varchar(o.seq_no),
                                                           j.reversal_of), '') concat ' '
              concat (select listagg(l.branch_code concat '/' concat l.gl_code concat '/'
                                     concat coalesce(l.account_no, '-') concat '/' concat l.currency
@@ -159,10 +159,10 @@ dcl-proc collectJournals;
   exec sql
     insert into TEST_FACT (scenario, side, kind, item, fact_value)
     with NUMBERED as (
-      select narrative, row_number() over(order by journal_no) as label
+      select narrative, row_number() over(order by journal_no) as seq_no
         from V_JOURNAL
        where journal_no > :lastJournal)
-    select :scenario, :side, 'NARRATIVE', 'J' concat varchar(label), narrative
+    select :scenario, :side, 'NARRATIVE', 'J' concat varchar(seq_no), narrative
       from NUMBERED
      where narrative is not null;
   return nxSqlOk(sqlstate: sqlcode: 'collect narratives': res);
