@@ -132,7 +132,7 @@ class Oracle:
         known = set(self.bank.risk_flags)
         outcome = plan.apply()
         raised = [number for number in self.bank.risk_flags if number not in known]
-        if raised:
+        if raised and outcome["status"] == "POSTED":
             outcome["result"]["riskFlags"] = raised
         return outcome
 
