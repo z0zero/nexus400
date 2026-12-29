@@ -215,6 +215,8 @@ describe('the first page', () => {
     expect(screen.getByRole('link', { name: 'Open day sheet' })).toHaveAttribute('href', '#/')
     expect(screen.queryByRole('button', { name: /^Start/ })).not.toBeInTheDocument()
     expect(screen.queryByText(start.en['where.alone.body'])).not.toBeInTheDocument()
+    expect(screen.getByText(start.en['message.server'])).toBeInTheDocument()
+    expect(screen.queryByText(start.en.message)).not.toBeInTheDocument()
     unmount()
     openApp('/tours/quick', server)
     expect(await screen.findByRole('heading', { level: 1, name: 'Quick tour' })).toBeInTheDocument()

@@ -6,6 +6,7 @@ export const start = dictionary(en, {
   'sub': 'Bank untuk dicoba, dan program IBM i di baliknya.',
   'message': 'Pilih satu jalur, atau buka halaman dari menu.',
   'message.running': 'Tur sedang berjalan. Langkah berikutnya ada di atas baris ini.',
+  'message.server': 'Buka lembar harian, atau halaman dari menu.',
   'message.paused': 'Tur sedang dijeda.',
 
   'what': 'Apa ini',

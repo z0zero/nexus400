@@ -126,7 +126,7 @@ export default function StartPage() {
   const progress = useStore(tourStore)
   const controls = useStart()('quick')
   const { open, busy } = controls
-  usePageMessage({ text: t(!open ? 'message' : progress?.status === 'PAUSED' ? 'message.paused' : 'message.running') })
+  usePageMessage({ text: t(!demo ? 'message.server' : !open ? 'message' : progress?.status === 'PAUSED' ? 'message.paused' : 'message.running') })
   usePrimaryAction(!demo ? undefined : open ? { label: t('resume.tour', { tour: t(open) }), run: () => void controls.resume(), busy } : { label: t('start.tour'), run: () => void controls.begin(), busy })
   return (
     <Page title={t('title')} code="NXTOU01" sub={t('sub')}>

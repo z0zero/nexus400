@@ -3,6 +3,7 @@ export default {
   'sub': 'A bank to try out, and the IBM i programs behind it.',
   'message': 'Choose a path, or open a page from the menu.',
   'message.running': 'A tour is under way. Its next step stands above this line.',
+  'message.server': 'Open the day sheet, or a page from the menu.',
   'message.paused': 'A tour is paused.',
 
   'what': 'What this is',
