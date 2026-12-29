@@ -54,7 +54,7 @@ export default {
   'part.oracle.about': 'A Python program that no engine uses works out the books of every scenario. An engine passes when its books equal these.',
 
   'edge.web-ts': 'call in the same tab',
-  'edge.web-api': 'HTTPS, JSON',
+  'edge.web-api': 'HTTP, JSON',
   'edge.api-java': 'method call',
   'edge.api-rpg': 'procedure NX_COMMAND',
   'edge.screens-rpg': 'program call',

@@ -47,7 +47,8 @@ export default {
   'evidence.failed': 'The recorded run found a difference.',
   'evidence.run': 'Recorded on {date}, commit {commit}, {database}, {processors} processors, {model}.',
   'evidence.none': 'No recorded run covers this experiment.',
-  'evidence.none.deadlock': 'A test of the server forces real deadlocks in PostgreSQL. Its runs are not recorded as evidence, so no result is shown here.',
+  'evidence.none.deadlock': 'A test of the server forces real deadlocks in PostgreSQL. It belongs to the recorded run of the server suite. That file holds only counts, so there are no figures of this test.',
+  'evidence.counts': 'See the counts',
   'evidence.native': 'Nothing has run on an IBM i yet.',
 
   'hypothesis': 'Hypothesis',

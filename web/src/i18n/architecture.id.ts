@@ -57,7 +57,7 @@ export const architecture = dictionary(en, {
   'part.oracle.about': 'Program Python yang tidak dipakai mesin mana pun menghitung pembukuan setiap skenario. Mesin dinyatakan lulus jika pembukuannya sama.',
 
   'edge.web-ts': 'panggilan di tab yang sama',
-  'edge.web-api': 'HTTPS, JSON',
+  'edge.web-api': 'HTTP, JSON',
   'edge.api-java': 'panggilan metode',
   'edge.api-rpg': 'prosedur NX_COMMAND',
   'edge.screens-rpg': 'panggilan program',

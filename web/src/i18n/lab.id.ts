@@ -50,7 +50,8 @@ export const lab = dictionary(en, {
   'evidence.failed': 'Rekaman uji menemukan perbedaan.',
   'evidence.run': 'Direkam pada {date}, commit {commit}, {database}, {processors} prosesor, {model}.',
   'evidence.none': 'Belum ada rekaman uji untuk percobaan ini.',
-  'evidence.none.deadlock': 'Sebuah uji server memaksa deadlock sungguhan di PostgreSQL. Hasilnya tidak direkam sebagai bukti, jadi tidak ada hasil yang ditampilkan di sini.',
+  'evidence.none.deadlock': 'Sebuah uji server memaksa deadlock sungguhan di PostgreSQL. Uji itu termasuk rekaman rangkaian uji server. Berkasnya hanya menyimpan jumlah uji, jadi tidak ada angka dari uji ini.',
+  'evidence.counts': 'Lihat jumlahnya',
   'evidence.native': 'Belum ada yang dijalankan di IBM i.',
 
   'hypothesis': 'Hipotesis',
