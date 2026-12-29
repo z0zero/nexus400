@@ -12,7 +12,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 132,
+     "line": 148,
      "before": "",
      "text": "**REVERSAL.** `JOURNAL_NOT_FOUND`, `NOT_REVERSIBLE` (code not reversible), `ALREADY_REVERSED`, only `FINANCE` reverses a `GLJ` and `FINANCE` reverses nothing else (`FORBIDDEN`), `BRANCH_SCOPE` (branch-scoped maker and other origin branch), cash journals (`DEP` and `WDL`) only on their own business date while the original till session is open, `BIL` and `QRP` only on their own business date (`NOT_REVERSIBLE`), no customer account of the journal closed (`ACCOUNT_CLOSED`), accounts to be debited with sufficient available balance (`INSUFFICIENT_FUNDS`), cash till sufficiency, and for a `GLJ` the vault rule of GL_JOURNAL. Restrictions, inactivity and dormancy do not block a reversal. Cash reversals update the original till. The reversal of a `GLJ` is approved or rejected only by `FINANCE`, and `FINANCE` decides no other reversal (`AUTHORITY_INSUFFICIENT`).",
      "after": ""
@@ -146,7 +146,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 132,
+     "line": 148,
      "before": "**REVERSAL.** `JOURNAL_NOT_FOUND`, `NOT_REVERSIBLE` (code not reversible), `ALREADY_REVERSED`, ",
      "text": "only `FINANCE` reverses a `GLJ` and `FINANCE` reverses nothing else (`FORBIDDEN`), `BRANCH_SCOPE` (branch-scoped maker and other origin branch), cash journals (`DEP` and `WDL`) only on their own business date while the original till session is open, `BIL` and `QRP` only on their own business date (`NOT_REVERSIBLE`), no customer account of the journal closed (`ACCOUNT_CLOSED`), accounts to be debited with sufficient available balance (`INSUFFICIENT_FUNDS`), cash till sufficiency, and for a `GLJ` the vault rule of GL_JOURNAL.",
      "after": " Restrictions, inactivity and dormancy do not block a reversal. Cash reversals update the original till. The reversal of a `GLJ` is approved or rejected only by `FINANCE`, and `FINANCE` decides no other reversal (`AUTHORITY_INSUFFICIENT`)."
@@ -154,7 +154,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 132,
+     "line": 148,
      "before": "**REVERSAL.** `JOURNAL_NOT_FOUND`, `NOT_REVERSIBLE` (code not reversible), `ALREADY_REVERSED`, only `FINANCE` reverses a `GLJ` and `FINANCE` reverses nothing else (`FORBIDDEN`), `BRANCH_SCOPE` (branch-scoped maker and other origin branch), cash journals (`DEP` and `WDL`) only on their own business date while the original till session is open, `BIL` and `QRP` only on their own business date (`NOT_REVERSIBLE`), no customer account of the journal closed (`ACCOUNT_CLOSED`), accounts to be debited with sufficient available balance (`INSUFFICIENT_FUNDS`), cash till sufficiency, and for a `GLJ` the vault rule of GL_JOURNAL. Restrictions, inactivity and dormancy do not block a reversal. Cash reversals update the original till. ",
      "text": "The reversal of a `GLJ` is approved or rejected only by `FINANCE`, and `FINANCE` decides no other reversal (`AUTHORITY_INSUFFICIENT`).",
      "after": ""

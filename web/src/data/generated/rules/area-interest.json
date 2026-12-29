@@ -22,7 +22,7 @@
     {
      "section": "1",
      "title": "Money, rates and rounding",
-     "line": 14,
+     "line": 15,
      "before": "",
      "text": "`simpleInterest(balance, rate, days) = balance * rate * days / 36500`, multiplication before division, rounded once at the end by the stated function. Day count is actual/365.",
      "after": ""
@@ -183,7 +183,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 159,
+     "line": 175,
      "before": "",
      "text": "**Savings and giro accrual** (EOD). For every non-closed transactional account with positive ledger balance: rate is the highest tier whose minimum balance is at or below the ledger balance and applies to the whole balance; `days` is the calendar days from the business date to the next business date. `accrued += round6(balance * rate * days / 36500)`. Then `newPosted = round(accrued)`, `delta = newPosted - accruedPosted`, `accruedPosted = newPosted`. Deltas are summed per branch and currency into one ACS journal. Because the posted figure is the rounded running total, payable equals what is later capitalised and no residue accumulates in the GL.",
      "after": ""
@@ -287,7 +287,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 159,
+     "line": 175,
      "before": "**Savings and giro accrual** (EOD). For every non-closed transactional account with positive ledger balance: rate is the highest tier whose minimum balance is at or below the ledger balance and applies to the whole balance; `days` is the calendar days from the business date to the next business date. `accrued += round6(balance * rate * days / 36500)`. ",
      "text": "Then `newPosted = round(accrued)`, `delta = newPosted - accruedPosted`, `accruedPosted = newPosted`. Deltas are summed per branch and currency into one ACS journal. Because the posted figure is the rounded running total, payable equals what is later capitalised and no residue accumulates in the GL.",
      "after": ""
@@ -370,7 +370,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 160,
+     "line": 176,
      "before": "",
      "text": "**Capitalisation** (EOM), ascending by account. `gross = accruedPosted`, `tax`, INC journal, then accrued and accruedPosted reset to zero. The unposted fraction, at most half a posting unit, is dropped.",
      "after": ""
@@ -471,7 +471,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 161,
+     "line": 177,
      "before": "",
      "text": "**Tax.** `round(gross * tax.interest.ratePercent / 100)`. Exempt when the account is IDR and its ledger balance before capitalisation (or the term deposit principal) is at or below `tax.interest.exemptUpTo`. Non-IDR interest is always taxed. Per-account evaluation is a simplification.",
      "after": ""
@@ -578,7 +578,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 162,
+     "line": 178,
      "before": "",
      "text": "**Monthly fee** (EOM, after capitalisation), ascending by account, active accounts only: `min(fee, max(available, 0))`.",
      "after": ""
@@ -646,7 +646,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 109,
+     "line": 123,
      "before": "**Funds.** `available >= amount + fees`, otherwise `INSUFFICIENT_FUNDS`. There is no overdraft. ",
      "text": "A fee without an entry for the operation and currency is zero.",
      "after": ""

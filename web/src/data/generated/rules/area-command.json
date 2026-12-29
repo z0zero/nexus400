@@ -14,7 +14,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 82,
+     "line": 96,
      "before": "",
      "text": "Checks run in this order and the first failure is returned. Nothing is persisted for a rejected command except an audit record.",
      "after": ""
@@ -22,7 +22,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 105,
+     "line": 119,
      "before": "**Common account checks.** For a debited account: exists (`ACCOUNT_NOT_FOUND`), kind (`PRODUCT_NOT_ELIGIBLE`), not closed (`ACCOUNT_CLOSED`), restriction not `DEBIT` or `ALL` (`ACCOUNT_RESTRICTED`), not inactive (`ACCOUNT_INACTIVE`), not dormant (`ACCOUNT_DORMANT`). For a credited account: exists, kind, not closed, restriction not `CREDIT` or `ALL`, not dormant (`ACCOUNT_DORMANT`). An inactive account may receive credits and stays inactive until reactivated. ",
      "text": "With two accounts, both existence checks run first (debit, then credit), then `SAME_ACCOUNT`, then the remaining debit checks, then the remaining credit checks, then `CURRENCY_MISMATCH`, then `AMOUNT_SCALE`, then channel limits, then funds.",
      "after": ""
@@ -131,7 +131,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 84,
+     "line": 98,
      "before": "",
      "text": "1. A valid session exists: `UNAUTHENTICATED`. A session carries the role it was issued with; a role change applies at the next sign-in. The user has the operation's permission: `FORBIDDEN`.",
      "after": ""
@@ -139,7 +139,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 86,
+     "line": 100,
      "before": "3. ",
      "text": "Channel fits the identity (staff use `TELLER` or `5250`; the service identity uses only the `serviceChannels` of the operation in `catalog/operations.json`) and payload shape (required fields, enumerations, dates): `VALIDATION_FAILED`.",
      "after": " Identifiers hold at most 64 and free text at most 140 characters, counted in Unicode code points after trimming, and an unknown field gives `VALIDATION_FAILED`. Whitespace here means space, tab, line feed and carriage return. It is removed around identifiers and free text, not around amounts, dates and enumerations. A control character (U+0000 to U+001F, U+007F to U+009F) that remains inside gives `VALIDATION_FAILED`, because it can change what a terminal shows. Null and blank text count as missing. Trimming and dropping happen before this check and before the fingerprint. Whole numbers are JSON numbers. Then amounts: `AMOUNT_INVALID`. Scale is checked once the currency is known, at the position given in the common account checks and in section 5: `AMOUNT_SCALE`."
@@ -220,7 +220,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 85,
+     "line": 99,
      "before": "",
      "text": "2. Request key present, 8 to 64 characters of `[A-Za-z0-9._:-]`: `IDEMPOTENCY_KEY_REQUIRED`.",
      "after": ""
@@ -290,7 +290,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 87,
+     "line": 101,
      "before": "",
      "text": "4. Idempotency: a stored key with the same fingerprint returns the stored result with `replayed: true`; a different fingerprint gives `IDEMPOTENCY_KEY_REUSED`.",
      "after": ""
@@ -298,9 +298,9 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 93,
+     "line": 107,
      "before": "",
-     "text": "**Idempotency.** Fingerprint is SHA-256 over operation, user, channel and the canonical payload: keys sorted, null and blank values omitted, money without superfluous zeros and never rounded, so `100000` equals `100000.00` and `10.005` differs from `10.01`; rates and parameter values are compared as text. The record is written in the same database transaction as the effect. Concurrent duplicates wait for the first and then return its result. `POSTED`, `COMPLETED` and `PENDING_APPROVAL` results are stored. `REJECTED` and `FAILED` are not, so the same key may be retried. A read-only lookup by request key (`GET /api/v1/requests/{requestKey}`) returns the stored result to the user who submitted it, and not found otherwise, so a client that lost the response can learn the outcome without submitting again. When the server itself cannot know whether the transaction was committed, because it lost the connection to the database or to the IBM i after the work had been sent, the result is `FAILED` with `OUTCOME_UNKNOWN`. A client treats it like a lost response: it keeps the request key, looks up the stored result and may only repeat the request unchanged.",
+     "text": "**Idempotency.** Fingerprint is SHA-256 over operation, user, channel and the canonical payload: keys sorted, null and blank values omitted, money without superfluous zeros and never rounded, so `100000` equals `100000.00` and `10.005` differs from `10.01`; rates and parameter values are compared as text. The record is written in the same database transaction as the effect. Concurrent duplicates wait for the first and then return its result. `POSTED`, `COMPLETED` and `PENDING_APPROVAL` results are stored. `REJECTED` and `FAILED` are not, so the same key may be retried. A read-only lookup by request key (`GET /api/v1/requests/{requestKey}`) returns the stored result to the user who submitted it, and not found otherwise, so a client that lost the response can learn the outcome without submitting again. When the server itself cannot know whether the transaction was committed, because it lost the connection to the database or to the IBM i after the work had been sent, the result is `FAILED` with `OUTCOME_UNKNOWN`. A client treats it like a lost response: it keeps the request key, looks up the stored result and may only repeat the request unchanged. When the connection was missing or lost before the work was sent, nothing happened and the same key may be sent again: the answer is `INTERNAL_ERROR` for the database of the reference engine and `NATIVE_UNAVAILABLE` for the IBM i. A query that cannot reach them ends with the same symbols.",
      "after": ""
     }
    ],
@@ -436,7 +436,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 86,
+     "line": 100,
      "before": "3. Channel fits the identity (staff use `TELLER` or `5250`; the service identity uses only the `serviceChannels` of the operation in `catalog/operations.json`) and payload shape (required fields, enumerations, dates): `VALIDATION_FAILED`. ",
      "text": "Identifiers hold at most 64 and free text at most 140 characters, counted in Unicode code points after trimming, and an unknown field gives `VALIDATION_FAILED`. Whitespace here means space, tab, line feed and carriage return. It is removed around identifiers and free text, not around amounts, dates and enumerations. A control character (U+0000 to U+001F, U+007F to U+009F) that remains inside gives `VALIDATION_FAILED`, because it can change what a terminal shows. Null and blank text count as missing. Trimming and dropping happen before this check and before the fingerprint.",
      "after": " Whole numbers are JSON numbers. Then amounts: `AMOUNT_INVALID`. Scale is checked once the currency is known, at the position given in the common account checks and in section 5: `AMOUNT_SCALE`."
@@ -532,7 +532,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 88,
+     "line": 102,
      "before": "",
      "text": "5. Business day is `OPEN` for operations with `financial: true`: `BUSINESS_DAY_CLOSED`. Parameter and rate changes belong to this group, so terms cannot change between end of day and the period-end batches.",
      "after": ""
@@ -618,7 +618,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 95,
+     "line": 109,
      "before": "",
      "text": "**Atomicity.** Business change, journal, balances, limits, till, idempotency record and success audit commit together or not at all. Rail delivery is the exception: the outgoing journal commits before the synthetic adapter is called. Sandbox faults `AFTER_DEBIT` and `BEFORE_COMMIT` roll the command back and give `FAILED` with `FAULT_INJECTED`. `AFTER_OUTGOING_COMMIT` stops before the adapter call and leaves the order `SENT`; the command is `POSTED`. `BEFORE_COMMIT` also fails a command that would only store an approval request; `AFTER_DEBIT` has no effect on a command that posts nothing. Neither is used with `BATCH_RUN`, which has `failAtStep`.",
      "after": ""
@@ -769,7 +769,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 97,
+     "line": 111,
      "before": "",
      "text": "**Concurrency.** Checks 5 to 8 read the state they decide on after taking its lock, and locks are held until commit. Lock order: request key, business day, approval, payment order or suspense item, branch vault, till, accounts ascending by account number (term deposit, loan, linked and settlement accounts included; a hold or virtual account is protected by the lock of its account and read again under it), customer (cash postings, CIF_UPDATE and every operation that opens an account), number sequence, exception or risk flag, audit. Rates and parameters are read once per attempt without a lock; a change applies to commands that read it after its commit.",
      "after": ""
@@ -840,7 +840,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 103,
+     "line": 117,
      "before": "",
      "text": "A deadlock, a lock wait timeout (SQLSTATE 57033 on Db2 for i, 55P03 on PostgreSQL) or a serialization failure is rolled back and retried from the start, at most `retry.maxAttempts` attempts in total with short randomised delay, then `CONCURRENCY_EXHAUSTED`.",
      "after": ""
@@ -898,10 +898,10 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 93,
+     "line": 107,
      "before": "**Idempotency.** Fingerprint is SHA-256 over operation, user, channel and the canonical payload: keys sorted, null and blank values omitted, money without superfluous zeros and never rounded, so `100000` equals `100000.00` and `10.005` differs from `10.01`; rates and parameter values are compared as text. The record is written in the same database transaction as the effect. Concurrent duplicates wait for the first and then return its result. `POSTED`, `COMPLETED` and `PENDING_APPROVAL` results are stored. `REJECTED` and `FAILED` are not, so the same key may be retried. ",
      "text": "A read-only lookup by request key (`GET /api/v1/requests/{requestKey}`) returns the stored result to the user who submitted it, and not found otherwise, so a client that lost the response can learn the outcome without submitting again. When the server itself cannot know whether the transaction was committed, because it lost the connection to the database or to the IBM i after the work had been sent, the result is `FAILED` with `OUTCOME_UNKNOWN`. A client treats it like a lost response: it keeps the request key, looks up the stored result and may only repeat the request unchanged.",
-     "after": ""
+     "after": " When the connection was missing or lost before the work was sent, nothing happened and the same key may be sent again: the answer is `INTERNAL_ERROR` for the database of the reference engine and `NATIVE_UNAVAILABLE` for the IBM i. A query that cannot reach them ends with the same symbols."
     }
    ],
    "code": {
@@ -998,7 +998,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 117,
+     "line": 133,
      "before": "",
      "text": "**Audit.** Every command outcome adds one append-only audit record. A replay adds a record with the stored status and reference, `replayed` set and its own correlation identifier. A record holds: time, business date, user, role, branch, channel, operation, request key, outcome, error code, reference, correlation identifier and a payload digest (SHA-256 over compact UTF-8 JSON of the payload as received, keys sorted and null values omitted at every level). A command that names no channel of `catalog/channels.json` is recorded with channel `NONE`. Update and delete are refused at database level.",
      "after": ""
@@ -1080,7 +1080,7 @@
     {
      "section": "12",
      "title": "Execution modes",
-     "line": 248,
+     "line": 265,
      "before": "",
      "text": "The server runs exactly one engine, chosen at startup. In native mode an unreachable or incomplete IBM i service returns `NATIVE_UNAVAILABLE` or `NATIVE_OPERATION_UNSUPPORTED`, health reports down, and no other engine is called. Every answer names the mode in the header `X-Nexus-Execution-Mode`.",
      "after": ""

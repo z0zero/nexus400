@@ -12,17 +12,17 @@
     {
      "section": "9",
      "title": "Reconciliation",
-     "line": 212,
+     "line": 229,
      "before": "",
-     "text": "Each check returns `PASS` or `FAIL` with the difference: the sum of the absolute differences of its groups, without currency conversion. The groups of TRIAL_BALANCE are branch and currency, which includes the balance per currency. A failing check opens one exception per check and business date. The exception type is the check name, for example `TRIAL_BALANCE`. A failing check does not fail the RECONCILE step. RECONCILE reads one consistent state: a repeatable read snapshot on PostgreSQL, the exclusive business day lock on Db2 for i, whose isolation levels give no snapshot across tables.",
+     "text": "Each check returns `PASS` or `FAIL` with the difference: the sum of the absolute differences of its groups, without currency conversion. The groups of TRIAL_BALANCE are branch and currency, which includes the balance per currency. A failing check opens one exception per check and business date. The exception type is the check name, for example `TRIAL_BALANCE`, and its source is the reconciliation run. A failing check does not fail the RECONCILE step. RECONCILE reads one consistent state: a repeatable read snapshot on PostgreSQL, the exclusive business day lock on Db2 for i, whose isolation levels give no snapshot across tables.",
      "after": ""
     },
     {
      "section": "5",
      "title": "Operations",
-     "line": 152,
+     "line": 168,
      "before": "",
-     "text": "**EXCEPTION_RESOLVE / RISK_DISPOSITION.** Only open items (`EXCEPTION_NOT_OPEN`, `RISK_FLAG_NOT_OPEN`).",
+     "text": "**EXCEPTION_RESOLVE / RISK_DISPOSITION.** Only open items (`EXCEPTION_NOT_OPEN`, `RISK_FLAG_NOT_OPEN`). The note is kept as entered.",
      "after": ""
     }
    ],
@@ -96,7 +96,7 @@
     {
      "section": "9",
      "title": "Reconciliation",
-     "line": 203,
+     "line": 220,
      "before": "",
      "text": "",
      "after": "",
@@ -153,7 +153,7 @@
     {
      "section": "9",
      "title": "Reconciliation",
-     "line": 204,
+     "line": 221,
      "before": "",
      "text": "",
      "after": "",
@@ -232,7 +232,7 @@
     {
      "section": "9",
      "title": "Reconciliation",
-     "line": 205,
+     "line": 222,
      "before": "",
      "text": "",
      "after": "",
@@ -298,7 +298,7 @@
     {
      "section": "9",
      "title": "Reconciliation",
-     "line": 206,
+     "line": 223,
      "before": "",
      "text": "",
      "after": "",
@@ -361,7 +361,7 @@
     {
      "section": "9",
      "title": "Reconciliation",
-     "line": 207,
+     "line": 224,
      "before": "",
      "text": "",
      "after": "",
@@ -427,7 +427,7 @@
     {
      "section": "9",
      "title": "Reconciliation",
-     "line": 208,
+     "line": 225,
      "before": "",
      "text": "",
      "after": "",
@@ -483,7 +483,7 @@
     {
      "section": "9",
      "title": "Reconciliation",
-     "line": 209,
+     "line": 226,
      "before": "",
      "text": "",
      "after": "",
@@ -550,7 +550,7 @@
     {
      "section": "9",
      "title": "Reconciliation",
-     "line": 210,
+     "line": 227,
      "before": "",
      "text": "",
      "after": "",
