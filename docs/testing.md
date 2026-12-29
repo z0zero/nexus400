@@ -65,8 +65,40 @@ cd web && npx playwright install chromium
 All looks take about half an hour. [web/README.md](../web/README.md#tests), [the quality matrix](../web/e2e/quality/README.md),
 [tools/rpgrun](../tools/rpgrun/README.md) and [tools/rpgcheck](../tools/rpgcheck/README.md) describe their suites in detail.
 
-Skipped browser tests are cases that make no sense for one of the two screens, for example printing from a phone. No server test
-is skipped.
+The interpreted RPG runs on PostgreSQL and can behave differently on an IBM i. All known places stand in one list, the
+[limits of the interpreter](../tools/rpgrun/README.md#limits).
+
+No server test is skipped. The browser tests that are skipped stand in the next section.
+
+## Browser tests that one screen leaves out
+
+The browser suites use two screens: a desktop of 1440 pixels, light and in English, and a phone of 390 pixels, dark, with a finger and in
+Indonesian. A test that fits only one of them is skipped on the other, and the report counts it as skipped. The run for all looks starts
+from the desktop, so it leaves out what the desktop leaves out.
+
+| Test | File | Not run on | Reason | Where else the behaviour is tested | What nobody tests |
+| --- | --- | --- | --- | --- | --- |
+| the quick tour needs no mouse | [tours.spec.ts](../web/e2e/tours.spec.ts) | phone | A phone has no function keys | The same tour with a finger, in the same file | A small window with a real keyboard, for example a tablet. The keyboard run of all looks presses Tab on every page at 390 pixels, but does not follow the tour |
+| language and theme change at once and are remembered | [shell.spec.ts](../web/e2e/shell.spec.ts) | phone | The switches are in the settings dialog there, not in the header | Nowhere. The dialog is opened on the phone and nothing in it is pressed | On a phone the change of the language. On both screens the change of the theme and of the row height, which the test does not press in spite of its name, and that a choice is still there after a reload. A test would choose each value in the dialog, reload and look again. By hand this worked on both screens at commit `94c9b7d` |
+| a phone can switch the panel to the true 24 by 80 screen | [shell.spec.ts](../web/e2e/shell.spec.ts) | desktop | A wide window always shows 24 by 80, so there is no switch | Every test in [terminal.spec.ts](../web/e2e/terminal.spec.ts) works on that screen | Nothing on a desktop. All looks leave out this state, so its phone screen is seen in dark Indonesian only |
+| text at twice the size stays inside the page | [shell.spec.ts](../web/e2e/shell.spec.ts) | phone | The test makes the window 640 pixels wide, which is a desktop at 200 percent | Every page at 320 pixels in [widths.spec.ts](../web/e2e/widths.spec.ts), on both screens. All looks add 200 and 400 percent | Larger letters set in the system of a phone |
+| large amounts and long Indonesian words fit a width of 320 pixels | [payments.spec.ts](../web/e2e/payments.spec.ts) | desktop | The test sets the width itself, so once is enough | The same forms with small amounts in [widths.spec.ts](../web/e2e/widths.spec.ts), in both languages | The largest amounts in English and on a wide screen. All looks leave them out too |
+| a receipt prints as black on white without the menu and the keys | [print.spec.ts](../web/e2e/print.spec.ts) | phone | A page is laid out for the sheet and not for the screen it comes from | All looks show every page with its print styles on A4, in both languages, and look for controls, wide tables and pale text | That the printed page names the engine is checked in English only |
+| the books keep every column on a portrait sheet | [print.spec.ts](../web/e2e/print.spec.ts) | phone | The same | The same | Nothing more |
+| a report prints on paper without filters and buttons | [reports.spec.ts](../web/e2e/reports.spec.ts) | phone | The same | The same | Nothing more |
+| the server sends the headers of the deployment | [site.check.ts](../web/e2e/site.check.ts) | phone | The answers of a server do not depend on the screen | Not needed. That the pages work under these headers is tested on both screens | Nothing more |
+| every role reaches the pages of its rights and is told why the others stay closed | [roles.spec.ts](../web/e2e-server/roles.spec.ts) | phone | Rights do not depend on the width, and the test takes minutes | [RoutePermissionsIT](../server/src/test/java/io/nexus400/api/RoutePermissionsIT.java) checks the right of each route. The menu of the phone is used in most tests | The menu of the phone for roles other than those that the tests work with, and the refused pages on a phone with a server behind them |
+| too many attempts have to wait | [too-many.spec.ts](../web/e2e-server/too-many.spec.ts) | desktop | nginx counts the attempts of an address, so a second run would have to wait | [http-client.test.ts](../web/test/unit/http-client.test.ts) recognises the answer | The message on a desktop. It is the same component with English words |
+| pages of … with the keyboard | [keyboard.spec.ts](../web/e2e/quality/keyboard.spec.ts) | Indonesian, in the run for all looks | The way through a page does not depend on its language | At 1440, 390 and 320 pixels in English | Nothing more |
+
+Three tests run on both screens and check less on the phone. The report does not show that:
+
+- *a statement keeps its period, prints on white paper and exports the same lines* in
+  [accounts.spec.ts](../web/e2e/accounts.spec.ts) ends on the phone before it prints. The rows about paper apply.
+- Two tests in [terminal.spec.ts](../web/e2e/terminal.spec.ts) check the place of the cursor on the desktop only. On a phone the panel gets
+  the focus and not a field, because the keyboard of the phone would cover the screen. No test checks that this is so.
+
+No test sends a page to a printer or into a PDF file, from either screen. The tests switch a page to its print styles and look at it.
 
 ## Concurrency, interruption and recovery
 

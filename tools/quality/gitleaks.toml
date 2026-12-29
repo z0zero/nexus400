@@ -16,3 +16,12 @@ description = "unsigned token of SessionApiIT"
 condition = "AND"
 paths = ['''^server/src/test/java/io/nexus400/api/SessionApiIT\.java$''']
 regexes = ['''^eyJhbGciOiJub25lIn0''']
+
+# "rent-2026-01-a-undo": the request keys of the examples name the payment they stand for. The scan reads the history, so changing the
+# document would not help.
+[[allowlists]]
+description = "request keys of the examples in docs/api.md"
+condition = "AND"
+paths = ['''^docs/api\.md$''']
+regexTarget = "match"
+regexes = ['''^Idempotency-Key: rent-\d{4}-\d{2}-[a-z]-undo'$''']
