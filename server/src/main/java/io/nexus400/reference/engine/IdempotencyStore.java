@@ -55,6 +55,11 @@ class IdempotencyStore {
                 .update();
     }
 
+    /** Takes the stored result for a follow-up. A command also has its request before the business day, so the two cannot block each other. */
+    void hold(String requestKey) {
+        jdbc.sql("select 1 from idempotency_record where request_key = ? for update").param(requestKey).query((row, number) -> number).optional();
+    }
+
     /** Stores the final result after a follow-up, such as the answer of a payment rail. */
     void replace(CommandResult result) {
         jdbc.sql("update idempotency_record set result = ? where request_key = ?")

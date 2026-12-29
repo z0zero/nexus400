@@ -46,6 +46,12 @@ $$
 begin
     perform require_sandbox();
 
+    -- Whoever works in the bank holds one of these three from its first statement on: a batch the lock of its whole run, a command
+    -- the request keys or the business day, a query the request keys. So the reset waits here until everybody is done, while it
+    -- holds nothing they could wait for, and whoever comes later waits for the reset.
+    perform pg_advisory_xact_lock(400401);
+    lock table idempotency_record, business_day in access exclusive mode;
+
     alter table journal disable trigger journal_no_truncate;
     alter table journal_line disable trigger journal_line_no_truncate;
     alter table audit_log disable trigger audit_log_no_truncate;
