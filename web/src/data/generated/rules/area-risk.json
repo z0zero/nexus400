@@ -12,7 +12,7 @@
     {
      "section": "10",
      "title": "Risk flags",
-     "line": 237,
+     "line": 238,
      "before": "",
      "text": "",
      "after": "",
@@ -108,7 +108,7 @@
     {
      "section": "10",
      "title": "Risk flags",
-     "line": 238,
+     "line": 239,
      "before": "",
      "text": "",
      "after": "",
@@ -120,7 +120,7 @@
     {
      "section": "10",
      "title": "Risk flags",
-     "line": 243,
+     "line": 244,
      "before": "R01 and R02 look at `DEP` and `WDL`. R03 to R05 look at customer-initiated codes and transactional accounts, with the sum of the account's debit lines in the journal, fees included. Seeded journals of the business date count. Every journal that meets a condition is flagged, also after the threshold was first reached. The amount of a flag is the cash of the journal for R01, the total of the business date for R02 and the debits of the account in the journal, in its currency, for R03 to R05. R01, R02, R04 and R05 look at IDR amounts only; R03 counts journals of any currency. Reversed journals still count, because a reversal does not remove the original event. ",
      "text": "R02 is evaluated under the lock of the customer record, which `DEP` and `WDL` postings take after their account locks.",
      "after": " The threshold for large cash is inspired by the public cash transaction reporting threshold and is not a reporting implementation."
@@ -189,7 +189,7 @@
     {
      "section": "10",
      "title": "Risk flags",
-     "line": 239,
+     "line": 240,
      "before": "",
      "text": "",
      "after": "",
@@ -241,7 +241,7 @@
     {
      "section": "10",
      "title": "Risk flags",
-     "line": 240,
+     "line": 241,
      "before": "",
      "text": "",
      "after": "",
@@ -333,7 +333,7 @@
     {
      "section": "10",
      "title": "Risk flags",
-     "line": 241,
+     "line": 242,
      "before": "",
      "text": "",
      "after": "",
@@ -417,7 +417,7 @@
     {
      "section": "10",
      "title": "Risk flags",
-     "line": 233,
+     "line": 234,
      "before": "",
      "text": "Flags never block a posting. They are created with the posting, at most one per rule and journal.",
      "after": ""
@@ -425,7 +425,7 @@
     {
      "section": "10",
      "title": "Risk flags",
-     "line": 243,
+     "line": 244,
      "before": "R01 and R02 look at `DEP` and `WDL`. R03 to R05 look at customer-initiated codes and transactional accounts, with the sum of the account's debit lines in the journal, fees included. Seeded journals of the business date count. ",
      "text": "Every journal that meets a condition is flagged, also after the threshold was first reached. The amount of a flag is the cash of the journal for R01, the total of the business date for R02 and the debits of the account in the journal, in its currency, for R03 to R05. R01, R02, R04 and R05 look at IDR amounts only; R03 counts journals of any currency. Reversed journals still count, because a reversal does not remove the original event.",
      "after": " R02 is evaluated under the lock of the customer record, which `DEP` and `WDL` postings take after their account locks. The threshold for large cash is inspired by the public cash transaction reporting threshold and is not a reporting implementation."

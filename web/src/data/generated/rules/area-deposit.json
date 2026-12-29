@@ -12,7 +12,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 158,
+     "line": 159,
      "before": "",
      "text": "**TD_OPEN.** Debit checks on the source, product is a term deposit (`PRODUCT_NOT_ELIGIBLE`), IDR, scale, at least the minimum placement (`AMOUNT_INVALID`), funds. The term deposit account belongs to the source's customer and branch. Start is the business date, maturity is start plus the term in months, clamped to month end. The rate is fixed at placement. The linked account is the source.",
      "after": ""
@@ -132,7 +132,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 179,
+     "line": 180,
      "before": "",
      "text": "**Term deposit accrual** (EOD) is computed from the start, not incrementally: `elapsed = min(next business date, maturity) - start` in days, `accrued = round6(principal * rate * elapsed / 36500)`, then the same posted-delta rule into ACT journals. At maturity the posted figure therefore equals the contractual interest.",
      "after": ""
@@ -257,7 +257,7 @@
     {
      "section": "6",
      "title": "Interest, tax and fees",
-     "line": 180,
+     "line": 181,
      "before": "",
      "text": "**Maturity** (SOD), ascending by account, for active term deposits with maturity on or before the business date. `gross = accruedPosted`. `PAYOUT`: interest and principal to the linked account, deposit closed with status `MATURED`. `ROLLOVER_PRINCIPAL`: interest to the linked account. `ROLLOVER_ALL`: net interest is added to the principal. Each deposit matures at most once per start of day; a further overdue cycle accrues at the next end of day. Rollovers restart from the previous maturity date with the product's current rate and term and zero accrual. System postings ignore restrictions, inactivity and dormancy.",
      "after": ""
@@ -353,7 +353,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 159,
+     "line": 160,
      "before": "",
      "text": "**TD_BREAK.** `ACCOUNT_NOT_FOUND`, branch rule, `TD_NOT_ACTIVE` (also for an account of another kind). Accrued interest is forfeited and principal returns to the linked account.",
      "after": ""

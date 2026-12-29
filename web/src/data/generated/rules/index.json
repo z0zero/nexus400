@@ -492,7 +492,9 @@
     "EXI"
    ],
    "errors": [],
-   "mentions": [],
+   "mentions": [
+    "CURRENCY_MISMATCH"
+   ],
    "operations": [
     "INCOMING_CREDIT"
    ],
@@ -3300,7 +3302,9 @@
    ],
    "codes": [],
    "errors": [],
-   "mentions": [],
+   "mentions": [
+    "CURRENCY_MISMATCH"
+   ],
    "operations": [
     "INCOMING_CREDIT"
    ],

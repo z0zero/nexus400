@@ -12,7 +12,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 161,
+     "line": 162,
      "before": "",
      "text": "**LOAN_ORIGINATE.** `CUSTOMER_NOT_FOUND`, `CUSTOMER_INACTIVE`, product is a loan, settlement account exists, belongs to the customer (`PRODUCT_NOT_ELIGIBLE`), passes credit checks, has no debit restriction (`ACCOUNT_RESTRICTED`) and is IDR, scale, principal and term within the product range (`LOAN_TERMS_INVALID`), own branch of the settlement account for branch-scoped makers (`BRANCH_SCOPE`). The loan account opens at the settlement account's branch.",
      "after": ""
@@ -147,7 +147,7 @@
     {
      "section": "7",
      "title": "Loans",
-     "line": 184,
+     "line": 185,
      "before": "",
      "text": "`i = round12(rate / 1200)`. `f = 1`, repeated `n` times `f = round12(f * (1 + i))`. `payment = round(round6(principal * i * f) / (f - 1))`. For a zero rate, `payment = round(principal / n)`.",
      "after": ""
@@ -248,7 +248,7 @@
     {
      "section": "7",
      "title": "Loans",
-     "line": 185,
+     "line": 186,
      "before": "",
      "text": "Instalment `k`: `interest = round(outstanding * i)`, `principal = payment - interest`. The last instalment takes the remaining principal. Due date is the start plus `k` months, clamped to month end.",
      "after": ""
@@ -345,7 +345,7 @@
     {
      "section": "7",
      "title": "Loans",
-     "line": 187,
+     "line": 188,
      "before": "",
      "text": "Instalment states: `SCHEDULED`, `DUE`, `PAID`, `CANCELLED`. At SOD each scheduled instalment with due date on or before the business date becomes `DUE`, records the recognition date and posts LNI, ascending by loan and number.",
      "after": ""
@@ -412,7 +412,7 @@
     {
      "section": "7",
      "title": "Loans",
-     "line": 188,
+     "line": 189,
      "before": "",
      "text": "At EOD each due instalment, ascending by loan and number, is collected from the settlement account when that account is active, has no debit restriction and has enough available balance. Otherwise it stays due and collection stops for that loan, so a later instalment is never paid before an earlier one.",
      "after": ""
@@ -535,7 +535,7 @@
     {
      "section": "7",
      "title": "Loans",
-     "line": 189,
+     "line": 190,
      "before": "",
      "text": "Penalty at collection is `round((principal + interest) * penaltyRate * days / 36500)` with `days` from the recognition date to the business date.",
      "after": ""
@@ -648,7 +648,7 @@
     {
      "section": "7",
      "title": "Loans",
-     "line": 190,
+     "line": 191,
      "before": "",
      "text": "Payoff: principal is the whole outstanding balance. Interest due and penalties cover due instalments. Accrued interest is `round(scheduledPrincipal * rate * days / 36500)`, where `scheduledPrincipal` is the principal of instalments still scheduled and `days` runs from the due date of the last recognised instalment, or the start date, to the business date (not below zero). Due instalments become paid and scheduled ones cancelled. A loan with nothing outstanding closes with its account.",
      "after": ""

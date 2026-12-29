@@ -12,7 +12,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 153,
+     "line": 154,
      "before": "",
      "text": "**EXTERNAL_TRANSFER.** Debit checks, IDR only, scale, `RAIL_AMOUNT_RANGE`, limits, funds including fee. Post EXO and create an order. The synthetic adapter decides by the destination account suffix: `999` rejected (REV of EXO, order `REJECTED`), `888` timeout (order `IN_DOUBT`, `RAIL_TIMEOUT` exception), anything else accepted (EXS, order `SETTLED`). The command status is `POSTED`, its reference is the EXO reference and `result` has `orderId` and `orderStatus`.",
      "after": ""
@@ -81,7 +81,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 153,
+     "line": 154,
      "before": "**EXTERNAL_TRANSFER.** Debit checks, IDR only, scale, `RAIL_AMOUNT_RANGE`, limits, funds including fee. ",
      "text": "Post EXO and create an order. The synthetic adapter decides by the destination account suffix: `999` rejected (REV of EXO, order `REJECTED`), `888` timeout (order `IN_DOUBT`, `RAIL_TIMEOUT` exception), anything else accepted (EXS, order `SETTLED`). The command status is `POSTED`, its reference is the EXO reference and `result` has `orderId` and `orderStatus`.",
      "after": ""
@@ -89,7 +89,7 @@
     {
      "section": "4",
      "title": "Command processing",
-     "line": 109,
+     "line": 110,
      "before": "**Atomicity.** Business change, journal, balances, limits, till, idempotency record and success audit commit together or not at all. ",
      "text": "Rail delivery is the exception: the outgoing journal commits before the synthetic adapter is called.",
      "after": " Sandbox faults `AFTER_DEBIT` and `BEFORE_COMMIT` roll the command back and give `FAILED` with `FAULT_INJECTED`. `AFTER_OUTGOING_COMMIT` stops before the adapter call and leaves the order `SENT`; the command is `POSTED`. `BEFORE_COMMIT` also fails a command that would only store an approval request; `AFTER_DEBIT` has no effect on a command that posts nothing. Neither is used with `BATCH_RUN`, which has `failAtStep`."
@@ -216,7 +216,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 154,
+     "line": 155,
      "before": "",
      "text": "**Adapter answer.** It is applied in a second transaction that holds the business day shared and locks the order. It posts EXS or REV, sets the order status and updates the stored result of the command that posted the EXO, which is the `APPROVE` command for an approved transfer, but only when the day is `OPEN` and the order is still `SENT`. Otherwise the answer is stored as the adapter message of the order and nothing is posted; an answer that contradicts a resolution already made opens a `RAIL_MISMATCH` exception. If the second transaction cannot commit, the order stays `SENT` and the command is `POSTED` with `orderStatus` `SENT`. EOD PRECHECK turns every `SENT` order into `IN_DOUBT` with a `RAIL_TIMEOUT` exception in the same transaction that moves the day to `CLOSING`. There is no sweep at engine start. A `RAIL_TIMEOUT` exception belongs to the head office branch and has the amount of the order; its source is the order. The adapter message holds what the adapter reported, a timeout included, and is null before that. ORDER_RESOLVE does not change it. An EXS or REV caused by the adapter keeps maker, checker, channel, request key and origin branch of the EXO. ORDER_RESOLVE and the EOD sweep do not change stored results.",
      "after": ""
@@ -319,7 +319,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 155,
+     "line": 156,
      "before": "",
      "text": "**ORDER_RESOLVE.** `ORDER_NOT_FOUND`, the user who made the order cannot resolve it (`SELF_APPROVAL_FORBIDDEN`), `ORDER_NOT_IN_DOUBT` unless the order is `SENT` or `IN_DOUBT`. A rejected outcome applies the closed-account check of REVERSAL. Settled posts EXS, rejected posts REV of the EXO. The matching exception is resolved without a note. The reference is that journal. `REJECTED` also accepts a `SETTLED` order with an open `RAIL_MISMATCH` exception: it posts the REV of the EXS and then the REV of the EXO, which is the reference.",
      "after": ""
@@ -459,9 +459,9 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 156,
+     "line": 157,
      "before": "",
-     "text": "**INCOMING_CREDIT.** Amount scale IDR, rail range is not applied. When the account exists, is transactional, IDR and may be credited: EXI. Otherwise SUS and an open suspense item holding the error symbol as reason. Status is `POSTED` in both cases.",
+     "text": "**INCOMING_CREDIT.** Amount scale IDR, rail range is not applied. The account is checked in this order: exists, kind, IDR (`CURRENCY_MISMATCH`), then the remaining credit checks, so a currency that can never fit is named before a state that can change. When it passes: EXI. Otherwise SUS and an open suspense item with the symbol of the first failed check as reason. Status is `POSTED` in both cases.",
      "after": ""
     }
    ],
@@ -553,7 +553,7 @@
     {
      "section": "5",
      "title": "Operations",
-     "line": 151,
+     "line": 152,
      "before": "",
      "text": "**PAYROLL_BATCH.** 1 to 500 lines (`VALIDATION_FAILED`), each amount valid (`AMOUNT_INVALID`). All or nothing: the first failing line rejects the batch. Debit checks on the source, then per line in order: exists, `SAME_ACCOUNT`, credit checks, currency, scale. Then funds including fees.",
      "after": ""
@@ -827,14 +827,14 @@
    "file": "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java",
    "symbol": "destination",
    "start": 71,
-   "end": 80,
-   "text": "    private static Destination destination(Map<String, Account> locked, String accountNo, Currency rupiah) {\n        try {\n            Account account = AccountRules.existing(locked, accountNo, \"toAccountNo\");\n            AccountRules.requireCreditable(account, \"toAccountNo\");\n            AccountRules.requireCurrency(account, rupiah, \"toAccountNo\");\n            return new Destination(account, null);\n        } catch (NxException refusal) {\n            return new Destination(null, refusal.code());\n        }\n    }"
+   "end": 82,
+   "text": "    /** An account that can never take rupiah is named as such, whatever else stands against the credit. */\n    private static Destination destination(Map<String, Account> locked, String accountNo, Currency rupiah) {\n        try {\n            Account account = AccountRules.existing(locked, accountNo, \"toAccountNo\");\n            AccountRules.requireTransactional(account, \"toAccountNo\");\n            AccountRules.requireCurrency(account, rupiah, \"toAccountNo\");\n            AccountRules.requireCreditable(account, \"toAccountNo\");\n            return new Destination(account, null);\n        } catch (NxException refusal) {\n            return new Destination(null, refusal.code());\n        }\n    }"
   },
   "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java#park": {
    "file": "server/src/main/java/io/nexus400/reference/suspense/IncomingCreditHandler.java",
    "symbol": "park",
-   "start": 82,
-   "end": 88,
+   "start": 84,
+   "end": 90,
    "text": "    private Effect park(CommandContext context, Payload payload, Currency rupiah, ErrorCode reason) {\n        Posting parked = post(context, payload, received(\"SUS\", payload, rupiah)\n                .creditGl(Gl.SUSPENSE, Branch.HEAD_OFFICE, rupiah.code(), payload.amount()));\n        String suspenseId = suspense.insert(new NewItem(payload.rail(), payload.toAccountNo(), payload.amount(), rupiah.code(), reason,\n                payload.senderBank(), payload.senderName()), parked);\n        return Effect.posted(parked).with(\"suspenseId\", suspenseId);\n    }"
   },
   "web/src/engine/handlers/rails.ts#incomingTarget": {
