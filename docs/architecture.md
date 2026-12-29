@@ -155,9 +155,8 @@ stateDiagram-v2
 - **The business day is the switch.** The end of day first waits for postings that are under way and then closes the day. No posting
   can slip in behind it. Only the start of the next day opens the bank again.
 
-Why the steps commit one by one: an end of day changes every account. One transaction would hold its locks for the whole run, and a
-failure in the last step would throw away the work of all others. The price is that the bank passes through states that no single
-command produces. The day is closed during that time, and the books balance after each step, because a step posts whole journals.
+The price is that the bank passes through states that no single command produces. The day is closed during that time, and the books
+balance after each step, because a step posts whole journals. [ADR 0012](adr/0012-batch-steps-commit-alone.md) has the reasons.
 
 In PostgreSQL the lock belongs to an outer transaction of the command, while the steps commit in transactions of their own. A server
 that was only thought to be dead cannot go on after another one has taken over its run, because every step compares the attempt count

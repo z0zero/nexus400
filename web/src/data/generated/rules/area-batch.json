@@ -201,7 +201,9 @@
     "en": "The state changes under a lock that every financial command shares, so no late posting slips in.",
     "id": "Status berubah di bawah kunci yang dipegang bersama oleh semua perintah keuangan, jadi tidak ada pembukuan terlambat yang menyelinap."
    },
-   "decisions": [],
+   "decisions": [
+    "0012"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -394,7 +396,9 @@
     "en": "Each effect commits together with a marker of its work, so a step that stopped halfway knows what is done.",
     "id": "Setiap hasil disimpan bersama penandanya, jadi langkah yang berhenti di tengah tahu apa yang sudah selesai."
    },
-   "decisions": [],
+   "decisions": [
+    "0012"
+   ],
    "work": {},
    "notes": {},
    "spec": [
@@ -495,7 +499,9 @@
     "en": "Two end-of-day runs side by side would accrue the same day twice.",
     "id": "Dua proses akhir hari yang berjalan berdampingan akan mengakru hari yang sama dua kali."
    },
-   "decisions": [],
+   "decisions": [
+    "0012"
+   ],
    "work": {},
    "notes": {
     "en": {

@@ -19,7 +19,8 @@
     "0008": ["JRN-BALANCE", "JRN-INTERBRANCH", "JRN-IMMUTABLE", "REC-INTERBRANCH"],
     "0009": [],
     "0010": [],
-    "0011": ["JRN-IMMUTABLE", "BAT-SEAL", "CMD-AUDIT"]
+    "0011": ["JRN-IMMUTABLE", "BAT-SEAL", "CMD-AUDIT"],
+    "0012": ["BAT-RESTART", "BAT-RUN-LOCK", "BAT-DAY"]
   },
   "rules": [
     { "id": "POST-TIL", "area": "posting", "spec": ["3: | TIL |"], "codes": ["TIL"], "operations": ["TILL_OPEN"],
