@@ -142,8 +142,9 @@ error object:
 {"code":"NXB1106","symbol":"INSUFFICIENT_FUNDS","message":"The available balance is not sufficient.","field":"amount","detail":"Available 12250000.00, required 900000000.00."}
 ```
 
-Programs decide by `symbol`. `message` is for people and follows `Accept-Language` with English and Indonesian. `field` and
-`detail` are hints and may be `null`. [errors.json](../contracts/catalog/errors.json) lists every error with its HTTP status.
+Programs decide by `symbol`. `message` is for people and follows `Accept-Language` with English and Indonesian. `field` names the
+request field to correct and is `null` when no single field is to blame. `detail` explains the case to a person, may be `null`, and
+each engine words it in its own way. [errors.json](../contracts/catalog/errors.json) lists every error with its HTTP status.
 
 What a client does depends on the class:
 
