@@ -16,7 +16,14 @@ test('the trial balance proves itself and leads to the lines and their journals'
   await page.getByRole('heading', { name: say(ledger, 'trial', { currency: 'USD' }) }).scrollIntoViewIfNeeded()
   await bank.inspect('ledger-usd')
 
-  if (bank.narrow) await page.getByText(say(common, 'filters')).first().click()
+  if (bank.narrow) {
+    // The other columns scroll, and the GL account stays beside every figure.
+    const account = page.getByRole('table', { name: say(ledger, 'trial.table', { currency: 'IDR' }) }).getByRole('link', { name: /^1010/ })
+    const before = (await account.boundingBox())!.x
+    await account.evaluate((link) => (link.closest('[role=group]')!.scrollLeft = 120))
+    await expect.poll(async () => (await account.boundingBox())!.x).toBe(before)
+    await page.getByText(say(common, 'filters')).first().click()
+  }
   await page.locator('#ledger-branch').selectOption('001')
   await expect(page).toHaveURL(/branch=001/)
   await bank.settled()
