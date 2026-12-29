@@ -118,11 +118,13 @@ dcl-proc lockVault;
 end-proc;
 
 // Locks the open till of a user. An approved request runs on the till session it was made with,
-// whatever till the user has opened since.
+// whatever till the user has opened since. field names the payload field that chose the user, if
+// one did.
 dcl-proc lockUserTill;
   dcl-pi *n ind;
     ctx    likeds(ctx_t) const;
     userId like(ref_t) const;
+    field  varchar(40) const;
     till   likeds(till_t);
     res    likeds(result_t);
   end-pi;
@@ -154,7 +156,7 @@ dcl-proc lockUserTill;
     return *off;
   endif;
   if till.status <> 'OPEN';
-    nxFail(res: NXE_TILL_NOT_OPEN);
+    nxFail(res: NXE_TILL_NOT_OPEN: field);
     return *off;
   endif;
   return *on;
@@ -291,15 +293,17 @@ dcl-proc nxTillClose export;
   dcl-ds terms likeds(terms_t) inz(*likeds);
   dcl-ds finding likeds(exception_t) inz(*likeds);
   dcl-s ownerId like(ref_t);
+  dcl-s ownerField varchar(40);
   dcl-s counted like(money_t);
   dcl-s difference like(money_t);
   dcl-s closedAt timestamp;
   dcl-s exceptionId like(id_t);
   dcl-s journalNo int(20);
 
-  ownerId = nxRef(payload: 'tellerId');
-  if ownerId = '';
-    ownerId = ctx.userId;
+  ownerId = ctx.userId;
+  if nxHas(payload: 'tellerId');
+    ownerId = nxRef(payload: 'tellerId');
+    ownerField = 'tellerId';
   endif;
   if ownerId <> ctx.userId and not nxHasPermission(ctx: 'till:supervise': res);
     if not res.retry;
@@ -307,7 +311,7 @@ dcl-proc nxTillClose export;
     endif;
     return;
   endif;
-  if not lockUserTill(ctx: ownerId: till: res);
+  if not lockUserTill(ctx: ownerId: ownerField: till: res);
     return;
   endif;
   if not ctx.bankScope and till.branchCode <> ctx.branchCode;
@@ -434,7 +438,7 @@ dcl-proc nxCashDeposit export;
   dcl-s amount like(money_t);
   dcl-s journalNo int(20);
 
-  if not lockUserTill(ctx: ctx.userId: till: res)
+  if not lockUserTill(ctx: ctx.userId: '': till: res)
      or not nxLoadAccount(nxRef(payload: 'accountNo'): 'accountNo': account: res)
      or not nxCheckCredit(account: 'accountNo': res)
      or not checkCash(payload: account: res);
@@ -469,7 +473,7 @@ dcl-proc nxCashWithdraw export;
   dcl-s journalNo int(20);
 
   amount = nxAmount(payload: 'amount');
-  if not lockUserTill(ctx: ctx.userId: till: res)
+  if not lockUserTill(ctx: ctx.userId: '': till: res)
      or not nxLoadAccount(nxRef(payload: 'accountNo'): 'accountNo': account: res)
      or not nxCheckDebit(account: 'accountNo': res)
      or not checkCash(payload: account: res)

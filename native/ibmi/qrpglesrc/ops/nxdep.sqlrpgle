@@ -109,6 +109,7 @@ dcl-proc nxTdBreak export;
   dcl-ds draft likeds(draft_t);
   dcl-s accountNo like(ref_t);
   dcl-s journalNo int(20);
+  dcl-s closed ind;
 
   accountNo = nxRef(payload: 'accountNo');
   // The first read only tells which linked account to lock together with the deposit. Everything
@@ -144,9 +145,8 @@ dcl-proc nxTdBreak export;
     update TERM_DEPOSIT
        set status = 'BROKEN'
      where account_no = :account.accountNo;
-  if nxSqlOk(sqlstate: sqlcode: 'break term deposit': res)
-     and nxCloseAccount(ctx: account.accountNo: res);
-    nxAddDetail(res: 'accountNo': account.accountNo);
+  if nxSqlOk(sqlstate: sqlcode: 'break term deposit': res);
+    closed = nxCloseAccount(ctx: account.accountNo: res);
   endif;
 end-proc;
 

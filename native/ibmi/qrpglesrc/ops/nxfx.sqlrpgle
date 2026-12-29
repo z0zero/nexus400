@@ -134,7 +134,7 @@ dcl-proc readQuote;
     return *off;
   endif;
   if sqlcode = 100 or not nxFxRateUsable(latest.rateDate: ctx.businessDate: maxAgeDays);
-    nxFail(res: NXE_FX_RATE_UNAVAILABLE: 'foreignAmount');
+    nxFail(res: NXE_FX_RATE_UNAVAILABLE);
     return *off;
   endif;
   quote = latest;

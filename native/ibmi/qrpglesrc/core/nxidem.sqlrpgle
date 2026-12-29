@@ -65,7 +65,7 @@ dcl-proc nxClaimRequest export;
     return *on;
   endif;
   if known <> fingerprint;
-    nxFail(res: NXE_IDEMPOTENCY_KEY_REUSED);
+    nxFail(res: NXE_IDEMPOTENCY_KEY_REUSED: 'requestKey');
     return *off;
   endif;
   stored.length = doc_len;
