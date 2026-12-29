@@ -1,8 +1,8 @@
 # Parity
 
 Runs the scenarios of `contracts/fixtures/scenarios` on every engine and compares what comes out with
-`contracts/fixtures/expected`: the result and error code of each step, the journals, balances, general ledger, deposits, loans, open
-items and the business day. Needs Node.js 22.18 or later, and `npm ci` in `web`.
+`contracts/fixtures/expected`: the result, error code, error field and dates of each step, the journals with their narrative, balances,
+general ledger, deposits, loans, batch runs with their counts, open items and the business day. Needs Node.js 22.18 or later, and `npm ci` in `web`.
 
 ```
 node tools/parity/run.mjs simulation
@@ -52,5 +52,21 @@ A run that was made with the server alone, as step 5 of that document describes,
 ## The comparison
 
 `web/src/pages/parity/compare.ts` holds it. The dashboard uses the same file, so a visitor who runs a scenario in the browser gets the
-verdict that this tool would record. `web/test/parity/compare.test.ts` changes a balance, an amount, a side, an error code and a
-status in every scenario that has one, and expects exactly that place to be reported.
+verdict that this tool would record. `web/test/parity/compare.test.ts` changes a balance, an amount, a side, an error code, an error
+field, a status and an item count in every scenario that has one, and expects exactly that place to be reported.
+
+## Complete answers
+
+The documents compare what the bank did. `answers.mjs` compares what a client sees: the whole envelope of every command and the
+answer of every query that a scenario can have changed. It runs the scenarios on the simulation, or with `--of interpreted` on the
+interpreted RPG source, and on a running server with the sandbox on, whose data it replaces. The interpreted source answers commands
+only.
+
+```
+node tools/parity/answers.mjs --server http://127.0.0.1:8080
+node tools/parity/answers.mjs SC-019 SC-058 --examples 10
+```
+
+It lists each kind of difference with a count and examples and ends with 1 when there is one. It leaves out what the contract leaves to
+the engine: clock times, random identifiers, gaps in numbers, and the explanations named in section 4 of `contracts/SPEC.md`. It
+writes no evidence.
