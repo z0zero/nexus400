@@ -91,23 +91,41 @@ const labelsIn = (text) => [...text.matchAll(/\b[A-Z]{2,}(?: [A-Z]{2,})*\b/g)].m
 /** A claim about the native side. One that says "without an IBM i" may speak of the native mode of the server, but never of RPG. */
 function isNative(text) {
   if (/\b(?:RPG|CL|DDS)\b|\bDb2 for i\b/.test(text)) return true
-  return !/\b(?:without|no) (?:an |any )?IBM i\b/i.test(text) && /\bIBM i\b|\bnative\b/i.test(text)
+  return !/\b(?:without|no) (?:an |any )?IBM i\b/i.test(text) && /\bIBM i\b|\bnative\b(?! speaker)/i.test(text)
+}
+
+const statusColumn = ({ head }) => head.findIndex((name) => /^(status|label)\b/i.test(name))
+/** Before each label. LOCALLY VERIFIED is one label, not two. */
+const LABEL_BEGINS = new RegExp(`(?<![A-Z] )(?=\\b(?:${LABELS.join('|')})\\b)`)
+
+/** The claims of a table. A status cell may give each label its own scope: "LOCALLY VERIFIED: reference. BLOCKED: a public address". */
+function claimsOf(table) {
+  const column = statusColumn(table)
+  return table.rows.flatMap(({ line, cells }) => {
+    if (column < 0) return [{ line, text: cells.join(' | ') }]
+    const subject = cells.slice(0, column).join(' | ')
+    return (cells[column] ?? '').split(LABEL_BEGINS).map((part) => ({ line, text: `${subject} | ${part}` }))
+  })
+}
+
+function matrixProblems({ tables }) {
+  const found = tables.filter((table) => statusColumn(table) >= 0)
+  if (!found.length) return [[1, 'the evidence matrix has no table with a column Status']]
+  return found.flatMap((table) => {
+    const statuses = table.rows.map(({ line, cells }) => ({ line, status: cells[statusColumn(table)]?.replaceAll('*', '') || '(empty)' }))
+    return statuses.filter(({ status }) => !LABELS.some((label) => status.startsWith(label))).map(({ line, status }) => [line, `the status ${status} is none of the five labels`])
+  })
 }
 
 function labelProblems({ path, page, hasNativeRun }) {
-  const problems = []
-  const statements = [...sentences(page.prose), ...page.tables.flatMap(({ rows }) => rows.map(({ line, cells }) => ({ line, text: cells.join(' | ') })))]
-  for (const { line, text } of statements) {
+  const problems = path === MATRIX ? matrixProblems(page) : []
+  for (const { line, text } of [...sentences(page.prose), ...page.tables.flatMap(claimsOf)]) {
     const labels = new Set(labelsIn(text))
     for (const label of labels) if (!LABELS.includes(label)) problems.push([line, `${label} is none of the five labels`])
     // A sentence with three labels or more explains them. It claims nothing.
     if (hasNativeRun || labels.size > 2 || !RAN.some((label) => labels.has(label))) continue
     if (isNative(LABELS.reduceRight((rest, label) => rest.replaceAll(label, ''), text))) problems.push([line, 'something about IBM i is called verified, but no run on one is recorded'])
   }
-  if (path !== MATRIX) return problems
-  const columns = page.tables.map(({ head, ...table }) => ({ ...table, column: head.findIndex((name) => /^(status|label)$/i.test(name)) })).filter(({ column }) => column >= 0)
-  if (!columns.length) problems.push([1, 'the evidence matrix has no table with a column Status'])
-  for (const { rows, column } of columns) for (const { line, cells } of rows) if (!LABELS.includes(cells[column]?.replaceAll('*', ''))) problems.push([line, `the status ${cells[column] || '(empty)'} is none of the five labels`])
   return problems
 }
 

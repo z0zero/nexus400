@@ -62,6 +62,15 @@ test('the evidence matrix knows five labels', () => {
   assert.deepEqual(problemsOf('ok', { others: { 'docs/evidence.md': 'no table' } }), ['docs/evidence.md:1: the evidence matrix has no table with a column Status'])
 })
 
+test('a status with several labels is read label by label', () => {
+  const matrix = (subject, status) => ({ others: { 'docs/evidence.md': `| Requirement | Status and scope | Evidence |\n| --- | --- | --- |\n| ${subject} | ${status} | [native](parity/native.json) |`, 'docs/parity/native.json': '' } })
+  const wrong = ['docs/evidence.md:3: something about IBM i is called verified, but no run on one is recorded']
+  assert.deepEqual(problemsOf('ok', matrix('One contract', 'LOCALLY VERIFIED: reference, simulation. STATICALLY REVIEWED: IBM i')), [])
+  assert.deepEqual(problemsOf('ok', matrix('One contract', 'STATICALLY REVIEWED: reference. LOCALLY VERIFIED: simulation, IBM i')), wrong)
+  assert.deepEqual(problemsOf('ok', matrix('Native build', 'LOCALLY VERIFIED: order. NATIVE VERIFICATION PENDING: compile')), wrong)
+  assert.deepEqual(problemsOf('ok', matrix('One contract', 'Mostly. LOCALLY VERIFIED: reference')), ['docs/evidence.md:3: the status Mostly. LOCALLY VERIFIED: reference is none of the five labels'])
+})
+
 test('nobody invents a sixth label', () => {
   assert.deepEqual(problemsOf('The server is FULLY VERIFIED.'), ['README.md:1: FULLY VERIFIED is none of the five labels'])
 })
@@ -73,7 +82,7 @@ test('nothing about IBM i is verified before a run is recorded', () => {
     assert.ok(problemsOf(claim)[0].endsWith(wrong), claim)
     assert.deepEqual(problemsOf(claim, { native: { match: 68, differs: 0 } }), [], claim)
   }
-  for (const claim of ['The Java server is LOCALLY VERIFIED. IBM i is NATIVE VERIFICATION PENDING.', 'The server in native mode without an IBM i is LOCALLY VERIFIED.', 'The RPG programs are STATICALLY REVIEWED.', 'The labels are VERIFIED, LOCALLY VERIFIED and NATIVE VERIFICATION PENDING, which needs an IBM i.']) assert.deepEqual(problemsOf(claim), [], claim)
+  for (const claim of ['The Java server is LOCALLY VERIFIED. IBM i is NATIVE VERIFICATION PENDING.', 'The server in native mode without an IBM i is LOCALLY VERIFIED.', 'The RPG programs are STATICALLY REVIEWED.', 'The texts are LOCALLY VERIFIED, but no native speaker read them.', 'The labels are VERIFIED, LOCALLY VERIFIED and NATIVE VERIFICATION PENDING, which needs an IBM i.']) assert.deepEqual(problemsOf(claim), [], claim)
 })
 
 test('a missing matrix is reported', () => {
