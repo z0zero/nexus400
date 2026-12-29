@@ -109,6 +109,16 @@ test('a field name that is written with escapes is refused and audited, without 
   } finally { job.close(); }
 });
 
+test('the README names every program that the gate does not bring in, and counts the CL programs and display files', () => {
+  const readme = readFileSync(path.join(REPO, 'tools/rpgrun/README.md'), 'utf8');
+  const { project, modules } = engine;
+  const others = project.modules.filter((m) => m.program && !modules.includes(m)).map((m) => m.name);
+  assert.ok(others.length > 10);
+  assert.deepEqual(others.filter((name) => !new RegExp(`\\b${name}\\b`).test(readme)), []);
+  const section = /^### Not interpreted at all$([\s\S]*?)^### /m.exec(readme)[1];
+  assert.deepEqual(['CL programs', 'display files'].map((what) => Number(new RegExp(`(\\d+) ${what}`).exec(section)[1])), ['.clle', '.dspf'].map((e) => project.of(e).length));
+});
+
 test('a wrong program is found', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'rpgrun-test-'));
   try {

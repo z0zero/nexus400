@@ -256,10 +256,11 @@ files are ASCII. A text with other characters is written as `json_value` of an e
   `tools/rpgcheck/test` interpret the JSON sort of `core/nxsort.rpgle`. The interpreter covers a subset of RPG and no SQL.
 - `node tools/rpgrun/cli.mjs run-scenarios` interprets NXCMD and its modules with PostgreSQL in place of Db2 for i and
   compares the outcome of the contract scenarios. `run-tests` does the same with the test programs NXTNEXT, NXTST01 and NXTSTW,
-  one worker after the other. See `tools/rpgrun/README.md` for what this does not show.
+  one worker after the other. [Limits](../../tools/rpgrun/README.md#limits) lists what this does not show, point by point.
 
 `node tools/rpgrun/cli.mjs run-faults` is not part of the script, because it takes long. It lets each SQL statement of one command
 per operation and kind of batch fail and compares the answer and the rows with the contract.
 
-Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, submitted jobs
-and their messages, recovery after an interruption, screens on a terminal, and performance.
+Not checked: whether anything compiles, binds or runs, authority at run time, locks and deadlocks on Db2 for i, what `SET OPTION`
+says about isolation and committed reads, the time zone of the system, submitted jobs and their messages, recovery after an
+interruption, screens on a terminal, and performance.
