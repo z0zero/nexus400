@@ -1,6 +1,6 @@
 {
  "note": "Written by node tools/evidence/index.mjs from the evidence files. Do not edit.",
- "contracts": "9a4fda94bee9954091bbc80fe7acafe67dbd54de9d1b5ffdac858f4887ea2fa6",
+ "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
  "scenarios": [
   {
    "id": "SC-001-bandung-transfer",
@@ -208,7 +208,7 @@
     "suspense",
     "maker-checker"
    ],
-   "steps": 18
+   "steps": 21
   },
   {
    "id": "SC-021-risk-flags",
@@ -368,7 +368,7 @@
     "reversal",
     "idempotency"
    ],
-   "steps": 21
+   "steps": 24
   },
   {
    "id": "SC-036-service-channels",
@@ -723,7 +723,7 @@
     "validation",
     "idempotency"
    ],
-   "steps": 14
+   "steps": 16
   },
   {
    "id": "SC-068-accrual-before-the-seed",
@@ -734,6 +734,29 @@
     "interest"
    ],
    "steps": 4
+  },
+  {
+   "id": "SC-069-exact-money-rules",
+   "title": "Rounding at a half, a hold against the fee and a payoff after a weekend",
+   "tags": [
+    "batch",
+    "interest",
+    "tax",
+    "fees",
+    "loan",
+    "accounts"
+   ],
+   "steps": 18
+  },
+  {
+   "id": "SC-070-flag-in-a-batch",
+   "title": "The collection of an instalment raises a risk flag that the batch run does not name",
+   "tags": [
+    "risk",
+    "batch",
+    "loan"
+   ],
+   "steps": 7
   }
  ],
  "files": [
@@ -772,57 +795,57 @@
   },
   {
    "path": "evidence/parity/native.json",
-   "bytes": 17446,
-   "sha256": "24e3446c4c26ea24fc5d9c9d5ca794d1885c01a26f058d678dea0fa563893baa",
+   "bytes": 17930,
+   "sha256": "c098c6846d9f50b5fbf9fd4b5b4fdd0c656fb0309c35534cae367c3acd6cc0b1",
    "evidence": "parity",
    "evidenceClass": "NATIVE",
    "result": "PENDING",
-   "finishedAt": "2026-12-29T05:49:18+00:00",
-   "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+   "finishedAt": "2026-12-29T08:02:37+00:00",
+   "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
    "contract": "CURRENT"
   },
   {
    "path": "evidence/parity/oracle.json",
-   "bytes": 17191,
-   "sha256": "c9af133f4e302dc6f820fe433e85575143feb533761231c154cfcbaa1e36e77c",
+   "bytes": 17665,
+   "sha256": "c620fc870875151c429a706dd3067b21fb675f15c9b06edc616ecc794bb89704",
    "evidence": "parity",
    "evidenceClass": "ORACLE",
    "result": "MATCH",
-   "finishedAt": "2026-12-29T05:47:45+00:00",
-   "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+   "finishedAt": "2026-12-29T08:00:25+00:00",
+   "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
    "contract": "CURRENT"
   },
   {
    "path": "evidence/parity/reference.json",
-   "bytes": 17408,
-   "sha256": "73edb97bc4054f16088d02c2321d58b5d6788c0e09faec023a04a6b328916fda",
+   "bytes": 17882,
+   "sha256": "ca0f63984c42b54e58406c894d0cae6529ab83e4b9dcfe84e4d40f6c4b66e14e",
    "evidence": "parity",
    "evidenceClass": "REFERENCE",
    "result": "MATCH",
-   "finishedAt": "2026-12-29T05:48:28+00:00",
-   "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+   "finishedAt": "2026-12-29T08:01:24+00:00",
+   "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
    "contract": "CURRENT"
   },
   {
    "path": "evidence/parity/simulation.json",
-   "bytes": 17276,
-   "sha256": "266ed190457ddf577dfc1758336732493a24a657ca56e75a7436593af1e39b7b",
+   "bytes": 17750,
+   "sha256": "59ccb131cb66f6a6e3a1bdb8d2bb15d77fb98df3206d5b2d81cf34169e715955",
    "evidence": "parity",
    "evidenceClass": "SIMULATION",
    "result": "MATCH",
-   "finishedAt": "2026-12-29T05:47:47+00:00",
-   "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+   "finishedAt": "2026-12-29T08:00:26+00:00",
+   "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
    "contract": "CURRENT"
   },
   {
    "path": "evidence/parity/stand-in.json",
-   "bytes": 17479,
-   "sha256": "b56ee549b3fcc8caa53104e10171f60cb4edb8dea03c34f0c5427ecc8bfc0d16",
+   "bytes": 17953,
+   "sha256": "023afa11207b1f06f68fe397dedcb8956ce181ff6dc916c7778f2a6bee68769a",
    "evidence": "parity",
    "evidenceClass": "INTERPRETED_STAND_IN",
    "result": "MATCH",
-   "finishedAt": "2026-12-29T05:49:18+00:00",
-   "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+   "finishedAt": "2026-12-29T08:02:37+00:00",
+   "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
    "contract": "CURRENT"
   },
   {

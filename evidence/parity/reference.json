@@ -3,11 +3,11 @@
  "engine": "reference",
  "evidenceClass": "REFERENCE",
  "verdict": "MATCH",
- "startedAt": "2026-12-29T05:47:47+00:00",
- "commit": "5791822d098c5bb5140bf60902144fe5bb807099",
+ "startedAt": "2026-12-29T08:00:26+00:00",
+ "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
  "digests": {
-  "contracts": "9a4fda94bee9954091bbc80fe7acafe67dbd54de9d1b5ffdac858f4887ea2fa6",
-  "sources": "858323d125df20b22d378a0c6ce42459b684b31da72fc066d84c0c7872cbea48"
+  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
+  "sources": "b537909e9826d87420313be2f8ebc23d555e9454bd6982640851744270f5da81"
  },
  "sources": [
   "server",
@@ -27,7 +27,7 @@
   "database": "postgres (PostgreSQL) 17.12",
   "docker": "29.10.2"
  },
- "finishedAt": "2026-12-29T05:48:28+00:00",
+ "finishedAt": "2026-12-29T08:01:24+00:00",
  "command": "node tools/parity/run.mjs reference",
  "engineCommand": "docker compose run --rm --volume DIRECTORY:/parity server --nexus.parity.output-dir=/parity",
  "product": {
@@ -35,8 +35,8 @@
   "version": "1.0.0-SNAPSHOT"
  },
  "summary": {
-  "scenarios": 68,
-  "match": 68,
+  "scenarios": 70,
+  "match": 70,
   "differs": 0,
   "pending": 0
  },
@@ -157,8 +157,8 @@
   },
   {
    "scenario": "SC-020-incoming-and-suspense",
-   "expected": "00834faa036cbccb8fad7c37ff6bd8f6cfbb461a1b6c613336c9e80e88ff4d4f",
-   "actual": "00834faa036cbccb8fad7c37ff6bd8f6cfbb461a1b6c613336c9e80e88ff4d4f",
+   "expected": "8fd780654663ba5bb2f188f04a32664402ec3ce7f747ccc57253797fbf1d930c",
+   "actual": "8fd780654663ba5bb2f188f04a32664402ec3ce7f747ccc57253797fbf1d930c",
    "verdict": "MATCH"
   },
   {
@@ -247,8 +247,8 @@
   },
   {
    "scenario": "SC-035-field-and-closure-rules",
-   "expected": "722fcea13de82aabfaa8935adfab1e81ac4abd6fce9b9c2437fb5e35b6ed69a9",
-   "actual": "722fcea13de82aabfaa8935adfab1e81ac4abd6fce9b9c2437fb5e35b6ed69a9",
+   "expected": "34c25719e6e67e4cc00a5b4047c6ff62a18ba32235a942d15787e9e2166f56a7",
+   "actual": "34c25719e6e67e4cc00a5b4047c6ff62a18ba32235a942d15787e9e2166f56a7",
    "verdict": "MATCH"
   },
   {
@@ -439,14 +439,26 @@
   },
   {
    "scenario": "SC-067-text-handling",
-   "expected": "637b6fed00c5299e4381ba040d44dd80950328aae1308d37ab4e86f123dd3faa",
-   "actual": "637b6fed00c5299e4381ba040d44dd80950328aae1308d37ab4e86f123dd3faa",
+   "expected": "7345f93101ff48001e1c5bcac0856ae8a890884386313de86717301d8d4e07be",
+   "actual": "7345f93101ff48001e1c5bcac0856ae8a890884386313de86717301d8d4e07be",
    "verdict": "MATCH"
   },
   {
    "scenario": "SC-068-accrual-before-the-seed",
    "expected": "6106f3ef0ae2e79f8cc83fc75368b3759ae742c955799ac6bb697e0ddc0fbd12",
    "actual": "6106f3ef0ae2e79f8cc83fc75368b3759ae742c955799ac6bb697e0ddc0fbd12",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-069-exact-money-rules",
+   "expected": "a4e7d95bc8f8ce779e5542e31b0a92adc4141193dcb9a71d10441f04bacb147d",
+   "actual": "a4e7d95bc8f8ce779e5542e31b0a92adc4141193dcb9a71d10441f04bacb147d",
+   "verdict": "MATCH"
+  },
+  {
+   "scenario": "SC-070-flag-in-a-batch",
+   "expected": "41decfa8ce8c822886789707ae61c6679f90fa0cbb972375d0422c44a0844215",
+   "actual": "41decfa8ce8c822886789707ae61c6679f90fa0cbb972375d0422c44a0844215",
    "verdict": "MATCH"
   }
  ]
