@@ -107,11 +107,11 @@ class DeadlockIT {
         return bank.execute(TELLER, Operation.TRANSFER_INTERNAL, key, transferPayload(LOWER, HIGHER, "100000.00"));
     }
 
-    /** Waits until some backend waits for a lock the opponent holds. The test timeout bounds the loop. */
-    private void awaitEngineBlocked() {
+    /** Waits until some backend waits for a lock the opponent holds, or until the test timeout interrupts it. */
+    private void awaitEngineBlocked() throws InterruptedException {
         while (jdbc.sql("select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))").param(opponentPid)
                 .query(Long.class).single() == 0) {
-            Thread.onSpinWait();
+            Thread.sleep(10);
         }
     }
 
