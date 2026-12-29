@@ -108,7 +108,10 @@ export class Run {
       return { id: step.id, counts };
     }
     const [r] = outcomes;
-    return { id: step.id, status: r.status, error: r.error?.symbol ?? null, replayed: r.replayed, journal: this.state.labels.get(r.reference) ?? null };
+    return {
+      id: step.id, status: r.status, error: r.error?.symbol ?? null, field: r.error?.field ?? null, replayed: r.replayed, businessDate: r.businessDate,
+      auditDate: this.state.lastAuditDate(), journal: this.state.labels.get(r.reference) ?? null, result: r.result && Object.keys(r.result).sort(),
+    };
   }
 
   /** Steps so far that ended in another way than the scenario says. */
