@@ -29,7 +29,7 @@ export function EditDialog({ file: now, onClose }: { file: CustomerDetail; onClo
   const name = useNames()
   const { client } = useBank()
   const intent = useRecordIntent('CIF_UPDATE', now.cifNo)
-  const file = useAsSent(now, intent.locked)
+  const file = useAsSent(now, intent)
   const threshold = useParameter('risk.highRiskCif.idr')
   const [profile, setProfile] = useState<Profile>({ name: file.name, riskRating: file.riskRating, email: file.email ?? '', phone: file.phone ?? '' })
   const [another, setAnother] = useState(false)
@@ -110,7 +110,7 @@ export function StatusDialog({ file: now, accounts, onClose }: { file: CustomerD
   const t = useT(customers)
   const name = useNames()
   const intent = useRecordIntent('CIF_UPDATE', `${now.cifNo}.${otherThan(now.status)}`)
-  const file = useAsSent(now, intent.locked)
+  const file = useAsSent(now, intent)
   const next = otherThan(file.status)
   const open = next === 'INACTIVE' ? openAccounts(accounts) : []
   const title = t(`status.${next}`)

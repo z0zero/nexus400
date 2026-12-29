@@ -55,7 +55,8 @@ export function useIntent(shared?: IntentStore, sender?: CommandSender): IntentC
  * The record a request was sent about. The books are read again while nobody knows its outcome, and they may contain it already.
  * A form that asks about the state of its record keeps the one it was sent with, or it would turn to the next change by itself.
  */
-export function useAsSent<T>(record: T, open: boolean): T {
+export function useAsSent<T>(record: T, intent: IntentState): T {
+  const open = isOpen(intent) || intent.phase.at === 'DONE'
   const [before, setBefore] = useState(record)
   if (!open && before !== record) setBefore(record)
   return open ? before : record

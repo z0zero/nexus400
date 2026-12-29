@@ -51,6 +51,8 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
   const [checking, setChecking] = useState(false)
   const sending = intent.phase.at === 'SENDING'
   const unknown = intent.phase.at === 'UNKNOWN'
+  /** The bank has done it. The pages are read again before the dialog closes, and nothing may be sent from it any more. */
+  const done = intent.phase.at === 'DONE'
 
   const settle = (phase: IntentPhase, sent: PayloadOf<O>) => {
     onAnswer?.(phase)
@@ -61,7 +63,7 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
     onPosted?.(phase.result, sent)
   }
   const send = async () => {
-    if (submit === undefined || checking || intent.locked) return
+    if (submit === undefined || checking || done || intent.locked) return
     setChecking(true)
     try {
       const ready = await payload()
@@ -81,7 +83,7 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
         !unknown && (
           <ButtonRow>
             {submit !== undefined && (
-              <Button look="primary" type="submit" form={form} busy={sending || checking}>
+              <Button look="primary" type="submit" form={form} busy={sending || checking || done}>
                 {policy.needsApproval ? t('submit') : submit}
               </Button>
             )}

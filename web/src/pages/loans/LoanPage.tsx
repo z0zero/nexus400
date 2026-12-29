@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import type { PageProps } from '@/app/area'
 import type { Account, Schemas } from '@/data/contract'
-import { isOpen, type IntentPhase } from '@/data/intent'
+import type { IntentPhase } from '@/data/intent'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
 import { useAsSent } from '@/data/useIntent'
@@ -178,7 +178,7 @@ interface CollectingProps {
 /** The oldest unpaid instalment. While its outcome is open the dialog stays with it, although the loan may show the next one by now. */
 function Repayment({ desk, loan: now, onClose }: CollectingProps) {
   const t = useT(loans)
-  const loan = useAsSent(now, isOpen(useStore(desk.intent)))
+  const loan = useAsSent(now, useStore(desk.intent))
   const oldest = loan.payoffQuote ? dueInstalments(loan, loan.payoffQuote.businessDate)[0] : undefined
   const lines = useCallback((account: Account) => (oldest ? repaymentLines(account, loan, oldest) : []), [oldest, loan])
   if (!oldest) return null
@@ -187,7 +187,7 @@ function Repayment({ desk, loan: now, onClose }: CollectingProps) {
 
 function FullPayoff({ desk, loan: now, onClose }: CollectingProps) {
   const t = useT(loans)
-  const loan = useAsSent(now, isOpen(useStore(desk.intent)))
+  const loan = useAsSent(now, useStore(desk.intent))
   const quote = loan.payoffQuote
   const lines = useCallback((account: Account) => (quote ? payoffLines(account, loan, quote) : []), [quote, loan])
   if (!quote) return null

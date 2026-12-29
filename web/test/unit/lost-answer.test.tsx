@@ -198,3 +198,44 @@ it.each(Object.entries(CASES))('%s keeps its open outcome while the books show i
   await press(user, 'Check status')
   await waitFor(() => expect(screen.queryByRole('group', unknown)).toBeNull())
 })
+
+/** On a slow line the pages are read again for a while after the answer was found. Nothing on the screen may turn to the next thing until then. */
+it.each([
+  ['the repayment of the first of two instalments', 'Repay instalment 1', 'Post repayment', 'LOAN_REPAY'],
+  ['a customer file that becomes inactive', 'Make file inactive', 'Make file inactive', 'CIF_UPDATE'],
+] as const)('%s is not sent again while its page is read once more', async (name, title, submit, operation) => {
+  const { who, path, before, send } = CASES[name]!
+  const client = createSimClient()
+  await before?.(client)
+  client.demo!.actAs(who)
+  const read = client.read.bind(client)
+  let answer: () => void = () => undefined
+  let line = Promise.resolve()
+  client.read = ((resource: 'journals', params: object) => line.then(() => read(resource, params))) as unknown as typeof client.read
+  const command = client.command.bind(client)
+  const sent: string[] = []
+  client.command = ((...request: Parameters<typeof command>) => {
+    sent.push(request[0])
+    return command(...request)
+  }) as typeof client.command
+
+  const { user } = openApp(path, client)
+  await screen.findByRole('heading', { level: 1 })
+  client.demo!.setNetwork('LOSE_REPLY')
+  await send(user)
+  const unknown = { name: 'No reply from the server' }
+  await screen.findByRole('group', unknown)
+  await act(() => new Promise((done) => setTimeout(done)))
+  client.demo!.setNetwork('NORMAL')
+
+  line = new Promise((done) => (answer = done))
+  await press(user, 'Check status')
+  await waitFor(() => expect(screen.queryByRole('group', unknown)).toBeNull())
+  const open = within(screen.getByRole('dialog', { name: title }))
+  await user.click(open.getByRole('button', { name: submit }))
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument()
+  answer()
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(sent.filter((one) => one === operation)).toHaveLength(1)
+})
