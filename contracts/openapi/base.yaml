@@ -1115,7 +1115,7 @@ components:
         narrative: { type: [string, "null"], description: "Text of the request by SPEC.md section 3, null for a journal without one" }
         drCr: { $ref: "#/components/schemas/DebitCredit" }
         amount: { $ref: "#/components/schemas/Money" }
-        balanceAfter: { $ref: "#/components/schemas/Money", description: Ledger balance after this line }
+        balanceAfter: { $ref: "#/components/schemas/Money", description: Opening plus the lines up to this one }
     Hold:
       type: object
       x-view: V_HOLD

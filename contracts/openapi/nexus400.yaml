@@ -8399,7 +8399,7 @@ components:
           $ref: "#/components/schemas/Money"
         balanceAfter:
           $ref: "#/components/schemas/Money"
-          description: Ledger balance after this line
+          description: Opening plus the lines up to this one
     Hold:
       type: object
       x-view: V_HOLD

@@ -2104,7 +2104,7 @@ export interface components {
             narrative: string | null;
             drCr: components["schemas"]["DebitCredit"];
             amount: components["schemas"]["Money"];
-            /** @description Ledger balance after this line */
+            /** @description Opening plus the lines up to this one */
             balanceAfter: components["schemas"]["Money"];
         };
         Hold: {
