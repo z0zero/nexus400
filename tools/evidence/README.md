@@ -6,6 +6,9 @@ them with their SHA-256. Nobody types a number: the web application shows what t
 Every file also names the `sources` it was made with and a digest of them (`digests.sources`), and the digest of `contracts/`. So
 `index.mjs` can tell when something has changed since. A file without them is an error: nobody could tell whether it still holds.
 
+The commit helps to find the time of a run. The proof rests on the digests: a history that was signed again has other commit hashes and
+the same files, so a hash can be missing there while the digests still agree.
+
 | Command | Writes |
 |---|---|
 | `node tools/evidence/index.mjs` | `evidence/index.json`. With `--check` it only compares and ends with 1 when the index is old or when a file contradicts itself or does not say what it tested. `--strict` also refuses results of an earlier version of what was tested. |
