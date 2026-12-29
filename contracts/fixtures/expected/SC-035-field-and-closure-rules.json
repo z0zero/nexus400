@@ -25,6 +25,39 @@
    "result": null
   },
   {
+   "id": "unknown-field-before-lines",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "note",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "first-line-before-unknown-field-of-second",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "lines[0].drCr",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
+   "id": "unknown-field-of-second-line",
+   "status": "REJECTED",
+   "error": "VALIDATION_FAILED",
+   "field": "lines[1].note",
+   "replayed": false,
+   "businessDate": "2026-01-30",
+   "auditDate": "2026-01-30",
+   "journal": null,
+   "result": null
+  },
+  {
    "id": "narrative-too-long",
    "status": "REJECTED",
    "error": "VALIDATION_FAILED",

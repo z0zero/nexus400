@@ -198,7 +198,11 @@
   "LOAN_PAYOFF": {"succeeded": ["SC-016", "SC-023", "SC-026", "SC-038", "SC-053", "SC-069"], "rejected": ["SC-016", "SC-061"], "pending": ["SC-038", "SC-053"]},
   "FX_DEAL": {"succeeded": ["SC-017", "SC-033", "SC-044", "SC-052", "SC-062"], "rejected": ["SC-017", "SC-033", "SC-044", "SC-062"], "pending": ["SC-017", "SC-044"]},
   "FX_RATE_SET": {"succeeded": ["SC-044", "SC-062"], "rejected": ["SC-044", "SC-051", "SC-062", "SC-063"], "pending": ["SC-044", "SC-051", "SC-062"]},
-  "GL_JOURNAL": {"succeeded": ["SC-008", "SC-042", "SC-043", "SC-055", "SC-063"], "rejected": ["SC-008", "SC-043", "SC-055", "SC-067"], "pending": ["SC-008", "SC-042", "SC-043", "SC-055", "SC-063", "SC-067"]},
+  "GL_JOURNAL": {
+   "succeeded": ["SC-008", "SC-042", "SC-043", "SC-055", "SC-063"],
+   "rejected": ["SC-008", "SC-035", "SC-043", "SC-055", "SC-067"],
+   "pending": ["SC-008", "SC-042", "SC-043", "SC-055", "SC-063", "SC-067"]
+  },
   "BATCH_RUN": {
    "succeeded": [
     "SC-012",
