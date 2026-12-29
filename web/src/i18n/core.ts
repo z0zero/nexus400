@@ -46,7 +46,10 @@ export function translate<Key extends string>(source: Dictionary<Key>, language:
 
 const isLanguage = (value: unknown): value is Language => LANGUAGES.includes(value as Language)
 
-export const languageStore = persistentStore<Language>({ key: 'nexus400.language', version: 1, area: 'local', accepts: isLanguage }, 'en')
+/** A first visit starts in the language of the browser. English is for every other language. */
+const preferred = navigator.languages.map((tag) => tag.split('-')[0]).find(isLanguage) ?? 'en'
+
+export const languageStore = persistentStore<Language>({ key: 'nexus400.language', version: 1, area: 'local', accepts: isLanguage }, preferred)
 
 export function applyLanguage(language: Language): void {
   document.documentElement.lang = language

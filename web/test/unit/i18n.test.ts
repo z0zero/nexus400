@@ -4,7 +4,7 @@ import errors from '@contracts/catalog/errors.json'
 import operations from '@contracts/catalog/operations.json'
 import roles from '@contracts/catalog/roles.json'
 import txnCodes from '@contracts/catalog/txn-codes.json'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fill, type Dictionary } from '@/i18n/core'
 import { names } from '@/i18n/names.id'
 
@@ -58,4 +58,21 @@ it('fills values and picks the plural word', () => {
   expect(fill('{count} {count|line|lines}', { count: 1 })).toBe('1 line')
   expect(fill('{count} {count|line|lines}', { count: 2 })).toBe('2 lines')
   expect(fill('{missing}', { count: 2 })).toBe('{missing}')
+})
+
+describe('first visit', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it.each([
+    [['id-ID', 'en-US'], 'id'],
+    [['nl-NL', 'id'], 'id'],
+    [['en-GB', 'id-ID'], 'en'],
+    [['ja-JP'], 'en'],
+  ] as const)('starts in the language of the browser: %s', async (tags, language) => {
+    localStorage.clear()
+    vi.resetModules()
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(tags)
+    const { languageStore } = await import('@/i18n/core')
+    expect(languageStore.get()).toBe(language)
+  })
 })
