@@ -32,7 +32,11 @@ create or replace table TEST_ANSWER for system name TESTANSW (
   scenario varchar(6) not null,
   step_no integer not null,
   request_no integer not null,
+  correlation_id for column CORRID varchar(64) not null,
   outcome varchar(60) not null,
+  error_field for column ERRFIELD varchar(64),
+  business_date for column BUSDATE varchar(10),
+  result_names for column RESNAMES varchar(200),
   reference varchar(20),
   approval_id for column APPRID varchar(20),
   account_no varchar(20),
@@ -54,7 +58,7 @@ create or replace table TEST_FACT (
   side char(1) not null,
   kind varchar(10) not null,
   item varchar(100) not null,
-  fact_value for column FACTVALUE varchar(1500) not null,
+  fact_value for column FACTVALUE varchar(1500) ccsid 1208 not null,
   constraint test_fact_pk primary key (scenario, side, kind, item)
 );
 

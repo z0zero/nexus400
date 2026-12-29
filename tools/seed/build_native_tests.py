@@ -21,6 +21,7 @@ FIXTURES = ROOT / 'contracts' / 'fixtures'
 TARGET = ROOT / 'native' / 'ibmi' / 'tests' / 'scenario' / 'nxfixt.sql'
 WIDTH = 100
 ROWS_PER_INSERT = 200
+FACT_LENGTH = 1500
 
 
 def amount(text):
@@ -32,6 +33,14 @@ def literal(value):
         return ['null']
     if isinstance(value, int):
         return [str(value)]
+    if not value.isascii():
+        # JSON writes every other character in ASCII, and the database reads it back.
+        document = json.dumps({'text': value}, separators=(',', ':'))
+        return ['json_value(', *quoted(document), f", 'lax $.text' returning varchar({FACT_LENGTH}) ccsid 1208)"]
+    return quoted(value)
+
+
+def quoted(value):
     text = value.replace("'", "''")
     size = WIDTH - 20
     pieces = []
@@ -67,14 +76,19 @@ def insert(table, columns, rows):
 
 def step_facts(step):
     if 'counts' in step:
-        return [(f"{step['id']} {outcome}", str(n)) for outcome, n in step['counts'].items()]
+        return [('STEP', f"{step['id']} {outcome}", str(n)) for outcome, n in step['counts'].items()]
     outcome = step['status']
     if step['replayed']:
         outcome += ':replayed'
     elif step['error']:
         outcome += f":{step['error']}"
     journal = f" {step['journal']}" if step['journal'] else ''
-    return [(step['id'], outcome + journal)]
+    out = [('STEP', step['id'], outcome + journal), ('DATES', step['id'], f"{step['businessDate']} {step['auditDate']}")]
+    if step['field']:
+        out.append(('FIELD', step['id'], step['field']))
+    if step['result']:
+        out.append(('RESULT', step['id'], ' '.join(step['result'])))
+    return out
 
 
 def journal_fact(journal):
@@ -89,8 +103,9 @@ def journal_fact(journal):
 
 
 def facts(expected):
-    out = [('STEP', item, value) for step in expected['steps'] for item, value in step_facts(step)]
+    out = [fact for step in expected['steps'] for fact in step_facts(step)]
     out += [('JOURNAL', j['label'], journal_fact(j)) for j in expected['journals']]
+    out += [('NARRATIVE', j['label'], j['narrative']) for j in expected['journals'] if j['narrative']]
     for a in expected['accounts']:
         value = (
             f"{a['currency']} {a['status']} {a['restriction']} {amount(a['ledger'])} {amount(a['available'])} "
@@ -104,6 +119,9 @@ def facts(expected):
     for loan in expected['loans']:
         parts = [':'.join(amount(x) for x in i.split(':')) for i in loan['instalments']]
         out.append(('LOAN', loan['accountNo'], ' '.join([loan['status'], amount(loan['payment']), *parts])))
+    for number, run in enumerate(expected['batches'], 1):
+        head = f"{run['kind']} {run['businessDate']} {run['status']} {run['attempts']}"
+        out.append(('BATCH', str(number), ' '.join([head, *run['steps']])))
     for name, items in expected['openItems'].items():
         for item, n in collections.Counter(items).items():
             out.append(('OPEN', f'{name} {item}', str(n)))

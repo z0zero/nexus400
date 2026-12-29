@@ -55,6 +55,7 @@ dcl-proc tstCollect export;
      or not collectJournals(scenario: side: lastJournal: res)
      or not collectBalances(scenario: side: res)
      or not collectContracts(scenario: side: res)
+     or not collectBatches(scenario: side: res)
      or not collectOpenItems(scenario: side: res)
      or not nxCommit(res);
     nxRollback();
@@ -83,6 +84,31 @@ dcl-proc collectSteps;
      where a.scenario = :scenario
        and s.requests = 1;
   if not nxSqlOk(sqlstate: sqlcode: 'collect answers': res);
+    return *off;
+  endif;
+  // What else the answer says, and the day of the audit record.
+  exec sql
+    insert into TEST_FACT (scenario, side, kind, item, fact_value)
+    with SINGLE as (
+      select s.step_id, a.error_field, a.business_date, a.result_names, a.correlation_id
+        from TEST_ANSWER a
+        join TEST_STEP s on s.scenario = a.scenario and s.step_no = a.step_no
+       where a.scenario = :scenario
+         and s.requests = 1)
+    select :scenario, :side, 'FIELD', step_id, error_field
+      from SINGLE
+     where error_field is not null
+    union all
+    select :scenario, :side, 'RESULT', step_id, result_names
+      from SINGLE
+     where result_names is not null
+    union all
+    select :scenario, :side, 'DATES', x.step_id,
+           coalesce(x.business_date, 'none') concat ' '
+             concat coalesce(char(r.business_date), 'none')
+      from SINGLE x
+      left join V_AUDIT r on r.correlation_id = x.correlation_id;
+  if not nxSqlOk(sqlstate: sqlcode: 'collect parts of answers': res);
     return *off;
   endif;
   exec sql
@@ -127,7 +153,19 @@ dcl-proc collectJournals;
                       where l.journal_no = j.journal_no)
       from NUMBERED j
       left join NUMBERED o on o.reference = j.reversal_of;
-  return nxSqlOk(sqlstate: sqlcode: 'collect journals': res);
+  if not nxSqlOk(sqlstate: sqlcode: 'collect journals': res);
+    return *off;
+  endif;
+  exec sql
+    insert into TEST_FACT (scenario, side, kind, item, fact_value)
+    with NUMBERED as (
+      select narrative, row_number() over(order by journal_no) as label
+        from V_JOURNAL
+       where journal_no > :lastJournal)
+    select :scenario, :side, 'NARRATIVE', 'J' concat varchar(label), narrative
+      from NUMBERED
+     where narrative is not null;
+  return nxSqlOk(sqlstate: sqlcode: 'collect narratives': res);
 end-proc;
 
 dcl-proc collectBalances;
@@ -189,6 +227,30 @@ dcl-proc collectContracts;
   return nxSqlOk(sqlstate: sqlcode: 'collect loans': res);
 end-proc;
 
+// The runs in the order in which they first started, each with its steps.
+dcl-proc collectBatches;
+  dcl-pi *n ind;
+    scenario like(scenario_t) const;
+    side     char(1) const;
+    res      likeds(result_t);
+  end-pi;
+
+  exec sql
+    insert into TEST_FACT (scenario, side, kind, item, fact_value)
+    select :scenario, :side, 'BATCH',
+           varchar(row_number() over(order by r.started_at, length(r.run_id), r.run_id)),
+           r.batch_kind concat ' ' concat char(r.business_date) concat ' ' concat r.run_status
+             concat ' ' concat varchar(r.attempt_count) concat ' '
+             concat (select listagg(s.step_name concat ':' concat s.step_status concat ':'
+                                    concat varchar(s.item_count) concat ':'
+                                    concat varchar(s.journal_count), ' ')
+                              within group (order by s.step_no)
+                       from V_BATCH_STEP s
+                      where s.run_id = r.run_id)
+      from V_BATCH_RUN r;
+  return nxSqlOk(sqlstate: sqlcode: 'collect batch runs': res);
+end-proc;
+
 dcl-proc collectOpenItems;
   dcl-pi *n ind;
     scenario like(scenario_t) const;
@@ -214,7 +276,7 @@ dcl-proc collectOpenItems;
       select 'orders ' concat rail concat ':' concat varchar(amount) concat ':' concat order_status
         from V_PAYMENT_ORDER
       union all
-      select 'riskFlags ' concat rule_code
+      select 'riskFlags ' concat rule_code concat ':' concat varchar(amount)
         from V_RISK_FLAG
        where flag_status = 'OPEN'
       union all
@@ -275,8 +337,8 @@ dcl-proc tstCompare export;
   dcl-ds difference qualified dim(MAX_DIFFERENCES);
     kind   varchar(10);
     item   varchar(100);
-    wanted varchar(1500);
-    found  varchar(1500);
+    wanted varchar(1500) ccsid(*utf8);
+    found  varchar(1500) ccsid(*utf8);
   end-ds;
   dcl-ds next likeds(difference);
   dcl-s differences int(10);
