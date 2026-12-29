@@ -16,7 +16,7 @@ const SCHEMA = {
   name char(6) not null,
   title varchar(8) ccsid 1208,
   amount decimal(9, 2) not null default 0,
-  day date,
+  due date,
   constraint item_pk primary key (code),
   constraint item_amount check (amount >= 0)
 );
@@ -32,7 +32,7 @@ begin atomic
   end if;
 end;
 `,
-  'qsqlsrc/seed-catalog.sql': "insert into ITEM (code, name, title, amount, day) values ('a', 'Alpha', 'é', 10.50, '2026-01-31');\n",
+  'qsqlsrc/seed-catalog.sql': "insert into ITEM (code, name, title, amount, due) values ('a', 'Alpha', 'é', 10.50, '2026-01-31');\n",
   'qsqlsrc/seed-core.sql': "insert into ITEM (code, name, amount) values ('B', 'Beta', 2), ('1', 'One', 3), ('KEEP', 'Keep', 0);\n",
 };
 
@@ -78,10 +78,10 @@ test('SQLERRD(3) counts changed rows and stops the run where it means something 
 });
 
 test('days and formatted dates', () => {
-  assert.equal(run('int(10)', '  dcl-s n int(10);', "  exec sql select days(day) into :n from ITEM where code = 'a';\n  return n;"), '739647');
+  assert.equal(run('int(10)', '  dcl-s n int(10);', "  exec sql select days(due) into :n from ITEM where code = 'a';\n  return n;"), '739647');
   const at = "  dcl-s t varchar(40);\n  dcl-s at timestamp inz(z'2026-01-30-08.05.00.000120');";
   const formatted = "replace(varchar_format(:at, 'YYYY-MM-DD HH24:MI:SS.NNNNNN'), ' ', 'T')";
-  assert.equal(run('varchar(40)', at, `  exec sql\n    select char(day, iso) concat ' ' concat\n           ${formatted}\n      into :t from ITEM where code = 'a';\n  return t;`), '2026-01-31 2026-01-30T08:05:00.000120');
+  assert.equal(run('varchar(40)', at, `  exec sql\n    select char(due, iso) concat ' ' concat\n           ${formatted}\n      into :t from ITEM where code = 'a';\n  return t;`), '2026-01-31 2026-01-30T08:05:00.000120');
 });
 
 test('a null value needs an indicator', () => {
