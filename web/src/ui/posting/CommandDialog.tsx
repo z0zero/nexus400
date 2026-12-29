@@ -65,25 +65,31 @@ export function CommandDialog<O extends Operation>({ title, operation, intent, p
   const done = intent.phase.at === 'DONE'
   const held = intent.locked || done
 
+  const settled = useRef(false)
   const settle = (phase: IntentPhase, sent: PayloadOf<O>) => {
+    if (settled.current) return
     onAnswer?.(phase)
     if (phase.at !== 'DONE') return
+    settled.current = true
     const { status, approvalId } = phase.result
     if (status === 'PENDING_APPROVAL' && approvalId) return openApproval(approvalId)
     onClose()
     onPosted?.(phase.result, sent)
   }
-  // The answer goes to the dialog that sent the request. One that was opened again in the meantime has to see to its own end.
-  const adopted = useRef(sending)
+  // The answer goes to the dialog that sent the request or asked for its result. One that was opened while the outcome was open has to
+  // see to its own end. While a session is over the page is hidden, so the end waits until it is shown again.
+  const adopted = useRef(intent.locked)
   const adopt = useEffectEvent(async () => {
     await cache.refresh()
-    if (!gone.current) settle(intent.phase, intent.sent?.payload as PayloadOf<O>)
+    if (gone.current) return
+    adopted.current = false
+    settle(intent.phase, intent.sent?.payload as PayloadOf<O>)
   })
   useEffect(() => {
-    if (!adopted.current || sending) return
-    adopted.current = false
+    if (!adopted.current || intent.locked) return
     if (done) void adopt()
-  }, [sending, done])
+    else adopted.current = false
+  }, [intent.locked, done])
   const send = async () => {
     if (submit === undefined || checking || held) return
     setChecking(true)

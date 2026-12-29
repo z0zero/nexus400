@@ -98,3 +98,42 @@ it('a dialog that was opened again while its request was on the way closes when 
   await moment()
   expect((await bank.read('accounts/{accountNo}/holds', { accountNo: '001400000001' })).items).toHaveLength(1)
 })
+
+/** The check of a lost answer is on the way while its page or dialog is left and the same command is opened again. */
+const leave = async () => {
+  act(() => { window.location.hash = '/accounts' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+}
+it.each([
+  ['in the dialog', async (user: User) => {
+    await user.click((await dialog()).getByRole('button', { name: 'Check status' }))
+    await leave()
+  }],
+  ['in the notice of the bank', async (user: User) => {
+    await leave()
+    await user.click(await screen.findByRole('button', { name: /^Show request: / }))
+    await user.click((await dialog()).getByRole('button', { name: 'Check status' }))
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  }],
+])('a dialog that was opened again while its answer was looked for %s closes when it comes', async (_, checkAndLeave) => {
+  const bank = createSimClient()
+  bank.demo!.actAs('CSR01')
+  let found: () => void = () => undefined
+  const search = new Promise<void>((done) => (found = done))
+  const { client, sent } = counted({ ...bank, storedResult: async (key) => { await search; return bank.storedResult(key) } })
+  const { user } = openApp('/accounts/001400000001', client)
+  bank.demo!.setNetwork('LOSE_REPLY')
+  await placeHold(user)
+  await screen.findByRole('group', { name: 'No reply from the server' })
+  bank.demo!.setNetwork('NORMAL')
+  await checkAndLeave(user)
+  act(() => { window.location.hash = '/accounts/001400000001' })
+  await user.click(await screen.findByRole('button', { name: 'Place hold' }))
+  expect((await dialog()).getByRole('group', { name: 'No reply from the server' })).toBeInTheDocument()
+  found()
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await moment()
+  expect(sent).toEqual(['HOLD_PLACE'])
+  expect((await bank.read('accounts/{accountNo}/holds', { accountNo: '001400000001' })).items).toHaveLength(1)
+})
