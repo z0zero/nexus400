@@ -37,9 +37,9 @@ export const transfer = dictionary(en, {
   'receipt.open': 'Buka transaksi',
   'receipt.reversed': 'Transfer ini dibalik oleh {reference}.',
 
-  'panel.title': 'Transfer Internal',
-  'panel.review': 'Konfirmasi Transfer',
-  'panel.receipt': 'Bukti Transfer',
+  'panel.title': 'Transfer internal',
+  'panel.review': 'Konfirmasi transfer',
+  'panel.receipt': 'Bukti transfer',
   'panel.instruction': 'Isi pilihan, lalu tekan Enter.',
   'panel.confirm': 'Tekan Enter untuk membukukan. Tekan F12 untuk mengubah.',
   'panel.confirmApproval': 'Tekan Enter untuk meminta persetujuan. Tekan F12 untuk mengubah.',

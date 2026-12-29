@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useT } from '@/i18n/core'
 import { posting } from '@/i18n/posting.id'
 import { transfer } from '@/i18n/transfer.id'
@@ -12,7 +13,15 @@ import { Field, Output, Text } from '@/ui/terminal/parts'
 import { TerminalEntries } from '@/ui/terminal/TerminalEntries'
 import type { TransferControls } from './useTransfer'
 
-export function TerminalTransfer({ desk, message, twinned }: { desk: TransferControls; message: Message; twinned: boolean }) {
+interface TerminalTransferProps {
+  desk: TransferControls
+  message: Message
+  twinned: boolean
+  /** Second line of the screen, where a session names itself and the business date. */
+  line?: ReactNode
+}
+
+export function TerminalTransfer({ desk, message, twinned, line }: TerminalTransferProps) {
   const t = useT(transfer)
   const p = useT(posting)
   const toEntries = useEntries()
@@ -24,6 +33,7 @@ export function TerminalTransfer({ desk, message, twinned }: { desk: TransferCon
   if (work.reviewing && from && to && amount) {
     return (
       <Panel {...panel} code="NXTRF02" title={t('panel.review')} enter={policy.needsApproval ? p('submit') : t('post')} onEnter={() => void work.post()} confirms={active}>
+        {line}
         <Text row={4} colour="blu">
           {p(policy.needsApproval ? 'panel.confirmApproval' : 'panel.confirm')}
         </Text>
@@ -46,6 +56,7 @@ export function TerminalTransfer({ desk, message, twinned }: { desk: TransferCon
   const control = controlsOf(eras, '5250', work, twinned)
   return (
     <Panel {...panel} code="NXTRF01" title={t('panel.title')} enter={t('review')} onEnter={() => void work.review()}>
+      {line}
       <Text row={4} colour="blu">
         {t('panel.instruction')}
       </Text>
