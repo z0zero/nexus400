@@ -3,16 +3,18 @@
  "suite": "rpg-stand-in",
  "evidenceClass": "TESTS",
  "passed": true,
- "startedAt": "2026-12-29T08:29:24+00:00",
- "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+ "startedAt": "2026-12-29T11:53:52+00:00",
+ "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
  "digests": {
-  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
-  "sources": "2874609b6cc749d56eddbcfd3307733dfe458ad373d44bfbbb74889ddfee2ed6"
+  "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+  "sources": "0dc2d0a863817fc615ac735663a7ada7945ca6d90e1c7c3fb979d950d6ec74a3"
  },
  "sources": [
   "tools/rpgrun",
   "tools/rpgcheck",
+  "tools/rules/vectors.json",
   "native/ibmi",
+  "server/src/test/resources/db2-for-i-reserved-words.txt",
   "contracts"
  ],
  "environment": {
@@ -21,12 +23,12 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-29T08:29:57+00:00",
+ "finishedAt": "2026-12-29T11:54:20+00:00",
  "command": "node tools/evidence/tests.mjs rpg-stand-in",
  "suiteCommand": "cd tools/rpgrun && node --test --test-reporter=tap",
  "counts": {
-  "tests": 83,
-  "passed": 83,
+  "tests": 88,
+  "passed": 88,
   "failed": 0,
   "skipped": 0
  }

@@ -1,0 +1,40 @@
+{
+ "evidence": "tests",
+ "suite": "web-server",
+ "evidenceClass": "TESTS",
+ "passed": true,
+ "startedAt": "2026-12-29T11:28:58+00:00",
+ "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
+ "digests": {
+  "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+  "sources": "3a66c0eb1442039a567a9301d7136cd8ddbb023c77338506ab5ece06eceb9821"
+ },
+ "sources": [
+  "web",
+  "server/src/main/java/io/nexus400/reference/engine",
+  "server/src/test/java/io/nexus400/reference/DeadlockIT.java",
+  "native/ibmi",
+  "deploy/web",
+  "tools/site",
+  "vercel.json",
+  "contracts",
+  "server",
+  "deploy",
+  "compose.yaml"
+ ],
+ "environment": {
+  "processors": 4,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryMiB": 16087,
+  "system": "Linux 6.18.44-fc-v5796"
+ },
+ "finishedAt": "2026-12-29T11:37:00+00:00",
+ "command": "node tools/evidence/tests.mjs web-server",
+ "suiteCommand": "cd web && npx playwright test --config playwright.server.config.ts --trace off",
+ "counts": {
+  "tests": 114,
+  "passed": 111,
+  "failed": 0,
+  "skipped": 3
+ }
+}

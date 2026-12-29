@@ -3,14 +3,16 @@
  "suite": "server",
  "evidenceClass": "TESTS",
  "passed": true,
- "startedAt": "2026-12-29T08:29:59+00:00",
- "commit": "081684325f663c55f6bf7483aecba40bcd12ef57",
+ "startedAt": "2026-12-29T11:49:19+00:00",
+ "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
  "digests": {
-  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
-  "sources": "d3cc3393dd9d36109d755d925d19eb76d72bf266f7460a9444b314d7d03bf3bb"
+  "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+  "sources": "d610204c4e02442cfcead810cd31443bd198e90b2705fac639e2ddcd07eb2329"
  },
  "sources": [
   "server",
+  "native/ibmi/qsqlsrc",
+  "deploy",
   "contracts"
  ],
  "environment": {
@@ -19,12 +21,12 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-29T08:34:21+00:00",
+ "finishedAt": "2026-12-29T11:53:29+00:00",
  "command": "node tools/evidence/tests.mjs server",
  "suiteCommand": "cd server && mvn -B verify",
  "counts": {
-  "tests": 1175,
-  "passed": 1175,
+  "tests": 1176,
+  "passed": 1176,
   "failed": 0,
   "skipped": 0
  }
