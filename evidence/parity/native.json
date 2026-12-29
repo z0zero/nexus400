@@ -3,11 +3,11 @@
  "engine": "native",
  "evidenceClass": "NATIVE",
  "verdict": "PENDING",
- "startedAt": "2026-12-29T08:02:37+00:00",
- "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
+ "startedAt": "2026-12-29T11:28:57+00:00",
+ "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
  "digests": {
-  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
-  "sources": "f1c41842668048b0139438285d0e4fbb4378f686333b65f0d0ff5c0313f324ea"
+  "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+  "sources": "52428337ac6e62515c50e12a285a2d93cdcd3341c7544b2d932a868d47c031c3"
  },
  "sources": [
   "native/ibmi",
@@ -23,7 +23,7 @@
   "memoryMiB": 16087,
   "system": "Linux 6.18.44-fc-v5796"
  },
- "finishedAt": "2026-12-29T08:02:37+00:00",
+ "finishedAt": "2026-12-29T11:28:57+00:00",
  "command": "node tools/parity/run.mjs native",
  "engineCommand": null,
  "product": null,
@@ -240,7 +240,7 @@
   },
   {
    "scenario": "SC-035-field-and-closure-rules",
-   "expected": "34c25719e6e67e4cc00a5b4047c6ff62a18ba32235a942d15787e9e2166f56a7",
+   "expected": "e13a7916949e5c799f7f8c54187364cc1efbaf4aef764d6ec89166b736710313",
    "verdict": "PENDING",
    "reason": "Not configured: NEXUS_NATIVE_HOST and NEXUS_NATIVE_USER are not set"
   },

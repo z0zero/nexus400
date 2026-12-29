@@ -3,15 +3,22 @@
  "engine": "simulation",
  "evidenceClass": "SIMULATION",
  "verdict": "MATCH",
- "startedAt": "2026-12-29T08:00:25+00:00",
- "commit": "3232fa7aeeefce9efce2a940323b63518b0596ef",
+ "startedAt": "2026-12-29T11:26:56+00:00",
+ "commit": "57ceaf883b14d23be2d853d0946ebeea1a7181fc",
  "digests": {
-  "contracts": "0485db1b79097c8116ea056b6a66e6ebca83a150b9e4b8926e157517d22a52aa",
-  "sources": "3d8eab67fee3f206d570d582e7187b57f1b1ba4da458caa6a19efc667ddd27a8"
+  "contracts": "8dd871cab469a72806efae8d432761118f912596d7eacffa46dc1a6b18f1ae5e",
+  "sources": "63e3887c4b46dbdaed1e24486a11e95bd17899e37a7ac6047f5121648d8f5a3b"
  },
  "sources": [
   "web/src/engine",
+  "web/src/pages/parity/mutations.ts",
   "web/test/parity",
+  "web/test/support",
+  "web/vite.config.ts",
+  "web/vite.notices.ts",
+  "web/public/licenses",
+  "web/vitest.parity.config.ts",
+  "web/package.json",
   "web/package-lock.json",
   "contracts",
   "tools/parity/run.mjs",
@@ -26,7 +33,7 @@
   "node": "22.24.0",
   "v8": "12.4.254.21-node.57"
  },
- "finishedAt": "2026-12-29T08:00:26+00:00",
+ "finishedAt": "2026-12-29T11:26:58+00:00",
  "command": "node tools/parity/run.mjs simulation",
  "engineCommand": "npm --prefix web run parity",
  "product": {
@@ -246,8 +253,8 @@
   },
   {
    "scenario": "SC-035-field-and-closure-rules",
-   "expected": "34c25719e6e67e4cc00a5b4047c6ff62a18ba32235a942d15787e9e2166f56a7",
-   "actual": "34c25719e6e67e4cc00a5b4047c6ff62a18ba32235a942d15787e9e2166f56a7",
+   "expected": "e13a7916949e5c799f7f8c54187364cc1efbaf4aef764d6ec89166b736710313",
+   "actual": "e13a7916949e5c799f7f8c54187364cc1efbaf4aef764d6ec89166b736710313",
    "verdict": "MATCH"
   },
   {
