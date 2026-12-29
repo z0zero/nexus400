@@ -84,7 +84,8 @@ font files into the pages unchanged. The text of the licence is delivered with t
 
 ## React
 
-`react`, `react-dom` and `scheduler` are under the MIT License:
+`react`, `react-dom` and `scheduler` are under the MIT License. The build delivers this text with the pages, in
+`licenses/packages.txt` beside the licence of the fonts:
 
 > Copyright (c) Meta Platforms, Inc. and affiliates.
 >

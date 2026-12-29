@@ -1,15 +1,17 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import type { PageProps } from '@/app/area'
 import type { Account, Schemas } from '@/data/contract'
-import type { IntentPhase } from '@/data/intent'
+import { isOpen, type IntentPhase } from '@/data/intent'
 import { useRead } from '@/data/query'
 import { useSession } from '@/data/session'
+import { useAsSent } from '@/data/useIntent'
 import { useLanguage, useT } from '@/i18n/core'
 import { loans } from '@/i18n/loans.id'
 import { useNames } from '@/i18n/useNames'
 import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatAccountNo, formatDate } from '@/lib/format'
 import { add, formatDecimal, formatMoney, formatMoneyWithSymbol, isZero, subtract } from '@/lib/money'
+import { useStore } from '@/lib/store'
 import { JournalTable } from '@/pages/journal/JournalTable'
 import { Button, LinkButton } from '@/ui/Button'
 import { StackedBar } from '@/ui/charts/StackedBar'
@@ -167,6 +169,31 @@ function OpenOutcome({ desk }: { desk: CollectingDesk }) {
   return intent.phase.at === 'UNKNOWN' ? <IntentOutcome intent={intent} onSettled={settle} /> : null
 }
 
+interface CollectingProps {
+  desk: CollectingDesk
+  loan: LoanDetail
+  onClose: () => void
+}
+
+/** The oldest unpaid instalment. While its outcome is open the dialog stays with it, although the loan may show the next one by now. */
+function Repayment({ desk, loan: now, onClose }: CollectingProps) {
+  const t = useT(loans)
+  const loan = useAsSent(now, isOpen(useStore(desk.intent)))
+  const oldest = loan.payoffQuote ? dueInstalments(loan, loan.payoffQuote.businessDate)[0] : undefined
+  const lines = useCallback((account: Account) => (oldest ? repaymentLines(account, loan, oldest) : []), [oldest, loan])
+  if (!oldest) return null
+  return <CollectDialog operation="LOAN_REPAY" desk={desk} loan={loan} title={t('repay.title', { number: oldest.number })} submit={t('repay.send')} amount={oldest.total} linesFrom={lines} onClose={onClose} />
+}
+
+function FullPayoff({ desk, loan: now, onClose }: CollectingProps) {
+  const t = useT(loans)
+  const loan = useAsSent(now, isOpen(useStore(desk.intent)))
+  const quote = loan.payoffQuote
+  const lines = useCallback((account: Account) => (quote ? payoffLines(account, loan, quote) : []), [quote, loan])
+  if (!quote) return null
+  return <CollectDialog operation="LOAN_PAYOFF" desk={desk} loan={loan} title={t('payoff.title', { number: formatAccountNo(loan.accountNo) })} submit={t('payoff.send')} amount={quote.total} linesFrom={lines} note={t('payoff.effect')} onClose={onClose} />
+}
+
 function LoanSheet({ loan }: { loan: LoanDetail }) {
   const t = useT(loans)
   const language = useLanguage()
@@ -178,8 +205,6 @@ function LoanSheet({ loan }: { loan: LoanDetail }) {
   const next = loan.instalments.find(({ status }) => status === 'SCHEDULED')
   const mayCollect = can('loan:repay')
   const [open, setOpen] = useState<'repay' | 'payoff'>()
-  const repayment = useCallback((account: Account) => (oldest ? repaymentLines(account, loan, oldest) : []), [oldest, loan])
-  const payoff = useCallback((account: Account) => (quote ? payoffLines(account, loan, quote) : []), [quote, loan])
 
   usePageMessage(
     !quote
@@ -192,8 +217,8 @@ function LoanSheet({ loan }: { loan: LoanDetail }) {
 
   return (
     <Page title={t('loan', { number: formatAccountNo(loan.accountNo) })} code="NXLON03" sub={loan.customerName}>
-      {!(open === 'repay' && oldest) && <OpenOutcome desk={repaymentDesk(own)} />}
-      {!(open === 'payoff' && quote) && <OpenOutcome desk={payoffDesk(own)} />}
+      {open !== 'repay' && <OpenOutcome desk={repaymentDesk(own)} />}
+      {open !== 'payoff' && <OpenOutcome desk={payoffDesk(own)} />}
       <Sheet>
         <Section title={t('position')} note={<LoanState loan={loan} businessDate={quote?.businessDate ?? loan.startDate} />}>
           <Position
@@ -211,12 +236,8 @@ function LoanSheet({ loan }: { loan: LoanDetail }) {
         <Terms loan={loan} />
         {can('journal:read') && <Journals accountNo={loan.accountNo} />}
       </Sheet>
-      {open === 'repay' && oldest && (
-        <CollectDialog operation="LOAN_REPAY" desk={repaymentDesk(own)} loan={loan} title={t('repay.title', { number: oldest.number })} submit={t('repay.send')} amount={oldest.total} linesFrom={repayment} onClose={() => setOpen(undefined)} />
-      )}
-      {open === 'payoff' && quote && (
-        <CollectDialog operation="LOAN_PAYOFF" desk={payoffDesk(own)} loan={loan} title={t('payoff.title', { number: formatAccountNo(loan.accountNo) })} submit={t('payoff.send')} amount={quote.total} linesFrom={payoff} note={t('payoff.effect')} onClose={() => setOpen(undefined)} />
-      )}
+      {open === 'repay' && <Repayment desk={repaymentDesk(own)} loan={loan} onClose={() => setOpen(undefined)} />}
+      {open === 'payoff' && <FullPayoff desk={payoffDesk(own)} loan={loan} onClose={() => setOpen(undefined)} />}
     </Page>
   )
 }

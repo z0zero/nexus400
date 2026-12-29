@@ -79,9 +79,9 @@ function useMessage(approval: ApprovalDetail | undefined, phase: IntentPhase, pe
   const { user } = useSession()
   const posts = approval !== undefined && postsJournal(approval)
   const checker = approval && approval.checker !== user?.userId ? person(approval.checker) : ''
+  if (approval && phase.at === 'UNKNOWN') return { text: p(phase.checked ? 'message.unknownChecked' : 'message.unknown'), tone: 'unknown' }
   switch (approval?.status) {
     case 'PENDING':
-      if (phase.at === 'UNKNOWN') return { text: p(phase.checked ? 'message.unknownChecked' : 'message.unknown'), tone: 'unknown' }
       return { text: t(posts ? 'message.pending' : 'message.pending.change'), tone: 'wait' }
     case 'APPROVED':
       if (checker) return { text: approval.reference ? t('message.approved.by', { name: checker, reference: approval.reference }) : t('message.approved.change.by', { name: checker }), tone: 'ok' }
@@ -139,7 +139,7 @@ export default function ApprovalPage({ params }: PageProps) {
               />
             </Section>
             {data.reference && can('journal:read') ? <PostedEntries reference={data.reference} /> : <Effect approval={data} />}
-            {data.status === 'PENDING' && <Decision approval={data} intent={intent} />}
+            {(data.status === 'PENDING' || intent.locked) && <Decision approval={data} intent={intent} />}
           </Sheet>
         )}
       </Ready>

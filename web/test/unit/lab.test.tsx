@@ -1,11 +1,12 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { createSimClient } from '@/data/sim-client'
-import { DEADLOCK_TEST } from '@/pages/lab/Evidence'
+import { DEADLOCK_TEST, SERVER_RUN } from '@/pages/lab/Evidence'
 import { ALL, experimentOf, EXPERIMENT_IDS, type ExperimentId, type Observation } from '@/pages/lab/experiments'
 import { LockTable } from '@/pages/lab/locks'
 import { recordedRuns } from '@/pages/lab/recorded'
+import { count } from '@/pages/parity/Record'
 import { openApp } from '../support/app'
 
 const observe = (id: ExperimentId) => experimentOf(id)!.run()
@@ -175,6 +176,23 @@ describe('the evidence', () => {
     const missing = ALL.filter((experiment) => recordedRuns(experiment).length === 0).map(({ id }) => id)
     expect(missing).toEqual(['deadlock', 'seal'])
     expect(existsSync(`../${DEADLOCK_TEST}`)).toBe(true)
+  })
+
+  it('names the recorded suite the deadlock test belongs to, and what that file holds', async () => {
+    // Maven runs every class that ends in IT with "verify", so the counts contain this one.
+    const { suiteCommand, passed, counts } = JSON.parse(readFileSync(`../${SERVER_RUN}`, 'utf8')) as { suiteCommand: string; passed: boolean; counts: { tests: number } }
+    expect([suiteCommand, passed]).toEqual(['cd server && mvn -B verify', true])
+    openApp('/lab/deadlock')
+    const evidence = within(await screen.findByRole('region', { name: 'Evidence' }))
+    expect(evidence.getByText(/It belongs to the recorded run of the server suite. That file holds only counts/)).toBeTruthy()
+    expect(evidence.getByText(DEADLOCK_TEST)).toBeTruthy()
+    expect(evidence.getByText(SERVER_RUN)).toBeTruthy()
+    expect(evidence.queryByText(/not recorded/)).toBeNull()
+
+    fireEvent.click(evidence.getByRole('link', { name: 'See the counts' }))
+    await waitFor(() => expect(window.location.hash).toBe('#/parity?view=measured'))
+    const tests = within(await screen.findByRole('region', { name: 'Tests' }))
+    expect(tests.getByRole('row', { name: /Java server with PostgreSQL/ })).toHaveTextContent(count(counts.tests))
   })
 
   it('reads every figure from the file it names', () => {

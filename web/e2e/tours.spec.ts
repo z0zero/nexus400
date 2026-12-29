@@ -196,6 +196,14 @@ test('the tour of banking operations closes a month', async ({ bank, page, say }
   await guide.press('next')
 
   await guide.at('till')
+  // The journal still stands there, and its command is not the one of this step.
+  await expect(command(page)).toBeVisible()
+  if (!bank.narrow)
+    for (let times = 0; times < 2; times += 1) {
+      await page.keyboard.press('F1')
+      await expect(guide.region.getByRole('heading')).toBeFocused()
+    }
+  await expect(guide.marked()).toHaveCount(0)
   await guide.actAs('Arif Setiadi')
   await expect(page.getByRole('heading', { level: 1, name: say(nav, 'tillClose') })).toBeVisible()
   await guide.press('fill')

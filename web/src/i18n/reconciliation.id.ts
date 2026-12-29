@@ -3,7 +3,7 @@ import en from './reconciliation.en'
 
 export const reconciliation = dictionary(en, {
   'title': 'Rekonsiliasi',
-  'sub': 'Delapan pemeriksaan membandingkan rekening, kas teller, dan pos terbuka dengan buku besar.',
+  'sub': 'Delapan pemeriksaan membandingkan rekening, kas teller, dan item terbuka dengan buku besar.',
   'run': 'Jalankan rekonsiliasi',
   'running': 'Buku sedang diperiksa. Jangan menjalankan rekonsiliasi lain.',
   'result': 'Hasil',
@@ -39,7 +39,7 @@ export const reconciliation = dictionary(en, {
   'rule.INTEREST_PAYABLE': 'Akrual yang dibukukan sama dengan GL 2100',
   'rule.LOAN_INTEREST': 'Bunga angsuran jatuh tempo sama dengan GL 1210',
   'rule.CLEARING': 'Perintah tanpa jawaban sama dengan GL 2310',
-  'rule.SUSPENSE': 'Pos suspense terbuka sama dengan GL 2300',
+  'rule.SUSPENSE': 'Item suspense terbuka sama dengan GL 2300',
   'exceptions': 'Pengecualian',
   'exceptions.none': 'Tidak ada pengecualian terbuka',
   'exceptions.noneBody': 'Pemeriksaan yang gagal atau selisih kas akan membukanya.',
@@ -85,7 +85,7 @@ export const reconciliation = dictionary(en, {
   'right.LOAN_INTEREST': 'Buku besar, GL 1210',
   'left.CLEARING': 'Perintah tanpa jawaban',
   'right.CLEARING': 'Buku besar, GL 2310',
-  'left.SUSPENSE': 'Pos suspense terbuka',
+  'left.SUSPENSE': 'Item suspense terbuka',
   'right.SUSPENSE': 'Buku besar, GL 2300',
   'explain.TRIAL_BALANCE': 'Setiap jurnal menaruh jumlah yang sama di kedua sisi, dalam satu mata uang dan satu cabang. Karena itu saldo debit satu cabang harus sama dengan saldo kreditnya.',
   'explain.INTERBRANCH': 'Bila sebuah jurnal menyentuh dua cabang, cabang yang satu berutang kepada yang lain melalui GL 1900. Di seluruh cabang, piutang dan utang ini saling menghapus.',
@@ -102,7 +102,7 @@ export const reconciliation = dictionary(en, {
   'fix.INTEREST_PAYABLE': 'Periksa batch akhir hari terakhir. Akrual dan jurnalnya ditulis dalam langkah yang sama.',
   'fix.LOAN_INTEREST': 'Periksa batch awal hari terakhir, yang menjatuhtempokan angsuran, dan pembayaran sesudahnya.',
   'fix.CLEARING': 'Cari perintah yang sudah dijawab tanpa jurnal penyelesaiannya.',
-  'fix.SUSPENSE': 'Cari pos suspense yang diselesaikan tanpa jurnalnya.',
+  'fix.SUSPENSE': 'Cari item suspense yang diselesaikan tanpa jurnalnya.',
   'link.trial': 'Neraca saldo',
   'link.ledger': 'GL {gl}',
 

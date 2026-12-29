@@ -10,6 +10,8 @@ import type { Experiment } from './experiments'
 import styles from './Lab.module.css'
 
 export const DEADLOCK_TEST = 'server/src/test/java/io/nexus400/reference/DeadlockIT.java'
+/** The recorded run of all tests of the server, that one among them. */
+export const SERVER_RUN = 'evidence/tests/server.json'
 
 /** A figure of a recorded run never stands without its date, its commit and its machine. */
 function Run({ run }: { run: RecordedRun }) {
@@ -59,11 +61,16 @@ export function EvidenceSection({ experiment, seen }: { experiment: Experiment; 
                 <Run key={run.shows} run={run} />
               ))}
             </ul>
-          ) : (
+          ) : experiment.id === 'deadlock' ? (
             <>
-              <p>{t(experiment.id === 'deadlock' ? 'evidence.none.deadlock' : 'evidence.none')}</p>
-              {experiment.id === 'deadlock' && <p className={styles.file}>{DEADLOCK_TEST}</p>}
+              <p>
+                {t('evidence.none.deadlock')} <a href={href('/parity?view=measured')}>{t('evidence.counts')}</a>
+              </p>
+              <p className={styles.file}>{DEADLOCK_TEST}</p>
+              <p className={styles.file}>{SERVER_RUN}</p>
             </>
+          ) : (
+            <p>{t('evidence.none')}</p>
           )}
         </Row>
         <Row mode="PENDING">

@@ -1,10 +1,10 @@
-import type { BankClient, CommandOptions, CommandOutcome } from '@/data/client'
+import type { BankClient, CommandOptions, CommandOutcome, CommandSender } from '@/data/client'
 import type { SimulationEngine } from '@/engine'
 import type { Operation, PayloadOf } from '@/data/contract'
 import { newRequestKey } from '@/data/intent'
 
 /** Sends a command and fails the test with the reason when it was refused. RAIL is the channel of an incoming payment, which no page can send. */
-export async function must<O extends Operation>(client: BankClient, operation: O, payload: PayloadOf<O>, channel: CommandOptions['channel'] | 'RAIL' = 'TELLER') {
+export async function must<O extends Operation>(client: CommandSender, operation: O, payload: PayloadOf<O>, channel: CommandOptions['channel'] | 'RAIL' = 'TELLER') {
   const outcome: CommandOutcome = await client.command(operation, payload, { requestKey: newRequestKey(), channel: channel as CommandOptions['channel'] })
   if (outcome.kind !== 'RESULT' || outcome.result.error) throw new Error(`${operation}: ${JSON.stringify(outcome)}`)
   return outcome.result

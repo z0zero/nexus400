@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { common } from '../src/i18n/common.id'
 import { nav } from '../src/i18n/nav.id'
 import { expect, test } from './support'
@@ -56,3 +57,52 @@ for (const width of [320, 768, 1024])
     }
     expect(problems).toEqual([])
   })
+
+const SCENARIOS = readdirSync(new URL('../../contracts/fixtures/expected/', import.meta.url)).map((file) => file.replace(/\.json$/, ''))
+
+/** Words of the open part that are broken although they fit on a line, that leave the panel, or that stand on another word. */
+const spoiltWords = () => {
+  const panel = document.querySelector('[role=tabpanel]')!
+  const { left, right } = panel.getBoundingClientRect()
+  const found: string[] = []
+  const placed: { word: string; box: DOMRect }[] = []
+  const texts = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT)
+  while (texts.nextNode()) {
+    const text = texts.currentNode as Text
+    if (text.parentElement!.closest('.visually-hidden, svg')) continue
+    // A line may end behind a hyphen or a slash, so these end a word as well.
+    for (const { 0: word, index } of text.data.matchAll(/[^\s\u2011/-]+[\u2011/-]?/g)) {
+      const range = document.createRange()
+      range.setStart(text, index)
+      range.setEnd(text, index + word.length)
+      const boxes = [...range.getClientRects()].filter(({ width }) => width > 0)
+      const needs = boxes.reduce((sum, { width }) => sum + width, 0)
+      if (boxes.length > 1 && needs < right - left - 48) found.push(`"${word}" is broken`)
+      for (const box of boxes) {
+        if (box.left < left || box.right > right + 1) found.push(`"${word}" leaves the panel`)
+        const under = placed.find((other) => Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left) > 1 && Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top) > 6)
+        if (under) found.push(`"${word}" stands on "${under.word}"`)
+        placed.push({ word, box })
+      }
+    }
+  }
+  return found
+}
+
+test('every part of every scenario can be read on a phone', async ({ page, bank }) => {
+  test.setTimeout(240_000)
+  const problems: string[] = []
+  for (const scenario of SCENARIOS) {
+    await bank.open(`/parity/${scenario}`)
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const tab of await page.getByRole('tab').all()) {
+        await tab.click()
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
+        const part = await tab.textContent()
+        problems.push(...(await page.evaluate(spoiltWords)).map((problem) => `${scenario} at ${width}, ${part}: ${problem}`))
+      }
+    }
+  }
+  expect(problems).toEqual([])
+})

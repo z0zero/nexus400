@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { headersOf, outputDirectory } from './config.mjs'
 
 const root = process.argv[2] ?? outputDirectory
@@ -33,6 +34,16 @@ for (const name of files.filter((file) => file.startsWith('assets/'))) {
 const kept = new Set(JSON.parse(/const FILES = (\[.*\])/.exec(read('sw.js'))?.[1] ?? '[]').map((name) => name.slice(2) || 'index.html'))
 for (const name of kept) if (!files.includes(name)) problems.push(`The worker keeps ${name}, which does not exist.`)
 for (const name of files) if (name.startsWith('assets/') && !kept.has(name)) problems.push(`The worker does not keep ${name}.`)
+
+// Whoever passes the site on passes on the notices. The lock file says which packages are in it, so the build cannot forget one.
+const web = fileURLToPath(new URL('../../web/', import.meta.url))
+const words = (text) => text.replace(/\s+/g, ' ').trim()
+const notices = files.filter((file) => file.startsWith('licenses/')).map((name) => words(read(name)))
+for (const [path, { dev, optional, devOptional }] of Object.entries(JSON.parse(readFileSync(join(web, 'package-lock.json'), 'utf8')).packages)) {
+  if (!path || dev || optional || devOptional) continue
+  const licence = words(readFileSync(join(web, path, 'LICENSE'), 'utf8'))
+  if (!notices.some((notice) => notice.includes(licence))) problems.push(`The licence of ${path.split('node_modules/').at(-1)} is not in licenses/.`)
+}
 
 if (problems.length) {
   console.error(problems.join('\n'))

@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useBank } from '@/data/context'
+import { useSession } from '@/data/session'
 import { currentHash, parseLocation } from '@/lib/router'
-import { advance, isOver, placeOf } from './advance'
+import { advance, isOver, placeOf, targetsOf } from './advance'
 import { findTarget, frontDialog, mark } from './point'
 import { tourStore } from './progress'
 import { makeProbe } from './steps'
@@ -26,6 +27,7 @@ const fromGuide = ({ target }: MutationRecord) => (target instanceof Element ? t
  */
 export function useScene(watching: boolean): Scene {
   const { client } = useBank()
+  const { user } = useSession()
   const [scene, setScene] = useState<Scene>({ marked: false, slot: null })
 
   const look = useEffectEvent(async (typed: { text: string; at: number }): Promise<number | undefined> => {
@@ -35,12 +37,13 @@ export function useScene(watching: boolean): Scene {
       return undefined
     }
     const { step } = placeOf(progress)
-    const target = isOver(progress) ? undefined : findTarget(step.target ?? [])
+    const { path } = parseLocation(currentHash())
+    const target = findTarget(targetsOf(progress, { path, userId: user?.userId }))
     mark(target)
     const slot = frontDialog()?.querySelector('[data-tour-slot]') ?? null
     setScene((before) => (before.slot === slot && before.marked === (target !== undefined) ? before : { slot, marked: target !== undefined }))
     if (!step.check || isOver(progress)) return undefined
-    const found = await step.check(makeProbe(client, parseLocation(currentHash()).path, progress.since, progress.facts))
+    const found = await step.check(makeProbe(client, path, progress.since, progress.facts))
     if (!found) return undefined
     if (step.draft) {
       const text = JSON.stringify(step.draft())

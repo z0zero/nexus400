@@ -18,7 +18,7 @@ import { StatusWord } from '@/ui/StatusWord'
 import { TwoLines } from '@/ui/TwoLines'
 import styles from './Batch.module.css'
 import { cycleOf, lastBeforeStart, type BatchRun, type CycleStop, type StopState } from './cycle'
-import { RunDialog } from './RunDialog'
+import { RunDialog, type RunDialogProps } from './RunDialog'
 import { CompletedSteps, PlannedSteps } from './StepTables'
 import { useBatchWords } from './useBatchWords'
 
@@ -93,7 +93,8 @@ export default function BatchPage() {
   const title = useT(nav)
   const words = useBatchWords()
   const { can } = useSession()
-  const [asking, setAsking] = useState(false)
+  /** The run the dialog was opened for. The next one is another batch as soon as this one is complete. */
+  const [asked, ask] = useState<Omit<RunDialogProps, 'onClose'>>()
   const day = useRead('system/business-day', {})
   // The newest runs hold every batch of the current business day.
   const recent = useRead('batch/runs', { size: 5 })
@@ -106,7 +107,7 @@ export default function BatchPage() {
   usePageMessage(
     required && recent.data && (unfinished ? { text: t('message.stopped', { ...text, kind: words.kind(required.kind) }), tone: 'fail', code: 'NXB1703' } : { text: t('message.next', text) }),
   )
-  usePrimaryAction(can('batch:run') && text && recent.data ? { label: t(unfinished ? 'restart' : 'start', text), run: () => setAsking(true) } : undefined)
+  usePrimaryAction(can('batch:run') && text && recent.data ? { label: t(unfinished ? 'restart' : 'start', text), run: () => ask({ ...required, resumeAt }) } : undefined)
 
   return (
     <Page title={title('batch')} code="NXBAT01" sub={t('sub')}>
@@ -129,7 +130,7 @@ export default function BatchPage() {
           )}
         </Ready>
       </Sheet>
-      {asking && required && <RunDialog {...required} resumeAt={resumeAt} onClose={() => setAsking(false)} />}
+      {asked && <RunDialog {...asked} onClose={() => ask(undefined)} />}
     </Page>
   )
 }

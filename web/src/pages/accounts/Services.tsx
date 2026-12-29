@@ -159,14 +159,17 @@ export function PlaceHoldDialog({ account, onClose }: ServiceProps) {
         return why ? { accountNo: account.accountNo, amount, reason: why } : undefined
       }}
       effect={
-        <Position
-          currency={currency}
-          terms={[
-            { label: t('available.now'), value: availableBalance },
-            { label: t('hold.new'), value: amount ?? '0.00', sign: '\u2212' },
-          ]}
-          total={{ label: t('available.after'), value: subtract(availableBalance, amount ?? '0.00') }}
-        />
+        // Once the outcome is open, the balance may contain the hold already. Nobody can say then what is left after it.
+        intent.phase.at !== 'UNKNOWN' && (
+          <Position
+            currency={currency}
+            terms={[
+              { label: t('available.now'), value: availableBalance },
+              { label: t('hold.new'), value: amount ?? '0.00', sign: '\u2212' },
+            ]}
+            total={{ label: t('available.after'), value: subtract(availableBalance, amount ?? '0.00') }}
+          />
+        )
       }
       onClose={onClose}
       onPosted={({ result }) => say({ text: t('hold.placed', { hold: result?.holdId ?? '' }), tone: 'ok' })}

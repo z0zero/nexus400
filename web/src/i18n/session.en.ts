@@ -117,5 +117,5 @@ export default {
   'about.SIMULATION': 'These screens run in the browser on the same simulated engine as the other pages. No IBM i system is connected and nothing here was recorded from one.',
   'about.REFERENCE': 'The browser draws these screens. What you enter goes to the Java reference engine on the server, like on every other page. No IBM i system is connected and nothing here was recorded from one.',
   'about.NATIVE': 'The browser draws these screens and sends what you enter through the server to the programs on the IBM i. This is no 5250 connection. Native verification pending: no run has been recorded.',
-  'about.native': 'The menu, the transfer and the posting inquiry follow the display files of the native source. The journal, approval and batch screens exist only here.',
+  'about.native': 'The native source has display files for the menu, the transfer, the posting inquiry, approvals, payment orders in doubt and batch. The first three are the model for the screens here. The journal of the day exists only here and the orders in doubt only there, so the two menus number their options differently.',
 } as const

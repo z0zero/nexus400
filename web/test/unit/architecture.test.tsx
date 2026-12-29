@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import decisionFile from '@/data/generated/rules/decisions.json'
@@ -61,6 +62,13 @@ describe('pages', () => {
     await screen.findByRole('group', { name: en('diagram') })
     const words = screen.getByText(en('diagram.words')).closest('details')!
     for (const [edge, [from, to]] of Object.entries(EDGES)) expect(words).toHaveTextContent(en('diagram.edge', { from: en(`part.${from}`), to: en(`part.${to}`), what: en(`edge.${edge}` as 'edge.web-ts') }))
+  })
+
+  it('names the protocol that the pages and the server speak', () => {
+    const nginx = readFileSync('../deploy/web/nginx.conf', 'utf8')
+    expect(nginx).toMatch(/set \$server http:/)
+    expect(nginx).not.toMatch(/https:|ssl/)
+    expect([architecture.en['edge.web-api'], architecture.id['edge.web-api']]).toEqual(['HTTP, JSON', 'HTTP, JSON'])
   })
 
   it('shows the way of a command engine by engine on a narrow screen', async () => {

@@ -73,7 +73,8 @@ export const differencesOf = (sessions: readonly Till[]): Decimal => sessions.re
 export function closingVerdict({ counted, till, sessions, role, own }: { counted: Decimal; till: Till; sessions: readonly Till[]; role: string; own: boolean }): ClosingVerdict {
   const difference = subtract(counted, till.expectedAmount)
   const size = sizeOf(difference)
-  const earlier = differencesOf(sessions.filter(({ userId, status }) => userId === till.userId && status === 'CLOSED'))
+  // While nobody knows what became of a closing, the till itself can be among the closed ones.
+  const earlier = differencesOf(sessions.filter(({ tillId, userId, status }) => tillId !== till.tillId && userId === till.userId && status === 'CLOSED'))
   const limit = tillDifferenceAuthorityOf(role)
   return { difference, size, earlier, limit, needsApproval: !isZero(size) && (!own || compare(add(earlier, size), limit) > 0) }
 }

@@ -14,6 +14,22 @@ it('uses the fixed Indonesian words', () => {
   expect(texts.filter(([key, text]) => key.endsWith(' id') && wrong.test(text))).toEqual([])
 })
 
+it('calls one thing by one word in Indonesian', () => {
+  // The status word of an order in doubt, the item of the error catalogue, and one sentence for the missing native run.
+  const wrong = /diragukan|\bpos[ -](?:suspense|terbuka)|verifikasi native(?! belum dilakukan)/i
+  expect(texts.filter(([key, text]) => key.endsWith(' id') && wrong.test(text))).toEqual([])
+})
+
+it('speaks of arrears only where an instalment is late', () => {
+  const wordsOf = (area: string) => dictionaries.find(([file]) => file.endsWith(`/${area}.id.ts`))![1]
+  const late = ['loans', 'reports'].flatMap((area) => {
+    const { en, id } = wordsOf(area)
+    // An instalment that falls due today is unpaid and not late, so these texts are read on that day as well.
+    return Object.keys(en).filter((key) => /unpaid instalment|\bunpaid$|stays due/i.test(en[key]!) && /tunggak/i.test(id[key]!)).map((key) => `${area} ${key}: ${id[key]}`)
+  })
+  expect(late).toEqual([])
+})
+
 it('has no exclamation mark', () => {
   expect(texts.filter(([, text]) => text.includes('!'))).toEqual([])
 })

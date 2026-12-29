@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import type { IntentPhase } from '@/data/intent'
 import { useBank } from '@/data/context'
-import { useRecordIntent } from '@/data/useIntent'
+import type { IntentControls } from '@/data/useIntent'
 import { useT } from '@/i18n/core'
-import { common } from '@/i18n/common.id'
 import { risk } from '@/i18n/risk.id'
-import { say, usePrimaryAction } from '@/lib/dock'
+import { usePrimaryAction } from '@/lib/dock'
 import { Choice } from '@/ui/Choice'
 import { IntentOutcome } from '@/ui/IntentOutcome'
 import { ReasonField, useReason } from '@/ui/posting/ReasonField'
@@ -19,17 +18,14 @@ const DECISIONS = ['CLEARED', 'ESCALATED'] as const
 type Decision = (typeof DECISIONS)[number]
 
 /** One decision per flag. The list and the detail change as soon as it is recorded. */
-export function DecisionForm({ flagId }: { flagId: string }) {
+export function DecisionForm({ flagId, intent }: { flagId: string; intent: IntentControls }) {
   const t = useT(risk)
-  const word = useT(common)
   const { cache } = useBank()
-  const intent = useRecordIntent('RISK_DISPOSITION', flagId)
   const note = useReason(NOTE)
   const [decision, setDecision] = useState<Decision | ''>('')
   const [missing, setMissing] = useState(false)
 
   const settle = (phase: IntentPhase) => {
-    say(phase.at === 'UNKNOWN' ? { text: word('unknown.title'), tone: 'unknown' } : undefined)
     // Somebody else was faster. Their decision replaces this form.
     if (phase.at === 'REJECTED' && phase.error.symbol === 'RISK_FLAG_NOT_OPEN') void cache.refresh()
   }

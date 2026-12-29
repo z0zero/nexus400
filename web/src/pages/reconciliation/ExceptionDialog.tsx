@@ -76,7 +76,8 @@ export function ExceptionDialog({ row, onRun, onClose }: ExceptionDialogProps) {
   const intent = useRecordIntent('EXCEPTION_RESOLVE', row.exceptionId)
   const reason = useReason(NOTE)
   const title = t('exc.title', { id: row.exceptionId })
-  if (row.status !== 'OPEN' || !access.allowed)
+  // An open outcome is shown even when the list already says that the exception is closed.
+  if ((row.status !== 'OPEN' && !intent.locked) || !access.allowed)
     return (
       <Dialog title={title} onClose={onClose}>
         <About row={row} onRun={onRun} />

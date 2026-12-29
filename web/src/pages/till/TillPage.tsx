@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { BankClient } from '@/data/client'
 import { readAll, useCollected } from '@/data/collect'
+import { isOpen } from '@/data/intent'
 import { useSession } from '@/data/session'
 import { useT } from '@/i18n/core'
 import { posting } from '@/i18n/posting.id'
@@ -12,6 +13,7 @@ import { formatTime } from '@/lib/format'
 import { useKeys } from '@/lib/keys'
 import { formatMoney } from '@/lib/money'
 import { navigate } from '@/lib/router'
+import { useStore } from '@/lib/store'
 import { NARROW, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { Identifier } from '@/ui/Identifier'
@@ -23,7 +25,7 @@ import { OwnRequests } from '@/ui/posting/OwnRequests'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { Ready } from '@/ui/States'
 import BranchCashPage from './BranchCashPage'
-import { useSessions, useWaitingClosing } from './desk'
+import { openingDesk, useSessions, useWaitingClosing } from './desk'
 import { OpenTill } from './OpenTill'
 import { CASH_REQUESTS, cashBook, type CashMovement, type Till } from './rules'
 import { SessionTable } from './SessionTable'
@@ -156,7 +158,9 @@ function OpenSession({ till, earlier }: { till: Till; earlier: readonly Till[] }
 
 function MyTill() {
   const say = useT(words)
+  const { user } = useSession()
   const sessions = useSessions()
+  const opening = useStore(openingDesk(user?.userId ?? '').intent)
   const items = sessions.data?.items ?? []
   const open = items.find(({ status }) => status === 'OPEN')
   const earlier = items.filter(({ status }) => status === 'CLOSED').toReversed()
@@ -171,7 +175,8 @@ function MyTill() {
       </Page>
     )
   }
-  if (open) return <OpenSession key={open.tillId} till={open} earlier={earlier} />
+  // A till whose opening got no answer can be open already. The outcome has to be found out all the same.
+  if (open && !isOpen(opening)) return <OpenSession key={open.tillId} till={open} earlier={earlier} />
   return (
     <OpenTill
       again={earlier.length > 0}

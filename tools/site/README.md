@@ -13,7 +13,7 @@ npm run e2e:site       # browser tests of the built files
 | --- | --- |
 | `config.mjs` | Reads `vercel.json` and tells which headers a path gets. Two rules for one header are an error. |
 | `serve.mjs` | Local server with those headers, compression and the 404 page. For tests and a look at the build, not for the public. |
-| `check.mjs` | Fails the build when a page has an inline script or an unknown inline style, when a file cached for a year has no hash in its name, or when the worker misses a file. |
+| `check.mjs` | Fails the build when a page has an inline script or an unknown inline style, when a file cached for a year has no hash in its name, when the worker misses a file, or when `licenses/` lacks the licence of a package in the pages. |
 | `worker.js` | Keeps the application after the first visit. The build adds the list of files and a version. |
 
 The page may connect to nothing (`connect-src 'none'`), so what a visitor enters cannot leave the browser. Only the worker may fetch, and only from its own origin. The one inline style fixes the order of the cascade layers. If its text changes, the check prints the hash for `vercel.json`.

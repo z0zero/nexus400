@@ -120,7 +120,8 @@ function accountSource(client: BankClient, cache: QueryCache, numbers: readonly 
   return {
     subscribe(listener: () => void) {
       const stops = keys.map(([accountNo, key]) => cache.watch(key, (signal) => client.read('accounts/{accountNo}', { accountNo }, signal), listener))
-      return () => stops.forEach((stop) => stop())
+      // The list that follows this one watches first. An account in both is never left, and so not read again with every line.
+      return () => queueMicrotask(() => stops.forEach((stop) => stop()))
     },
     get() {
       const current = keys.map(([, key]) => cache.read(key))

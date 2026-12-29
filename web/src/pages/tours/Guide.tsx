@@ -13,7 +13,7 @@ import { NARROW, useMedia } from '@/lib/useMedia'
 import { Button, ButtonRow } from '@/ui/Button'
 import { cx } from '@/ui/cx'
 import { wholeNumbers } from '@/ui/wholeNumbers'
-import { advance, isOver, placeOf } from './advance'
+import { advance, isElsewhere, isOver, isStranger, placeOf, targetsOf } from './advance'
 import styles from './Guide.module.css'
 import { goToTarget } from './point'
 import { tourStore, type Progress } from './progress'
@@ -113,8 +113,9 @@ function Running({ progress }: { progress: Progress }) {
   const before = over ? undefined : steps[shown - 1]
   const done = before?.check && progress.done[before.id] === 'DONE' ? words(tour, before.id, 'done', facts) : undefined
   const page = pageOf(step, facts)
-  const stranger = step.user !== undefined && step.user !== user?.userId
-  const elsewhere = parseLocation(page).path !== path
+  const where = { path, userId: user?.userId }
+  const stranger = isStranger(step, where)
+  const elsewhere = isElsewhere(step, facts, where)
   const person = users.find(({ userId }) => userId === step.user)
 
   // The focus moves in the same turn as the text, so a quick Tab afterwards starts from the heading and not from the old button.
@@ -126,7 +127,7 @@ function Running({ progress }: { progress: Progress }) {
     setHidden(undefined)
     call()
   }
-  const show = () => goToTarget(isOver(progress) ? [] : (current.target ?? []))
+  const show = () => goToTarget(targetsOf(progress, where))
   useKeys([
     {
       key: 'F1',

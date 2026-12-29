@@ -36,6 +36,8 @@ export function useIntent(shared?: IntentStore, sender?: CommandSender): IntentC
       const phase = await work
       // A refusal can rest on something that changed since the page was read, such as a balance that somebody else has spent.
       if (phase.at === 'DONE' || phase.at === 'CONFLICT' || phase.at === 'REJECTED') await cache.refresh()
+      // Whoever does not know the outcome looks for it in the books. A bank that does not answer must not hold up the news of that.
+      if (phase.at === 'UNKNOWN') void cache.refresh()
       return phase
     },
     [cache],
@@ -47,6 +49,16 @@ export function useIntent(shared?: IntentStore, sender?: CommandSender): IntentC
   const restart = useCallback(() => store.set(freshIntent()), [store])
 
   return { ...intent, locked: isOpen(intent), send, retry, check, setPhase, restart }
+}
+
+/**
+ * The record a request was sent about. The books are read again while nobody knows its outcome, and they may contain it already.
+ * A form that asks about the state of its record keeps the one it was sent with, or it would turn to the next change by itself.
+ */
+export function useAsSent<T>(record: T, open: boolean): T {
+  const [before, setBefore] = useState(record)
+  if (!open && before !== record) setBefore(record)
+  return open ? before : record
 }
 
 /**

@@ -30,7 +30,8 @@ export function WebCash({ desk, twinned }: { desk: CashControls; twinned: boolea
       effect={
         <>
           <PreviewEntries title={t('entries')} lines={lines} waiting={t('entries.waiting')} />
-          {amount && open && (
+          {/* Once the outcome is open, the till may contain this cash already, and nobody can say what is in it afterwards. */}
+          {amount && open && work.intent.phase.at !== 'UNKNOWN' && (
             <dl className={styles.tillEffect}>
               <div>
                 <dt>{say('cash.now')}</dt>

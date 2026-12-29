@@ -112,6 +112,8 @@ function PaymentPage({ operation }: { operation: StaffPayment }) {
   })
   const { draft } = work
   const parties = useParties(operation, draft)
+  // Once the outcome is open, the balance may be the one after this payment already. Then nothing is said about what is left.
+  const available = work.intent.phase.at === 'UNKNOWN' ? undefined : parties.from?.availableBalance
   const amount = amountOf(draft.amount)
   const fee = feeFor(operation, draft)
   const policy = usePolicy(operation, amount)
@@ -145,7 +147,7 @@ function PaymentPage({ operation }: { operation: StaffPayment }) {
       aside={
         <>
           {entries}
-          {amount && lines.length > 0 && <Totals amount={amount} fee={fee} available={parties.from?.availableBalance} />}
+          {amount && lines.length > 0 && <Totals amount={amount} fee={fee} available={available} />}
           {((amount && lines.length > 0) || policy.blocked) && <PolicyNote policy={policy} />}
           {operation === 'EXTERNAL_TRANSFER' && <Outcomes />}
         </>

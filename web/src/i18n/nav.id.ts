@@ -60,7 +60,7 @@ export const nav = dictionary(en, {
   'incomeStatement': 'Laba rugi',
   'branchReport': 'Laporan cabang',
   'cashReport': 'Posisi kas',
-  'ageingReport': 'Umur pos terbuka',
+  'ageingReport': 'Umur item terbuka',
   'dayReport': 'Transaksi harian',
   'reconciliation': 'Rekonsiliasi',
   'batch': 'Batch',

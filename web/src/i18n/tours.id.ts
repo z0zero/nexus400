@@ -62,7 +62,7 @@ export const tours = dictionary(en, {
   'banking.sod.body': 'Awal hari memajukan tanggal pembukuan dan membuka bank untuk semua cabang.',
   'banking.sod.done': 'Bank bekerja pada {opened}.',
   'banking.prove.title': 'Buktikan bahwa pembukuan cocok',
-  'banking.prove.body': 'Bandingkan sekali lagi buku besar dengan rekening, laci kas, dan pos terbuka, kali ini dengan tangan sendiri.',
+  'banking.prove.body': 'Bandingkan sekali lagi buku besar dengan rekening, laci kas, dan item terbuka, kali ini dengan tangan sendiri.',
   'banking.prove.done': 'Semua pemeriksaan cocok dalam proses {recon}.',
 
   'engineering.contract.title': 'Satu kontrak, tiga mesin',
