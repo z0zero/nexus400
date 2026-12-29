@@ -49,7 +49,10 @@ happens when the server itself cannot know, because it lost its database in the 
 | `npm test` | rules, components and whole pages on the simulation, the client of the server with prepared answers |
 | `npm run parity` | the shared scenarios on the simulation |
 | `npm run e2e` | the pages in a browser, on the simulation |
+| `npm run e2e:site` | the static site as it would be deployed, with its headers and its page for a wrong address |
 | `npm run e2e:server` | the pages in a browser against the running stack of `compose.yaml` |
+| `npm run quality` | every state and route in all widths, themes and languages, about an hour, see [e2e/quality/README.md](e2e/quality/README.md) |
+| `npm run visual` | a few screens against their stored pictures |
 
 `npm run e2e:server` builds and starts a compose project of its own, `nexus400-e2e`, and removes it with its data at the end. It never
 touches the project that `docker compose up` starts. When the project exists already it is used and stays. `E2E_COMPOSE_PROJECT`
