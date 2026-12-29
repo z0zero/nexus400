@@ -11,7 +11,7 @@ import { usePageMessage, usePrimaryAction } from '@/lib/dock'
 import { formatDate } from '@/lib/format'
 import { formatMoney, isZero, subtract, type Decimal } from '@/lib/money'
 import { navigate } from '@/lib/router'
-import { COMPACT, NARROW, useMedia } from '@/lib/useMedia'
+import { COMPACT, NARROW, PAPER, useMedia } from '@/lib/useMedia'
 import { ButtonRow, LinkButton } from '@/ui/Button'
 import { ExportActions } from '@/ui/ExportActions'
 import { FilterBar } from '@/ui/FilterBar'
@@ -60,10 +60,11 @@ function Trial({ rows, total, branch, date }: { rows: readonly Row[]; total: Tot
   const t = useT(ledger)
   const narrow = useMedia(NARROW)
   const compact = useMedia(COMPACT)
+  const paper = useMedia(PAPER)
   const { currency } = total
   const money = (value: Decimal) => (isZero(value) ? '' : formatMoney(value, currency))
   const scope = { currency, branch, from: yearStart(date), to: date }
-  const balances: readonly Column<Row>[] = narrow || compact
+  const balances: readonly Column<Row>[] = narrow || (compact && !paper)
     ? [{ id: 'closing', header: t('col.closing'), align: 'end', cell: (row) => <Sided value={subtract(row.closingDebit, row.closingCredit)} currency={currency} /> }]
     : [
         { id: 'closingDebit', header: t('col.closingDebit'), align: 'end', width: '14%', cell: ({ closingDebit }) => money(closingDebit) },
@@ -74,7 +75,7 @@ function Trial({ rows, total, branch, date }: { rows: readonly Row[]; total: Tot
     { id: 'debit', header: t('col.debit'), align: 'end', width: '14%', cell: ({ debitTotal }) => money(debitTotal) },
     { id: 'credit', header: t('col.credit'), align: 'end', width: '14%', cell: ({ creditTotal }) => money(creditTotal) },
   ]
-  // Where two closing columns find no room, one shows the balance with its side, and the two totals stand above each other. A phone has it first.
+  // Where two closing columns find no room beside the padding of a screen, one shows the balance with its side, and the two totals stand above each other. A phone has it first.
   const columns: readonly Column<Row>[] = [{ id: 'gl', header: t('col.gl'), width: '30%', cell: ({ gl }) => <GlCell gl={gl} scope={scope} /> }, ...(narrow ? [...balances, ...movements] : [...movements, ...balances])]
   const [closingDebit, closingCredit] = [formatMoney(total.closingDebit, currency), formatMoney(total.closingCredit, currency)]
   const totals = {
