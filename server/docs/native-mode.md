@@ -180,6 +180,10 @@ documents.
    The other files are the normalised documents. Publish them unedited, after you have read `server.log` for names of hosts and
    jobs.
 
+The web application shows a run only when `evidence/parity/native.json` names it. From the top directory
+`node tools/parity/run.mjs native --beside evidence/native/<UTC time>` does step 5 and writes that file. For a run that was made
+by hand, `--from evidence/native/<UTC time>/parity` reads its documents. `tools/parity/README.md` has the remaining steps.
+
 | Exit code | Meaning |
 | --- | --- |
 | 0 | All scenarios match |
