@@ -1484,8 +1484,8 @@ insert into TEST_STEP (
     , '{"narrative":"Correction","lines":[{"branch":"001","gl":"5900","currency":"IDR",'
     concat '"drCr":"X","amount":"1000.00"},{"branch":"001","gl":"4010","currency":"IDR","drC'
     concat 'r":"C","amount":"1000.00"}],"note":"Unknown"}', null, 1, 'N'),
-  ('SC-035', 4, 'first-line-before-unknown-field-of-second', 'GL_JOURNAL', 'FINANCE01', 'TELLER'
-    , 'sc035-first-line-before-unknown-field-of-second'
+  ('SC-035', 4, 'first-line-before-second', 'GL_JOURNAL', 'FINANCE01', 'TELLER'
+    , 'sc035-first-line-before-second'
     , '{"narrative":"Correction","lines":[{"branch":"001","gl":"5900","currency":"IDR",'
     concat '"drCr":"X","amount":"1000.00"},{"branch":"001","gl":"4010","currency":"IDR","drC'
     concat 'r":"C","amount":"1000.00","note":"Unknown"}]}', null, 1, 'N'),
@@ -9316,10 +9316,9 @@ insert into TEST_FACT (
   ('SC-035', 'E', 'STEP', 'unknown-field-before-lines', 'REJECTED:VALIDATION_FAILED'),
   ('SC-035', 'E', 'DATES', 'unknown-field-before-lines', '2026-01-30 2026-01-30'),
   ('SC-035', 'E', 'FIELD', 'unknown-field-before-lines', 'note'),
-  ('SC-035', 'E', 'STEP', 'first-line-before-unknown-field-of-second'
-    , 'REJECTED:VALIDATION_FAILED'),
-  ('SC-035', 'E', 'DATES', 'first-line-before-unknown-field-of-second', '2026-01-30 2026-01-30'),
-  ('SC-035', 'E', 'FIELD', 'first-line-before-unknown-field-of-second', 'lines[0].drCr'),
+  ('SC-035', 'E', 'STEP', 'first-line-before-second', 'REJECTED:VALIDATION_FAILED'),
+  ('SC-035', 'E', 'DATES', 'first-line-before-second', '2026-01-30 2026-01-30'),
+  ('SC-035', 'E', 'FIELD', 'first-line-before-second', 'lines[0].drCr'),
   ('SC-035', 'E', 'STEP', 'unknown-field-of-second-line', 'REJECTED:VALIDATION_FAILED'),
   ('SC-035', 'E', 'DATES', 'unknown-field-of-second-line', '2026-01-30 2026-01-30'),
   ('SC-035', 'E', 'FIELD', 'unknown-field-of-second-line', 'lines[1].note'),

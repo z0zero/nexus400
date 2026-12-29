@@ -33,11 +33,11 @@
    "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
   },
   {
-   "id": "first-line-before-unknown-field-of-second",
+   "id": "first-line-before-second",
    "actor": "FINANCE01",
    "channel": "TELLER",
    "operation": "GL_JOURNAL",
-   "requestKey": "sc035-first-line-before-unknown-field-of-second",
+   "requestKey": "sc035-first-line-before-second",
    "payload": {"narrative": "Correction", "lines": [{"branch": "001", "gl": "5900", "currency": "IDR", "drCr": "X", "amount": "1000.00"}, {"branch": "001", "gl": "4010", "currency": "IDR", "drCr": "C", "amount": "1000.00", "note": "Unknown"}]},
    "expect": {"status": "REJECTED", "error": "VALIDATION_FAILED"}
   },

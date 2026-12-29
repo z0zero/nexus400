@@ -36,7 +36,7 @@
    "result": null
   },
   {
-   "id": "first-line-before-unknown-field-of-second",
+   "id": "first-line-before-second",
    "status": "REJECTED",
    "error": "VALIDATION_FAILED",
    "field": "lines[0].drCr",
