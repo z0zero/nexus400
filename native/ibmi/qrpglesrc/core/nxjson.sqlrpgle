@@ -805,7 +805,7 @@ dcl-proc readRows;
   return *on;
 end-proc;
 
-// The list itself comes before its lines: an array of 1 to 500 elements, and a journal has two sides.
+// The list itself comes before its lines: 1 to 500 elements, and a journal has two sides.
 dcl-proc checkList;
   dcl-pi *n ind;
     operation varchar(24) const;
