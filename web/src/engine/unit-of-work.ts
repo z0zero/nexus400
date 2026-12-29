@@ -4,6 +4,9 @@
  */
 type Writable<T> = { -readonly [K in keyof T]: T[K] }
 
+/** As a property of its own. A plain assignment would change the prototype when somebody calls a request `__proto__`. */
+const define = (target: object, key: string, value: unknown) => Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true })
+
 export class UnitOfWork {
   private inverses: (() => void)[] = []
 
@@ -35,9 +38,9 @@ export class UnitOfWork {
     const existed = Object.hasOwn(target, key)
     const previous = target[key]
     this.inverses.push(() => {
-      if (existed) target[key] = previous
+      if (existed) define(target, key, previous)
       else delete target[key]
     })
-    target[key] = value
+    define(target, key, value)
   }
 }

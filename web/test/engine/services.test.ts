@@ -213,4 +213,11 @@ describe('a number that every object of the language knows', () => {
     const engine = createEngine()
     for (const id of NAMES) expect([id, outcome(run(engine, user, operation, payload(id) as never))]).toEqual([id, symbol])
   })
+  it.each(['constructor.', '__proto__', '__defineGetter__'])('%s as a request key posts once', (key) => {
+    const engine = createEngine()
+    const send = () => run(engine, 'TELLER01', 'TRANSFER_INTERNAL', { fromAccountNo: DINA, toAccountNo: RAKA, amount: '1000' }, { key })
+    const { reference } = send()
+    expect(send()).toMatchObject({ status: 'POSTED', replayed: true, reference })
+    expect(Object.hasOwn(engine.state.requests, key)).toBe(true)
+  })
 })

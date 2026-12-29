@@ -161,7 +161,7 @@ export class CommandPipeline {
     const { state, work } = this
     try {
       const result: CommandResult = { ...committed, result: { ...committed.result, ...run() } }
-      const stored = context.requestKey === null ? undefined : state.requests[context.requestKey]
+      const stored = context.requestKey === null ? undefined : recordOf(state.requests, context.requestKey)
       if (stored) work.patch(stored, { result })
       work.commit()
       return result
