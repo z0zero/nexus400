@@ -1,7 +1,7 @@
 {
  "id": "SC-020-incoming-and-suspense",
  "title": "Incoming credits matched, held in suspense and resolved",
- "description": "7800000 + 1250000 = 9050000; 3000000 + 200000 = 3200000; suspense credit 300000 gives 5900000. Open suspense 500000 + 150000 = 650000. BI-FAST received 1250000 + 300000 + 500000 + 200000 = 2250000; SKNBI kept 150000 after returning 400000.",
+ "description": "7800000 + 1250000 = 9050000; 3000000 + 200000 = 3200000; suspense credit 300000 gives 5900000. The currency of an account is checked before its restriction, so the restricted USD account gives CURRENCY_MISMATCH. Open suspense 500000 + 50000 + 150000 = 700000. BI-FAST received 1250000 + 300000 + 500000 + 50000 + 200000 = 2300000; SKNBI kept 150000 after returning 400000.",
  "seed": "core",
  "tags": ["rails", "suspense", "maker-checker"],
  "steps": [
@@ -142,7 +142,26 @@
    "payload": {"suspenseId": "SU999999", "action": "RETURN"},
    "expect": {"status": "REJECTED", "error": "SUSPENSE_NOT_OPEN"}
   },
+  {
+   "id": "restrict-usd-account",
+   "actor": "CSR01",
+   "channel": "TELLER",
+   "operation": "ACCOUNT_RESTRICT",
+   "requestKey": "sc020-restrict-usd-account",
+   "payload": {"accountNo": "001420000001", "restriction": "CREDIT", "reason": "Customer request"},
+   "expect": {"status": "PENDING_APPROVAL"}
+  },
+  {"id": "restrict-usd-account-approve", "actor": "BRMGR01", "channel": "TELLER", "operation": "APPROVE", "requestKey": "sc020-restrict-usd-account-approve", "payload": {"approvalId": "${restrict-usd-account.approvalId}"}, "expect": {"status": "COMPLETED"}},
+  {
+   "id": "restricted-usd-account",
+   "actor": "SVCCHNL",
+   "channel": "RAIL",
+   "operation": "INCOMING_CREDIT",
+   "requestKey": "sc020-restricted-usd-account",
+   "payload": {"rail": "BIFAST", "toAccountNo": "001420000001", "amount": "50000.00", "senderBank": "Synthetic Bank", "senderName": "Synthetic Sender"},
+   "expect": {"status": "POSTED"}
+  },
   {"id": "reconcile", "actor": "OPER01", "channel": "TELLER", "operation": "RECONCILE", "requestKey": "sc020-reconcile", "payload": {}, "expect": {"status": "COMPLETED"}}
  ],
- "anchors": {"ledger": {"001400000002": "9050000.00", "001400000003": "5900000.00", "001400000007": "3200000.00"}, "gl": {"000/2300/IDR": "-650000.00", "000/1110/IDR": "20002250000.00", "000/1120/IDR": "20000150000.00"}, "journalCount": 8}
+ "anchors": {"ledger": {"001400000002": "9050000.00", "001400000003": "5900000.00", "001400000007": "3200000.00"}, "gl": {"000/2300/IDR": "-700000.00", "000/1110/IDR": "20002300000.00", "000/1120/IDR": "20000150000.00"}, "journalCount": 9}
 }

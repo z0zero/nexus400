@@ -57,8 +57,12 @@ public final class AccountRules {
 
     /** Savings or giro and not closed. */
     public static void requireOpenTransactional(Account account, String field) {
-        refuseWhen(!account.kind().transactional(), ErrorCode.PRODUCT_NOT_ELIGIBLE, field);
+        requireTransactional(account, field);
         requireNotClosed(account, field);
+    }
+
+    public static void requireTransactional(Account account, String field) {
+        refuseWhen(!account.kind().transactional(), ErrorCode.PRODUCT_NOT_ELIGIBLE, field);
     }
 
     public static void requireNotClosed(Account account, String field) {
