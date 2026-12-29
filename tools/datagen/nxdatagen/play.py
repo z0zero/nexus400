@@ -169,7 +169,7 @@ class History:
                 deltas[key] = deltas.get(key, 0) + batches.accrue_deposit(deposit, first)
                 batches.expect_maturity(deposit)
         batches.following, batches.second = first, self.services.now
-        batches._post_accruals("ACT", "5020", deltas, "Term deposit interest")
+        batches._post_accruals("ACT", "5020", deltas)
         for book in batches.loans:
             if self.bank.open[book.account]:
                 batches.expect_instalment(book)

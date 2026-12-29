@@ -9,6 +9,7 @@ CHECKS = {
     "BALANCED": "Debits equal credits per currency and, after the inter-branch lines, per branch and currency",
     "INTERBRANCH_LINES": "GL 1900 lines are exactly those of SPEC section 3",
     "POSTING_RULES": "Lines and fees fit the transaction code",
+    "NARRATIVES": "A narrative is the text of its request, and only the codes of SPEC section 3 have one",
     "BALANCE_CHAIN": "balance_after continues the previous balance of the account and never falls below zero",
     "ACCOUNT_USE": "Accounts are open, unrestricted, awake and funded beyond their holds when customers use them",
     "LIMITS": "Channel limits and rail ranges hold",

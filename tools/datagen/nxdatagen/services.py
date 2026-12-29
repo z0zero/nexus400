@@ -11,6 +11,7 @@ from .names import BANKS, outside_name
 SELF_SERVICE = frozenset(("MOBILE", "WEB", "ATM", "RAIL"))
 CHANNEL_USER = "SVCCHNL"
 RTGS_FROM = 100_000_001_00
+CUSTOMER_REQUEST = "Customer request"
 
 
 class Order:
@@ -71,7 +72,7 @@ class Services:
         till = Till(bank.next_id("TL"), user, branch, amount, bank.stamp(self.now))
         self.till_of[user] = self.batches.tills[till.id] = till
         return bank.post("TIL", self.now, context, [(branch, "1020", NO_ACCOUNT, self.idr, DEBIT, amount),
-                                                    (branch, "1010", NO_ACCOUNT, self.idr, CREDIT, amount)], "Till open", till=till.id)
+                                                    (branch, "1010", NO_ACCOUNT, self.idr, CREDIT, amount)], till=till.id)
 
     def close_till(self, till, difference=0):
         bank, branch, expected, user = self.bank, till.branch, till.cash, till.user
@@ -83,12 +84,12 @@ class Services:
                                     till=till.id, reason="TILL_DIFFERENCE")
         lines = [(branch, "1010", NO_ACCOUNT, self.idr, DEBIT, counted), (branch, "5030", NO_ACCOUNT, self.idr, DEBIT, max(-difference, 0)),
                  (branch, "1020", NO_ACCOUNT, self.idr, CREDIT, expected), (branch, "4040", NO_ACCOUNT, self.idr, CREDIT, max(difference, 0))]
-        bank.post("TIC", self.now, context, [line for line in lines if line[5]], "Till close", till=till.id)
+        journal = bank.post("TIC", self.now, context, [line for line in lines if line[5]], till=till.id)
         del self.till_of[user], self.batches.tills[till.id]
         self.write_till(till, counted)
         if difference:
             kind = "shortage" if difference < 0 else "overage"
-            return bank.open_exception("CASH_DIFFERENCE", self.now, branch, abs(difference), till.id,
+            return bank.open_exception("CASH_DIFFERENCE", self.now, branch, abs(difference), f"NX{journal}",
                                        f"Cash {kind} at the closing of {user}")
         return None
 
@@ -102,45 +103,49 @@ class Services:
     # ---- cash ---------------------------------------------------------------------------------
 
     def deposit(self, till, account, amount):
-        context = self._context("CASH_DEPOSIT", "TELLER", till.user, till.branch, amount, self.idr, lambda: self._cash_payload(account, amount),
-                                f"Cash deposit of {money(amount)} IDR", till=till.id)
+        narrative = "Cash deposit"
+        context = self._context("CASH_DEPOSIT", "TELLER", till.user, till.branch, amount, self.idr,
+                                lambda: self._cash_payload(account, amount, narrative), f"Cash deposit of {money(amount)} IDR", till=till.id)
         if context is None:
             return None
         till.cash_in += amount
         return self.bank.post("DEP", self.now, context, [(till.branch, "1020", NO_ACCOUNT, self.idr, DEBIT, amount),
-                                                         self.bank.account_line(CREDIT, account, amount)], "Cash deposit", till=till.id)
+                                                         self.bank.account_line(CREDIT, account, amount)], narrative, till=till.id)
 
     def withdraw(self, till, account, amount):
         if till.cash < amount:
             return None
+        narrative = "Cash withdrawal"
         context = self._context("CASH_WITHDRAWAL", "TELLER", till.user, till.branch, amount, self.idr,
-                                lambda: self._cash_payload(account, amount), f"Cash withdrawal of {money(amount)} IDR", till=till.id)
+                                lambda: self._cash_payload(account, amount, narrative), f"Cash withdrawal of {money(amount)} IDR", till=till.id)
         if context is None:
             return None
         till.cash_out += amount
         return self.bank.post("WDL", self.now, context, [self.bank.account_line(DEBIT, account, amount),
                                                          (till.branch, "1020", NO_ACCOUNT, self.idr, CREDIT, amount)],
-                              "Cash withdrawal", till=till.id)
+                              narrative, till=till.id)
 
-    def _cash_payload(self, account, amount):
-        return {"accountNo": self.bank.number[account], "amount": money(amount)}
+    def _cash_payload(self, account, amount, narrative):
+        return {"accountNo": self.bank.number[account], "amount": money(amount), "narrative": narrative}
 
     def atm(self, account, amount):
-        fee = self.contract.fees["ATM_WITHDRAWAL"]
+        fee, branch = self.contract.fees["ATM_WITHDRAWAL"], self.bank.branch[account]
+        terminal = f"SYN-ATM-{self.contract.branch_codes[branch]}"
         lines = [self.bank.account_line(DEBIT, account, amount), self._central(CREDIT, "1030", amount)] + self._fee_lines(account, fee)
-        return self.bank.post("ATM", self.now, (self.bank.branch[account], "ATM", CHANNEL_USER, "", ""), lines, "ATM withdrawal", fee)
+        return self.bank.post("ATM", self.now, (branch, "ATM", CHANNEL_USER, "", ""), lines, terminal, fee)
 
     # ---- transfers and payments ---------------------------------------------------------------
 
     def transfer(self, source, target, amount, channel, maker=CHANNEL_USER):
-        bank, currency = self.bank, self.bank.currency[source]
+        bank, currency, narrative = self.bank, self.bank.currency[source], "Internal transfer"
         context = self._context("TRANSFER_INTERNAL", channel, maker, self._origin(maker, source), amount, currency,
-                                lambda: {"fromAccountNo": bank.number[source], "toAccountNo": bank.number[target], "amount": money(amount)},
+                                lambda: {"fromAccountNo": bank.number[source], "toAccountNo": bank.number[target], "amount": money(amount),
+                                         "narrative": narrative},
                                 f"Transfer of {money(amount)} {self.contract.currency_codes[currency]}")
         if context is None:
             return None
         return bank.post("TRF", self.now, context, [bank.account_line(DEBIT, source, amount), bank.account_line(CREDIT, target, amount)],
-                         "Internal transfer")
+                         narrative)
 
     def pay_virtual_account(self, source, va_no, target, amount, channel, maker=CHANNEL_USER):
         bank = self.bank
@@ -150,7 +155,7 @@ class Services:
         if context is None:
             return None
         return bank.post("VAP", self.now, context, [bank.account_line(DEBIT, source, amount), bank.account_line(CREDIT, target, amount)],
-                         f"Virtual account payment {va_no}")
+                         va_no)
 
     def pay_bill(self, source, biller, reference, amount, channel, maker=CHANNEL_USER):
         bank, fee = self.bank, self.contract.fees["BILL_PAYMENT"]
@@ -160,11 +165,11 @@ class Services:
         if context is None:
             return None
         lines = [bank.account_line(DEBIT, source, amount), self._central(CREDIT, "2400", amount)] + self._fee_lines(source, fee)
-        return bank.post("BIL", self.now, context, lines, f"Bill payment {biller} {reference}", fee)
+        return bank.post("BIL", self.now, context, lines, reference, fee)
 
     def pay_merchant(self, source, merchant, amount, channel):
         lines = [self.bank.account_line(DEBIT, source, amount), self._central(CREDIT, "1140", amount)]
-        return self.bank.post("QRP", self.now, (self.bank.branch[source], channel, CHANNEL_USER, "", ""), lines, f"QRIS payment {merchant}")
+        return self.bank.post("QRP", self.now, (self.bank.branch[source], channel, CHANNEL_USER, "", ""), lines, merchant)
 
     def pay_salaries(self, source, salaries, maker, name):
         bank, number, fee = self.bank, self.bank.number, self.contract.fees["PAYROLL_LINE"] * len(salaries)
@@ -174,7 +179,7 @@ class Services:
                                          "lines": [{"accountNo": number[account], "amount": money(amount)} for account, amount in salaries]},
                                 f"Payroll {name} with {len(salaries)} lines")
         lines = [bank.account_line(DEBIT, source, total)] + [bank.account_line(CREDIT, account, amount) for account, amount in salaries]
-        return bank.post("PAY", self.now, context, lines + self._fee_lines(source, fee), f"Payroll {name}", fee)
+        return bank.post("PAY", self.now, context, lines + self._fee_lines(source, fee), name, fee)
 
     # ---- payment rails ------------------------------------------------------------------------
 
@@ -189,7 +194,7 @@ class Services:
         if context is None:
             return None
         lines = [bank.account_line(DEBIT, source, amount), self._central(CREDIT, "2310", amount)] + self._fee_lines(source, fee)
-        order.journal = bank.post("EXO", self.now, context, lines, f"{rail} transfer", fee)
+        order.journal = bank.post("EXO", self.now, context, lines, order.beneficiary, fee)
         order.id, order.rail, order.source, order.to_account = bank.next_id("PO"), rail, source, to_account
         order.amount, order.fee, order.day, order.maker, order.created = amount, fee, bank.day_text, context[2], bank.stamp(self.now)
         order.settlement = order.resolved = order.exception = None
@@ -208,10 +213,9 @@ class Services:
         bank = self.bank
         if outcome == "SETTLED":
             lines = [self._central(DEBIT, "2310", order.amount), self._central(CREDIT, self.contract.rails[order.rail]["gl"], order.amount)]
-            order.settlement = bank.post("EXS", self.now, context, lines, f"{order.rail} settlement {order.id}")
+            order.settlement = bank.post("EXS", self.now, context, lines, order.beneficiary)
         else:
-            order.settlement = bank.post("REV", self.now, context, swapped(order.lines), f"{order.rail} transfer rejected",
-                                         reversal_of=order.journal)
+            order.settlement = bank.post("REV", self.now, context, swapped(order.lines), order.beneficiary, reversal_of=order.journal)
         order.status, order.resolved, order.lines = outcome, bank.stamp(self.now), None
         while self.orders and self.orders[0].settlement:
             done = self.orders.popleft()
@@ -223,13 +227,13 @@ class Services:
                                      barred=order.maker)
         del self.batches.open_orders[order.id]
         self._settle(order, outcome, context)
-        self.bank.resolve_exception(order.exception, self.now, maker, f"Order {outcome.lower()} after enquiry")
+        self.bank.resolve_exception(order.exception, self.now, maker)
 
     def receive(self, account, amount):
         """INCOMING_CREDIT to an account that may be credited."""
         rail = self._rail_for(amount)
         lines = [self._central(DEBIT, self.contract.rails[rail]["gl"], amount), self.bank.account_line(CREDIT, account, amount)]
-        return self.bank.post("EXI", self.now, (HEAD_OFFICE, "RAIL", CHANNEL_USER, "", ""), lines, f"{rail} credit")
+        return self.bank.post("EXI", self.now, (HEAD_OFFICE, "RAIL", CHANNEL_USER, "", ""), lines, outside_name(self.names))
 
     @staticmethod
     def _rail_for(amount):
@@ -241,7 +245,7 @@ class Services:
         item.rail, item.to_account, item.amount, item.reason = self._rail_for(amount), to_account, amount, reason
         item.sender_bank, item.sender = self.names.pick(BANKS), outside_name(self.names)
         lines = [self._central(DEBIT, self.contract.rails[item.rail]["gl"], amount), self._central(CREDIT, "2300", amount)]
-        item.journal = bank.post("SUS", self.now, (HEAD_OFFICE, "RAIL", CHANNEL_USER, "", ""), lines, f"{item.rail} credit to suspense")
+        item.journal = bank.post("SUS", self.now, (HEAD_OFFICE, "RAIL", CHANNEL_USER, "", ""), lines, item.sender)
         item.id, item.day, item.created = bank.next_id("SU"), bank.day_text, bank.stamp(self.now)
         item.resolution = item.resolved = None
         self.batches.open_suspense[item.id] = item
@@ -257,7 +261,7 @@ class Services:
                                 f"Resolve {item.id} over {money(item.amount)} IDR", covered=account is not None)
         credit = self._central(CREDIT, self.contract.rails[item.rail]["gl"], item.amount) if account is None else \
             bank.account_line(CREDIT, account, item.amount)
-        item.resolution = bank.post("SUR", self.now, context, [self._central(DEBIT, "2300", item.amount), credit], f"Suspense {item.id}")
+        item.resolution = bank.post("SUR", self.now, context, [self._central(DEBIT, "2300", item.amount), credit], item.sender)
         item.resolved = bank.stamp(self.now)
         del self.batches.open_suspense[item.id]
 
@@ -285,7 +289,7 @@ class Services:
             till.cash_out += cash
         elif code == "WDL":
             till.cash_in += cash
-        return bank.post("REV", self.now, context, swapped(lines), f"Reversal of NX{journal}", reversal_of=journal, till=till.id if cash else "")
+        return bank.post("REV", self.now, context, swapped(lines), reason, reversal_of=journal, till=till.id if cash else "")
 
     # ---- foreign exchange ---------------------------------------------------------------------
 
@@ -309,7 +313,7 @@ class Services:
         else:
             lines = [bank.account_line(DEBIT, source, rupiah), self._central(CREDIT, "1310", rupiah),
                      self._central(DEBIT, "1300", foreign, currency), bank.account_line(CREDIT, target, foreign)]
-        return bank.post("FXD", self.now, context, lines, "FX deal")
+        return bank.post("FXD", self.now, context, lines)
 
     def rupiah_for(self, foreign, currency):
         """What a customer pays for foreign currency today."""
@@ -324,19 +328,18 @@ class Services:
                                          "instruction": deposit.instruction}, f"Term deposit {deposit.product.code} of {money(amount)} IDR")
         bank.open[account] = True
         self.batches.expect_maturity(deposit)
-        return bank.post("TDO", self.now, context, [bank.account_line(DEBIT, source, amount), bank.account_line(CREDIT, account, amount)],
-                         "Term deposit placement")
+        return bank.post("TDO", self.now, context, [bank.account_line(DEBIT, source, amount), bank.account_line(CREDIT, account, amount)])
 
     def break_deposit(self, deposit, maker):
         bank, account, linked = self.bank, deposit.account.index, deposit.linked.index
         branch, accrued = bank.branch[account], bank.posted[account]
         context = bank.approved("TD_BREAK", self.now, self._origin(maker, account), "TELLER", maker, 0, self.idr,
-                                {"accountNo": bank.number[account], "reason": "Customer request"}, f"Break term deposit {bank.number[account]}",
+                                {"accountNo": bank.number[account], "reason": CUSTOMER_REQUEST}, f"Break term deposit {bank.number[account]}",
                                 covered=False)
         lines = [(branch, "2100", NO_ACCOUNT, self.idr, DEBIT, accrued), (branch, "5020", NO_ACCOUNT, self.idr, CREDIT, accrued)] \
             if accrued else []
         lines += [bank.account_line(DEBIT, account, deposit.principal), bank.account_line(CREDIT, linked, deposit.principal)]
-        journal = bank.post("TDB", self.now, context, lines, "Term deposit broken")
+        journal = bank.post("TDB", self.now, context, lines, CUSTOMER_REQUEST)
         bank.accrued[account] = bank.posted[account] = 0
         deposit.status = "BROKEN"
         self.batches.close_account(account)
@@ -355,14 +358,14 @@ class Services:
         bank.open[book.account] = True
         self.batches.expect_instalment(book)
         lines = [bank.account_line(DEBIT, book.account, loan.principal), bank.account_line(CREDIT, settlement, loan.principal)]
-        return bank.post("LND", self.now, context, lines + self._fee_lines(settlement, fee), "Loan disbursement", fee)
+        return bank.post("LND", self.now, context, lines + self._fee_lines(settlement, fee), fee=fee)
 
     def repay(self, book, maker):
         bank, source = self.bank, book.settlement
         total, _ = self.batches.instalment_total(book, book.due[0])
         context = self._context("LOAN_REPAY", "TELLER", maker, self._origin(maker, source), total, self.idr,
                                 lambda: self._loan_payload(book), f"Repay {bank.number[book.account]} with {money(total)} IDR")
-        return self.batches.collect(book, source, context, self.now, "Loan repayment")
+        return self.batches.collect(book, source, context, self.now)
 
     def _loan_payload(self, book):
         return {"loanAccountNo": self.bank.number[book.account], "fromAccountNo": self.bank.number[book.settlement]}
@@ -387,7 +390,7 @@ class Services:
         lines = [bank.account_line(DEBIT, source, total), bank.account_line(CREDIT, book.account, principal)]
         lines += [(branch, gl, NO_ACCOUNT, self.idr, CREDIT, amount) for gl, amount in (("1210", interest), ("4020", accrued), ("4030", late))
                   if amount]
-        journal = bank.post("LNO", self.now, context, lines, "Loan payoff")
+        journal = bank.post("LNO", self.now, context, lines)
         for position, amount in penalties:
             book.paid[position] = bank.today, journal, amount
         book.due.clear()
@@ -408,7 +411,7 @@ class Services:
         self.batches.watch(account)
 
     def restrict(self, account, maker):
-        self._service("ACCOUNT_RESTRICT", account, maker, {"restriction": "DEBIT", "reason": "Customer request"}, "Restrict debits of")
+        self._service("ACCOUNT_RESTRICT", account, maker, {"restriction": "DEBIT", "reason": CUSTOMER_REQUEST}, "Restrict debits of")
         self.bank.restriction[account] = 1
 
     def _service(self, operation, account, maker, payload, verb):
@@ -423,7 +426,7 @@ class Services:
         tax = bank.interest_tax(gross, currency, bank.ledger[account])
         total = bank.ledger[account] + gross - tax
         context = bank.approved("ACCOUNT_CLOSE", self.now, branch, "TELLER", maker, total, currency,
-                                {"accountNo": bank.number[account], "payoutAccountNo": bank.number[payout], "reason": "Customer request"},
+                                {"accountNo": bank.number[account], "payoutAccountNo": bank.number[payout], "reason": CUSTOMER_REQUEST},
                                 f"Close {bank.number[account]}")
         lines = []
         if gross:
@@ -431,7 +434,7 @@ class Services:
         if tax:
             lines += [bank.account_line(DEBIT, account, tax), (branch, "2200", NO_ACCOUNT, currency, CREDIT, tax)]
         lines += [bank.account_line(DEBIT, account, total), bank.account_line(CREDIT, payout, total)]
-        journal = bank.post("CLS", self.now, context, lines, "Account closed")
+        journal = bank.post("CLS", self.now, context, lines, CUSTOMER_REQUEST)
         bank.accrued[account] = bank.posted[account] = 0
         self.batches.close_account(account)
         return journal

@@ -173,6 +173,7 @@ class Verifier:
         header = journal.maker, journal.checker, journal.channel, journal.origin, journal.approval, journal.till, journal.reversal_of
         if header != BATCH_HEADER:
             self.findings.add("JOURNAL", f"{journal}: header {header}")
+        self.findings.compare("NARRATIVES", str(journal), journal.narrative, "")
         if journal.business != lines:
             different = next((pair for pair in zip(journal.business, lines) if pair[0] != pair[1]), (len(journal.business), len(lines)))
             self.findings.add("POSTING_RULES", f"{journal}: differs from the recomputed journal, first difference {different}")
@@ -195,9 +196,9 @@ class Verifier:
             lines = [(entry["branch"], entry["gl"], entry["accountNo"] or "", entry["currency"], entry["drCr"], money(entry["amount"]))
                      for entry in wanted["lines"]]
             journal = self.journals.take()
-            found = journal.code, journal.maker, journal.channel, journal.origin, journal.lines
+            found = journal.code, journal.maker, journal.channel, journal.origin, journal.narrative, journal.lines
             self.findings.compare("REFERENCE_DATA", str(journal), found,
-                                  (wanted["txnCode"], wanted["maker"], wanted["channel"], wanted["originBranch"], lines))
+                                  (wanted["txnCode"], wanted["maker"], wanted["channel"], wanted["originBranch"], wanted["narrative"], lines))
             self.ledger.book(journal)
         for row in rules.seed["termDeposits"]:
             deposit = state.deposits[row["accountNo"]]

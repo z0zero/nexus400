@@ -14,6 +14,16 @@ START = {"SOD": 6 * 3600, "EOD": 22 * 3600, "EOM": 22 * 3600 + 1800, "EOY": 23 *
 STEP_SECONDS = 20
 
 
+def the_day():
+    """A step that handles only the business day. No order still waits for its answer when a batch starts."""
+    return 1
+
+
+def no_record():
+    """The history has no audit records, see README.md."""
+    return 0
+
+
 class LoanBook:
     """A loan and where it stands in its plan. next is the position of the first instalment that is still scheduled."""
 
@@ -86,7 +96,7 @@ class Batches:
     # ---- running a batch ----------------------------------------------------------------------
 
     def run(self, kind, steps):
-        """steps are (name, function). A function returns the number of items; journals are counted here."""
+        """steps are (name, function). A function returns the number of records it handled (SPEC section 8); journals are counted here."""
         bank, output = self.bank, self.bank.output
         identifier, begin = bank.next_id("BR"), START[kind]
         rows, self.second = [], begin
@@ -95,8 +105,8 @@ class Batches:
                 self.before_reconcile()
                 self.before_reconcile = None
             before = bank.journal_no
-            items = step() if step else 0
-            rows.append((identifier, position, name, "COMPLETED", items or 0, bank.journal_no - before, 1, bank.stamp(self.second),
+            items = step()
+            rows.append((identifier, position, name, "COMPLETED", items, bank.journal_no - before, 1, bank.stamp(self.second),
                          bank.stamp(self.second + STEP_SECONDS - 1)))
             self.second += STEP_SECONDS
         output["batch_run"].row(identifier, kind, bank.day_text, "COMPLETED", OPERATOR, bank.stamp(begin), bank.stamp(self.second - 1), 1, None)
@@ -105,32 +115,33 @@ class Batches:
 
     def start_of_day(self, index):
         self.index = index
-        self.run("SOD", [("PRECHECK", None), ("ROLL_DATE", None), ("TD_MATURITY", self.mature_deposits), ("LOAN_DUE", self.recognise_instalments),
-                         ("OPEN_DAY", None)])
+        self.run("SOD", [("PRECHECK", the_day), ("ROLL_DATE", the_day), ("TD_MATURITY", self.mature_deposits), ("LOAN_DUE", self.recognise_instalments),
+                         ("OPEN_DAY", the_day)])
 
     def end_of_day(self, index):
         self.index, self.following = index, self.history.next_after(index).toordinal()
         self.run("EOD", [("PRECHECK", self.require_closed_tills), ("EXPIRE_APPROVALS", self.expire_approvals), ("LOAN_AUTODEBIT", self.collect_instalments),
                          ("SAVINGS_ACCRUAL", self.accrue_savings), ("TD_ACCRUAL", self.accrue_deposits), ("DORMANCY", self.age_accounts),
-                         ("RECONCILE", self.reconcile), ("GL_SNAPSHOT", lambda: self.snapshot("EOD")), ("AUDIT_SEAL", None), ("CLOSE_DAY", None)])
+                         ("RECONCILE", self.reconcile), ("GL_SNAPSHOT", lambda: self.snapshot("EOD")), ("AUDIT_SEAL", no_record), ("CLOSE_DAY", the_day)])
         if self.history.is_month_end(index):
-            self.run("EOM", [("PRECHECK", None), ("INTEREST_CAPITALISATION", self.capitalise), ("MONTHLY_FEE", self.charge_fees),
+            self.run("EOM", [("PRECHECK", the_day), ("INTEREST_CAPITALISATION", self.capitalise), ("MONTHLY_FEE", self.charge_fees),
                              ("RECONCILE", self.reconcile), ("GL_SNAPSHOT", lambda: self.snapshot("EOM"))])
         if self.history.is_year_end(index):
-            self.run("EOY", [("PRECHECK", None), ("PL_CLOSE", self.close_year), ("RECONCILE", self.reconcile),
+            self.run("EOY", [("PRECHECK", the_day), ("PL_CLOSE", self.close_year), ("RECONCILE", self.reconcile),
                              ("GL_SNAPSHOT", lambda: self.snapshot("EOY"))])
 
     def require_closed_tills(self):
         if self.tills:
             raise Defect("Tills are still open at the end of the day")
+        return the_day()
 
     def expire_approvals(self):
         """The rows were written with their expiry when the request was made, see services.py."""
         expired, self.expiring = self.expiring, 0
         return expired
 
-    def _batch_post(self, code, lines, narrative):
-        return self.bank.post(code, self.second, BATCH, lines, narrative)
+    def _batch_post(self, code, lines):
+        return self.bank.post(code, self.second, BATCH, lines)
 
     # ---- start of day -------------------------------------------------------------------------
 
@@ -151,7 +162,7 @@ class Batches:
             lines += [bank.account_line(DEBIT, target, tax), (branch, "2200", NO_ACCOUNT, idr, CREDIT, tax)]
         if deposit.instruction == "PAYOUT":
             lines += [bank.account_line(DEBIT, account, deposit.principal), bank.account_line(CREDIT, linked, deposit.principal)]
-        journal = self._batch_post("TDM", lines, "Term deposit maturity")
+        journal = self._batch_post("TDM", lines)
         bank.output["term_deposit_cycle"].row(bank.number[account], date.fromordinal(deposit.maturity), bank.day_text, deposit.instruction,
                                               money(gross), money(tax), journal)
         bank.accrued[account] = bank.posted[account] = 0
@@ -179,8 +190,7 @@ class Batches:
             book.recognised[position] = self.bank.today
             self.overdue[book.account] = book
             interest, branch, idr = book.rows[position][1], self.bank.branch[book.account], self.contract.idr
-            self._batch_post("LNI", [(branch, "1210", NO_ACCOUNT, idr, DEBIT, interest), (branch, "4020", NO_ACCOUNT, idr, CREDIT, interest)],
-                             f"Instalment {position + 1} due")
+            self._batch_post("LNI", [(branch, "1210", NO_ACCOUNT, idr, DEBIT, interest), (branch, "4020", NO_ACCOUNT, idr, CREDIT, interest)])
             self.expect_instalment(book)
             recognised += 1
         return recognised
@@ -192,7 +202,7 @@ class Batches:
         late = penalty(principal + interest, self.product.penalty_rate, self.bank.today - book.recognised[position])
         return principal + interest + late, late
 
-    def collect(self, book, source, context, second, narrative):
+    def collect(self, book, source, context, second):
         """Pays the oldest due instalment in full. The caller has checked the money."""
         bank, idr, position = self.bank, self.contract.idr, book.due[0]
         principal, interest = book.rows[position]
@@ -202,7 +212,7 @@ class Batches:
                  bank.account_line(CREDIT, book.account, principal)]
         if late:
             lines.append((branch, "4030", NO_ACCOUNT, idr, CREDIT, late))
-        journal = bank.post("LNR", second, context, lines, narrative)
+        journal = bank.post("LNR", second, context, lines)
         del book.due[0]
         book.paid[position] = bank.today, journal, late
         if not book.due:
@@ -224,7 +234,7 @@ class Batches:
                 total, _ = self.instalment_total(book, book.due[0])
                 if bank.ledger[source] - bank.held[source] < total:
                     break
-                self.collect(book, source, BATCH, self.second, "Loan instalment collected")
+                self.collect(book, source, BATCH, self.second)
                 collected += 1
             bank.reserved[source] -= book.reserve
             book.reserve = 0
@@ -244,7 +254,7 @@ class Batches:
                 deltas[branch, currency] += delta
             if rows:
                 pending.append((branch, rows))
-        journals = self._post_accruals("ACS", "5010", deltas, "Savings interest")
+        journals = self._post_accruals("ACS", "5010", deltas)
         for branch, rows in pending:
             tails = [f"{journals.get((branch, currency), '')}\n" for currency in currencies]
             bank.output["interest_accrual"].lines([text + tails[currency] for text, currency in rows])
@@ -280,13 +290,12 @@ class Batches:
                              f"{six_places(interest)},{money(delta)},", currency))
         return changed, count
 
-    def _post_accruals(self, code, expense, deltas, narrative):
-        journals, until = {}, date.fromordinal(self.following).isoformat()
+    def _post_accruals(self, code, expense, deltas):
+        journals = {}
         for (branch, currency), amount in sorted(deltas.items()):
             if amount:
                 journals[branch, currency] = self._batch_post(code, [(branch, expense, NO_ACCOUNT, currency, DEBIT, amount),
-                                                                     (branch, "2100", NO_ACCOUNT, currency, CREDIT, amount)],
-                                                              f"{narrative} accrual to {until}")
+                                                                     (branch, "2100", NO_ACCOUNT, currency, CREDIT, amount)])
         return journals
 
     def accrue_deposits(self):
@@ -295,7 +304,7 @@ class Batches:
             if deposit.status == "ACTIVE" and self.bank.open[deposit.account.index]:
                 deltas[deposit.account.branch, self.contract.idr] += self.accrue_deposit(deposit, self.following)
                 count += 1
-        self._post_accruals("ACT", "5020", deltas, "Term deposit interest")
+        self._post_accruals("ACT", "5020", deltas)
         return count
 
     def accrue_deposit(self, deposit, until):
@@ -327,15 +336,15 @@ class Batches:
         for first, end, branch, *_ in self.transactional:
             for account in range(first, end):
                 gross = bank.posted[account]
+                count += bank.accrued[account] > 0
                 if gross:
                     currency = bank.currency[account]
                     tax = bank.interest_tax(gross, currency, bank.ledger[account])
                     lines = [(branch, "2100", NO_ACCOUNT, currency, DEBIT, gross), bank.account_line(CREDIT, account, gross)]
                     if tax:
                         lines += [bank.account_line(DEBIT, account, tax), (branch, "2200", NO_ACCOUNT, currency, CREDIT, tax)]
-                    journal = self._batch_post("INC", lines, "Interest capitalisation")
+                    journal = self._batch_post("INC", lines)
                     output.line(f"{bank.number[account]},{bank.day_text},{money(gross)},{money(tax)},{journal}\n")
-                    count += 1
                 bank.accrued[account] = bank.posted[account] = 0
         return count
 
@@ -345,14 +354,14 @@ class Batches:
             if not product.fee:
                 continue
             for account in range(first, end):
-                if bank.status[account] == ACTIVE:
+                if bank.open[account] and bank.status[account] == ACTIVE:
+                    count += 1
                     fee = min(product.fee, max(bank.ledger[account] - bank.held[account], 0))
                     if fee:
                         currency = bank.currency[account]
                         journal = self._batch_post("FEE", [bank.account_line(DEBIT, account, fee),
-                                                           (branch, "4010", NO_ACCOUNT, currency, CREDIT, fee)], "Monthly account fee")
+                                                           (branch, "4010", NO_ACCOUNT, currency, CREDIT, fee)])
                         output.line(f"{bank.number[account]},{bank.day_text},{money(fee)},{journal}\n")
-                        count += 1
         return count
 
     def close_year(self):
@@ -366,13 +375,13 @@ class Batches:
                         if self.contract.gl_class[gl] == wanted and balance:
                             lines.append((branch, gl, NO_ACCOUNT, currency, CREDIT if balance > 0 else DEBIT, abs(balance)))
                             net += balance
+                count += len(lines)
                 if net:
                     lines.append((branch, "3020", NO_ACCOUNT, currency, DEBIT if net > 0 else CREDIT, abs(net)))
                 if lines:
-                    journal = self._batch_post("YEC", lines, "Year-end closing")
+                    journal = self._batch_post("YEC", lines)
                     bank.output["year_end_close"].row(bank.day_text, self.contract.branch_codes[branch],
                                                       self.contract.currency_codes[currency], journal)
-                    count += 1
         return count
 
     # ---- reconciliation and snapshot ----------------------------------------------------------

@@ -109,6 +109,18 @@ class Mutations(unittest.TestCase):
         def dropped(rows):
             return rows[1:]
 
+        def worded(code, narrative):
+            def change(rows):
+                next(row for row in rows if row["txn_code"] == code)["narrative"] = narrative
+                return rows
+            return change
+
+        def sourced(reference):
+            def change(rows):
+                next(row for row in rows if row["type"] == "CASH_DIFFERENCE")["source_ref"] = reference
+                return rows
+            return change
+
         cases = {
             "account balance": ("account", scaled("ledger_balance", 5, lambda row: row["status"] == "ACTIVE"), "CLOSING_STATE"),
             "accrued interest": ("account", scaled("accrued_posted", 1, lambda row: Decimal(row["accrued_posted"]) > 0), "CLOSING_STATE"),
@@ -129,7 +141,12 @@ class Mutations(unittest.TestCase):
             "risk flag": ("risk_flag", dropped, "RISK_FLAGS"),
             "exception": ("exception_item", dropped, "EXCEPTIONS"),
             "approval": ("approval", first(checker="BRMGR01", maker="TELLER02"), "MAKER_CHECKER"),
-            "batch step": ("batch_step", first(journal_count="7"), "BATCHES"),
+            "journals of a batch step": ("batch_step", first(journal_count="7"), "BATCHES"),
+            "records of a batch step": ("batch_step", first(item_count="0"), "BATCHES"),
+            "narrative of a batch": ("journal", worded("ACS", "Interest of the day"), "NARRATIVES"),
+            "narrative of a transfer": ("journal", worded("TRF", ""), "NARRATIVES"),
+            "narrative of a rail answer": ("journal", worded("EXS", "Settled"), "NARRATIVES"),
+            "source of a cash difference": ("exception_item", sourced("TL1"), "EXCEPTIONS"),
             "reconciliation": ("recon_check", first(difference="1.00"), "BATCHES"),
             "e-mail address": ("customer", first(email="someone@example.com"), "MASTER_DATA"),
             "staff": ("app_user", first(role_code="AUDITOR"), "REFERENCE_DATA"),

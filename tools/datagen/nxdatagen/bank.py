@@ -114,8 +114,11 @@ class Bank:
 
     # ---- posting ------------------------------------------------------------------------------
 
-    def post(self, code, second, context, lines, narrative, fee=0, reversal_of="", till=""):
-        """Completes the lines with GL 1900, writes the journal and moves every balance. Returns the journal number."""
+    def post(self, code, second, context, lines, narrative="", fee=0, reversal_of="", till=""):
+        """Completes the lines with GL 1900, writes the journal and moves every balance. Returns the journal number.
+
+        narrative is the text of the request that SPEC section 3 names for the code, and empty for every other code.
+        """
         origin, channel, maker, checker, approval = context
         net, first_currency, total = {}, lines[0][3], 0
         for branch, gl, _, currency, side, amount in lines:
@@ -277,7 +280,7 @@ class Bank:
         self.exceptions.append(item)
         return item
 
-    def resolve_exception(self, item, second, user, note):
+    def resolve_exception(self, item, second, user, note=None):
         item[8], item[10], item[11], item[12] = "RESOLVED", user, self.stamp(second), note
 
     # ---- totals -------------------------------------------------------------------------------

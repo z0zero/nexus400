@@ -9,7 +9,7 @@ or role of its own.
 | Command | Purpose |
 | --- | --- |
 | `generate.py` | Writes one CSV file per table and `manifest.json` |
-| `verify.py` | Replays the files and checks 31 groups of rules, without a database and without code of the generator |
+| `verify.py` | Replays the files and checks 32 groups of rules, without a database and without code of the generator |
 | `load_postgres.py` | Loads the files into the sandbox of the reference server and validates the result |
 | `prepare_db2i.py`, `jdbc/LoadPlan.java` | Load into the native engine. **NATIVE VERIFICATION PENDING** |
 | `trial.py` | Runs all steps for one profile in a throwaway environment and measures them |
@@ -142,7 +142,7 @@ anything, refuses to start when a trigger or constraint is off, and compares the
 | `journal_balanced` | Every journal has its number of lines and balances per branch and currency, checked before the commit |
 | 8 append-only triggers | Update, delete, and truncate are refused on journals, lines, audit log, and seals |
 | `batch_run_history`, `batch_step_history` | What a batch completed is not changed |
-| Constraints | 117 checks, 68 foreign keys, 43 primary keys, 12 unique keys (as of migration V9) |
+| Constraints | 120 checks, 68 foreign keys, 43 primary keys, 12 unique keys (as of migration V11) |
 
 There is one exception, and it belongs to the server: with `--replace`, `sandbox_truncate()` empties the tables. It switches the four
 truncate triggers off and on again inside the same transaction, before the first row is loaded.
@@ -189,7 +189,7 @@ belong in one transaction, and `reference` and `closed_on` are derived.
    ```
    python3 prepare_db2i.py out/small
    export NEXUS_LOAD_PASSWORD=...
-   java -Djdbc.drivers=com.ibm.as400.access.AS400JDBCDriver -cp jt400-10.4.jar jdbc/LoadPlan.java \
+   java -Djdbc.drivers=com.ibm.as400.access.AS400JDBCDriver -cp jt400-21.0.7.jar jdbc/LoadPlan.java \
         --plan=out/small/load-db2i.plan --schema=NXDATA --user=NXLOAD \
         "--url=jdbc:as400://HOST;naming=sql;date format=iso;time format=iso;prompt=false;secure=true"
    ```

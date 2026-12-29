@@ -2,6 +2,7 @@
 
 Each method reads the parameters of the operation from the journal, rebuilds the business lines the contract asks for and changes the state.
 """
+import json
 from datetime import date
 
 from .files import Cursor
@@ -10,6 +11,10 @@ from .rules import HEAD_OFFICE, IDR, add_months, money, show, to_unit
 from .state import ACTIVE, CLOSED, DORMANT, INACTIVE, NO_CREDIT, NO_DEBIT, Till
 
 FAILED, SILENT = "999", "888"
+# The field of the request that becomes the narrative (SPEC section 3). The rails keep the name of the other side, see send and suspend.
+NARRATIVE = {"DEP": "narrative", "WDL": "narrative", "TRF": "narrative", "GLJ": "narrative", "REV": "reason", "CLS": "reason", "TDB": "reason",
+             "PAY": "batchName", "ATM": "terminalId", "BIL": "billReference", "VAP": "vaNo", "QRP": "merchantId", "EXO": "beneficiaryName",
+             "EXS": None, "EXI": "senderName", "SUS": "senderName", "SUR": None}
 METHODS = {"TIL": "open_till", "TIC": "close_till", "DEP": "deposit", "WDL": "withdraw", "ATM": "atm", "TRF": "transfer",
            "VAP": "virtual_account", "BIL": "bill", "PAY": "payroll", "QRP": "qris", "EXO": "send", "EXS": "settle", "EXI": "receive",
            "SUS": "suspend", "SUR": "resolve_suspense", "REV": "reverse", "TDO": "place", "TDB": "break_deposit", "LND": "disburse",
@@ -39,7 +44,6 @@ class Business:
         self.tills = {row["till_id"]: row for row in data.records("till")}
         self.suspense = {int(row["journal_no"]): row for row in data.records("suspense_item")}
         self.suspense_ends = {int(row["resolution_journal_no"]): row for row in self.suspense.values() if row["resolution_journal_no"]}
-        self.billers = {row["billerCode"] for row in rules.seed["billers"]}
         self.merchants = {row["merchantId"] for row in rules.seed["merchants"]}
         self.pending, self.settlements, self.exceptions = {}, {}, []
         self.seed_tills = {(row["userId"], money(row["opening"])) for row in rules.seed["tills"]}
@@ -67,11 +71,20 @@ class Business:
             self.add("POSTING_RULES", f"{journal}: expected {len(request.lines)} lines, first difference {different}")
         if request.operation:
             self.people.check(journal, approval, request)
+        self._check_narrative(journal, approval)
         if self.rules.codes[journal.code]["reversible"]:
             self.reversible[journal.number] = journal
         return request
 
     # ---- helpers ------------------------------------------------------------------------------
+
+    def _check_narrative(self, journal, approval):
+        if journal.code not in NARRATIVE:
+            self.findings.compare("NARRATIVES", str(journal), journal.narrative, "")
+        elif not journal.narrative:
+            self.add("NARRATIVES", f"{journal}: no narrative")
+        elif approval and (field := NARRATIVE[journal.code]) in (payload := json.loads(approval["payload"])):
+            self.findings.compare("NARRATIVES", str(journal), journal.narrative, payload[field])
 
     def account(self, entry):
         return self.state.accounts[entry[2]]
@@ -146,7 +159,7 @@ class Business:
         total = self.till_differences[till.user] = self.till_differences.get(till.user, 0) + abs(difference)
         if difference:
             self.exceptions.append({"type": "CASH_DIFFERENCE", "business_date": journal.day, "branch_code": till.branch,
-                                    "amount": show(abs(difference)), "currency": IDR, "source_ref": till.id, "opened_at": journal.posted_at})
+                                    "amount": show(abs(difference)), "currency": IDR, "source_ref": f"NX{journal.number}", "opened_at": journal.posted_at})
         expected = [(till.branch, "1010", "", IDR, "D", counted), (till.branch, "5030", "", IDR, "D", max(-difference, 0)),
                     (till.branch, "1020", "", IDR, "C", till.cash), (till.branch, "4040", "", IDR, "C", max(difference, 0))]
         is_unusual = difference != 0 and total > self.rules.till_authority.get(self.rules.role(journal.maker), 0)
@@ -185,20 +198,18 @@ class Business:
         return self._payment(journal, operation, source, amount, self.fee(operation, source.currency), [line(target, "C", amount)])
 
     def virtual_account(self, journal, lines, approval):
-        number = journal.narrative.rsplit(" ", 1)[-1]
+        number = journal.narrative
         if self.state.virtual_accounts.get(number) != (lines[1][2], ACTIVE):
             self.add("ACCOUNT_USE", f"{journal}: virtual account {number} does not lead to {lines[1][2]}")
         return self.transfer(journal, lines, approval, "VA_PAYMENT")
 
     def bill(self, journal, lines, _):
-        if journal.narrative.split(" ")[2] not in self.billers:
-            self.add("POSTING_RULES", f"{journal}: unknown biller")
         amount = lines[0][5]
         return self._payment(journal, "BILL_PAYMENT", self.account(lines[0]), amount, self.fee("BILL_PAYMENT"), [head("C", "2400", amount)])
 
     def qris(self, journal, lines, _):
         amount, rail = lines[0][5], self.rules.rails["QRIS"]
-        if journal.narrative.split(" ")[2] not in self.merchants or not rail["low"] <= amount <= rail["high"]:
+        if journal.narrative not in self.merchants or not rail["low"] <= amount <= rail["high"]:
             self.add("LIMITS", f"{journal}: unknown merchant or amount outside the range of QRIS")
         return self._payment(journal, "QRIS_PAYMENT", self.account(lines[0]), amount, rail["cost"], [head("C", rail["settlementGl"], amount)])
 
@@ -226,6 +237,7 @@ class Business:
         found = row["account_no"], row["amount"], row["fee"], row["business_date"], row["maker"], row["created_at"]
         wanted = account.number, show(amount), show(rail["cost"]), journal.day, journal.maker, journal.posted_at
         self.findings.compare("RAILS", row["order_id"], found, wanted)
+        self.findings.compare("NARRATIVES", str(journal), journal.narrative, row["beneficiary_name"])
         if not rail["low"] <= amount <= rail["high"]:
             self.add("LIMITS", f"{journal}: outside the range of {row['rail']}")
         self.pending[journal.number] = journal, row
@@ -233,7 +245,7 @@ class Business:
             self.settlements[int(row["settlement_journal_no"])] = journal.number
         if row["to_account_no"].endswith(SILENT):
             self.exceptions.append({"type": "RAIL_TIMEOUT", "business_date": journal.day, "branch_code": HEAD_OFFICE, "amount": show(amount),
-                                    "currency": IDR, "source_ref": row["order_id"], "resolved_at": row["resolved_at"]})
+                                    "currency": IDR, "source_ref": row["order_id"], "resolved_at": row["resolved_at"], "resolution_note": ""})
         self.state.open_orders[journal.number] = amount
         return self._payment(journal, "EXTERNAL_TRANSFER", account, amount, rail["cost"], [head("C", "2310", amount)])
 
@@ -243,6 +255,7 @@ class Business:
         del self.state.open_orders[original.number]
         suffix, name = row["to_account_no"][-3:], f"{row['order_id']} with {journal}"
         self.findings.compare("RAILS", name, (row["status"], row["resolved_at"]), (outcome, journal.posted_at))
+        self.findings.compare("NARRATIVES", str(journal), journal.narrative, original.narrative)
         if suffix != SILENT:
             if (suffix == FAILED) != (outcome == "REJECTED") or journal.day != original.day:
                 self.add("RAILS", f"{name}: unexpected answer of the adapter")
@@ -282,6 +295,7 @@ class Business:
         found = row["reason"], row["amount"], row["currency"], row["business_date"], row["created_at"], row["rail"]
         wanted = reason, show(amount), IDR, journal.day, journal.posted_at, self._rail_of(lines[0][1])
         self.findings.compare("SUSPENSE", row["suspense_id"], found, wanted)
+        self.findings.compare("NARRATIVES", str(journal), journal.narrative, row["sender_name"])
         self.state.open_suspense[row["suspense_id"]] = amount
         return Request("INCOMING_CREDIT", amount, [head("D", lines[0][1], amount), head("C", "2300", amount)])
 
@@ -289,6 +303,7 @@ class Business:
         row = self.suspense_ends[journal.number]
         amount = self.state.open_suspense.pop(row["suspense_id"])
         self.findings.compare("SUSPENSE", row["suspense_id"], (row["status"], row["resolved_at"]), ("RESOLVED", journal.posted_at))
+        self.findings.compare("NARRATIVES", str(journal), journal.narrative, row["sender_name"])
         if lines[1][2]:
             account = self.account(lines[1])
             self.credit(journal, account)
