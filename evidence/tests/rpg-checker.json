@@ -1,0 +1,31 @@
+{
+ "evidence": "tests",
+ "suite": "rpg-checker",
+ "evidenceClass": "TESTS",
+ "passed": true,
+ "startedAt": "2026-12-28T21:37:38+00:00",
+ "commit": "6fa7a1e3f43d1a2c3c7f1e4b68cd6e1686a110d3",
+ "digests": {
+  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
+  "sources": "1730c9bbddf973ae497d9e3dbba59b3d3ee90154a684917fcd92b1ba612d5aa3"
+ },
+ "sources": [
+  "tools/rpgcheck",
+  "native/ibmi"
+ ],
+ "environment": {
+  "processors": 4,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryMiB": 16087,
+  "system": "Linux 6.18.44-fc-v5796"
+ },
+ "finishedAt": "2026-12-28T21:37:43+00:00",
+ "command": "node tools/evidence/tests.mjs rpg-checker",
+ "suiteCommand": "cd tools/rpgcheck && node --test --test-reporter=tap",
+ "counts": {
+  "tests": 258,
+  "passed": 258,
+  "failed": 0,
+  "skipped": 0
+ }
+}

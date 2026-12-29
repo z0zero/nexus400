@@ -1,0 +1,94 @@
+{
+ "evidence": "data-profile",
+ "profile": "demo",
+ "evidenceClass": "REFERENCE",
+ "passed": true,
+ "startedAt": "2026-12-28T21:22:23+00:00",
+ "commit": "9f8838e00c382bab1505c040c1a8c5018f8c41a2",
+ "digests": {
+  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
+  "sources": "d8d7980ad8f7d653a8d91f107e0a573941c5d919574776f56e3899418636b6bb"
+ },
+ "sources": [
+  "tools/datagen",
+  "server",
+  "deploy",
+  "contracts"
+ ],
+ "environment": {
+  "processors": 4,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryMiB": 16087,
+  "system": "Linux 6.18.44-fc-v5796",
+  "python": "3.13.18",
+  "java": "21.0.13.1",
+  "database": "postgres (PostgreSQL) 17.12"
+ },
+ "finishedAt": "2026-12-28T21:22:47+00:00",
+ "loadAverage": {
+  "before": [
+   5.69,
+   8.31,
+   7.33
+  ],
+  "after": [
+   5.46,
+   8.1,
+   7.28
+  ]
+ },
+ "command": "node tools/evidence/data.mjs demo",
+ "trialCommand": "python3 tools/datagen/trial.py demo",
+ "size": {
+  "customers": 100,
+  "accounts": 150,
+  "transactions": 1000
+ },
+ "measured": {
+  "generate first": {
+   "seconds": 0.2,
+   "peakMiB": 24
+  },
+  "generate second": {
+   "seconds": 0.2,
+   "peakMiB": 24
+  },
+  "manifestSha256": "cdc96dc549538c720ddfb5e5778b14998ddbbb13e6f0d6acd434c486dd0fd271",
+  "rows": 27525,
+  "csvBytes": 1769028,
+  "verify": {
+   "seconds": 0.2,
+   "peakMiB": 20
+  },
+  "load": {
+   "seconds": {
+    "remove": 0.03,
+    "copy": 1.62,
+    "constraints": 0.14,
+    "analyze": 0.08,
+    "validate": 0.12,
+    "commit": 0,
+    "vacuum": 0.04
+   },
+   "peakMiB": 25,
+   "databaseBytes": 16455347
+  },
+  "databasePeakMiB": 115,
+  "reconcileSeconds": [
+   0.102,
+   0.049,
+   0.041
+  ],
+  "querySeconds": {
+   "overview": 0.112,
+   "customers": 0.046,
+   "statement": 0.031,
+   "journals": 0.053,
+   "trial balance": 0.035,
+   "balance sheet": 0.037,
+   "income statement": 0.027,
+   "payment orders": 0.035,
+   "approvals": 0.024
+  }
+ }
+}

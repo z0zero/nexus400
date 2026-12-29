@@ -1,0 +1,33 @@
+{
+ "evidence": "tests",
+ "suite": "rpg-stand-in",
+ "evidenceClass": "TESTS",
+ "passed": true,
+ "startedAt": "2026-12-28T21:26:00+00:00",
+ "commit": "9f8838e00c382bab1505c040c1a8c5018f8c41a2",
+ "digests": {
+  "contracts": "685b09e1762c48d7ca97912135ebf149f3ff4153eb3823dbcc157256d073b733",
+  "sources": "d16055430bb50c00c1f4a50fb5959cf6ee537a2b0ffd0c098b3463b4dd6df3da"
+ },
+ "sources": [
+  "tools/rpgrun",
+  "tools/rpgcheck",
+  "native/ibmi",
+  "contracts"
+ ],
+ "environment": {
+  "processors": 4,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "memoryMiB": 16087,
+  "system": "Linux 6.18.44-fc-v5796"
+ },
+ "finishedAt": "2026-12-28T21:26:29+00:00",
+ "command": "node tools/evidence/tests.mjs rpg-stand-in",
+ "suiteCommand": "cd tools/rpgrun && node --test --test-reporter=tap",
+ "counts": {
+  "tests": 72,
+  "passed": 72,
+  "failed": 0,
+  "skipped": 0
+ }
+}
