@@ -45,6 +45,9 @@ export function ledgerPath(gl: string, { currency, branch, from, to }: LedgerSco
   return `/ledger/${gl}${text ? `?${text}` : ''}`
 }
 
+/** Calendar days that one account statement may cover, both ends included, after the contract. */
+export const MAX_STATEMENT_DAYS = 366
+
 export const yearStart = (date: string): string => `${date.slice(0, 4)}-01-01`
 
 export type TrialBalance = DataOf<'gl/trial-balance'>

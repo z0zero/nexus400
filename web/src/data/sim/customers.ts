@@ -4,9 +4,10 @@ import productFile from '@contracts/catalog/products.json'
 import * as queries from '@/engine/queries'
 import type { EngineState } from '@/engine/types'
 import { add } from '@/lib/money'
+import { MAX_STATEMENT_DAYS } from '../books'
 import type { Account, AccountDetail, Customer, CustomerDetail, DataOf, Schemas } from '../contract'
 import { needs, type SimReads } from './reads'
-import { found, pageOfRecords, shapeOf, toRecord } from './shape'
+import { found, inRange, pageOfRecords, shapeOf, toRecord } from './shape'
 
 const customerShape = shapeOf<Customer>({ cifNo: 'cif_no', branch: 'branch_code', name: 'customer_name', type: 'customer_type', riskRating: 'risk_rating', status: 'customer_status', openedOn: 'opened_on', accountCount: 'account_count' })
 
@@ -50,7 +51,7 @@ const statementLineShape = shapeOf<Schemas['StatementLine']>({
 function customerDetail(state: EngineState, cifNo: string): CustomerDetail {
   const row = found(queries.customer(state, cifNo), 'CUSTOMER_NOT_FOUND')
   const accounts = queries.accounts(state, { cifNo })
-  const deposits = accounts.filter(({ product_kind }) => product_kind !== 'LOAN')
+  const deposits = accounts.filter(({ product_kind, account_status }) => product_kind !== 'LOAN' && account_status !== 'CLOSED')
   const loans = accounts.filter(({ product_kind }) => product_kind === 'LOAN')
   return {
     ...toRecord(customerShape, row),
@@ -91,7 +92,7 @@ export const customerReads: SimReads<'customers' | 'customers/{cifNo}' | 'custom
     access: needs('account:read'),
     run: ({ state }, { accountNo, ...range }) => {
       const { customerName, branch, productCode, currency } = accountDetail(state, accountNo)
-      const { lines, ...statement } = found(queries.statement(state, accountNo, range), 'ACCOUNT_NOT_FOUND')
+      const { lines, ...statement } = inRange(found(queries.statement(state, accountNo, range), 'ACCOUNT_NOT_FOUND'), MAX_STATEMENT_DAYS)
       return { ...statement, customerName, branch, productCode, currency, lines: lines.map((line) => toRecord(statementLineShape, line)) } as DataOf<'accounts/{accountNo}/statement'>
     },
   },

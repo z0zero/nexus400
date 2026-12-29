@@ -2,7 +2,7 @@ import { daysBetween } from '@/engine/calendar'
 import * as queries from '@/engine/queries'
 import type { Schemas } from '../contract'
 import { needs, type SimReads } from './reads'
-import { found, pageOf, pageOfRecords, shapeOf, toRecord } from './shape'
+import { found, inRange, pageOf, pageOfRecords, shapeOf, toRecord } from './shape'
 
 const tillShape = shapeOf<Omit<Schemas['Till'], 'userName'>>({
   tillId: 'till_id',
@@ -143,7 +143,7 @@ export const productReads: SimReads<
   'payments/billers': { access: needs('params:read'), run: ({ state }, paging) => pageOfRecords(billerShape, queries.billers(state), paging) },
   'payments/merchants': { access: needs('params:read'), run: ({ state }, paging) => pageOfRecords(merchantShape, queries.merchants(state), paging) },
   suspense: { access: needs('recon:read'), run: ({ state }, { status, ...paging }) => pageOfRecords(suspenseShape, queries.suspenseItems(state, { status }), paging) },
-  'fx/rates/history': { access: needs('params:read'), run: ({ state }, { currency, from, to, ...paging }) => pageOfRecords(rateShape, queries.fxRateHistory(state, { currency, from, to }), paging) },
+  'fx/rates/history': { access: needs('params:read'), run: ({ state }, { currency, from, to, ...paging }) => pageOfRecords(rateShape, queries.fxRateHistory(state, { currency, ...inRange({ from, to }) }), paging) },
   'fx/rates': {
     access: needs('params:read'),
     run: ({ state }, { date = state.day.businessDate, ...paging }) => {

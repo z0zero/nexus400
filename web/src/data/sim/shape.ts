@@ -1,5 +1,6 @@
 import { ClientFailure } from '../client'
 import type { Page } from '../contract'
+import { daysBetween } from '@/lib/dates'
 
 type Row = Readonly<Record<string, unknown>>
 
@@ -25,6 +26,13 @@ export function pageOf<T>(items: readonly T[], { page = 0, size = 20 }: PagePara
 export function pageOfRecords<T>(shape: Shape<T>, rows: readonly object[], paging: PageParams): Page<T> {
   const { items, ...rest } = pageOf(rows, paging)
   return { ...rest, items: items.map((row) => toRecord(shape, row)) }
+}
+
+/** Both dates belong to the range. A side that is left out is open. */
+export function inRange<T extends { readonly from?: string; readonly to?: string }>(range: T, maxDays = Infinity): T {
+  const { from, to } = range
+  if (from !== undefined && to !== undefined && (from > to || daysBetween(from, to) >= maxDays)) throw new ClientFailure('REFUSED', 'VALIDATION_FAILED')
+  return range
 }
 
 export function found<T>(record: T | null | undefined, symbol: string): T {

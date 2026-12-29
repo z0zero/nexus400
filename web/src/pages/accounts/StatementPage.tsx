@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { PageProps } from '@/app/area'
+import { MAX_STATEMENT_DAYS } from '@/data/books'
 import type { AccountDetail } from '@/data/contract'
 import { useRead } from '@/data/query'
 import { accounts } from '@/i18n/accounts.id'
@@ -20,7 +21,7 @@ import { Position } from '@/ui/Position'
 import { Page, Section, Sheet } from '@/ui/Sheet'
 import { EmptyState, Ready } from '@/ui/States'
 import { Segments } from '@/ui/Tabs'
-import { MAX_DAYS, movementsOf, periodRange, PERIODS, rangeProblem, type Period, type Range, type Statement } from './statement'
+import { movementsOf, periodRange, PERIODS, rangeProblem, type Period, type Range, type Statement } from './statement'
 import { StatementTable, useEntryRemark } from './StatementTable'
 import styles from './Accounts.module.css'
 
@@ -78,7 +79,7 @@ function StatementOf({ account, businessDate }: { account: AccountDetail; busine
     ...found.lines.map((line) => [line.businessDate, line.reference, name('txn', line.txnCode), remark(line), line.drCr === 'D' ? line.amount : '', line.drCr === 'C' ? line.amount : '', line.balanceAfter]),
     [found.to, '', t('closing'), '', '', '', found.closing],
   ]
-  usePageMessage(problem ? { text: t(`range.${problem}`, { days: MAX_DAYS }), tone: 'fail' } : data && { text: t('statement.message', { count: data.lines.length, from: formatDate(range.from, language), to: formatDate(range.to, language) }) })
+  usePageMessage(problem ? { text: t(`range.${problem}`, { days: MAX_STATEMENT_DAYS }), tone: 'fail' } : data && { text: t('statement.message', { count: data.lines.length, from: formatDate(range.from, language), to: formatDate(range.to, language) }) })
   const invalid = (field: keyof Range) => problem !== undefined && (problem !== 'FUTURE' || field === 'to')
   return (
     <Page
@@ -104,7 +105,7 @@ function StatementOf({ account, businessDate }: { account: AccountDetail; busine
           </div>
           {problem && (
             <p id={PROBLEM} className={styles.problem} role="alert">
-              {t(`range.${problem}`, { days: MAX_DAYS })}
+              {t(`range.${problem}`, { days: MAX_STATEMENT_DAYS })}
             </p>
           )}
         </div>
