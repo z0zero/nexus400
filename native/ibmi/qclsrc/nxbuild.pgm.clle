@@ -85,29 +85,50 @@
              ENDDO
 
 /* NXBATCHQ runs one job at a time. Queue NXTESTQ is for the tests that need  */
-/* many jobs at once.                                                         */
+/* many jobs at once. Each object has a check of its own, because a build     */
+/* that stopped here must find its way through the rest of the step.          */
              CHGVAR     VAR(&STEP) VALUE('creating the subsystem')
-             CHKOBJ     OBJ(&PGMLIB/NXBATCHS) OBJTYPE(*SBSD)
-             MONMSG     MSGID(CPF9801) EXEC(DO)
-             CRTJOBQ    JOBQ(&PGMLIB/NXBATCHQ) TEXT('Nexus400 batch')
-             CRTJOBQ    JOBQ(&PGMLIB/NXTESTQ) TEXT('Nexus400 tests')
-             CRTJOBD    JOBD(&PGMLIB/NXBATCHD) +
+             CHKOBJ     OBJ(&PGMLIB/NXBATCHQ) OBJTYPE(*JOBQ)
+             MONMSG     MSGID(CPF9801) EXEC(CRTJOBQ +
+                          JOBQ(&PGMLIB/NXBATCHQ) +
+                          TEXT('Nexus400 batch'))
+             CHKOBJ     OBJ(&PGMLIB/NXTESTQ) OBJTYPE(*JOBQ)
+             MONMSG     MSGID(CPF9801) EXEC(CRTJOBQ +
+                          JOBQ(&PGMLIB/NXTESTQ) +
+                          TEXT('Nexus400 tests'))
+             CHKOBJ     OBJ(&PGMLIB/NXBATCHD) OBJTYPE(*JOBD)
+             MONMSG     MSGID(CPF9801) EXEC(CRTJOBD +
+                          JOBD(&PGMLIB/NXBATCHD) +
                           JOBQ(&PGMLIB/NXBATCHQ) +
                           TEXT('Nexus400 batch') +
                           INLLIBL(&PGMLIB QTEMP QGPL) +
                           LOG(4 00 *SECLVL) LOGCLPGM(*YES) +
-                          INQMSGRPY(*DFT) JOBMSGQFL(*PRTWRAP)
-             CRTSBSD    SBSD(&PGMLIB/NXBATCHS) POOLS((1 *BASE)) +
-                          TEXT('Nexus400 batch')
-             ADDJOBQE   SBSD(&PGMLIB/NXBATCHS) +
-                          JOBQ(&PGMLIB/NXBATCHQ) MAXACT(1) SEQNBR(10)
-             ADDJOBQE   SBSD(&PGMLIB/NXBATCHS) +
+                          INQMSGRPY(*DFT) JOBMSGQFL(*PRTWRAP))
+             CHKOBJ     OBJ(&PGMLIB/NXBATCHS) OBJTYPE(*SBSD)
+             MONMSG     MSGID(CPF9801) EXEC(CRTSBSD +
+                          SBSD(&PGMLIB/NXBATCHS) POOLS((1 *BASE)) +
+                          TEXT('Nexus400 batch'))
+/* No command asks whether an entry exists, and ADDJOBQE reports every        */
+/* failure with the same message. So an entry is changed, and added when that */
+/* is refused. If the entry was not the cause, the second command fails too.  */
+             CHGJOBQE   SBSD(&PGMLIB/NXBATCHS) +
+                          JOBQ(&PGMLIB/NXBATCHQ) MAXACT(1)
+             MONMSG     MSGID(CPF1697) EXEC(ADDJOBQE +
+                          SBSD(&PGMLIB/NXBATCHS) +
+                          JOBQ(&PGMLIB/NXBATCHQ) MAXACT(1) +
+                          SEQNBR(10))
+             CHGJOBQE   SBSD(&PGMLIB/NXBATCHS) +
+                          JOBQ(&PGMLIB/NXTESTQ) MAXACT(*NOMAX)
+             MONMSG     MSGID(CPF1697) EXEC(ADDJOBQE +
+                          SBSD(&PGMLIB/NXBATCHS) +
                           JOBQ(&PGMLIB/NXTESTQ) MAXACT(*NOMAX) +
-                          SEQNBR(20)
-             ADDRTGE    SBSD(&PGMLIB/NXBATCHS) SEQNBR(9999) +
+                          SEQNBR(20))
+             CHGRTGE    SBSD(&PGMLIB/NXBATCHS) SEQNBR(9999) +
+                          PGM(QSYS/QCMD)
+             MONMSG     MSGID(CPF1697) EXEC(ADDRTGE +
+                          SBSD(&PGMLIB/NXBATCHS) SEQNBR(9999) +
                           CMPVAL(*ANY) PGM(QSYS/QCMD) +
-                          CLS(QGPL/QBATCH)
-             ENDDO
+                          CLS(QGPL/QBATCH))
 
              CHGVAR     VAR(&STEP) VALUE('creating tables and views')
              CRTBNDCL   PGM(&PGMLIB/NXDDL) +

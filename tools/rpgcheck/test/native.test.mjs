@@ -90,3 +90,54 @@ test('the schema can be built again: what has no OR REPLACE is created only when
   });
   assert.ok(count > 100);
 });
+
+/**
+ * A system that knows which objects and subsystem entries exist, and runs one step of NXBUILD on it.
+ * @param {Set<string>} system what exists; the step adds to it
+ * @param {number} [refused] the number of the change that is refused, as for a profile without authority to the command
+ * @returns {boolean} whether the step ended without an error
+ */
+function runStep(commands, system, refused) {
+  const value = (c, kw) => c.parms.find((p) => p.kw === kw)?.values[0]?.v;
+  const entry = (c) => [value(c, 'SBSD'), value(c, 'JOBQ') ?? value(c, 'SEQNBR')].join(' ');
+  let changes = 0;
+  /** Message identifier of the escape message, or null. */
+  const run = (c) => {
+    if (c.name === 'CHKOBJ') return system.has(`${value(c, 'OBJTYPE')} ${value(c, 'OBJ')}`) ? null : 'CPF9801';
+    if (changes++ === refused) return 'CPF0001';
+    const type = { CRTJOBQ: '*JOBQ', CRTJOBD: '*JOBD', CRTSBSD: '*SBSD' }[c.name];
+    if (type) { const name = `${type} ${c.parms[0].values[0].v}`; if (system.has(name)) return 'CPF3323'; system.add(name); return null; }
+    assert.match(c.name, /^(ADD|CHG)(JOBQE|RTGE)$/);
+    // Both commands report every failure with CPF1697, also an entry that is there already or that is missing.
+    if (!system.has(`*SBSD ${value(c, 'SBSD')}`) || system.has(entry(c)) !== c.name.startsWith('CHG')) return 'CPF1697';
+    system.add(entry(c));
+    return null;
+  };
+  for (let i = 0; i < commands.length; i++) {
+    if (commands[i].name === 'ENDDO') continue;
+    const message = run(commands[i]);
+    const monitor = commands[i + 1]?.name === 'MONMSG' ? commands[++i] : null;
+    const action = monitor?.parms.find((p) => p.kw === 'EXEC')?.command;
+    if (message && value(monitor ?? { parms: [] }, 'MSGID') !== message) return false;
+    if (message && action && action.name !== 'DO' && run(action)) return false;
+    if (!message && action?.name === 'DO') i = commands.findIndex((c, at) => at > i && c.name === 'ENDDO');
+  }
+  return true;
+}
+
+test('the build can be repeated after a stop at any command of the subsystem step', () => {
+  const { commands } = parseCl(readFileSync(path.join(NATIVE, 'qclsrc/nxbuild.pgm.clle'), 'utf8'), 'nxbuild', new Diagnostics());
+  const starts = (c) => c.name === 'CHGVAR' && c.parms[0].values[0].v === '&STEP';
+  const from = commands.findIndex((c) => starts(c) && c.parms[1].values[0].v === 'creating the subsystem') + 1;
+  const step = commands.slice(from, commands.findIndex((c, at) => at > from && starts(c)));
+  const complete = new Set();
+  assert.ok(runStep(step, complete));
+  assert.equal(complete.size, 7);
+  for (let refused = 0; ; refused++) {
+    const system = new Set();
+    if (runStep(step, system, refused)) { assert.ok(refused >= complete.size); break; }
+    assert.ok(runStep(step, system), `repeated after a stop at change ${refused + 1}`);
+    assert.deepEqual([...system].sort(), [...complete].sort(), `repeated after a stop at change ${refused + 1}`);
+  }
+  assert.ok(runStep(step, complete), 'repeated after a complete build');
+});
