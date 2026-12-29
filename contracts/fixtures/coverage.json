@@ -68,7 +68,9 @@
   "SC-065": "After the last listed year only weekends are excluded",
   "SC-066": "Amount rules for risk look at rupiah amounts only",
   "SC-067": "Whitespace and control characters in request text",
-  "SC-068": "A day before the seeded accrual takes interest back and the next day returns it"
+  "SC-068": "A day before the seeded accrual takes interest back and the next day returns it",
+  "SC-069": "Rounding at a half, a hold against the fee and a payoff after a weekend",
+  "SC-070": "The collection of an instalment raises a risk flag that the batch run does not name"
  },
  "operations": {
   "CIF_CREATE": {"succeeded": ["SC-022", "SC-028", "SC-047"], "rejected": ["SC-028"]},
@@ -81,11 +83,11 @@
   },
   "ACCOUNT_REACTIVATE": {"succeeded": ["SC-011", "SC-021", "SC-030", "SC-066"], "rejected": ["SC-011", "SC-037"], "pending": ["SC-011", "SC-021", "SC-030", "SC-066"]},
   "ACCOUNT_CLOSE": {
-   "succeeded": ["SC-011", "SC-032", "SC-035", "SC-045", "SC-047", "SC-060"],
+   "succeeded": ["SC-011", "SC-032", "SC-035", "SC-045", "SC-047", "SC-060", "SC-069"],
    "rejected": ["SC-011", "SC-032", "SC-035", "SC-037", "SC-045", "SC-058", "SC-061"],
-   "pending": ["SC-011", "SC-032", "SC-035", "SC-045", "SC-047", "SC-060"]
+   "pending": ["SC-011", "SC-032", "SC-035", "SC-045", "SC-047", "SC-060", "SC-069"]
   },
-  "HOLD_PLACE": {"succeeded": ["SC-011", "SC-037", "SC-057", "SC-061", "SC-063"], "rejected": ["SC-011", "SC-037", "SC-057"]},
+  "HOLD_PLACE": {"succeeded": ["SC-011", "SC-037", "SC-057", "SC-061", "SC-063", "SC-069"], "rejected": ["SC-011", "SC-037", "SC-057"]},
   "HOLD_RELEASE": {"succeeded": ["SC-011", "SC-037", "SC-061", "SC-063"], "rejected": ["SC-011", "SC-037", "SC-063"], "pending": ["SC-011", "SC-037", "SC-061", "SC-063"]},
   "VA_OPEN": {"succeeded": ["SC-045", "SC-061"], "rejected": ["SC-037", "SC-045"]},
   "VA_CLOSE": {"succeeded": ["SC-045", "SC-061"], "rejected": ["SC-037", "SC-045"]},
@@ -131,7 +133,9 @@
     "SC-063",
     "SC-065",
     "SC-066",
-    "SC-068"
+    "SC-068",
+    "SC-069",
+    "SC-070"
    ],
    "rejected": ["SC-009", "SC-040", "SC-061"],
    "pending": ["SC-039", "SC-040", "SC-054", "SC-063"]
@@ -167,7 +171,8 @@
     "SC-057",
     "SC-060",
     "SC-066",
-    "SC-067"
+    "SC-067",
+    "SC-069"
    ],
    "rejected": ["SC-006", "SC-010", "SC-013", "SC-014", "SC-015", "SC-022", "SC-027", "SC-030", "SC-035", "SC-036", "SC-049", "SC-050", "SC-057", "SC-067"],
    "pending": ["SC-007", "SC-053", "SC-057"]
@@ -188,9 +193,9 @@
   "TD_OPEN": {"succeeded": ["SC-015", "SC-026", "SC-064"], "rejected": ["SC-015"], "pending": ["SC-015"]},
   "TD_BREAK": {"succeeded": ["SC-015", "SC-023", "SC-034", "SC-049"], "rejected": ["SC-015", "SC-037", "SC-064"], "pending": ["SC-015", "SC-023", "SC-034", "SC-049"]},
   "TD_INSTRUCTION": {"succeeded": ["SC-046", "SC-064"], "rejected": ["SC-037", "SC-046", "SC-064"]},
-  "LOAN_ORIGINATE": {"succeeded": ["SC-016", "SC-038", "SC-053"], "rejected": ["SC-016", "SC-038", "SC-047"], "pending": ["SC-016", "SC-038", "SC-053"]},
+  "LOAN_ORIGINATE": {"succeeded": ["SC-016", "SC-038", "SC-053", "SC-069"], "rejected": ["SC-016", "SC-038", "SC-047"], "pending": ["SC-016", "SC-038", "SC-053", "SC-069"]},
   "LOAN_REPAY": {"succeeded": ["SC-016", "SC-034", "SC-038", "SC-053"], "rejected": ["SC-016", "SC-034", "SC-038", "SC-061"], "pending": ["SC-053"]},
-  "LOAN_PAYOFF": {"succeeded": ["SC-016", "SC-023", "SC-026", "SC-038", "SC-053"], "rejected": ["SC-016", "SC-061"], "pending": ["SC-038", "SC-053"]},
+  "LOAN_PAYOFF": {"succeeded": ["SC-016", "SC-023", "SC-026", "SC-038", "SC-053", "SC-069"], "rejected": ["SC-016", "SC-061"], "pending": ["SC-038", "SC-053"]},
   "FX_DEAL": {"succeeded": ["SC-017", "SC-033", "SC-044", "SC-052", "SC-062"], "rejected": ["SC-017", "SC-033", "SC-044", "SC-062"], "pending": ["SC-017", "SC-044"]},
   "FX_RATE_SET": {"succeeded": ["SC-044", "SC-062"], "rejected": ["SC-044", "SC-051", "SC-062", "SC-063"], "pending": ["SC-044", "SC-051", "SC-062"]},
   "GL_JOURNAL": {"succeeded": ["SC-008", "SC-042", "SC-043", "SC-055", "SC-063"], "rejected": ["SC-008", "SC-043", "SC-055"], "pending": ["SC-008", "SC-042", "SC-043", "SC-055", "SC-063", "SC-067"]},
@@ -225,7 +230,9 @@
     "SC-061",
     "SC-065",
     "SC-066",
-    "SC-068"
+    "SC-068",
+    "SC-069",
+    "SC-070"
    ],
    "rejected": ["SC-013", "SC-014", "SC-022", "SC-023", "SC-027", "SC-029", "SC-031", "SC-034", "SC-039", "SC-051", "SC-065"]
   },
@@ -284,13 +291,18 @@
     "SC-063",
     "SC-064",
     "SC-065",
-    "SC-066"
+    "SC-066",
+    "SC-069"
    ],
    "rejected": ["SC-022"]
   },
   "EXCEPTION_RESOLVE": {"succeeded": ["SC-009"], "rejected": ["SC-009"]},
   "RISK_DISPOSITION": {"succeeded": ["SC-021", "SC-052"], "rejected": ["SC-021"]},
-  "PARAMETER_UPDATE": {"succeeded": ["SC-024", "SC-052", "SC-062", "SC-066"], "rejected": ["SC-024", "SC-035", "SC-051", "SC-052", "SC-062"], "pending": ["SC-024", "SC-051", "SC-052", "SC-062", "SC-066"]},
+  "PARAMETER_UPDATE": {
+   "succeeded": ["SC-024", "SC-052", "SC-062", "SC-066", "SC-069", "SC-070"],
+   "rejected": ["SC-024", "SC-035", "SC-051", "SC-052", "SC-062"],
+   "pending": ["SC-024", "SC-051", "SC-052", "SC-062", "SC-066", "SC-069", "SC-070"]
+  },
   "APPROVE": {
    "succeeded": [
     "SC-001",
@@ -339,7 +351,9 @@
     "SC-061",
     "SC-062",
     "SC-063",
-    "SC-066"
+    "SC-066",
+    "SC-069",
+    "SC-070"
    ],
    "rejected": [
     "SC-003",
@@ -482,7 +496,9 @@
    "SC-063",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "DEP": ["SC-009", "SC-011", "SC-021", "SC-025", "SC-039", "SC-052", "SC-057", "SC-062"],
   "WDL": ["SC-004", "SC-009", "SC-011", "SC-021", "SC-025"],
@@ -510,7 +526,8 @@
    "SC-057",
    "SC-060",
    "SC-066",
-   "SC-067"
+   "SC-067",
+   "SC-069"
   ],
   "VAP": ["SC-018", "SC-036", "SC-045", "SC-056"],
   "BIL": ["SC-018", "SC-036", "SC-043", "SC-056"],
@@ -543,10 +560,12 @@
    "SC-056",
    "SC-059",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-069",
+   "SC-070"
   ],
   "TDB": ["SC-015", "SC-023", "SC-034", "SC-049"],
-  "LND": ["SC-016", "SC-038", "SC-053"],
+  "LND": ["SC-016", "SC-038", "SC-053", "SC-069"],
   "LNI": [
    "SC-012",
    "SC-016",
@@ -568,10 +587,12 @@
    "SC-056",
    "SC-059",
    "SC-065",
-   "SC-066"
+   "SC-066",
+   "SC-069",
+   "SC-070"
   ],
-  "LNR": ["SC-012", "SC-016", "SC-034", "SC-038", "SC-048", "SC-053"],
-  "LNO": ["SC-016", "SC-023", "SC-026", "SC-038", "SC-053"],
+  "LNR": ["SC-012", "SC-016", "SC-034", "SC-038", "SC-048", "SC-053", "SC-070"],
+  "LNO": ["SC-016", "SC-023", "SC-026", "SC-038", "SC-053", "SC-069"],
   "FXD": ["SC-017", "SC-033", "SC-044", "SC-052", "SC-062"],
   "ACS": [
    "SC-012",
@@ -603,7 +624,9 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "ACT": [
    "SC-012",
@@ -632,12 +655,14 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
-  "INC": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065"],
-  "FEE": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054"],
+  "INC": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065", "SC-069", "SC-070"],
+  "FEE": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-069", "SC-070"],
   "GLJ": ["SC-008", "SC-042", "SC-043", "SC-055", "SC-063"],
-  "CLS": ["SC-011", "SC-032", "SC-035", "SC-045", "SC-060"],
+  "CLS": ["SC-011", "SC-032", "SC-035", "SC-045", "SC-060", "SC-069"],
   "YEC": ["SC-023", "SC-034", "SC-051", "SC-065"]
  },
  "batchSteps": {
@@ -671,7 +696,9 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "EOD.EXPIRE_APPROVALS": [
    "SC-012",
@@ -703,7 +730,9 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "EOD.LOAN_AUTODEBIT": [
    "SC-012",
@@ -735,7 +764,9 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "EOD.SAVINGS_ACCRUAL": [
    "SC-012",
@@ -767,7 +798,9 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "EOD.TD_ACCRUAL": [
    "SC-012",
@@ -799,7 +832,9 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "EOD.DORMANCY": [
    "SC-012",
@@ -831,7 +866,9 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "EOD.RECONCILE": [
    "SC-012",
@@ -863,7 +900,9 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "EOD.GL_SNAPSHOT": [
    "SC-012",
@@ -895,7 +934,9 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "EOD.AUDIT_SEAL": [
    "SC-012",
@@ -927,7 +968,9 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "EOD.CLOSE_DAY": [
    "SC-012",
@@ -959,13 +1002,15 @@
    "SC-061",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
-  "EOM.PRECHECK": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065"],
-  "EOM.INTEREST_CAPITALISATION": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065"],
-  "EOM.MONTHLY_FEE": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065"],
-  "EOM.RECONCILE": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065"],
-  "EOM.GL_SNAPSHOT": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065"],
+  "EOM.PRECHECK": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065", "SC-069", "SC-070"],
+  "EOM.INTEREST_CAPITALISATION": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065", "SC-069", "SC-070"],
+  "EOM.MONTHLY_FEE": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065", "SC-069", "SC-070"],
+  "EOM.RECONCILE": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065", "SC-069", "SC-070"],
+  "EOM.GL_SNAPSHOT": ["SC-012", "SC-016", "SC-023", "SC-024", "SC-026", "SC-027", "SC-030", "SC-034", "SC-038", "SC-043", "SC-046", "SC-048", "SC-051", "SC-053", "SC-054", "SC-065", "SC-069", "SC-070"],
   "EOY.PRECHECK": ["SC-023", "SC-034", "SC-051", "SC-065"],
   "EOY.PL_CLOSE": ["SC-023", "SC-034", "SC-051", "SC-065"],
   "EOY.RECONCILE": ["SC-023", "SC-034", "SC-051", "SC-065"],
@@ -994,7 +1039,9 @@
    "SC-059",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "SOD.ROLL_DATE": [
    "SC-012",
@@ -1020,7 +1067,9 @@
    "SC-059",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "SOD.TD_MATURITY": [
    "SC-012",
@@ -1046,7 +1095,9 @@
    "SC-059",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "SOD.LOAN_DUE": [
    "SC-012",
@@ -1072,7 +1123,9 @@
    "SC-059",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ],
   "SOD.OPEN_DAY": [
    "SC-012",
@@ -1098,7 +1151,9 @@
    "SC-059",
    "SC-065",
    "SC-066",
-   "SC-068"
+   "SC-068",
+   "SC-069",
+   "SC-070"
   ]
  },
  "uncovered": {

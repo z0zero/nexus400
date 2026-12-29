@@ -68,4 +68,6 @@ export default {
   'SC-066': 'Amount rules for risk look at rupiah amounts only',
   'SC-067': 'Whitespace and control characters in request text',
   'SC-068': 'A day before the seeded accrual takes interest back and the next day returns it',
+  'SC-069': 'Rounding at a half, a hold against the fee and a payoff after a weekend',
+  'SC-070': 'The collection of an instalment raises a risk flag that the batch run does not name',
 } as const

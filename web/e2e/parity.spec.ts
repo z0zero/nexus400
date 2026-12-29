@@ -11,12 +11,12 @@ const show = (page: Page, title: string) => page.getByRole('heading', { level: 2
 test('the engines and their scenarios, recorded and tried in this browser', async ({ bank, page, say }) => {
   await bank.open('/parity')
   await expect(page.getByText(say(parity, 'tally.pending')).first()).toBeVisible()
-  await expect(page.getByText(say(parity, 'tally.match', { match: 68, count: 68 }))).toHaveCount(4)
+  await expect(page.getByText(say(parity, 'tally.match', { match: 70, count: 70 }))).toHaveCount(4)
   await bank.inspect('parity')
 
-  await page.getByRole('button', { name: say(parity, 'live.run', { count: 68 }) }).click()
-  await expect(page.getByRole('group', { name: say(parity, 'live.match', { count: 68 }) })).toBeVisible({ timeout: 30_000 })
-  await expect(bank.message()).toHaveText(say(parity, 'message.live', { match: 68, count: 68 }))
+  await page.getByRole('button', { name: say(parity, 'live.run', { count: 70 }) }).click()
+  await expect(page.getByRole('group', { name: say(parity, 'live.match', { count: 70 }) })).toBeVisible({ timeout: 30_000 })
+  await expect(bank.message()).toHaveText(say(parity, 'message.live', { match: 70, count: 70 }))
   await show(page, say(parity, 'live'))
   await bank.inspect('parity-live')
 

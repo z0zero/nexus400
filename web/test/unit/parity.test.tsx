@@ -80,9 +80,9 @@ describe('the dashboard', () => {
   })
 
   it('counts the scenarios of an area that differ', async () => {
-    await serve(rewrite('reference', (run) => ({ ...run, verdict: 'DIFFERS', summary: { ...run.summary, match: 67, differs: 1 }, results: run.results.map((result) => (result.scenario === BANDUNG ? { ...result, verdict: 'DIFFERS' } : result)) })))
+    await serve(rewrite('reference', (run) => ({ ...run, verdict: 'DIFFERS', summary: { ...run.summary, match: 69, differs: 1 }, results: run.results.map((result) => (result.scenario === BANDUNG ? { ...result, verdict: 'DIFFERS' } : result)) })))
     openApp('/parity')
-    expect(await rowOf('Engines', 'Java reference')).toHaveTextContent('1 of 68 differ')
+    expect(await rowOf('Engines', 'Java reference')).toHaveTextContent('1 of 70 differ')
     expect(await rowOf('By area', 'Transfers and reversals')).toHaveTextContent('1 differ')
     expect(await rowOf('By area', 'Cash and tills')).not.toHaveTextContent('differ')
     expect(await rowOf('Scenarios', 'Bandung transfer with reversal and re-entry')).toHaveTextContent('Differs')
@@ -114,7 +114,7 @@ describe('the dashboard', () => {
     vi.spyOn(evidence, 'readEvidence').mockRejectedValueOnce(new Error('offline'))
     openApp('/parity')
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
-    expect(await rowOf('Engines', 'Java reference')).toHaveTextContent('68 of 68 match')
+    expect(await rowOf('Engines', 'Java reference')).toHaveTextContent('70 of 70 match')
   })
 })
 

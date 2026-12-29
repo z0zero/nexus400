@@ -78,7 +78,11 @@ insert into TEST_SCENARIO (
   ('SC-066', 'Amount rules for risk look at rupiah amounts only', '2027-01-25'),
   ('SC-067', 'Whitespace and control characters in request text', null),
   ('SC-068', 'A day before the seeded accrual takes interest back and the next day returns it'
-    , '2026-01-28');
+    , '2026-01-28'),
+  ('SC-069', 'Rounding at a half, a hold against the fee and a payoff after a weekend'
+    , '2026-04-30'),
+  ('SC-070', 'The collection of an instalment raises a risk flag that the batch run does not n'
+    concat 'ame', null);
 
 insert into TEST_STEP (
   scenario, step_no, step_id, operation, user_id, channel, request_key, payload, fault, requests,
@@ -3372,7 +3376,62 @@ insert into TEST_STEP (
   ('SC-068', 3, 'sod-0129', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc068-sod-0129'
     , '{"kind":"SOD","businessDate":"2026-01-29"}', null, 1, 'N'),
   ('SC-068', 4, 'eod-0129', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc068-eod-0129'
-    , '{"kind":"EOD","businessDate":"2026-01-29"}', null, 1, 'N');
+    , '{"kind":"EOD","businessDate":"2026-01-29"}', null, 1, 'N'),
+  ('SC-069', 1, 'tax-rate', 'PARAMETER_UPDATE', 'ADMIN01', 'TELLER', 'sc069-tax-rate'
+    , '{"key":"tax.interest.ratePercent","value":"10","reason":"Rate review"}', null, 1, 'N'),
+  ('SC-069', 2, 'tax-rate-approve', 'APPROVE', 'ADMIN02', 'TELLER', 'sc069-tax-rate-approve'
+    , '{"approvalId":"${tax-rate.approvalId}"}', null, 1, 'N'),
+  ('SC-069', 3, 'hold', 'HOLD_PLACE', 'CSR01', 'TELLER', 'sc069-hold'
+    , '{"accountNo":"001400000005","amount":"995000.00","reason":"Dispute"}', null, 1, 'N'),
+  ('SC-069', 4, 'half-fee-loan', 'LOAN_ORIGINATE', 'LOANOFC01', 'TELLER', 'sc069-half-fee-loan'
+    , '{"cifNo":"0010000002","productCode":"LN-ANN","principal":"1000050.00","termMonth'
+    concat 's":12,"settlementAccountNo":"001400000002"}', null, 1, 'N'),
+  ('SC-069', 5, 'half-fee-loan-approve', 'APPROVE', 'BRMGR01', 'TELLER'
+    , 'sc069-half-fee-loan-approve', '{"approvalId":"${half-fee-loan.approvalId}"}', null, 1, 'N'),
+  ('SC-069', 6, 'factor-loan', 'LOAN_ORIGINATE', 'LOANOFC31', 'TELLER', 'sc069-factor-loan'
+    , '{"cifNo":"0030000002","productCode":"LN-ANN","principal":"11684094.00","termMont'
+    concat 'hs":13,"settlementAccountNo":"003400000001"}', null, 1, 'N'),
+  ('SC-069', 7, 'factor-loan-approve', 'APPROVE', 'BRMGR31', 'TELLER'
+    , 'sc069-factor-loan-approve', '{"approvalId":"${factor-loan.approvalId}"}', null, 1, 'N'),
+  ('SC-069', 8, 'till-close', 'TILL_CLOSE', 'TELLER01', 'TELLER', 'sc069-till-close'
+    , '{"countedAmount":"100000000.00"}', null, 1, 'N'),
+  ('SC-069', 9, 'eod-april', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc069-eod-april'
+    , '{"kind":"EOD","businessDate":"2026-04-30"}', null, 1, 'N'),
+  ('SC-069', 10, 'eom-april', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc069-eom-april'
+    , '{"kind":"EOM","businessDate":"2026-04-30"}', null, 1, 'N'),
+  ('SC-069', 11, 'sod-may-4', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc069-sod-may-4'
+    , '{"kind":"SOD","businessDate":"2026-05-04"}', null, 1, 'N'),
+  ('SC-069', 12, 'payoff', 'LOAN_PAYOFF', 'TELLER01', 'TELLER', 'sc069-payoff'
+    , '{"loanAccountNo":"001700000001","fromAccountNo":"001410000001"}', null, 1, 'N'),
+  ('SC-069', 13, 'eod-may-4', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc069-eod-may-4'
+    , '{"kind":"EOD","businessDate":"2026-05-04"}', null, 1, 'N'),
+  ('SC-069', 14, 'sod-may-5', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc069-sod-may-5'
+    , '{"kind":"SOD","businessDate":"2026-05-05"}', null, 1, 'N'),
+  ('SC-069', 15, 'to-exemption-limit', 'TRANSFER_INTERNAL', 'TELLER01', 'TELLER'
+    , 'sc069-to-exemption-limit'
+    , '{"fromAccountNo":"001400000001","toAccountNo":"001400000003","amount":"1909693.0'
+    concat '0"}', null, 1, 'N'),
+  ('SC-069', 16, 'close', 'ACCOUNT_CLOSE', 'CSR01', 'TELLER', 'sc069-close'
+    , '{"accountNo":"001400000003","payoutAccountNo":"001400000001","reason":"Customer '
+    concat 'request"}', null, 1, 'N'),
+  ('SC-069', 17, 'close-approve', 'APPROVE', 'BRMGR01', 'TELLER', 'sc069-close-approve'
+    , '{"approvalId":"${close.approvalId}"}', null, 1, 'N'),
+  ('SC-069', 18, 'reconcile', 'RECONCILE', 'OPER01', 'TELLER', 'sc069-reconcile', '{}', null, 1
+    , 'N'),
+  ('SC-070', 1, 'one-debit', 'PARAMETER_UPDATE', 'ADMIN01', 'TELLER', 'sc070-one-debit'
+    , '{"key":"risk.velocity.count","value":"1","reason":"Policy review"}', null, 1, 'N'),
+  ('SC-070', 2, 'one-debit-approve', 'APPROVE', 'ADMIN02', 'TELLER', 'sc070-one-debit-approve'
+    , '{"approvalId":"${one-debit.approvalId}"}', null, 1, 'N'),
+  ('SC-070', 3, 'till-close', 'TILL_CLOSE', 'TELLER01', 'TELLER', 'sc070-till-close'
+    , '{"countedAmount":"100000000.00"}', null, 1, 'N'),
+  ('SC-070', 4, 'eod-january', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc070-eod-january'
+    , '{"kind":"EOD","businessDate":"2026-01-30"}', null, 1, 'N'),
+  ('SC-070', 5, 'eom-january', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc070-eom-january'
+    , '{"kind":"EOM","businessDate":"2026-01-30"}', null, 1, 'N'),
+  ('SC-070', 6, 'sod-february-2', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc070-sod-february-2'
+    , '{"kind":"SOD","businessDate":"2026-02-02"}', null, 1, 'N'),
+  ('SC-070', 7, 'eod-february-2', 'BATCH_RUN', 'OPER01', 'TELLER', 'sc070-eod-february-2'
+    , '{"kind":"EOD","businessDate":"2026-02-02"}', null, 1, 'N');
 
 insert into TEST_FACT (
   scenario, side, kind, item, fact_value
@@ -15698,4 +15757,524 @@ insert into TEST_FACT (
     concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
     concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:40:0 '
     concat 'AUDIT_SEAL:COMPLETED:2:0 CLOSE_DAY:COMPLETED:1:0'),
-  ('SC-068', 'E', 'DAY', 'day', '2026-01-29 CLOSED');
+  ('SC-068', 'E', 'DAY', 'day', '2026-01-29 CLOSED'),
+  ('SC-069', 'E', 'STEP', 'tax-rate', 'PENDING_APPROVAL'),
+  ('SC-069', 'E', 'DATES', 'tax-rate', '2026-04-30 2026-04-30'),
+  ('SC-069', 'E', 'STEP', 'tax-rate-approve', 'COMPLETED'),
+  ('SC-069', 'E', 'DATES', 'tax-rate-approve', '2026-04-30 2026-04-30'),
+  ('SC-069', 'E', 'RESULT', 'tax-rate-approve', 'approvalStatus'),
+  ('SC-069', 'E', 'STEP', 'hold', 'COMPLETED'),
+  ('SC-069', 'E', 'DATES', 'hold', '2026-04-30 2026-04-30'),
+  ('SC-069', 'E', 'RESULT', 'hold', 'holdId'),
+  ('SC-069', 'E', 'STEP', 'half-fee-loan', 'PENDING_APPROVAL'),
+  ('SC-069', 'E', 'DATES', 'half-fee-loan', '2026-04-30 2026-04-30'),
+  ('SC-069', 'E', 'STEP', 'half-fee-loan-approve', 'POSTED J1'),
+  ('SC-069', 'E', 'DATES', 'half-fee-loan-approve', '2026-04-30 2026-04-30'),
+  ('SC-069', 'E', 'RESULT', 'half-fee-loan-approve', 'accountNo approvalStatus'),
+  ('SC-069', 'E', 'STEP', 'factor-loan', 'PENDING_APPROVAL'),
+  ('SC-069', 'E', 'DATES', 'factor-loan', '2026-04-30 2026-04-30'),
+  ('SC-069', 'E', 'STEP', 'factor-loan-approve', 'POSTED J2'),
+  ('SC-069', 'E', 'DATES', 'factor-loan-approve', '2026-04-30 2026-04-30'),
+  ('SC-069', 'E', 'RESULT', 'factor-loan-approve', 'accountNo approvalStatus'),
+  ('SC-069', 'E', 'STEP', 'till-close', 'POSTED J3'),
+  ('SC-069', 'E', 'DATES', 'till-close', '2026-04-30 2026-04-30'),
+  ('SC-069', 'E', 'RESULT', 'till-close', 'tillDifference'),
+  ('SC-069', 'E', 'STEP', 'eod-april', 'COMPLETED'),
+  ('SC-069', 'E', 'DATES', 'eod-april', '2026-04-30 2026-04-30'),
+  ('SC-069', 'E', 'RESULT', 'eod-april', 'runId runStatus steps'),
+  ('SC-069', 'E', 'STEP', 'eom-april', 'COMPLETED'),
+  ('SC-069', 'E', 'DATES', 'eom-april', '2026-04-30 2026-04-30'),
+  ('SC-069', 'E', 'RESULT', 'eom-april', 'runId runStatus steps'),
+  ('SC-069', 'E', 'STEP', 'sod-may-4', 'COMPLETED'),
+  ('SC-069', 'E', 'DATES', 'sod-may-4', '2026-05-04 2026-05-04'),
+  ('SC-069', 'E', 'RESULT', 'sod-may-4', 'runId runStatus steps'),
+  ('SC-069', 'E', 'STEP', 'payoff', 'POSTED J41'),
+  ('SC-069', 'E', 'DATES', 'payoff', '2026-05-04 2026-05-04'),
+  ('SC-069', 'E', 'STEP', 'eod-may-4', 'COMPLETED'),
+  ('SC-069', 'E', 'DATES', 'eod-may-4', '2026-05-04 2026-05-04'),
+  ('SC-069', 'E', 'RESULT', 'eod-may-4', 'runId runStatus steps'),
+  ('SC-069', 'E', 'STEP', 'sod-may-5', 'COMPLETED'),
+  ('SC-069', 'E', 'DATES', 'sod-may-5', '2026-05-05 2026-05-05'),
+  ('SC-069', 'E', 'RESULT', 'sod-may-5', 'runId runStatus steps'),
+  ('SC-069', 'E', 'STEP', 'to-exemption-limit', 'POSTED J49'),
+  ('SC-069', 'E', 'DATES', 'to-exemption-limit', '2026-05-05 2026-05-05'),
+  ('SC-069', 'E', 'STEP', 'close', 'PENDING_APPROVAL'),
+  ('SC-069', 'E', 'DATES', 'close', '2026-05-05 2026-05-05'),
+  ('SC-069', 'E', 'STEP', 'close-approve', 'POSTED J50'),
+  ('SC-069', 'E', 'DATES', 'close-approve', '2026-05-05 2026-05-05'),
+  ('SC-069', 'E', 'RESULT', 'close-approve', 'approvalStatus'),
+  ('SC-069', 'E', 'STEP', 'reconcile', 'COMPLETED'),
+  ('SC-069', 'E', 'DATES', 'reconcile', '2026-05-05 2026-05-05'),
+  ('SC-069', 'E', 'RESULT', 'reconcile', 'checks'),
+  ('SC-069', 'E', 'JOURNAL', 'J1'
+    , 'LND 2026-04-30 001 001/1200/001700000002/IDR/D/1000050.00 001/2010/001400000002/'
+    concat 'IDR/C/1000050.00 001/2010/001400000002/IDR/D/10001.00 001/4010/-/IDR/C/10001.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J2'
+    , 'LND 2026-04-30 003 003/1200/003700000001/IDR/D/11684094.00 003/2010/003400000001'
+    concat '/IDR/C/11684094.00 003/2010/003400000001/IDR/D/116841.00 003/4010/-/IDR/C/116841'
+    concat '.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J3'
+    , 'TIC 2026-04-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J4', 'ACS 2026-04-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
+  ('SC-069', 'E', 'JOURNAL', 'J5'
+    , 'ACS 2026-04-30 000 001/2100/-/IDR/C/4778.00 001/5010/-/IDR/D/4778.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J6', 'ACS 2026-04-30 000 001/2100/-/SGD/C/.01 001/5010/-/SGD/D/.01'),
+  ('SC-069', 'E', 'JOURNAL', 'J7', 'ACS 2026-04-30 000 001/2100/-/USD/C/.03 001/5010/-/USD/D/.03'),
+  ('SC-069', 'E', 'JOURNAL', 'J8'
+    , 'ACS 2026-04-30 000 002/2100/-/IDR/C/2699.00 002/5010/-/IDR/D/2699.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J9', 'ACS 2026-04-30 000 002/2100/-/USD/C/.14 002/5010/-/USD/D/.14'),
+  ('SC-069', 'E', 'JOURNAL', 'J10'
+    , 'ACS 2026-04-30 000 003/2100/-/IDR/C/49529.00 003/5010/-/IDR/D/49529.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J11'
+    , 'ACT 2026-04-30 000 001/2100/-/IDR/C/2671.00 001/5020/-/IDR/D/2671.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J12'
+    , 'INC 2026-04-30 000 001/2010/001400000001/IDR/C/2055.00 001/2010/001400000001/IDR'
+    concat '/D/206.00 001/2100/-/IDR/D/2055.00 001/2200/-/IDR/C/206.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J13'
+    , 'INC 2026-04-30 000 001/2010/001400000002/IDR/C/482.00 001/2010/001400000002/IDR/'
+    concat 'D/48.00 001/2100/-/IDR/D/482.00 001/2200/-/IDR/C/48.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J14'
+    , 'INC 2026-04-30 000 001/2010/001400000003/IDR/C/307.00 001/2100/-/IDR/D/307.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J15'
+    , 'INC 2026-04-30 000 001/2010/001400000005/IDR/C/55.00 001/2100/-/IDR/D/55.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J16'
+    , 'INC 2026-04-30 000 001/2010/001400000006/IDR/C/110.00 001/2100/-/IDR/D/110.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J17'
+    , 'INC 2026-04-30 000 001/2010/001400000007/IDR/C/164.00 001/2100/-/IDR/D/164.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J18'
+    , 'INC 2026-04-30 000 001/2020/001410000001/IDR/C/1605.00 001/2020/001410000001/IDR'
+    concat '/D/161.00 001/2100/-/IDR/D/1605.00 001/2200/-/IDR/C/161.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J19'
+    , 'INC 2026-04-30 000 001/2010/001420000001/USD/C/.03 001/2100/-/USD/D/.03'),
+  ('SC-069', 'E', 'JOURNAL', 'J20'
+    , 'INC 2026-04-30 000 001/2010/001420000002/SGD/C/.01 001/2100/-/SGD/D/.01'),
+  ('SC-069', 'E', 'JOURNAL', 'J21'
+    , 'INC 2026-04-30 000 001/2010/001420000003/EUR/C/.01 001/2100/-/EUR/D/.01'),
+  ('SC-069', 'E', 'JOURNAL', 'J22'
+    , 'INC 2026-04-30 000 002/2010/002400000001/IDR/C/2466.00 002/2010/002400000001/IDR'
+    concat '/D/247.00 002/2100/-/IDR/D/2466.00 002/2200/-/IDR/C/247.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J23'
+    , 'INC 2026-04-30 000 002/2010/002400000002/IDR/C/233.00 002/2100/-/IDR/D/233.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J24'
+    , 'INC 2026-04-30 000 002/2010/002420000001/USD/C/.14 002/2010/002420000001/USD/D/.'
+    concat '01 002/2100/-/USD/D/.14 002/2200/-/USD/C/.01'),
+  ('SC-069', 'E', 'JOURNAL', 'J25'
+    , 'INC 2026-04-30 000 003/2010/003400000001/IDR/C/2954.00 003/2010/003400000001/IDR'
+    concat '/D/295.00 003/2100/-/IDR/D/2954.00 003/2200/-/IDR/C/295.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J26'
+    , 'INC 2026-04-30 000 003/2020/003410000001/IDR/C/46575.00 003/2020/003410000001/ID'
+    concat 'R/D/4658.00 003/2100/-/IDR/D/46575.00 003/2200/-/IDR/C/4658.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J27'
+    , 'FEE 2026-04-30 000 001/2010/001400000001/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-069', 'E', 'JOURNAL', 'J28'
+    , 'FEE 2026-04-30 000 001/2010/001400000002/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-069', 'E', 'JOURNAL', 'J29'
+    , 'FEE 2026-04-30 000 001/2010/001400000003/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-069', 'E', 'JOURNAL', 'J30'
+    , 'FEE 2026-04-30 000 001/2010/001400000005/IDR/D/5055.00 001/4010/-/IDR/C/5055.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J31'
+    , 'FEE 2026-04-30 000 001/2010/001400000007/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-069', 'E', 'JOURNAL', 'J32'
+    , 'FEE 2026-04-30 000 001/2020/001410000001/IDR/D/25000.00 001/4010/-/IDR/C/25000.0'
+    concat '0'),
+  ('SC-069', 'E', 'JOURNAL', 'J33'
+    , 'FEE 2026-04-30 000 002/2010/002400000001/IDR/D/10000.00 002/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-069', 'E', 'JOURNAL', 'J34'
+    , 'FEE 2026-04-30 000 003/2010/003400000001/IDR/D/10000.00 003/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-069', 'E', 'JOURNAL', 'J35'
+    , 'FEE 2026-04-30 000 003/2020/003410000001/IDR/D/25000.00 003/4010/-/IDR/C/25000.0'
+    concat '0'),
+  ('SC-069', 'E', 'JOURNAL', 'J36'
+    , 'TDM 2026-05-04 000 001/2010/001400000001/IDR/C/27603.00 001/2010/001400000001/ID'
+    concat 'R/D/2760.00 001/2100/-/IDR/D/27603.00 001/2200/-/IDR/C/2760.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J37'
+    , 'LNI 2026-05-04 000 001/1210/-/IDR/D/120000.00 001/4020/-/IDR/C/120000.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J38'
+    , 'LNI 2026-05-04 000 001/1210/-/IDR/D/110538.00 001/4020/-/IDR/C/110538.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J39'
+    , 'LNI 2026-05-04 000 001/1210/-/IDR/D/100982.00 001/4020/-/IDR/C/100982.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J40'
+    , 'LNI 2026-05-04 000 001/1210/-/IDR/D/91330.00 001/4020/-/IDR/C/91330.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J41'
+    , 'LNO 2026-05-04 001 001/1200/001700000001/IDR/C/12000000.00 001/1210/-/IDR/C/4228'
+    concat '50.00 001/2020/001410000001/IDR/D/12428214.00 001/4020/-/IDR/C/5364.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J42'
+    , 'ACS 2026-05-04 000 001/2100/-/IDR/C/793.00 001/5010/-/IDR/D/793.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J43'
+    , 'ACS 2026-05-04 000 001/2100/-/USD/C/.01 001/5010/-/USD/D/.01'),
+  ('SC-069', 'E', 'JOURNAL', 'J44'
+    , 'ACS 2026-05-04 000 002/2100/-/IDR/C/674.00 002/5010/-/IDR/D/674.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J45'
+    , 'ACS 2026-05-04 000 002/2100/-/USD/C/.03 002/5010/-/USD/D/.03'),
+  ('SC-069', 'E', 'JOURNAL', 'J46'
+    , 'ACS 2026-05-04 000 003/2100/-/IDR/C/12382.00 003/5010/-/IDR/D/12382.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J47'
+    , 'ACT 2026-05-04 000 001/2100/-/IDR/C/24932.00 001/5020/-/IDR/D/24932.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J48'
+    , 'TDM 2026-05-05 000 001/2010/001400000001/IDR/C/24932.00 001/2010/001400000001/ID'
+    concat 'R/D/2493.00 001/2100/-/IDR/D/24932.00 001/2200/-/IDR/C/2493.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J49'
+    , 'TRF 2026-05-05 001 001/2010/001400000001/IDR/D/1909693.00 001/2010/001400000003/'
+    concat 'IDR/C/1909693.00'),
+  ('SC-069', 'E', 'JOURNAL', 'J50'
+    , 'CLS 2026-05-05 001 001/2010/001400000001/IDR/C/7500077.00 001/2010/001400000003/'
+    concat 'IDR/C/77.00 001/2010/001400000003/IDR/D/7500077.00 001/2100/-/IDR/D/77.00'),
+  ('SC-069', 'E', 'NARRATIVE', 'J50', 'Customer request'),
+  ('SC-069', 'E', 'ACCOUNT', '001400000001'
+    , 'IDR ACTIVE NONE 18129515.00 18129515.00 514.384603 514.00'),
+  ('SC-069', 'E', 'ACCOUNT', '001400000002'
+    , 'IDR ACTIVE NONE 8780483.00 8780483.00 120.280589 120.00'),
+  ('SC-069', 'E', 'ACCOUNT', '001400000003', 'IDR CLOSED NONE .00 .00 .000000 .00'),
+  ('SC-069', 'E', 'ACCOUNT', '001400000005', 'IDR ACTIVE NONE 995000.00 .00 13.630137 14.00'),
+  ('SC-069', 'E', 'ACCOUNT', '001400000006'
+    , 'IDR DORMANT NONE 2000110.00 2000110.00 27.398767 27.00'),
+  ('SC-069', 'E', 'ACCOUNT', '001400000007'
+    , 'IDR ACTIVE DEBIT 2990164.00 2990164.00 40.961151 41.00'),
+  ('SC-069', 'E', 'ACCOUNT', '001410000001'
+    , 'IDR ACTIVE NONE 16848230.00 16848230.00 .000000 .00'),
+  ('SC-069', 'E', 'ACCOUNT', '001420000001', 'USD ACTIVE NONE 1000.03 1000.03 .006850 .01'),
+  ('SC-069', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.01 500.01 .003425 .00'),
+  ('SC-069', 'E', 'ACCOUNT', '001420000003', 'EUR ACTIVE NONE 300.01 300.01 .002055 .00'),
+  ('SC-069', 'E', 'ACCOUNT', '001500000001', 'IDR ACTIVE NONE 10000000.00 .00 .000000 .00'),
+  ('SC-069', 'E', 'ACCOUNT', '001700000001', 'IDR CLOSED NONE .00 .00 .000000 .00'),
+  ('SC-069', 'E', 'ACCOUNT', '001700000002', 'IDR ACTIVE NONE 1000050.00 .00 .000000 .00'),
+  ('SC-069', 'E', 'ACCOUNT', '002400000001'
+    , 'IDR ACTIVE NONE 14992219.00 14992219.00 616.118589 616.00'),
+  ('SC-069', 'E', 'ACCOUNT', '002400000002'
+    , 'IDR INACTIVE NONE 4250233.00 4250233.00 58.222370 58.00'),
+  ('SC-069', 'E', 'ACCOUNT', '002420000001', 'USD ACTIVE NONE 5000.13 5000.13 .034247 .03'),
+  ('SC-069', 'E', 'ACCOUNT', '003400000001'
+    , 'IDR ACTIVE NONE 17959912.00 17959912.00 738.078575 738.00'),
+  ('SC-069', 'E', 'ACCOUNT', '003410000001'
+    , 'IDR ACTIVE NONE 850016917.00 850016917.00 11644.067356 11644.00'),
+  ('SC-069', 'E', 'ACCOUNT', '003700000001', 'IDR ACTIVE NONE 11684094.00 .00 .000000 .00'),
+  ('SC-069', 'E', 'GL', '000/1030/IDR', '2000000000.00'),
+  ('SC-069', 'E', 'GL', '000/1110/IDR', '20000000000.00'),
+  ('SC-069', 'E', 'GL', '000/1120/IDR', '20000000000.00'),
+  ('SC-069', 'E', 'GL', '000/1130/IDR', '50000000000.00'),
+  ('SC-069', 'E', 'GL', '000/1140/IDR', '1000000000.00'),
+  ('SC-069', 'E', 'GL', '000/3010/IDR', '-93000000000.00'),
+  ('SC-069', 'E', 'GL', '001/1010/EUR', '300.00'),
+  ('SC-069', 'E', 'GL', '001/1010/IDR', '2010000000.00'),
+  ('SC-069', 'E', 'GL', '001/1010/SGD', '500.00'),
+  ('SC-069', 'E', 'GL', '001/1010/USD', '1000.00'),
+  ('SC-069', 'E', 'GL', '001/1200/IDR', '1000050.00'),
+  ('SC-069', 'E', 'GL', '001/2010/EUR', '-300.01'),
+  ('SC-069', 'E', 'GL', '001/2010/IDR', '-32895272.00'),
+  ('SC-069', 'E', 'GL', '001/2010/SGD', '-500.01'),
+  ('SC-069', 'E', 'GL', '001/2010/USD', '-1000.03'),
+  ('SC-069', 'E', 'GL', '001/2020/IDR', '-16848230.00'),
+  ('SC-069', 'E', 'GL', '001/2030/IDR', '-10000000.00'),
+  ('SC-069', 'E', 'GL', '001/2100/IDR', '-716.00'),
+  ('SC-069', 'E', 'GL', '001/2100/USD', '-.01'),
+  ('SC-069', 'E', 'GL', '001/2200/IDR', '-5668.00'),
+  ('SC-069', 'E', 'GL', '001/3010/IDR', '-1950800000.00'),
+  ('SC-069', 'E', 'GL', '001/4010/IDR', '-80056.00'),
+  ('SC-069', 'E', 'GL', '001/4020/IDR', '-428214.00'),
+  ('SC-069', 'E', 'GL', '001/5010/EUR', '.01'),
+  ('SC-069', 'E', 'GL', '001/5010/IDR', '5571.00'),
+  ('SC-069', 'E', 'GL', '001/5010/SGD', '.01'),
+  ('SC-069', 'E', 'GL', '001/5010/USD', '.04'),
+  ('SC-069', 'E', 'GL', '001/5020/IDR', '52535.00'),
+  ('SC-069', 'E', 'GL', '002/1010/IDR', '5000000000.00'),
+  ('SC-069', 'E', 'GL', '002/1010/USD', '5000.00'),
+  ('SC-069', 'E', 'GL', '002/2010/IDR', '-19242452.00'),
+  ('SC-069', 'E', 'GL', '002/2010/USD', '-5000.13'),
+  ('SC-069', 'E', 'GL', '002/2100/IDR', '-674.00'),
+  ('SC-069', 'E', 'GL', '002/2100/USD', '-.03'),
+  ('SC-069', 'E', 'GL', '002/2200/IDR', '-247.00'),
+  ('SC-069', 'E', 'GL', '002/2200/USD', '-.01'),
+  ('SC-069', 'E', 'GL', '002/3010/IDR', '-4980750000.00'),
+  ('SC-069', 'E', 'GL', '002/4010/IDR', '-10000.00'),
+  ('SC-069', 'E', 'GL', '002/5010/IDR', '3373.00'),
+  ('SC-069', 'E', 'GL', '002/5010/USD', '.17'),
+  ('SC-069', 'E', 'GL', '003/1010/IDR', '1500000000.00'),
+  ('SC-069', 'E', 'GL', '003/1200/IDR', '11684094.00'),
+  ('SC-069', 'E', 'GL', '003/2010/IDR', '-17959912.00'),
+  ('SC-069', 'E', 'GL', '003/2020/IDR', '-850016917.00'),
+  ('SC-069', 'E', 'GL', '003/2100/IDR', '-12382.00'),
+  ('SC-069', 'E', 'GL', '003/2200/IDR', '-4953.00'),
+  ('SC-069', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
+  ('SC-069', 'E', 'GL', '003/4010/IDR', '-151841.00'),
+  ('SC-069', 'E', 'GL', '003/5010/IDR', '61911.00'),
+  ('SC-069', 'E', 'DEPOSIT', '001500000001'
+    , 'ACTIVE 10000000.00 3.250000 2026-03-02 2026-04-02 ROLLOVER_PRINCIPAL');
+
+insert into TEST_FACT (
+  scenario, side, kind, item, fact_value
+) values
+  ('SC-069', 'E', 'LOAN', '001700000001'
+    , 'PAID_OFF 1066185.00 1:PAID:2026-02-02:946185.00:120000.00 2:PAID:2026-03-02:9556'
+    concat '47.00:110538.00 3:PAID:2026-04-02:965203.00:100982.00 4:PAID:2026-05-02:974855.0'
+    concat '0:91330.00 5:CANCELLED:2026-06-02:984604.00:81581.00 6:CANCELLED:2026-07-02:9944'
+    concat '50.00:71735.00 7:CANCELLED:2026-08-02:1004394.00:61791.00 8:CANCELLED:2026-09-02'
+    concat ':1014438.00:51747.00 9:CANCELLED:2026-10-02:1024583.00:41602.00 10:CANCELLED:202'
+    concat '6-11-02:1034829.00:31356.00 11:CANCELLED:2026-12-02:1045177.00:21008.00 12:CANCE'
+    concat 'LLED:2027-01-02:1055635.00:10556.00'),
+  ('SC-069', 'E', 'LOAN', '001700000002'
+    , 'ACTIVE 88853.00 1:SCHEDULED:2026-05-30:78852.00:10001.00 2:SCHEDULED:2026-06-30:'
+    concat '79641.00:9212.00 3:SCHEDULED:2026-07-30:80437.00:8416.00 4:SCHEDULED:2026-08-30:'
+    concat '81242.00:7611.00 5:SCHEDULED:2026-09-30:82054.00:6799.00 6:SCHEDULED:2026-10-30:'
+    concat '82875.00:5978.00 7:SCHEDULED:2026-11-30:83704.00:5149.00 8:SCHEDULED:2026-12-30:'
+    concat '84541.00:4312.00 9:SCHEDULED:2027-01-30:85386.00:3467.00 10:SCHEDULED:2027-02-28'
+    concat ':86240.00:2613.00 11:SCHEDULED:2027-03-30:87102.00:1751.00 12:SCHEDULED:2027-04-'
+    concat '30:87976.00:880.00'),
+  ('SC-069', 'E', 'LOAN', '003700000001'
+    , 'ACTIVE 962942.00 1:SCHEDULED:2026-05-30:846101.00:116841.00 2:SCHEDULED:2026-06-'
+    concat '30:854562.00:108380.00 3:SCHEDULED:2026-07-30:863108.00:99834.00 4:SCHEDULED:202'
+    concat '6-08-30:871739.00:91203.00 5:SCHEDULED:2026-09-30:880456.00:82486.00 6:SCHEDULED'
+    concat ':2026-10-30:889261.00:73681.00 7:SCHEDULED:2026-11-30:898153.00:64789.00 8:SCHED'
+    concat 'ULED:2026-12-30:907135.00:55807.00 9:SCHEDULED:2027-01-30:916206.00:46736.00 10:'
+    concat 'SCHEDULED:2027-02-28:925368.00:37574.00 11:SCHEDULED:2027-03-30:934622.00:28320.'
+    concat '00 12:SCHEDULED:2027-04-30:943968.00:18974.00 13:SCHEDULED:2027-05-30:953415.00:'
+    concat '9534.00'),
+  ('SC-069', 'E', 'BATCH', '1'
+    , 'EOD 2026-04-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:45:0 '
+    concat 'AUDIT_SEAL:COMPLETED:8:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-069', 'E', 'BATCH', '2'
+    , 'EOM 2026-04-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:44:0'),
+  ('SC-069', 'E', 'BATCH', '3'
+    , 'SOD 2026-05-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:4:4 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-069', 'E', 'BATCH', '4'
+    , 'EOD 2026-05-04 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:49:0 '
+    concat 'AUDIT_SEAL:COMPLETED:4:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-069', 'E', 'BATCH', '5'
+    , 'SOD 2026-05-05 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:0:0 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-069', 'E', 'OPEN', 'holds 001400000005:995000.00', '1'),
+  ('SC-069', 'E', 'DAY', 'day', '2026-05-05 OPEN'),
+  ('SC-070', 'E', 'STEP', 'one-debit', 'PENDING_APPROVAL'),
+  ('SC-070', 'E', 'DATES', 'one-debit', '2026-01-30 2026-01-30'),
+  ('SC-070', 'E', 'STEP', 'one-debit-approve', 'COMPLETED'),
+  ('SC-070', 'E', 'DATES', 'one-debit-approve', '2026-01-30 2026-01-30'),
+  ('SC-070', 'E', 'RESULT', 'one-debit-approve', 'approvalStatus'),
+  ('SC-070', 'E', 'STEP', 'till-close', 'POSTED J1'),
+  ('SC-070', 'E', 'DATES', 'till-close', '2026-01-30 2026-01-30'),
+  ('SC-070', 'E', 'RESULT', 'till-close', 'tillDifference'),
+  ('SC-070', 'E', 'STEP', 'eod-january', 'COMPLETED'),
+  ('SC-070', 'E', 'DATES', 'eod-january', '2026-01-30 2026-01-30'),
+  ('SC-070', 'E', 'RESULT', 'eod-january', 'runId runStatus steps'),
+  ('SC-070', 'E', 'STEP', 'eom-january', 'COMPLETED'),
+  ('SC-070', 'E', 'DATES', 'eom-january', '2026-01-30 2026-01-30'),
+  ('SC-070', 'E', 'RESULT', 'eom-january', 'runId runStatus steps'),
+  ('SC-070', 'E', 'STEP', 'sod-february-2', 'COMPLETED'),
+  ('SC-070', 'E', 'DATES', 'sod-february-2', '2026-02-02 2026-02-02'),
+  ('SC-070', 'E', 'RESULT', 'sod-february-2', 'runId runStatus steps'),
+  ('SC-070', 'E', 'STEP', 'eod-february-2', 'COMPLETED'),
+  ('SC-070', 'E', 'DATES', 'eod-february-2', '2026-02-02 2026-02-02'),
+  ('SC-070', 'E', 'RESULT', 'eod-february-2', 'runId runStatus steps'),
+  ('SC-070', 'E', 'JOURNAL', 'J1'
+    , 'TIC 2026-01-30 001 001/1010/-/IDR/D/100000000.00 001/1020/-/IDR/C/100000000.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J2', 'ACS 2026-01-30 000 001/2100/-/EUR/C/.01 001/5010/-/EUR/D/.01'),
+  ('SC-070', 'E', 'JOURNAL', 'J3'
+    , 'ACS 2026-01-30 000 001/2100/-/IDR/C/3542.00 001/5010/-/IDR/D/3542.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J4', 'ACS 2026-01-30 000 001/2100/-/SGD/C/.01 001/5010/-/SGD/D/.01'),
+  ('SC-070', 'E', 'JOURNAL', 'J5', 'ACS 2026-01-30 000 001/2100/-/USD/C/.02 001/5010/-/USD/D/.02'),
+  ('SC-070', 'E', 'JOURNAL', 'J6'
+    , 'ACS 2026-01-30 000 002/2100/-/IDR/C/2024.00 002/5010/-/IDR/D/2024.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J7', 'ACS 2026-01-30 000 002/2100/-/USD/C/.10 002/5010/-/USD/D/.10'),
+  ('SC-070', 'E', 'JOURNAL', 'J8'
+    , 'ACS 2026-01-30 000 003/2100/-/IDR/C/35195.00 003/5010/-/IDR/D/35195.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J9'
+    , 'ACT 2026-01-30 000 001/2100/-/IDR/C/2671.00 001/5020/-/IDR/D/2671.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J10'
+    , 'INC 2026-01-30 000 001/2010/001400000001/IDR/C/1541.00 001/2010/001400000001/IDR'
+    concat '/D/308.00 001/2100/-/IDR/D/1541.00 001/2200/-/IDR/C/308.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J11'
+    , 'INC 2026-01-30 000 001/2010/001400000002/IDR/C/321.00 001/2010/001400000002/IDR/'
+    concat 'D/64.00 001/2100/-/IDR/D/321.00 001/2200/-/IDR/C/64.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J12'
+    , 'INC 2026-01-30 000 001/2010/001400000003/IDR/C/230.00 001/2100/-/IDR/D/230.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J13'
+    , 'INC 2026-01-30 000 001/2010/001400000005/IDR/C/41.00 001/2100/-/IDR/D/41.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J14'
+    , 'INC 2026-01-30 000 001/2010/001400000006/IDR/C/82.00 001/2100/-/IDR/D/82.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J15'
+    , 'INC 2026-01-30 000 001/2010/001400000007/IDR/C/123.00 001/2100/-/IDR/D/123.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J16'
+    , 'INC 2026-01-30 000 001/2020/001410000001/IDR/C/1204.00 001/2020/001410000001/IDR'
+    concat '/D/241.00 001/2100/-/IDR/D/1204.00 001/2200/-/IDR/C/241.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J17'
+    , 'INC 2026-01-30 000 001/2010/001420000001/USD/C/.02 001/2100/-/USD/D/.02'),
+  ('SC-070', 'E', 'JOURNAL', 'J18'
+    , 'INC 2026-01-30 000 001/2010/001420000002/SGD/C/.01 001/2100/-/SGD/D/.01'),
+  ('SC-070', 'E', 'JOURNAL', 'J19'
+    , 'INC 2026-01-30 000 001/2010/001420000003/EUR/C/.01 001/2100/-/EUR/D/.01'),
+  ('SC-070', 'E', 'JOURNAL', 'J20'
+    , 'INC 2026-01-30 000 002/2010/002400000001/IDR/C/1849.00 002/2010/002400000001/IDR'
+    concat '/D/370.00 002/2100/-/IDR/D/1849.00 002/2200/-/IDR/C/370.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J21'
+    , 'INC 2026-01-30 000 002/2010/002400000002/IDR/C/175.00 002/2100/-/IDR/D/175.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J22'
+    , 'INC 2026-01-30 000 002/2010/002420000001/USD/C/.10 002/2010/002420000001/USD/D/.'
+    concat '02 002/2100/-/USD/D/.10 002/2200/-/USD/C/.02'),
+  ('SC-070', 'E', 'JOURNAL', 'J23'
+    , 'INC 2026-01-30 000 003/2010/003400000001/IDR/C/263.00 003/2100/-/IDR/D/263.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J24'
+    , 'INC 2026-01-30 000 003/2020/003410000001/IDR/C/34932.00 003/2020/003410000001/ID'
+    concat 'R/D/6986.00 003/2100/-/IDR/D/34932.00 003/2200/-/IDR/C/6986.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J25'
+    , 'FEE 2026-01-30 000 001/2010/001400000001/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-070', 'E', 'JOURNAL', 'J26'
+    , 'FEE 2026-01-30 000 001/2010/001400000002/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-070', 'E', 'JOURNAL', 'J27'
+    , 'FEE 2026-01-30 000 001/2010/001400000003/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-070', 'E', 'JOURNAL', 'J28'
+    , 'FEE 2026-01-30 000 001/2010/001400000005/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-070', 'E', 'JOURNAL', 'J29'
+    , 'FEE 2026-01-30 000 001/2010/001400000007/IDR/D/10000.00 001/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-070', 'E', 'JOURNAL', 'J30'
+    , 'FEE 2026-01-30 000 001/2020/001410000001/IDR/D/25000.00 001/4010/-/IDR/C/25000.0'
+    concat '0'),
+  ('SC-070', 'E', 'JOURNAL', 'J31'
+    , 'FEE 2026-01-30 000 002/2010/002400000001/IDR/D/10000.00 002/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-070', 'E', 'JOURNAL', 'J32'
+    , 'FEE 2026-01-30 000 003/2010/003400000001/IDR/D/10000.00 003/4010/-/IDR/C/10000.0'
+    concat '0'),
+  ('SC-070', 'E', 'JOURNAL', 'J33'
+    , 'FEE 2026-01-30 000 003/2020/003410000001/IDR/D/25000.00 003/4010/-/IDR/C/25000.0'
+    concat '0'),
+  ('SC-070', 'E', 'JOURNAL', 'J34'
+    , 'TDM 2026-02-02 000 001/2010/001400000001/IDR/C/27603.00 001/2010/001400000001/ID'
+    concat 'R/D/5521.00 001/2100/-/IDR/D/27603.00 001/2200/-/IDR/C/5521.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J35'
+    , 'LNI 2026-02-02 000 001/1210/-/IDR/D/120000.00 001/4020/-/IDR/C/120000.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J36'
+    , 'LNR 2026-02-02 000 001/1200/001700000001/IDR/C/946185.00 001/1210/-/IDR/C/120000'
+    concat '.00 001/2010/001400000002/IDR/D/1066185.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J37'
+    , 'ACS 2026-02-02 000 001/2100/-/IDR/C/1166.00 001/5010/-/IDR/D/1166.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J38'
+    , 'ACS 2026-02-02 000 001/2100/-/USD/C/.01 001/5010/-/USD/D/.01'),
+  ('SC-070', 'E', 'JOURNAL', 'J39'
+    , 'ACS 2026-02-02 000 002/2100/-/IDR/C/674.00 002/5010/-/IDR/D/674.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J40'
+    , 'ACS 2026-02-02 000 002/2100/-/USD/C/.03 002/5010/-/USD/D/.03'),
+  ('SC-070', 'E', 'JOURNAL', 'J41'
+    , 'ACS 2026-02-02 000 003/2100/-/IDR/C/11732.00 003/5010/-/IDR/D/11732.00'),
+  ('SC-070', 'E', 'JOURNAL', 'J42'
+    , 'ACT 2026-02-02 000 001/2100/-/IDR/C/890.00 001/5020/-/IDR/D/890.00'),
+  ('SC-070', 'E', 'ACCOUNT', '001400000001'
+    , 'IDR ACTIVE NONE 12513315.00 12513315.00 514.245822 514.00'),
+  ('SC-070', 'E', 'ACCOUNT', '001400000002'
+    , 'IDR ACTIVE NONE 6724072.00 6724072.00 92.110575 92.00'),
+  ('SC-070', 'E', 'ACCOUNT', '001400000003'
+    , 'IDR ACTIVE NONE 5590230.00 5590230.00 76.578493 77.00'),
+  ('SC-070', 'E', 'ACCOUNT', '001400000005'
+    , 'IDR ACTIVE NONE 990041.00 990041.00 13.562205 14.00'),
+  ('SC-070', 'E', 'ACCOUNT', '001400000006'
+    , 'IDR DORMANT NONE 2000082.00 2000082.00 27.398384 27.00'),
+  ('SC-070', 'E', 'ACCOUNT', '001400000007'
+    , 'IDR ACTIVE DEBIT 2990123.00 2990123.00 40.960589 41.00'),
+  ('SC-070', 'E', 'ACCOUNT', '001410000001'
+    , 'IDR ACTIVE NONE 29275963.00 29275963.00 401.040589 401.00'),
+  ('SC-070', 'E', 'ACCOUNT', '001420000001', 'USD ACTIVE NONE 1000.02 1000.02 .006849 .01'),
+  ('SC-070', 'E', 'ACCOUNT', '001420000002', 'SGD ACTIVE NONE 500.01 500.01 .003425 .00'),
+  ('SC-070', 'E', 'ACCOUNT', '001420000003', 'EUR ACTIVE NONE 300.01 300.01 .002055 .00'),
+  ('SC-070', 'E', 'ACCOUNT', '001500000001', 'IDR ACTIVE NONE 10000000.00 .00 890.410959 890.00'),
+  ('SC-070', 'E', 'ACCOUNT', '001700000001', 'IDR ACTIVE NONE 11053815.00 .00 .000000 .00'),
+  ('SC-070', 'E', 'ACCOUNT', '002400000001'
+    , 'IDR ACTIVE NONE 14991479.00 14991479.00 616.088178 616.00'),
+  ('SC-070', 'E', 'ACCOUNT', '002400000002'
+    , 'IDR INACTIVE NONE 4250175.00 4250175.00 58.221575 58.00'),
+  ('SC-070', 'E', 'ACCOUNT', '002420000001', 'USD ACTIVE NONE 5000.08 5000.08 .034247 .03'),
+  ('SC-070', 'E', 'ACCOUNT', '003400000001'
+    , 'IDR ACTIVE NONE 6390263.00 6390263.00 87.537849 88.00'),
+  ('SC-070', 'E', 'ACCOUNT', '003410000001'
+    , 'IDR ACTIVE NONE 850002946.00 850002946.00 11643.875973 11644.00'),
+  ('SC-070', 'E', 'GL', '000/1030/IDR', '2000000000.00'),
+  ('SC-070', 'E', 'GL', '000/1110/IDR', '20000000000.00'),
+  ('SC-070', 'E', 'GL', '000/1120/IDR', '20000000000.00'),
+  ('SC-070', 'E', 'GL', '000/1130/IDR', '50000000000.00'),
+  ('SC-070', 'E', 'GL', '000/1140/IDR', '1000000000.00'),
+  ('SC-070', 'E', 'GL', '000/3010/IDR', '-93000000000.00'),
+  ('SC-070', 'E', 'GL', '001/1010/EUR', '300.00'),
+  ('SC-070', 'E', 'GL', '001/1010/IDR', '2010000000.00'),
+  ('SC-070', 'E', 'GL', '001/1010/SGD', '500.00'),
+  ('SC-070', 'E', 'GL', '001/1010/USD', '1000.00'),
+  ('SC-070', 'E', 'GL', '001/1200/IDR', '11053815.00'),
+  ('SC-070', 'E', 'GL', '001/2010/EUR', '-300.01'),
+  ('SC-070', 'E', 'GL', '001/2010/IDR', '-30807863.00'),
+  ('SC-070', 'E', 'GL', '001/2010/SGD', '-500.01'),
+  ('SC-070', 'E', 'GL', '001/2010/USD', '-1000.02'),
+  ('SC-070', 'E', 'GL', '001/2020/IDR', '-29275963.00'),
+  ('SC-070', 'E', 'GL', '001/2030/IDR', '-10000000.00'),
+  ('SC-070', 'E', 'GL', '001/2100/IDR', '-2056.00'),
+  ('SC-070', 'E', 'GL', '001/2100/USD', '-.01'),
+  ('SC-070', 'E', 'GL', '001/2200/IDR', '-6134.00'),
+  ('SC-070', 'E', 'GL', '001/3010/IDR', '-1950800000.00'),
+  ('SC-070', 'E', 'GL', '001/4010/IDR', '-75000.00'),
+  ('SC-070', 'E', 'GL', '001/4020/IDR', '-120000.00'),
+  ('SC-070', 'E', 'GL', '001/5010/EUR', '.01'),
+  ('SC-070', 'E', 'GL', '001/5010/IDR', '4708.00'),
+  ('SC-070', 'E', 'GL', '001/5010/SGD', '.01'),
+  ('SC-070', 'E', 'GL', '001/5010/USD', '.03'),
+  ('SC-070', 'E', 'GL', '001/5020/IDR', '28493.00'),
+  ('SC-070', 'E', 'GL', '002/1010/IDR', '5000000000.00'),
+  ('SC-070', 'E', 'GL', '002/1010/USD', '5000.00'),
+  ('SC-070', 'E', 'GL', '002/2010/IDR', '-19241654.00'),
+  ('SC-070', 'E', 'GL', '002/2010/USD', '-5000.08'),
+  ('SC-070', 'E', 'GL', '002/2100/IDR', '-674.00'),
+  ('SC-070', 'E', 'GL', '002/2100/USD', '-.03'),
+  ('SC-070', 'E', 'GL', '002/2200/IDR', '-370.00'),
+  ('SC-070', 'E', 'GL', '002/2200/USD', '-.02'),
+  ('SC-070', 'E', 'GL', '002/3010/IDR', '-4980750000.00'),
+  ('SC-070', 'E', 'GL', '002/4010/IDR', '-10000.00'),
+  ('SC-070', 'E', 'GL', '002/5010/IDR', '2698.00'),
+  ('SC-070', 'E', 'GL', '002/5010/USD', '.13'),
+  ('SC-070', 'E', 'GL', '003/1010/IDR', '1500000000.00'),
+  ('SC-070', 'E', 'GL', '003/2010/IDR', '-6390263.00'),
+  ('SC-070', 'E', 'GL', '003/2020/IDR', '-850002946.00'),
+  ('SC-070', 'E', 'GL', '003/2100/IDR', '-11732.00'),
+  ('SC-070', 'E', 'GL', '003/2200/IDR', '-6986.00'),
+  ('SC-070', 'E', 'GL', '003/3010/IDR', '-643600000.00'),
+  ('SC-070', 'E', 'GL', '003/4010/IDR', '-35000.00'),
+  ('SC-070', 'E', 'GL', '003/5010/IDR', '46927.00'),
+  ('SC-070', 'E', 'DEPOSIT', '001500000001'
+    , 'ACTIVE 10000000.00 3.250000 2026-02-02 2026-03-02 ROLLOVER_PRINCIPAL'),
+  ('SC-070', 'E', 'LOAN', '001700000001'
+    , 'ACTIVE 1066185.00 1:PAID:2026-02-02:946185.00:120000.00 2:SCHEDULED:2026-03-02:9'
+    concat '55647.00:110538.00 3:SCHEDULED:2026-04-02:965203.00:100982.00 4:SCHEDULED:2026-0'
+    concat '5-02:974855.00:91330.00 5:SCHEDULED:2026-06-02:984604.00:81581.00 6:SCHEDULED:20'
+    concat '26-07-02:994450.00:71735.00 7:SCHEDULED:2026-08-02:1004394.00:61791.00 8:SCHEDUL'
+    concat 'ED:2026-09-02:1014438.00:51747.00 9:SCHEDULED:2026-10-02:1024583.00:41602.00 10:'
+    concat 'SCHEDULED:2026-11-02:1034829.00:31356.00 11:SCHEDULED:2026-12-02:1045177.00:2100'
+    concat '8.00 12:SCHEDULED:2027-01-02:1055635.00:10556.00'),
+  ('SC-070', 'E', 'BATCH', '1'
+    , 'EOD 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:0:0 SAVINGS_ACCRUAL:COMPLETED:15:7 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:1:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:42:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-070', 'E', 'BATCH', '2'
+    , 'EOM 2026-01-30 COMPLETED 1 PRECHECK:COMPLETED:1:0 INTEREST_CAPITALISATION:COMPLE'
+    concat 'TED:15:15 MONTHLY_FEE:COMPLETED:9:9 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETE'
+    concat 'D:43:0'),
+  ('SC-070', 'E', 'BATCH', '3'
+    , 'SOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 ROLL_DATE:COMPLETED:1:0 TD_MAT'
+    concat 'URITY:COMPLETED:1:1 LOAN_DUE:COMPLETED:1:1 OPEN_DAY:COMPLETED:1:0'),
+  ('SC-070', 'E', 'BATCH', '4'
+    , 'EOD 2026-02-02 COMPLETED 1 PRECHECK:COMPLETED:1:0 EXPIRE_APPROVALS:COMPLETED:0:0'
+    concat ' LOAN_AUTODEBIT:COMPLETED:1:1 SAVINGS_ACCRUAL:COMPLETED:15:5 TD_ACCRUAL:COMPLETE'
+    concat 'D:1:1 DORMANCY:COMPLETED:0:0 RECONCILE:COMPLETED:8:0 GL_SNAPSHOT:COMPLETED:48:0 '
+    concat 'AUDIT_SEAL:COMPLETED:3:0 CLOSE_DAY:COMPLETED:1:0'),
+  ('SC-070', 'E', 'OPEN', 'riskFlags R03_VELOCITY:1066185.00', '1'),
+  ('SC-070', 'E', 'DAY', 'day', '2026-02-02 CLOSED');

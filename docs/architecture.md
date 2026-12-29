@@ -52,13 +52,13 @@ starts.
 
 ## One contract
 
-[contracts/SPEC.md](../contracts/SPEC.md) describes the behaviour, the JSON catalogues beside it hold the values, and 68 scenarios
+[contracts/SPEC.md](../contracts/SPEC.md) describes the behaviour, the JSON catalogues beside it hold the values, and 70 scenarios
 say what has to come out. The engines share no code. If one had been derived from another, a wrong rule would be wrong
 everywhere and a comparison would prove nothing.
 
 ```mermaid
 flowchart LR
-    contract["SPEC.md, catalogues<br/>and 68 scenarios"]
+    contract["SPEC.md, catalogues<br/>and 70 scenarios"]
     contract --> oracle["Oracle<br/>Python"] --> expected["Expected<br/>documents"]
     contract --> engines["Three engines<br/>RPG, Java, TypeScript"] --> actual["Actual<br/>documents"]
     expected --> compare{"Equal?"}

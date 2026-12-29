@@ -70,4 +70,6 @@ export const scenarios = dictionary(en, {
   'SC-066': 'Aturan jumlah untuk risiko hanya melihat rupiah',
   'SC-067': 'Spasi dan karakter kontrol dalam teks permintaan',
   'SC-068': 'Hari sebelum akrual awal mengambil kembali bunga, dan hari berikutnya mengembalikannya',
+  'SC-069': 'Pembulatan tepat di setengah, blokir dana terhadap biaya, dan pelunasan setelah akhir pekan',
+  'SC-070': 'Penagihan angsuran menimbulkan tanda risiko yang tidak disebut oleh batch',
 })

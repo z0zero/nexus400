@@ -1,6 +1,6 @@
 # Testing
 
-Three engines have to follow one contract, so the most important test is the same for all of them: 68 shared scenarios with an
+Three engines have to follow one contract, so the most important test is the same for all of them: 70 shared scenarios with an
 expected result that none of the engines calculated. Around it, each part has tests for what a scenario cannot show, such as
 requests that arrive at the same time, a killed process or a page on a small screen.
 
