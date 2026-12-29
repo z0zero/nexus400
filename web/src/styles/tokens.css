@@ -88,18 +88,28 @@
   --gap-row: 16px;
 }
 
+/* A finger needs the room at any row height, so both rules name the density too and win against the one above. */
 @media (pointer: coarse) {
-  :root {
+  :root,
+  :root[data-density='comfortable'] {
     --row: 48px;
     --control: 48px;
     --button: 48px;
   }
+
+  :root[data-density='comfortable'] {
+    --row: 56px;
+  }
 }
 
 @media (max-width: 720px) {
-  :root {
+  :root,
+  :root[data-density='comfortable'] {
     --control: 48px;
     --button: 48px;
+  }
+
+  :root {
     --pad: 12px;
     --gutter: 16px;
     --dock: 100px;
