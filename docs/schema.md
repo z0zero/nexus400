@@ -125,7 +125,7 @@ exists only in a PostgreSQL sandbox. It remembers the last journal of the seed.
 The Java server reads the catalogues of the contract from its resources: roles, limits, fees, rails, holidays, product terms
 and error texts. RPG programs read them from tables, which the build fills from the same catalogue files. That explains most of
 the following tables. Three others, `request_lock`, `vault_lock` and `audit_lock`, are rows to lock. PostgreSQL uses advisory
-locks and a table lock for the same purpose. [ADR 0007](adr/0007-lock-order.md) has the order of the locks.
+locks and a table lock for the same purpose. [ADR 0007](adr/0007-lock-order-and-bounded-retry.md) has the order of the locks.
 
 `bank_parameter` is the counterpart of `parameter` in PostgreSQL.
 
