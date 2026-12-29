@@ -4,7 +4,7 @@ Shows every state that a browser test inspects, and every route, in all widths, 
 notice: a cut word, two texts on each other, a control too small for a finger, a focus nobody sees.
 
 ```
-npm run quality                                        # everything, about an hour
+npm run quality                                        # everything, about half an hour
 npm run quality -- --project=states-id cash            # one language and the tests with this name
 QUALITY_DRAFT=1 npm run quality                        # layout only, light theme, no pictures: while a style is being repaired
 npm run visual                                         # the few stored pictures, see below

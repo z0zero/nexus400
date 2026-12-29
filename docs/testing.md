@@ -62,7 +62,7 @@ The server tests and the pages on the server need Docker. The browser suites nee
 cd web && npx playwright install chromium
 ```
 
-All looks take about an hour. [web/README.md](../web/README.md#tests), [the quality matrix](../web/e2e/quality/README.md),
+All looks take about half an hour. [web/README.md](../web/README.md#tests), [the quality matrix](../web/e2e/quality/README.md),
 [tools/rpgrun](../tools/rpgrun/README.md) and [tools/rpgcheck](../tools/rpgcheck/README.md) describe their suites in detail.
 
 Skipped browser tests are cases that make no sense for one of the two screens, for example printing from a phone. No server test
@@ -163,5 +163,4 @@ git checkout tools/oracle/nxoracle/money.py
 [quality.yml](../.github/workflows/quality.yml) runs once a week. It also builds the images, starts the sandbox, tests the alert
 rules and looks for secrets and licences. Its jobs may only read the repository and deploy nothing.
 
-The table lists of `tools/schema` are not part of it yet. No run of these workflows on a CI host is recorded, so their status is
-STATICALLY REVIEWED.
+No run of these workflows on a CI host is recorded, so their status is STATICALLY REVIEWED.

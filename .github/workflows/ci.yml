@@ -253,7 +253,9 @@ jobs:
       - run: node --test 'tools/parity/test/*.test.mjs' 'tools/evidence/test/*.test.mjs'
       - name: The evidence index is current and no file contradicts itself
         run: node tools/evidence/index.mjs --check
-      - run: node --test 'tools/docs/*.test.mjs'
+      - run: node --test 'tools/docs/*.test.mjs' 'tools/schema/*.test.mjs'
+      - name: The table lists name what the sources of both databases define
+        run: node tools/schema/tables.mjs --check
       - name: Links, named files and the labels of the documents
         run: node tools/docs/check.mjs
       - name: The table of the data profiles comes from the evidence
