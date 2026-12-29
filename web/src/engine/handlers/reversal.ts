@@ -17,7 +17,7 @@ export function reversedLines(journal: Journal): DraftLine[] {
 }
 
 /** Posts a compensating journal. Inter-branch lines are swapped too, so no new ones are needed. */
-export function postReversal(context: CommandContext, original: Journal, originBranch: string, narrative: string): Journal {
+export function postReversal(context: CommandContext, original: Journal, originBranch: string, narrative: string | null): Journal {
   return postRequired(context, {
     txnCode: 'REV', originBranch, narrative, reversalOf: original.reference, lines: reversedLines(original),
     ...(original.tillId === null ? {} : { tillId: original.tillId }),
@@ -90,9 +90,9 @@ export const reversalHandlers: HandlerTable = {
       summary: `Reversal of ${original.reference} ${original.txnCode} ${amountText(amount, currency)}`,
       authority: isManualJournal(original) ? null : { amount, currency },
       post: () => {
-        const journal = postReversal(context, original, originBranch, `Reversal of ${original.reference}: ${payload.reason}`)
+        const journal = postReversal(context, original, originBranch, payload.reason)
         if (till) moveCash(context, till, original.txnCode === 'DEP' ? 'OUT' : 'IN', amount)
-        return posted(journal, { reversalOf: original.reference })
+        return posted(journal)
       },
     }
   },

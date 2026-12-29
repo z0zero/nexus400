@@ -53,7 +53,7 @@ export const productHandlers: HandlerTable = {
           accountNo: account.accountNo, linkedAccountNo: from.accountNo, principal: formatMoney(amount), rate: item.rate ?? '0.000000',
           termMonths, startDate, maturityDate, instruction: payload.instruction, status: 'ACTIVE', rolloverCount: 0,
         })
-        return posted(journal, { accountNo: account.accountNo, maturityDate, rate: item.rate })
+        return posted(journal, { accountNo: account.accountNo })
       },
     }
   },
@@ -65,10 +65,7 @@ export const productHandlers: HandlerTable = {
       originBranch,
       summary: `Early break of ${displayAccount(account.accountNo)}, principal ${amountText(parseMoney(account.ledgerBalance), account.currency)}`,
       authority: null,
-      post: () => {
-        const forfeited = account.accruedPosted
-        return { journal: breakDeposit(context, deposit, originBranch), result: { accountNo: account.accountNo, forfeitedInterest: forfeited } }
-      },
+      post: () => ({ journal: breakDeposit(context, deposit, originBranch, payload.reason) }),
     }
   },
 
@@ -119,7 +116,7 @@ export const productHandlers: HandlerTable = {
           accountNo: account.accountNo, settlementAccountNo: settlement.accountNo, principal: formatMoney(principal), rate: item.rate ?? '0.000000',
           penaltyRate: item.penaltyRate ?? '0.000000', termMonths: payload.termMonths, startDate, payment: formatMoney(plan.payment), status: 'ACTIVE', instalments: plan.instalments,
         })
-        return posted(journal, { accountNo: account.accountNo, payment: formatMoney(plan.payment), provisionFee: formatMoney(charge) })
+        return posted(journal, { accountNo: account.accountNo })
       },
     }
   },
@@ -136,9 +133,7 @@ export const productHandlers: HandlerTable = {
       originBranch,
       summary: `Instalment ${instalment.number} of ${displayAccount(loan.accountNo)} ${amountText(due.total, BASE_CURRENCY)}`,
       authority: { amount: due.total, currency: BASE_CURRENCY },
-      post: () => posted(collectInstalment(context, loan, instalment, from, originBranch), {
-        instalment: instalment.number, principal: formatMoney(due.principal), interest: formatMoney(due.interest), penalty: formatMoney(due.penalty), total: formatMoney(due.total),
-      }),
+      post: () => posted(collectInstalment(context, loan, instalment, from, originBranch)),
     }
   },
 
@@ -153,9 +148,7 @@ export const productHandlers: HandlerTable = {
       originBranch,
       summary: `Payoff of ${displayAccount(loan.accountNo)} ${amountText(quote.total, BASE_CURRENCY)}`,
       authority: { amount: quote.total, currency: BASE_CURRENCY },
-      post: () => posted(payOffLoan(context, loan, from, originBranch), {
-        principal: formatMoney(quote.principal), interestDue: formatMoney(quote.interestDue), accruedInterest: formatMoney(quote.accruedInterest), penalty: formatMoney(quote.penalty), total: formatMoney(quote.total),
-      }),
+      post: () => posted(payOffLoan(context, loan, from, originBranch)),
     }
   },
 }

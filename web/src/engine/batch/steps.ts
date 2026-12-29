@@ -1,4 +1,4 @@
-/** The work of each batch step. A step returns the number of items it changed. */
+/** The work of each batch step. A step returns the number of records it handled, also when they led to no journal. */
 import { accountByNo, accountsAscending, availableBalance, isTransactional, ledger, productOf } from '../accounts'
 import { sealAudit } from '../audit'
 import { HEAD_OFFICE, glAccounts, tierRate } from '../catalog'
@@ -6,7 +6,7 @@ import { daysBetween, nextBusinessDay } from '../calendar'
 import type { CommandContext } from '../context'
 import { type DraftLine, glBalances, onAccount, onGl, postJournal } from '../journal'
 import { collectInstalment, collectionAmount } from '../loans'
-import { type Minor, absolute, formatMoney, minimum, parseMoney } from '../money'
+import { type Minor, absolute, formatMoney, minimum, parseAccrual, parseMoney } from '../money'
 import { leaveUnansweredOrdersInDoubt } from '../orders'
 import { runReconciliation } from '../reconcile'
 import { type AccrualUpdate, accrualOf, accrueBy, interestTax } from '../rules/interest'
@@ -15,7 +15,8 @@ import type { Account, BatchKind, Loan } from '../types'
 
 export type StepWork = (context: CommandContext) => number
 
-const nothing: StepWork = () => 0
+/** A period batch only looks at the business day, which was checked when the run was admitted. */
+const precheckPeriod: StepWork = () => 1
 const loansAscending = (context: CommandContext): Loan[] => Object.keys(context.state.loans).sort().map((key) => context.state.loans[key] as Loan)
 
 function setDay(context: CommandContext, state: 'CLOSING' | 'CLOSED' | 'OPEN'): number {
@@ -25,13 +26,13 @@ function setDay(context: CommandContext, state: 'CLOSING' | 'CLOSED' | 'OPEN'): 
 
 /** The open tills were checked when the run was admitted. */
 const precheckEndOfDay: StepWork = (context) => {
-  leaveUnansweredOrdersInDoubt(context)
-  return setDay(context, 'CLOSING')
+  const unanswered = leaveUnansweredOrdersInDoubt(context)
+  return setDay(context, 'CLOSING') + unanswered
 }
 
 const expireApprovals: StepWork = (context) => {
   const pending = Object.values(context.state.approvals).filter((approval) => approval.status === 'PENDING')
-  for (const approval of pending) context.work.patch(approval, { status: 'EXPIRED', decidedAt: context.now(), decisionReason: 'Expired at end of day' })
+  for (const approval of pending) context.work.patch(approval, { status: 'EXPIRED', decidedAt: context.now() })
   return pending.length
 }
 
@@ -72,7 +73,7 @@ function accrue(context: CommandContext, txnCode: string, expenseGl: string, acc
     const [debit, credit] = total < 0n ? ['2100', expenseGl] : [expenseGl, '2100']
     const amount = total < 0n ? -total : total
     postJournal(context, {
-      txnCode, originBranch: HEAD_OFFICE, narrative: `Interest accrual to ${nextBusinessDay(today)}`,
+      txnCode, originBranch: HEAD_OFFICE,
       lines: [onGl(branch, debit, currency, 'D', amount), onGl(branch, credit, currency, 'C', amount)],
     })
   }
@@ -123,9 +124,8 @@ const snapshotGl = (kind: BatchKind): StepWork => (context) => {
 
 const capitaliseInterest: StepWork = (context) => {
   const { state, work } = context
-  let count = 0
-  for (const account of accountsAscending(state)) {
-    if (!isTransactional(account) || account.status === 'CLOSED') continue
+  const earning = accountsAscending(state).filter((account) => isTransactional(account) && account.status !== 'CLOSED' && parseAccrual(account.accruedInterest) !== 0n)
+  for (const account of earning) {
     const { branch, currency } = account
     const gross = parseMoney(account.accruedPosted)
     const tax = interestTax(state, gross, currency, ledger(account))
@@ -134,29 +134,28 @@ const capitaliseInterest: StepWork = (context) => {
       lines: [onGl(branch, '2100', currency, 'D', gross), onAccount(account, 'C', gross), onAccount(account, 'D', tax), onGl(branch, '2200', currency, 'C', tax)],
     })
     work.patch(account, { accruedInterest: '0.000000', accruedPosted: '0.00' })
-    if (gross !== 0n) count += 1
   }
-  return count
+  return earning.length
 }
 
 const chargeMonthlyFee: StepWork = (context) => {
   const { state } = context
-  let count = 0
-  for (const account of accountsAscending(state)) {
-    if (!isTransactional(account) || account.status !== 'ACTIVE') continue
+  const monthlyFee = (account: Account): Minor => parseMoney(productOf(account).monthlyFee ?? '0.00')
+  const liable = accountsAscending(state).filter((account) => isTransactional(account) && account.status === 'ACTIVE' && monthlyFee(account) !== 0n)
+  for (const account of liable) {
     const available = availableBalance(state, account)
-    const charge = minimum(parseMoney(productOf(account).monthlyFee ?? '0.00'), available > 0n ? available : 0n)
-    const journal = postJournal(context, {
+    const charge = minimum(monthlyFee(account), available > 0n ? available : 0n)
+    postJournal(context, {
       txnCode: 'FEE', originBranch: HEAD_OFFICE, lines: [onAccount(account, 'D', charge), onGl(account.branch, '4010', account.currency, 'C', charge)],
     })
-    if (journal) count += 1
   }
-  return count
+  return liable.length
 }
 
 /** Moves income and expense balances to retained earnings, one journal per branch and currency. */
 const closeProfitAndLoss: StepWork = (context) => {
   const groups = new Map<string, { income: DraftLine[]; expense: DraftLine[]; net: Minor }>()
+  let closed = 0
   for (const [key, balance] of [...glBalances(context.state)].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const [branch = '', gl = '', currency = ''] = key.split('/')
     const kind = glAccounts.get(gl)?.class
@@ -165,6 +164,7 @@ const closeProfitAndLoss: StepWork = (context) => {
     const line = onGl(branch, gl, currency, balance > 0n ? 'C' : 'D', absolute(balance))
     ;(kind === 'INCOME' ? group.income : group.expense).push(line)
     group.net += balance
+    closed += 1
     groups.set(`${branch}/${currency}`, group)
   }
   for (const key of [...groups.keys()].sort()) {
@@ -172,11 +172,11 @@ const closeProfitAndLoss: StepWork = (context) => {
     const group = groups.get(key)
     if (!group) continue
     postJournal(context, {
-      txnCode: 'YEC', originBranch: HEAD_OFFICE, narrative: `Year-end closing ${context.state.day.businessDate.slice(0, 4)}`,
+      txnCode: 'YEC', originBranch: HEAD_OFFICE,
       lines: [...group.income, ...group.expense, onGl(branch, '3020', currency, group.net > 0n ? 'D' : 'C', absolute(group.net))],
     })
   }
-  return groups.size
+  return closed
 }
 
 const rollDate: StepWork = (context) => {
@@ -206,7 +206,7 @@ const recogniseInstalments: StepWork = (context) => {
     for (const item of due) {
       const interest = parseMoney(item.interest)
       postJournal(context, {
-        txnCode: 'LNI', originBranch: HEAD_OFFICE, narrative: `Instalment ${item.number} of ${loan.accountNo} due ${item.dueDate}`,
+        txnCode: 'LNI', originBranch: HEAD_OFFICE,
         lines: [onGl(branch, '1210', currency, 'D', interest), onGl(branch, '4020', currency, 'C', interest)],
       })
     }
@@ -233,7 +233,7 @@ export const batchSteps: Readonly<Record<BatchKind, readonly (readonly [string, 
     ['AUDIT_SEAL', (context) => sealAudit(context.state, context.work, context.now())],
     ['CLOSE_DAY', (context) => setDay(context, 'CLOSED')],
   ],
-  EOM: [['PRECHECK', nothing], ['INTEREST_CAPITALISATION', capitaliseInterest], ['MONTHLY_FEE', chargeMonthlyFee], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOM')]],
-  EOY: [['PRECHECK', nothing], ['PL_CLOSE', closeProfitAndLoss], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOY')]],
-  SOD: [['PRECHECK', nothing], ['ROLL_DATE', rollDate], ['TD_MATURITY', matureDeposits], ['LOAN_DUE', recogniseInstalments], ['OPEN_DAY', (context) => setDay(context, 'OPEN')]],
+  EOM: [['PRECHECK', precheckPeriod], ['INTEREST_CAPITALISATION', capitaliseInterest], ['MONTHLY_FEE', chargeMonthlyFee], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOM')]],
+  EOY: [['PRECHECK', precheckPeriod], ['PL_CLOSE', closeProfitAndLoss], ['RECONCILE', reconcile], ['GL_SNAPSHOT', snapshotGl('EOY')]],
+  SOD: [['PRECHECK', precheckPeriod], ['ROLL_DATE', rollDate], ['TD_MATURITY', matureDeposits], ['LOAN_DUE', recogniseInstalments], ['OPEN_DAY', (context) => setDay(context, 'OPEN')]],
 }

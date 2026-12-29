@@ -74,7 +74,7 @@ describe('batch', () => {
     if (account) account.ledgerBalance = '12500001.00'
     engine.restore(JSON.stringify(snapshot))
     expect(reconciliationChecks(engine.state).filter((check) => check.result === 'FAIL')).toMatchObject([{ code: 'SUBLEDGER', difference: '1.00' }])
-    for (let count = 0; count < 2; count += 1) expect(run(engine, 'OPER01', 'RECONCILE', {}).result?.overall).toBe('FAIL')
+    for (let count = 0; count < 2; count += 1) expect(run(engine, 'OPER01', 'RECONCILE', {}).result?.checks).toContainEqual({ check: 'SUBLEDGER', result: 'FAIL', difference: '1.00' })
     expect(Object.values(engine.state.exceptions).map((item) => item.type)).toEqual(['SUBLEDGER'])
   })
 

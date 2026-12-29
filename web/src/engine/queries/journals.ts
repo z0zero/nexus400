@@ -1,9 +1,9 @@
 /** Journals with filters, the journal inspector with its timeline, and account statements. */
 import { glAccounts, txnCodes } from '../catalog'
 import { findJournal } from '../journal'
-import { type Minor, formatMoney, parseMoney } from '../money'
+import { type Minor, formatMoney, parseMoney, sum } from '../money'
 import { signedForAccount } from '../state'
-import type { EngineState, Journal } from '../types'
+import type { EngineState, Journal, PaymentOrder } from '../types'
 import { type JournalLineRow, type JournalRow, journalLineRow, journalRow, riskFlagRow } from './rows'
 
 export interface JournalFilter {
@@ -44,36 +44,49 @@ export function journals(state: EngineState, filter: JournalFilter = {}): Journa
   return rows
 }
 
-function orderEvents(state: EngineState, journal: Journal): { orderId: string | null; events: JournalEvent[] } {
-  const order = Object.values(state.orders).find((item) => item.reference === journal.reference || item.settlementReference === journal.reference)
-  if (!order) return { orderId: null, events: [] }
-  const { orderId } = order
-  const events: JournalEvent[] = [{ at: order.createdAt, type: 'ORDER_SENT', user: null, reference: orderId, detail: `${order.rail} to ${order.toBank} ${order.toAccountNo}` }]
-  const doubt = Object.values(state.exceptions).find((item) => item.type === 'RAIL_TIMEOUT' && item.sourceRef === orderId)
-  if (doubt) events.push({ at: doubt.openedAt, type: 'ORDER_IN_DOUBT', user: null, reference: orderId, detail: doubt.detail })
-  if (order.resolvedAt !== null) {
-    const type = order.status === 'SETTLED' ? 'ORDER_SETTLED' : 'ORDER_REJECTED'
-    events.push({ at: order.resolvedAt, type, user: doubt?.resolvedBy ?? null, reference: orderId, detail: order.adapterMessage })
-  }
-  return { orderId, events }
+function orderOf(state: EngineState, { reference }: Journal): PaymentOrder | undefined {
+  return Object.values(state.orders).find((order) => order.reference === reference || order.settlementReference === reference)
 }
 
+function requestEvents(state: EngineState, { approvalId }: Journal): JournalEvent[] {
+  const approval = approvalId === null ? undefined : state.approvals[approvalId]
+  if (!approval) return []
+  const events: JournalEvent[] = [{ at: approval.requestedAt, type: 'REQUESTED', user: approval.maker, reference: approvalId, detail: approval.summary }]
+  if (approval.decidedAt !== null) events.push({ at: approval.decidedAt, type: 'APPROVED', user: approval.checker, reference: approvalId, detail: null })
+  return events
+}
+
+/** The order leaves for the rail and may stay without an answer. The doubt remains part of its history when it is resolved. */
+function sendingEvents(state: EngineState, order: PaymentOrder): JournalEvent[] {
+  const { orderId, createdAt, rail, toBank, toAccountNo } = order
+  const doubt = Object.values(state.exceptions).find((item) => item.type === 'RAIL_TIMEOUT' && item.sourceRef === orderId)
+  return [
+    { at: createdAt, type: 'ORDER_SENT', user: null, reference: orderId, detail: `${rail} to ${toBank} ${toAccountNo}` },
+    ...(doubt ? [{ at: doubt.openedAt, type: 'ORDER_IN_DOUBT', user: null, reference: orderId, detail: doubt.detail } as const] : []),
+  ]
+}
+
+/** Nobody is named when the adapter answered. A person resolves an order with a request of their own, which someone else approves. */
+function finalEvents(state: EngineState, { orderId, status, resolvedAt, settlementReference, adapterMessage }: PaymentOrder): JournalEvent[] {
+  if (resolvedAt === null) return []
+  const resolution = Object.values(state.approvals).find(({ operation, reference }) => operation === 'ORDER_RESOLVE' && reference === settlementReference)
+  return [{ at: resolvedAt, type: status === 'SETTLED' ? 'ORDER_SETTLED' : 'ORDER_REJECTED', user: resolution?.checker ?? null, reference: orderId, detail: resolution ? null : adapterMessage }]
+}
+
+/** Ascending by time. Events are listed in the order in which things happen, and a stable sort keeps it for equal times. */
 function timeline(state: EngineState, journal: Journal): JournalEvent[] {
-  const events: JournalEvent[] = []
-  const approval = journal.approvalId === null ? undefined : state.approvals[journal.approvalId]
-  if (approval) {
-    events.push({ at: approval.requestedAt, type: 'REQUESTED', user: approval.maker, reference: approval.approvalId, detail: approval.summary })
-    if (approval.decidedAt !== null) events.push({ at: approval.decidedAt, type: 'APPROVED', user: approval.checker, reference: approval.approvalId, detail: null })
-  }
-  events.push({ at: journal.postedAt, type: 'POSTED', user: journal.maker, reference: journal.reference, detail: journal.narrative })
-  for (const flag of Object.values(state.riskFlags)) {
-    if (flag.reference === journal.reference) events.push({ at: flag.createdAt, type: 'RISK_FLAGGED', user: null, reference: flag.flagId, detail: flag.rule })
-  }
-  events.push(...orderEvents(state, journal).events)
+  const order = orderOf(state, journal)
   const reversedBy = state.reversals[journal.reference]
   const reversal = reversedBy === undefined ? undefined : findJournal(state, reversedBy)
-  if (reversal) events.push({ at: reversal.postedAt, type: 'REVERSED', user: reversal.maker, reference: reversal.reference, detail: reversal.narrative })
-  // A stable sort keeps the logical order of events that share a timestamp.
+  const events: JournalEvent[] = [
+    ...requestEvents(state, journal),
+    { at: journal.postedAt, type: 'POSTED', user: journal.maker, reference: journal.reference, detail: journal.narrative },
+    ...Object.values(state.riskFlags).filter((flag) => flag.reference === journal.reference)
+      .map((flag): JournalEvent => ({ at: flag.createdAt, type: 'RISK_FLAGGED', user: null, reference: flag.flagId, detail: flag.rule })),
+    ...(order ? sendingEvents(state, order) : []),
+    ...(reversal ? [{ at: reversal.postedAt, type: 'REVERSED', user: reversal.maker, reference: reversal.reference, detail: reversal.narrative } as const] : []),
+    ...(order ? finalEvents(state, order) : []),
+  ]
   return events.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
 }
 
@@ -92,7 +105,7 @@ export function journalDetail(state: EngineState, reference: string): JournalDet
   if (!journal) return null
   return {
     journal: journalRow(state, journal),
-    orderId: orderEvents(state, journal).orderId,
+    orderId: orderOf(state, journal)?.orderId ?? null,
     reversible: txnCodes.get(journal.txnCode)?.reversible === true && state.reversals[reference] === undefined,
     lines: journal.lines.map((line, position) => ({ ...journalLineRow(journal, line, position), gl_name: glAccounts.get(line.gl)?.name ?? '' })),
     events: timeline(state, journal),
@@ -128,7 +141,7 @@ export class TotalsCounter {
   }
 }
 
-type StatementLine = JournalLineRow & { readonly narrative: string; readonly channel: string }
+type StatementLine = JournalLineRow & { readonly narrative: string | null; readonly channel: string }
 
 export interface Statement {
   readonly accountNo: string
@@ -140,28 +153,24 @@ export interface Statement {
   readonly lines: readonly StatementLine[]
 }
 
-/** Whole business dates, both ends included. Balances are recomputed from the lines, not copied. */
+/**
+ * Whole business dates, both ends included. Balances are added up by date, not copied from the lines: those follow the order of
+ * posting, which is another one when a sandbox moved the date of its seed.
+ */
 export function statement(state: EngineState, accountNo: string, range: { from?: string; to?: string } = {}): Statement | null {
   if (!state.accounts[accountNo]) return null
   const to = range.to ?? state.day.businessDate
   const from = range.from ?? `${to.slice(0, 7)}-01`
-  const lines: StatementLine[] = []
+  const own = state.journals.flatMap((journal) => journal.lines.flatMap((line, position) => (line.accountNo === accountNo ? [{ journal, line, position, amount: parseMoney(line.amount) }] : [])))
+  const effect = ({ line, amount }: (typeof own)[number]): Minor => signedForAccount(line.gl, line.drCr, amount)
+  const opening = sum(own.filter(({ journal }) => journal.businessDate < from).map(effect))
   const totals = new TotalsCounter()
-  let balance = 0n
-  let opening = 0n
-  for (const journal of state.journals) {
-    if (journal.businessDate > to) continue
-    journal.lines.forEach((line, position) => {
-      if (line.accountNo !== accountNo) return
-      const amount = parseMoney(line.amount)
-      balance += signedForAccount(line.gl, line.drCr, amount)
-      if (journal.businessDate < from) {
-        opening = balance
-        return
-      }
-      totals.add(line.drCr, amount)
-      lines.push({ ...journalLineRow(journal, line, position), balance_after: formatMoney(balance), narrative: journal.narrative, channel: journal.channel })
-    })
-  }
+  let balance = opening
+  const lines = own.filter(({ journal }) => journal.businessDate >= from && journal.businessDate <= to).map((entry): StatementLine => {
+    const { journal, line, position, amount } = entry
+    balance += effect(entry)
+    totals.add(line.drCr, amount)
+    return { ...journalLineRow(journal, line, position), balance_after: formatMoney(balance), narrative: journal.narrative, channel: journal.channel }
+  })
   return { accountNo, from, to, opening: formatMoney(opening), closing: formatMoney(balance), totals: totals.value, lines }
 }

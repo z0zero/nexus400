@@ -96,14 +96,13 @@ export const controlHandlers: HandlerTable = {
       const known = context.state.fxRates.find((item) => item.currency === rate.currency && item.rateDate === rate.rateDate)
       if (known) context.work.patch(known, rate)
       else context.work.append(context.state.fxRates, rate)
-      return { ...rate }
     })
   },
 
   RECONCILE: (context) =>
     completed(originFor(context), 'Reconciliation run', () => {
-      const run = runReconciliation(context, context.user.userId)
-      return { reconId: run.reconId, overall: run.overall, checks: run.checks.map(({ code, result, difference, detail }) => ({ check: code, result, difference, detail })) }
+      const { checks } = runReconciliation(context, context.user.userId)
+      return { checks: checks.map(({ code, result, difference }) => ({ check: code, result, difference })) }
     }),
 
   EXCEPTION_RESOLVE: (context, payload) => {
@@ -112,7 +111,6 @@ export const controlHandlers: HandlerTable = {
     return completed(originFor(context), `Resolve exception ${item.exceptionId}`, () => {
       const { by, at, note } = decide(context, payload.note)
       context.work.patch(item, { status: 'RESOLVED', resolvedBy: by, resolvedAt: at, resolutionNote: note })
-      return { exceptionId: item.exceptionId }
     })
   },
 
@@ -122,7 +120,6 @@ export const controlHandlers: HandlerTable = {
     return completed(originFor(context), `Disposition of ${flag.flagId}: ${payload.disposition}`, () => {
       const { by, at, note } = decide(context, payload.note)
       context.work.patch(flag, { status: payload.disposition, disposedBy: by, disposedAt: at, note })
-      return { flagId: flag.flagId, disposition: payload.disposition }
     })
   },
 
@@ -132,7 +129,6 @@ export const controlHandlers: HandlerTable = {
     const value = parameterValue(parameter, payload.value)
     return completed(originFor(context), `Change ${parameter.key} from ${parameter.value} to ${value}`, () => {
       context.work.patch(parameter, { value, updatedBy: context.user.userId, updatedAt: context.now() })
-      return { key: parameter.key, value }
     })
   },
 }

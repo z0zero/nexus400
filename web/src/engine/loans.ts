@@ -32,7 +32,7 @@ export function collectInstalment(context: CommandContext, loan: Loan, instalmen
   const account = accountByNo(context.state, loan.accountNo)
   const due = collectionAmount(loan, instalment, today)
   const journal = postRequired(context, {
-    txnCode: 'LNR', originBranch, narrative: `Instalment ${instalment.number} of ${loan.accountNo}`,
+    txnCode: 'LNR', originBranch,
     lines: [
       onAccount(from, 'D', due.total),
       onGl(account.branch, '1210', BASE_CURRENCY, 'C', due.interest),
@@ -53,7 +53,7 @@ export function payOffLoan(context: CommandContext, loan: Loan, from: Account, o
   const account = accountByNo(context.state, loan.accountNo)
   const quote = payoffQuote(loan, account, today)
   const journal = postRequired(context, {
-    txnCode: 'LNO', originBranch, narrative: `Payoff of ${loan.accountNo}`,
+    txnCode: 'LNO', originBranch,
     lines: [
       onAccount(from, 'D', quote.total),
       onAccount(account, 'C', quote.principal),

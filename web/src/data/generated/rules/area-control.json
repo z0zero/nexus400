@@ -872,15 +872,15 @@
   "web/src/engine/pipeline.ts#CommandPipeline.needsApproval": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "CommandPipeline.needsApproval",
-   "start": 159,
-   "end": 163,
+   "start": 173,
+   "end": 177,
    "text": "  private needsApproval(user: User, definition: OperationDefinition, { authority, needsSecondPerson }: Prepared): boolean {\n    if (definition.approval === 'TILL_DIFFERENCE') return needsSecondPerson === true\n    if (definition.approval !== 'OVER_AUTHORITY') return definition.approval === 'ALWAYS'\n    return authority !== null && authority.amount > roleAuthority(user.role, authority.currency)\n  }"
   },
   "web/src/engine/pipeline.ts#CommandPipeline.storeApproval": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "CommandPipeline.storeApproval",
-   "start": 165,
-   "end": 178,
+   "start": 179,
+   "end": 192,
    "text": "  private storeApproval(context: CommandContext, definition: OperationDefinition, prepared: Prepared, payload: Readonly<Record<string, unknown>>): string {\n    const { state, work } = this\n    if (definition.approval === 'NEVER') throw new RangeError(`${definition.code} has no approval policy`)\n    const number = state.sequences.approval + 1\n    const approvalId = `AP${number}`\n    work.patch(state.sequences, { approval: number })\n    work.put(state.approvals, approvalId, {\n      approvalId, operation: definition.code, channel: context.channel, originBranch: prepared.originBranch, maker: context.user.userId, checker: null, status: 'PENDING',\n      policyReason: definition.approval, amount: prepared.authority ? formatMoney(prepared.authority.amount) : null,\n      currency: prepared.authority?.currency ?? null, payload, requestKey: context.requestKey, tillId: prepared.tillId ?? null, summary: prepared.summary, businessDate: state.day.businessDate,\n      requestedAt: context.now(), decidedAt: null, decisionReason: null, reference: null,\n    })\n    return approvalId\n  }"
   },
   "web/src/engine/catalog.ts#roleAuthority": {
@@ -951,7 +951,7 @@
    "symbol": "approvalHandlers.APPROVE",
    "start": 42,
    "end": 66,
-   "text": "  APPROVE: (context, payload) => {\n    const approval = requireDecidable(context, payload.approvalId)\n    if (approval.amount !== null && approval.currency !== null) requireAuthority(context, parseMoney(approval.amount), approval.currency)\n    const maker = context.state.users[approval.maker]\n    if (!maker) throw new RangeError(`Maker ${approval.maker} is missing`)\n    if (operations.get(approval.operation)?.financial && context.state.day.state !== 'OPEN') reject('BUSINESS_DAY_CLOSED', { detail: context.state.day.state })\n    const makerContext: CommandContext = {\n      ...context, operation: approval.operation, user: maker, checker: context.user.userId, channel: approval.channel, requestKey: approval.requestKey, approvalId: approval.approvalId,\n      tillId: approval.tillId,\n    }\n    const prepared = prepareOperation(makerContext, approval.payload)\n    if (prepared.authority) requireAuthority(context, prepared.authority.amount, prepared.authority.currency)\n    return {\n      originBranch: approval.originBranch,\n      summary: `Approve ${approval.approvalId}: ${approval.summary}`,\n      authority: null,\n      post: () => {\n        // The decision comes first, so its timestamp must not follow the posting it allows.\n        const decidedAt = context.now()\n        const effect = prepared.post()\n        context.work.patch(approval, { status: 'APPROVED', checker: context.user.userId, decidedAt, reference: effect.journal?.reference ?? null })\n        return { ...effect, result: { ...effect.result, approvalStatus: 'APPROVED', approvedOperation: approval.operation } }\n      },\n    }\n  },"
+   "text": "  APPROVE: (context, payload) => {\n    const approval = requireDecidable(context, payload.approvalId)\n    if (approval.amount !== null && approval.currency !== null) requireAuthority(context, parseMoney(approval.amount), approval.currency)\n    const maker = context.state.users[approval.maker]\n    if (!maker) throw new RangeError(`Maker ${approval.maker} is missing`)\n    if (operations.get(approval.operation)?.financial && context.state.day.state !== 'OPEN') reject('BUSINESS_DAY_CLOSED', { detail: context.state.day.state })\n    const makerContext: CommandContext = {\n      ...context, operation: approval.operation, user: maker, checker: context.user.userId, channel: approval.channel, requestKey: approval.requestKey, approvalId: approval.approvalId,\n      tillId: approval.tillId,\n    }\n    const prepared = prepareOperation(makerContext, approval.payload)\n    if (prepared.authority) requireAuthority(context, prepared.authority.amount, prepared.authority.currency)\n    return {\n      originBranch: approval.originBranch,\n      summary: `Approve ${approval.approvalId}: ${approval.summary}`,\n      authority: null,\n      post: () => {\n        // The decision comes first, so its timestamp must not follow the posting it allows.\n        const decidedAt = context.now()\n        const effect = prepared.post()\n        context.work.patch(approval, { status: 'APPROVED', checker: context.user.userId, decidedAt, reference: effect.journal?.reference ?? null })\n        return { ...effect, result: { ...effect.result, approvalStatus: 'APPROVED' } }\n      },\n    }\n  },"
   },
   "server/src/main/java/io/nexus400/reference/approval/ApproveHandler.java#asMaker": {
    "file": "server/src/main/java/io/nexus400/reference/approval/ApproveHandler.java",
@@ -984,9 +984,9 @@
   "web/src/engine/batch/steps.ts#expireApprovals": {
    "file": "web/src/engine/batch/steps.ts",
    "symbol": "expireApprovals",
-   "start": 32,
-   "end": 36,
-   "text": "const expireApprovals: StepWork = (context) => {\n  const pending = Object.values(context.state.approvals).filter((approval) => approval.status === 'PENDING')\n  for (const approval of pending) context.work.patch(approval, { status: 'EXPIRED', decidedAt: context.now(), decisionReason: 'Expired at end of day' })\n  return pending.length\n}"
+   "start": 33,
+   "end": 37,
+   "text": "const expireApprovals: StepWork = (context) => {\n  const pending = Object.values(context.state.approvals).filter((approval) => approval.status === 'PENDING')\n  for (const approval of pending) context.work.patch(approval, { status: 'EXPIRED', decidedAt: context.now() })\n  return pending.length\n}"
   },
   "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle#nxTillClose": {
    "file": "native/ibmi/qrpglesrc/ops/nxcash.sqlrpgle",
@@ -1019,9 +1019,9 @@
   "web/src/engine/handlers/cash.ts#cashHandlers.TILL_CLOSE": {
    "file": "web/src/engine/handlers/cash.ts",
    "symbol": "cashHandlers.TILL_CLOSE",
-   "start": 77,
-   "end": 94,
-   "text": "  TILL_CLOSE: (context, payload) => {\n    const till = requireTillToClose(context, payload.tellerId)\n    const counted = postingAmount(payload.countedAmount, till.currency, 'countedAmount')\n    const difference = absolute(counted - expectedCash(till))\n    const forColleague = till.userId !== context.user.userId\n    return {\n      originBranch: context.user.branch,\n      tillId: till.tillId,\n      summary: `Close till of ${till.userId} with ${amountText(counted, till.currency)}`,\n      authority: { amount: difference, currency: till.currency },\n      // Several small differences on one day count together, so closing in parts hides nothing.\n      needsSecondPerson: difference !== 0n && (forColleague || differencesOfDay(context.state, till.userId) + difference > tillDifferenceAuthority(context.user.role)),\n      post: () => {\n        const { journal, ...result } = closeTill(context, till, counted)\n        return { journal, result }\n      },\n    }\n  },"
+   "start": 79,
+   "end": 93,
+   "text": "  TILL_CLOSE: (context, payload) => {\n    const till = requireTillToClose(context, payload.tellerId)\n    const counted = postingAmount(payload.countedAmount, till.currency, 'countedAmount')\n    const difference = absolute(counted - expectedCash(till))\n    const forColleague = till.userId !== context.user.userId\n    return {\n      originBranch: context.user.branch,\n      tillId: till.tillId,\n      summary: `Close till of ${till.userId} with ${amountText(counted, till.currency)}`,\n      authority: { amount: difference, currency: till.currency },\n      // Several small differences on one day count together, so closing in parts hides nothing.\n      needsSecondPerson: difference !== 0n && (forColleague || differencesOfDay(context.state, till.userId) + difference > tillDifferenceAuthority(context.user.role)),\n      post: () => closeTill(context, till, counted),\n    }\n  },"
   },
   "web/src/engine/tills.ts#differencesOfDay": {
    "file": "web/src/engine/tills.ts",
@@ -1075,9 +1075,9 @@
   "web/src/engine/handlers/cash.ts#cashHandlers.TILL_OPEN": {
    "file": "web/src/engine/handlers/cash.ts",
    "symbol": "cashHandlers.TILL_OPEN",
-   "start": 53,
-   "end": 75,
-   "text": "  TILL_OPEN: (context, payload) => {\n    const { state, work, user } = context\n    if (openTillOf(state, user.userId)) reject('TILL_ALREADY_OPEN', { detail: user.userId })\n    const amount = postingAmount(payload.amount, BASE_CURRENCY)\n    const lines = [onGl(user.branch, '1020', BASE_CURRENCY, 'D', amount), onGl(user.branch, '1010', BASE_CURRENCY, 'C', amount)]\n    requireVaultCash(state, lines, 'amount')\n    return {\n      originBranch: user.branch,\n      summary: `Open till with ${amountText(amount, BASE_CURRENCY)}`,\n      authority: { amount, currency: BASE_CURRENCY },\n      post: () => {\n        const number = state.sequences.till + 1\n        const tillId = `TL${number}`\n        const journal = postRequired(context, { txnCode: 'TIL', originBranch: user.branch, tillId, lines })\n        work.patch(state.sequences, { till: number })\n        work.put(state.tills, tillId, {\n          tillId, userId: user.userId, branch: user.branch, businessDate: state.day.businessDate, currency: BASE_CURRENCY,\n          opening: formatMoney(amount), cashIn: '0.00', cashOut: '0.00', counted: null, difference: null, status: 'OPEN', openedAt: context.now(), closedAt: null, closedBy: null,\n        })\n        return posted(journal, { tillId })\n      },\n    }\n  },"
+   "start": 55,
+   "end": 77,
+   "text": "  TILL_OPEN: (context, payload) => {\n    const { state, work, user } = context\n    if (openTillOf(state, user.userId)) reject('TILL_ALREADY_OPEN', { detail: user.userId })\n    const amount = postingAmount(payload.amount, BASE_CURRENCY)\n    const lines = [onGl(user.branch, '1020', BASE_CURRENCY, 'D', amount), onGl(user.branch, '1010', BASE_CURRENCY, 'C', amount)]\n    requireVaultCash(state, lines, 'amount')\n    return {\n      originBranch: user.branch,\n      summary: `Open till with ${amountText(amount, BASE_CURRENCY)}`,\n      authority: { amount, currency: BASE_CURRENCY },\n      post: () => {\n        const number = state.sequences.till + 1\n        const tillId = `TL${number}`\n        const journal = postRequired(context, { txnCode: 'TIL', originBranch: user.branch, tillId, lines })\n        work.patch(state.sequences, { till: number })\n        work.put(state.tills, tillId, {\n          tillId, userId: user.userId, branch: user.branch, businessDate: state.day.businessDate, currency: BASE_CURRENCY,\n          opening: formatMoney(amount), cashIn: '0.00', cashOut: '0.00', counted: null, difference: null, status: 'OPEN', openedAt: context.now(), closedAt: null, closedBy: null,\n        })\n        return posted(journal)\n      },\n    }\n  },"
   },
   "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle#nxParmUpdate": {
    "file": "native/ibmi/qrpglesrc/ops/nxparm.sqlrpgle",
@@ -1110,9 +1110,9 @@
   "web/src/engine/handlers/control.ts#controlHandlers.PARAMETER_UPDATE": {
    "file": "web/src/engine/handlers/control.ts",
    "symbol": "controlHandlers.PARAMETER_UPDATE",
-   "start": 129,
-   "end": 137,
-   "text": "  PARAMETER_UPDATE: (context, payload) => {\n    const parameter = context.state.parameters[payload.key]\n    if (!parameter) return reject('VALIDATION_FAILED', { field: 'key', detail: 'unknown parameter' })\n    const value = parameterValue(parameter, payload.value)\n    return completed(originFor(context), `Change ${parameter.key} from ${parameter.value} to ${value}`, () => {\n      context.work.patch(parameter, { value, updatedBy: context.user.userId, updatedAt: context.now() })\n      return { key: parameter.key, value }\n    })\n  },"
+   "start": 126,
+   "end": 133,
+   "text": "  PARAMETER_UPDATE: (context, payload) => {\n    const parameter = context.state.parameters[payload.key]\n    if (!parameter) return reject('VALIDATION_FAILED', { field: 'key', detail: 'unknown parameter' })\n    const value = parameterValue(parameter, payload.value)\n    return completed(originFor(context), `Change ${parameter.key} from ${parameter.value} to ${value}`, () => {\n      context.work.patch(parameter, { value, updatedBy: context.user.userId, updatedAt: context.now() })\n    })\n  },"
   }
  }
 }

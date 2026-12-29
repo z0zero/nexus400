@@ -44,7 +44,7 @@ function requirePayoutAccount(state: EngineState, account: Account, payoutNo: st
   return payout
 }
 
-function closeAccount(context: CommandContext, account: Account, payout: Account | null): ReturnType<typeof postJournal> {
+function closeAccount(context: CommandContext, account: Account, payout: Account | null, reason: string): ReturnType<typeof postJournal> {
   const gross = parseMoney(account.accruedPosted)
   const tax = interestTax(context.state, gross, account.currency, ledger(account))
   const total = ledger(account) + gross - tax
@@ -52,6 +52,7 @@ function closeAccount(context: CommandContext, account: Account, payout: Account
   const journal = postJournal(context, {
     txnCode: 'CLS',
     originBranch: originFor(context),
+    narrative: reason,
     lines: [
       onGl(branch, '2100', currency, 'D', gross),
       onAccount(account, 'C', gross),
@@ -82,7 +83,6 @@ export const accountHandlers: HandlerTable = {
     const account = requireOpenDeposit(context, payload.accountNo)
     return completed(originFor(context), `Set restriction ${payload.restriction} on ${displayAccount(account.accountNo)}`, () => {
       context.work.patch(account, { restriction: payload.restriction })
-      return { accountNo: account.accountNo, restriction: payload.restriction }
     })
   },
 
@@ -92,7 +92,6 @@ export const accountHandlers: HandlerTable = {
     return completed(originFor(context), `Reactivate ${displayAccount(account.accountNo)}`, () => {
       const today = context.state.day.businessDate
       context.work.patch(account, { status: 'ACTIVE', lastCustomerTxnOn: today, reactivatedOn: today })
-      return { accountNo: account.accountNo }
     })
   },
 
@@ -110,7 +109,7 @@ export const accountHandlers: HandlerTable = {
       originBranch: originFor(context),
       summary: `Close ${displayAccount(account.accountNo)}, payout ${account.currency} ${formatMoney(total)}`,
       authority: { amount: total, currency: account.currency },
-      post: () => ({ journal: closeAccount(context, account, payout), result: { accountNo: account.accountNo, payoutAmount: formatMoney(total) } }),
+      post: () => ({ journal: closeAccount(context, account, payout, payload.reason) }),
     }
   },
 

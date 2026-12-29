@@ -23,9 +23,10 @@ export function hasOpenException(state: EngineState, type: string, sourceRef: st
   return Object.values(state.exceptions).some((item) => item.type === type && item.sourceRef === sourceRef && item.status === 'OPEN')
 }
 
-export function resolveExceptions(context: CommandContext, type: string, sourceRef: string, note: string): void {
+/** Resolved by what ended their cause, so nobody wrote a note. */
+export function resolveExceptions(context: CommandContext, type: string, sourceRef: string): void {
   for (const item of Object.values(context.state.exceptions)) {
     if (item.type !== type || item.sourceRef !== sourceRef || item.status !== 'OPEN') continue
-    context.work.patch(item, { status: 'RESOLVED', resolvedBy: context.user.userId, resolvedAt: context.now(), resolutionNote: note })
+    context.work.patch(item, { status: 'RESOLVED', resolvedBy: context.user.userId, resolvedAt: context.now() })
   }
 }

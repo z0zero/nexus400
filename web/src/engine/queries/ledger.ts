@@ -91,7 +91,7 @@ export function trialBalance(state: EngineState, scope: ReportScope = {}) {
   return { businessDate, branch: scope.branch ?? null, balanced: perCurrency.every((total) => total.difference === '0.00'), rows, totals: perCurrency }
 }
 
-type GlLedgerLine = JournalLineRow & { readonly narrative: string; readonly balance: string }
+type GlLedgerLine = JournalLineRow & { readonly narrative: string | null; readonly balance: string }
 
 export interface GlLedger {
   readonly gl: string
@@ -116,15 +116,15 @@ export function glLedger(state: EngineState, gl: string, filter: { branch?: stri
   const from = filter.from ?? to
   const totals = new TotalsCounter()
   const items: GlLedgerLine[] = []
-  let balance = 0n
+  const isOwn = (line: JournalLine): boolean => line.gl === gl && line.currency === currency
   let opening = 0n
+  visitLines(state, filter.branch, (line, journal) => {
+    if (isOwn(line) && journal.businessDate < from) opening += signedAmount(line)
+  })
+  let balance = opening
   visitLines(state, filter.branch, (line, journal, position) => {
-    if (line.gl !== gl || line.currency !== currency || journal.businessDate > to) return
+    if (!isOwn(line) || journal.businessDate < from || journal.businessDate > to) return
     balance += signedAmount(line)
-    if (journal.businessDate < from) {
-      opening = balance
-      return
-    }
     totals.add(line.drCr, parseMoney(line.amount))
     items.push({ ...journalLineRow(journal, line, position), narrative: journal.narrative, balance: formatMoney(balance) })
   })

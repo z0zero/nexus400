@@ -17,6 +17,7 @@ const MAX_LENGTH = { ref: 64, text: 140 } as const
 const LIST_BOUNDS: Readonly<Record<string, readonly [number, number]>> = { PAYROLL_BATCH: [1, 500], GL_JOURNAL: [2, 500] }
 /** The only characters the contract calls whitespace. A no-break space, for example, is content. */
 const WHITESPACE = ' \t\n\r'
+const FIELD_NAME = /^[A-Za-z0-9]{1,40}$/
 const ZERO_ALLOWED: ReadonlySet<string> = new Set(['countedAmount'])
 
 function splitTopLevel(text: string): string[] {
@@ -65,6 +66,11 @@ function invalid(field: string, detail: string): never {
   return reject('VALIDATION_FAILED', { field, detail })
 }
 
+/** The name comes from the caller, so an answer repeats it only when it looks like the name of a field. */
+function refuseUnknown(prefix: string, name: string): never {
+  return reject('VALIDATION_FAILED', { detail: 'the request holds a field that this operation does not have', ...(FIELD_NAME.test(name) ? { field: prefix + name } : {}) })
+}
+
 function trimmed(text: string): string {
   let start = 0
   let end = text.length
@@ -104,7 +110,7 @@ function scalar(type: Scalar, value: unknown, path: string): unknown {
 function record(fields: readonly Field[], source: Readonly<Record<string, unknown>>, prefix: string, operation: string): Clean {
   const clean: Clean = {}
   const unknown = Object.keys(source).find((name) => !isBlank(source[name]) && !fields.some((field) => field.name === name))
-  if (unknown !== undefined) invalid(prefix + unknown, 'is not a field of this operation')
+  if (unknown !== undefined) refuseUnknown(prefix, unknown)
   for (const field of fields) {
     const path = prefix + field.name
     const value = source[field.name]

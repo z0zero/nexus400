@@ -1126,9 +1126,9 @@
   "web/src/engine/pipeline.ts#CommandPipeline.process": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "CommandPipeline.process",
-   "start": 74,
-   "end": 116,
-   "text": "  private process(request: CommandRequest, correlationId: string, startedAt: number): CommandResult {\n    const { state, work, services } = this\n    const user = requireUser(state, request.userId)\n    const definition = requirePermission(user, request)\n    const requestKey = requireKey(request.requestKey)\n    requireChannel(user, definition, request.channel)\n    const payload = validatePayload(definition.code, definition.payload, request.payload)\n    if (definition.code === 'BATCH_RUN') requireKnownStep(payload as unknown as Payloads['BATCH_RUN'])\n\n    const fingerprint = sha256([definition.code, user.userId, request.channel, canonicalJson(payload)].join('\\n'))\n    const stored = Object.hasOwn(state.requests, requestKey) ? state.requests[requestKey] : undefined\n    if (stored) {\n      if (stored.fingerprint !== fingerprint) reject('IDEMPOTENCY_KEY_REUSED', { field: 'requestKey' })\n      const replay = { ...stored.result, replayed: true }\n      this.audit(request, replay, correlationId, startedAt)\n      work.commit()\n      return replay\n    }\n    if (definition.financial && state.day.state !== 'OPEN') reject('BUSINESS_DAY_CLOSED', { detail: state.day.state })\n\n    const context: CommandContext = {\n      state, work, user, requestKey, correlationId, operation: definition.code, channel: request.channel, checker: null, approvalId: null, tillId: null,\n      now: () => new Date(services.clock()).toISOString(), fault: services.fault,\n    }\n    const finish = (outcome: Outcome): CommandResult => {\n      const result = this.envelope(request, correlationId, outcome)\n      if (result.status !== 'REJECTED' && result.status !== 'FAILED') {\n        work.put(state.requests, requestKey, {\n          fingerprint, result, userId: user.userId, operation: definition.code, channel: request.channel, businessDate: result.businessDate, createdAt: context.now(),\n        })\n      }\n      this.audit(request, result, correlationId, startedAt)\n      return result\n    }\n\n    if (definition.code === 'BATCH_RUN') {\n      const { error, result } = runBatch(context, payload as unknown as Payloads['BATCH_RUN'])\n      const envelope = finish({ status: error ? 'FAILED' : 'COMPLETED', error, result })\n      work.commit()\n      return envelope\n    }\n    return this.post(context, definition, prepareOperation(context, payload), payload, finish)\n  }"
+   "start": 87,
+   "end": 130,
+   "text": "  private process(request: CommandRequest, correlationId: string, startedAt: number): CommandResult {\n    const { state, work, services } = this\n    const user = requireUser(state, request.userId)\n    const definition = requirePermission(user, request)\n    const requestKey = requireKey(request)\n    requireChannel(user, definition, request.channel)\n    const payload = validatePayload(definition.code, definition.payload, request.payload)\n    if (definition.code === 'BATCH_RUN') requireKnownStep(payload as unknown as Payloads['BATCH_RUN'])\n\n    const fingerprint = sha256([definition.code, user.userId, request.channel, canonicalJson(payload)].join('\\n'))\n    const stored = Object.hasOwn(state.requests, requestKey) ? state.requests[requestKey] : undefined\n    if (stored) {\n      if (stored.fingerprint !== fingerprint) reject('IDEMPOTENCY_KEY_REUSED', { field: 'requestKey' })\n      const replay = { ...stored.result, replayed: true }\n      this.audit(request, replay, correlationId, startedAt)\n      work.commit()\n      return replay\n    }\n    if (definition.financial && state.day.state !== 'OPEN') reject('BUSINESS_DAY_CLOSED', { detail: state.day.state })\n\n    const context: CommandContext = {\n      state, work, user, requestKey, correlationId, operation: definition.code, channel: request.channel, checker: null, approvalId: null, tillId: null,\n      now: () => this.now(), fault: services.fault,\n    }\n    const finish = (outcome: Outcome): CommandResult => {\n      const result = this.envelope(request, correlationId, outcome)\n      if (result.status !== 'REJECTED' && result.status !== 'FAILED') {\n        work.put(state.requests, requestKey, {\n          fingerprint, result, userId: user.userId, operation: definition.code, channel: request.channel, businessDate: result.businessDate, createdAt: context.now(),\n        })\n      }\n      this.audit(request, result, correlationId, startedAt)\n      return result\n    }\n\n    if (definition.code === 'BATCH_RUN') {\n      const order = payload as unknown as Payloads['BATCH_RUN']\n      const { error, result } = runBatch(context, order)\n      const envelope = finish({ status: error ? 'FAILED' : 'COMPLETED', businessDate: order.businessDate, error, result })\n      work.commit()\n      return envelope\n    }\n    return this.post(context, definition, prepareOperation(context, payload), payload, finish)\n  }"
   },
   "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxHasPermission": {
    "file": "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle",
@@ -1147,15 +1147,15 @@
   "web/src/engine/pipeline.ts#requirePermission": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "requirePermission",
-   "start": 39,
-   "end": 42,
+   "start": 41,
+   "end": 44,
    "text": "function requirePermission(user: User, request: CommandRequest): OperationDefinition {\n  const definition = operations.get(request.operation) ?? reject('VALIDATION_FAILED', { field: 'operation', detail: 'unknown operation' })\n  return roles.get(user.role)?.permissions.includes(definition.permission) ? definition : reject('FORBIDDEN', { detail: definition.permission })\n}"
   },
   "web/src/engine/pipeline.ts#requireChannel": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "requireChannel",
-   "start": 49,
-   "end": 52,
+   "start": 55,
+   "end": 58,
    "text": "function requireChannel(user: User, definition: OperationDefinition, channel: string): void {\n  const allowed = roles.get(user.role)?.service ? definition.serviceChannels?.includes(channel) : STAFF_CHANNELS.has(channel)\n  if (!allowed) reject('VALIDATION_FAILED', { field: 'channel', detail: `${definition.code} is not available to ${user.role} on ${channel}` })\n}"
   },
   "native/ibmi/qrpglesrc/nxcmd.pgm.sqlrpgle#isValidKey": {
@@ -1168,9 +1168,9 @@
   "web/src/engine/pipeline.ts#requireKey": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "requireKey",
-   "start": 44,
-   "end": 47,
-   "text": "function requireKey(requestKey: string | null | undefined): string {\n  if (typeof requestKey !== 'string' || !REQUEST_KEY.test(requestKey)) return reject('IDEMPOTENCY_KEY_REQUIRED', { field: 'requestKey' })\n  return requestKey\n}"
+   "start": 51,
+   "end": 53,
+   "text": "function requireKey(request: CommandRequest): string {\n  return usableKey(request) ?? reject('IDEMPOTENCY_KEY_REQUIRED', { field: 'requestKey' })\n}"
   },
   "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle#nxClaimRequest": {
    "file": "native/ibmi/qrpglesrc/core/nxidem.sqlrpgle",
@@ -1217,8 +1217,8 @@
   "web/src/engine/validation.ts#canonicalJson": {
    "file": "web/src/engine/validation.ts",
    "symbol": "canonicalJson",
-   "start": 190,
-   "end": 200,
+   "start": 196,
+   "end": 206,
    "text": "/** JSON with sorted keys and without null or undefined members. */\nexport function canonicalJson(value: unknown): string {\n  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`\n  if (typeof value === 'object' && value !== null) {\n    const entries = Object.entries(value)\n      .filter(([, member]) => member !== null && member !== undefined)\n      .sort(([a], [b]) => (a < b ? -1 : 1))\n    return `{${entries.map(([key, member]) => `${JSON.stringify(key)}:${canonicalJson(member)}`).join(',')}}`\n  }\n  return JSON.stringify(value) ?? 'null'\n}"
   },
   "native/ibmi/qrpglesrc/core/nxjson.sqlrpgle#nxParsePayload": {
@@ -1266,22 +1266,22 @@
   "web/src/engine/validation.ts#validatePayload": {
    "file": "web/src/engine/validation.ts",
    "symbol": "validatePayload",
-   "start": 173,
-   "end": 180,
+   "start": 179,
+   "end": 186,
    "text": "/** Validates shape, then amounts, and returns the payload with canonical amounts. */\nexport function validatePayload(operation: string, descriptors: Readonly<Record<string, string>>, payload: unknown): Clean {\n  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return invalid('payload', 'must be an object')\n  const fields = fieldsOf(operation, descriptors)\n  const clean = record(fields, payload as Record<string, unknown>, '', operation)\n  amounts(fields, clean, '')\n  return canonicalFields(fields, clean)\n}"
   },
   "web/src/engine/validation.ts#isCommandAmount": {
    "file": "web/src/engine/validation.ts",
    "symbol": "isCommandAmount",
-   "start": 144,
-   "end": 152,
+   "start": 150,
+   "end": 158,
    "text": "function isCommandAmount(value: unknown, zeroAllowed: boolean): boolean {\n  if (typeof value !== 'string') return false\n  const decimal = parseDecimal(value)\n  if (!decimal || value.startsWith('-')) return false\n  if (decimal.units === 0n) return zeroAllowed\n  const factor = pow10(Math.max(decimal.scale - STORAGE_SCALE, 0))\n  const units = decimal.units * pow10(Math.max(STORAGE_SCALE - decimal.scale, 0))\n  return units <= maxCommandAmount * factor\n}"
   },
   "web/src/engine/validation.ts#hasControlCharacter": {
    "file": "web/src/engine/validation.ts",
    "symbol": "hasControlCharacter",
-   "start": 80,
-   "end": 80,
+   "start": 86,
+   "end": 86,
    "text": "const hasControlCharacter = (text: string): boolean => Array.from(text).some((char) => char < ' ' || (char >= '\\u007f' && char <= '\\u009f'))"
   },
   "native/ibmi/qrpglesrc/core/nxctx.sqlrpgle#nxCheckDay": {
@@ -1322,8 +1322,8 @@
   "web/src/engine/pipeline.ts#CommandPipeline.execute": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "CommandPipeline.execute",
-   "start": 59,
-   "end": 72,
+   "start": 72,
+   "end": 85,
    "text": "  execute(request: CommandRequest): CommandResult {\n    const startedAt = this.services.clock()\n    const correlationId = request.correlationId ?? this.services.newCorrelationId()\n    try {\n      return this.process(request, correlationId, startedAt)\n    } catch (error) {\n      this.work.rollback()\n      const known = error instanceof EngineError ? error : new EngineError('INTERNAL_ERROR', { detail: error instanceof Error ? error.message : String(error) })\n      const result = this.envelope(request, correlationId, { status: known.status, error: known })\n      this.audit(request, result, correlationId, startedAt)\n      this.work.commit()\n      return result\n    }\n  }"
   },
   "web/src/engine/unit-of-work.ts#UnitOfWork": {
@@ -1483,9 +1483,9 @@
   "web/src/engine/pipeline.ts#CommandPipeline.audit": {
    "file": "web/src/engine/pipeline.ts",
    "symbol": "CommandPipeline.audit",
-   "start": 198,
-   "end": 220,
-   "text": "  /** A replay is recorded with its own correlation identifier and the status of the stored result. */\n  private audit(request: CommandRequest, result: CommandResult, correlationId: string, startedAt: number): void {\n    const user = Object.hasOwn(this.state.users, request.userId) ? this.state.users[request.userId] : undefined\n    const finishedAt = this.services.clock()\n    appendAudit(this.state, this.work, {\n      occurredAt: new Date(finishedAt).toISOString(),\n      businessDate: result.businessDate,\n      userId: request.userId,\n      role: user?.role ?? 'UNKNOWN',\n      branch: user?.branch ?? '000',\n      channel: channels.has(request.channel) ? request.channel : 'NONE',\n      operation: request.operation,\n      requestKey: request.requestKey ?? null,\n      outcome: result.status,\n      errorCode: result.error?.code ?? null,\n      reference: result.reference,\n      approvalId: result.approvalId,\n      replayed: result.replayed,\n      correlationId,\n      payloadDigest: sha256(canonicalJson(request.payload ?? {})),\n      executionMs: Math.max(Math.round(finishedAt - startedAt), 0),\n    })\n  }"
+   "start": 212,
+   "end": 234,
+   "text": "  /** A replay is recorded with its own correlation identifier, on the day it arrives, and with the status of the stored result. */\n  private audit(request: CommandRequest, result: CommandResult, correlationId: string, startedAt: number): void {\n    const user = Object.hasOwn(this.state.users, request.userId) ? this.state.users[request.userId] : undefined\n    const executionMs = Math.max(Math.round(this.services.clock() - startedAt), 0)\n    appendAudit(this.state, this.work, {\n      occurredAt: this.now(),\n      businessDate: result.replayed ? this.state.day.businessDate : result.businessDate,\n      userId: request.userId,\n      role: user?.role ?? 'UNKNOWN',\n      branch: user?.branch ?? '000',\n      channel: channels.has(request.channel) ? request.channel : 'NONE',\n      operation: request.operation,\n      requestKey: usableKey(request),\n      outcome: result.status,\n      errorCode: result.error?.code ?? null,\n      reference: result.reference,\n      approvalId: result.approvalId,\n      replayed: result.replayed,\n      correlationId,\n      payloadDigest: sha256(canonicalJson(request.payload ?? {})),\n      executionMs,\n    })\n  }"
   },
   "native/ibmi/qrpglesrc/ops/nxdisp.sqlrpgle#nxDispatch": {
    "file": "native/ibmi/qrpglesrc/ops/nxdisp.sqlrpgle",

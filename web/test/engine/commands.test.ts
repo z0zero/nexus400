@@ -227,7 +227,7 @@ describe('maker-checker', () => {
     for (const journal of [sent, settled]) expect(journal).toMatchObject({ maker: 'TELLER31', checker: 'HEADTLR31', channel: '5250', requestKey: 'rail-request-1', originBranch: '003' })
     // The approval posted the outgoing journal, so its stored result carries the answer.
     expect(requestResult(engine.state, 'rail-approve-1', 'HEADTLR31')?.result?.orderStatus).toBe('SETTLED')
-    expect(requestResult(engine.state, 'rail-request-1', 'TELLER31')).toMatchObject({ status: 'PENDING_APPROVAL', result: { approvalStatus: 'PENDING' } })
+    expect(requestResult(engine.state, 'rail-request-1', 'TELLER31')).toMatchObject({ status: 'PENDING_APPROVAL', result: null })
   })
 
   it('keeps the request pending when the checks fail at approval', () => {
@@ -272,8 +272,8 @@ describe('snapshots', () => {
     const seen: string[] = []
     const stop = engine.subscribe((event) => seen.push(`${event.type}:${event.version}`))
     expect(() => engine.restore('{"format":"other"}')).toThrow(TypeError)
-    // The format before had no replay mark on audit records.
-    expect(() => engine.restore(engine.snapshot().replace('nexus400-simulation-4', 'nexus400-simulation-3'))).toThrow(TypeError)
+    // The format before had descriptions and results that the contract does not know.
+    expect(() => engine.restore(engine.snapshot().replace('nexus400-simulation-5', 'nexus400-simulation-4'))).toThrow(TypeError)
     run(engine, 'TELLER01', 'TRANSFER_INTERNAL', transfer)
     engine.setFault('BEFORE_COMMIT')
     engine.reset()

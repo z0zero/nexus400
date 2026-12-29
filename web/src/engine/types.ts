@@ -32,8 +32,8 @@ export interface Customer {
   readonly type: string
   readonly riskRating: string
   readonly status: string
-  readonly email: string
-  readonly phone: string
+  readonly email: string | null
+  readonly phone: string | null
   readonly openedOn: string
 }
 
@@ -88,7 +88,7 @@ export interface Journal {
   readonly channel: string
   readonly maker: string
   readonly checker: string | null
-  readonly narrative: string
+  readonly narrative: string | null
   readonly requestKey: string | null
   readonly reversalOf: string | null
   readonly approvalId: string | null
@@ -249,6 +249,7 @@ export interface BatchStep {
   readonly number: number
   readonly name: string
   readonly status: 'PENDING' | 'COMPLETED' | 'FAILED'
+  /** Records the step handled, also when they led to no journal. */
   readonly itemCount: number
   readonly journalCount: number
   readonly attemptCount: number
