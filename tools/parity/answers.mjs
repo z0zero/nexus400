@@ -5,6 +5,7 @@
  */
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { comparable, ranked } from '../../web/e2e-server/comparable.ts';
 import { differences } from '../../web/src/pages/parity/compare.ts';
 import { readJson } from '../evidence/record.mjs';
 import { interpreted, server, simulation } from './banks.mjs';
@@ -22,6 +23,7 @@ Exit codes: 0 the answers are the same, 1 they differ, 2 wrong usage.
 /** Reads everything that has no owner. The others see their own records only, or no risk flags. */
 const READER = 'AUDITOR01';
 const TELLER = 'TELLER01';
+const ADMIN = 'ADMIN01';
 const PAGE = 200;
 const LONGEST_STATEMENT = 366;
 
@@ -61,9 +63,10 @@ const COLLECTIONS = [
   'customers', 'accounts', 'journals', 'approvals', 'tills', 'term-deposits', 'loans', 'payments/orders', 'payments/virtual-accounts', 'payments/billers', 'payments/merchants',
   'suspense', 'fx/rates', 'fx/rates/history', 'gl/snapshots', 'batch/runs', 'recon/runs', 'recon/exceptions', 'risk/flags', 'audit', 'audit/seals',
 ];
+const SETS = ['branches', 'currencies', 'channels', 'roles', 'products', 'gl-accounts', 'txn-codes', 'limits', 'calendar', 'operations', 'errors', 'parameters'];
 const REPORTS = ['gl/trial-balance', 'reports/balance-sheet', 'reports/income-statement', 'reports/branch-cash', 'reports/deposit-maturity', 'reports/loan-portfolio', 'overview'];
 
-/** Every query of the contract except the constant ones, as [reader, resource, parameters]. Records are taken from the collections. */
+/** Every query of the contract that reads the bank, as [reader, resource, parameters]. Records are taken from the collections. */
 async function answersOf(bank, { steps }) {
   const answers = {};
   const ask = async (user, resource, params = {}) => {
@@ -96,34 +99,9 @@ async function answersOf(bank, { steps }) {
   await each(all['batch/runs'], ({ runId }) => ask(READER, 'batch/runs/{runId}', { runId }));
   await each(readJson('contracts/catalog/gl-accounts.json').accounts, ({ code: gl }) => each([range, today], (days) => ask(READER, 'gl/ledger/{gl}', { gl, ...days })));
   await each(['approvals', 'tills'], (resource) => ask(TELLER, resource));
-  await ask(READER, 'params/{set}', { set: 'parameters' });
+  await each(SETS, (set) => ask(ADMIN, 'params/{set}', { set }));
   await each(steps.filter(({ requestKey, distinctKeys }) => requestKey?.length >= 8 && !distinctKeys), ({ actor, requestKey }) => ask(actor, 'requests/{requestKey}', { requestKey }));
   return answers;
-}
-
-/** Cannot be equal: clocks, random identifiers, what is made from them, and the words of an adapter. That there is a value still counts. */
-const OWN = new Set(['correlationId', 'executionMode', 'durationMs', 'executionMs', 'digest', 'previousDigest', 'payloadDigest', 'adapterMessage']);
-const TIME = /^\d{4}-\d{2}-\d{2}T/;
-
-/** Texts that SPEC section 4 leaves to the engine. The detail of a RISK_FLAGGED event is a rule, not a text. */
-const EXPLANATIONS = new Set(['detail', 'errorDetail', 'summary']);
-const isExplanation = (record, name) => EXPLANATIONS.has(name) && record.type !== 'RISK_FLAGGED';
-
-export function comparable(value, name) {
-  if (Array.isArray(value)) return named(value.map((item) => comparable(item)));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).filter(([key]) => !isExplanation(value, key)).map(([key, item]) => [key, comparable(item, key)]));
-  return value !== null && value !== undefined && (OWN.has(name) || TIME.test(value)) ? '(own)' : value;
-}
-
-/** What tells the rows of a list apart. The first set of fields that does is used, and the order is compared for itself. */
-const NAMES = [['reference', 'lineNo'], ['auditNo'], ['stepNo'], ['checkNo'], ['step'], ['check'], ['flagId'], ['exceptionId'], ['approvalId'], ['orderId'], ['suspenseId'], ['holdId'], ['tillId'], ['runId'], ['reconId'], ['vaNo'], ['billerCode'], ['merchantId'],
-  ['businessDate', 'kind', 'branch', 'gl', 'currency'], ['gl', 'currency'], ['gl'], ['branch', 'currency'], ['currency', 'rateDate'], ['type', 'reference'], ['key'], ['bucket'], ['channel'], ['txnCode'], ['lineNo'], ['number'], ['accountNo'], ['cifNo'], ['reference'], ['branch'], ['currency'], ['businessDate']];
-
-function named(rows) {
-  const names = NAMES.find((fields) => rows.length && rows.every((row) => typeof row === 'object' && row && fields.every((field) => field in row)) && new Set(rows.map((row) => fields.map((field) => row[field]).join())).size === rows.length);
-  if (!names) return rows;
-  const keyed = rows.map((row) => [names.map((field) => row[field]).join('/').replaceAll('.', ','), row]);
-  return { '(order)': keyed.map(([key]) => key).join(' '), ...Object.fromEntries(keyed) };
 }
 
 /** A place without the names of the records in it, so that the same difference counts as one kind. */
@@ -135,16 +113,6 @@ function compare(kinds, scenario, source, left, right) {
     if (!kinds.has(kind)) kinds.set(kind, []);
     kinds.get(kind).push({ scenario, where: `${source.where} ${place}`, engine: expected, server: actual });
   }
-}
-
-/** Numbers come from sequences, and a rolled back command may leave a gap. So only their order counts. */
-const NUMBERED = /\b(NX|AP|PO|SU|EX|HD|RF|BR|RC|TL)([1-9]\d*)\b|(?<="(?:auditNo|firstAuditNo|lastAuditNo)":)()(\d+)/g;
-
-export function ranked(answers) {
-  const text = JSON.stringify(answers);
-  const numbers = Map.groupBy([...text.matchAll(NUMBERED)].map(([, kind = '', number, , auditNo]) => ({ kind, number: Number(number ?? auditNo) })), ({ kind }) => kind);
-  const ranks = new Map([...numbers].map(([kind, found]) => [kind, [...new Set(found.map(({ number }) => number))].sort((a, b) => a - b)]));
-  return JSON.parse(text.replace(NUMBERED, (_, kind = '', number, __, auditNo) => `${kind}${ranks.get(kind).indexOf(Number(number ?? auditNo)) + 1}`));
 }
 
 async function run(bank, scenario) {

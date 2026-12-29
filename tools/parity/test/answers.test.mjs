@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { differences } from '../../../web/src/pages/parity/compare.ts';
-import { comparable, ranked } from '../answers.mjs';
+import { comparable, ranked } from '../../../web/e2e-server/comparable.ts';
 
 const found = (left, right) => differences(comparable(ranked(left)), comparable(ranked(right))).map(({ path }) => path);
 

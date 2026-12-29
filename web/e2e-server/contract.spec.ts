@@ -6,6 +6,7 @@ import type { CommandChannel, CommandResult, Operation, Payload, PayloadOf, Reso
 import type { Scenario } from '../src/engine/scenario'
 import { differences, type Difference } from '../src/pages/parity/compare'
 import { as, load, reset, setFault } from './bank'
+import { comparable, ranked } from './comparable'
 
 /**
  * The client of the pages takes the scenarios of the contract to the server and to the simulation, and then every query of the
@@ -19,45 +20,14 @@ const clients = load<typeof import('../src/data/sim-client')>('./src/data/sim-cl
 type Json = Parameters<typeof differences>[0]
 type Item = Record<string, unknown>
 
-/**
- * What two engines may say differently, by the contract or because it leaves it open: the clock, measurements and counts of technical
- * work, the wording of texts, and the field that an error points at. Amounts, balances, states, references, totals and refusals are not on this list.
- */
-const OWN_WORDS = new Set([
-  ...['correlationId', 'executionMode', 'attempts', 'attemptCount', 'itemCount', 'durationMs', 'executionMs', 'digest', 'previousDigest', 'events'],
-  ...['detail', 'narrative', 'summary', 'adapterMessage', 'resolutionNote', 'decisionReason', 'field', 'email', 'phone'],
-])
-const isMoment = (key: string) => key === 'at' || /[a-z]At$/.test(key)
-const isNothing = (value: unknown) => (value as Item | null)?.amount === '0.00' || ((value as Item | null)?.netResult === '0.00' && JSON.stringify(value).includes('"income":[],"expense":[]'))
+/** "expected" is what the server said, "actual" what the simulation said. */
+const differ = (real: unknown, simulated: unknown, path?: string): Difference[] => differences(comparable(real) as Json, comparable(simulated) as Json, path)
 
-/** The contract gives no order for rights and roles, nor for one amount per currency, and one engine leaves out the currencies without an amount. */
-function canonical(key: string, list: unknown[]): unknown[] {
-  if (key === 'permissions' || key === 'approverRoles') return [...list].sort()
-  const rows = key === 'deposits' || key === 'sections' ? list.filter((row) => !isNothing(row)) : list
-  const currencies = rows.map((row) => (row as Item | null)?.currency)
-  if (currencies.some((currency) => typeof currency !== 'string') || new Set(currencies).size < currencies.length) return rows
-  return [...rows].sort((left, right) => String((left as Item).currency).localeCompare(String((right as Item).currency)))
-}
+/** The contract gives no order for the rights of a role. */
+const withSortedRights = (answer: Item): Item => (Array.isArray(answer.permissions) ? { ...answer, permissions: [...(answer.permissions as string[])].sort() } : answer)
 
-/** A field without a value and a missing one say the same. */
-const common = (value: unknown): Json =>
-  JSON.parse(
-    JSON.stringify(value ?? null, (key, inner: unknown) => {
-      if (inner === null || OWN_WORDS.has(key)) return undefined
-      if (isMoment(key)) return 'a moment'
-      if (key === 'value' && typeof inner === 'string') return inner.replace(/\.0+$/, '')
-      return Array.isArray(inner) ? canonical(key, inner) : inner
-    }),
-  ) as Json
-/** The simulation may add details that the contract does not list. The pages cannot read them, because their types leave them out. */
-const listed = (result: Item | null | undefined, answered: Item | null | undefined) => result && answered && Object.fromEntries(Object.entries(result).filter(([name]) => name in answered))
-
-/** Numbers may skip after a rollback, so from then on the two banks name their journals and runs differently. */
+/** Numbers may skip after a rollback, so from then on a record of one bank has another number in the other, and no query finds both. */
 const rollsBack = ({ steps }: Scenario) => steps.some(({ fault, payload, operation, expect: { status } }) => fault !== undefined || payload.failAtStep !== undefined || (operation === 'BATCH_RUN' && status === 'REJECTED'))
-const NUMBERS = new Set(['reference', 'reversalOf', 'runId', 'reconId', 'approvalId', 'holdId', 'orderId'])
-const withoutNumbers = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (key, inner: unknown) => (NUMBERS.has(key) ? undefined : inner)))
-/** One engine dates the start of a day by the day that ends, the other by the day that begins. The contract does not say which. */
-const isStartOfDay = ({ operation, payload }: { operation: string; payload: Payload }) => operation === 'BATCH_RUN' && payload.kind === 'SOD'
 
 async function simulation(scenario?: Scenario): Promise<{ as: (userId: string) => BankClient; setFault: NonNullable<BankClient['demo']>['setFault'] }> {
   const engine = (await engines).SimulationEngine.fromCoreSeed({ seedOverrides: scenario?.seedOverrides })
@@ -85,9 +55,8 @@ for (const scenario of scenarios) {
     test.setTimeout(300_000)
     await reset(scenario.seedOverrides)
     const sim = await simulation(scenario)
-    /** "expected" is what the server said, "actual" what the simulation said. */
-    const found: Difference[] = []
     const answers = [new Map<string, CommandResult>(), new Map<string, CommandResult>()] as const
+    const said: readonly [Item, Item] = [{}, {}]
     for (const step of scenario.steps) {
       if (step.requestKey === null) continue // the client always sends a key
       for (let turn = 1; turn <= (step.repeat ?? 1); turn += 1) {
@@ -99,38 +68,28 @@ for (const scenario of scenarios) {
         }
         const [real, simulated] = [await send(await as(step.actor), answers[0]), await send(sim.as(step.actor), answers[1])]
         if (step.fault) sim.setFault(null)
-        const say = (outcome: typeof real) => {
-          if (outcome.kind !== 'RESULT') return outcome
-          const { businessDate, ...said } = { ...outcome.result, result: listed(outcome.result.result, real.kind === 'RESULT' ? real.result.result : undefined) }
-          const answer = isStartOfDay(step) ? said : { ...said, businessDate }
-          return common(rollsBack(scenario) ? withoutNumbers(answer) : answer)
-        }
-        found.push(...differences(say(real) as Json, say(simulated) as Json, step.id))
+        said[0][`${step.id}-${turn}`] = real
+        said[1][`${step.id}-${turn}`] = simulated
         if (real.kind === 'RESULT') answers[0].set(step.id, real.result)
         if (simulated.kind === 'RESULT') answers[1].set(step.id, simulated.result)
       }
     }
-    if (!rollsBack(scenario)) found.push(...(await queriesDiffer(sim, scenario.seedOverrides !== undefined)))
+    const found = differ(ranked(said[0]), ranked(said[1]))
+    if (!rollsBack(scenario)) found.push(...(await queriesDiffer(sim)))
     expect(found.slice(0, 40), `${found.length} differences`).toEqual([])
   })
 }
 
 const seen = new Set<Resource>()
 
-/** An audit record of a start of day, see above. */
-const withoutStartOfDay = (page: Item): Item => ({ ...page, items: (page.items as Item[] | undefined)?.map(({ businessDate, ...record }) => (record.operation === 'BATCH_RUN' ? record : { ...record, businessDate })) })
-/** One engine keeps a row for a ledger account that went back to zero, the other does not. So one page of them reaches further back. */
-const withBalance = (page: Item): Item => ({ items: (page.items as Item[] | undefined)?.filter(({ closingBalance }) => closingBalance !== '0.00').slice(0, 100) })
-
 /** Reads every query of the contract, details by the keys that its list gave, as a user who may read it. */
-async function queriesDiffer(sim: Awaited<ReturnType<typeof simulation>>, movedDate: boolean): Promise<Difference[]> {
+async function queriesDiffer(sim: Awaited<ReturnType<typeof simulation>>): Promise<Difference[]> {
   const found: Difference[] = []
   async function read(userId: string, resource: Resource, params: Item = {}): Promise<Item> {
     seen.add(resource)
     const ask = async (client: BankClient) => client.read(resource, params as never).then((data) => data as unknown as Item, (error: { kind?: string; symbol?: string }) => ({ refused: error.kind ?? String(error), symbol: error.symbol }) as Item)
     const [real, simulated] = [await ask(await as(userId)), await ask(sim.as(userId))]
-    const say = resource === 'audit' ? withoutStartOfDay : resource === 'gl/snapshots' ? withBalance : (data: Item) => data
-    found.push(...differences(common(say(real)), common(say(simulated)), `${userId} ${resource} ${JSON.stringify(params)}`))
+    found.push(...differ(withSortedRights(real), withSortedRights(simulated), `${userId} ${resource} ${JSON.stringify(params)}`))
     return simulated
   }
   const items = async (userId: string, resource: Resource, params: Item = {}) => {
@@ -177,8 +136,7 @@ async function queriesDiffer(sim: Awaited<ReturnType<typeof simulation>>, movedD
   await items('TELLER01', 'fx/rates')
   await items('FINANCE01', 'fx/rates/history', { currency: 'USD' })
   const ledger = await items('AUDITOR01', 'gl/accounts')
-  // The seed dates its opening journals. With another first business day the two engines disagree about what came before them.
-  if (!movedDate) for (const { gl } of ledger) await items('AUDITOR01', 'gl/ledger/{gl}', { gl })
+  for (const { gl } of ledger) await items('AUDITOR01', 'gl/ledger/{gl}', { gl })
   await read('AUDITOR01', 'gl/trial-balance')
   await read('AUDITOR01', 'gl/trial-balance', { branch: '001' })
   for (const kind of ['EOD', 'EOM', 'EOY']) await read('AUDITOR01', 'gl/snapshots', { kind, branch: '001', currency: 'IDR', size: 200 })

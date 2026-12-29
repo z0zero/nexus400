@@ -58,5 +58,5 @@ happens when the server itself cannot know, because it lost its database in the 
 touches the project that `docker compose up` starts. When the project exists already it is used and stays. `E2E_COMPOSE_PROJECT`
 names another one and `E2E_PORT` the port of the pages. The tests reset the bank, kill sessions of the database and restart the server,
 so never point them at a project that somebody works with. The part `--project=contract` sends every shared scenario and every query
-through the client of the pages, once to the server and once to the simulation, and compares the answers. The differences it accepts
-are listed in `e2e-server/contract.spec.ts`.
+through the client of the pages, once to the server and once to the simulation, and compares the answers. What the contract leaves to
+the engine is listed in `e2e-server/comparable.ts`.
