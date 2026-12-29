@@ -135,6 +135,10 @@
       padding: 3px 6px;
     }
 
+    .table :is(th, td):first-child {
+      padding-inline-start: 12px;
+    }
+
     .table tfoot {
       display: table-row-group;
     }

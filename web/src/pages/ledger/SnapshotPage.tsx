@@ -71,7 +71,7 @@ function Stored({ rows, currency, batch, ledgerOf }: StoredProps) {
   // A phone has room for one column of amounts. What moved since stands under what was stored, and the GL leads to the ledger.
   const phone: readonly Column<Snapshot>[] = [
     { id: 'gl', header: t('col.gl'), cell: (row) => <>{gl(row)}<span className="help">{branchOf(row)}</span></> },
-    { id: 'stored', header: t('snapshots.col.stored'), align: 'end', cell: (row) => <>{stored(row)}{change(row) && <div className="help">{t('snapshots.col.change')} {change(row)}</div>}</> },
+    { id: 'stored', header: t('snapshots.col.stored'), align: 'end', cell: (row) => <>{stored(row)}{change(row) && <div className={`help ${styles.since}`}>{t('snapshots.col.change')} <span className="nowrap">{change(row)}</span></div>}</> },
   ]
   // The tables of all currencies have the same widths, so their figures stand under each other.
   const figure = ledgerOf ? '17%' : '24%'
